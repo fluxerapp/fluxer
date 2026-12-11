@@ -3,7 +3,7 @@
 use crate::{
     acl,
     api::{
-        generated::types::EnforcementKindType,
+        generated::types::{AdminUserCustomStatusResponse, EnforcementKindType},
         types::{
             AccountIdentityMode, AdminUser, PasswordResetLinkResponse, UserSession,
             WebAuthnCredential,
@@ -12,6 +12,7 @@ use crate::{
     config::AdminConfig,
     templates::components::{
         alert::{AlertVariant, alert},
+        custom_status::{CUSTOM_STATUS_ID, CustomStatusForm, custom_status_body},
         enforcement_fields::{BasisFields, DecisionFields, FIELD_HELP_CLASS, basis_fields},
         form::{Checkbox, csrf_input, form_actions, submit_button},
         page_container::card_with_header,
@@ -35,15 +36,21 @@ pub struct AccountTabOptions<'a> {
     pub password_reset_link: Option<&'a PasswordResetLinkResponse>,
 }
 
+pub struct AccountTabData<'a> {
+    pub user: &'a AdminUser,
+    pub sessions: &'a [UserSession],
+    pub webauthn_credentials: &'a [WebAuthnCredential],
+    pub custom_status: Option<&'a AdminUserCustomStatusResponse>,
+}
+
 pub fn account_tab(
     config: &AdminConfig,
-    user: &AdminUser,
-    sessions: &[UserSession],
-    webauthn_credentials: &[WebAuthnCredential],
+    data: &AccountTabData<'_>,
     csrf_token: &str,
     options: &AccountTabOptions<'_>,
 ) -> Markup {
     let base = &config.base_path;
+    let user = data.user;
     let identity = options.account_identity;
     let can_create_reset_link = options.reset_link_available
         && acl::has_permission(options.admin_acls, acl::USER_CREATE_PASSWORD_RESET_LINK);
@@ -56,16 +63,19 @@ pub fn account_tab(
                 (password_reset_link_card(base, user, csrf_token, options.password_reset_link))
             }
             (edit_account_card(base, user, csrf_token, identity, options.username_from_sso))
-            (sessions_card(config, sessions))
+            (sessions_card(config, data.sessions))
             (quick_actions_card(base, user, csrf_token, &QuickActions {
                 identity,
                 send_reset_email: !options.reset_link_available,
                 can_revoke_recovery_kit,
             }))
             (clear_fields_card(base, user, csrf_token))
+            @if acl::has_permission(options.admin_acls, acl::USER_LOOKUP) {
+                (custom_status_card(base, user, data.custom_status, csrf_token, options.admin_acls))
+            }
             (user_status_card(base, user, csrf_token))
             (security_actions_card(base, user, csrf_token))
-            (webauthn_credentials_card(base, user, webauthn_credentials, csrf_token))
+            (webauthn_credentials_card(base, user, data.webauthn_credentials, csrf_token))
         }
     }
 }
@@ -239,13 +249,17 @@ fn session_entry(base: &str, s: &UserSession) -> Markup {
                 }
                 div class="md:col-span-3" {
                     (meta_cell("IP Address", html! {
-                        span class="" { (s.client_ip) }
-                        a href={(base) "/users?ip=" (s.client_ip)}
-                            class="ml-2 text-xs text-blue-600 no-underline hover:underline" {
-                            "Find related users"
-                        }
-                        @if let Some(ref rev) = s.client_ip_reverse {
-                            span class="ml-2 text-neutral-600" { "(" (rev) ")" }
+                        @if let Some(ref ip) = s.client_ip {
+                            span class="" { (ip) }
+                            a href={(base) "/users?ip=" (ip)}
+                                class="ml-2 text-xs text-blue-600 no-underline hover:underline" {
+                                "Find related users"
+                            }
+                            @if let Some(ref rev) = s.client_ip_reverse {
+                                span class="ml-2 text-neutral-600" { "(" (rev) ")" }
+                            }
+                        } @else {
+                            span class="text-neutral-600" { "Cleared after the session went unused" }
                         }
                     }))
                 }
@@ -401,6 +415,30 @@ fn clear_fields_card(base: &str, user: &AdminUser, csrf_token: &str) -> Markup {
     }
 }
 
+fn custom_status_card(
+    base: &str,
+    user: &AdminUser,
+    custom_status: Option<&AdminUserCustomStatusResponse>,
+    csrf_token: &str,
+    admin_acls: &[String],
+) -> Markup {
+    let action_url = format!(
+        "{base}/users/{}?action=clear_custom_status&tab=account",
+        user.id
+    );
+    html! {
+        div id=(CUSTOM_STATUS_ID) {
+            (card_with_header("Custom status", custom_status_body(custom_status, &CustomStatusForm {
+                action_url: &action_url,
+                csrf_token,
+                report_ids: &[],
+                user_flags: Some(user.flags),
+                can_clear: acl::has_permission(admin_acls, acl::USER_UPDATE_PROFILE),
+            })))
+        }
+    }
+}
+
 fn user_status_card(base: &str, user: &AdminUser, csrf_token: &str) -> Markup {
     html! {
         (card_with_header("User Status", html! {
@@ -416,8 +454,8 @@ fn security_actions_card(base: &str, user: &AdminUser, csrf_token: &str) -> Mark
     html! {
         (card_with_header("Security Actions", html! {
             div class="grid grid-cols-1 gap-3 md:grid-cols-2" {
-                @if user.has_totp {
-                    (action_form(base, &user.id, "disable_mfa", "account", "Disable MFA/TOTP", csrf_token))
+                @if user.has_totp || !user.authenticator_types.is_empty() {
+                    (action_form(base, &user.id, "disable_mfa", "account", "Disable two-factor", csrf_token))
                 }
                 (action_form(base, &user.id, "terminate_sessions", "account",
                     "Terminate All Sessions", csrf_token))

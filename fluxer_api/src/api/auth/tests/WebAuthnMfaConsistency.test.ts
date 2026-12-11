@@ -7,6 +7,7 @@ import {
 	type TestAccount,
 } from '@app/api/auth/tests/AuthTestUtils';
 import {
+	createSudoWebAuthnBody,
 	createWebAuthnDevice,
 	loginWithDiscoverablePasskey,
 	registerWebAuthnCredential,
@@ -41,10 +42,12 @@ async function setupPasskeyOnlyAccount(
 		mfa_code: generateTotpCode(secret),
 	}));
 	if (twoFactorEnabled) {
-		await setWebAuthnTwoFactor(harness, account.token, true, {
-			mfa_method: 'totp',
-			mfa_code: generateTotpCode(secret),
-		});
+		await setWebAuthnTwoFactor(
+			harness,
+			account.token,
+			true,
+			await createSudoWebAuthnBody(harness, account.token, device),
+		);
 	}
 	await createBuilder(harness, account.token)
 		.post('/users/@me/mfa/totp/disable')

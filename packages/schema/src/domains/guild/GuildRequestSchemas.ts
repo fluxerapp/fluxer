@@ -399,7 +399,7 @@ const GuildSelfAssignableRoleRequest = z.object({
 	description: createStringType(0, SELF_ASSIGNABLE_ROLE_DESCRIPTION_MAX_LENGTH)
 		.default('')
 		.describe(
-			`Plain text shown with the role, so members know what they are choosing (0-${SELF_ASSIGNABLE_ROLE_DESCRIPTION_MAX_LENGTH} characters)`,
+			`Plain text shown with the role when members choose it (0-${SELF_ASSIGNABLE_ROLE_DESCRIPTION_MAX_LENGTH} characters)`,
 		),
 });
 
@@ -431,7 +431,7 @@ const GuildSelfAssignableRoleSectionRequest = z
 			.max(MAX_SELF_ASSIGNABLE_ROLES_PER_SECTION)
 			.optional()
 			.describe(
-				`IDs of roles a member needs one of to see this section and add or remove its roles (at most ${MAX_SELF_ASSIGNABLE_ROLES_PER_SECTION}). Leave it out or empty to show the section to everyone`,
+				`IDs of roles a member needs one of to add or remove this section's roles (at most ${MAX_SELF_ASSIGNABLE_ROLES_PER_SECTION}). Leave it out or empty to open the section to everyone`,
 			),
 	})
 	.register(schemaMetadata, {preserveEmptyValues: true});

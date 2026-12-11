@@ -2,6 +2,7 @@
 
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {marketingUrl} from '@app/features/messaging/utils/MessagingUrlUtils';
+import {OFFICIAL_FEEDBACK_URL} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 
 function hostedMarketingUrl(path: string): string | null {
 	return RuntimeConfig.isSelfHosted() ? null : marketingUrl(path);
@@ -56,7 +57,7 @@ export const Routes = {
 	help: (): string | null => hostedMarketingUrl('help'),
 	helpArticle: (slug: string): string | null => hostedMarketingUrl(`help/${slug}`),
 	patchNotes: (): string | null => hostedMarketingUrl('patch-notes'),
-	feedback: (): string | null => (RuntimeConfig.isSelfHosted() ? null : 'https://feedback.fluxer.com'),
+	feedback: (): string | null => (RuntimeConfig.isSelfHosted() ? null : OFFICIAL_FEEDBACK_URL),
 	donate: (): string | null => hostedMarketingUrl('donate'),
 	operatorPassTerms: () => marketingUrl('operator-pass-terms'),
 	operatorPassPrivacy: () => marketingUrl('operator-pass-privacy'),

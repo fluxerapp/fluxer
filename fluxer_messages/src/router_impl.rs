@@ -2,8 +2,15 @@
 
 use crate::types::{MessageRequest, MessageResponse};
 use fluxer_svc::router::RouterService;
+use std::hash::{DefaultHasher, Hash, Hasher};
 
 pub struct MessagesRouter;
+
+fn content_route_key(contents: &[String]) -> String {
+    let mut hasher = DefaultHasher::new();
+    contents.hash(&mut hasher);
+    format!("contents:{:016x}", hasher.finish())
+}
 
 impl MessagesRouter {
     pub fn new() -> Self {
@@ -36,7 +43,8 @@ impl RouterService for MessagesRouter {
                 .map(|message| message.channel_id.to_string())
                 .unwrap_or_else(|| "0".to_owned()),
             MessageRequest::ListResponses { channel_id, .. } => channel_id.to_string(),
-            MessageRequest::ExtractMentions { .. } => "mentions".to_owned(),
+            MessageRequest::ExtractMentions { contents }
+            | MessageRequest::AnalyzeContents { contents, .. } => content_route_key(contents),
         }
     }
 
@@ -88,7 +96,7 @@ impl RouterService for MessagesRouter {
                 "api-list:{channel_id}:{viewer_user_id}:{limit}:{before_id:?}:{after_id:?}:{around_id:?}:{source_guild_id:?}:{message_history_cutoff_ms:?}:{can_read_message_history}:{media_endpoint}:{include_reactions:?}:{attachment_decay:?}:{include_hidden}:{threads_mask}:{exclude_types:?}:{instance_name}{}",
                 attachment_api_base_suffix(attachment_api_base.as_deref())
             )),
-            MessageRequest::ExtractMentions { .. } => None,
+            MessageRequest::ExtractMentions { .. } | MessageRequest::AnalyzeContents { .. } => None,
         }
     }
 }

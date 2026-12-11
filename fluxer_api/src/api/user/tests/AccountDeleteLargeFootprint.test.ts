@@ -3,6 +3,7 @@
 import {createTestAccount} from '@app/api/auth/tests/AuthTestUtils';
 import {createGuildID, createUserID, type UserID} from '@app/api/BrandedTypes';
 import {fetchMany} from '@app/api/database/CassandraQueryExecution';
+import {hashGuildBanEmail} from '@app/api/guild/GuildBanHashes';
 import {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {Notes, RelationshipsByTarget} from '@app/api/Tables';
 import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHarness';
@@ -53,16 +54,19 @@ describe('Deleting an account with a large footprint', () => {
 			}
 		}
 		for (let index = 0; index < GUILD_BANS; index++) {
-			await moderation.upsertBan({
-				guild_id: createGuildID(FIRST_OTHER_ID + BigInt(index)),
-				user_id: userId,
-				moderator_id: otherUserId(index),
-				banned_at: new Date(),
-				expires_at: null,
-				reason: null,
-				ip: null,
-				email: account.email,
-			});
+			const bannedGuildId = createGuildID(FIRST_OTHER_ID + BigInt(index));
+			await moderation.upsertBan(
+				{
+					guild_id: bannedGuildId,
+					user_id: userId,
+					moderator_id: otherUserId(index),
+					banned_at: new Date(),
+					expires_at: null,
+					reason: null,
+					email_hash: hashGuildBanEmail(bannedGuildId, account.email),
+				},
+				null,
+			);
 		}
 		for (let index = 0; index < NOTES_ABOUT_USER; index++) {
 			await relationships.upsertUserNote(otherUserId(index), userId, `note ${index}`);

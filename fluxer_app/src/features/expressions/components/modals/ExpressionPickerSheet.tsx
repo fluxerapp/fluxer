@@ -6,6 +6,7 @@ import {MobileMemesPicker} from '@app/features/channel/components/MobileMemesPic
 import {MobileStickersPicker} from '@app/features/channel/components/MobileStickersPicker';
 import {GifPicker} from '@app/features/channel/components/pickers/gif/GifPicker';
 
+import type {EmojiUsageHistory} from '@app/features/emoji/state/Emoji';
 import ExpressionPicker from '@app/features/emoji/state/ExpressionPicker';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import styles from '@app/features/expressions/components/modals/ExpressionPickerSheet.module.css';
@@ -36,6 +37,7 @@ interface ExpressionPickerCategoryDescriptor {
 	label: MessageDescriptor;
 	renderComponent: (props: {
 		channelId?: string;
+		usageHistory?: EmojiUsageHistory;
 		onSelect: (emoji: FlatEmoji, shiftKey?: boolean) => void;
 		onClose: () => void;
 		searchTerm?: string;
@@ -105,13 +107,14 @@ const EXPRESSION_PICKER_CATEGORY_DESCRIPTORS: Array<ExpressionPickerCategoryDesc
 	{
 		type: 'emojis' as const,
 		label: EMOJIS_DESCRIPTOR,
-		renderComponent: ({channelId, onSelect, searchTerm, setSearchTerm}) => (
+		renderComponent: ({channelId, usageHistory, onSelect, searchTerm, setSearchTerm}) => (
 			<div
 				className={styles.pickerContent}
 				data-flx="expressions.expression-picker-sheet.render-component.picker-content--4"
 			>
 				<MobileEmojiPicker
 					channelId={channelId}
+					usageHistory={usageHistory}
 					handleSelect={onSelect}
 					externalSearchTerm={searchTerm}
 					externalSetSearchTerm={setSearchTerm}
@@ -126,6 +129,7 @@ interface ExpressionPickerSheetProps {
 	isOpen: boolean;
 	onClose: () => void;
 	channelId?: string;
+	usageHistory?: EmojiUsageHistory;
 	onEmojiSelect: (emoji: FlatEmoji, shiftKey?: boolean) => void;
 	visibleTabs?: Array<ExpressionPickerTabType>;
 	zIndex?: number;
@@ -136,6 +140,7 @@ export const ExpressionPickerSheet = observer(
 		isOpen,
 		onClose,
 		channelId,
+		usageHistory,
 		onEmojiSelect,
 		visibleTabs = ['gifs', 'memes', 'stickers', 'emojis'],
 		zIndex,
@@ -225,6 +230,7 @@ export const ExpressionPickerSheet = observer(
 							<div className={styles.contentInner} data-flx="expressions.expression-picker-sheet.content-inner">
 								{selectedCategory.renderComponent({
 									channelId,
+									usageHistory,
 									onSelect: handleEmojiSelect,
 									onClose,
 									searchTerm: selectedTab === 'emojis' ? emojiSearchTerm : undefined,

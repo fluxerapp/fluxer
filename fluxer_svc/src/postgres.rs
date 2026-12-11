@@ -877,6 +877,59 @@ impl KvClient {
         Ok(updated == 1)
     }
 
+    pub async fn upsert_row(
+        &self,
+        table_name: &str,
+        partition_key: &str,
+        row_key: &str,
+        row_data: &Value,
+    ) -> anyhow::Result<()> {
+        let table = &self.table;
+        let sql = format!(
+            "INSERT INTO {table} AS kv (table_name, partition_key, row_key, row_data, expires_at) VALUES ($1, $2, $3, $4, NULL) ON CONFLICT (table_name, row_key) DO UPDATE SET partition_key = EXCLUDED.partition_key, row_data = kv.row_data || EXCLUDED.row_data, expires_at = NULL, updated_at = now()"
+        );
+        let client = self.pool.get().await?;
+        self.execute(
+            &client,
+            &sql,
+            &[
+                (&table_name, Type::TEXT),
+                (&partition_key, Type::TEXT),
+                (&row_key, Type::TEXT),
+                (row_data, Type::JSONB),
+            ],
+        )
+        .await?;
+        Ok(())
+    }
+
+    pub async fn merge_row_if_contains(
+        &self,
+        table_name: &str,
+        row_key: &str,
+        expected: &Value,
+        patch: &Value,
+    ) -> anyhow::Result<bool> {
+        let table = &self.table;
+        let sql = format!(
+            "UPDATE {table} SET row_data = row_data || $3, updated_at = now() WHERE table_name = $1 AND row_key = $2 AND (expires_at IS NULL OR expires_at > now()) AND row_data @> $4"
+        );
+        let client = self.pool.get().await?;
+        let updated = self
+            .execute(
+                &client,
+                &sql,
+                &[
+                    (&table_name, Type::TEXT),
+                    (&row_key, Type::TEXT),
+                    (patch, Type::JSONB),
+                    (expected, Type::JSONB),
+                ],
+            )
+            .await?;
+        Ok(updated == 1)
+    }
+
     pub async fn query(
         &self,
         sql: &str,

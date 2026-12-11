@@ -7,7 +7,6 @@ import gleam/erlang/process.{type Pid}
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
-import gleam/result
 import gleam/set
 
 pub opaque type MembersTable {
@@ -25,7 +24,7 @@ pub fn new(heir: Option(Pid)) -> MembersTable {
   }
   MembersTable(
     table: table.new("guild_members", [
-      table.Set,
+      table.OrderedSet,
       table.Public,
       table.ReadConcurrency(True),
       ..heir_option
@@ -87,7 +86,7 @@ pub fn get(members: MembersTable, user: UserId) -> Option(Member) {
 }
 
 pub fn has(members: MembersTable, user: UserId) -> Bool {
-  table.lookup(members.table, id.user_id_to_int(user)) |> result.is_ok
+  table.has(members.table, id.user_id_to_int(user))
 }
 
 pub fn put(members: MembersTable, row: Member) -> Nil {
@@ -142,10 +141,17 @@ pub fn to_list(members: MembersTable) -> List(Member) {
 }
 
 pub fn sorted_user_ints(members: MembersTable) -> List(Int) {
-  members.table
-  |> table.to_list
-  |> list.map(fn(row) { row.0 })
-  |> list.sort(int.compare)
+  table.sorted_keys_after(members.table, None)
+}
+
+pub fn walk_after(
+  members: MembersTable,
+  after: Option(Int),
+  max_scan: Int,
+  initial: acc,
+  step: fn(acc, Int, Member) -> list.ContinueOrStop(acc),
+) -> table.Walked(acc) {
+  table.walk_after(members.table, after, max_scan, initial, step)
 }
 
 pub fn with_role(members: MembersTable, role: RoleId) -> List(Int) {

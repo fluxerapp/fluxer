@@ -10,7 +10,7 @@ import {ms} from 'itty-time';
 const INITIAL_SYNC_KEY = 'sync:email_domains:initialized';
 const PURGE_KEY = 'sync:blocklist_feeds:purged';
 const CLAIM_TTL_SECONDS = ms('6 hours') / 1000;
-const FEED_TASKS = ['syncUrlBlocklists', 'syncFileShaBlocklists'] as const satisfies ReadonlyArray<WorkerTaskName>;
+const FEED_TASKS = ['syncFileShaBlocklists'] as const satisfies ReadonlyArray<WorkerTaskName>;
 
 export async function queueBlocklistFeedStartupJobs(
 	kvClient: Pick<IKVProvider, 'setnx' | 'del'>,

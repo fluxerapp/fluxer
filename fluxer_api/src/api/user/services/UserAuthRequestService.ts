@@ -3,6 +3,7 @@
 import type {ApiContext} from '@app/api/ApiContext';
 import * as AuthMfa from '@app/api/auth/AuthMfa';
 import {visibleWebAuthnCredentials} from '@app/api/auth/services/PasskeyRelyingParty';
+import {userHasMfa} from '@app/api/auth/services/SudoMethods';
 import type {SudoVerificationResult} from '@app/api/auth/services/SudoVerificationService';
 import type {User} from '@app/api/models/User';
 import {assertCanRegisterPasskey, assertTierAllows, NO_TIER_CONTEXT} from '@app/api/user/AccountTier';
@@ -92,6 +93,12 @@ export class UserAuthRequestService {
 			sudoContext,
 		});
 		return this.toBackupCodesResponse(backupCodes);
+	}
+
+	async authorizeNetworkAfterMfaOff(before: User, clientIp: string): Promise<void> {
+		if (!userHasMfa(before)) return;
+		const after = await this.userRepository.findUniqueAssert(before.id);
+		await this.userRepository.createAuthorizedIp(after, clientIp);
 	}
 
 	async forgetAuthorizedIps(user: User): Promise<void> {

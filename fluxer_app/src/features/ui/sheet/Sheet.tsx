@@ -59,6 +59,7 @@ interface RootProps {
 	snapPoints?: Array<number>;
 	surface?: Surface;
 	zIndex?: number;
+	fitContent?: boolean;
 	className?: string;
 	role?: 'dialog' | 'alertdialog';
 	ariaLabel?: string;
@@ -283,6 +284,7 @@ const RootComponent: React.FC<RootProps> = ({
 	snapPoints = [0, 0.6, 1],
 	surface = 'secondary',
 	zIndex: explicitZIndex,
+	fitContent = false,
 	className,
 	role = 'dialog',
 	ariaLabel,
@@ -738,9 +740,15 @@ const RootComponent: React.FC<RootProps> = ({
 	useBottomSheetBackHandler(isOpen, onClose);
 	if (!isMounted || typeof document === 'undefined') return null;
 	return createPortal(
+		// biome-ignore lint/a11y/useAriaPropsSupportedByRole: RootProps restricts role to dialog or alertdialog.
 		<div
 			ref={rootRef}
 			className={styles.overlayRoot}
+			role={role}
+			aria-modal="true"
+			aria-labelledby={labelledBy}
+			aria-describedby={ariaDescribedBy}
+			aria-label={resolvedAriaLabel}
 			data-rsbs-root=""
 			data-rsbs-overlay=""
 			data-state={sheetState}
@@ -756,16 +764,11 @@ const RootComponent: React.FC<RootProps> = ({
 					data-flx="ui.sheet.sheet.backdrop"
 				/>
 			}
-			{/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: RootProps restricts role to dialog or alertdialog. */}
 			<div
 				ref={containerRef}
 				data-rsbs-container=""
-				className={clsx(styles.container, surfaceClassMap[surface])}
-				role={role}
-				aria-modal="true"
-				aria-labelledby={labelledBy}
-				aria-describedby={ariaDescribedBy}
-				aria-label={resolvedAriaLabel}
+				className={clsx(styles.container, fitContent && styles.containerFitContent, surfaceClassMap[surface])}
+				role="group"
 				tabIndex={-1}
 				onTouchStart={handleTouchStart}
 				onPointerDown={handlePointerDown}

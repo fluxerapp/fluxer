@@ -2,6 +2,7 @@
 
 import type {Guild} from '@app/features/guild/models/Guild';
 import Guilds from '@app/features/guild/state/Guilds';
+import {getSelfAssignableRoleIds} from '@app/features/guild/utils/SelfAssignableRoles';
 import type {GuildMember} from '@app/features/member/models/GuildMember';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import type {User} from '@app/features/user/models/User';
@@ -16,6 +17,7 @@ import {
 	getEffectiveGuildVerificationLevel,
 } from '@fluxer/constants/src/GuildConstants';
 import {getGuildVerificationWait, isExemptFromGuildVerification} from '@fluxer/constants/src/GuildVerificationRules';
+import {holdsRoleOutside} from '@fluxer/constants/src/SelfAssignableRoleRules';
 import type {ValueOf} from '@fluxer/constants/src/ValueOf';
 import isEqual from 'lodash/isEqual';
 import {makeAutoObservable} from 'mobx';
@@ -56,7 +58,7 @@ function computeVerificationLevelStatus(
 		verificationLevel,
 		isOwner: user.id === guild.ownerId,
 		isBot: user.bot,
-		hasRoles: (member?.roles.size ?? 0) > 0,
+		hasRoles: holdsRoleOutside(member?.roles ?? [], getSelfAssignableRoleIds(guild)),
 	});
 	if (exempt) return {canAccess: true};
 	const verificationGate = accountGateStatus(canPerform(user, TierGatedActions.GUILD_VERIFICATION));

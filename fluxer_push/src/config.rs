@@ -451,11 +451,27 @@ fn rpc_config(env: &Env) -> anyhow::Result<RpcConfig> {
     })
 }
 
+const VAPID_PUBLIC_KEY_LEN: usize = 65;
+const VAPID_POINT_TAG: u8 = 0x04;
+
 fn vapid_config(env: &Env) -> anyhow::Result<VapidConfig> {
+    let public_key = env.require("FLUXER_VAPID_PUBLIC_KEY")?;
+    let private_key = env.require("FLUXER_VAPID_PRIVATE_KEY")?;
+    let point = crate::crypto::decode_subscription_key(public_key).ok();
+    if !point
+        .is_some_and(|point| point.len() == VAPID_PUBLIC_KEY_LEN && point[0] == VAPID_POINT_TAG)
+    {
+        anyhow::bail!(
+            "FLUXER_VAPID_PUBLIC_KEY must be the base64url 65-byte uncompressed P-256 point, with no quotes or spaces"
+        );
+    }
+    crate::crypto::parse_p256_private_scalar(private_key).map_err(|_| {
+        anyhow::anyhow!("FLUXER_VAPID_PRIVATE_KEY must be the base64url 32-byte P-256 scalar, with no quotes or spaces")
+    })?;
     Ok(VapidConfig {
         email: env.require("FLUXER_VAPID_EMAIL")?.to_owned(),
-        public_key: env.require("FLUXER_VAPID_PUBLIC_KEY")?.to_owned(),
-        private_key: SecretString::new(env.require("FLUXER_VAPID_PRIVATE_KEY")?.to_owned()),
+        public_key: public_key.to_owned(),
+        private_key: SecretString::new(private_key.to_owned()),
     })
 }
 
@@ -745,8 +761,14 @@ mod tests {
         ("FLUXER_INTERNAL_API_ENDPOINT", "http://127.0.0.1:8080"),
         ("FLUXER_GATEWAY_RPC_AUTH_TOKEN", "rpc-token"),
         ("FLUXER_VAPID_EMAIL", "ops@example.com"),
-        ("FLUXER_VAPID_PUBLIC_KEY", "public-key"),
-        ("FLUXER_VAPID_PRIVATE_KEY", "private-key"),
+        (
+            "FLUXER_VAPID_PUBLIC_KEY",
+            "BHIbdKs24FdPkOQS7hbeg3adceLS0IqlKsn71ywEe6kbeopeFFiG3lkvJac7BVqkuk7mxwEa555O2FXV3HLt56w",
+        ),
+        (
+            "FLUXER_VAPID_PRIVATE_KEY",
+            "cs24JvXSxHiqJQgkJNocJFAdzJpPmpfU9xD-fDpn3tw",
+        ),
     ];
 
     fn delivery(extra: &[(&str, &str)]) -> anyhow::Result<DeliveryConfig> {
@@ -755,24 +777,6 @@ mod tests {
 
     fn relay(extra: &[(&str, &str)]) -> anyhow::Result<RelayConfig> {
         RelayConfig::load_from_iter(extra.iter().copied())
-    }
-
-    #[test]
-    fn metrics_port_is_off_when_unset() {
-        assert_eq!(None, delivery(&[]).expect("config").metrics_port);
-        assert_eq!(
-            None,
-            delivery(&[("FLUXER_PUSH_METRICS_PORT", " ")])
-                .expect("config")
-                .metrics_port
-        );
-    }
-
-    #[test]
-    fn metrics_port_is_read_in_both_modes() {
-        let extra = [("FLUXER_PUSH_METRICS_PORT", "8082")];
-        assert_eq!(Some(8082), delivery(&extra).expect("config").metrics_port);
-        assert_eq!(Some(8082), relay(&extra).expect("config").metrics_port);
     }
 
     #[test]

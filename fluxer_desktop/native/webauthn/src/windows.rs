@@ -3,16 +3,16 @@
 use std::ffi::OsString;
 use std::mem::transmute;
 use std::os::windows::ffi::OsStrExt;
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
+use std::thread::sleep;
+use std::time::Duration;
 
 use napi::Result;
-use windows::Win32::Foundation::{FreeLibrary, HMODULE, HWND, LPARAM};
+use windows::Win32::Foundation::{ERROR_CANCELLED, FreeLibrary, HMODULE, HWND, LPARAM};
 use windows::Win32::Networking::WindowsWebServices::{
     WEBAUTHN_ASSERTION, WEBAUTHN_AUTHENTICATOR_ATTACHMENT_CROSS_PLATFORM,
     WEBAUTHN_AUTHENTICATOR_ATTACHMENT_PLATFORM, WEBAUTHN_AUTHENTICATOR_GET_ASSERTION_OPTIONS,
-    WEBAUTHN_AUTHENTICATOR_GET_ASSERTION_OPTIONS_CURRENT_VERSION,
-    WEBAUTHN_AUTHENTICATOR_MAKE_CREDENTIAL_OPTIONS,
-    WEBAUTHN_AUTHENTICATOR_MAKE_CREDENTIAL_OPTIONS_CURRENT_VERSION, WEBAUTHN_CLIENT_DATA,
+    WEBAUTHN_AUTHENTICATOR_MAKE_CREDENTIAL_OPTIONS, WEBAUTHN_CLIENT_DATA,
     WEBAUTHN_CLIENT_DATA_CURRENT_VERSION, WEBAUTHN_COSE_CREDENTIAL_PARAMETER,
     WEBAUTHN_COSE_CREDENTIAL_PARAMETER_CURRENT_VERSION, WEBAUTHN_COSE_CREDENTIAL_PARAMETERS,
     WEBAUTHN_CREDENTIAL, WEBAUTHN_CREDENTIAL_ATTESTATION, WEBAUTHN_CREDENTIAL_CURRENT_VERSION,
@@ -21,6 +21,7 @@ use windows::Win32::Networking::WindowsWebServices::{
     WEBAUTHN_RP_ENTITY_INFORMATION, WEBAUTHN_RP_ENTITY_INFORMATION_CURRENT_VERSION,
     WEBAUTHN_USER_ENTITY_INFORMATION, WEBAUTHN_USER_ENTITY_INFORMATION_CURRENT_VERSION,
 };
+use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize};
 use windows::Win32::System::LibraryLoader::{
     GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
 };
@@ -29,7 +30,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GetDesktopWindow, GetForegroundWindow, GetWindowThreadProcessId, IsWindow,
     IsWindowVisible,
 };
-use windows_core::{BOOL, HRESULT, PCSTR, PCWSTR, s, w};
+use windows_core::{BOOL, GUID, HRESULT, PCSTR, PCWSTR, s, w};
 
 use crate::common::{
     CREATE_PREFIX, CreateInput, CreateResult, DescriptorInput, GET_PREFIX, GetInput, GetResult,
@@ -59,6 +60,8 @@ type GetAssertionFn = unsafe extern "system" fn(
 type FreeCredentialAttestationFn =
     unsafe extern "system" fn(*const WEBAUTHN_CREDENTIAL_ATTESTATION);
 type FreeAssertionFn = unsafe extern "system" fn(*const WEBAUTHN_ASSERTION);
+type GetCancellationIdFn = unsafe extern "system" fn(*mut GUID) -> HRESULT;
+type CancelCurrentOperationFn = unsafe extern "system" fn(*const GUID) -> HRESULT;
 
 struct WebAuthnApi {
     version: u32,
@@ -68,7 +71,15 @@ struct WebAuthnApi {
     get_assertion: GetAssertionFn,
     free_credential_attestation: FreeCredentialAttestationFn,
     free_assertion: FreeAssertionFn,
+    get_cancellation_id: Option<GetCancellationIdFn>,
+    cancel_current_operation: Option<CancelCurrentOperationFn>,
 }
+
+const OPERATION_BUSY: HRESULT = HRESULT(0x8007_06FF_u32 as i32);
+const BUSY_RETRY_ATTEMPTS: u32 = 6;
+const BUSY_RETRY_DELAY: Duration = Duration::from_millis(500);
+
+static ACTIVE_CEREMONY: Mutex<Option<GUID>> = Mutex::new(None);
 
 static WEBAUTHN_API: OnceLock<Option<WebAuthnApi>> = OnceLock::new();
 
@@ -123,6 +134,10 @@ fn resolve_webauthn_api(module: HMODULE) -> Option<WebAuthnApi> {
                 module,
                 s!("WebAuthNFreeAssertion"),
             )?),
+            get_cancellation_id: export(module, s!("WebAuthNGetCancellationId"))
+                .map(|raw| transmute::<RawExport, GetCancellationIdFn>(raw)),
+            cancel_current_operation: export(module, s!("WebAuthNCancelCurrentOperation"))
+                .map(|raw| transmute::<RawExport, CancelCurrentOperationFn>(raw)),
         })
     }
 }
@@ -143,6 +158,106 @@ pub fn is_user_verifying_platform_authenticator_available() -> bool {
     let result =
         unsafe { (api.is_user_verifying_platform_authenticator_available)(&mut available) };
     result.is_ok() && available.as_bool()
+}
+
+fn make_credential_options_version(api_version: u32) -> u32 {
+    match api_version {
+        0..=2 => 3,
+        3 => 4,
+        4 | 5 => 5,
+        6 => 6,
+        _ => 7,
+    }
+}
+
+fn get_assertion_options_version(api_version: u32) -> u32 {
+    match api_version {
+        0..=2 => 4,
+        3 => 5,
+        4..=6 => 6,
+        _ => 7,
+    }
+}
+
+struct ComApartment {
+    initialized: bool,
+}
+
+impl ComApartment {
+    fn enter() -> Self {
+        let initialized = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok();
+        Self { initialized }
+    }
+}
+
+impl Drop for ComApartment {
+    fn drop(&mut self) {
+        if self.initialized {
+            unsafe { CoUninitialize() };
+        }
+    }
+}
+
+fn lock_active_ceremony() -> std::sync::MutexGuard<'static, Option<GUID>> {
+    ACTIVE_CEREMONY
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+pub fn cancel_active_ceremony() {
+    let Some(id) = lock_active_ceremony().take() else {
+        return;
+    };
+    if let Some(cancel) = webauthn_api().and_then(|api| api.cancel_current_operation) {
+        let _ = unsafe { cancel(&id) };
+    }
+}
+
+struct CeremonySlot {
+    id: GUID,
+}
+
+impl CeremonySlot {
+    fn claim(api: &WebAuthnApi) -> Self {
+        cancel_active_ceremony();
+        let mut id = GUID::zeroed();
+        let generated = api
+            .get_cancellation_id
+            .is_some_and(|generate| unsafe { generate(&mut id) }.is_ok());
+        if !generated {
+            id = GUID::new().unwrap_or_else(|_| GUID::zeroed());
+        }
+        *lock_active_ceremony() = Some(id);
+        Self { id }
+    }
+
+    fn is_current(&self) -> bool {
+        *lock_active_ceremony() == Some(self.id)
+    }
+}
+
+impl Drop for CeremonySlot {
+    fn drop(&mut self) {
+        let mut active = lock_active_ceremony();
+        if *active == Some(self.id) {
+            *active = None;
+        }
+    }
+}
+
+fn call_while_busy(slot: &CeremonySlot, mut call: impl FnMut() -> HRESULT) -> HRESULT {
+    let mut attempt = 1;
+    loop {
+        let result = call();
+        if result != OPERATION_BUSY || attempt >= BUSY_RETRY_ATTEMPTS {
+            return result;
+        }
+        sleep(BUSY_RETRY_DELAY);
+        if !slot.is_current() {
+            return ERROR_CANCELLED.to_hresult();
+        }
+        attempt += 1;
+    }
 }
 
 fn require_webauthn_api(prefix: &str) -> Result<&'static WebAuthnApi> {
@@ -291,11 +406,12 @@ pub fn make_credential(input: &mut CreateInput) -> Result<CreateResult> {
     };
 
     let (_exclude_keep, exclude_list) = build_credential_list(&input.exclude_credentials);
+    let _apartment = ComApartment::enter();
+    let slot = CeremonySlot::claim(api);
+    let mut cancellation_id = slot.id;
 
     let options = WEBAUTHN_AUTHENTICATOR_MAKE_CREDENTIAL_OPTIONS {
-        dwVersion: api
-            .version
-            .min(WEBAUTHN_AUTHENTICATOR_MAKE_CREDENTIAL_OPTIONS_CURRENT_VERSION),
+        dwVersion: make_credential_options_version(api.version),
         dwTimeoutMilliseconds: input.timeout_ms,
         CredentialList: exclude_list,
         dwAuthenticatorAttachment: input.authenticator_attachment,
@@ -305,11 +421,12 @@ pub fn make_credential(input: &mut CreateInput) -> Result<CreateResult> {
         dwEnterpriseAttestation: input.enterprise_attestation,
         dwLargeBlobSupport: WEBAUTHN_LARGE_BLOB_SUPPORT_NONE,
         bPreferResidentKey: BOOL(input.prefer_resident_key as i32),
+        pCancellationId: &raw mut cancellation_id,
         ..Default::default()
     };
 
     let mut attestation_ptr: *mut WEBAUTHN_CREDENTIAL_ATTESTATION = std::ptr::null_mut();
-    unsafe {
+    call_while_busy(&slot, || unsafe {
         (api.make_credential)(
             interaction_window(input.window_handle),
             &rp,
@@ -319,7 +436,7 @@ pub fn make_credential(input: &mut CreateInput) -> Result<CreateResult> {
             &options,
             &mut attestation_ptr,
         )
-    }
+    })
     .ok()
     .map_err(|err| ceremony_error(CREATE_PREFIX, &format!("WebAuthnCallFailed: {err}")))?;
     if attestation_ptr.is_null() {
@@ -357,20 +474,22 @@ pub fn get_assertion(input: &mut GetInput) -> Result<GetResult> {
     };
 
     let (_allow_keep, allow_list) = build_credential_list(&input.allow_credentials);
+    let _apartment = ComApartment::enter();
+    let slot = CeremonySlot::claim(api);
+    let mut cancellation_id = slot.id;
 
     let options = WEBAUTHN_AUTHENTICATOR_GET_ASSERTION_OPTIONS {
-        dwVersion: api
-            .version
-            .min(WEBAUTHN_AUTHENTICATOR_GET_ASSERTION_OPTIONS_CURRENT_VERSION),
+        dwVersion: get_assertion_options_version(api.version),
         dwTimeoutMilliseconds: input.timeout_ms,
         CredentialList: allow_list,
         dwAuthenticatorAttachment: input.authenticator_attachment,
         dwUserVerificationRequirement: input.user_verification,
+        pCancellationId: &raw mut cancellation_id,
         ..Default::default()
     };
 
     let mut assertion_ptr: *mut WEBAUTHN_ASSERTION = std::ptr::null_mut();
-    unsafe {
+    call_while_busy(&slot, || unsafe {
         (api.get_assertion)(
             interaction_window(input.window_handle),
             PCWSTR(rp_id_w.as_ptr()),
@@ -378,7 +497,7 @@ pub fn get_assertion(input: &mut GetInput) -> Result<GetResult> {
             &options,
             &mut assertion_ptr,
         )
-    }
+    })
     .ok()
     .map_err(|err| ceremony_error(GET_PREFIX, &format!("WebAuthnCallFailed: {err}")))?;
     if assertion_ptr.is_null() {

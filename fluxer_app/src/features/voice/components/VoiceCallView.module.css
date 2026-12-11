@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 
 :global(:root) {
+	--voice-call-canvas: #000;
+	--voice-call-edge: #25242a;
 	--voice-surface-0: #0d0d0f;
 	--voice-surface-1: #151517;
 	--voice-surface-2: #1c1c1e;
@@ -25,9 +27,9 @@
 	--voice-hud-button-bg: #000;
 	--voice-hud-button-bg-hover: #111;
 	--voice-edge-gradient-extension: 2.5rem;
-	--voice-edge-gradient-base: rgba(0, 0, 0, 0.84);
-	--voice-edge-gradient-mid: rgba(0, 0, 0, 0.58);
-	--voice-edge-gradient-feather: rgba(0, 0, 0, 0.24);
+	--voice-edge-gradient-base: color-mix(in srgb, var(--voice-call-canvas) 84%, transparent);
+	--voice-edge-gradient-mid: color-mix(in srgb, var(--voice-call-canvas) 58%, transparent);
+	--voice-edge-gradient-feather: color-mix(in srgb, var(--voice-call-canvas) 24%, transparent);
 	--voice-header-gradient: linear-gradient(
 		to bottom,
 		var(--voice-edge-gradient-base) 0%,
@@ -287,7 +289,6 @@
 	min-height: 100%;
 	height: 100%;
 	overflow: visible;
-	padding: 1rem 0;
 	box-sizing: border-box;
 }
 
@@ -885,16 +886,16 @@
 	border: 0;
 	outline: 0;
 	z-index: 39999;
-	background-color: #000;
+	background-color: var(--voice-call-canvas);
 }
 
 .voiceCallFullscreen::backdrop {
-	background-color: #000;
+	background-color: var(--voice-call-canvas);
 }
 
 :global(:root[data-voice-call-fullscreen='true']),
 :global(:root[data-voice-call-fullscreen='true'] body) {
-	background-color: #000;
+	background-color: var(--voice-call-canvas);
 }
 
 .voiceRoot {
@@ -998,6 +999,9 @@
 .voiceHeader {
 	grid-area: header;
 	z-index: 25;
+	--channel-header-mobile-button-background: var(--voice-overlay-light, rgb(255 255 255 / 0.12));
+	--channel-header-mobile-button-background-pressed: var(--voice-overlay-light-strong, rgb(255 255 255 / 0.2));
+	--channel-header-mobile-button-color: #fff;
 	--channel-header-text-primary: #fff;
 	--channel-header-text-muted: #fff;
 	--channel-header-text-tertiary: #fff;
@@ -1160,7 +1164,7 @@
 	grid-template-areas: 'header' 'main' 'footer';
 	height: 100%;
 	width: 100%;
-	background-color: #000;
+	background-color: var(--voice-call-canvas);
 }
 
 .rootFocused .mainContent {
@@ -1271,6 +1275,8 @@
 
 .mainContentGrid {
 	--voice-call-horizontal-padding: 0px;
+	--voice-call-safe-top-padding: 0px;
+	--voice-call-safe-bottom-padding: 0px;
 }
 
 .mainContentFocusFullscreen {
@@ -1459,12 +1465,52 @@
 	-webkit-app-region: no-drag;
 }
 
-:global([data-voice-popout-window='true']) .voiceRoot {
-	--voice-hud-opacity: 1;
-	--voice-hud-pointer-events: auto;
+.stageHeaderArea {
+	grid-area: header;
+	z-index: 25;
+	position: relative;
 }
 
-:global([data-voice-popout-window='true']) .lkParticipantTile .tileControlPill {
-	opacity: 1;
+.stageControlBar {
+	align-items: center;
+	min-height: calc(5rem + env(safe-area-inset-bottom, 0px));
+	padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+	box-sizing: border-box;
+	background: transparent;
 	pointer-events: auto;
+}
+
+.root:has([data-stage-waiting]) .stageControlBar {
+	background-color: color-mix(in srgb, var(--brand-primary) 7%, var(--stage-canvas));
+}
+
+.mainContentStage {
+	align-items: stretch;
+	padding: 0;
+}
+
+.stageHud {
+	--stage-hud-opacity: 1;
+}
+
+.stageHud .stageHudItem {
+	opacity: var(--stage-hud-opacity);
+	transition: opacity 160ms ease-out;
+}
+
+@media (hover: hover) {
+	.stageHud:not(.pointerActive, .contextMenuActive, .keyboardModeActive, .stageHudPinned, :has(.stageHudItem:hover)) {
+		--stage-hud-opacity: 0;
+	}
+
+	.stageHud:not(.pointerActive, .contextMenuActive, .keyboardModeActive, .stageHudPinned, :has(.stageHudItem:hover))
+		:is(.stageHudItem, .stageHudItem *) {
+		pointer-events: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.stageHud .stageHudItem {
+		transition: none;
+	}
 }

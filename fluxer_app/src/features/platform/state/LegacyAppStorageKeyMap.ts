@@ -89,6 +89,7 @@ const PLAIN_ROWS: ReadonlyArray<LegacyAppStorageKeyRow> = [
 	{kind: 'exact', key: 'ThemeStudio:librarySplit', scope: 'global', fanout: 'preference'},
 	{kind: 'exact', key: 'Keybind:globalDefaultMigration:v1', scope: 'global', fanout: 'preference'},
 	{kind: 'exact', key: 'Keybind:builtinDisableMarkerMigration:v1', scope: 'global', fanout: 'preference'},
+	{kind: 'exact', key: 'Keybind:ctrlAltDefaults:v1', scope: 'global', fanout: 'preference'},
 	{kind: 'exact', key: 'fluxer.lastPushEndpoint', scope: 'global', fanout: 'preference'},
 	{kind: 'exact', key: 'fluxer:media:volume', scope: 'global', fanout: 'preference'},
 	{kind: 'exact', key: 'fluxer:media:muted', scope: 'global', fanout: 'preference'},

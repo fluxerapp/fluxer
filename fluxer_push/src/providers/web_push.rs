@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::crypto;
+use crate::metrics::RelayLeg;
 use crate::payload::{self, RecordKind};
 use crate::providers::{SendOutcome, own_relay};
 use crate::relay;
@@ -62,22 +63,36 @@ pub async fn send(state: &AppState, sub: &Subscription, envelope: &Value) -> Sen
     deliver(state, sub, &record, &Hop::Network(&authorization)).await
 }
 
-pub async fn send_to_own_fcm_relay(
+pub enum InProcess<'a> {
+    Apns(relay::ApnsTarget<'a>),
+    Fcm(relay::FcmTarget<'a>),
+}
+
+impl InProcess<'_> {
+    pub fn leg(&self) -> RelayLeg {
+        match self {
+            Self::Apns(_) => RelayLeg::Apns,
+            Self::Fcm(_) => RelayLeg::Fcm,
+        }
+    }
+}
+
+pub async fn send_in_process(
     state: &AppState,
     sub: &Subscription,
     envelope: &Value,
-    target: relay::FcmTarget<'_>,
+    target: InProcess<'_>,
 ) -> SendOutcome {
     let record = match seal(state, sub, envelope) {
         Ok(record) => record,
         Err(outcome) => return outcome,
     };
-    deliver(state, sub, &record, &Hop::OwnFcmRelay(target)).await
+    deliver(state, sub, &record, &Hop::InProcess(target)).await
 }
 
 enum Hop<'a> {
     Network(&'a str),
-    OwnFcmRelay(relay::FcmTarget<'a>),
+    InProcess(InProcess<'a>),
 }
 
 struct Record {
@@ -156,7 +171,19 @@ async fn post(
 ) -> Result<u16, Unreachable> {
     let authorization = match hop {
         Hop::Network(authorization) => authorization,
-        Hop::OwnFcmRelay(target) => {
+        Hop::InProcess(InProcess::Apns(target)) => {
+            return Ok(relay::forward_apns(
+                &state.apns_http,
+                &state.tokens,
+                &state.metrics,
+                target,
+                &record.body,
+                record.urgency,
+                record.ttl_seconds,
+            )
+            .await);
+        }
+        Hop::InProcess(InProcess::Fcm(target)) => {
             return Ok(relay::forward_fcm(
                 &state.http,
                 &state.tokens,

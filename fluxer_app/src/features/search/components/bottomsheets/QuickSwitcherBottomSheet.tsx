@@ -45,6 +45,10 @@ const SEARCHING_PEOPLE_DESCRIPTOR = msg({
 	message: 'Searching for people...',
 	comment: 'Loading state shown while the quick switcher fetches matching people. Trailing ellipsis is intentional.',
 });
+const RECENT_CHANNELS_SHOW_UP_HERE_DESCRIPTOR = msg({
+	message: 'Your recent channels show up here',
+	comment: 'Empty state title in the quick switcher before typing, when there are no recent channels to list yet.',
+});
 const NO_MATCHES_FOUND_DESCRIPTOR = msg({
 	message: 'No matches found',
 	comment: 'Empty state title in the quick switcher when no results match the query.',
@@ -542,7 +546,29 @@ export const QuickSwitcherBottomSheet: React.FC<QuickSwitcherBottomSheetProps> =
 									{activeSuggestionStatus}
 								</div>
 							</div>
-							{results.length === 0 && !hasSearchIntent ? null : (
+							{results.length === 0 ? (
+								<div className={styles.emptyState} data-flx="search.quick-switcher-bottom-sheet.empty-state">
+									<SearchIcon
+										size={24}
+										className={styles.emptyStateIcon}
+										data-flx="search.quick-switcher-bottom-sheet.empty-state-icon"
+									/>
+									<div
+										className={styles.emptyStateTitle}
+										data-flx="search.quick-switcher-bottom-sheet.empty-state-title"
+									>
+										{i18n._(hasSearchIntent ? NO_MATCHES_FOUND_DESCRIPTOR : RECENT_CHANNELS_SHOW_UP_HERE_DESCRIPTOR)}
+									</div>
+									{hasSearchIntent && (
+										<div
+											className={styles.emptyStateHint}
+											data-flx="search.quick-switcher-bottom-sheet.empty-state-hint"
+										>
+											{i18n._(TRY_A_DIFFERENT_NAME_OR_USE_PREFIXES_TO_DESCRIPTOR)}
+										</div>
+									)}
+								</div>
+							) : (
 								<Scroller
 									ref={scrollerRef}
 									className={styles.scroller}
@@ -550,79 +576,62 @@ export const QuickSwitcherBottomSheet: React.FC<QuickSwitcherBottomSheetProps> =
 									data-flx="search.quick-switcher-bottom-sheet.scroller"
 								>
 									<div className={styles.scrollContent} data-flx="search.quick-switcher-bottom-sheet.scroll-content">
-										{results.length === 0 ? (
-											<div className={styles.emptyState} data-flx="search.quick-switcher-bottom-sheet.empty-state">
+										<div
+											id={listboxId}
+											role="listbox"
+											aria-label={i18n._(QUICK_SWITCHER_RESULTS_DESCRIPTOR)}
+											data-flx="search.quick-switcher-bottom-sheet.listbox"
+										>
+											{sections.map((section: QuickSwitcherSection) => (
 												<div
-													className={styles.emptyStateTitle}
-													data-flx="search.quick-switcher-bottom-sheet.empty-state-title"
+													key={section.key}
+													className={styles.section}
+													role={section.header ? 'group' : 'presentation'}
+													data-flx="search.quick-switcher-bottom-sheet.section"
+													{...(section.header ? {'aria-labelledby': `${listboxId}-${section.key}`} : {})}
 												>
-													{i18n._(NO_MATCHES_FOUND_DESCRIPTOR)}
-												</div>
-												<div
-													className={styles.emptyStateHint}
-													data-flx="search.quick-switcher-bottom-sheet.empty-state-hint"
-												>
-													{i18n._(TRY_A_DIFFERENT_NAME_OR_USE_PREFIXES_TO_DESCRIPTOR)}
-												</div>
-											</div>
-										) : (
-											<div
-												id={listboxId}
-												role="listbox"
-												aria-label={i18n._(QUICK_SWITCHER_RESULTS_DESCRIPTOR)}
-												data-flx="search.quick-switcher-bottom-sheet.listbox"
-											>
-												{sections.map((section: QuickSwitcherSection) => (
-													<div
-														key={section.key}
-														className={styles.section}
-														role={section.header ? 'group' : 'presentation'}
-														data-flx="search.quick-switcher-bottom-sheet.section"
-														{...(section.header ? {'aria-labelledby': `${listboxId}-${section.key}`} : {})}
-													>
-														{section.header && (
-															<div
-																id={`${listboxId}-${section.key}`}
-																className={clsx(
-																	styles.sectionHeader,
-																	section.header.accountKey != null && styles.sectionHeaderAccount,
-																)}
-																data-flx="search.quick-switcher-bottom-sheet.section-header"
-															>
-																{renderSectionHeaderContent(section.header, styles.sectionHeaderAccountName)}
-															</div>
-														)}
+													{section.header && (
 														<div
-															className={styles.sectionList}
-															role="presentation"
-															data-flx="search.quick-switcher-bottom-sheet.section-list"
-														>
-															{section.rows.map(
-																({result, index}: {result: QuickSwitcherExecutableResult; index: number}) => (
-																	<ResultRow
-																		key={getResultKey(result)}
-																		result={result}
-																		index={index}
-																		isKeyboardSelected={index === keyboardFocusIndex}
-																		isHovered={index === hoverIndexForRender}
-																		onHover={handleHover}
-																		onMouseLeave={handleMouseLeave}
-																		onConfirm={handleConfirm}
-																		optionId={getQuickSwitcherOptionId(listboxId, index)}
-																		positionInSet={selectableIndices.indexOf(index) + 1}
-																		setSize={resultCount}
-																		innerRef={(node) => {
-																			rowRefs.current[index] = node;
-																		}}
-																		data-flx="search.quick-switcher-bottom-sheet.result-row"
-																	/>
-																),
+															id={`${listboxId}-${section.key}`}
+															className={clsx(
+																styles.sectionHeader,
+																section.header.accountKey != null && styles.sectionHeaderAccount,
 															)}
+															data-flx="search.quick-switcher-bottom-sheet.section-header"
+														>
+															{renderSectionHeaderContent(section.header, styles.sectionHeaderAccountName)}
 														</div>
+													)}
+													<div
+														className={styles.sectionList}
+														role="presentation"
+														data-flx="search.quick-switcher-bottom-sheet.section-list"
+													>
+														{section.rows.map(
+															({result, index}: {result: QuickSwitcherExecutableResult; index: number}) => (
+																<ResultRow
+																	key={getResultKey(result)}
+																	result={result}
+																	index={index}
+																	isKeyboardSelected={index === keyboardFocusIndex}
+																	isHovered={index === hoverIndexForRender}
+																	onHover={handleHover}
+																	onMouseLeave={handleMouseLeave}
+																	onConfirm={handleConfirm}
+																	optionId={getQuickSwitcherOptionId(listboxId, index)}
+																	positionInSet={selectableIndices.indexOf(index) + 1}
+																	setSize={resultCount}
+																	innerRef={(node) => {
+																		rowRefs.current[index] = node;
+																	}}
+																	data-flx="search.quick-switcher-bottom-sheet.result-row"
+																/>
+															),
+														)}
 													</div>
-												))}
-											</div>
-										)}
+												</div>
+											))}
+										</div>
 									</div>
 								</Scroller>
 							)}

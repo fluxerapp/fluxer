@@ -656,6 +656,7 @@ impl Harness {
                         .map_err(|e| format!("ranges {new:?} refused: {e:?}"))?,
                     sync: Ranges::sync(&sync)
                         .map_err(|e| format!("sync {sync:?} refused: {e:?}"))?,
+                    ordered: false,
                 });
             }
             Op::Unsubscribe { session, channel } => ml.push(Event::Unsubscribe {

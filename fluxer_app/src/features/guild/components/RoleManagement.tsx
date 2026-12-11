@@ -9,6 +9,7 @@ import GuildSettingsModalState from '@app/features/guild/state/GuildSettingsModa
 import Guilds from '@app/features/guild/state/Guilds';
 import * as GuildMemberCommands from '@app/features/member/commands/GuildMemberCommands';
 import GuildMembers from '@app/features/member/state/GuildMembers';
+import MemberPendingEdits from '@app/features/member/state/MemberPendingEdits';
 import {useGuildRoleOptions} from '@app/features/permissions/hooks/useGuildRoleOptions';
 import {useRoleHierarchy} from '@app/features/permissions/hooks/useRoleHierarchy';
 import * as PermissionUtils from '@app/features/permissions/utils/PermissionUtils';
@@ -65,7 +66,7 @@ const RoleBadge: React.FC<{
 		[role.id],
 	);
 	const handleRemoveRole = () => {
-		GuildMemberCommands.removeRole(guildId, userId, role.id);
+		GuildMemberCommands.setRole(guildId, userId, role.id, false);
 	};
 	const roleIndicator = (
 		<span
@@ -188,13 +189,9 @@ const ManageRolesMenuContent: React.FC<ManageRolesMenuContentProps> = observer(f
 	}, [guildId, onClose]);
 	const allRoles = useGuildRoleOptions(guild);
 	const handleToggleRole = useCallback(
-		async (roleId: string, hasRole: boolean, canManage: boolean) => {
+		(roleId: string, hasRole: boolean, canManage: boolean) => {
 			if (!canManage) return;
-			if (hasRole) {
-				await GuildMemberCommands.removeRole(guildId, userId, roleId);
-			} else {
-				await GuildMemberCommands.addRole(guildId, userId, roleId);
-			}
+			GuildMemberCommands.setRole(guildId, userId, roleId, !hasRole);
 		},
 		[guildId, userId],
 	);
@@ -213,7 +210,12 @@ const ManageRolesMenuContent: React.FC<ManageRolesMenuContentProps> = observer(f
 	return (
 		<MenuGroup data-flx="guild.role-management.manage-roles-menu-content.menu-group--2">
 			{allRoles.map(({role, canManage}) => {
-				const hasRole = currentMember?.roles.has(role.id) ?? false;
+				const hasRole = MemberPendingEdits.value(
+					guildId,
+					userId,
+					`role:${role.id}`,
+					currentMember?.roles.has(role.id) ?? false,
+				);
 				return (
 					<RoleCheckboxMenuItem
 						key={role.id}
@@ -268,7 +270,7 @@ export const ManageRolesBottomSheet: React.FC<ManageRolesBottomSheetProps> = obs
 		);
 	}, [guildId, onClose]);
 	const allRoles = useGuildRoleOptions(guild);
-	const menuGroups: Array<MenuGroupType> = useMemo(() => {
+	const buildMenuGroups = (): Array<MenuGroupType> => {
 		if (allRoles.length === 0) {
 			return [
 				{
@@ -291,24 +293,26 @@ export const ManageRolesBottomSheet: React.FC<ManageRolesBottomSheetProps> = obs
 		return [
 			{
 				items: allRoles.map(({role, canManage}) => {
-					const hasRole = currentMember?.roles.has(role.id) ?? false;
+					const hasRole = MemberPendingEdits.value(
+						guildId,
+						userId,
+						`role:${role.id}`,
+						currentMember?.roles.has(role.id) ?? false,
+					);
 					return roleCheckboxSheetItem({
 						role,
 						checked: hasRole,
 						disabled: !canManage,
-						onChange: async () => {
+						onChange: () => {
 							if (!canManage) return;
-							if (hasRole) {
-								await GuildMemberCommands.removeRole(guildId, userId, role.id);
-							} else {
-								await GuildMemberCommands.addRole(guildId, userId, role.id);
-							}
+							GuildMemberCommands.setRole(guildId, userId, role.id, !hasRole);
 						},
 					});
 				}),
 			},
 		];
-	}, [allRoles, currentMember, guildId, userId, handleOpenGuildSettings, rolesSettingsPath, i18n.locale]);
+	};
+	const menuGroups = buildMenuGroups();
 	return (
 		<MenuBottomSheet
 			isOpen={isOpen}

@@ -6,8 +6,10 @@ import type {GracePeriodInfo} from '@app/features/premium/utils/SubscriptionStat
 import {Button} from '@app/features/ui/button/Button';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {openExternalUrl} from '@app/features/ui/utils/NativeUtils';
-import type {PendingSubscriptionChangeResponse} from '@fluxer/schema/src/domains/premium/PremiumSchemas';
-import type {PremiumStoreSubscriptionState} from '@fluxer/schema/src/domains/premium/StoreBillingSchemas';
+import type {
+	PendingSubscriptionChangeResponse,
+	PremiumStoreSubscriptionState,
+} from '@fluxer/schema/src/domains/premium/PremiumSchemas';
 import {Trans, useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 import type {ReactElement, ReactNode} from 'react';

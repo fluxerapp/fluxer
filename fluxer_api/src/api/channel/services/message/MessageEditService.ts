@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {type ChannelID, createGuildID, createUserID, type MessageID, type UserID} from '@app/api/BrandedTypes';
+import type {ChannelID, MessageID, UserID} from '@app/api/BrandedTypes';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import type {MessageUpdateRequest} from '@app/api/channel/MessageTypes';
 import type {AuthenticatedChannel} from '@app/api/channel/services/AuthenticatedChannel';
 import type {CrosspostPropagation} from '@app/api/channel/services/message/CrosspostPropagation';
-import {emitMessageUpdated} from '@app/api/channel/services/message/MessageActivity';
 import type {MessageChannelAuthService} from '@app/api/channel/services/message/MessageChannelAuthService';
 import type {MessageEmbedAttachmentResolver} from '@app/api/channel/services/message/MessageEmbedAttachmentResolver';
 import {dispatchMessageUpdateBroadcast} from '@app/api/channel/services/message/MessageGatewayDispatch';
@@ -19,6 +18,7 @@ import type {MessageWriteLock} from '@app/api/channel/services/message/MessageWr
 import {isPersonalNotesChannelId} from '@app/api/channel/services/PersonalNotesChannelRepair';
 import {assertThreadInteractionAllowed} from '@app/api/channel/services/thread/ThreadInteractionGuards';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import {Logger} from '@app/api/Logger';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
@@ -213,23 +213,24 @@ export class MessageEditService {
 		await dispatchMessageUpdateBroadcast({gatewayService: this.deps.gatewayService, channel, message: updatedMessage});
 		await this.deps.crosspostPropagation.propagateEdit(updatedMessage);
 		if (user && ((data.content !== undefined && data.content !== message.content) || hasNewAttachments)) {
-			emitMessageUpdated({
-				user,
-				message: updatedMessage,
-				channel,
-				guildId: guild?.id ? createGuildID(BigInt(guild.id)) : null,
-				guildOwnerId: guild?.owner_id ? createUserID(BigInt(guild.owner_id)) : null,
-				dmRecipientId,
-				channelHadMessages: true,
-				delivered: !(dmRecipientId !== null && isDirectDeliverySuppressed(user)),
-				userRepository: this.deps.userRepository,
-			});
+			const delivered = !(dmRecipientId !== null && isDirectDeliverySuppressed(user));
+			emitProductEvent(
+				'message.updated',
+				{
+					message_id: updatedMessage.id.toString(),
+					channel_id: channel.id.toString(),
+					guild_id: guild?.id ?? null,
+					author_id: user.id.toString(),
+					delivered,
+				},
+				{naturalId: `${updatedMessage.id}:${updatedMessage.editedTimestamp?.getTime() ?? Date.now()}`},
+			);
 		}
 		void updateResult.enqueueDeferredEmbeds().catch((error) => {
 			Logger.warn({error, messageId: messageId.toString()}, 'Failed to enqueue deferred embed extraction after edit');
 		});
 		if (channel.indexedAt != null) {
-			void this.deps.searchService.updateMessageIndex(updatedMessage);
+			this.deps.searchService.updateMessageIndex(updatedMessage);
 		}
 		return {message: updatedMessage, authChannel};
 	}

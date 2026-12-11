@@ -1,23 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {availableParallelism} from 'node:os';
-import type {
-	AgePolicyConfig,
-	APIConfig,
-	BlueskyOAuthConfig,
-	OperatorPassConfig,
-	TrustedCallerConfig,
-} from '@app/api/config/APIConfig';
-import {
-	parseOperatorPassMaxQuantity,
-	parseOperatorPassReleaseLists,
-	parseOperatorPassStandardPrices,
-	parseOperatorPassWallTiers,
-	parseOperatorPassWithdrawalCountries,
-	resolveOperatorPassDisabledCurrencies,
-} from '@app/api/operator_pass/OperatorPassPrices';
-import {DonationRateLimitConfigs} from '@app/api/rate_limit_configs/DonationRateLimitConfig';
-import {OperatorPassRateLimitConfigs} from '@app/api/rate_limit_configs/OperatorPassRateLimitConfig';
+import type {AgePolicyConfig, APIConfig, BlueskyOAuthConfig, TrustedCallerConfig} from '@app/api/config/APIConfig';
 import {parseIpBanEntry} from '@app/api/utils/IpRangeUtils';
 import {trimTrailingSlash} from '@app/api/utils/UrlUtils';
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
@@ -27,6 +11,7 @@ import {EmailDeliveryModes} from '@fluxer/constants/src/AccountConfigConstants';
 import {smtpTlsModeFromSecure} from '@fluxer/constants/src/SmtpConstants';
 import {parseIpAddress} from '@fluxer/ip_utils/src/IpAddress';
 import type {GeoEntry} from '@fluxer/schema/src/domains/geolocation/GeolocationSchemas';
+import {INSTALL_METHODS, type InstallMethod} from '@fluxer/schema/src/domains/instance/InstanceSchemas';
 import {normalizeString} from '@fluxer/schema/src/primitives/SchemaPrimitives';
 import {parseCassandraConsistency, parseCassandraSerialConsistency} from '@pkgs/cassandra/src/Client';
 import {parseGeoipSourceConfig, resolveGeoipRuntimeSourceConfig} from '@pkgs/geoip/src/GeoipStartup';
@@ -154,24 +139,7 @@ function parseTrustedCaller(entry: unknown, index: number): TrustedCallerConfig 
 }
 
 function buildTrustedCallers(master: MasterConfig): Array<TrustedCallerConfig> {
-	const trustedCallers = (master.services.api.trusted_callers ?? []).map(parseTrustedCaller);
-	const donationProxyKey = (master.services.api.donation_proxy_key ?? '').trim();
-	if (donationProxyKey.length > 0 && donationProxyKey.length < TRUSTED_CALLER_MIN_KEY_LENGTH) {
-		throw new Error(`FLUXER_API_DONATION_PROXY_KEY must be at least ${TRUSTED_CALLER_MIN_KEY_LENGTH} characters`);
-	}
-	if (donationProxyKey.length > 0) {
-		trustedCallers.push({
-			name: 'donation',
-			key: donationProxyKey,
-			buckets: [
-				...Object.values(DonationRateLimitConfigs).map((routeConfig) => routeConfig.bucket),
-				...Object.values(OperatorPassRateLimitConfigs)
-					.filter((routeConfig) => routeConfig.trustForwardedClientIp === true)
-					.map((routeConfig) => routeConfig.bucket),
-			],
-		});
-	}
-	return trustedCallers;
+	return (master.services.api.trusted_callers ?? []).map(parseTrustedCaller);
 }
 
 const HOSTED_AGE_RESTRICTED_REGIONS = ['GB', 'BR'];
@@ -212,8 +180,12 @@ function resolveSetupToken(master: MasterConfig): string | null {
 	return token;
 }
 
+function resolveInstallMethod(value: string | undefined): InstallMethod | null {
+	const method = value?.trim().toLowerCase();
+	return INSTALL_METHODS.find((known) => known === method) ?? null;
+}
+
 const ISO_INSTANT_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/u;
-const OPERATOR_PASS_MAX_GRACE_MINUTES = 24 * 60;
 
 function parseIsoInstant(value: string | undefined, envName: string): Date {
 	const trimmed = (value ?? '').trim();
@@ -226,92 +198,6 @@ function parseIsoInstant(value: string | undefined, envName: string): Date {
 
 function parseOptionalIsoInstant(value: string | undefined, envName: string): Date | null {
 	return (value ?? '').trim().length === 0 ? null : parseIsoInstant(value, envName);
-}
-
-function parseOptionalSnowflake(value: string | undefined, envName: string): bigint | null {
-	const trimmed = (value ?? '').trim();
-	if (trimmed.length === 0) {
-		return null;
-	}
-	if (!/^[1-9]\d{0,19}$/u.test(trimmed)) {
-		throw new Error(`${envName} must be a snowflake ID`);
-	}
-	return BigInt(trimmed);
-}
-
-function resolveOperatorPassClockOffsetMs(master: MasterConfig): number {
-	const override = (master.operator_pass.now_override ?? '').trim();
-	if (override.length === 0) {
-		return 0;
-	}
-	const overrideAt = parseIsoInstant(override, 'FLUXER_OPERATOR_PASS_NOW');
-	if (master.env === 'production' && !master.dev.test_mode_enabled) {
-		console.warn('FLUXER_OPERATOR_PASS_NOW is ignored in production');
-		return 0;
-	}
-	return overrideAt.getTime() - Date.now();
-}
-
-function buildOperatorPassConfig(master: MasterConfig): OperatorPassConfig {
-	const source = master.operator_pass;
-	const priceRisesAt = parseOptionalIsoInstant(source.price_rises_at, 'FLUXER_OPERATOR_PASS_PRICE_RISES_AT');
-	if (priceRisesAt === null && master.env === 'production' && !master.instance.self_hosted) {
-		console.warn('FLUXER_OPERATOR_PASS_PRICE_RISES_AT is not set, the Operator Pass early bird price never ends');
-	}
-	const graceMinutes = source.grace_minutes;
-	if (
-		typeof graceMinutes !== 'number' ||
-		!Number.isInteger(graceMinutes) ||
-		graceMinutes < 0 ||
-		graceMinutes > OPERATOR_PASS_MAX_GRACE_MINUTES
-	) {
-		throw new Error(
-			`FLUXER_OPERATOR_PASS_GRACE_MINUTES must be an integer between 0 and ${OPERATOR_PASS_MAX_GRACE_MINUTES}`,
-		);
-	}
-	const labsGuildId = parseOptionalSnowflake(source.labs_guild_id, 'FLUXER_LABS_GUILD_ID');
-	const labsOperatorRoleId = parseOptionalSnowflake(source.labs_operator_role_id, 'FLUXER_LABS_OPERATOR_ROLE_ID');
-	if ((labsGuildId === null) !== (labsOperatorRoleId === null)) {
-		throw new Error('FLUXER_LABS_GUILD_ID and FLUXER_LABS_OPERATOR_ROLE_ID must be set together');
-	}
-	const labsVisionaryRoleId = parseOptionalSnowflake(source.labs_visionary_role_id, 'FLUXER_LABS_VISIONARY_ROLE_ID');
-	if (labsVisionaryRoleId !== null && labsGuildId === null) {
-		throw new Error('FLUXER_LABS_VISIONARY_ROLE_ID needs FLUXER_LABS_GUILD_ID');
-	}
-	const labsOperatorsChannelId = parseOptionalSnowflake(
-		source.labs_operators_channel_id,
-		'FLUXER_LABS_OPERATORS_CHANNEL_ID',
-	);
-	if (labsOperatorsChannelId !== null && labsGuildId === null) {
-		throw new Error('FLUXER_LABS_OPERATORS_CHANNEL_ID needs FLUXER_LABS_GUILD_ID');
-	}
-	const standardPricesMinor = parseOperatorPassStandardPrices(source.standard_prices_minor);
-	const hostedSale = priceRisesAt !== null && master.env === 'production' && !master.instance.self_hosted;
-	if (hostedSale && standardPricesMinor === null) {
-		throw new Error(
-			'FLUXER_OPERATOR_PASS_STANDARD_PRICE_* must be set in production when FLUXER_OPERATOR_PASS_PRICE_RISES_AT is set',
-		);
-	}
-	if (hostedSale && (labsGuildId === null || labsVisionaryRoleId === null || labsOperatorsChannelId === null)) {
-		throw new Error(
-			'FLUXER_LABS_GUILD_ID, FLUXER_LABS_OPERATOR_ROLE_ID, FLUXER_LABS_VISIONARY_ROLE_ID and FLUXER_LABS_OPERATORS_CHANNEL_ID must be set in production when FLUXER_OPERATOR_PASS_PRICE_RISES_AT is set',
-		);
-	}
-	return {
-		priceRisesAt,
-		graceMs: graceMinutes * 60 * 1000,
-		clockOffsetMs: resolveOperatorPassClockOffsetMs(master),
-		labsGuildId,
-		labsOperatorRoleId,
-		labsVisionaryRoleId,
-		labsOperatorsChannelId,
-		standardPricesMinor,
-		releaseLists: parseOperatorPassReleaseLists(source.release_lists),
-		withdrawalCountries: parseOperatorPassWithdrawalCountries(source.withdrawal_countries),
-		wallTierMinimums: parseOperatorPassWallTiers(source.wall_tiers),
-		maxQuantity: parseOperatorPassMaxQuantity(source.max_quantity),
-		disabledCurrencies: resolveOperatorPassDisabledCurrencies(source.localized_prices_enabled),
-	};
 }
 
 const VALKEY_DEFAULT_MAXMEMORY_BYTES = 192 * 1024 * 1024;
@@ -514,9 +400,11 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 			supportAlertEmail: master.integrations.email.support_alert_email?.trim() || null,
 			appBaseUrl: resolveEmailAppBaseUrl(master),
 			smtp: master.integrations.email.smtp ? toSmtpConfig(master.integrations.email.smtp) : undefined,
+			outboxTemplates: master.integrations.email.outbox_templates ?? [],
 			fallback: master.integrations.email.fallback
 				? {
 						domains: master.integrations.email.fallback.domains,
+						failover: master.integrations.email.fallback.failover ?? false,
 						smtp: {
 							...toSmtpConfig(master.integrations.email.fallback.smtp),
 							headers: master.integrations.email.fallback.smtp.headers,
@@ -529,6 +417,9 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 		},
 		breachedPasswordCheck: {
 			enabled: master.integrations.breached_password_check.enabled ?? !master.instance.self_hosted,
+		},
+		unfurl: {
+			enabled: master.integrations.unfurl.enabled,
 		},
 		voice: {
 			enabled: master.integrations.voice.enabled,
@@ -544,56 +435,30 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 			healthIntervalMs: master.integrations.voice.health_interval_ms ?? 15000,
 			participantSweepEnabled: master.integrations.voice.participant_sweep_enabled ?? true,
 			participantSweepDryRun: master.integrations.voice.participant_sweep_dry_run ?? true,
+			stageRelayUrl: master.integrations.voice.stage_relay_url,
+			stageRelaySecret: master.integrations.voice.stage_relay_secret,
 		},
 		stripe: {
 			enabled: master.integrations.stripe.enabled,
 			secretKey: master.integrations.stripe.secret_key,
 			webhookSecret: master.integrations.stripe.webhook_secret,
-			prices: master.integrations.stripe.prices
-				? {
-						monthlyUsd: master.integrations.stripe.prices.monthly_usd,
-						monthlyEur: master.integrations.stripe.prices.monthly_eur,
-						monthlyBrl: master.integrations.stripe.prices.monthly_brl,
-						monthlyDkk: master.integrations.stripe.prices.monthly_dkk,
-						monthlyInr: master.integrations.stripe.prices.monthly_inr,
-						monthlyIsk: master.integrations.stripe.prices.monthly_isk,
-						monthlyNok: master.integrations.stripe.prices.monthly_nok,
-						monthlyPln: master.integrations.stripe.prices.monthly_pln,
-						monthlySek: master.integrations.stripe.prices.monthly_sek,
-						monthlyTry: master.integrations.stripe.prices.monthly_try,
-						yearlyUsd: master.integrations.stripe.prices.yearly_usd,
-						yearlyEur: master.integrations.stripe.prices.yearly_eur,
-						yearlyBrl: master.integrations.stripe.prices.yearly_brl,
-						yearlyDkk: master.integrations.stripe.prices.yearly_dkk,
-						yearlyInr: master.integrations.stripe.prices.yearly_inr,
-						yearlyIsk: master.integrations.stripe.prices.yearly_isk,
-						yearlyNok: master.integrations.stripe.prices.yearly_nok,
-						yearlyPln: master.integrations.stripe.prices.yearly_pln,
-						yearlySek: master.integrations.stripe.prices.yearly_sek,
-						yearlyTry: master.integrations.stripe.prices.yearly_try,
-						gift1MonthUsd: master.integrations.stripe.prices.gift_1_month_usd,
-						gift1MonthEur: master.integrations.stripe.prices.gift_1_month_eur,
-						gift1MonthSek: master.integrations.stripe.prices.gift_1_month_sek,
-						gift1YearSek: master.integrations.stripe.prices.gift_1_year_sek,
-						gift1MonthDkk: master.integrations.stripe.prices.gift_1_month_dkk,
-						gift1YearDkk: master.integrations.stripe.prices.gift_1_year_dkk,
-						gift1MonthNok: master.integrations.stripe.prices.gift_1_month_nok,
-						gift1YearNok: master.integrations.stripe.prices.gift_1_year_nok,
-						gift1MonthIsk: master.integrations.stripe.prices.gift_1_month_isk,
-						gift1YearIsk: master.integrations.stripe.prices.gift_1_year_isk,
-						gift1MonthBrl: master.integrations.stripe.prices.gift_1_month_brl,
-						gift1MonthInr: master.integrations.stripe.prices.gift_1_month_inr,
-						gift1MonthPln: master.integrations.stripe.prices.gift_1_month_pln,
-						gift1MonthTry: master.integrations.stripe.prices.gift_1_month_try,
-						gift1YearUsd: master.integrations.stripe.prices.gift_1_year_usd,
-						gift1YearEur: master.integrations.stripe.prices.gift_1_year_eur,
-						gift1YearBrl: master.integrations.stripe.prices.gift_1_year_brl,
-						gift1YearInr: master.integrations.stripe.prices.gift_1_year_inr,
-						gift1YearPln: master.integrations.stripe.prices.gift_1_year_pln,
-						gift1YearTry: master.integrations.stripe.prices.gift_1_year_try,
-					}
-				: undefined,
+			prices: master.integrations.stripe.prices,
 			legacyPrices: master.integrations.stripe.legacy_prices,
+			giftMaxQuantity: master.integrations.stripe.gift_max_quantity,
+			defaultCurrency: master.integrations.stripe.default_currency,
+			countryCurrencies: master.integrations.stripe.country_currencies,
+			paymentMethods: master.integrations.stripe.payment_methods,
+			automaticTax: master.integrations.stripe.automatic_tax,
+			taxIdCollection: master.integrations.stripe.tax_id_collection,
+			termsConsentRequired: master.integrations.stripe.terms_consent_required,
+			adaptivePricing: master.integrations.stripe.adaptive_pricing,
+			checkoutNotices: master.integrations.stripe.checkout_notices,
+			billingEmails: master.integrations.stripe.billing_emails,
+			sellerLine: master.integrations.stripe.seller_line,
+			sellerAddress: master.integrations.stripe.seller_address,
+			sellerDetails: master.integrations.stripe.seller_details,
+			sellerEmail: master.integrations.stripe.seller_email,
+			lifetimeGiftCodes: master.integrations.stripe.lifetime_gift_codes,
 		},
 		cachePurge: {
 			adapter: master.integrations.cache_purge.adapter,
@@ -614,8 +479,14 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 			port: master.integrations.clamav.port,
 			failOpen: master.integrations.clamav.fail_open,
 		},
+		adminAccess: {
+			sessionTokens: master.services.api.admin_access.session_tokens,
+			apiKeyMaxDays: master.services.api.admin_access.api_key_max_days,
+			serviceApiKeyIds: new Set(master.services.api.admin_access.service_api_key_ids),
+		},
 		admin: {
 			oauthClientSecret: master.services.admin.oauth_client_secret,
+			sessionTtlHours: master.services.admin.session_ttl_hours,
 			sso: {
 				issuer: master.services.admin.sso.issuer,
 				clientId: master.services.admin.sso.client_id,
@@ -625,7 +496,19 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 			sudoModeSecret: master.auth.sudo_mode_secret,
 			connectionInitiationSecret: master.auth.connection_initiation_secret,
 			profilePseudonymSecret: master.auth.profile_pseudonym_secret,
+			addressHashSecret: master.auth.address_hash_secret,
 			ssoAllowPrivateAddresses: master.auth.sso_allow_private_addresses,
+			sso: {
+				enabled: master.auth.sso.enabled,
+				enforced: master.auth.sso.enforced,
+				autoProvision: master.auth.sso.auto_provision,
+				issuer: master.auth.sso.issuer,
+				clientId: master.auth.sso.client_id,
+				clientSecret: master.auth.sso.client_secret,
+				scope: master.auth.sso.scope,
+				displayName: master.auth.sso.display_name,
+				allowedDomains: master.auth.sso.allowed_domains,
+			},
 			passkeys: {
 				rpName: master.auth.passkeys.rp_name,
 				rpId: master.auth.passkeys.rp_id,
@@ -643,10 +526,11 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 			selfHosted: master.instance.self_hosted,
 			baseDomain: master.domain.base_domain,
 			autoJoinInviteCode: master.instance.auto_join_invite_code,
-			visionariesGuildId: master.instance.visionaries_guild_id,
-			visionariesGuildVisionaryRoleId: master.instance.visionaries_guild_visionary_role_id,
 			branding: {
 				productName: master.instance.branding.product_name,
+				premiumProductName: master.instance.branding.premium_product_name,
+				premiumInfoUrl: master.instance.branding.premium_info_url,
+				premiumUpiMandateDescription: master.instance.branding.premium_upi_mandate_description,
 				iconUrl: master.instance.branding.icon_url,
 				symbolUrl: master.instance.branding.symbol_url,
 				logoUrl: master.instance.branding.logo_url,
@@ -661,6 +545,8 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 			setup: {
 				configured: master.instance.setup.configured,
 				token: resolveSetupToken(master),
+				installMethod: resolveInstallMethod(master.instance.setup.install_method),
+				command: master.instance.setup.command?.trim() || null,
 			},
 			accountIdentity: master.instance.account_identity,
 			tagStyle: master.instance.tag_style,
@@ -670,7 +556,6 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 			enabled: master.discovery.enabled,
 			minMemberCount: master.discovery.min_member_count,
 		},
-		operatorPass: buildOperatorPassConfig(master),
 		paymentDisputes: {
 			closureEffectiveAt: parseOptionalIsoInstant(
 				master.payment_disputes.closure_effective_at,
@@ -697,36 +582,6 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 		push: {
 			publicVapidKey: master.auth.vapid.public_key,
 		},
-		appStore: {
-			enabled: master.integrations.app_store.enabled,
-			issuerId: master.integrations.app_store.issuer_id,
-			keyId: master.integrations.app_store.key_id,
-			privateKey: master.integrations.app_store.private_key,
-			privateKeyPath: master.integrations.app_store.private_key_path,
-			apps: (master.integrations.app_store.apps ?? []).map((app) => ({
-				bundleId: app.bundle_id,
-				appAppleId: app.app_apple_id,
-			})),
-			products: master.integrations.app_store.products ?? {},
-		},
-		googlePlay: {
-			enabled: master.integrations.google_play.enabled,
-			packages: master.integrations.google_play.packages ?? [],
-			clientEmail: master.integrations.google_play.client_email,
-			privateKey: master.integrations.google_play.private_key,
-			privateKeyPath: master.integrations.google_play.private_key_path,
-			serviceAccountJsonPath: master.integrations.google_play.service_account_json_path,
-			tokenUri: master.integrations.google_play.token_uri ?? 'https://oauth2.googleapis.com/token',
-			products: master.integrations.google_play.products ?? {},
-			pushAudience: master.integrations.google_play.push_audience,
-			pushServiceAccountEmail: master.integrations.google_play.push_service_account_email,
-			selfServiceRefunds: master.integrations.google_play.self_service_refunds,
-		},
-		storeBilling: {
-			sandboxUserIds: master.integrations.store_billing.sandbox_user_ids ?? [],
-			sandboxEntitlesAll: master.integrations.store_billing.sandbox_entitles_all,
-			sandboxSubscriptions: master.integrations.store_billing.sandbox_subscriptions,
-		},
 		worker: {
 			mode: apiWorkerConfig?.mode ?? 'all_lanes',
 			laneName: apiWorkerConfig?.lane,
@@ -740,6 +595,7 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 				lifecycle: apiWorkerConfig?.lane_concurrency_overrides?.lifecycle,
 				batch: apiWorkerConfig?.lane_concurrency_overrides?.batch,
 				crosspost: apiWorkerConfig?.lane_concurrency_overrides?.crosspost,
+				email: apiWorkerConfig?.lane_concurrency_overrides?.email,
 			},
 		},
 	};

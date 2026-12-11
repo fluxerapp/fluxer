@@ -71,9 +71,16 @@ const REGIONAL_INDICATOR_PAIR_PATTERN = '\\uD83C[\\uDDE6-\\uDDFF]\\uD83C[\\uDDE6
 
 let defaultSkinTone: string = '';
 
+interface GeneratedSkin {
+	names: ReadonlyArray<string>;
+	displayName: string;
+	surrogates: string;
+}
+
 class UnicodeEmojiClass {
 	uniqueName: string;
 	names: ReadonlyArray<string>;
+	displayName: string;
 	keywords?: ReadonlyArray<string>;
 	allNamesString: string;
 	defaultUrl?: string;
@@ -88,6 +95,7 @@ class UnicodeEmojiClass {
 		{
 			url: string;
 			name: string;
+			displayName: string;
 			surrogatePair: string;
 		}
 	>;
@@ -95,10 +103,12 @@ class UnicodeEmojiClass {
 
 	constructor(emojiObject: {
 		names: Array<string>;
+		displayName: string;
 		surrogates: string;
 		hasSkinTones?: boolean;
 		keywords?: Array<string>;
 		skins?: Array<{
+			displayName: string;
 			surrogates: string;
 		}>;
 	}) {
@@ -106,6 +116,7 @@ class UnicodeEmojiClass {
 		const name = names[0] || '';
 		this.uniqueName = name;
 		this.names = names;
+		this.displayName = emojiObject.displayName;
 		this.keywords = emojiObject.keywords;
 		this.allNamesString = names.length > 1 ? `:${names.join(': :')}:` : `:${name}:`;
 		this.defaultUrl = EmojiUtils.getEmojiURL(surrogates) ?? undefined;
@@ -129,6 +140,7 @@ class UnicodeEmojiClass {
 							const skinName = `${name}::skin-tone-${index + 1}`;
 							this.skinTonesByName[skinName] = {
 								name: skinName,
+								displayName: skinData.displayName,
 								surrogatePair,
 								url,
 							};
@@ -153,6 +165,7 @@ class UnicodeEmojiClass {
 			uniqueName: this.uniqueName,
 			name: this.uniqueName,
 			names: this.names,
+			displayName: this.displayName,
 			keywords: this.keywords,
 			allNamesString: this.allNamesString,
 			url: this.defaultUrl,
@@ -174,6 +187,7 @@ interface EmojiIndex {
 	nameToSurrogate: Record<string, string>;
 	surrogateToName: Record<string, string>;
 	canonicalSurrogateToName: Record<string, string>;
+	canonicalSurrogateToDisplayName: Record<string, string>;
 	shortcutToName: Record<string, string>;
 	emojis: Array<UnicodeEmoji>;
 	skinToneSpriteCount: number;
@@ -195,6 +209,7 @@ function buildEmojiIndex(): EmojiIndex {
 	const nameToSurrogate: Record<string, string> = {};
 	const surrogateToName: Record<string, string> = {};
 	const canonicalSurrogateToName: Record<string, string> = {};
+	const canonicalSurrogateToDisplayName: Record<string, string> = {};
 	const shortcutToName: Record<string, string> = {};
 	const emojis: Array<UnicodeEmoji> = [];
 	let skinToneSpriteCount = 0;
@@ -209,6 +224,7 @@ function buildEmojiIndex(): EmojiIndex {
 			emoji.setSpriteSheetIndex(baseSpriteCount++, false);
 			surrogateToName[emoji.surrogates] = emoji.uniqueName;
 			canonicalSurrogateToName[toCanonicalSurrogate(emoji.surrogates)] = emoji.uniqueName;
+			canonicalSurrogateToDisplayName[toCanonicalSurrogate(emoji.surrogates)] = emoji.displayName;
 			const emojiJson = emoji.toJSON();
 			emoji.names.forEach((name) => {
 				nameToEmoji[name] = emojiJson;
@@ -219,6 +235,7 @@ function buildEmojiIndex(): EmojiIndex {
 				const skinTonedEmoji: UnicodeEmoji = {
 					...emojiJson,
 					name: skinToneEntry.name,
+					displayName: skinToneEntry.displayName,
 					surrogates: skinToneEntry.surrogatePair,
 					url: skinToneEntry.url,
 				};
@@ -228,11 +245,18 @@ function buildEmojiIndex(): EmojiIndex {
 				surrogateToName[skinToneEntry.surrogatePair] = skinToneEntry.name;
 				canonicalSurrogateToName[toCanonicalSurrogate(skinToneEntry.surrogatePair)] = skinToneEntry.name;
 			});
-			const skins = (emojiObject as {skins?: ReadonlyArray<{names: ReadonlyArray<string>; surrogates: string}>}).skins;
+			const skins = (emojiObject as {skins?: ReadonlyArray<GeneratedSkin>}).skins;
 			skins?.forEach((skin, skinIndex) => {
 				const url = EmojiUtils.getEmojiURL(skin.surrogates) ?? undefined;
+				canonicalSurrogateToDisplayName[toCanonicalSurrogate(skin.surrogates)] = skin.displayName;
 				skin.names.forEach((skinName) => {
-					const skinEmoji: UnicodeEmoji = {...emojiJson, name: skinName, surrogates: skin.surrogates, url};
+					const skinEmoji: UnicodeEmoji = {
+						...emojiJson,
+						name: skinName,
+						displayName: skin.displayName,
+						surrogates: skin.surrogates,
+						url,
+					};
 					nameToEmoji[skinName] = skinEmoji;
 					shortcodeNameToEmoji[skinName] = skinEmoji;
 					nameToSurrogate[skinName] = skin.surrogates;
@@ -317,6 +341,7 @@ function buildEmojiIndex(): EmojiIndex {
 		nameToSurrogate,
 		surrogateToName,
 		canonicalSurrogateToName,
+		canonicalSurrogateToDisplayName,
 		shortcutToName,
 		emojis,
 		skinToneSpriteCount,
@@ -497,6 +522,8 @@ export default {
 	getSurrogateName: (surrogate: string): string | null => {
 		return lookupSurrogateName(surrogate);
 	},
+	getDisplayName: (surrogate: string): string | null =>
+		getEmojiIndex().canonicalSurrogateToDisplayName[toCanonicalSurrogate(surrogate)] ?? null,
 	matchEmojiSurrogates,
 	isInsideRegionalIndicatorPair,
 	findEmojiByName: (emojiName: string): UnicodeEmoji | null => {

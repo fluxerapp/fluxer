@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {hostedImageUrl} from '@app/features/app/config/HostedMedia';
+import founderAvatar1x from '@app/media/images/premium/founder-hampus-kraft-48w.webp';
+import founderAvatar2x from '@app/media/images/premium/founder-hampus-kraft-96w.webp';
 import plutoniumAtomAvif from '@app/media/images/premium/plutonium-atom.avif';
 import plutoniumAtomWebp from '@app/media/images/premium/plutonium-atom.webp';
 import plutoniumAtomAvif2x from '@app/media/images/premium/plutonium-atom-960w.avif';
@@ -41,6 +43,12 @@ const PREMIUM_CROWN_ART: HeroArt = {
 export function heroArtFor(selfHosted: boolean): HeroArt {
 	return selfHosted ? PREMIUM_CROWN_ART : PLUTONIUM_ATOM_ART;
 }
+
+export const FOUNDER_AVATAR = {
+	src: founderAvatar1x,
+	srcSet: densitySrcSet(founderAvatar1x, founderAvatar2x),
+	size: 48,
+};
 
 export const AVATAR_LSF = hostedImageUrl('perks-avatar-lsf.0800cc17b7d31b5e.webp');
 export const BANNER_LSF = hostedImageUrl('perks-banner-lsf.05f2565afc72a167.webp');

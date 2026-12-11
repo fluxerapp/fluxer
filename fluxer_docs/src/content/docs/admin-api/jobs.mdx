@@ -36,13 +36,13 @@ Admin requests such as [Queue bulk job](/admin-api/bulk-jobs/#queue-bulk-job), [
 | payload | ?string | The JSON-encoded job input |
 | result | ?string | The JSON-encoded result |
 
-`payload` can include user IDs and message text. Status and progress can lag a few moments behind the running task. Use the [archive routes](/admin-api/archives/) to track archive progress and failures.
+`payload` can include user IDs and message text. Status and progress can lag a few moments behind the running task. Use the [archive routes](/admin-api/archives/) to track the progress and failures of archives.
 
 ### Example
 
 ```json
 {
-  "job_id": "1501314428688998182",
+  "job_id": "1501314400000098182",
   "task_type": "bulkUpdateUserFlags",
   "status": "running",
   "progress_current": 25,
@@ -52,7 +52,7 @@ Admin requests such as [Queue bulk job](/admin-api/bulk-jobs/#queue-bulk-job), [
   "created_at": "2026-08-31T09:00:00.000Z",
   "started_at": "2026-08-31T09:00:01.000Z",
   "completed_at": null,
-  "requested_by_user_id": "1478812292088791040",
+  "requested_by_user_id": "1478812200000091040",
   "audit_log_reason": null,
   "jet_stream_lane": "lifecycle",
   "jet_stream_seq": "4812",
@@ -61,7 +61,7 @@ Admin requests such as [Queue bulk job](/admin-api/bulk-jobs/#queue-bulk-job), [
   "run_at": null,
   "cancel_requested": false,
   "context_link": null,
-  "payload": "{\"user_ids\":[\"1478812292088791040\"]}",
+  "payload": "{\"user_ids\":[\"1478812200000091040\"]}",
   "result": null
 }
 ```
@@ -92,7 +92,7 @@ A job still `queued` or `running` after 8 days becomes `deadletter` with the err
 
 ## Processing lanes
 
-List jobs never returns `realtime` or `unfurl` work, because those tasks have no job record.
+List jobs never returns `realtime` or `unfurl` work, since those tasks have no job record.
 
 | Value | Description |
 | --- | --- |
@@ -104,7 +104,7 @@ List jobs never returns `realtime` or `unfurl` work, because those tasks have no
 
 ## Background job task types
 
-The table lists the task types that admin requests queue and the guild and thread work you are most likely to see. Other task types can also appear.
+These are the task types that admin requests queue, and the guild and thread work you are most likely to see. Other task types can also appear.
 
 | Value | Description |
 | --- | --- |

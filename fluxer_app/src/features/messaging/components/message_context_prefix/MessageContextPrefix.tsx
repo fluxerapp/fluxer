@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {GroupDMAvatar} from '@app/features/app/components/shared/GroupDMAvatar';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import type {Channel} from '@app/features/channel/models/Channel';
 import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import {GuildIcon} from '@app/features/guild/components/popouts/GuildIcon';
@@ -22,9 +23,6 @@ const getChannelDisplayName = (channel: Channel): string => {
 	return channel.name?.trim() || ChannelUtils.getName(channel);
 };
 const renderChannelIcon = (channel: Channel): React.ReactNode => {
-	if (channel.isPersonalNotes()) {
-		return ChannelUtils.getIcon(channel, {className: styles.channelIcon});
-	}
 	if (channel.isDM()) {
 		const recipientId = channel.recipientIds[0];
 		const recipient = recipientId ? Users.getUser(recipientId) : null;
@@ -44,7 +42,13 @@ const renderChannelIcon = (channel: Channel): React.ReactNode => {
 				</div>
 			);
 		}
-		return ChannelUtils.getIcon(channel, {className: styles.channelIcon});
+		return (
+			<ChannelIcon
+				channel={channel}
+				className={styles.channelIcon}
+				data-flx="messaging.message-context-prefix.message-context-prefix.render-channel-icon.channel-icon"
+			/>
+		);
 	}
 	if (channel.isGroupDM()) {
 		return (
@@ -61,7 +65,13 @@ const renderChannelIcon = (channel: Channel): React.ReactNode => {
 			</div>
 		);
 	}
-	return ChannelUtils.getIcon(channel, {className: styles.channelIcon});
+	return (
+		<ChannelIcon
+			channel={channel}
+			className={styles.channelIcon}
+			data-flx="messaging.message-context-prefix.message-context-prefix.render-channel-icon.channel-icon--2"
+		/>
+	);
 };
 
 export interface MessageContextPrefixProps {
@@ -123,7 +133,11 @@ export const MessageContextPrefix = observer(
 									className={styles.channelScopeChannelInfo}
 									data-flx="messaging.message-context-prefix.message-context-prefix.channel-scope-channel-info"
 								>
-									{ChannelUtils.getIcon(channel, {className: styles.channelScopeChannelIcon})}
+									<ChannelIcon
+										channel={channel}
+										className={styles.channelScopeChannelIcon}
+										data-flx="messaging.message-context-prefix.message-context-prefix.channel-scope-channel-icon"
+									/>
 									<span
 										className={styles.channelScopeChannelName}
 										data-flx="messaging.message-context-prefix.message-context-prefix.channel-scope-channel-name"

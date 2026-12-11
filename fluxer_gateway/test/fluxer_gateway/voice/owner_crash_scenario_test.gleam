@@ -193,7 +193,7 @@ fn dm_join(session: fake.Fake, channel: Int, count: Int) -> String {
 fn call_confirm(channel: Int, conn: String) -> String {
   let assert Ok(reply) =
     rpc.handle(
-      "call.confirm_connection",
+      "voice.confirm_connection",
       raw_json.from_json(
         json.object([
           #("channel_id", json.string(int.to_string(channel))),

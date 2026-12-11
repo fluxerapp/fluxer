@@ -213,6 +213,12 @@
 	box-sizing: border-box;
 }
 
+@media (pointer: coarse) {
+	.modalContentInner {
+		--media-hud-button-size: 2.75rem;
+	}
+}
+
 @media (max-width: 768px) {
 	.modalContentInner {
 		--media-content-inner-gap: 0px;
@@ -441,6 +447,10 @@
 	backdrop-filter: blur(2.25rem);
 	-webkit-backdrop-filter: blur(2.25rem);
 	pointer-events: auto;
+}
+
+.modalContentInner[data-media-hud-stacked='true'] .bottomInfoBar {
+	bottom: calc(var(--media-hud-safe-bottom) + var(--media-hud-button-size) + var(--media-overlay-gap, 0.75rem));
 }
 
 @media (max-width: 768px) {

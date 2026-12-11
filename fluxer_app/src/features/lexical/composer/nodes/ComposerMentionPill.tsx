@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import Channels from '@app/features/channel/state/Channels';
-import * as ChannelDisplayUtils from '@app/features/channel/utils/ChannelUtils';
 import Guilds from '@app/features/guild/state/Guilds';
 import {ROLES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {ComposerMentionContext} from '@app/features/lexical/composer/ComposerMentionContext';
@@ -89,9 +89,13 @@ export const ComposerMentionPill = observer(({mentionType, mentionId, display}: 
 		return (
 			<IconMentionPill
 				mentionType="channel"
-				icon={ChannelDisplayUtils.getIcon(channel == null ? {type: ChannelTypes.GUILD_TEXT} : channel, {
-					className: mentionRendererStyles.channelIcon,
-				})}
+				icon={
+					<ChannelIcon
+						channel={channel ?? {type: ChannelTypes.GUILD_TEXT}}
+						className={mentionRendererStyles.channelIcon}
+						data-flx="lexical.composer.nodes.composer-mention-pill.channel-icon"
+					/>
+				}
 				label={label}
 				data-flx="lexical.composer.nodes.composer-mention-pill.icon-mention-pill"
 			/>
@@ -104,6 +108,7 @@ export const ComposerMentionPill = observer(({mentionType, mentionId, display}: 
 				mentionType="navigation"
 				icon={
 					<ShieldIcon
+						weight="fill"
 						className={mentionRendererStyles.channelIcon}
 						data-flx="lexical.composer.nodes.composer-mention-pill.shield-icon"
 					/>

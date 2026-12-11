@@ -290,6 +290,10 @@ fn write_kind(w: &mut Writer, k: ChannelKind) {
             w.byte(6);
             w.byte(code);
         }
+        ChannelKind::Stage => {
+            w.byte(7);
+            w.varint(13);
+        }
         ChannelKind::Other(code) => {
             w.byte(7);
             w.varint(u64::from(code));

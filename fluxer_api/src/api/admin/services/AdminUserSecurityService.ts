@@ -17,15 +17,15 @@ import {
 	findHoldingFeatureLimit,
 } from '@app/api/enforcement/FeatureLimitState';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
-import {emitAdminAction} from '@app/api/infrastructure/activity/AccountChangeEvents';
+import {emitAdminAction} from '@app/api/infrastructure/events/DomainEvents';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import {Logger} from '@app/api/Logger';
-import {requireGrantedAdminACLs} from '@app/api/middleware/AdminMiddleware';
+import {requireGrantedAdminACLs, requireGrantedTargetACLs} from '@app/api/middleware/AdminMiddleware';
 import {getEnforcementDecisionRepository, getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons';
 import type {AuthSession} from '@app/api/models/AuthSession';
 import {User} from '@app/api/models/User';
-import type {StoreEntitlementService} from '@app/api/store_billing/StoreEntitlementService';
-import {isPremiumTieringActive} from '@app/api/stripe/BillingConfigCache';
+import {findActiveSubscriptionSource} from '@app/api/premium/PremiumSources';
+import {getEffectiveBillingConfig, isPremiumTieringActive} from '@app/api/stripe/BillingConfigCache';
 import {clearNewConversationLimit} from '@app/api/user/NewConversationLimit';
 import {endPremium} from '@app/api/user/PremiumEnd';
 import {PASSWORD_RESET_TOKEN_TTL_SECONDS} from '@app/api/user/repositories/auth/TokenRepository';
@@ -35,7 +35,7 @@ import {
 } from '@app/api/user/services/PartialUserChangePropagation';
 import {clearPerksSanitizedFlag, createPremiumClearPatch} from '@app/api/user/UserHelpers';
 import {mapWebAuthnCredentialToResponse} from '@app/api/user/UserMappers';
-import {resolveAssignedTraits} from '@app/api/user/UserTraits';
+import {resolveAssignedTraits, UserTraits} from '@app/api/user/UserTraits';
 import {getIpAddressReverse, getLocationLabelFromIp} from '@app/api/utils/IpUtils';
 import * as RandomUtils from '@app/api/utils/RandomUtils';
 import {resolveSessionClientInfo} from '@app/api/utils/SessionClientIdentity';
@@ -160,7 +160,6 @@ interface AdminUserSecurityServiceDeps {
 	userUpdateDeps: PartialUserChangePropagationDeps;
 	guildRepository: GuildRepository;
 	userCacheService: UserCacheService;
-	storeEntitlementService: StoreEntitlementService;
 }
 
 function refusePremiumRemoval(message: string, path = 'user_id'): never {
@@ -272,7 +271,7 @@ export class AdminUserSecurityService {
 				newFlags,
 			}),
 		});
-		await emitAdminAction(adminUserId, userId, 'update_flags');
+		emitAdminAction(adminUserId, userId, 'update_flags');
 		return {
 			user: await mapUserToAdminResponse(updatedUser, cacheService, acls),
 		};
@@ -336,7 +335,7 @@ export class AdminUserSecurityService {
 		acls: ReadonlySet<string>;
 	}) {
 		const {users: userRepository, cache: cacheService, gateway: gatewayService} = this.deps.apiContext.services;
-		const {auditService, guildRepository, userCacheService, storeEntitlementService} = this.deps;
+		const {auditService, guildRepository, userCacheService} = this.deps;
 		if (!isPremiumTieringActive()) {
 			refusePremiumRemoval(
 				'Every account on this instance has premium because the premium mode is everyone. Switch the premium mode to mirror to remove premium from one account.',
@@ -351,9 +350,9 @@ export class AdminUserSecurityService {
 		if ((user.premiumType ?? 0) <= 0 && !hasOverride) {
 			refusePremiumRemoval('This account has no premium to remove.');
 		}
-		if (user.premiumType === UserPremiumTypes.LIFETIME && !Config.instance.selfHosted) {
+		if (user.premiumType === UserPremiumTypes.LIFETIME && !getEffectiveBillingConfig().lifetimeGiftCodes) {
 			refusePremiumRemoval(
-				'This account has Visionary lifetime premium. Visionary is a paid purchase, so Remove premium does not end it.',
+				'This account has lifetime premium, and lifetime gift codes are turned off on this instance, so Remove premium does not end it. Turn lifetime gift codes on in the billing settings to remove it.',
 			);
 		}
 		if (user.stripeSubscriptionId) {
@@ -361,9 +360,9 @@ export class AdminUserSecurityService {
 				'This account has a Stripe subscription. Cancel the subscription in Stripe first, then remove premium.',
 			);
 		}
-		if (await storeEntitlementService.getActiveStoreEntitlement(userId)) {
+		if (await findActiveSubscriptionSource(userId)) {
 			refusePremiumRemoval(
-				'This account has an App Store or Google Play subscription. Remove premium after the store subscription ends.',
+				'This account has a subscription from a premium source, such as an app store. Remove premium after that subscription ends.',
 			);
 		}
 		const {user: updatedUser} = await endPremium(
@@ -391,22 +390,34 @@ export class AdminUserSecurityService {
 		};
 	}
 
-	async disableMfa(data: DisableMfaRequest, adminUserId: UserID, auditLogReason: string | null) {
+	async disableMfa(
+		data: DisableMfaRequest,
+		adminUserId: UserID,
+		auditLogReason: string | null,
+		acls: ReadonlySet<string>,
+	) {
 		const {users: userRepository, botMfaMirror: botMfaMirrorService} = this.deps.apiContext.services;
-		const {auditService, userUpdateDeps} = this.deps;
+		const {apiContext, auditService, userUpdateDeps} = this.deps;
 		const userId = createUserID(data.user_id);
 		const user = await userRepository.findUniqueAssert(userId);
+		requireGrantedTargetACLs(acls, user.acls);
+		const removePasskeys = user.passwordHash === null;
+		const traits = user.traits;
+		if (removePasskeys) traits.delete(UserTraits.PASSKEY);
 		const updatedUser = await userRepository.patchUpsert(
 			userId,
 			{
 				totp_secret: null,
 				authenticator_types: null,
+				traits: traits.size > 0 ? traits : null,
 			},
 			user.toRow(),
 		);
-		if (updatedUser) {
-			await botMfaMirrorService.syncAuthenticatorTypesForOwner(updatedUser);
+		if (removePasskeys) {
+			await userRepository.deleteAllWebAuthnCredentials(userId);
+			await AuthMfa.dispatchWebAuthnCredentialsUpdate(apiContext, userId);
 		}
+		await botMfaMirrorService.syncAuthenticatorTypesForOwner(updatedUser);
 		await userRepository.clearMfaBackupCodes(userId);
 		await propagateUserUpdate(userUpdateDeps, user, updatedUser);
 		await auditService.createAuditLog({
@@ -415,15 +426,21 @@ export class AdminUserSecurityService {
 			targetId: BigInt(userId),
 			action: 'disable_mfa',
 			auditLogReason,
-			metadata: new Map(),
+			metadata: new Map([['removed_passkeys', String(removePasskeys)]]),
 		});
 	}
 
-	async sendPasswordReset(data: SendPasswordResetRequest, adminUserId: UserID, auditLogReason: string | null) {
+	async sendPasswordReset(
+		data: SendPasswordResetRequest,
+		adminUserId: UserID,
+		auditLogReason: string | null,
+		acls: ReadonlySet<string>,
+	) {
 		const {users: userRepository, email: emailService} = this.deps.apiContext.services;
 		const {auditService} = this.deps;
 		const userId = createUserID(data.user_id);
 		const user = await userRepository.findUniqueAssert(userId);
+		requireGrantedTargetACLs(acls, user.acls);
 		if (!user.email) {
 			throw InputValidationError.fromCode('email', ValidationErrorCodes.USER_DOES_NOT_HAVE_AN_EMAIL_ADDRESS);
 		}
@@ -455,7 +472,7 @@ export class AdminUserSecurityService {
 		const userId = createUserID(data.user_id);
 		const user = await userRepository.findUniqueAssert(userId);
 		AuthUtility.assertNonBotUser(apiContext, user);
-		requireGrantedAdminACLs(acls, user.acls);
+		requireGrantedTargetACLs(acls, user.acls);
 		const token = createPasswordResetToken(await RandomUtils.randomString(64));
 		const expiresAt = new Date(Date.now() + PASSWORD_RESET_TOKEN_TTL_SECONDS * 1000);
 		await userRepository.deleteAllPasswordResetTokens(userId);
@@ -474,7 +491,7 @@ export class AdminUserSecurityService {
 			metadata: new Map(),
 		});
 		return {
-			url: `${Config.email.appBaseUrl}/reset#token=${token}`,
+			url: `${Config.email.appBaseUrl}/reset/#token=${token}`,
 			expires_at: expiresAt.toISOString(),
 		};
 	}
@@ -488,7 +505,7 @@ export class AdminUserSecurityService {
 		const {users: userRepository} = this.deps.apiContext.services;
 		const userId = createUserID(data.user_id);
 		const user = await userRepository.findUniqueAssert(userId);
-		requireGrantedAdminACLs(acls, user.acls);
+		requireGrantedTargetACLs(acls, user.acls);
 		await new RecoveryKitRepository().delete(userId);
 		await this.deps.auditService.createAuditLog({
 			adminUserId,
@@ -553,6 +570,7 @@ export class AdminUserSecurityService {
 			throw new AccessDeniedError();
 		}
 		const user = await userRepository.findUniqueAssert(userId);
+		requireGrantedTargetACLs(acls, user.acls);
 		requireGrantedAdminACLs(acls, data.acls);
 		const updatedUser = await userRepository.patchUpsert(
 			userId,
@@ -635,11 +653,13 @@ export class AdminUserSecurityService {
 		data: DeleteWebAuthnCredentialRequest,
 		adminUserId: UserID,
 		auditLogReason: string | null,
+		acls: ReadonlySet<string>,
 	) {
 		const {users: userRepository} = this.deps.apiContext.services;
 		const {apiContext, auditService} = this.deps;
 		const userId = createUserID(data.user_id);
-		await userRepository.findUniqueAssert(userId);
+		const user = await userRepository.findUniqueAssert(userId);
+		requireGrantedTargetACLs(acls, user.acls);
 		const credential = await userRepository.getWebAuthnCredential(userId, data.credential_id);
 		if (!credential) {
 			throw new UnknownUserError();
@@ -673,7 +693,7 @@ export class AdminUserSecurityService {
 			sessionIdHash: Buffer;
 			createdAt: Date;
 			approximateLastUsedAt: Date;
-			clientIp: string;
+			clientIp: string | null;
 			clientUserAgent: string | null;
 			clientOs: string | null;
 			app: AdminSessionApp;
@@ -741,9 +761,14 @@ export class AdminUserSecurityService {
 				}),
 			};
 		}
-		const locationResults = await Promise.allSettled(entries.map((entry) => getLocationLabelFromIp(entry.clientIp)));
+		const withIp = entries.filter((entry) => entry.clientIp !== null);
+		const locationResults = await Promise.allSettled(
+			entries.map(async (entry) => (entry.clientIp === null ? null : getLocationLabelFromIp(entry.clientIp))),
+		);
 		const reverseDnsResults = await Promise.allSettled(
-			entries.map((entry) => getIpAddressReverse(entry.clientIp, cacheService)),
+			entries.map(async (entry) =>
+				entry.clientIp === null ? null : getIpAddressReverse(entry.clientIp, cacheService),
+			),
 		);
 		let failedCount = 0;
 		for (const result of locationResults) {
@@ -752,7 +777,7 @@ export class AdminUserSecurityService {
 				Logger.warn({error: result.reason, userId: userId.toString()}, 'IP geolocation lookup failed');
 			}
 		}
-		if (locationResults.length > 0 && failedCount === locationResults.length) {
+		if (withIp.length > 0 && failedCount === withIp.length) {
 			throw new ServiceUnavailableError({
 				code: APIErrorCodes.SERVICE_UNAVAILABLE,
 			});

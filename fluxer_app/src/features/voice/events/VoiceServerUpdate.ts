@@ -13,6 +13,7 @@ interface VoiceServerUpdateSfuPayload {
 	guild_id?: string;
 	channel_id?: string;
 	e2ee_key?: string | null;
+	room?: string;
 }
 
 interface VoiceServerUpdateP2pPayload {
@@ -54,5 +55,6 @@ export function handleVoiceServerUpdate(data: VoiceServerUpdatePayload, _context
 		guild_id: data.guild_id,
 		channel_id: data.channel_id,
 		e2ee_key: data.e2ee_key ?? null,
+		room: data.room ?? null,
 	});
 }

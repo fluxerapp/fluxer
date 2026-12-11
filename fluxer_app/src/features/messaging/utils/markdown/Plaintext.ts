@@ -38,6 +38,7 @@ import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {ROLES_PAGE_MENTION_PLAIN_TEXT} from '@fluxer/constants/src/GuildConstants';
+import {isBareLink} from '@fluxer/markdown_parser/ts/ResolveLinkUrl';
 import type {ChannelMention} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
@@ -48,6 +49,7 @@ export interface PlaintextRenderOptions {
 	channelId?: string;
 	preserveMarkdown?: boolean;
 	hideSpoilers?: boolean;
+	hiddenSpoilerText?: string;
 	includeEmojiNames?: boolean;
 	includeLinkUrls?: boolean;
 	mentionChannels?: ReadonlyArray<ChannelMention>;
@@ -102,6 +104,7 @@ const COPYABLE_CHANNEL_MENTION_TYPES = new Set<number>([
 	ChannelTypes.GUILD_TEXT,
 	ChannelTypes.GUILD_ANNOUNCEMENT,
 	ChannelTypes.GUILD_VOICE,
+	ChannelTypes.GUILD_STAGE_VOICE,
 	ChannelTypes.GUILD_LINK,
 	ChannelTypes.GUILD_CATEGORY,
 	ChannelTypes.ANNOUNCEMENT_THREAD,
@@ -154,7 +157,7 @@ function renderNodeToPlaintext(node: Node, options: PlaintextRenderOptions): str
 		}
 		case NodeType.Spoiler: {
 			if (options.hideSpoilers) {
-				return HIDDEN_SPOILER_PLACEHOLDER;
+				return options.hiddenSpoilerText ?? HIDDEN_SPOILER_PLACEHOLDER;
 			}
 			const spoilerNode = node as SpoilerNode;
 			const spoilerContent = renderNodesToPlaintext(spoilerNode.children, options);
@@ -204,6 +207,9 @@ function renderNodeToPlaintext(node: Node, options: PlaintextRenderOptions): str
 			const linkNode = node as LinkNode;
 			if (linkNode.text) {
 				const linkText = renderNodeToPlaintext(linkNode.text, options);
+				if (isBareLink(linkText, linkNode.url)) {
+					return linkText;
+				}
 				if (options.preserveMarkdown) {
 					return `[${linkText}](${linkNode.url})`;
 				}

@@ -10,13 +10,25 @@ import {
 	BanUrlDomainRequest,
 	BanUrlRequest,
 	CheckAvatarHashRequest,
+	IpBlockExemptEmailRequest,
 } from '@fluxer/schema/src/domains/admin/AdminSchemas';
 import {createQueryIntegerType} from '@fluxer/schema/src/primitives/QueryValidators';
 import {createStringType, Int32Type, SnowflakeStringType} from '@fluxer/schema/src/primitives/SchemaPrimitives';
 import {z} from 'zod';
 
 export const AdminBlocklistListType = z
-	.enum(['ip', 'email', 'phrase', 'url', 'url-domain', 'file-sha', 'avatar-hash', 'profile-substring'])
+	.enum([
+		'ip',
+		'email',
+		'trusted-email-domain',
+		'phrase',
+		'url',
+		'url-domain',
+		'file-sha',
+		'avatar-hash',
+		'profile-substring',
+		'ip-block-exempt-email',
+	])
 	.describe('The blocklist an entry belongs to');
 
 export type AdminBlocklistListType = z.infer<typeof AdminBlocklistListType>;
@@ -36,6 +48,40 @@ export const BlocklistEntryParam = z.object({
 
 export type BlocklistEntryParam = z.infer<typeof BlocklistEntryParam>;
 
+const BLOCKLIST_SOURCE_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/;
+
+const BlocklistSourceType = z
+	.string()
+	.regex(
+		BLOCKLIST_SOURCE_PATTERN,
+		'Must be 1 to 32 lowercase letters, digits or hyphens, starting with a letter or digit',
+	);
+
+export const BlocklistSourceParam = z.object({
+	list_type: AdminBlocklistListType,
+	source: BlocklistSourceType,
+});
+
+export type BlocklistSourceParam = z.infer<typeof BlocklistSourceParam>;
+
+export const AdminBlocklistSourceReplaceRequest = z.object({
+	entries: z.array(createStringType(1, 2048)).max(10000),
+});
+
+export type AdminBlocklistSourceReplaceRequest = z.infer<typeof AdminBlocklistSourceReplaceRequest>;
+
+export const AdminBlocklistSourceReplaceResponse = z.object({
+	list_type: AdminBlocklistListType,
+	source: z.string(),
+	added: Int32Type,
+	removed: Int32Type,
+	kept: Int32Type,
+	skipped: Int32Type,
+	reloaded: z.boolean(),
+});
+
+export type AdminBlocklistSourceReplaceResponse = z.infer<typeof AdminBlocklistSourceReplaceResponse>;
+
 export const AdminBlocklistScopeQuery = z.object({
 	scope: BlocklistScopeType.optional().describe(
 		'Profile field the entry is scoped to. Required on the profile-substring blocklist and rejected on every other blocklist.',
@@ -54,6 +100,7 @@ export const AdminBlocklistEntryListQuery = z.object({
 	scope: BlocklistScopeType.optional().describe(
 		'Profile field to list. Required on the profile-substring blocklist and rejected on every other blocklist.',
 	),
+	source: BlocklistSourceType.optional(),
 });
 
 export type AdminBlocklistEntryListQuery = z.infer<typeof AdminBlocklistEntryListQuery>;
@@ -67,6 +114,7 @@ const AdminBlocklistTypeResponse = z.object({
 	supports_bulk_create: z.boolean().describe('Whether PUT on the entry collection is accepted'),
 	supports_bulk_delete: z.boolean().describe('Whether DELETE on the entry collection is accepted'),
 	supports_update: z.boolean().describe('Whether PATCH on a single entry is accepted'),
+	supports_source_replace: z.boolean(),
 });
 
 export const AdminBlocklistTypeListResponse = z.object({
@@ -93,6 +141,7 @@ const AdminBlocklistEntryResponse = z.object({
 	expires_at: z.string().nullable().describe('ISO 8601 timestamp when the entry expires, or null'),
 	created_at: z.string().nullable().describe('ISO 8601 timestamp when the entry was added, or null'),
 	created_by_user_id: SnowflakeStringType.nullable().describe('The admin who added the entry, or null when unknown'),
+	source: z.string(),
 });
 
 export const AdminBlocklistEntryListResponse = z.object({
@@ -114,6 +163,7 @@ export const AdminBlocklistEntryCreateRequest = z
 		BanFileShaRequest,
 		BanAvatarHashRequest,
 		BanProfileSubstringRequest,
+		IpBlockExemptEmailRequest,
 	])
 	.describe('The entry to add, in the shape the blocklist named by list_type accepts');
 

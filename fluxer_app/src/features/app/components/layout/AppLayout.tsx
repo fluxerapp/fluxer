@@ -10,6 +10,7 @@ import Users from '@app/features/user/state/Users';
 import {LazyVoiceReconnectionManager} from '@app/features/voice/components/LazyVoiceComponents';
 import {MediaDeviceStartupPreloadManager} from '@app/features/voice/components/MediaDeviceStartupPreloadManager';
 import {NewDeviceMonitoringManager} from '@app/features/voice/components/NewDeviceMonitoringManager';
+import {StageSessionManager} from '@app/features/voice/components/stage/StageSessionManager';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
@@ -20,7 +21,8 @@ export const AppLayout = observer(({children}: {children: React.ReactNode}) => {
 	const socket = GatewaySessions.foregroundConnection.socket;
 	const appState = useAppLayoutState();
 	const dateOfBirthRequired = isAuthenticated && Users.currentUser?.dateOfBirthRequired === true;
-	const managersEnabled = isAuthenticated && !dateOfBirthRequired;
+	const dateOfBirthSkippable = isAuthenticated && Users.currentUser?.dateOfBirthSkippable === true;
+	const managersEnabled = isAuthenticated && !dateOfBirthRequired && !dateOfBirthSkippable;
 	return (
 		<>
 			{managersEnabled && socket && VoiceRuntime.module !== null && (
@@ -30,6 +32,7 @@ export const AppLayout = observer(({children}: {children: React.ReactNode}) => {
 				<MediaDeviceStartupPreloadManager data-flx="app.app-layout.media-device-startup-preload-manager" />
 			)}
 			{managersEnabled && <NewDeviceMonitoringManager data-flx="app.app-layout.new-device-monitoring-manager" />}
+			{managersEnabled && <StageSessionManager data-flx="app.app-layout.stage-session-manager" />}
 			{managersEnabled && <RecoveryKitReminderGate data-flx="app.app-layout.recovery-kit-reminder-gate" />}
 			<div
 				className={clsx(styles.appLayout, appState.isStandalone && styles.appLayoutStandalone)}
@@ -37,7 +40,9 @@ export const AppLayout = observer(({children}: {children: React.ReactNode}) => {
 			>
 				{children}
 			</div>
-			{dateOfBirthRequired && <DateOfBirthGate data-flx="app.app-layout.date-of-birth-gate" />}
+			{(dateOfBirthRequired || dateOfBirthSkippable) && (
+				<DateOfBirthGate skippable={dateOfBirthSkippable} data-flx="app.app-layout.date-of-birth-gate" />
+			)}
 		</>
 	);
 });

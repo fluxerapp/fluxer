@@ -391,13 +391,13 @@ export const VoiceDetailsPopout = observer(({onClose, hideHeader = false}: Voice
 										>
 											{isMobile ? (
 												<DeviceMobileIcon
-													weight="regular"
+													weight="bold"
 													className={styles.deviceIcon}
 													data-flx="voice.voice-connection-status.voice-details-popout.device-icon"
 												/>
 											) : (
 												<DesktopIcon
-													weight="regular"
+													weight="bold"
 													className={styles.deviceIcon}
 													data-flx="voice.voice-connection-status.voice-details-popout.device-icon--2"
 												/>

@@ -76,7 +76,10 @@ export const InitialScrollIntent = Object.freeze({
 
 export type InitialScrollIntent = (typeof InitialScrollIntent)[keyof typeof InitialScrollIntent];
 
-const UNREAD_ANCHOR_EXEMPT_CHANNEL_TYPES: ReadonlySet<number> = new Set<number>([ChannelTypes.GUILD_VOICE]);
+const UNREAD_ANCHOR_EXEMPT_CHANNEL_TYPES: ReadonlySet<number> = new Set<number>([
+	ChannelTypes.GUILD_VOICE,
+	ChannelTypes.GUILD_STAGE_VOICE,
+]);
 
 export interface InitialScrollIntentInput {
 	readonly channelType: number | null | undefined;
@@ -131,6 +134,10 @@ export function resolveJumpPreSnapOrigin(previous: ChannelMessages, next: Channe
 	if (next.last()?.id === previous.last()?.id) return null;
 	if (next.first()?.id === previous.first()?.id) return null;
 	return extractTimestamp(previousOldest.id);
+}
+
+export function isChannelStartJumpTarget(messages: ChannelMessages, messageId: string | null): boolean {
+	return messageId === messages.channelId && !messages.has(messageId);
 }
 
 export function resolveJumpTargetId(messages: ChannelMessages): string | null {

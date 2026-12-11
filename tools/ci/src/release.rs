@@ -764,14 +764,57 @@ struct PublishArgs {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct ReleaseSummary {
+    #[serde(rename = "databaseId")]
     id: u64,
     tag_name: String,
-    #[serde(rename = "draft")]
     is_draft: bool,
     published_at: Option<String>,
-    #[serde(default)]
+    #[serde(skip)]
     assets: Vec<ReleaseAssetSummary>,
+}
+
+#[derive(Debug, Deserialize)]
+struct GraphqlResponse<T> {
+    data: GraphqlData<T>,
+}
+
+#[derive(Debug, Deserialize)]
+struct GraphqlData<T> {
+    repository: T,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct GraphqlPageInfo {
+    has_next_page: bool,
+    end_cursor: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct AssetMatches {
+    nodes: Vec<ReleaseAssetSummary>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RecentReleases {
+    releases: RecentReleaseConnection,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RecentReleaseConnection {
+    nodes: Vec<RecentRelease>,
+    page_info: GraphqlPageInfo,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RecentRelease {
+    #[serde(flatten)]
+    summary: ReleaseSummary,
+    created_at: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -836,6 +879,8 @@ struct GitRef {
 }
 
 const GITHUB_ATTEMPTS: u64 = 3;
+const RELEASE_LOOKUP_BATCH: usize = 50;
+const DRAFT_LOOKUP_WINDOW_HOURS: i64 = 24;
 
 fn wait_before_retry(attempt: u64) {
     thread::sleep(Duration::from_secs(attempt * 15));
@@ -886,10 +931,15 @@ fn publish(args: PublishArgs) -> Result<()> {
 
     let tag = release_tag(&args.component, &args.build_version);
     let title = release_title(&args.component, &args.build_version);
-    let summaries = release_summaries()?;
+    let summaries = component_release_summaries(&args.component, |_| Ok(Vec::new()))?;
     let qualified = qualified_releases(&summaries, &args.component)?;
     let existing_release = qualified.iter().find(|release| release.tag == tag);
     let existing_summary = summaries.iter().find(|release| release.tag_name == tag);
+    let draft_summary = match existing_summary {
+        Some(_) => None,
+        None => draft_release(&tag, version_instant)?,
+    };
+    let existing_summary = existing_summary.or(draft_summary.as_ref());
 
     if existing_release.is_none()
         && let Some(newer) = qualified
@@ -1057,23 +1107,161 @@ pub(crate) fn validate_full_sha(label: &str, value: &str) -> Result<String> {
     Ok(value.to_ascii_lowercase())
 }
 
-fn release_summaries() -> Result<Vec<ReleaseSummary>> {
+fn graphql_repository<T: serde::de::DeserializeOwned>(fields: &str) -> Result<T> {
+    let (owner, name) = RELEASE_REPOSITORY
+        .split_once('/')
+        .context("Release repository must be owner/name")?;
+    let query = format!(
+        "query {{ repository(owner: {}, name: {}) {{ {fields} }} }}",
+        serde_json::to_string(owner)?,
+        serde_json::to_string(name)?
+    );
     let output = output_text(
         CommandSpec::new("gh")
-            .args(["api", "--paginate", "--slurp"])
-            .arg(format!("repos/{RELEASE_REPOSITORY}/releases?per_page=100")),
+            .args(["api", "graphql", "-f"])
+            .arg(format!("query={query}")),
     )?;
-    let pages: Vec<Vec<ReleaseSummary>> =
-        serde_json::from_str(&output).context("Failed to parse GitHub Release history")?;
-    Ok(pages.into_iter().flatten().collect())
+    let response: GraphqlResponse<T> =
+        serde_json::from_str(&output).context("Failed to parse GitHub GraphQL response")?;
+    Ok(response.data.repository)
+}
+
+fn component_release_tags(component: &str) -> Result<Vec<String>> {
+    let output = output_text(
+        CommandSpec::new("gh")
+            .args(["api", "--paginate"])
+            .arg(format!(
+                "repos/{RELEASE_REPOSITORY}/git/matching-refs/tags/{component}@"
+            ))
+            .args(["--jq", ".[].ref"]),
+    )?;
+    output
+        .lines()
+        .map(|line| {
+            line.strip_prefix("refs/tags/")
+                .map(str::to_string)
+                .with_context(|| format!("Unexpected Git tag reference {line:?}"))
+        })
+        .collect()
+}
+
+fn component_release_summaries(
+    component: &str,
+    wanted_assets: impl Fn(&str) -> Result<Vec<String>>,
+) -> Result<Vec<ReleaseSummary>> {
+    let prefix = format!("{component}@");
+    let tags = component_release_tags(component)?;
+    let mut summaries = Vec::new();
+    for batch in tags.chunks(RELEASE_LOOKUP_BATCH) {
+        let mut fields = String::new();
+        let mut batch_assets = Vec::new();
+        for (index, tag) in batch.iter().enumerate() {
+            let version = tag.strip_prefix(&prefix).unwrap_or_default();
+            let assets = if parse_version_instant(version).is_ok() {
+                wanted_assets(version)?
+            } else {
+                Vec::new()
+            };
+            let mut asset_fields = String::new();
+            for (asset_index, asset) in assets.iter().enumerate() {
+                asset_fields.push_str(&format!(
+                    "a{asset_index}: releaseAssets(first: 1, name: {}) {{ nodes {{ name }} }} ",
+                    serde_json::to_string(asset)?
+                ));
+            }
+            fields.push_str(&format!(
+                "r{index}: release(tagName: {}) {{ databaseId tagName isDraft publishedAt {asset_fields}}} ",
+                serde_json::to_string(tag)?
+            ));
+            batch_assets.push(assets.len());
+        }
+        let mut releases: BTreeMap<String, Option<serde_json::Value>> =
+            graphql_repository(&fields)?;
+        for (index, (tag, asset_count)) in batch.iter().zip(batch_assets).enumerate() {
+            let release = releases
+                .remove(&format!("r{index}"))
+                .with_context(|| format!("GitHub GraphQL response is missing release {tag}"))?;
+            let Some(mut release) = release else {
+                continue;
+            };
+            let mut summary = ReleaseSummary::deserialize(&release)
+                .with_context(|| format!("Failed to parse GitHub Release {tag}"))?;
+            ensure!(
+                summary.tag_name == *tag,
+                "GitHub returned release {} for tag {tag}",
+                summary.tag_name
+            );
+            for asset_index in 0..asset_count {
+                let matches: AssetMatches =
+                    serde_json::from_value(release[format!("a{asset_index}")].take())
+                        .with_context(|| {
+                            format!("Failed to parse assets of GitHub Release {tag}")
+                        })?;
+                summary.assets.extend(matches.nodes);
+            }
+            summaries.push(summary);
+        }
+    }
+    Ok(summaries)
+}
+
+fn draft_release(tag: &str, version_instant: DateTime<Utc>) -> Result<Option<ReleaseSummary>> {
+    let created_after = version_instant - chrono::TimeDelta::hours(DRAFT_LOOKUP_WINDOW_HOURS);
+    let mut cursor: Option<String> = None;
+    loop {
+        let after = match &cursor {
+            Some(cursor) => format!(", after: {}", serde_json::to_string(cursor)?),
+            None => String::new(),
+        };
+        let page: RecentReleases = graphql_repository(&format!(
+            "releases(first: 100{after}, orderBy: {{ field: CREATED_AT, direction: DESC }}) {{ nodes {{ databaseId tagName isDraft publishedAt createdAt }} pageInfo {{ hasNextPage endCursor }} }}"
+        ))?;
+        let mut reached_older = false;
+        for release in page.releases.nodes {
+            let created_at = DateTime::parse_from_rfc3339(&release.created_at)
+                .with_context(|| {
+                    format!(
+                        "Release {} has invalid creation timestamp {:?}",
+                        release.summary.tag_name, release.created_at
+                    )
+                })?
+                .with_timezone(&Utc);
+            if created_at < created_after {
+                reached_older = true;
+                continue;
+            }
+            if release.summary.is_draft && release.summary.tag_name == tag {
+                return Ok(Some(release.summary));
+            }
+        }
+        if reached_older || !page.releases.page_info.has_next_page {
+            return Ok(None);
+        }
+        cursor = Some(
+            page.releases
+                .page_info
+                .end_cursor
+                .context("GitHub returned no release cursor")?,
+        );
+    }
 }
 
 pub(crate) fn desktop_releases(channel: &str) -> Result<Vec<DesktopPublishedRelease>> {
+    let component = format!("fluxer-desktop-{channel}");
     let summaries = retry(
         "Release history read",
         GITHUB_ATTEMPTS,
         wait_before_retry,
-        release_summaries,
+        || {
+            component_release_summaries(&component, |version| {
+                desktop_release_coordinates()
+                    .into_iter()
+                    .map(|(platform, arch)| {
+                        desktop_module_manifest_release_asset_name(channel, version, platform, arch)
+                    })
+                    .collect()
+            })
+        },
     )?;
     desktop_releases_from(&summaries, channel)
 }

@@ -68,13 +68,12 @@ describe('Channel Operation Permissions', () => {
 		const invite = await createChannelInvite(harness, owner.token, systemChannel.id);
 		await acceptInvite(harness, minor.token, invite.code);
 		await updateGuild(harness, owner.token, guild.id, {nsfw: true});
-		for (const channelId of [systemChannel.id, child.id]) {
+		for (const channelId of [systemChannel.id, child.id, opened.id]) {
 			await createBuilder(harness, minor.token)
 				.get(`/channels/${channelId}/messages`)
 				.expect(HTTP_STATUS.FORBIDDEN)
 				.execute();
 		}
-		await createBuilder(harness, minor.token).get(`/channels/${opened.id}/messages`).expect(HTTP_STATUS.OK).execute();
 	});
 	it('should reject member from updating channel without MANAGE_CHANNELS', async () => {
 		const owner = await createTestAccount(harness);

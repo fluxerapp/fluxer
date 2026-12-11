@@ -26,7 +26,7 @@ export function GuildSelfAssignableRoleController(app: HonoApp) {
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
 			description:
-				"Replace the self-assignable role sections of a guild. Requires manage_guild and manage_roles permissions. Roles that are not already self-assignable must be below your highest role, and so must a listed role that the change opens to more members, by removing or adding to its section's required roles or by moving it to a less restricted section. Members can only use the sections while the guild has the SELF_ASSIGNABLE_ROLES_ENABLED feature.",
+				'Replaces the self-assignable role sections of the guild. Requires the MANAGE_GUILD and MANAGE_ROLES permissions, and either the SELF_ASSIGNABLE_ROLES feature on the guild or the self_assignable_roles experiment for the caller.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;

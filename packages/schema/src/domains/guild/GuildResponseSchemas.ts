@@ -132,6 +132,17 @@ export const GuildFeatureSchema = withOpenApiType(
 				'PLANNED_JOIN_WAVES',
 				'Guild expects large planned waves of new members. Invites are not paused after a raid',
 			],
+			[GuildFeatures.STAGE_CHANNELS, 'STAGE_CHANNELS', 'Guild can create and run stage channels'],
+			[
+				GuildFeatures.STAGE_CHANNELS_DISABLED,
+				'STAGE_CHANNELS_DISABLED',
+				'Guild cannot create or run stage channels, even when they are on for everyone',
+			],
+			[
+				GuildFeatures.SELF_ASSIGNABLE_ROLES,
+				'SELF_ASSIGNABLE_ROLES',
+				'Guild can set up self-assignable role sections and turn on SELF_ASSIGNABLE_ROLES_ENABLED, even when the self_assignable_roles experiment leaves out the member making the change',
+			],
 			[
 				GuildFeatures.SELF_ASSIGNABLE_ROLES_ENABLED,
 				'SELF_ASSIGNABLE_ROLES_ENABLED',
@@ -170,7 +181,7 @@ export const GuildSelfAssignableRoleSectionResponse = z.object({
 		.array(SnowflakeStringType)
 		.max(MAX_SELF_ASSIGNABLE_ROLES_PER_SECTION)
 		.describe(
-			'IDs of roles a member needs one of to see this section and add or remove its roles. Empty when everyone can. May include deleted roles',
+			"IDs of roles a member needs one of to add or remove this section's roles. Empty when everyone can. May include a deleted role",
 		),
 });
 
@@ -208,6 +219,9 @@ export const GuildResponse = z.object({
 	rules_channel_id: SnowflakeStringType.nullish().describe('The ID of the rules channel'),
 	afk_channel_id: SnowflakeStringType.nullish().describe('The ID of the AFK voice channel'),
 	afk_timeout: Int32Type.describe('AFK timeout in seconds before moving users to the AFK channel'),
+	max_stage_video_channel_users: Int32Type.optional().describe(
+		'Most participants a stage channel can have while speakers use video',
+	),
 	features: GuildFeatureListSchema,
 	badge_ids: CustomBadgeIdListResponse.describe(
 		'IDs of the custom badges assigned to the community. Look them up in guild_badges of the instance discovery document. When guild_badges_partial is true, look up the IDs that are not there with GET /instance/badges?ids=...&version=custom_badges_version, and skip IDs that it does not return',
@@ -338,6 +352,7 @@ export interface Guild {
 	readonly rules_channel_id?: string | null;
 	readonly afk_channel_id?: string | null;
 	readonly afk_timeout?: number;
+	readonly max_stage_video_channel_users?: number;
 	readonly features: ReadonlyArray<string>;
 	readonly badge_ids?: ReadonlyArray<string>;
 	readonly verification_level?: number;

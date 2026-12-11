@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {revokeAdminAccess, revokeAdminAccessAfterLogout} from '@app/api/admin/AdminAccessRevocation';
 import {addressLookupCaptchaSteps, budgetEnvFor} from '@app/api/auth/AccountBudgets';
 import {normalizeEmailKey} from '@app/api/auth/AccountCodes';
 import * as AuthEmail from '@app/api/auth/AuthEmail';
@@ -120,7 +121,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description: 'Retrieve the current status of the SSO authentication session without authentication required.',
+			description: 'Returns the current status of an SSO sign-in session.',
 		}),
 		async (ctx) => {
 			const status = await ctx.get('ssoService').getPublicStatus();
@@ -138,8 +139,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Initiate a new Single Sign-On (SSO) session. Returns a session URL to be completed with SSO provider credentials.',
+			description: 'Starts a single sign-on session and returns the provider URL.',
 		}),
 		async (ctx) => {
 			const result = await ctx.get('authRequestService').startSso(ctx.req.valid('json'));
@@ -157,8 +157,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Complete the SSO authentication flow with the authorization code from the SSO provider. Returns authentication token and user information, or linked when the flow was started from account settings.',
+			description: 'Completes single sign-on with the authorization code from the provider.',
 		}),
 		async (ctx) => {
 			const result = await ctx
@@ -180,8 +179,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Create a new user account. A body without an email and a password creates an account without an email from global_name: the username is derived from the display name and given a tag, and the account signs in on this device only until it is claimed (an email on email instances, a password on username instances). On email instances an email sent here is stored on the account and waits for confirmation. An address stored on another account, confirmed or not, answers EMAIL_ALREADY_IN_USE. Username instances take a username and password, and an email sent by an older client is discarded. The date of birth can be left out where the instance collects it, and the app then asks for it before anything else. Requires a solved captcha challenge (X-Captcha-Token), which costs more after recent sign-ups without an email from the same network.',
+			description: 'Creates a new user account. Requires a solved captcha challenge.',
 		}),
 		async (ctx) => {
 			const result = await ctx.get('authRequestService').register({
@@ -207,7 +205,7 @@ export function AuthController(app: HonoApp) {
 			security: [],
 			tags: ['Auth'],
 			description:
-				'Authenticate with a password and either email (or login on email instances) or login (a username on username instances). Returns authentication token if credentials are valid and MFA is not required. If MFA is enabled, returns a ticket for MFA verification. Requires a solved captcha challenge (X-Captcha-Token).',
+				'Signs in with a login and password and returns a token or an MFA ticket. Requires a solved captcha challenge.',
 		}),
 		async (ctx) => {
 			const result = await ctx.get('authRequestService').login({
@@ -230,8 +228,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Complete login by verifying TOTP code during multi-factor authentication. Requires the MFA ticket from initial login attempt.',
+			description: 'Completes an MFA sign-in with a TOTP code.',
 		}),
 		async (ctx) => {
 			const {code, ticket} = ctx.req.valid('json');
@@ -250,8 +247,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Auth'],
-			description:
-				'Invalidate the current authentication token and end the session. The auth token in the Authorization header will no longer be valid. A bot token has no session to end, so the call answers 204 and the token stays valid. Ending the last session of an account that cannot sign in again, because it has no email, password or passkey, schedules that account for deletion after 24 hours.',
+			description: 'Ends the current session and invalidates its token.',
 		}),
 		async (ctx) => {
 			const authToken = ctx.get('authToken');
@@ -275,8 +271,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 204,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Verify user email address using the code sent during registration. Email verification is required before the account becomes fully usable.',
+			description: 'Verifies the account email address with the code sent by email.',
 		}),
 		async (ctx) => {
 			await ctx.get('authRequestService').verifyEmail(ctx.req.valid('json'));
@@ -297,8 +292,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Auth'],
-			description:
-				'Request a new email verification code to be sent. Requires authentication. Use this if the original verification email was lost or expired.',
+			description: 'Sends a new email verification code.',
 		}),
 		async (ctx) => {
 			await AuthEmail.resendVerificationEmail(ctx.get('apiContext'), ctx.get('user'));
@@ -319,8 +313,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 204,
 			security: [],
 			tags: ['Auth'],
-			description:
-				"Initiate password reset process by email. A password reset link will be sent to the user's email address. Requires a solved captcha challenge (X-Captcha-Token).",
+			description: 'Sends a password reset link to the account email address. Requires a solved captcha challenge.',
 		}),
 		async (ctx) => {
 			await AuthPassword.forgotPassword(ctx.get('apiContext'), {
@@ -342,8 +335,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Check whether a password reset token is valid and unexpired before allowing the user to submit a new password. Does not consume the token.',
+			description: 'Checks whether a password reset token is valid without using it.',
 		}),
 		async (ctx) => {
 			const result = await ctx.get('authRequestService').validateResetPasswordToken(ctx.req.valid('param').token);
@@ -362,8 +354,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Complete the password reset flow using the token from the reset email. Returns authentication token after successful password reset.',
+			description: 'Sets a new password with the token from the reset email.',
 		}),
 		async (ctx) => {
 			const result = await ctx.get('authRequestService').resetPassword({
@@ -388,7 +379,7 @@ export function AuthController(app: HonoApp) {
 			security: [],
 			tags: ['Auth'],
 			description:
-				'Set a new password using the recovery key from a recovery kit. Only available on instances where people sign in with a username. Ends every session, replaces the recovery kit and returns the new recovery key. Returns an MFA ticket instead of a token when the account has two-factor authentication. Requires a solved captcha challenge (X-Captcha-Token).',
+				'Sets a new password with the recovery key from a recovery kit. Requires a solved captcha challenge.',
 		}),
 		async (ctx) => {
 			const result = await ctx.get('authRequestService').recoverAccount({
@@ -411,8 +402,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Revert a pending email change using the verification token sent to the old email. Returns authentication token after successful revert.',
+			description: 'Reverts a pending email change with the token sent to the old address.',
 		}),
 		async (ctx) => {
 			const result = await ctx.get('authRequestService').revertEmailChange({
@@ -434,7 +424,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Auth'],
-			description: 'Retrieve all active authentication sessions for the current user. Requires authentication.',
+			description: 'Lists the active sessions of the current user.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -456,14 +446,33 @@ export function AuthController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Auth'],
-			description:
-				'Invalidate all active authentication sessions for the current user. Requires sudo mode verification for security.',
+			description: 'Ends all sessions of the current user. Requires sudo mode.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
 			const body = ctx.req.valid('json');
 			await requireSudoMode(ctx, user, body);
 			await ctx.get('authRequestService').logoutAuthSessions({user, data: body});
+			await revokeAdminAccessAfterLogout(ctx, user);
+			return ctx.body(null, 204);
+		},
+	);
+	app.post(
+		'/auth/admin-access/revoke',
+		RateLimitMiddleware(RateLimitConfigs.AUTH_ADMIN_ACCESS_REVOKE),
+		LoginRequired,
+		DefaultUserOnly,
+		OpenAPI({
+			operationId: 'revoke_admin_access',
+			summary: 'Revoke admin access',
+			responseSchema: null,
+			statusCode: 204,
+			security: ['bearerToken', 'sessionToken'],
+			tags: ['Auth'],
+			description: 'Signs the current user out of the admin panel and revokes their admin API keys.',
+		}),
+		async (ctx) => {
+			await revokeAdminAccess(ctx, ctx.get('user'));
 			return ctx.body(null, 204);
 		},
 	);
@@ -480,8 +489,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 204,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Verify and authorize a new IP address using the confirmation code sent via email. Completes IP authorization flow.',
+			description: 'Authorizes a new IP address with the code sent by email.',
 		}),
 		async (ctx) => {
 			await ctx.get('authRequestService').completeIpAuthorization({data: ctx.req.valid('json')});
@@ -499,8 +507,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Sign in with the token from a one-time sign-in link that the instance operator created for an admin account. Authorizes the IP address of the request and returns an authentication token. The token works once and expires after 15 minutes.',
+			description: 'Signs in with a one-time sign-in link created by the instance operator.',
 		}),
 		async (ctx) => {
 			const result = await redeemSignInLink(ctx.get('apiContext'), ctx.get('adminService').auditService, {
@@ -523,8 +530,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 204,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Request a new IP authorization verification code to be sent via email. Use if the original code was lost or expired.',
+			description: 'Sends a new IP authorization code by email.',
 		}),
 		async (ctx) => {
 			await AuthLogin.resendIpAuthorization(ctx.get('apiContext'), ctx.req.valid('json').ticket);
@@ -543,8 +549,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Poll the status of an IP authorization request. Use the ticket parameter to check if verification has been completed.',
+			description: 'Returns whether an IP authorization request has been completed.',
 		}),
 		async (ctx) => {
 			const {ticket} = ctx.req.valid('query');
@@ -563,8 +568,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Retrieve WebAuthn authentication challenge and options for passwordless login with biometrics or security keys.',
+			description: 'Returns the WebAuthn challenge for passwordless sign-in.',
 		}),
 		async (ctx) => {
 			return ctx.json(
@@ -588,8 +592,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Complete passwordless login using WebAuthn (biometrics or security key). Returns authentication token on success.',
+			description: 'Signs in with a WebAuthn credential and returns an authentication token.',
 		}),
 		async (ctx) => {
 			return ctx.json(
@@ -613,8 +616,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Retrieve WebAuthn challenge and options for multi-factor authentication. Requires the MFA ticket from initial login.',
+			description: 'Returns the WebAuthn challenge for an MFA sign-in.',
 		}),
 		async (ctx) => {
 			return ctx.json(
@@ -639,8 +641,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Complete login by verifying WebAuthn response during MFA. Requires the MFA ticket from initial login attempt.',
+			description: 'Completes an MFA sign-in with a WebAuthn response.',
 		}),
 		async (ctx) => {
 			const result = await ctx.get('authRequestService').loginMfaWebAuthn({
@@ -662,7 +663,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description: 'Generate username suggestions based on a provided global name for new account registration.',
+			description: 'Suggests usernames based on a display name.',
 		}),
 		async (ctx) => {
 			const response = ctx.get('authRequestService').getUsernameSuggestions({
@@ -684,8 +685,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Check whether a username is free for a new account. Only available on instances where people sign in with a username or where usernames are unique. Usernames are compared without regard to case, and bots do not hold names. An invalid or reserved username returns a validation error.',
+			description: 'Checks whether a username is available for a new account.',
 		}),
 		async (ctx) => {
 			const {username} = ctx.req.valid('query');
@@ -703,8 +703,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Start a handoff session to transfer authentication between devices. Returns a handoff code for device linking. A desktop app that registers a return deep link can be signed in without the user typing the code.',
+			description: 'Starts a handoff session for signing in on another device and returns its code.',
 		}),
 		async (ctx) => {
 			return ctx.json(
@@ -726,8 +725,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Retrieve device and location information about a pending handoff request. Non-destructive – the code remains valid after this call.',
+			description: 'Returns device and location details of a pending handoff request.',
 		}),
 		async (ctx) => {
 			const clientIp = requireRequestClientIp(ctx);
@@ -749,8 +747,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: [200, 204],
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Complete the handoff process and authenticate on the target device using the handoff code. With the deep_link return method, responds with the deep link that hands the one-time grant back to the initiating app. Otherwise responds with no content.',
+			description: 'Approves a pending handoff using its code.',
 		}),
 		async (ctx) => {
 			const clientIp = requireRequestClientIp(ctx);
@@ -774,8 +771,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 204,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Decline a handoff request after looking it up. The initiating device sees the denied status and the code can no longer be approved.',
+			description: 'Declines a pending handoff request.',
 		}),
 		async (ctx) => {
 			const clientIp = requireRequestClientIp(ctx);
@@ -794,8 +790,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Check the status of a handoff session. Returns whether the handoff has been completed or is still pending.',
+			description: 'Returns whether a handoff is completed or still pending.',
 		}),
 		async (ctx) => {
 			const clientIp = requireRequestClientIp(ctx);
@@ -818,8 +813,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Check the status of a handoff session using the poll secret from initiation. Returns the authentication token once the handoff is complete and the presented secret matches.',
+			description: 'Returns the status of a handoff and the authentication token once it completes.',
 		}),
 		async (ctx) => {
 			const clientIp = requireRequestClientIp(ctx);
@@ -844,7 +838,7 @@ export function AuthController(app: HonoApp) {
 			statusCode: 204,
 			security: [],
 			tags: ['Auth'],
-			description: 'Cancel an ongoing handoff session. The handoff code will no longer be valid for authentication.',
+			description: 'Cancels a handoff session and invalidates its code.',
 		}),
 		async (ctx) => {
 			await ctx

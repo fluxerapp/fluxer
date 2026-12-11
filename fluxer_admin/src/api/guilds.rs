@@ -5,6 +5,7 @@ use crate::api::generated::guild_features;
 use reqwest::Method;
 
 use crate::api::generated::{snowflake, types as generated_types};
+use crate::templates::components::enforcement_fields::BasisSubmission;
 use serde::Deserialize;
 
 use super::client::{AdminApiClient, ApiError, ApiResult};
@@ -144,6 +145,39 @@ impl AdminApiClient {
         Ok(())
     }
 
+    pub async fn clear_guild_member_fields(
+        &self,
+        guild_id: &str,
+        user_id: &str,
+        fields: &[String],
+        basis: &BasisSubmission,
+    ) -> ApiResult<()> {
+        let fields = fields
+            .iter()
+            .map(|field| {
+                generated_types::AdminGuildMemberClearFieldsRequestFieldsItem::try_from(
+                    field.as_str(),
+                )
+            })
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| ApiError::Parse(e.to_string()))?;
+        let body = generated_types::AdminGuildMemberClearFieldsRequest {
+            basis: basis.moderation_basis(),
+            fields,
+        };
+        self.send_void(
+            Method::DELETE,
+            &format!(
+                "/admin/guilds/{}/members/{}/profile-fields",
+                urlencoding::encode(guild_id),
+                urlencoding::encode(user_id)
+            ),
+            Some(&body),
+            basis.internal_note(),
+        )
+        .await
+    }
+
     pub async fn list_guild_audit_logs(
         &self,
         guild_id: &str,
@@ -257,7 +291,7 @@ impl AdminApiClient {
     ) -> ApiResult<SuccessResponse> {
         let response = self
             .generated()
-            .add_admin_guild_member(&snowflake(guild_id), &snowflake(user_id))
+            .add_admin_guild_member(&snowflake(guild_id), &snowflake(user_id), None)
             .await
             .map_err(|e| self.generated_error(e))?;
         self.generated_value(response.into_inner())
@@ -286,6 +320,7 @@ struct GuildSettingsPatch {
     default_message_notifications: Option<generated_types::DefaultMessageNotificationsInput>,
     disabled_operations: Option<generated_types::GuildOperations>,
     explicit_content_filter: Option<generated_types::GuildExplicitContentFilterInput>,
+    max_stage_video_channel_users: Option<i64>,
     mfa_level: Option<generated_types::GuildMfaLevelInput>,
     nsfw: Option<bool>,
     nsfw_level: Option<generated_types::NsfwLevelInput>,
@@ -342,6 +377,7 @@ fn guild_settings_request(
         default_message_notifications: patch.default_message_notifications,
         disabled_operations: patch.disabled_operations,
         explicit_content_filter: patch.explicit_content_filter,
+        max_stage_video_channel_users: patch.max_stage_video_channel_users,
         mfa_level: patch.mfa_level,
         nsfw: patch.nsfw,
         nsfw_level: patch.nsfw_level,

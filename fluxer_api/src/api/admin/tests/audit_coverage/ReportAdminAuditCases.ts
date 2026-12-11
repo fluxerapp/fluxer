@@ -32,6 +32,61 @@ async function fileUserReport({harness}: AdminAuditCoverageContext): Promise<Fil
 export const ReportAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 	{
 		method: 'GET',
+		route: '/admin/report-groups',
+		search: 'enabled',
+		async prepare(context) {
+			const {reportedUserId} = await fileUserReport(context);
+			await fileUserReport(context);
+			return {
+				request: {path: `/admin/report-groups?status=pending&reported_user_id=${reportedUserId}&limit=10`},
+				expected: {
+					action: 'list_report_groups',
+					targetType: 'report',
+					targetId: '0',
+					metadata: {
+						status: 'pending',
+						reported_user_id: reportedUserId,
+						sort_order: 'asc',
+						limit: '10',
+						offset: '0',
+						result_count: '1',
+						total: '1',
+					},
+				},
+			};
+		},
+	},
+	{
+		method: 'POST',
+		route: '/admin/reports/resolve',
+		async prepare(context) {
+			const {reportId} = await fileUserReport(context);
+			const other = await fileUserReport(context);
+			return {
+				request: {
+					path: '/admin/reports/resolve',
+					body: {report_ids: [reportId, other.reportId], resolution: 'no_violation'},
+				},
+				expected: {
+					action: 'resolve_report',
+					targetType: 'report',
+					targetId: reportId,
+					metadata: {
+						report_id: reportId,
+						report_type: '1',
+						notify_reporter: 'true',
+						reporter_dm_sent: 'true',
+						reporter_email_sent: 'true',
+						reporter_dsa_email_sent: 'false',
+						resolution: 'no_violation',
+						outcome: 'no_violation',
+					},
+				},
+			};
+		},
+	},
+	{
+		method: 'GET',
 		route: '/admin/reports',
 		name: 'search',
 		search: 'enabled',

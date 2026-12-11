@@ -1,13 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {createGuildID, type GuildID, type UserID} from '@app/api/BrandedTypes';
-import {
-	ensureActiveGuildTainted,
-	type ThreadViewer,
-	userViewerActive,
-	viewerActive,
-} from '@app/api/experiment/ChannelThreadsGate';
+import type {GuildID, UserID} from '@app/api/BrandedTypes';
+import {ensureActiveGuildTainted, type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
 import {CHANNEL_THREADS_CLIENT_FEATURE, type ProtectedBitActor} from '@app/api/utils/featureUtils';
+import {STAGE_CHANNELS_CLIENT_FEATURE} from '@fluxer/constants/src/StageConstants';
 import {THREAD_PERMISSIONS} from '@fluxer/constants/src/ThreadPermissionUtils';
 import type {ChannelResponse} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
 import type {GuildResponse} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
@@ -23,6 +19,7 @@ export async function resolveProtectedBitActor(params: {
 	return {
 		clientFeatures: params.clientFeatures,
 		threadBits: {mode: 'active', writer: await threadBitWriter(params)},
+		stageBitsWriter: params.clientFeatures.has(STAGE_CHANNELS_CLIENT_FEATURE) || (await params.isBot()),
 	};
 }
 
@@ -46,12 +43,11 @@ export function stripThreadPermissionBits(value: bigint): bigint {
 }
 
 export async function shouldMaskThreadPermissionBits(
-	guildId: GuildID,
 	viewer: ThreadViewer | undefined,
 	values: Iterable<bigint | null | undefined>,
 ): Promise<boolean> {
 	if (!viewer || viewer.kind === 'system') return false;
-	return [...values].some(hasThreadPermissionBits) && !viewerActive(viewer, guildId);
+	return [...values].some(hasThreadPermissionBits) && !userViewerActive(viewer);
 }
 
 export async function maskChannelResponseThreadBits(
@@ -63,7 +59,7 @@ export async function maskChannelResponseThreadBits(
 	const values = responses.flatMap((response) =>
 		(response.permission_overwrites ?? []).flatMap((overwrite) => [BigInt(overwrite.allow), BigInt(overwrite.deny)]),
 	);
-	if (!(await shouldMaskThreadPermissionBits(guildId, viewer, values))) return responses;
+	if (!(await shouldMaskThreadPermissionBits(viewer, values))) return responses;
 	return responses.map((response) =>
 		response.permission_overwrites
 			? {
@@ -78,14 +74,10 @@ export async function maskChannelResponseThreadBits(
 	);
 }
 
-export async function maskGuildResponseThreadBits(
-	guildId: GuildID,
-	viewer: ThreadViewer,
-	guild: GuildResponse,
-): Promise<GuildResponse> {
+export async function maskGuildResponseThreadBits(viewer: ThreadViewer, guild: GuildResponse): Promise<GuildResponse> {
 	if (!guild.roles) return guild;
 	const values = guild.roles.map((role) => BigInt(role.permissions));
-	if (!(await shouldMaskThreadPermissionBits(guildId, viewer, values))) return guild;
+	if (!(await shouldMaskThreadPermissionBits(viewer, values))) return guild;
 	return {
 		...guild,
 		roles: guild.roles.map((role) => ({
@@ -103,7 +95,7 @@ export async function maskUserGuildsThreadBits(
 		guilds.map(async (guild) => {
 			if (guild.permissions == null) return guild;
 			const permissions = BigInt(guild.permissions);
-			if (!(await shouldMaskThreadPermissionBits(createGuildID(BigInt(guild.id)), viewer, [permissions]))) return guild;
+			if (!(await shouldMaskThreadPermissionBits(viewer, [permissions]))) return guild;
 			return {...guild, permissions: stripThreadPermissionBits(permissions).toString()};
 		}),
 	);

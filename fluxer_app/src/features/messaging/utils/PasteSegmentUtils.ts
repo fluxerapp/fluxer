@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {analyzeComposerMarkdown, type MarkdownToken} from '@app/features/lexical/composer/markdownSpans';
 import type {MentionSegment} from '@app/features/messaging/utils/TextareaSegmentManager';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
-
-const MARKDOWN_MENTION_PATTERN = /<(@|#|@&)([a-zA-Z0-9]+)>/g;
-const EMOJI_MARKDOWN_PATTERN = /<(a)?:([^:]+):([a-zA-Z0-9]+)>/g;
 
 interface PastedSegmentInfo {
 	displayText: string;
@@ -35,71 +33,56 @@ export interface LookupFunctions {
 	} | null;
 }
 
+function segmentForPastedToken(
+	node: MarkdownToken['node'],
+	lookups: LookupFunctions,
+): {displayText: string; type: MentionSegment['type']; id: string} | null {
+	if (node.type === 'Emoji') {
+		if (node.kind.kind !== 'Custom') {
+			return null;
+		}
+		const emoji = lookups.emojiById(node.kind.id);
+		return emoji ? {displayText: `:${emoji.name}:`, type: 'emoji', id: emoji.id} : null;
+	}
+	if (node.type !== 'Mention') {
+		return null;
+	}
+	switch (node.kind.kind) {
+		case 'User': {
+			const user = lookups.userById(node.kind.id);
+			return user
+				? {displayText: `@${NicknameUtils.formatTagForStreamerMode(user.tag)}`, type: 'user', id: node.kind.id}
+				: null;
+		}
+		case 'Channel': {
+			const channel = lookups.channelById(node.kind.id);
+			return channel ? {displayText: `#${channel.name}`, type: 'channel', id: node.kind.id} : null;
+		}
+		case 'Role': {
+			const role = lookups.roleById(node.kind.id);
+			return role ? {displayText: `@${role.name}`, type: 'role', id: node.kind.id} : null;
+		}
+		default:
+			return null;
+	}
+}
+
 export function detectPastedSegments(
 	pastedText: string,
 	pastePosition: number,
 	lookups: LookupFunctions,
 ): Array<PastedSegmentInfo> {
 	const segments: Array<PastedSegmentInfo> = [];
-	let match: RegExpExecArray | null;
-	MARKDOWN_MENTION_PATTERN.lastIndex = 0;
-	while ((match = MARKDOWN_MENTION_PATTERN.exec(pastedText)) !== null) {
-		const [fullMatch, prefix, id] = match;
-		const start = pastePosition + match.index;
-		const end = start + fullMatch.length;
-		let type: MentionSegment['type'];
-		let displayText: string | null = null;
-		if (prefix === '@') {
-			type = 'user';
-			const user = lookups.userById(id);
-			if (user) {
-				displayText = `@${NicknameUtils.formatTagForStreamerMode(user.tag)}`;
-			}
-		} else if (prefix === '#') {
-			type = 'channel';
-			const channel = lookups.channelById(id);
-			if (channel) {
-				displayText = `#${channel.name}`;
-			}
-		} else if (prefix === '@&') {
-			type = 'role';
-			const role = lookups.roleById(id);
-			if (role) {
-				displayText = `@${role.name}`;
-			}
-		} else {
-			continue;
-		}
-		if (displayText) {
+	for (const token of analyzeComposerMarkdown(pastedText).tokens) {
+		const segment = segmentForPastedToken(token.node, lookups);
+		if (segment != null) {
 			segments.push({
-				displayText,
-				actualText: fullMatch,
-				type,
-				id,
-				start,
-				end,
+				...segment,
+				actualText: pastedText.slice(token.start, token.end),
+				start: pastePosition + token.start,
+				end: pastePosition + token.end,
 			});
 		}
 	}
-	EMOJI_MARKDOWN_PATTERN.lastIndex = 0;
-	while ((match = EMOJI_MARKDOWN_PATTERN.exec(pastedText)) !== null) {
-		const [fullMatch, , , emojiId] = match;
-		const emoji = lookups.emojiById(emojiId);
-		if (emoji) {
-			const start = pastePosition + match.index;
-			const end = start + fullMatch.length;
-			const overlaps = segments.some((seg) => start < seg.end && end > seg.start);
-			if (!overlaps) {
-				segments.push({
-					displayText: `:${emoji.name}:`,
-					actualText: fullMatch,
-					type: 'emoji',
-					id: emoji.id,
-					start,
-					end,
-				});
-			}
-		}
-	}
-	return segments.sort((a, b) => a.start - b.start);
+	return segments;
 }

@@ -10,11 +10,12 @@ import {
 	vanityCodeToInviteCode,
 } from '@app/api/BrandedTypes';
 import type {ChannelService} from '@app/api/channel/services/ChannelService';
+import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import {THREAD_CHANNEL_TYPES, type ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
 import type {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
 import type {GuildService} from '@app/api/guild/services/GuildService';
 import {enqueueEndGuildVisitsForCode} from '@app/api/guild/visits/GuildVisitLifecycle';
-import {emitGuildJoinRefused, emitInviteCreated, emitInviteDeleted} from '@app/api/infrastructure/activity/GuildEvents';
+import {emitGuildJoinRefused, emitInviteCreated, emitInviteDeleted} from '@app/api/infrastructure/events/DomainEvents';
 import type {InviteRepository} from '@app/api/invite/InviteRepository';
 import {Logger} from '@app/api/Logger';
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
@@ -255,7 +256,7 @@ export class InviteService {
 				action: 'create',
 				auditLogReason,
 			});
-			await emitInviteCreated(newInvite);
+			emitInviteCreated(newInvite);
 		}
 		return {invite: newInvite, isNew: true};
 	}
@@ -311,7 +312,7 @@ export class InviteService {
 		});
 		if (guild.features.has(GuildFeatures.INVITES_DISABLED)) {
 			if (!existingMember) {
-				await emitGuildJoinRefused({guildId: guild.id, userId, joinSource: isVanityInvite ? 'vanity' : 'invite'});
+				emitGuildJoinRefused({guildId: guild.id, userId, joinSource: isVanityInvite ? 'vanity' : 'invite'});
 			}
 			throw new InvitesDisabledError();
 		}
@@ -445,7 +446,7 @@ export class InviteService {
 	private resolveInviteLimit(guildFeatures?: Iterable<string> | null): number {
 		const limit = MAX_GUILD_INVITES;
 		const ctx = createLimitMatchContext({guildFeatures});
-		return resolveLimitSafe(this.limitConfigService.getConfigSnapshot(), ctx, 'max_guild_invites', limit);
+		return resolveLimitSafe(this.limitConfigService.getConfigSnapshot(), ctx, 'max_guild_invites', limit, 'guild');
 	}
 
 	async deleteInvite({userId, viewer, inviteCode}: DeleteInviteParams, auditLogReason?: string | null): Promise<void> {
@@ -479,15 +480,45 @@ export class InviteService {
 		if (!isInviteCreator) {
 			await checkPermission(Permissions.MANAGE_GUILD);
 		}
+		await this.removeGuildInvite(invite, invite.guildId, userId, auditLogReason ?? null);
+	}
+
+	async deleteInviteAsSystem(
+		inviteCode: InviteCode,
+	): Promise<{invite: Invite; targetType: 'guild' | 'channel'; targetId: GuildID | ChannelID}> {
+		const invite = await this.findInviteWithLowercaseFallback(inviteCode);
+		if (!invite) throw new UnknownInviteError();
+		if (invite.type === InviteTypes.GROUP_DM) {
+			if (!invite.channelId) throw new UnknownInviteError();
+			await this.inviteRepository.delete(invite.code);
+			await this.dispatchInviteDelete(invite);
+			return {invite, targetType: 'channel', targetId: invite.channelId};
+		}
+		if (!invite.guildId) throw new UnknownInviteError();
+		const guild = await this.guildService.data.operations.getGuildSystem(invite.guildId);
+		if (guild.vanityUrlCode && invite.code === vanityCodeToInviteCode(guild.vanityUrlCode)) {
+			throw new UnknownInviteError();
+		}
+		await this.removeGuildInvite(invite, invite.guildId, SYSTEM_USER_ID, null);
+		await this.dispatchInviteDelete(invite);
+		return {invite, targetType: 'guild', targetId: invite.guildId};
+	}
+
+	private async removeGuildInvite(
+		invite: Invite,
+		guildId: GuildID,
+		actorId: UserID,
+		auditLogReason: string | null,
+	): Promise<void> {
 		await this.inviteRepository.delete(invite.code);
-		await enqueueEndGuildVisitsForCode(invite.guildId, invite.code);
+		await enqueueEndGuildVisitsForCode(guildId, invite.code);
 		await this.logGuildInviteAction({
 			invite,
-			userId,
+			userId: actorId,
 			action: 'delete',
 			auditLogReason,
 		});
-		await emitInviteDeleted(invite);
+		emitInviteDeleted(invite);
 	}
 
 	async dispatchInviteCreate(

@@ -1,21 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import fluxer_gateway/cluster/wire
-import fluxer_gateway/config/durations
 import fluxer_gateway/core/id.{type ChannelId, type MessageId, type UserId}
-import fluxer_gateway/core/node
 import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/session.{type SessionInbox}
 import fluxer_gateway/core/voice_key.{type ConnectionId, type VoiceKey}
-import fluxer_gateway/guild/remote
-import fluxer_gateway/telemetry/process_info
 import fluxer_gateway/voice/e2ee
 import fluxer_gateway/voice/entry.{type Entry}
-import fluxer_gateway/voice/registry
 import fluxer_gateway/voice/store.{type Store}
 import gleam/dict.{type Dict}
-import gleam/dynamic/decode.{type Decoder}
-import gleam/erlang/atom.{type Atom}
+import gleam/erlang/atom
 import gleam/erlang/process.{type Monitor, type Pid, type Subject, type Timer}
 import gleam/json.{type Json}
 import gleam/list
@@ -48,53 +41,6 @@ pub type Member {
   )
 }
 
-const epoch_four_member_size = 8
-
-@external(erlang, "erlang", "tuple_size")
-fn member_size(member: Member) -> Int
-
-@external(erlang, "erlang", "append_element")
-fn append_disconnect(
-  member: Member,
-  notify: fn(ChannelId, Option(ConnectionId)) -> ChannelId,
-) -> Member
-
-@external(erlang, "erlang", "append_element")
-fn append_converted(member: Member, notify: fn(ConnectionId) -> Bool) -> Member
-
-@external(erlang, "erlang", "max")
-fn ignore_disconnect(
-  channel: ChannelId,
-  connection: Option(ConnectionId),
-) -> ChannelId
-
-@external(erlang, "erlang", "is_atom")
-fn ignore_converted(connection: ConnectionId) -> Bool
-
-pub fn from_wire(member: Member) -> Member {
-  case member_size(member) == epoch_four_member_size {
-    True ->
-      Member(
-        user: member.user,
-        inbox: member.inbox,
-        monitor: member.monitor,
-        owner: member.owner,
-        owner_monitor: member.owner_monitor,
-      )
-    False -> member
-  }
-}
-
-pub fn for_peer(member: Member, speaks_moves: Bool) -> Member {
-  case speaks_moves {
-    True -> member
-    False ->
-      member
-      |> append_disconnect(ignore_disconnect)
-      |> append_converted(ignore_converted)
-  }
-}
-
 pub type MemberNote {
   ForceDisconnect(channel: ChannelId, connection: Option(ConnectionId))
   Converted(connection: ConnectionId)
@@ -109,76 +55,20 @@ pub fn notes(owner: Pid) -> Subject(MemberNote) {
 
 pub fn force_disconnect(
   member: Member,
-  session_id: String,
   channel: ChannelId,
   connection: Option(ConnectionId),
 ) -> Nil {
-  note(member, session_id, ForceDisconnect(channel, connection))
+  note(member, ForceDisconnect(channel, connection))
 }
 
-pub fn converted(
-  member: Member,
-  session_id: String,
-  connection: ConnectionId,
-) -> Nil {
-  note(member, session_id, Converted(connection))
+pub fn converted(member: Member, connection: ConnectionId) -> Nil {
+  note(member, Converted(connection))
 }
 
-fn note(member: Member, session_id: String, found: MemberNote) -> Nil {
+fn note(member: Member, found: MemberNote) -> Nil {
   case member.owner {
-    Some(owner) ->
-      case wire.pid_speaks(owner, wire.move_forms_epoch) {
-        True -> process.send(notes(owner), found)
-        False -> {
-          process.spawn_unlinked(fn() {
-            deliver_registered(owner, session_id, found)
-          })
-          Nil
-        }
-      }
+    Some(owner) -> process.send(notes(owner), found)
     None -> Nil
-  }
-}
-
-@external(erlang, "erlang", "node")
-fn pid_node(pid: Pid) -> Atom
-
-fn deliver_registered(
-  owner: Pid,
-  session_id: String,
-  found: MemberNote,
-) -> Nil {
-  let rows =
-    remote.call(
-      node.from_atom(pid_node(owner)),
-      "ets",
-      "lookup",
-      [remote.arg(registry.dm_sessions_table()), remote.arg(session_id)],
-      durations.voice().rpc_call_timeout_ms,
-      expecting: decode.list(decode.at([1], subject_decoder())),
-    )
-  case rows {
-    Ok([subject]) ->
-      case process.subject_owner(subject) == Ok(owner) {
-        True -> process.send(subject, found)
-        False -> Nil
-      }
-    _ -> Nil
-  }
-}
-
-fn subject_decoder() -> Decoder(Subject(MemberNote)) {
-  use tag <- decode.field(0, atom.decoder())
-  use owner <- decode.field(1, process_info.pid_decoder())
-  use reference <- decode.field(2, decode.dynamic)
-  case atom.to_string(tag) {
-    "subject" ->
-      decode.success(process.unsafely_create_subject(owner, reference))
-    _ ->
-      decode.failure(
-        process.unsafely_create_subject(owner, reference),
-        "Subject",
-      )
   }
 }
 

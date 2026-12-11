@@ -73,7 +73,7 @@ export const EmojiPickerInspector = observer(({hoveredEmoji}: EmojiPickerInspect
 			return (
 				<img
 					src={emojiDisplay.url ?? ''}
-					alt={hoveredEmoji.name}
+					alt={hoveredEmoji.displayName ?? hoveredEmoji.name}
 					className={styles.inspectorEmoji}
 					data-flx="channel.emoji-picker.emoji-picker-inspector.render-emoji.inspector-emoji"
 				/>
@@ -100,8 +100,16 @@ export const EmojiPickerInspector = observer(({hoveredEmoji}: EmojiPickerInspect
 							className={styles.inspectorText}
 							data-flx="channel.emoji-picker.emoji-picker-inspector.inspector-text"
 						>
-							{hoveredEmoji.allNamesString}
+							{hoveredEmoji.displayName ?? hoveredEmoji.allNamesString}
 						</span>
+						{hoveredEmoji.displayName && (
+							<span
+								className={styles.inspectorSourceText}
+								data-flx="channel.emoji-picker.emoji-picker-inspector.inspector-shortcodes"
+							>
+								{hoveredEmoji.allNamesString}
+							</span>
+						)}
 						{sourceGuild && (
 							<span
 								className={styles.inspectorSourceText}

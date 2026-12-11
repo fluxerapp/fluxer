@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::{ResolveContext, Resolver, ResolverResult};
+use crate::allowed_hosts::ANY_HOST;
 use crate::http_fetch;
 use crate::text_limits;
 use crate::types::{EmbedAuthor, EmbedFooter, MessageEmbed};
@@ -13,7 +14,7 @@ use url::Url;
 const HN_API_BASE: &str = "https://hacker-news.firebaseio.com/v0";
 const HN_SITE_BASE: &str = "https://news.ycombinator.com";
 const HN_COLOR: u32 = 0xFF6600;
-const HN_ICON_URL: &str = "https://fluxer.app/static/img/app-hn-icon.4237980ebe2ba783.webp";
+const HN_ICON_FILE: &str = "app-hn-icon.4237980ebe2ba783.webp";
 const MAX_DESCRIPTION: usize = 400;
 
 pub struct HackerNewsResolver;
@@ -61,6 +62,7 @@ impl Resolver for HackerNewsResolver {
             let result = http_fetch::fetch_url(
                 &ctx.http_client,
                 &api_url,
+                &ANY_HOST,
                 128 * 1024,
                 Duration::from_secs(5),
             )
@@ -87,7 +89,7 @@ impl Resolver for HackerNewsResolver {
                 .and_then(|time| i64::try_from(time).ok())
                 .and_then(format_timestamp);
 
-            embed.footer = Some(hn_footer(ctx.self_hosted));
+            embed.footer = Some(hn_footer(ctx.hosted_media_base.as_deref()));
 
             let has_title = item
                 .item_type
@@ -119,10 +121,10 @@ impl Resolver for HackerNewsResolver {
     }
 }
 
-fn hn_footer(self_hosted: bool) -> EmbedFooter {
+fn hn_footer(hosted_media_base: Option<&str>) -> EmbedFooter {
     EmbedFooter {
         text: "Hacker News".to_owned(),
-        icon_url: (!self_hosted).then(|| HN_ICON_URL.to_owned()),
+        icon_url: hosted_media_base.map(|base| format!("{base}/{HN_ICON_FILE}")),
         ..Default::default()
     }
 }

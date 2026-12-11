@@ -161,3 +161,11 @@
 	text-align: center;
 	color: var(--text-primary-muted);
 }
+
+.ageNote {
+	margin: -0.5rem 0 0;
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+	color: var(--text-primary-muted);
+	overflow-wrap: anywhere;
+}

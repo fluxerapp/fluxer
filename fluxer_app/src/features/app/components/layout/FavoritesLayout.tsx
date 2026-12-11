@@ -4,6 +4,7 @@ import {FavoritesChannelListContent} from '@app/features/app/components/layout/F
 import {FavoritesGuildHeader} from '@app/features/app/components/layout/FavoritesGuildHeader';
 import styles from '@app/features/app/components/layout/GuildLayout.module.css';
 import {GuildSidebar} from '@app/features/app/components/layout/GuildSidebar';
+import {MobileChatPane} from '@app/features/app/components/layout/MobileChatPager';
 import {NativeDragRegion} from '@app/features/app/components/layout/NativeDragRegion';
 import Channels from '@app/features/channel/state/Channels';
 import {FavoritesWelcomeSection} from '@app/features/expressions/components/FavoritesWelcomeSection';
@@ -13,6 +14,7 @@ import Navigation from '@app/features/navigation/state/Navigation';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import {useParams} from '@app/features/platform/components/router/RouterReact';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
+import VoiceCallFullscreen from '@app/features/voice/state/VoiceCallFullscreen';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useEffect} from 'react';
@@ -57,9 +59,17 @@ export const FavoritesLayout = observer(({children}: {children: React.ReactNode}
 		);
 	}
 	if (mobileLayout.enabled) {
-		if (!channelId) {
-			if (showWelcomeScreen) {
-				return (
+		const chat = channelId ? (
+			<div className={styles.guildLayoutContainer} data-flx="app.favorites-layout.guild-layout-container--3">
+				<div className={styles.guildMainContent} data-flx="app.favorites-layout.guild-main-content--3">
+					{children}
+				</div>
+			</div>
+		) : null;
+		if (VoiceCallFullscreen.isActive) return chat;
+		return (
+			<>
+				{showWelcomeScreen ? (
 					<div className={styles.guildLayoutContainer} data-flx="app.favorites-layout.guild-layout-container--2">
 						<div
 							className={styles.guildMainContentWithTopDragRegion}
@@ -72,22 +82,15 @@ export const FavoritesLayout = observer(({children}: {children: React.ReactNode}
 							<FavoritesWelcomeSection data-flx="app.favorites-layout.favorites-welcome-section--2" />
 						</div>
 					</div>
-				);
-			}
-			return (
-				<GuildSidebar
-					header={<FavoritesGuildHeader data-flx="app.favorites-layout.favorites-guild-header--2" />}
-					content={<FavoritesChannelListContent data-flx="app.favorites-layout.favorites-channel-list-content--2" />}
-					data-flx="app.favorites-layout.guild-sidebar--2"
-				/>
-			);
-		}
-		return (
-			<div className={styles.guildLayoutContainer} data-flx="app.favorites-layout.guild-layout-container--3">
-				<div className={styles.guildMainContent} data-flx="app.favorites-layout.guild-main-content--3">
-					{children}
-				</div>
-			</div>
+				) : (
+					<GuildSidebar
+						header={<FavoritesGuildHeader data-flx="app.favorites-layout.favorites-guild-header--2" />}
+						content={<FavoritesChannelListContent data-flx="app.favorites-layout.favorites-channel-list-content--2" />}
+						data-flx="app.favorites-layout.guild-sidebar--2"
+					/>
+				)}
+				{chat && <MobileChatPane data-flx="app.favorites-layout.chat-pane">{chat}</MobileChatPane>}
+			</>
 		);
 	}
 	return (

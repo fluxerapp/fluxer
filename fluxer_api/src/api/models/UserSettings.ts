@@ -66,8 +66,6 @@ export class UserSettings {
 	readonly sensitiveContentNonFriendDmFilter: SensitiveMediaFilterLevelValue;
 	readonly sensitiveContentGuildFilter: SensitiveMediaFilterLevelValue;
 	readonly allowMatureContentOnIos: boolean;
-	readonly suppressUnprivilegedSelfMentions: boolean;
-	readonly suppressUnprivilegedSelfMentionBypassUserIds: Set<UserID>;
 	readonly staffDmAccessUserIds: Set<UserID>;
 	readonly syncedPreferences: string;
 	readonly profilePrivacy: ProfilePrivacyLevel;
@@ -117,9 +115,6 @@ export class UserSettings {
 		this.sensitiveContentGuildFilter = (row.sensitive_content_guild_filter ??
 			SensitiveMediaFilterLevel.SHOW) as SensitiveMediaFilterLevelValue;
 		this.allowMatureContentOnIos = row.allow_mature_content_on_ios ?? false;
-		this.suppressUnprivilegedSelfMentions = row.suppress_unprivileged_self_mentions ?? false;
-		this.suppressUnprivilegedSelfMentionBypassUserIds =
-			row.suppress_unprivileged_self_mentions_bypass_user_ids ?? new Set<UserID>();
 		this.staffDmAccessUserIds = row.staff_dm_access_user_ids ?? new Set<UserID>();
 		this.syncedPreferences = normalizeStoredSyncedPreferences(row.synced_preferences);
 		this.profilePrivacy = (row.profile_privacy ?? ProfilePrivacyLevels.ALL_GUILDS) as ProfilePrivacyLevel;
@@ -168,11 +163,6 @@ export class UserSettings {
 			sensitive_content_non_friend_dm_filter: this.sensitiveContentNonFriendDmFilter,
 			sensitive_content_guild_filter: this.sensitiveContentGuildFilter,
 			allow_mature_content_on_ios: this.allowMatureContentOnIos,
-			suppress_unprivileged_self_mentions: this.suppressUnprivilegedSelfMentions,
-			suppress_unprivileged_self_mentions_bypass_user_ids:
-				this.suppressUnprivilegedSelfMentionBypassUserIds.size > 0
-					? this.suppressUnprivilegedSelfMentionBypassUserIds
-					: null,
 			staff_dm_access_user_ids: this.staffDmAccessUserIds.size > 0 ? this.staffDmAccessUserIds : null,
 			synced_preferences: this.syncedPreferences === '' ? null : this.syncedPreferences,
 			profile_privacy: this.profilePrivacy,
@@ -249,8 +239,6 @@ export class UserSettings {
 			sensitive_content_non_friend_dm_filter: SensitiveMediaFilterLevel.BLOCK,
 			sensitive_content_guild_filter: SensitiveMediaFilterLevel.BLUR,
 			allow_mature_content_on_ios: false,
-			suppress_unprivileged_self_mentions: false,
-			suppress_unprivileged_self_mentions_bypass_user_ids: null,
 			staff_dm_access_user_ids: null,
 			synced_preferences: null,
 			profile_privacy: ProfilePrivacyLevels.ALL_GUILDS,

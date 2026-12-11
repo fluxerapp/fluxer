@@ -7,7 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/netip"
 	"net/url"
+	"path"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
@@ -33,7 +36,7 @@ func validText(v string) error {
 	return nil
 }
 
-func trustedProxyList(v string) []string {
+func TrustedProxyList(v string) []string {
 	return strings.FieldsFunc(v, func(r rune) bool { return r == ',' || r == ' ' || r == '\t' })
 }
 
@@ -52,7 +55,7 @@ func validSignatureSecrets(v string) error {
 }
 
 func validTrustedProxies(v string) error {
-	for _, entry := range trustedProxyList(v) {
+	for _, entry := range TrustedProxyList(v) {
 		if entry == "private_ranges" || net.ParseIP(entry) != nil {
 			continue
 		}
@@ -64,6 +67,54 @@ func validTrustedProxies(v string) error {
 	return nil
 }
 
+func validFolder(v string) error {
+	switch {
+	case v == "":
+		return nil
+	case strings.ContainsAny(v, ":,\r\n\x00"):
+		return errors.New("Use a folder path without colons, commas or line breaks.")
+	case !strings.HasPrefix(v, "/"), path.Clean(v) != v:
+		return errors.New("Use a full path that starts with /, like /mnt/disk/fluxer, with no trailing slash.")
+	case v == "/":
+		return errors.New("Use a folder of its own, like /mnt/disk/fluxer, not /.")
+	}
+	return nil
+}
+
+var networkName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]*$`)
+
+var aliasName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$`)
+
+var sizeValue = regexp.MustCompile(`^[1-9][0-9]*[kKmMgG]$`)
+
+func validSize(v string) error {
+	if v != "" && !sizeValue.MatchString(v) {
+		return errors.New("Use a size with k, m or g at the end, like 512m or 2g.")
+	}
+	return nil
+}
+
+func validNetwork(v string) error {
+	switch {
+	case v == "":
+		return nil
+	case !networkName.MatchString(v):
+		return errors.New("Use the name of a network, like br0, as docker network ls shows it.")
+	case v == "host" || v == "none":
+		return errors.New("Use a network that gives Fluxer's container its own address, like a bridge, macvlan or ipvlan network.")
+	}
+	return nil
+}
+
+func validAliases(v string) error {
+	for a := range strings.SplitSeq(v, ",") {
+		if a = strings.TrimSpace(a); a != "" && !aliasName.MatchString(a) {
+			return errors.New("Use host names of letters, digits, dots, dashes and underscores, separated by commas, like edge.")
+		}
+	}
+	return nil
+}
+
 func validBool(v string) error {
 	if _, err := strconv.ParseBool(v); err != nil {
 		return errors.New("Use true or false.")
@@ -71,7 +122,7 @@ func validBool(v string) error {
 	return nil
 }
 
-func validPort(v string) error {
+func ValidPort(v string) error {
 	n, err := strconv.Atoi(v)
 	if err != nil || n < 1 || n > 65535 {
 		return errors.New("Use a port number from 1 to 65535.")
@@ -86,8 +137,59 @@ func validIP(v string) error {
 	return errors.New("Use an IP address, for example 203.0.113.7.")
 }
 
+func DomainIP(v string) (netip.Addr, bool) {
+	bare := v
+	if strings.HasPrefix(v, "[") && strings.HasSuffix(v, "]") {
+		bare = v[1 : len(v)-1]
+	}
+	ip, err := netip.ParseAddr(bare)
+	if err != nil || ip.Zone() != "" || ip.Is4() && bare != v {
+		return netip.Addr{}, false
+	}
+	return ip.Unmap(), true
+}
+
+func NormalDomain(v string) string {
+	ip, ok := DomainIP(v)
+	switch {
+	case !ok:
+		return v
+	case ip.Is4():
+		return ip.String()
+	}
+	return "[" + ip.String() + "]"
+}
+
+func BareHost(v string) string {
+	if ip, ok := DomainIP(v); ok {
+		return ip.String()
+	}
+	return v
+}
+
+func MailDomain(v string) string {
+	ip, ok := DomainIP(v)
+	switch {
+	case !ok:
+		return v
+	case ip.Is4():
+		return "[" + ip.String() + "]"
+	}
+	return "[IPv6:" + ip.String() + "]"
+}
+
+func LocalOnlyIP(ip netip.Addr) bool {
+	return ip.IsLoopback() || ip.IsUnspecified() || ip.IsMulticast() || ip.IsLinkLocalUnicast()
+}
+
 func validHostname(v string) error {
-	bad := errors.New("Use a domain name such as chat.example.com, without https:// or a port.")
+	if ip, ok := DomainIP(v); ok {
+		if LocalOnlyIP(ip) {
+			return errors.New("Use an IP address other devices can open, not a loopback or link-local one.")
+		}
+		return nil
+	}
+	bad := errors.New("Use a domain name such as chat.example.com or an IP address, without https:// or a port.")
 	if v == "" || len(v) > 253 || strings.HasSuffix(v, ".") {
 		return bad
 	}
@@ -104,19 +206,47 @@ func validHostname(v string) error {
 	return nil
 }
 
-func validBind(v string) error {
-	bad := errors.New("Use an address and port such as 127.0.0.1:8080, or only a port.")
-	if validPort(v) == nil {
-		return nil
+const DefaultBind = "127.0.0.1:8080"
+
+var errBind = errors.New("Use an address and port such as " + DefaultBind + ", or only a port.")
+
+func NormaliseBind(v string) (string, error) {
+	v = strings.TrimSpace(v)
+	if ValidPort(v) == nil {
+		n, _ := strconv.Atoi(v)
+		return net.JoinHostPort("127.0.0.1", strconv.Itoa(n)), nil
 	}
 	host, port, err := net.SplitHostPort(v)
-	if err != nil || validPort(port) != nil {
-		return bad
+	if err != nil || ValidPort(port) != nil {
+		return "", errBind
 	}
-	if host != "" && net.ParseIP(host) == nil {
-		return bad
+	n, _ := strconv.Atoi(port)
+	if host == "" {
+		return net.JoinHostPort("127.0.0.1", strconv.Itoa(n)), nil
 	}
-	return nil
+	ip := net.ParseIP(host)
+	if ip == nil {
+		return "", errBind
+	}
+	return net.JoinHostPort(ip.String(), strconv.Itoa(n)), nil
+}
+
+func BindIsLoopback(v string) bool {
+	norm, err := NormaliseBind(v)
+	if err != nil {
+		return false
+	}
+	host, _, err := net.SplitHostPort(norm)
+	if err != nil {
+		return false
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
+func validBind(v string) error {
+	_, err := NormaliseBind(v)
+	return err
 }
 
 func validURL(v string) error {
@@ -134,6 +264,22 @@ func validImage(v string) error {
 	return nil
 }
 
+func validRepository(v string) error {
+	if v == "" {
+		return nil
+	}
+	named, err := reference.ParseNormalizedNamed(v)
+	if err != nil || strings.Contains(v, "://") {
+		return errors.New("Use an image repository such as localhost/fluxer or registry.example.com/me/fluxer.")
+	}
+	_, tagged := named.(reference.Tagged)
+	_, digested := named.(reference.Digested)
+	if tagged || digested {
+		return errors.New("Leave out the tag. rexctl adds the release version, such as :2026.1201.31153.")
+	}
+	return nil
+}
+
 func validRegistry(v string) error {
 	bad := errors.New("Use a registry host such as registry.example.com or localhost:5000, without https://.")
 	if v == "" || strings.Contains(v, "://") {
@@ -146,7 +292,7 @@ func validRegistry(v string) error {
 	return nil
 }
 
-func EngineExample() string {
+func engineExample() string {
 	if runtime.GOOS == "windows" {
 		return "npipe:////./pipe/docker_engine"
 	}
@@ -154,7 +300,7 @@ func EngineExample() string {
 }
 
 func validEndpoint(v string) error {
-	bad := errors.New("Use an engine address such as " + EngineExample() + ".")
+	bad := errors.New("Use an engine address such as " + engineExample() + ".")
 	u, err := url.Parse(v)
 	if err != nil {
 		return bad

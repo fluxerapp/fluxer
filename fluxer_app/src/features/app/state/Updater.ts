@@ -27,7 +27,7 @@ import {
 	type UpdaterMachineEvent,
 	type UpdaterMachineSnapshot,
 } from '@app/features/updater/state/UpdaterStateMachine';
-import type {UpdaterEvent as NativeUpdaterEvent} from '@app/types/electron.d';
+import type {DesktopInfo, UpdaterEvent as NativeUpdaterEvent} from '@app/types/electron.d';
 import {makeAutoObservable, runInAction} from 'mobx';
 
 type UpdaterContext = NonNullable<NativeUpdaterEvent['context']>;
@@ -150,6 +150,7 @@ class Updater {
 	currentVersion: string | null = null;
 	channel: string | null = null;
 	private flatpakAppId: string | null = null;
+	private shellUpdates: DesktopInfo['shellUpdates'] | null = null;
 	private isNative: boolean;
 	private backgroundCheckStarted = false;
 	private backgroundCheckInterval: number | null = null;
@@ -234,6 +235,12 @@ class Updater {
 		return this.updateInfo.native.available && this.hasManualNativeDownload;
 	}
 
+	get nativeManualUpdateIndicated(): boolean {
+		if (!this.nativeManualUpdateAvailable) return false;
+		if (this.shellUpdates != null) return this.shellUpdates === 'download';
+		return getElectronAPI()?.platform !== 'linux';
+	}
+
 	get isChecking(): boolean {
 		return this.snapshot.context.isChecking;
 	}
@@ -272,6 +279,7 @@ class Updater {
 				this.currentVersion = info.desktopVersion ?? null;
 				this.channel = info.desktopChannel ?? null;
 				this.flatpakAppId = desktopInfo?.flatpak === true ? (desktopInfo.flatpakAppId ?? null) : null;
+				this.shellUpdates = desktopInfo?.shellUpdates ?? null;
 			});
 		} catch (error) {
 			logger.warn('Failed to read desktop info', error);

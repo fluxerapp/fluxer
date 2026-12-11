@@ -3,8 +3,8 @@
 import type {UserRow} from '@app/api/database/types/UserTypes';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {sanitizeExpiredPremiumMemberPerks} from '@app/api/guild/services/member/PremiumMemberSanitization';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
 import type {DiscriminatorService} from '@app/api/infrastructure/DiscriminatorService';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import {getCachedTagStyle} from '@app/api/instance/AccountIdentityModeCache';
@@ -42,7 +42,6 @@ interface SessionStartDeps {
 interface ProcessSessionStartParams {
 	userData: UserData;
 	requestCache: RequestCache;
-	geoipCountryIso: string | null;
 	clientIp: string | null;
 }
 
@@ -56,26 +55,13 @@ export class RpcSessionStartService {
 
 	async processSessionStart(params: ProcessSessionStartParams): Promise<ProcessSessionStartResult> {
 		const timings = new RpcTimingRecorder();
-		const {userData, requestCache, geoipCountryIso, clientIp} = params;
+		const {userData, requestCache, clientIp} = params;
 		let user = userData.user;
 		const startedUser = user;
-		void emitActivity(
-			'session_started',
-			startedUser.id.toString(),
-			{
-				user_id: startedUser.id.toString(),
-				is_bot: startedUser.isBot,
-				flags: startedUser.flags.toString(),
-				has_ever_paid: startedUser.hasEverPurchased,
-			},
-			{
-				ip: clientIp,
-				country: geoipCountryIso,
-				ua: null,
-				locale: startedUser.locale,
-				channel: 'other',
-				request_id: null,
-			},
+		emitProductEvent(
+			'session.started',
+			{user_id: startedUser.id.toString(), flags: startedUser.flags.toString()},
+			{ip: clientIp},
 		);
 		timings.timeSync('clear_expired_custom_status', () => {
 			const userSettings = userData.settings;

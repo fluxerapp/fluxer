@@ -13,7 +13,6 @@
 		"fluxer_app/src/media/images/*.d.svg.ts"
 	],
 	"ignoreIssues": {
-		"fluxer_api/src/api/infrastructure/activity/Contract.generated.ts": ["exports", "types"],
 		"fluxer_app/src/features/app/domain_migration/DomainMigrationAppStorage.ts": ["exports"],
 		"fluxer_app/src/features/voice/utils/CodecCapabilityDetector.ts": ["exports"],
 		"fluxer_app/src/index.tsx": ["unlisted"]
@@ -24,12 +23,10 @@
 		},
 		"fluxer_api": {
 			"ignoreDependencies": [
+				"@messageformat/core",
 				"@messageformat/parser",
-				"@pdf-lib/fontkit",
 				"@vvo/tzdb",
-				"bidi-js",
 				"emoji-regex",
-				"harfbuzzjs",
 				"maxmind",
 				"nodemailer",
 				"pg",
@@ -41,8 +38,6 @@
 		},
 		"fluxer_app": {
 			"entry": [
-				"lingui.config.js",
-				"scripts/build-sw.mjs",
 				"scripts/Generate*.ts",
 				"src/features/account_engine/core/index.ts",
 				"src/features/platform/utils/BrowserAssertStrict.ts",
@@ -82,6 +77,9 @@
 		},
 		"packages/constants": {
 			"ignoreExportsUsedInFile": false
+		},
+		"packages/markdown_parser": {
+			"project": ["ts/**/*.ts"]
 		},
 		"packages/config": {
 			"ignoreExportsUsedInFile": false

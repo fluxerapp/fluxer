@@ -74,10 +74,10 @@ export class EmbedService {
 			const embeds = await Promise.all(params.customEmbeds.map((embed) => this.createEmbed(embed, params.nsfwMode)));
 			return {embeds: embeds.map((embed) => embed.toMessageEmbed()), hasUncachedUrls: false};
 		}
-		if (!params.content) {
+		if (!params.content || !this.unfurlerService.enabled) {
 			return {embeds: null, hasUncachedUrls: false};
 		}
-		const urls = UnfurlerUtils.extractURLs(params.content);
+		const urls = await UnfurlerUtils.extractURLs(params.content);
 		if (!urls.length) {
 			return {embeds: null, hasUncachedUrls: false};
 		}

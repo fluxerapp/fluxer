@@ -13,6 +13,12 @@ interface IpBannedErrorOptions {
 	appealsSupported: boolean;
 	reason: NetworkBlock['reason'];
 	productName: string;
+	listedNetwork: boolean;
+}
+
+function networkBlockCode(listedNetwork: boolean, isTemporary: boolean) {
+	if (listedNetwork) return APIErrorCodes.GLOBAL_NETWORK_NOT_ALLOWED;
+	return isTemporary ? APIErrorCodes.GLOBAL_IP_TEMPORARILY_BANNED : APIErrorCodes.GLOBAL_IP_BANNED;
 }
 
 export class IpBannedError extends ForbiddenError {
@@ -28,7 +34,7 @@ export class IpBannedError extends ForbiddenError {
 			product_name: options.productName,
 		};
 		super({
-			code: isTemporary ? APIErrorCodes.GLOBAL_IP_TEMPORARILY_BANNED : APIErrorCodes.GLOBAL_IP_BANNED,
+			code: networkBlockCode(options.listedNetwork, isTemporary),
 			data,
 			messageVariables: {
 				ipAddress: options.ipAddress,

@@ -4,9 +4,11 @@ import fluxer_gateway/core/session.{type SessionId}
 import fluxer_gateway/telemetry/metrics.{type Sample, Sample}
 import fluxer_gateway/util/liveness
 import fluxer_gateway/util/table
+import gleam/bool
 import gleam/erlang/atom.{type Atom}
 import gleam/erlang/process.{type Pid}
 import gleam/list
+import gleam/result
 
 pub type Kind {
   GuildProcess
@@ -74,22 +76,11 @@ fn kind_atom(kind: Kind) -> Atom {
 
 pub fn register(scope: Scope(id), id: id, pid: Pid) -> Result(Nil, Pid) {
   let key = ProcessKey(scope.kind, id)
-  case table.ensure_public(registry()) {
-    False -> Ok(Nil)
-    True ->
-      case table.insert_new(registry(), #(key, pid)) {
-        True -> Ok(Nil)
-        False ->
-          case whereis(scope, id) {
-            Ok(existing) -> Error(existing)
-            Error(Nil) ->
-              case table.insert_new(registry(), #(key, pid)) {
-                True -> Ok(Nil)
-                False -> whereis(scope, id) |> existing_or_ok
-              }
-          }
-      }
-  }
+  use <- bool.guard(!table.ensure_public(registry()), Ok(Nil))
+  use <- bool.guard(table.insert_new(registry(), #(key, pid)), Ok(Nil))
+  use Nil <- result.try(whereis(scope, id) |> existing_or_ok)
+  use <- bool.guard(table.insert_new(registry(), #(key, pid)), Ok(Nil))
+  whereis(scope, id) |> existing_or_ok
 }
 
 fn existing_or_ok(found: Result(Pid, Nil)) -> Result(Nil, Pid) {

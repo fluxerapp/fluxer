@@ -18,6 +18,8 @@ const message_type_default = 0
 
 const message_type_reply = 19
 
+const message_type_stage_start = 27
+
 const flag_suppress_notifications = 4096
 
 const max_guild_features = 64
@@ -156,14 +158,24 @@ pub fn validate(create: MessageCreate) -> Result(MessageCreate, ParamsError) {
 }
 
 fn pushable(data: MessageData) -> Result(Nil, ParamsError) {
-  case data.kind == message_type_default || data.kind == message_type_reply {
-    False -> Error(UnpushableMessageType(data.kind))
-    True ->
-      case suppresses_notifications(data) {
-        True -> Error(SuppressedNotifications)
-        False -> Ok(Nil)
-      }
+  case
+    data.kind == message_type_default
+    || data.kind == message_type_reply
+    || is_stage_start_mentioning_everyone(data),
+    suppresses_notifications(data)
+  {
+    False, _ -> Error(UnpushableMessageType(data.kind))
+    True, True -> Error(SuppressedNotifications)
+    True, False -> Ok(Nil)
   }
+}
+
+pub fn is_stage_start(data: MessageData) -> Bool {
+  data.kind == message_type_stage_start
+}
+
+fn is_stage_start_mentioning_everyone(data: MessageData) -> Bool {
+  is_stage_start(data) && data.mention_everyone
 }
 
 pub fn suppresses_notifications(data: MessageData) -> Bool {

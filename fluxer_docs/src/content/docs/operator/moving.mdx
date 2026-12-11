@@ -1,0 +1,574 @@
+---
+# SPDX-License-Identifier: AGPL-3.0-or-later
+title: Moving from the older install
+description: You move an instance that runs each part of Fluxer in its own container to one container, to compose files you run yourself, or to systemd, with rexctl migrate.
+tag: older Compose installs only
+---
+
+import {Steps} from '@astrojs/starlight/components';
+
+Until late 2026, Fluxer ran each of its parts in its own container with Docker Compose, installed by rexctl or by hand. New releases run as one container or one systemd service, and you can move an older instance to either.
+
+rexctl is optional. The `compose.yaml` and `fluxer.env` that each release publishes are a supported way to run Fluxer without it, as in the [Docker guide](/operator/docker/). From the older layout you get there once with `rexctl migrate --to compose`, or with `rexctl detach` after a move to one container. rexctl then leaves Fluxer alone.
+
+| You have | You want | Command |
+| --- | --- | --- |
+| The older layout, from rexctl or set up by hand | rexctl runs Fluxer in one container | `rexctl migrate --to docker` or `--to podman` |
+| The older layout | rexctl runs Fluxer as a systemd service | `rexctl migrate --to systemd` |
+| The older layout | `compose.yaml` and `fluxer.env` that you run yourself | `rexctl migrate --to compose` |
+| The older layout | The same, without rexctl | `fluxerd import`, as in [Move by hand with docker compose](#move-by-hand-with-docker-compose) |
+| One container that rexctl runs | `compose.yaml` and `fluxer.env` that you run yourself | `rexctl detach` |
+| `compose.yaml` and `fluxer.env` that you run yourself | rexctl runs Fluxer | `rexctl adopt` |
+
+## What happens to older installs
+
+They keep running on the release they have.
+
+`rexctl status` shows that this instance uses the older layout and won't get new releases, and the command still exits with code 0.
+
+`rexctl upgrade --yes` and nightly upgrades never move an instance on their own. In a terminal, `rexctl upgrade` offers the move. It changes nothing unless you say yes.
+
+The older layout gets no more releases, and that includes security fixes.
+
+## One container or systemd?
+
+Both run the same Fluxer with the same settings, and rexctl manages either. They differ in how they run:
+
+- One container works on any Linux machine with Docker or Podman. It keeps everything in one container with its own PostgreSQL 17, and it is the closest to the old layout. It is also the one you can run yourself from `compose.yaml`.
+- systemd runs Fluxer as one service on the machine, on Debian 12 or later or Ubuntu 22.04 or later. It needs root and a folder that only root can change, such as `/opt/fluxer`, and it uses the machine's PostgreSQL 16 or newer.
+
+### On NixOS
+
+On NixOS, `/etc/systemd/system` comes from your configuration and rexctl can't write to it. Move to one container with `sudo rexctl migrate --to docker`, or `--to podman`. Docker starts the container again after the machine restarts. Podman does that when `podman-restart.service` is on, which you turn on with `systemd.services.podman-restart.wantedBy = [ "multi-user.target" ];` in `configuration.nix`. `--to systemd` stops before it changes anything.
+
+rexctl can't add the timers for [automatic upgrades](/operator/upgrades/) and [scheduled backups](/operator/backups/) either. When you turn one on, or when the old instance had one, rexctl prints the `systemd.services` and `systemd.timers` lines for `configuration.nix` that run the same rexctl commands. Add them and run `sudo nixos-rebuild switch`. Until you do, `rexctl status` shows a "Timers" row, and `rexctl doctor --verbose` shows the lines again.
+
+### On TrueNAS
+
+TrueNAS keeps `/usr` read-only, and each TrueNAS update replaces `/etc` and `/var/lib`, which removes systemd units and a systemd install of Fluxer. Install rexctl in a folder on a pool, move with `rexctl migrate --to compose` and run Fluxer as a custom app. [TrueNAS](/operator/platforms/truenas/#moving-from-the-older-install) has the steps.
+
+## <span id="move"></span>What the move does
+
+`rexctl migrate` moves an instance in one go and checks that it works:
+
+1. Backs up your instance without the uploads. The move doesn't change them.
+2. Stops Fluxer's containers and leaves them in place with their volumes.
+3. Downloads the newest Fluxer.
+4. Makes a full backup of the stopped instance and creates the new Fluxer, in one container or as the systemd service.
+5. Restores that backup, copies the edge's certificates and starts Fluxer.
+6. Checks that it works. If not, removes the new one and starts the old containers again.
+
+With `--to compose`, rexctl then writes `compose.yaml` and `fluxer.env` into the new folder, starts Fluxer from them with docker compose and checks it again.
+
+An install on a release before 2026.1111.22825 can't move off Valkey and SeaweedFS while it runs. The move then copies that data while the old containers are stopped, and the old containers keep their own copy.
+
+Your address, ports, settings, admins, users, messages and uploads stay the same. The edge's certificates move too, and so does [Fluxer's own authority](#fluxers-own-authority) when Fluxer signs its certificate itself. In one container, its own PostgreSQL moves from version 16 to 17 by a dump and restore. Under systemd, it moves to the newest PostgreSQL on the machine, which must be 16 or later. Your own PostgreSQL stays as it is. The move needs free disk for a second copy of your uploads, and the instance is offline for a few minutes while it runs.
+
+## When the old machine is gone
+
+You don't need the old install to move. A backup of it from `rexctl backup` restores into a new install, and rexctl converts the data on the way in. To move from a backup:
+
+<Steps>
+
+1. On the new machine, install Fluxer in one container with `rexctl install --runtime docker`, or `--runtime podman`. For systemd, skip this step.
+
+2. Copy the backup file over and run `rexctl restore fluxer-2026-11-20.tar.zst`. For systemd, run `sudo rexctl restore --runtime systemd fluxer-2026-11-20.tar.zst`.
+
+</Steps>
+
+Before you agree, the plan shows what the restore converts. rexctl starts Valkey and SeaweedFS from the backup in short-lived containers, with the images of the last release that used them. It moves the Valkey data into PostgreSQL and copies the uploads into plain files, with the same checks as `rexctl migrate`, and then removes those containers. If a step fails, rexctl puts the new instance back as it was before the restore. Under systemd this needs Docker or Podman on the machine while the restore runs, and you can remove it afterwards.
+
+When the new instance keeps uploads in your own object store, the restore stops before it changes anything. Restore into an instance that keeps uploads as plain files, then move them with `rexctl migrate --migrate s3`.
+
+## Move and keep using rexctl
+
+<Steps>
+
+1. Update rexctl to the newest release.
+
+   ```sh
+   curl -fsSL https://fluxer.dev/install.sh | sudo sh
+   ```
+
+   It prints `Installed rexctl` followed by the new version number.
+
+2. See what the move would do, without changing anything.
+
+   ```sh
+   sudo rexctl migrate --to docker --dry-run
+   ```
+
+   It lists the steps above with your domain and the disk space the move needs.
+
+   Use `--to podman` for Podman, or `--to systemd` to run Fluxer without containers on Debian or Ubuntu. Older installs run PostgreSQL 16, which is newer than what Debian 12 and Ubuntu 22.04 ship. On those two, install `postgresql-16` or newer from [apt.postgresql.org](https://wiki.postgresql.org/wiki/Apt) before you start the real move.
+
+3. Move.
+
+   ```sh
+   sudo rexctl migrate --to docker
+   ```
+
+   Each step prints as it finishes, then the address where Fluxer runs.
+
+   The old containers stay stopped.
+
+4. Sign in to your instance in the browser. When your messages and uploads are there, remove the old containers and volumes.
+
+   ```sh
+   sudo rexctl migrate --clean-up
+   ```
+
+   It lists what it removed. If you skip this step, `rexctl status` reminds you about the old containers from 14 days after the move.
+
+</Steps>
+
+## Move and run it yourself with docker compose
+
+<Steps>
+
+1. Update rexctl to the newest release, as above.
+
+   ```sh
+   curl -fsSL https://fluxer.dev/install.sh | sudo sh
+   ```
+
+2. See what the move would do, without changing anything.
+
+   ```sh
+   sudo rexctl migrate --to compose --dry-run
+   ```
+
+   It lists the steps with the new folder, such as `/opt/fluxer-container` for `/opt/fluxer`. `--new-dir` picks another one.
+
+3. Move.
+
+   ```sh
+   sudo rexctl migrate --to compose
+   ```
+
+   rexctl moves Fluxer into one container in the new folder and checks it, then writes `compose.yaml` and `fluxer.env` there and starts Fluxer from them with docker compose. On Podman it uses `podman compose`. The card at the end shows the commands for the new folder.
+
+4. Sign in to your instance in the browser. When your messages and uploads are there, remove the old containers and volumes.
+
+   ```sh
+   sudo rexctl migrate --clean-up
+   ```
+
+   It also removes rexctl's own files from the new folder. From then on, rexctl manages nothing there, and you [run Fluxer like any Docker install](/operator/docker/#moved-here-with-rexctl). If nothing else on the machine uses rexctl, the last line shows which file to delete to remove rexctl itself.
+
+</Steps>
+
+If you moved to one container with `--to docker` earlier, `rexctl detach` in the new folder gives you the same two files.
+
+[Compose without rexctl](/operator/compose/) shows how to keep the settings in `compose.yaml`, turn off parts such as link previews and restart one part at a time, as with the older layout.
+
+After the move, `custom.compose.yml` no longer applies. Network changes it made, such as other ports, become rexctl settings, or with plain compose, edits in `compose.yaml`. Host entries from its `extra_hosts` lines go to the new container, and `compose.yaml` lists them under `extra_hosts`.
+
+## Fluxer's own authority
+
+On a private address or a name that only works on your own network, or with `FLUXER_EDGE_TLS=internal`, Fluxer signs its certificate with [its own authority](/operator/requirements/#trusting-fluxers-own-authority). The move copies that authority to the new instance before Fluxer starts there, so devices that trust its root certificate keep trusting Fluxer. The move also copies the edge's other certificates and its Let's Encrypt account, so Fluxer doesn't ask Let's Encrypt for new certificates.
+
+A move made with an older rexctl left the authority behind, and Fluxer then made a new one. Devices that trusted the old root certificate show a warning, and `rexctl doctor` warns about it. Until you run `rexctl migrate --clean-up`, the old containers still hold the old authority, and you can bring it back. After a move to one container on Docker:
+
+```sh
+sudo rexctl migrate --old-authority --dir /opt/fluxer-container
+```
+
+rexctl shows the SHA-256 fingerprints of the old root certificate and of the one Fluxer uses now, and asks before it changes anything. It then copies the old authority and the old edge's certificates into the new instance and restarts the edge. Devices that trust the old root certificate trust Fluxer again. Devices where you installed the new root certificate after the move need the old one again, and you can remove the new one from them. Pass `--dry-run` to see both fingerprints without changing anything. After `--to compose`, rexctl copies the authority and asks you to restart Fluxer with `docker compose restart` in the new folder.
+
+## Going back
+
+To go back before you clean up, run `sudo rexctl migrate --undo`. It backs up the new instance, removes it and starts the old containers with their data. Anything posted after the move is lost, and changes to Valkey or SeaweedFS stay. With your own PostgreSQL, rexctl can't go back, because the newer release has already updated the database.
+
+After `--to compose`, `--undo` stops Fluxer in the new folder and backs up its volume into the `backups` folder there. It renames `compose.yaml` and `fluxer.env` to `compose.yaml.undone` and `fluxer.env.undone`, starts the old containers and keeps the new volume. It prints the command that removes that volume once you're sure you don't need it.
+
+## Clean up
+
+Remove the old containers and volumes with `rexctl migrate --clean-up`, never with `docker compose down -v`. rexctl removes only the old containers of this instance and their volumes, and leaves alone any container that runs from another folder, such as the one `--to compose` started.
+
+## After the move
+
+In the old folder, or with `--dir` set to it, commands that only show something use the instance in the new folder and say so first. These are `rexctl status`, `rexctl logs`, `rexctl version`, `rexctl doctor` without `--fix`, and the commands that list or show something, such as `rexctl users list` and `rexctl config get`. Every other command stops with a message that Fluxer moved and the same command for the new folder, such as `rexctl start --dir /opt/fluxer-container`. Nothing you run in the old folder starts the old containers again.
+
+### Use the old folder name again
+
+After `--clean-up`, you can move the instance back to the old folder name, such as `/opt/fluxer` instead of `/opt/fluxer-container`. `--clean-up` prints the command.
+
+```sh
+sudo rexctl move-folder /opt/fluxer --dir /opt/fluxer-container
+```
+
+rexctl stops Fluxer and puts the old folder aside as `/opt/fluxer.before-move-<number>`. It moves the instance into `/opt/fluxer` with the backups from the old folder. When Fluxer's data folder is in the old folder, such as `/opt/fluxer/fluxer-data` after the move, rexctl moves it back to the same path, so the data stays where it is. rexctl deletes the record of the old instance and updates every place that has the folder, such as its list of instances and the timers for scheduled backups and automatic upgrades. It then starts Fluxer and checks it. If Fluxer doesn't start, rexctl moves everything back. Anything else from the old folder, such as `custom.compose.yml`, stays in the folder that was put aside, and rexctl prints its path. Delete it once you no longer need it.
+
+`rexctl move-folder` works for any instance that runs in one container, also one that never moved. Apart from the folder the instance moved from, the new folder must be missing or empty. On another disk, rexctl copies the folder, checks the copy and then deletes the old one. When the data folder is inside the instance folder, it moves with it and rexctl updates `data.folder`. It refuses a systemd install, whose files are in fixed system folders, an instance with a `rexctl migrate` that isn't finished, and a data folder that is a disk mounted inside the folder it moves.
+
+## Data in folders and custom.compose.yml
+
+rexctl takes over these parts of `custom.compose.yml` as they are, so you don't need to empty it:
+
+- Folders on the machine that hold the data of PostgreSQL, Valkey, NATS, Meilisearch, SeaweedFS or the edge, in place of their volumes. The backup and the move read the data from those folders.
+- Volumes that only set `external: true` and their usual name, such as `fluxer_seaweedfs-data`.
+- Local volumes that bind a folder on the machine, with `type: none`, `o: bind` and the full path of the folder as `device` in `driver_opts`. The move treats that folder like a folder in place of the volume. It does the same when Docker already has such a volume and the file no longer lists it.
+- A folder or volume for the temporary files of the media proxy. The new layout has its own, so the move leaves this one out.
+- A Caddyfile for the edge that is the same as the one rexctl writes, such as a copy of it in the instance folder. If you changed it, keep the mount line and put only the directives you added in a `.caddy` file in `caddy.d` first. A Caddyfile line that points at a folder is left out too.
+- Edge ports that a setting can give too. rexctl says which command to run first, such as `rexctl config set edge.bind=127.0.0.1:5580`.
+- Host entries in `extra_hosts` under any service, as a list such as `"db.example.com:192.0.2.10"` or as a map such as `db.example.com: 192.0.2.10`, also through YAML anchors and aliases. The new container gets every entry once, and its database check uses them too. After the move, `rexctl config hosts` lists them, and `rexctl config hosts add` and `rexctl config hosts remove` change them. A move to systemd has no container for them. rexctl then refuses until `/etc/hosts` on the machine has every entry, and it prints the lines to add.
+- A read-only folder with the GeoIP database for the api and worker. rexctl copies the file that `FLUXER_GEOIP_DB_PATH` points at into the `geoip` folder of the new instance and sets [`geoip.database`](/operator/configuration/#geoip-database).
+
+These lines can use variables, such as `${FLUXER_DATA_PATH}/postgres:/var/lib/postgresql/data`. rexctl fills them in from its settings, or from `.env` in a folder you set up by hand. The new instance doesn't use these variables, and they stay with the old containers. When such a variable has no value there, for example because it's set only in your shell, rexctl refuses the move and says which one to set.
+
+The new layout runs every part of Fluxer from one image. rexctl refuses the move while `custom.compose.yml` has an `image` or `build` line under a service, such as one for your own unfurl image. Remove the line and move with the stock image, then [build your change into the image and run it](/operator/build-from-source/#run-your-own-build).
+
+`custom.compose.yml` can't use `include`, `env_file` or `extends` with another file. Backups, restores and moves take only that one file, and rexctl checks each line of it before the move, so every change has to be in it.
+
+If the file replaces the volumes of the edge with `!override`, the list needs the Caddyfile line, or Caddy runs without Fluxer's config and your site doesn't load. rexctl keeps that file in `.rexctl/generated`, not in the instance folder. A `./Caddyfile` line then points at nothing, and Docker makes an empty folder there. Remove `!override` from the edge volumes instead. Compose merges mounts by their path in the container, and lines such as `./edge-data:/data` still replace the edge's own volumes. rexctl refuses to start the edge without its Caddyfile, and `rexctl doctor` reports it and an empty `Caddyfile` folder in the instance folder.
+
+If the file replaces the volumes of the api, the worker or the media proxy with `!override`, remove `!override` from that line first. The move off SeaweedFS adds a volume for the uploaded files to them, and `!override` would drop it.
+
+Before it changes anything, rexctl checks that the containers ran on the folders and volumes listed in the file. Don't empty the file or remove a folder line to get past a refusal. The backup would then hold none of the data in those folders, and the old containers would start on new empty volumes.
+
+If the move goes back, the old containers start with the same file and the same folders. rexctl refuses to start them when the file would give a service another volume or folder than the one that holds its data. rexctl records those folders and volumes when the move starts, so the check works even when the old containers are gone. Each volume keeps the driver and options Docker made it with, also when the file now lists that volume in another way or no longer lists it.
+
+When the old containers kept data in folders, or in volumes that bind a folder, the move to one container or to compose puts all of Fluxer's data in a new folder next to them, called `fluxer-data`. With the volumes of PostgreSQL and SeaweedFS in `/mnt/hdd/fluxer/postgres-data` and `/mnt/hdd/fluxer/seaweedfs-data`, that is `/mnt/hdd/fluxer/fluxer-data`. The folders of the edge stay behind, and the move copies the edge's certificates and Fluxer's own authority out of them. That keeps the data on the same disk, and the plan shows the folder. Pass `--data-folder` with another empty folder, or `--data-folder=""` for a volume of Docker or Podman. [Keep data on another disk](/operator/configuration/#keep-data-on-another-disk) has more about the folder.
+
+The old folders stay on the machine after the move. `rexctl migrate --clean-up` lists them and never deletes them. Delete them yourself once the new instance has your data.
+
+## <span id="installs-from-before-rexctl"></span>Installs you set up by hand
+
+The same commands work in a folder where you set up the older layout yourself from `fluxer-compose-<version>.tar.gz` and started it with `docker compose up -d`. Run them in that folder, or pass `--dir`. rexctl can also run straight from the install script there.
+
+```sh
+cd ~/fluxer
+curl -fsSL https://fluxer.dev/install.sh | sh -s -- migrate --to compose --dry-run
+```
+
+- The compose files must be the ones from the release you run, or [your own files](#compose-files-of-your-own) that run the same containers. rexctl downloads that release's archive and compares each file, and it ignores line endings and spaces at the ends of lines. A renamed copy works too, such as `compose.yaml` for `docker-compose.yml` or `compose.proxy.yaml` for `docker-compose.proxy.yml`. When a file differs, rexctl shows the first lines that changed, and which release the containers run when they run another one.
+- With both `compose.yaml` and `docker-compose.yml` in the folder and no `COMPOSE_FILE` in `.env`, docker compose uses `compose.yaml`. Unless it is a copy of `docker-compose.yml`, move it out of the folder.
+- Put your own changes in `custom.compose.yml` and list it in `COMPOSE_FILE` in `.env`. rexctl refuses a second file of changes and an edited release file. `custom.compose.yml` itself can't use `include`, `build`, `env_file` or `extends`, because rexctl checks each line of it before the move and needs every change in that file. When rexctl refuses your files, [move by hand with docker compose](#move-by-hand-with-docker-compose).
+- rexctl takes the compose project from `COMPOSE_PROJECT_NAME` in `.env`. Without it, rexctl uses the project of the Fluxer containers that run from the folder, even when the `name:` line in the compose files says another one, and says so in the plan. When no containers run, it uses the `name:` line or the folder name, the way docker compose does. When the project also runs other apps, see [Fluxer next to other apps](#fluxer-next-to-other-apps).
+- rexctl reads the release from `FLUXER_IMAGE_TAG` in `.env`. Without it, rexctl expects 2026.1124.80040, the last release with these files. For an older release, set `FLUXER_IMAGE_TAG` to it first.
+- rexctl keeps a record in `.rexctl` in that folder, puts backups in `backups` and leaves your files as they are. When the move changes Valkey or SeaweedFS on the running instance first, rexctl updates `.env` to match and keeps the old one as `.env.before-rexctl`. If `.env` then lists a compose file from the release that the folder doesn't have, rexctl copies that file in from the release. Your own files then still describe what runs.
+- Until the move is over, leave the files in that folder as they are. rexctl compares them with its record and refuses to act on the old containers when one changed. A copy of each is in `.rexctl/handrun`. While the record is there, rexctl runs only `rexctl migrate`, `rexctl status` and `rexctl logs` in that folder.
+- `rexctl migrate --clean-up` removes the record along with the old containers. To remove the record without a move, or after `--undo`, run `rexctl migrate --forget`. Your compose files, `.env` and backups stay. Once rexctl has updated `.env`, `rexctl migrate --undo kv` and `--undo storage` refuse, because `.env` would no longer match what runs.
+
+A folder that the old `rexctl eject` left works the same way. rexctl keeps the old record in `.rexctl/state.ejected.json`.
+
+### Fluxer next to other apps
+
+A compose file in a parent folder can run Fluxer together with other apps in one compose project, such as a `compose.yaml` that includes the release files from the Fluxer folder next to a proxy and other services.
+
+```yaml
+include:
+  - path:
+      - ./fluxer/docker-compose.yml
+      - ./fluxer/docker-compose.proxy.yml
+  - ./caddy/compose.yaml
+```
+
+Run rexctl in the Fluxer folder as usual. rexctl finds the project from the running containers and loads the parent's files the way `docker compose config` does. The move then works like this:
+
+- rexctl stops, backs up and removes only Fluxer's containers and volumes. The other apps keep running.
+- The new container runs as a compose project of its own, `fluxer`, or the parent project's name with `-fluxer` when that name is taken.
+- When another app connects to Fluxer on a network of the project, such as a proxy that sends requests to `edge:8080`, the new container joins that network as `edge`. The proxy needs no change. rexctl keeps this in the settings `network.attach`, `network.keep_default` and `network.aliases`.
+- Once Fluxer runs again, rexctl empties the compose files that the parent includes from the Fluxer folder, so `docker compose up -d` in the parent folder starts no old Fluxer containers. The emptied files keep only the network the other apps use, and each earlier file stays next to it with `.pre-move` at the end of its name. `rexctl migrate --undo` puts them back.
+- When the parent lists Fluxer's files itself, such as in `COMPOSE_FILE`, rexctl changes nothing there and tells you to take them out.
+- Old Fluxer containers with the restart policy `always` get `no` once the new container runs, so a restart of the machine doesn't start them next to it. `rexctl migrate --undo` puts the policy back.
+
+rexctl stops before it changes anything when another app depends on a Fluxer service, mounts a Fluxer volume, or when the parent's files change a Fluxer service. Put such changes in `custom.compose.yml` in the Fluxer folder first. It also stops when the compose files in the Fluxer folder run an app that isn't Fluxer, when another app takes a service from a file in the Fluxer folder with `extends`, and when the parent's `.env` gives a variable of Fluxer's files another value than the `.env` in the Fluxer folder.
+
+### Compose files of your own
+
+Your own compose files work too, such as a `compose.yaml` that takes each service from files in folders below it with `extends` or `include`, or that loads a file with `env_file`.
+
+```yaml
+name: fluxer
+
+include:
+  - data/compose.yml
+
+services:
+  edge:
+    extends:
+      file: edge/compose.yml
+      service: edge
+  api:
+    extends:
+      file: app/compose.yml
+      service: api
+```
+
+rexctl doesn't compare the text of these files with the release. It loads them the way `docker compose config` does, with every `extends`, `include` and `env_file` filled in, and compares the containers they run with the ones the release runs with the settings in `.env`. When something differs, rexctl lists each service, mount or setting and changes nothing. The files must meet these conditions:
+
+- Every file they use must be in the folder or in a folder inside it, but not in `.rexctl`. This includes a `.env` next to a file that `include` adds, which docker compose loads for that file. rexctl keeps a copy of each one in `.rexctl/handrun` and refuses to act on the old containers when one of them changed.
+- The services, images, settings, volumes and networks must be the ones of the release, apart from what `custom.compose.yml` changes. List `custom.compose.yml` last in `COMPOSE_FILE`, and don't use it from another file with `include` or `extends`. A compose project that also runs other apps works as in [Fluxer next to other apps](#fluxer-next-to-other-apps).
+- Paths in a file in another folder start from that folder. The move copies the edge's certificates, `caddy.d` and `ca` only from the folders the release uses in the instance folder, so a file in `edge/` mounts `../certs`, not `./certs`.
+- A variable that `env_file` adds and the release doesn't set counts as a difference. Put Fluxer's settings in `.env`, where the release takes them from.
+- A service with `build` doesn't work, because the move needs the images of the release.
+- When the move changes Valkey or SeaweedFS on the running instance first, rexctl adds the compose file of the release for that change after your own files in `COMPOSE_FILE`, and before `custom.compose.yml`. Your compose files stay as they are.
+
+When rexctl refuses your files, such as files outside the folder, a service with `build` or settings that only `env_file` adds, [move by hand with docker compose](#move-by-hand-with-docker-compose).
+
+## Move by hand with docker compose
+
+You can also move the older layout to the release's `compose.yaml` and `fluxer.env` with plain docker compose and without rexctl. This works for compose files that rexctl refuses, such as files outside the folder, a service with `build` or settings that only `env_file` adds. `fluxerd import` runs in the new container, fetches the old database, Valkey data, NATS streams and uploads over the old Docker network, keeps the old keys that stored data depends on, and writes one archive for `fluxerd restore`. Your address, admins, users, passwords, messages and uploads stay the same.
+
+The steps use `~/fluxer` for the old folder, `fluxer` for its compose project and `~/fluxer-container` for the new folder. The new folder needs another name than the old project, because docker compose takes the new project's name from its folder. `docker compose ls` shows the project of the old instance, which is `fluxer` unless you changed it. The machine needs free disk for the uploads and the database three times over, for the backup, the archive and the new instance. Fluxer is offline from step 1 until step 7.
+
+The old instance must keep its uploads in the bundled SeaweedFS or in your own S3 store. When `COMPOSE_FILE` in `.env` lists `filesystem-object-store.compose.yml`, the import stops before it changes anything, and you move with [`rexctl migrate`](#installs-you-set-up-by-hand). With `kv-postgres.compose.yml`, the import leaves Valkey out and copies that data with the database, and you leave `valkey` out of the `docker compose up` line in step 1.
+
+With your own PostgreSQL or your own S3 store, back those up with their own tools in step 1. Leave `postgres` or `seaweedfs` out of the `docker compose up` line there, and with your own PostgreSQL skip the `pg_dump` line. The import copies from them over the network, and the new instance keeps the database and the uploads in its own volume.
+
+When docker compose in the old folder says that rexctl manages the instance, move with `rexctl migrate`. These steps are for a folder that you run with docker compose yourself:
+
+<Steps>
+
+1. Stop Fluxer and back up the old instance. These commands copy each volume of the project into `backup` while every container is stopped, then start PostgreSQL, Valkey, NATS and SeaweedFS again and dump the database. The other containers stay stopped from here on.
+
+   ```sh
+   cd ~/fluxer
+   docker compose stop
+   mkdir -p backup
+   for v in $(docker volume ls -q --filter label=com.docker.compose.project=fluxer); do
+     docker run --rm -v "$v":/data:ro -v "$PWD/backup":/backup alpine:3 tar -C /data -czf "/backup/$v.tar.gz" .
+   done
+   cp .env backup/env
+   docker compose up -d --wait postgres valkey nats seaweedfs
+   docker compose exec -T postgres pg_dump -U fluxer -Fc fluxer > backup/fluxer.dump
+   ```
+
+   `backup` now has a `.tar.gz` file for each volume, a copy of `.env` and `fluxer.dump`. With `FLUXER_POSTGRES_USERNAME` or `FLUXER_POSTGRES_DATABASE` in `.env`, put those in the last line in place of `fluxer`. Keep `backup` somewhere safe, because it has every password and key of the instance.
+
+2. Make the new folder and download the two files from the latest release.
+
+   ```sh
+   mkdir ~/fluxer-container && cd ~/fluxer-container
+   url=https://github.com/fluxerapp/fluxer/releases/latest/download
+   curl -fLO "$url/compose.yaml"
+   curl -fLO "$url/fluxer.env"
+   ```
+
+3. Open `fluxer.env` and set `FLUXER_DOMAIN` to the same value as `FLUXER_DOMAIN` in the old `.env`. Copy over the other settings you changed in `.env`, such as email and [the ones below](#settings-that-dont-move-by-themselves). Leave out the passwords and keys from the top of `.env`, which the import keeps. Keys you added yourself, such as `FLUXER_MEDIA_PROXY_ATTACHMENT_URL_SECRETS_BASE64` or the Stripe keys, go in `fluxer.env` like any other setting. Leave out the settings of PostgreSQL, Valkey, NATS, SeaweedFS, Meilisearch, images, memory limits and `COMPOSE_FILE` as well, because the new container runs its own. Then check the settings.
+
+   ```sh
+   docker compose run --rm fluxer check-config
+   ```
+
+   Its last line starts with `configuration is valid`.
+
+4. Let the new container connect to the old one's network. Make a file next to `compose.yaml` with this content. docker compose uses `compose.override.yaml` next to `compose.yaml` on its own. The network of the old project is `fluxer_fluxer`, and `docker network ls` lists it.
+
+   ```yaml title="compose.override.yaml"
+   services:
+     fluxer:
+       networks: [default, old]
+
+   networks:
+     old:
+       name: fluxer_fluxer
+       external: true
+   ```
+
+5. Import and restore. `docker compose run` starts only the command you give it and publishes no ports, and nobody can use the new instance yet.
+
+   ```sh
+   archive=$(docker compose run --rm -T fluxer import - < ~/fluxer/.env)
+   docker compose run --rm -T fluxer restore "$archive"
+   ```
+
+   The import shows each step and how many keys, files and stream messages it copied. `archive` then has the path of the archive in the volume, such as `/var/lib/fluxer/backups/fluxer-chat.example.com-20261130-101500.tar.zst`. The restore ends with `restored the backup of chat.example.com`.
+
+   The import takes the values in `.env` as written. When a value there has a `$` or a `#` comment after it, docker compose gave the containers something else, so pass the environment of the old containers in place of `.env`, as in [When you changed the compose files](#when-you-changed-the-compose-files).
+
+6. Copy the edge's certificates, its Let's Encrypt account and [Fluxer's own authority](#fluxers-own-authority) from the old edge volume. Fluxer then doesn't ask Let's Encrypt for new certificates, and devices that trust the old root certificate keep trusting Fluxer.
+
+   ```sh
+   docker run --rm -v fluxer_edge-data:/old:ro -v fluxer-data:/new alpine:3 sh -c '
+     mkdir -p /new/edge/caddy
+     for d in pki certificates acme; do
+       if [ -d "/old/caddy/$d" ]; then rm -rf "/new/edge/caddy/$d" && cp -a "/old/caddy/$d" /new/edge/caddy/; fi
+     done
+     chown -R 65532:65532 /new/edge && chmod 0700 /new/edge /new/edge/caddy'
+   ```
+
+7. Stop the old containers, remove `compose.override.yaml` and start Fluxer.
+
+   ```sh
+   (cd ~/fluxer && docker compose stop)
+   rm compose.override.yaml
+   docker compose up -d
+   ```
+
+   `docker compose ps` should show `healthy` in its status column within a minute or two.
+
+8. Sign in to your instance in the browser and check that your communities, messages and uploads are there. Search starts empty, so open "Search Index" in the admin panel and choose "Reindex everything".
+
+9. Once the new instance has everything, remove the old containers, network and volumes. Run this only in the old folder. In the new folder, `docker compose down -v` deletes the data of the new instance.
+
+   ```sh
+   cd ~/fluxer
+   docker compose down -v
+   ```
+
+   Keep `backup` until you're sure you won't go back. The archive from step 5 stays in `/var/lib/fluxer/backups` in the volume. Delete it with `docker compose exec fluxer rm` and its path once you no longer need it.
+
+</Steps>
+
+From then on, the new folder works like any [Docker install](/operator/docker/), and [Compose without rexctl](/operator/compose/) shows how to keep settings in `compose.yaml` and restart one part at a time.
+
+### If a step fails
+
+Until step 9, the old volumes are as they were. The import and the backup only copy from them. Remove the new instance and start the old one again. Anything posted on the new instance is lost.
+
+```sh
+cd ~/fluxer-container
+docker compose down
+docker volume rm fluxer-data
+cd ~/fluxer
+docker compose up -d
+```
+
+After step 9, the files in `backup` bring the old volumes back. Make each volume again from its file, then start the old instance with `docker compose up -d`.
+
+```sh
+cd ~/fluxer
+for f in backup/*.tar.gz; do
+  v=$(basename "$f" .tar.gz)
+  docker volume create "$v"
+  docker run --rm -v "$v":/data -v "$PWD/backup":/backup alpine:3 tar -C /data -xzf "/backup/$v.tar.gz"
+done
+```
+
+docker compose then warns that it didn't create these volumes, and starts the old containers on them.
+
+### When you changed the compose files
+
+The commands above expect the release's compose files with your changes in `.env`. When all of your files are in the instance folder and run the same containers as the release, [rexctl can move them](#compose-files-of-your-own) as well. With your own files, such as files that use `extends` or `include` or files in other folders, use the values your setup gives the containers:
+
+- `docker compose config` in the old folder shows the files as docker compose resolves them, with the project name, the network, the volumes and the environment of each service. Use the project name in step 1, and the network and the edge volume in steps 4 and 6.
+- When settings come from more than `.env`, such as an `env_file` or values in your own files, give the import the environment of the old api and unfurl containers in place of `.env`. `docker inspect` shows it, also while the containers are stopped, and the import takes its output as it is.
+
+  ```sh
+  docker inspect $(cd ~/fluxer && docker compose ps -aq api unfurl) > ~/fluxer/backup/containers.json
+  archive=$(docker compose run --rm -T fluxer import - < ~/fluxer/backup/containers.json)
+  ```
+
+- The loop in step 1 copies only volumes that docker compose made for the project. Copy volumes that your files mark as `external` too, with the same `docker run` line. When your files put data in folders on the machine, copy those folders too, for example with `cp -a`. When the edge kept its data in a folder, mount that folder at `/old` in step 6 in place of `fluxer_edge-data`.
+
+### Settings that don't move by themselves
+
+The import keeps the data, passwords and keys. Some changes of the old instance are in its compose files and folders, and you set them up again in the new folder before step 7:
+
+- In the new container, Fluxer listens on ports 80 and 443. Change the ports on the machine in the `ports` list of `compose.yaml`, such as `"8443:443"` in place of `"443:443"`. Leave `FLUXER_HTTP_PORT` and `FLUXER_HTTPS_PORT` out of `fluxer.env`. When people open Fluxer on another port than 443, set `FLUXER_PUBLIC_PORT` to it. An old `FLUXER_EDGE_LISTEN_ADDRESS` goes in front of each port, such as `"127.0.0.1:8443:443"`. Behind your own proxy, follow [Behind your own proxy or tunnel](/operator/docker/#behind-your-own-proxy-or-tunnel).
+- Step 6 copies the certificates Caddy got or made. A certificate of your own in the old `certs` folder goes in a folder that you mount at `/etc/fluxer/certs`, such as `./certs:/etc/fluxer/certs:ro` under `volumes` in `compose.yaml`. Change `/certs` to `/etc/fluxer/certs` in `FLUXER_EDGE_TLS`.
+- For your own Caddy directives, mount the old `caddy.d` folder with your `.caddy` files at `/etc/fluxer/caddy.d`. Fluxer adds them to its site in the same place as the old edge did.
+- For GeoIP, mount the folder with the `.mmdb` file, such as `./geoip:/etc/fluxer/geoip:ro`, and set [`FLUXER_GEOIP_DB_PATH`](/operator/settings/#fluxer_geoip_db_path) to the path inside the container, such as `/etc/fluxer/geoip/GeoLite2-City.mmdb`.
+- LiveKit runs in the new container on TCP port 7881 and UDP port 7882, the same ports as before. Copy `FLUXER_LIVEKIT_NODE_IP`, `FLUXER_LIVEKIT_USE_EXTERNAL_IP` and `FLUXER_LIVEKIT_TURN_SERVERS` when you set them. For other ports, set `FLUXER_LIVEKIT_TCP_PORT` and `FLUXER_LIVEKIT_UDP_PORT` and use the same numbers on both sides in `ports`, such as `"7891:7891"`. Voice servers on other machines stay in the voice regions and need no change. With `external-voice.compose.yml`, set `FLUXER_LIVEKIT_BUNDLED=false` and leave the two voice ports out. [Voice servers](/operator/voice-servers/) has more.
+
+## Where is fluxer-compose-\<version>.tar.gz?
+
+Releases up to 2026.1124.80040 shipped `fluxer-compose-<version>.tar.gz` with the older layout. Newer releases ship `compose.yaml` and `fluxer.env` for one container in its place. `rexctl migrate` takes you from the archive to those files, and the [Docker guide](/operator/docker/) covers them from then on.
+
+Older links to `rexctl takeover` now mean `rexctl migrate` for the older layout, or `rexctl adopt` for a Fluxer you run from `compose.yaml`.
+
+## Moving from the 0.x chart
+
+The 0.x chart ran each part of Fluxer as its own workload, with its data in PostgreSQL, NATS, Valkey and SeaweedFS. The new chart refuses to upgrade a release of it, because the upgrade would start an empty instance.
+
+:::caution[Use a new release name]
+Argo CD and `helm template` can't run that check. Never point an existing Argo CD application or a [Flux CD](https://fluxcd.io/) HelmRelease at the new chart, because that would remove the old workloads and start an empty instance.
+:::
+
+To move, install the new chart under a new release name in the same namespace, and copy the data with `fluxerd import`.
+
+It fetches the 0.x database, Valkey, NATS streams and uploads over the cluster network, keeps the 0.x keys that stored data depends on, and writes one archive for `fluxerd restore`. The 0.x chart gets no new releases, not even security fixes.
+
+The steps use `fluxer` for the 0.x release, `chat` for the new one and the namespace `fluxer`. The new volume needs room for the uploads and the database twice over.
+
+### Values
+
+Write a values file for the new release with the same `domain` as before.
+
+| 0.x value | Goes to |
+| --- | --- |
+| `env` | `config` |
+| `secrets.extra` | A Secret that `existingSecret` points to |
+| `secrets.existingSecret` | The import command, in place of `secret/fluxer-env secret/fluxer-unfurl-env` |
+
+Leave `postgres.externalSecret` empty, because `fluxerd restore` loads the import only into the PostgreSQL that runs in the pod.
+
+### Steps
+
+<Steps>
+
+1. Note how many replicas each 0.x Deployment runs, then stop the 0.x parts that write. This also frees the 0.x voice ports, and its databases keep running.
+
+   ```sh
+   kubectl -n fluxer get deployment -l app.kubernetes.io/instance=fluxer \
+     -o custom-columns=NAME:.metadata.name,REPLICAS:.spec.replicas --no-headers > fluxer-0x-replicas.txt
+   kubectl -n fluxer scale deployment -l app.kubernetes.io/instance=fluxer --replicas=0
+   ```
+
+2. The 0.x NetworkPolicy lets in only the 0.x pods. Let the new release in as well.
+
+   ```sh
+   kubectl -n fluxer apply -f - <<'EOF'
+   apiVersion: networking.k8s.io/v1
+   kind: NetworkPolicy
+   metadata:
+     name: fluxer-import
+   spec:
+     podSelector:
+       matchLabels:
+         app.kubernetes.io/instance: fluxer
+     policyTypes: [Ingress]
+     ingress:
+       - from:
+           - podSelector:
+               matchLabels:
+                 app.kubernetes.io/instance: chat
+   EOF
+   ```
+
+3. Install with `maintenance` on, then import and restore. The import prints the path of the archive that `fluxerd restore` loads.
+
+   ```sh
+   helm install chat oci://ghcr.io/fluxerapp/charts/fluxer -n fluxer -f values.yaml --set maintenance=true
+   kubectl -n fluxer rollout status statefulset/chat-fluxer
+   kubectl -n fluxer get secret/fluxer-env secret/fluxer-unfurl-env configmap/fluxer-config -o json \
+     | kubectl -n fluxer exec -i chat-fluxer-0 -- fluxerd import -
+   kubectl -n fluxer exec chat-fluxer-0 -- fluxerd restore /var/lib/fluxer/backups/<archive>
+   ```
+
+4. Once the restore has finished, remove the 0.x release and start Fluxer. Removing the release keeps its volumes and Secrets.
+
+   ```sh
+   helm uninstall fluxer -n fluxer
+   kubectl -n fluxer delete networkpolicy fluxer-import
+   version=$(helm get metadata chat -n fluxer | awk '/^VERSION:/ {print $2}')
+   helm upgrade chat oci://ghcr.io/fluxerapp/charts/fluxer -n fluxer --version "$version" -f values.yaml --set maintenance=false
+   ```
+
+5. Search starts empty, so open "Search Index" in the admin panel and choose "Reindex everything". People sign in with their passwords as before.
+
+</Steps>
+
+### If the import or restore fails
+
+The 0.x release is still installed.
+
+Start its parts again and remove `chat`.
+
+```sh
+while read -r name replicas; do kubectl -n fluxer scale deployment "$name" --replicas="$replicas"; done < fluxer-0x-replicas.txt
+helm uninstall chat -n fluxer
+kubectl -n fluxer delete networkpolicy fluxer-import
+```
+
+### Going back
+
+To go back after step 4, uninstall `chat` and install the 0.x chart again under the name `fluxer` with its old values. It starts on its kept volumes, without newer data. Once the new release has everything, delete the 0.x volumes and Secrets.
+
+```sh
+kubectl -n fluxer delete pvc -l app.kubernetes.io/instance=fluxer
+kubectl -n fluxer delete secret fluxer-env fluxer-unfurl-env
+```

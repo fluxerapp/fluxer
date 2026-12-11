@@ -22,6 +22,7 @@ import {Db, type DbOp} from '@app/api/database/CassandraTypes';
 import type {PermissionOverwrite} from '@app/api/database/types/ChannelTypes';
 import type {GuildRow} from '@app/api/database/types/GuildTypes';
 import {isTainted} from '@app/api/experiment/ChannelThreadsGate';
+import {selfAssignableRolesActive} from '@app/api/experiment/SelfAssignableRolesGate';
 import {mapGuildToGuildResponse, mapGuildToPartialResponse} from '@app/api/guild/GuildModel';
 import type {GuildDiscoveryRepository} from '@app/api/guild/repositories/GuildDiscoveryRepository';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
@@ -33,9 +34,9 @@ import {
 } from '@app/api/guild/services/data/TemplateChannelImport';
 import {memberEndsInvitePause} from '@app/api/guild/services/GuildInvitePauseApplier';
 import {enqueuePruneGuildVisits, onGuildVisitSettingsChanged} from '@app/api/guild/visits/GuildVisitLifecycle';
-import {emitGuildCreated, emitGuildFeaturesChanged} from '@app/api/infrastructure/activity/GuildEvents';
 import {contentModerationService} from '@app/api/infrastructure/ContentModerationService';
 import type {EntityAssetService, PreparedAssetUpload} from '@app/api/infrastructure/EntityAssetService';
+import {emitGuildCreated, emitGuildUpdated} from '@app/api/infrastructure/events/DomainEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
 import type {InviteRepository} from '@app/api/invite/InviteRepository';
@@ -48,8 +49,15 @@ import {Guild} from '@app/api/models/Guild';
 import type {User} from '@app/api/models/User';
 import {getGuildMemberSearchService, getGuildSearchService} from '@app/api/SearchFactory';
 import type {GuildDiscoveryContext} from '@app/api/search/guild/GuildSearchSerializer';
-import {deleteChannelMessageSearchDocuments} from '@app/api/search/MessageSearchIndexCleanup';
-import {deleteThreadSearchDocuments} from '@app/api/search/thread/ThreadSearchService';
+import {queueChannelMessageSearchDocumentDeletion} from '@app/api/search/MessageSearchIndexCleanup';
+import {runSearchWrite} from '@app/api/search/SearchBackgroundWrite';
+import {queueThreadSearchDocumentDeletion} from '@app/api/search/thread/ThreadSearchService';
+import {
+	voiceLikeChannelBitrate,
+	voiceLikeChannelConnectionLimit,
+	voiceLikeChannelUserLimit,
+} from '@app/api/stage/StageChannelFields';
+import {guildHasStageChannels} from '@app/api/stage/StageChannelsGate';
 import {
 	Channels,
 	ChannelsByGuild,
@@ -79,7 +87,6 @@ import {
 	GuildSplashCardAlignment,
 	GuildVerificationLevel,
 	JoinSourceTypes,
-	resolveVoiceChannelBitrate,
 	SystemChannelFlags,
 } from '@fluxer/constants/src/GuildConstants';
 import {
@@ -87,7 +94,6 @@ import {
 	MAX_GUILD_ROLES,
 	VOICE_CHANNEL_BITRATE_DEFAULT,
 	VOICE_CHANNEL_CONNECTION_LIMIT_DEFAULT,
-	VOICE_CHANNEL_USER_LIMIT_MAX,
 } from '@fluxer/constants/src/LimitConstants';
 import {THREAD_ONLY_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
 import {
@@ -102,6 +108,7 @@ import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPe
 import {BotsCannotCreateGuildsError} from '@fluxer/errors/src/domains/guild/BotsCannotCreateGuildsError';
 import {GuildTemplateInvalidError} from '@fluxer/errors/src/domains/guild/GuildTemplateInvalidError';
 import {MaxGuildsError} from '@fluxer/errors/src/domains/guild/MaxGuildsError';
+import {SelfAssignableRolesUnavailableError} from '@fluxer/errors/src/domains/guild/SelfAssignableRolesUnavailableError';
 import {UnknownGuildError} from '@fluxer/errors/src/domains/guild/UnknownGuildError';
 import {DEFAULT_STOCK_LIMITS} from '@fluxer/limits/src/LimitDefaults';
 import type {GuildCreateRequest, GuildUpdateRequest} from '@fluxer/schema/src/domains/guild/GuildRequestSchemas';
@@ -222,7 +229,7 @@ function templateChannelFallbackName(type: number, locale: string | null): strin
 	if (type === ChannelTypes.GUILD_CATEGORY) {
 		return getContentMessage('guild.default_category_text', locale);
 	}
-	if (type === ChannelTypes.GUILD_VOICE) {
+	if (type === ChannelTypes.GUILD_VOICE || type === ChannelTypes.GUILD_STAGE_VOICE) {
 		return getContentMessage('guild.default_channel_voice', locale);
 	}
 	return getContentMessage('guild.default_channel_text', locale);
@@ -423,6 +430,7 @@ export class GuildOperationsService {
 			rules_channel_id: null,
 			afk_channel_id: null,
 			afk_timeout: templateSettings.afkTimeout,
+			max_stage_video_channel_users: null,
 			disabled_operations: 0,
 			member_count: 1,
 			audit_logs_indexed_at: null,
@@ -463,7 +471,7 @@ export class GuildOperationsService {
 		await batch.execute();
 		await this.channelRepository.threads.ensureGuildMarker(guildId, {permsSeededAt: new Date()});
 		const guild = new Guild(guildData);
-		await emitGuildCreated(guild);
+		emitGuildCreated(guild);
 		await this.gatewayService.startGuild(guildId);
 		await this.gatewayService.joinGuild({userId: user.id, guildId});
 		if (!user.isBot) {
@@ -488,8 +496,9 @@ export class GuildOperationsService {
 		}
 		const guildSearchService = getGuildSearchService();
 		if (guildSearchService) {
-			await guildSearchService.indexGuild(guild).catch((error) => {
-				Logger.error({guildId: guild.id, error}, 'Failed to index guild in search');
+			runSearchWrite('Failed to index guild in search', () => guildSearchService.indexGuild(guild), {
+				key: `guild:${guild.id}`,
+				context: {guildId: guild.id},
 			});
 		}
 		return mapGuildToGuildResponse(guild);
@@ -551,6 +560,12 @@ export class GuildOperationsService {
 			updatedFeatures.has(GuildFeatures.SELF_ASSIGNABLE_ROLES_ENABLED)
 		) {
 			await checkPermission(Permissions.MANAGE_ROLES);
+			if (
+				updatedFeatures.has(GuildFeatures.SELF_ASSIGNABLE_ROLES_ENABLED) &&
+				!(await selfAssignableRolesActive(await this.userRepository.findUniqueAssert(userId), previousFeatures))
+			) {
+				throw new SelfAssignableRolesUnavailableError();
+			}
 		}
 		const endsInvitePause = memberEndsInvitePause(currentGuild, updatedFeatures);
 		if (endsInvitePause) {
@@ -688,12 +703,7 @@ export class GuildOperationsService {
 		}
 		await this.helpers.dispatchGuildUpdate(updatedGuild);
 		if (featuresChanged) {
-			await emitGuildFeaturesChanged({
-				previous: currentGuild,
-				updated: updatedGuild,
-				actorId: userId,
-				source: 'member',
-			});
+			emitGuildUpdated({previous: currentGuild, updated: updatedGuild, actorId: userId});
 		}
 		if (updatedGuild !== currentGuild) {
 			await onGuildVisitSettingsChanged({guildId, before: currentGuild, after: updatedGuild});
@@ -712,9 +722,11 @@ export class GuildOperationsService {
 					};
 				}
 			}
-			await guildSearchService.updateGuild(updatedGuild, discoveryContext).catch((error) => {
-				Logger.error({guildId: updatedGuild.id, error}, 'Failed to update guild in search');
-			});
+			runSearchWrite(
+				'Failed to update guild in search',
+				() => guildSearchService.updateGuild(updatedGuild, discoveryContext),
+				{key: `guild:${updatedGuild.id}`, context: {guildId: updatedGuild.id}},
+			);
 		}
 		const auditLogChanges = this.helpers.computeGuildChanges(previousSnapshot, updatedGuild, GUILD_SETTINGS_AUDIT_KEYS);
 		if (auditLogChanges.length > 0) {
@@ -899,12 +911,12 @@ export class GuildOperationsService {
 		await Promise.all(webhooks.map((webhook) => this.webhookRepository.delete(webhook.id)));
 		const threadIds = await this.channelRepository.threads.listGuildThreadIds(guildId, {parents: channels});
 		for (const channel of channels) {
-			await this.channelService.attachments.purgeChannelAttachments(channel);
+			await this.channelService.attachments.purgeChannelAttachments(channel.id);
 		}
 		await Promise.all(channels.map((channel) => this.channelRepository.messages.deleteAllChannelMessages(channel.id)));
-		await Promise.all(
-			channels.map((channel) => deleteChannelMessageSearchDocuments(channel.id, {context: {source: 'guild_delete'}})),
-		);
+		for (const channel of channels) {
+			queueChannelMessageSearchDocumentDeletion(channel.id, {context: {source: 'guild_delete'}});
+		}
 		const discoveryRow = await this.discoveryRepository.findByGuildId(guildId);
 		if (discoveryRow) {
 			await this.discoveryRepository.deleteByGuildId(guildId, discoveryRow.status, discoveryRow.applied_at);
@@ -916,12 +928,12 @@ export class GuildOperationsService {
 			await mapWithConcurrency(threadIds, THREAD_PURGE_CONCURRENCY, async (threadId) => {
 				const thread = threadChannels.get(threadId);
 				if (thread) {
-					await deleteChannelMessageSearchDocuments(threadId, {context: {source: 'guild_delete'}});
-					await this.channelService.attachments.purgeChannelAttachments(thread);
+					queueChannelMessageSearchDocumentDeletion(threadId, {context: {source: 'guild_delete'}});
+					await this.channelService.attachments.purgeChannelAttachments(thread.id);
 				}
 				await this.channelRepository.threads.purgeThread(threadId);
 			});
-			await deleteThreadSearchDocuments(threadIds);
+			queueThreadSearchDocumentDeletion(threadIds);
 		}
 		if (await isTainted(guildId, {fresh: true})) {
 			await this.channelRepository.threads.purgeGuild(guildId);
@@ -931,15 +943,18 @@ export class GuildOperationsService {
 		await this.gatewayService.stopGuild(guildId);
 		const guildSearchService = getGuildSearchService();
 		if (guildSearchService) {
-			await guildSearchService.deleteGuild(guildId).catch((error) => {
-				Logger.error({guildId, error}, 'Failed to delete guild from search');
+			runSearchWrite('Failed to delete guild from search', () => guildSearchService.deleteGuild(guildId), {
+				key: `guild:${guildId}`,
+				context: {guildId},
 			});
 		}
 		const guildMemberSearchService = getGuildMemberSearchService();
 		if (guildMemberSearchService) {
-			await guildMemberSearchService.deleteGuildMembers(guildId).catch((error) => {
-				Logger.error({guildId, error}, 'Failed to delete guild members from search');
-			});
+			runSearchWrite(
+				'Failed to delete guild members from search',
+				() => guildMemberSearchService.deleteGuildMembers(guildId),
+				{context: {guildId}},
+			);
 		}
 	}
 
@@ -1091,7 +1106,7 @@ export class GuildOperationsService {
 				throw new GuildTemplateInvalidError();
 			}
 			seenChannelKeys.add(channelKey);
-			const fluxerType = mapOtherPlatformTemplateChannelType(channel.type);
+			const fluxerType = mapOtherPlatformTemplateChannelType(channel.type, guildHasStageChannels([]));
 			if (fluxerType == null) {
 				skippedOtherPlatformChannelTypes.add(channel.type);
 				continue;
@@ -1173,7 +1188,6 @@ export class GuildOperationsService {
 				fluxerType !== ChannelTypes.GUILD_CATEGORY && parentKey != null && parentType === ChannelTypes.GUILD_CATEGORY
 					? (channelIdMap.get(parentKey) ?? null)
 					: null;
-			const isVoice = fluxerType === ChannelTypes.GUILD_VOICE;
 			let permissionOverwrites: Map<RoleID | UserID, PermissionOverwrite> | null = null;
 			if (channel.permission_overwrites && channel.permission_overwrites.length > 0) {
 				permissionOverwrites = new Map();
@@ -1213,11 +1227,9 @@ export class GuildOperationsService {
 					content_warning_level: null,
 					content_warning_text: null,
 					rate_limit_per_user: channel.rate_limit_per_user ?? 0,
-					bitrate: isVoice ? resolveVoiceChannelBitrate(channel.bitrate, null) : null,
-					user_limit: isVoice ? Math.min(channel.user_limit ?? 0, VOICE_CHANNEL_USER_LIMIT_MAX) : null,
-					voice_connection_limit: isVoice
-						? (channel.voice_connection_limit ?? VOICE_CHANNEL_CONNECTION_LIMIT_DEFAULT)
-						: null,
+					bitrate: voiceLikeChannelBitrate(fluxerType, channel.bitrate, null),
+					user_limit: voiceLikeChannelUserLimit(fluxerType, channel.user_limit),
+					voice_connection_limit: voiceLikeChannelConnectionLimit(fluxerType, channel.voice_connection_limit),
 					rtc_region: null,
 					rtc_p2p: null,
 					last_message_id: null,

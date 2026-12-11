@@ -81,6 +81,33 @@ pub fn supervised(_settings: Settings) -> ChildSpecification(Nil) {
   |> supervision.map_data(fn(_) { Nil })
 }
 
+fn monitor_entry(
+  acc: Dict(Monitor, #(Int, Inbox)),
+  entry: #(Int, Inbox),
+) -> Dict(Monitor, #(Int, Inbox)) {
+  let #(user, presence_inbox) = entry
+  case process.subject_owner(presence_inbox) {
+    Ok(pid) ->
+      case process.is_alive(pid) {
+        True -> dict.insert(acc, process.monitor(pid), #(user, presence_inbox))
+        False -> {
+          recover_dead(user, pid)
+          acc
+        }
+      }
+    Error(Nil) -> acc
+  }
+}
+
+fn recover_dead(user: Int, pid: Pid) -> Nil {
+  registry.bury(user)
+  pids.delete(user)
+  gate.open_all(user)
+  process_registry.unregister_pid(process_registry.presences, user, pid)
+  server.recover_crashed(user, pid)
+  publish_killed_offline(user)
+}
+
 fn shard_unit(shard: Int) -> ChildSpecification(Nil) {
   supervision.worker(fn() {
     let parent = process.self()
@@ -90,30 +117,7 @@ fn shard_unit(shard: Int) -> ChildSpecification(Nil) {
       route.subscribe_built(built)
       let monitors =
         pids.shard_entries(shard)
-        |> list.fold(dict.new(), fn(acc, entry) {
-          let #(user, presence_inbox) = entry
-          case process.subject_owner(presence_inbox) {
-            Ok(pid) ->
-              case process.is_alive(pid) {
-                True ->
-                  dict.insert(acc, process.monitor(pid), #(user, presence_inbox))
-                False -> {
-                  registry.bury(user)
-                  pids.delete(user)
-                  gate.open_all(user)
-                  process_registry.unregister_pid(
-                    process_registry.presences,
-                    user,
-                    pid,
-                  )
-                  server.recover_crashed(user, pid)
-                  publish_killed_offline(user)
-                  acc
-                }
-              }
-            Error(Nil) -> acc
-          }
-        })
+        |> list.fold(dict.new(), monitor_entry)
       let selector =
         process.new_selector()
         |> process.select(inbox)

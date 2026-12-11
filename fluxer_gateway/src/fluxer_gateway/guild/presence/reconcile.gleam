@@ -111,6 +111,16 @@ fn offline(user: id.UserId) -> Presence {
   )
 }
 
+pub fn split(
+  mismatches: Mismatches,
+  size: Int,
+) -> #(Mismatches, option.Option(Mismatches)) {
+  case list.split(mismatches.found, size) {
+    #(now, []) -> #(Mismatches(now), option.None)
+    #(now, later) -> #(Mismatches(now), option.Some(Mismatches(later)))
+  }
+}
+
 pub fn apply(
   state: GuildState,
   mismatches: Mismatches,

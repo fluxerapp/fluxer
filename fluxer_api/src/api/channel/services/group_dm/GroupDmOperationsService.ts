@@ -25,7 +25,7 @@ import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder'
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {Channel} from '@app/api/models/Channel';
 import type {User} from '@app/api/models/User';
-import {deleteChannelMessageSearchDocuments} from '@app/api/search/MessageSearchIndexCleanup';
+import {queueChannelMessageSearchDocumentDeletion} from '@app/api/search/MessageSearchIndexCleanup';
 import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {canUserAccessNsfwContent} from '@app/api/utils/AgeUtils';
@@ -266,7 +266,7 @@ export class GroupDmOperationsService {
 		}
 		if (updatedRecipientIds.size === 0) {
 			await this.channelRepository.messages.deleteAllChannelMessages(channelId);
-			await deleteChannelMessageSearchDocuments(channelId, {context: {source: 'group_dm_delete'}});
+			queueChannelMessageSearchDocumentDeletion(channelId, {context: {source: 'group_dm_delete'}});
 			await this.channelRepository.channelData.delete(channelId);
 			await this.userRepository.closeDmForUser(recipientId, channelId);
 			await this.disconnectRemovedRecipientFromCall(channelId, recipientId);

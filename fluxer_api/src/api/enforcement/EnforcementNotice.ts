@@ -6,6 +6,7 @@ import {type ContentI18nMessageArgs, getContentMessage} from '@app/api/content_i
 import type {ContentI18nKey} from '@app/api/content_i18n/ContentI18nMessages';
 import {joinLocalizedList} from '@app/api/content_i18n/JoinLocalizedList';
 import type {EnforcementDecisionRow} from '@app/api/database/types/EnforcementTypes';
+import type {EnforcementProfileField} from '@app/api/enforcement/EnforcementDecisionService';
 import {
 	formatNoticeDate,
 	formatNoticeMonth,
@@ -26,9 +27,7 @@ import {
 	isAccountKind,
 } from '@fluxer/constants/src/EnforcementReasons';
 import {toIsoOrNull} from '@fluxer/date_utils/src/DateSerialization';
-import type {UserProfileField} from '@fluxer/schema/src/domains/admin/AdminUserSchemas';
 import type {EnforcementNotice} from '@fluxer/schema/src/domains/auth/EnforcementNoticeSchemas';
-import {getOperatorPassTermsUrl} from '@pkgs/email/src/operator_pass_terms/OperatorPassTerms';
 import {ms} from 'itty-time';
 
 type EnforcementContentKey = Extract<ContentI18nKey, `enforcement.${string}`>;
@@ -89,9 +88,6 @@ function text<K extends EnforcementContentKey>(ctx: NoticeContext, key: K, ...ar
 
 function ruleUrl(ctx: NoticeContext, rule: EnforcementRuleKey): string | null {
 	const {policy, anchor} = ENFORCEMENT_RULES[rule];
-	if (policy === 'operator_pass_terms') {
-		return ctx.hosted ? `${getOperatorPassTermsUrl(Config.endpoints.marketing)}#${anchor}` : null;
-	}
 	const legal = getLegalUrls();
 	const base = policy === 'terms' ? legal.termsUrl : legal.guidelinesUrl;
 	if (!base) {
@@ -131,7 +127,7 @@ function appealOf(ctx: NoticeContext, from: Date | null, accountHasEmail: boolea
 
 function profileFieldList(ctx: NoticeContext, fields: ReadonlySet<string> | null): string {
 	const labels = [...(fields ?? [])].map((field) =>
-		text(ctx, `enforcement.profile_field.${field as UserProfileField}`),
+		text(ctx, `enforcement.profile_field.${field as EnforcementProfileField}`),
 	);
 	return joinLocalizedList(labels, ctx.locale);
 }
@@ -349,6 +345,19 @@ function decisionFacts(
 }
 
 function howWeDecided(ctx: NoticeContext, decision: EnforcementDecisionRow): Array<string> {
+	if (decision.kind === 'closure' && decision.automation === 'automated') {
+		return [text(ctx, 'enforcement.how_we_decided_automated_closure', {source: decision.source})];
+	}
+	if (
+		decision.kind === 'feature_limit' &&
+		decision.automation === 'automated' &&
+		decision.feature_limit === 'purchases'
+	) {
+		return [text(ctx, 'enforcement.how_we_decided_automated_purchase_limit', {source: decision.source})];
+	}
+	if (decision.kind === 'feature_limit' && decision.automation === 'automated' && !decision.ends_at) {
+		return [text(ctx, 'enforcement.how_we_decided_automated_limit', {source: decision.source})];
+	}
 	return [text(ctx, 'enforcement.how_we_decided', {source: decision.source, automation: decision.automation})];
 }
 

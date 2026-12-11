@@ -24,7 +24,7 @@ const ROLES_NOT_AVAILABLE_TITLE_DESCRIPTOR = msg({
 		'Title of the Roles page when the community has turned off self-assignable roles or has none set up for members.',
 });
 const ROLES_NOT_AVAILABLE_DESCRIPTION_DESCRIPTOR = msg({
-	message: "This community doesn't have any roles you can give yourself.",
+	message: "This community doesn't have any roles you can pick.",
 	comment: 'Description of the Roles page when there are no self-assignable roles for the current member.',
 });
 

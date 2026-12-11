@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 export const FLUXER_EPOCH = 1420070400000;
-export const FLUXER_USER_AGENT = 'Mozilla/5.0 (compatible; Fluxerbot/1.0; +https://fluxer.com)';
 export const ADMIN_OAUTH2_APPLICATION_ID = 1234567890123456789n;
-export const URL_REGEX = /https?:\/\/[^\s/$.?#].[^\s]*/g;
 export const DeletionReasons = {
 	USER_REQUESTED: 1,
 	OTHER: 2,
@@ -38,5 +36,6 @@ export const DeletionReasons = {
 	COPYRIGHT: 31,
 	BELOW_MINIMUM_AGE: 32,
 	UNCLAIMED_ACCOUNT_ABANDONED: 33,
-	OPERATOR_PASS_PAYMENT_DISPUTE: 34,
+	LEGACY_BILLING_DISPUTE: 34,
+	FICTIONAL_MINOR_SEXUAL_CONTENT: 35,
 } as const;

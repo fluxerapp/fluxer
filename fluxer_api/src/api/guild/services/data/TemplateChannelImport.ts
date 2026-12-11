@@ -37,9 +37,11 @@ const FORUM_LAYOUTS = new Set<number>(Object.values(ForumLayoutTypes));
 const FORUM_TAG_SETTINGS = new Set<string>(Object.values(ForumTagSettings));
 const AUTO_ARCHIVE_DURATIONS = new Set<number>(THREAD_AUTO_ARCHIVE_DURATIONS);
 
-export function mapOtherPlatformTemplateChannelType(channelType: number): number | null {
+export function mapOtherPlatformTemplateChannelType(channelType: number, stageChannels = false): number | null {
 	if (IMPORTED_CHANNEL_TYPES.has(channelType)) return channelType;
-	if (channelType === THE_OTHER_PLATFORM_GUILD_STAGE_VOICE_CHANNEL_TYPE) return ChannelTypes.GUILD_VOICE;
+	if (channelType === THE_OTHER_PLATFORM_GUILD_STAGE_VOICE_CHANNEL_TYPE) {
+		return stageChannels ? ChannelTypes.GUILD_STAGE_VOICE : ChannelTypes.GUILD_VOICE;
+	}
 	return null;
 }
 

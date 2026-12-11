@@ -67,6 +67,14 @@ impl Pending {
         }
     }
 
+    pub fn arm(&mut self) {
+        if !self.armed {
+            self.armed = true;
+            self.fresh = true;
+            self.marks.clear();
+        }
+    }
+
     pub fn take_immediate(&mut self) -> Vec<ListKey> {
         if !self.armed {
             return Vec::new();

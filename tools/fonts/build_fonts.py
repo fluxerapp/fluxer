@@ -509,7 +509,7 @@ def render_locale_fallbacks_stylesheet() -> str:
 
 def _http_get(url: str) -> bytes:
     request = urllib.request.Request(url, headers={"User-Agent": "fluxer-font-build"})
-    with urllib.request.urlopen(request) as response:  # noqa: S310 - pinned https URLs
+    with urllib.request.urlopen(request) as response:
         return response.read()
 
 
@@ -644,23 +644,23 @@ def check_no_reserved_name(font: TTFont, label: str) -> None:
 
 def subset_options() -> SubsetOptions:
     options = SubsetOptions()
-    options.hinting = True  # keep glyph instructions; fpgm/prep/cvt pass through
+    options.hinting = True
     options.legacy_kern = True
-    options.layout_features = ["*"]  # CJK needs vert/vrt2/halt/palt/trad/smpl
+    options.layout_features = ["*"]
     options.layout_scripts = ["*"]
-    options.name_IDs = ["*"]  # the OFL rename is in the name table
+    options.name_IDs = ["*"]
     options.name_legacy = True
     options.name_languages = ["*"]
     options.notdef_outline = True
-    options.glyph_names = False  # post 3.0; names are not rendering data
-    options.recalc_bounds = False  # keep upstream head/glyf bounding boxes
-    options.recalc_timestamp = False  # keep upstream head.modified
+    options.glyph_names = False
+    options.recalc_bounds = False
+    options.recalc_timestamp = False
     options.recalc_max_context = False
-    options.recalc_average_width = False  # keep OS/2.xAvgCharWidth
-    options.prune_unicode_ranges = False  # keep OS/2.ulUnicodeRange
+    options.recalc_average_width = False
+    options.prune_unicode_ranges = False
     options.prune_codepage_ranges = False
     options.drop_tables = []
-    options.passthrough_tables = True  # e.g. `meta`, which the subsetter cannot slice
+    options.passthrough_tables = True
     options.ignore_missing_unicodes = True
     return options
 
@@ -940,7 +940,7 @@ def check_source_expectations(family: Family, src_dir: Path) -> None:
                 f"{path.name}: sfntVersion {font.sfntVersion!r}, "
                 f"expected {expectations['sfntVersion']!r} (TrueType outlines)"
             )
-        for tag, size in expectations["tables"].items():  # type: ignore[union-attr]
+        for tag, size in expectations["tables"].items():
             if tag not in font:
                 raise SystemExit(f"{path.name}: hinting table {tag!r} is missing upstream")
             if len(font.reader[tag]) != size:

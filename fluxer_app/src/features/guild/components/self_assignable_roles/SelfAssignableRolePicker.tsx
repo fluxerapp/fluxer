@@ -2,6 +2,7 @@
 
 import type {Guild} from '@app/features/guild/models/Guild';
 import Guilds from '@app/features/guild/state/Guilds';
+import {getRoleSelfAssignableBlock, getSelfAssignableRoleContext} from '@app/features/guild/utils/SelfAssignableRoles';
 import {ROLES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {type GuildRoleOption, useGuildRoleOptions} from '@app/features/permissions/hooks/useGuildRoleOptions';
 import {RoleCheckboxMenuItem, roleCheckboxSheetItem} from '@app/features/ui/action_menu/items/RoleMenuItems';
@@ -22,19 +23,34 @@ const NO_ROLES_TO_ADD_DESCRIPTOR = msg({
 		'Shown in the role picker of the self-assignable role section editor when every role is already used or none exist.',
 });
 
-function usePickerOptions(guild: Guild | undefined, unavailableRoleIds: ReadonlySet<string>): Array<GuildRoleOption> {
+interface PickerOption extends GuildRoleOption {
+	readonly blocked: boolean;
+}
+
+function usePickerOptions(guild: Guild | undefined, unavailableRoleIds: ReadonlySet<string>): Array<PickerOption> {
 	const options = useGuildRoleOptions(guild);
-	return useMemo(() => options.filter(({role}) => !unavailableRoleIds.has(role.id)), [options, unavailableRoleIds]);
+	const context = guild ? getSelfAssignableRoleContext(guild) : null;
+	const blockedKey = options
+		.filter(({role}) => context == null || getRoleSelfAssignableBlock(role, context) != null)
+		.map(({role}) => role.id)
+		.join(',');
+	return useMemo(() => {
+		const blocked = new Set(blockedKey.split(','));
+		return options
+			.filter(({role}) => !unavailableRoleIds.has(role.id))
+			.map((option) => ({...option, blocked: blocked.has(option.role.id)}));
+	}, [options, unavailableRoleIds, blockedKey]);
 }
 
 function isOptionLocked(
-	option: GuildRoleOption,
+	option: PickerOption,
 	checked: boolean,
 	selectedCount: number,
 	allowUnmanageable: boolean,
 ): boolean {
 	if (checked) return false;
-	return (!allowUnmanageable && !option.canManage) || selectedCount >= MAX_SELF_ASSIGNABLE_ROLES_PER_SECTION;
+	if (allowUnmanageable) return selectedCount >= MAX_SELF_ASSIGNABLE_ROLES_PER_SECTION;
+	return !option.canManage || option.blocked || selectedCount >= MAX_SELF_ASSIGNABLE_ROLES_PER_SECTION;
 }
 
 interface PickerProps {

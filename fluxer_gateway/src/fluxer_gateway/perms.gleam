@@ -239,6 +239,14 @@ pub fn viewable(
   |> result.try(channel_ids)
 }
 
+pub fn viewable_ids(
+  reader: Reader,
+  user: UserId,
+) -> Result(PackedIds, PermsError) {
+  native.perm_viewable(reader.handle, id.user_id_to_int(user))
+  |> normal
+}
+
 pub fn shares_view_many(
   reader: Reader,
   user: UserId,

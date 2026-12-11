@@ -5,6 +5,7 @@ import {createNamedLoadableComponent} from '@app/features/platform/components/lo
 import {PopoutWindow} from '@app/features/ui/popout_window/PopoutWindow';
 import styles from '@app/features/voice/components/popout/VoicePopoutHost.module.css';
 import {VoicePopoutScopeContext} from '@app/features/voice/components/popout/VoicePopoutScopeContext';
+import {StageSidePanel} from '@app/features/voice/components/stage/StageSidePanel';
 import {useVoiceEngineConnectionState} from '@app/features/voice/components/useVoiceEngineConnectionState';
 import {VoiceCallView} from '@app/features/voice/components/VoiceCallView';
 import {
@@ -21,6 +22,7 @@ import PopoutWindowManager, {
 	type VoicePopoutDescriptor,
 	type VoiceTilePopoutDescriptor,
 } from '@app/features/voice/state/PopoutWindowManager';
+import StagePanel from '@app/features/voice/state/StagePanel';
 import {VOICE_CALL_DESCRIPTOR} from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
@@ -44,9 +46,15 @@ const VoiceCallPopoutContent = observer(function VoiceCallPopoutContent({
 		PopoutWindowManager.close(descriptor.key, descriptor.generation);
 	}, [channel, descriptor.generation, descriptor.key]);
 	if (!channel) return null;
+	const stagePanel = channel.isStage() ? StagePanel.get(channel.id) : null;
 	return (
 		<div className={styles.callContent} data-flx="voice.voice-popout-host.call-content">
-			<VoiceCallView channel={channel} inPopout data-flx="voice.voice-popout-host.voice-call-view" />
+			<div className={styles.callMain} data-flx="voice.voice-popout-host.call-main">
+				<VoiceCallView channel={channel} inPopout data-flx="voice.voice-popout-host.voice-call-view" />
+			</div>
+			{stagePanel && (
+				<StageSidePanel channel={channel} kind={stagePanel} data-flx="voice.voice-popout-host.stage-side-panel" />
+			)}
 		</div>
 	);
 });

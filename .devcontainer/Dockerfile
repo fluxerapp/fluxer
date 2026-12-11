@@ -1,6 +1,6 @@
-FROM chrislusf/seaweedfs:4.47 AS seaweedfs
+FROM chrislusf/seaweedfs:4.57 AS seaweedfs
 
-FROM erlang:28.5.0.8
+FROM erlang:29.1.3
 
 ARG USERNAME=vscode
 ARG USER_UID=1000
@@ -8,7 +8,7 @@ ARG USER_GID=1000
 ARG NODE_MAJOR=26
 ARG GLEAM_VERSION=1.19.2
 ARG PNPM_VERSION=11.27.0
-ARG WASM_BINDGEN_VERSION=0.2.128
+ARG WASM_BINDGEN_VERSION=0.2.130
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -183,7 +183,6 @@ RUN if ! getent group "${USER_GID}" >/dev/null; then groupadd --gid "${USER_GID}
 
 COPY --from=seaweedfs /usr/bin/weed /usr/local/bin/weed
 
-# Dependency of direnv extension
 RUN apt-get update \
 	&& apt-get install -y --no-install-recommends \
 		direnv

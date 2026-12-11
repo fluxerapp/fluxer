@@ -29,6 +29,7 @@ import fluxer_gateway/session/state.{
 } as st
 import fluxer_gateway/session/subscriptions
 import fluxer_gateway/session/visits.{ConnectVisit, Ignore, MarkVisit}
+import fluxer_gateway/telemetry/metrics
 import gleam/bool
 import gleam/dict
 import gleam/dynamic/decode
@@ -60,6 +61,9 @@ fn join_grace_ms() -> Int {
 
 const max_retry_attempts = 25
 
+pub const join_budget_deferred_total =
+  "fluxer_gateway_session_join_budget_deferred_total"
+
 fn down_reconnect_ms() -> Int {
   durations.session().guilds_down_reconnect_ms
 }
@@ -84,6 +88,7 @@ fn admit(state: State, guild: GuildId, link: Link, attempt: Int) -> State {
   let now = st.now_ms()
   case join_budget.try_send(st.guild_key(guild), process.self(), now) {
     OverQuota(retry_after_ms) -> {
+      metrics.counter(join_budget_deferred_total, [], 1)
       let internal = state.internal
       join_budget.wait(st.guild_key(guild), process.self(), fn() {
         process.send(internal, ConnectGuild(guild, attempt))
@@ -444,9 +449,7 @@ pub fn on_down(
   |> option.map(fn(guild) {
     case down_cause(reason) {
       Handoff -> Continue(detach(state, guild, 0))
-      Unreachable ->
-        Continue(detach(state, guild, links.jitter(down_reconnect_ms(), 82)))
-      Crashed -> {
+      Unreachable | Crashed -> {
         let state = readiness.mark_unavailable(state, guild, False)
         Continue(detach(state, guild, links.jitter(down_reconnect_ms(), 82)))
       }
@@ -542,20 +545,26 @@ pub fn adopt_moved(
 }
 
 pub fn unmoved(state: State, guild: GuildId) -> State {
-  case links.get(state.links, guild) {
-    Some(Linked(_, monitor)) -> {
-      process.demonitor_process(monitor)
-      detach(state, guild, 0)
-    }
-    _ -> state
-  }
+  relink(state, guild, 0, True)
 }
 
 pub fn guild_down(state: State, guild: GuildId, retry_after_ms: Int) -> State {
+  relink(state, guild, retry_after_ms, False)
+}
+
+pub fn guild_lost(state: State, guild: GuildId, retry_after_ms: Int) -> State {
+  relink(state, guild, retry_after_ms, True)
+}
+
+fn relink(state: State, guild: GuildId, delay_ms: Int, lossy: Bool) -> State {
   case links.get(state.links, guild) {
     Some(Linked(_, monitor)) -> {
       process.demonitor_process(monitor)
-      detach(state, guild, retry_after_ms)
+      let state = case lossy {
+        True -> readiness.mark_unavailable(state, guild, False)
+        False -> state
+      }
+      detach(state, guild, delay_ms)
     }
     _ -> state
   }
@@ -819,6 +828,12 @@ fn send_hold(state: State, guild_ref: GuildRef, hold: Bool) -> Nil {
     True -> Nil
     False -> core_guild.send(guild_ref, SessionPushHold(state.id, hold))
   }
+}
+
+pub fn resync_member_lists(state: State) -> Nil {
+  list.each(links.linked(state.links), fn(guild_ref) {
+    replay(state, guild_ref, subscriptions.replay_member_lists)
+  })
 }
 
 pub fn leave_all(state: State) -> Nil {

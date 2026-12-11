@@ -59,18 +59,21 @@ pub enum Event<P> {
         channel: ChannelId,
         ranges: Ranges,
         sync: Ranges,
+        ordered: bool,
     },
     Unsubscribe {
         session: SessionKey,
         channel: ChannelId,
     },
     DropSession(SessionKey),
+    Rebound(SessionKey),
     ViewGained {
         session: SessionKey,
         channel: ChannelId,
     },
     Flush,
     Updates(Updates),
+    ShareSyncs(bool),
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Default)]

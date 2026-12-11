@@ -127,6 +127,20 @@ pub fn dm_eligible(entry: Entry) -> List(Int) {
   entry.dm_eligible
 }
 
+pub fn same_routing(old: Entry, new: Entry) -> Bool {
+  routing(old) == routing(new)
+}
+
+pub fn routing(entry: Entry) -> Entry {
+  Entry(
+    ..entry,
+    synced: False,
+    seen_messages: dict.new(),
+    seen_voice: dict.new(),
+    dm_eligible: [],
+  )
+}
+
 pub fn rebind(
   entry: Entry,
   ref ref: SessionRef,

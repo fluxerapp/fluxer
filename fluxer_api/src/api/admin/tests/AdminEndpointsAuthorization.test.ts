@@ -32,6 +32,8 @@ const adminEndpoints: Array<AdminEndpointCase> = [
 	{method: 'GET', path: '/admin/reports/1'},
 	{method: 'PATCH', path: '/admin/reports/1'},
 	{method: 'DELETE', path: '/admin/reports/1'},
+	{method: 'GET', path: '/admin/report-groups'},
+	{method: 'POST', path: '/admin/reports/resolve', body: {report_ids: ['1'], resolution: 'no_violation'}},
 	{
 		method: 'POST',
 		path: '/admin/bulk-jobs',

@@ -11,6 +11,7 @@ import {
 	executeWebhook,
 	sendChannelMessage,
 } from '@app/api/webhook/tests/WebhookTestUtils';
+import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import type {MessageResponse} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import {beforeAll, beforeEach, describe, expect, it} from 'vitest';
 
@@ -63,7 +64,7 @@ describe('Webhook execution', () => {
 		const message = await sendChannelMessage(harness, owner.token, channelId, 'Not a webhook message');
 		await createBuilderWithoutAuth(harness)
 			.delete(`/webhooks/${webhook.id}/${webhook.token}/messages/${message.id}`)
-			.expect(HTTP_STATUS.FORBIDDEN)
+			.expect(HTTP_STATUS.NOT_FOUND, APIErrorCodes.UNKNOWN_MESSAGE)
 			.execute();
 		await deleteWebhook(harness, webhook.id, owner.token);
 	});

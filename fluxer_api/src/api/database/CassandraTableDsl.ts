@@ -22,6 +22,7 @@ import type {
 import {prepared, validateTtlSeconds} from '@app/api/database/CassandraTypes';
 
 const DEFAULT_TTL_PARAM_NAME = 'ttl_seconds_bind';
+const WRITE_TIMESTAMP_PARAM_NAME = 'write_timestamp_bind';
 const DEFAULT_LIMIT_PARAM_NAME = 'limit_bind';
 
 const CQL_IDENTIFIER_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -251,6 +252,23 @@ WHERE ${pk.map((k) => `${k} = :${k}`).join(' AND ')};
 			patch: patch as Partial<Record<ColumnName<Row>, DbOp<unknown>>>,
 			patchKeys,
 			pkColumns: pk,
+		};
+		return prepared(cql, params, kvMeta as KvQueryMeta<Record<string, unknown>>);
+	}
+	function incrementByPk(pkValues: Pick<Row, PK>, column: Exclude<ColumnName<Row>, PK>, amount: bigint): PreparedQuery {
+		const cql = `UPDATE ${def.name}
+SET ${column} = ${column} + :${column}
+WHERE ${pk.map((k) => `${k} = :${k}`).join(' AND ')};
+`;
+		const params: CassandraParams = {};
+		for (const k of pk) params[k] = pkValues[k] as CassandraParam;
+		params[column] = amount;
+		const kvMeta: KvQueryMeta<Row> = {
+			action: 'patch',
+			table: tableSpec,
+			patchKeys: [column],
+			pkColumns: pk,
+			increment: true,
 		};
 		return prepared(cql, params, kvMeta as KvQueryMeta<Record<string, unknown>>);
 	}
@@ -634,6 +652,24 @@ WHERE ${pk.map((k) => `${k} = :${k}`).join(' AND ')};
 		};
 		return prepared(cql, params, kvMeta as KvQueryMeta<Record<string, unknown>>);
 	}
+	function upsertAllAt(row: Row, writeTimestampMicros: bigint, ttlSeconds: number): PreparedQuery {
+		if (nonPkColumns.length === 0) {
+			throw new Error(`Table "${def.name}" has no columns to write at a set timestamp`);
+		}
+		const cql = `UPDATE ${def.name} USING TIMESTAMP :${WRITE_TIMESTAMP_PARAM_NAME} AND TTL :${DEFAULT_TTL_PARAM_NAME}
+SET ${nonPkColumns.map((c) => `${c} = :${c}`).join(', ')}
+WHERE ${pk.map((k) => `${k} = :${k}`).join(' AND ')};
+`;
+		const params = paramsFromRow(row);
+		params[WRITE_TIMESTAMP_PARAM_NAME] = writeTimestampMicros;
+		params[DEFAULT_TTL_PARAM_NAME] = validateTtlSeconds(ttlSeconds);
+		const kvMeta: KvQueryMeta<Row> = {
+			action: 'upsert',
+			table: tableSpec,
+			ttlParamName: DEFAULT_TTL_PARAM_NAME,
+		};
+		return prepared(cql, params, kvMeta as KvQueryMeta<Record<string, unknown>>);
+	}
 	return {
 		name: def.name,
 		columns: def.columns,
@@ -653,6 +689,7 @@ WHERE ${pk.map((k) => `${k} = :${k}`).join(' AND ')};
 			return prepared(cql, params, kvMeta as KvQueryMeta<Record<string, unknown>>);
 		},
 		patchByPk,
+		incrementByPk,
 		conditionalPatchByPk,
 		conditionalPatchByPkWithTtl,
 		conditionalBatch,
@@ -671,6 +708,7 @@ WHERE ${pk.map((k) => `${k} = :${k}`).join(' AND ')};
 		insertWithNow,
 		patchByPkWithTtl,
 		upsertAllWithTtl,
+		upsertAllAt,
 		where: {
 			eq: (col, param) => ({kind: 'eq', col, param: param ?? col}),
 			in: (col, param) => ({kind: 'in', col, param}),

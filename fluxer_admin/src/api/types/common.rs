@@ -110,7 +110,6 @@ pub struct AdminUser {
     pub premium_since: Option<String>,
     pub premium_until: Option<String>,
     pub premium_grace_ends_at: Option<String>,
-    pub premium_lifetime_sequence: Option<i32>,
     #[serde(default)]
     pub profile_badges: Vec<AdminProfileBadge>,
     #[serde(default)]
@@ -221,6 +220,9 @@ pub struct GuildDetailInfo {
     pub system_channel_flags: Option<i32>,
     pub rules_channel_id: Option<String>,
     pub disabled_operations: Option<i32>,
+    pub max_stage_video_channel_users: Option<i32>,
+    #[serde(default)]
+    pub stage_instances: Vec<GuildStageInstanceSummary>,
     #[serde(default)]
     pub member_count: u64,
     pub planned_join_waves_until: Option<String>,
@@ -252,6 +254,13 @@ impl From<GuildDetailInfo> for GuildInfo {
             vanity_url_code: d.vanity_url_code,
         }
     }
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct GuildStageInstanceSummary {
+    pub id: String,
+    pub channel_id: String,
+    pub topic: String,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -318,6 +327,8 @@ pub struct BlocklistEntry {
     pub category: Option<String>,
     #[serde(default)]
     pub created_at: Option<String>,
+    #[serde(default)]
+    pub expires_at: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]

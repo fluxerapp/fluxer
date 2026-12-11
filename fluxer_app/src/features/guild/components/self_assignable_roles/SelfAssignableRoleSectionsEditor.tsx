@@ -2,6 +2,10 @@
 
 import * as GuildCommands from '@app/features/guild/commands/GuildCommands';
 import {
+	ROLE_ABOVE_MODERATOR_ROLES_DESCRIPTOR,
+	ROLE_HAS_ELEVATED_PERMISSIONS_DESCRIPTOR,
+} from '@app/features/guild/components/self_assignable_roles/SelfAssignableRoleMessages';
+import {
 	openSelfAssignableRolePickerMenu,
 	SelfAssignableRolePickerSheet,
 } from '@app/features/guild/components/self_assignable_roles/SelfAssignableRolePicker';
@@ -17,8 +21,13 @@ import {
 } from '@app/features/guild/components/self_assignable_roles/useSelfAssignableRoleReorder';
 import type {Guild, GuildSelfAssignableRole} from '@app/features/guild/models/Guild';
 import type {GuildRole} from '@app/features/guild/models/GuildRole';
+import SelfAssignableRoleEditor, {
+	type SelfAssignableRoleDraftSection,
+} from '@app/features/guild/state/SelfAssignableRoleEditor';
 import {
 	getAvailableSelfAssignableRoleSections,
+	getRoleSelfAssignableBlock,
+	getSelfAssignableRoleContext,
 	resolveSelfAssignableRoles,
 } from '@app/features/guild/utils/SelfAssignableRoles';
 import {
@@ -26,6 +35,7 @@ import {
 	DESCRIPTION_DESCRIPTOR,
 	ROLES_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {useRoleHierarchy} from '@app/features/permissions/hooks/useRoleHierarchy';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import {Input, Textarea} from '@app/features/ui/components/form/FormInput';
@@ -41,6 +51,7 @@ import {
 	SELF_ASSIGNABLE_ROLE_DESCRIPTION_MAX_LENGTH,
 	SELF_ASSIGNABLE_ROLE_SECTION_CONTENT_MAX_LENGTH,
 } from '@fluxer/constants/src/GuildConstants';
+import {SelfAssignableRoleBlock, type SelfAssignableRoleContext} from '@fluxer/constants/src/SelfAssignableRoleRules';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
@@ -49,7 +60,7 @@ import {clsx} from 'clsx';
 import isEqual from 'lodash/isEqual';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useCallback, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
 const SECTION_NUMBER_DESCRIPTOR = msg({
 	message: 'Section {sectionNumber}',
@@ -57,16 +68,34 @@ const SECTION_NUMBER_DESCRIPTOR = msg({
 		'Heading of one section card in the self-assignable role section editor. {sectionNumber} is the 1-based position of the section.',
 });
 const MOVE_SECTION_UP_DESCRIPTOR = msg({
-	message: 'Move section up',
-	comment: 'Accessible label of the button that moves a section one place up in the self-assignable role editor.',
+	message: 'Move section {sectionNumber} up',
+	comment:
+		'Accessible label of the button that moves a section one place up in the self-assignable role editor. {sectionNumber} is the 1-based position of the section.',
 });
 const MOVE_SECTION_DOWN_DESCRIPTOR = msg({
-	message: 'Move section down',
-	comment: 'Accessible label of the button that moves a section one place down in the self-assignable role editor.',
+	message: 'Move section {sectionNumber} down',
+	comment:
+		'Accessible label of the button that moves a section one place down in the self-assignable role editor. {sectionNumber} is the 1-based position of the section.',
 });
 const DELETE_SECTION_DESCRIPTOR = msg({
-	message: 'Delete section',
-	comment: 'Accessible label of the button that removes a section in the self-assignable role editor.',
+	message: 'Delete section {sectionNumber}',
+	comment:
+		'Accessible label of the button that removes a section in the self-assignable role editor. {sectionNumber} is the 1-based position of the section.',
+});
+const ADD_ROLE_TO_SECTION_DESCRIPTOR = msg({
+	message: 'Add role to section {sectionNumber}',
+	comment:
+		'Accessible label of the Add role button under the roles of a section in the self-assignable role editor. {sectionNumber} is the 1-based position of the section.',
+});
+const ADD_REQUIRED_ROLE_TO_SECTION_DESCRIPTOR = msg({
+	message: 'Add role to the required roles of section {sectionNumber}',
+	comment:
+		'Accessible label of the Add role button under the required roles of a section in the self-assignable role editor. Members need one of the required roles to use the section. {sectionNumber} is the 1-based position of the section.',
+});
+const CANT_OPEN_SECTION_DESCRIPTOR = msg({
+	message: "Some roles in this section are above your highest role. You can't open it to more members.",
+	comment:
+		'Shown under the required roles of a section in the self-assignable role editor when the section has roles the editor cannot manage. They cannot add required roles or remove the last one.',
 });
 const SECTION_TEXT_PLACEHOLDER_DESCRIPTOR = msg({
 	message: 'Tell members what these roles are for',
@@ -90,14 +119,14 @@ const ROLE_DESCRIPTION_LABEL_DESCRIPTOR = msg({
 const ROLE_DESCRIPTION_PLACEHOLDER_DESCRIPTOR = msg({
 	message: 'Description (optional)',
 	comment:
-		'Placeholder of the text box next to a role in the self-assignable role section editor. Members see the text with the role, so they know what they are choosing.',
+		'Placeholder of the text box next to a role in the self-assignable role section editor. Members see the text with the role when they choose it.',
 });
 const ADD_AT_LEAST_ONE_ROLE_DESCRIPTOR = msg({
 	message: 'Add at least one role.',
 	comment: 'Error under a self-assignable role section that has no roles. The section cannot be saved like this.',
 });
 const ROLE_LIMIT_LABEL_DESCRIPTOR = msg({
-	message: 'Members may choose',
+	message: 'Members can pick',
 	comment:
 		'Label of the slider in a self-assignable role section that sets how many of its roles each member can choose. The chosen value shows next to it, for example "Only one role".',
 });
@@ -133,7 +162,7 @@ const STOP_REQUIRING_ROLE_DESCRIPTOR = msg({
 const UNKNOWN_ROLE_DESCRIPTOR = msg({
 	message: 'Unknown role',
 	comment:
-		'Label in the self-assignable role section editor for a required role that was deleted. Nobody has it, so the section stays hidden until it is removed.',
+		'Label in the self-assignable role section editor for a required role that was deleted. Nobody has it, and the section stays hidden until it is removed.',
 });
 const NO_SECTIONS_YET_DESCRIPTOR = msg({
 	message: 'No sections yet. Add one to let members pick roles for themselves.',
@@ -151,14 +180,7 @@ function formatRoleLimit(i18n: I18n, limit: number): string {
 	return i18n._(ROLE_LIMIT_UP_TO_DESCRIPTOR, {count: limit});
 }
 
-interface DraftSection {
-	readonly key: string;
-	readonly id: string | null;
-	readonly content: string;
-	readonly roles: ReadonlyArray<GuildSelfAssignableRole>;
-	readonly maxRoles: number | null;
-	readonly requiredRoleIds: ReadonlyArray<string>;
-}
+type DraftSection = SelfAssignableRoleDraftSection;
 
 function createDraft(guild: Guild): Array<DraftSection> {
 	return getAvailableSelfAssignableRoleSections(guild).map(({section, roles}) => ({
@@ -169,6 +191,19 @@ function createDraft(guild: Guild): Array<DraftSection> {
 		maxRoles: section.maxRoles,
 		requiredRoleIds: section.requiredRoleIds,
 	}));
+}
+
+function getSectionBlock(
+	guild: Guild,
+	section: DraftSection,
+	context: SelfAssignableRoleContext,
+): SelfAssignableRoleBlock | null {
+	const blocks = resolveSelfAssignableRoles(guild, section.roles).map(({role}) =>
+		getRoleSelfAssignableBlock(role, context),
+	);
+	if (blocks.includes(SelfAssignableRoleBlock.ELEVATED_PERMISSIONS))
+		return SelfAssignableRoleBlock.ELEVATED_PERMISSIONS;
+	return blocks.find((block) => block != null) ?? null;
 }
 
 function toSectionsPayload(draft: ReadonlyArray<DraftSection>): Array<GuildCommands.SelfAssignableRoleSectionInput> {
@@ -187,6 +222,7 @@ interface EditorRoleRowProps extends SelfAssignableRoleReorderHandlers {
 	readonly description: string;
 	readonly order: ReadonlyArray<string>;
 	readonly reorderable: boolean;
+	readonly blocked: boolean;
 	readonly onDescriptionChange: (roleId: string, description: string) => void;
 	readonly onRemove: (roleId: string) => void;
 }
@@ -197,6 +233,7 @@ function EditorRoleRow({
 	description,
 	order,
 	reorderable,
+	blocked,
 	onDescriptionChange,
 	onRemove,
 	onDragStart,
@@ -216,7 +253,11 @@ function EditorRoleRow({
 	return (
 		<div
 			ref={rowRef}
-			className={clsx(styles.editorRoleRow, isDragging && styles.editorRoleRowDragging)}
+			className={clsx(
+				styles.editorRoleRow,
+				isDragging && styles.editorRoleRowDragging,
+				blocked && styles.editorRoleRowInvalid,
+			)}
 			data-flx="guild.self-assignable-roles.self-assignable-role-sections-editor.editor-role-row.editor-role-row"
 		>
 			<FocusRing
@@ -302,14 +343,18 @@ const EditorRoleList: React.FC<{readonly sectionKey: string; readonly children: 
 
 interface RequiredRolesFieldProps {
 	readonly guild: Guild;
+	readonly sectionNumber: number;
 	readonly roleIds: ReadonlyArray<string>;
+	readonly cantOpen: boolean;
 	readonly onAdd: (event: React.MouseEvent) => void;
 	readonly onRemove: (roleId: string) => void;
 }
 
 const RequiredRolesField: React.FC<RequiredRolesFieldProps> = observer(function RequiredRolesField({
 	guild,
+	sectionNumber,
 	roleIds,
+	cantOpen,
 	onAdd,
 	onRemove,
 }) {
@@ -351,6 +396,7 @@ const RequiredRolesField: React.FC<RequiredRolesFieldProps> = observer(function 
 									type="button"
 									className={styles.editorRolePillRemove}
 									aria-label={i18n._(STOP_REQUIRING_ROLE_DESCRIPTOR, {roleName: name})}
+									disabled={cantOpen && roleIds.length === 1}
 									onClick={() => onRemove(roleId)}
 									data-flx="guild.self-assignable-roles.self-assignable-role-sections-editor.required-roles-field.editor-role-pill-remove.button"
 								>
@@ -371,7 +417,8 @@ const RequiredRolesField: React.FC<RequiredRolesFieldProps> = observer(function 
 					<button
 						type="button"
 						className={styles.addRoleButton}
-						disabled={roleIds.length >= MAX_SELF_ASSIGNABLE_ROLES_PER_SECTION}
+						aria-label={i18n._(ADD_REQUIRED_ROLE_TO_SECTION_DESCRIPTOR, {sectionNumber})}
+						disabled={cantOpen || roleIds.length >= MAX_SELF_ASSIGNABLE_ROLES_PER_SECTION}
 						onClick={onAdd}
 						data-flx="guild.self-assignable-roles.self-assignable-role-sections-editor.required-roles-field.add-role-button"
 					>
@@ -394,6 +441,14 @@ const RequiredRolesField: React.FC<RequiredRolesFieldProps> = observer(function 
 					{i18n._(EVERYONE_CAN_SEE_DESCRIPTOR)}
 				</p>
 			)}
+			{cantOpen && (
+				<p
+					className={styles.sectionHint}
+					data-flx="guild.self-assignable-roles.self-assignable-role-sections-editor.required-roles-field.cant-open-hint"
+				>
+					{i18n._(CANT_OPEN_SECTION_DESCRIPTOR)}
+				</p>
+			)}
 		</div>
 	);
 });
@@ -408,7 +463,8 @@ export const SelfAssignableRoleSectionsEditor: React.FC<SelfAssignableRoleSectio
 	function SelfAssignableRoleSectionsEditor({guild, startWithNewSection, onClose}) {
 		const {i18n} = useLingui();
 		const isMobile = MobileLayout.enabled;
-		const nextKeyRef = useRef(0);
+		const [storedDraft] = useState(() => SelfAssignableRoleEditor.getDraft(guild.id));
+		const nextKeyRef = useRef(storedDraft?.nextKey ?? 0);
 		const createSection = useCallback((): DraftSection => {
 			nextKeyRef.current += 1;
 			return {
@@ -420,18 +476,51 @@ export const SelfAssignableRoleSectionsEditor: React.FC<SelfAssignableRoleSectio
 				requiredRoleIds: [],
 			};
 		}, []);
-		const [initialDraft] = useState(() => createDraft(guild));
-		const [draft, setDraft] = useState<Array<DraftSection>>(() =>
-			startWithNewSection && initialDraft.length === 0 ? [createSection()] : initialDraft,
+		const [initialDraft] = useState<ReadonlyArray<DraftSection>>(() => storedDraft?.initial ?? createDraft(guild));
+		const [draft, setDraft] = useState<ReadonlyArray<DraftSection>>(() => {
+			if (storedDraft) return storedDraft.sections;
+			return startWithNewSection && initialDraft.length === 0 ? [createSection()] : initialDraft;
+		});
+		const rootRef = useRef<HTMLFieldSetElement>(null);
+		const roleContext = getSelfAssignableRoleContext(guild);
+		const {canManageRole} = useRoleHierarchy(guild);
+		const storedRequiredRoleIds = useMemo(
+			() => new Map(guild.selfAssignableRoleSections.map((section) => [section.id, section.requiredRoleIds])),
+			[guild.selfAssignableRoleSections],
 		);
+		const cantOpenSection = (section: DraftSection): boolean => {
+			const stored = section.id == null ? undefined : storedRequiredRoleIds.get(section.id);
+			if (stored == null || stored.length === 0) return false;
+			return resolveSelfAssignableRoles(guild, section.roles).some(({role}) => !canManageRole(role));
+		};
 		const [saving, setSaving] = useState(false);
 		const [saveError, setSaveError] = useState<string | null>(null);
 		const [picker, setPicker] = useState<{readonly key: string; readonly required: boolean} | null>(null);
 		const isDirty = !isEqual(toSectionsPayload(draft), toSectionsPayload(initialDraft));
 		const hasInvalidSection = draft.some(
 			(section) =>
-				section.roles.length === 0 || section.content.length > SELF_ASSIGNABLE_ROLE_SECTION_CONTENT_MAX_LENGTH,
+				section.roles.length === 0 ||
+				section.content.length > SELF_ASSIGNABLE_ROLE_SECTION_CONTENT_MAX_LENGTH ||
+				getSectionBlock(guild, section, roleContext) != null,
 		);
+		useEffect(() => {
+			if (isDirty) {
+				SelfAssignableRoleEditor.keepDraft(guild.id, {
+					initial: initialDraft,
+					sections: draft,
+					nextKey: nextKeyRef.current,
+				});
+			} else {
+				SelfAssignableRoleEditor.discardDraft(guild.id);
+			}
+		}, [guild.id, isDirty, initialDraft, draft]);
+		useEffect(() => {
+			rootRef.current?.querySelector<HTMLElement>('textarea, input, button:not(:disabled)')?.focus();
+		}, []);
+		const close = () => {
+			SelfAssignableRoleEditor.discardDraft(guild.id);
+			onClose();
+		};
 		const updateSection = useCallback((key: string, update: (section: DraftSection) => DraftSection) => {
 			setDraft((current) => current.map((section) => (section.key === key ? update(section) : section)));
 		}, []);
@@ -521,12 +610,16 @@ export const SelfAssignableRoleSectionsEditor: React.FC<SelfAssignableRoleSectio
 		);
 		const pickerSection = useMemo(() => draft.find((section) => section.key === picker?.key) ?? null, [draft, picker]);
 		const pickerRoleIds = useMemo(() => pickerSection?.roles.map((role) => role.id) ?? [], [pickerSection]);
+		const pickerUnavailableRoleIds = useMemo(
+			() => (pickerSection && !picker?.required ? getUnavailableRoleIds(pickerSection.key) : new Set<string>()),
+			[pickerSection, picker?.required, getUnavailableRoleIds],
+		);
 		const handleSave = async () => {
 			setSaving(true);
 			setSaveError(null);
 			try {
 				await GuildCommands.updateSelfAssignableRoleSections(guild.id, toSectionsPayload(draft));
-				onClose();
+				close();
 			} catch (error) {
 				setSaveError(extractErrorMessage(i18n, error));
 			} finally {
@@ -559,7 +652,12 @@ export const SelfAssignableRoleSectionsEditor: React.FC<SelfAssignableRoleSectio
 			});
 		};
 		return (
-			<>
+			<fieldset
+				ref={rootRef}
+				className={styles.editor}
+				disabled={saving}
+				data-flx="guild.self-assignable-roles.self-assignable-role-sections-editor.editor"
+			>
 				{draft.length === 0 && (
 					<SelfAssignableRolesEmptyState
 						message={i18n._(NO_SECTIONS_YET_DESCRIPTOR)}
@@ -567,8 +665,10 @@ export const SelfAssignableRoleSectionsEditor: React.FC<SelfAssignableRoleSectio
 					/>
 				)}
 				{draft.map((section, index) => {
+					const sectionNumber = index + 1;
 					const roleOrder = section.roles.map((role) => role.id);
 					const rows = resolveSelfAssignableRoles(guild, section.roles);
+					const sectionBlock = getSectionBlock(guild, section, roleContext);
 					return (
 						<section
 							key={section.key}
@@ -579,12 +679,12 @@ export const SelfAssignableRoleSectionsEditor: React.FC<SelfAssignableRoleSectio
 								className={styles.editorSectionHeader}
 								data-flx="guild.self-assignable-roles.self-assignable-role-sections-editor.editor-section-header"
 							>
-								<h3
+								<h2
 									className={styles.editorSectionTitle}
 									data-flx="guild.self-assignable-roles.self-assignable-role-sections-editor.editor-section-title"
 								>
-									{i18n._(SECTION_NUMBER_DESCRIPTOR, {sectionNumber: index + 1})}
-								</h3>
+									{i18n._(SECTION_NUMBER_DESCRIPTOR, {sectionNumber})}
+								</h2>
 								<div
 									className={styles.editorSectionActions}
 									data-flx="guild.self-assignable-roles.self-assignable-role-sections-editor.editor-section-actions"
@@ -600,7 +700,7 @@ export const SelfAssignableRoleSectionsEditor: React.FC<SelfAssignableRoleSectio
 												data-flx="guild.self-assignable-roles.self-assignable-role-sections-editor.arrow-up-icon"
 											/>
 										}
-										aria-label={i18n._(MOVE_SECTION_UP_DESCRIPTOR)}
+										aria-label={i18n._(MOVE_SECTION_UP_DESCRIPTOR, {sectionNumber})}
 										disabled={index === 0}
 										onClick={() => moveSection(index, -1)}
 										data-flx="guild.self-assignable-roles.self-assignable-role-sections-editor.button.move-section"
@@ -616,7 +716,7 @@ export const SelfAssignableRoleSectionsEditor: React.FC<SelfAssignableRoleSectio
 												data-flx="guild.self-assignable-roles.self-assignable-role-sections-editor.arrow-down-icon"
 											/>
 										}
-										aria-label={i18n._(MOVE_SECTION_DOWN_DESCRIPTOR)}
+										aria-label={i18n._(MOVE_SECTION_DOWN_DESCRIPTOR, {sectionNumber})}
 										disabled={index === draft.length - 1}
 										onClick={() => moveSection(index, 1)}
 										data-flx="guild.self-assignable-roles.self-assignable-role-sections-editor.button.move-section--2"
@@ -628,11 +728,11 @@ export const SelfAssignableRoleSectionsEditor: React.FC<SelfAssignableRoleSectio
 										icon={
 											<TrashIcon
 												size={remFromPx(16)}
-												weight="bold"
+												weight="fill"
 												data-flx="guild.self-assignable-roles.self-assignable-role-sections-editor.trash-icon"
 											/>
 										}
-										aria-label={i18n._(DELETE_SECTION_DESCRIPTOR)}
+										aria-label={i18n._(DELETE_SECTION_DESCRIPTOR, {sectionNumber})}
 										onClick={() => setDraft((current) => current.filter((candidate) => candidate.key !== section.key))}
 										data-flx="guild.self-assignable-roles.self-assignable-role-sections-editor.button.set-draft"
 									/>
@@ -642,6 +742,7 @@ export const SelfAssignableRoleSectionsEditor: React.FC<SelfAssignableRoleSectio
 								label={i18n._(DESCRIPTION_DESCRIPTOR)}
 								placeholder={i18n._(SECTION_TEXT_PLACEHOLDER_DESCRIPTOR)}
 								value={section.content}
+								dir="auto"
 								maxLength={SELF_ASSIGNABLE_ROLE_SECTION_CONTENT_MAX_LENGTH}
 								showCharacterCount={true}
 								minRows={2}
@@ -674,6 +775,7 @@ export const SelfAssignableRoleSectionsEditor: React.FC<SelfAssignableRoleSectio
 											description={description}
 											order={roleOrder}
 											reorderable={rows.length > 1 && !saving}
+											blocked={getRoleSelfAssignableBlock(role, roleContext) != null}
 											onDescriptionChange={(roleId, value) => setRoleDescription(section.key, roleId, value)}
 											onRemove={(roleId) => setRoleInSection(section.key, roleId, false)}
 											onDragStart={handleRoleDragStart}
@@ -689,6 +791,7 @@ export const SelfAssignableRoleSectionsEditor: React.FC<SelfAssignableRoleSectio
 										<button
 											type="button"
 											className={styles.addRoleButton}
+											aria-label={i18n._(ADD_ROLE_TO_SECTION_DESCRIPTOR, {sectionNumber})}
 											disabled={rows.length >= MAX_SELF_ASSIGNABLE_ROLES_PER_SECTION}
 											onClick={(event) => handleAddRole(event, section)}
 											data-flx="guild.self-assignable-roles.self-assignable-role-sections-editor.add-role-button"
@@ -706,10 +809,22 @@ export const SelfAssignableRoleSectionsEditor: React.FC<SelfAssignableRoleSectio
 								</EditorRoleList>
 								{rows.length === 0 && (
 									<p
-										className={formStyles.errorText}
+										className={section.id == null ? styles.sectionHint : formStyles.errorText}
 										data-flx="guild.self-assignable-roles.self-assignable-role-sections-editor.field-error"
 									>
 										{i18n._(ADD_AT_LEAST_ONE_ROLE_DESCRIPTOR)}
+									</p>
+								)}
+								{sectionBlock != null && (
+									<p
+										className={formStyles.errorText}
+										data-flx="guild.self-assignable-roles.self-assignable-role-sections-editor.elevated-role-error"
+									>
+										{i18n._(
+											sectionBlock === SelfAssignableRoleBlock.ELEVATED_PERMISSIONS
+												? ROLE_HAS_ELEVATED_PERMISSIONS_DESCRIPTOR
+												: ROLE_ABOVE_MODERATOR_ROLES_DESCRIPTOR,
+										)}
 									</p>
 								)}
 							</div>
@@ -729,7 +844,9 @@ export const SelfAssignableRoleSectionsEditor: React.FC<SelfAssignableRoleSectio
 							/>
 							<RequiredRolesField
 								guild={guild}
+								sectionNumber={sectionNumber}
 								roleIds={section.requiredRoleIds}
+								cantOpen={cantOpenSection(section)}
 								onAdd={(event) => handleAddRequiredRole(event, section)}
 								onRemove={(roleId) => setRequiredRoleInSection(section.key, roleId, false)}
 								data-flx="guild.self-assignable-roles.self-assignable-role-sections-editor.required-roles-field"
@@ -765,7 +882,7 @@ export const SelfAssignableRoleSectionsEditor: React.FC<SelfAssignableRoleSectio
 							variant="secondary"
 							small={true}
 							disabled={saving}
-							onClick={onClose}
+							onClick={close}
 							data-flx="guild.self-assignable-roles.self-assignable-role-sections-editor.button.close"
 						>
 							{i18n._(CANCEL_DESCRIPTOR)}
@@ -795,9 +912,7 @@ export const SelfAssignableRoleSectionsEditor: React.FC<SelfAssignableRoleSectio
 						isOpen={pickerSection != null}
 						onClose={() => setPicker(null)}
 						guildId={guild.id}
-						unavailableRoleIds={
-							pickerSection && !picker?.required ? getUnavailableRoleIds(pickerSection.key) : new Set()
-						}
+						unavailableRoleIds={pickerUnavailableRoleIds}
 						allowUnmanageable={picker?.required === true}
 						selectedRoleIds={picker?.required ? (pickerSection?.requiredRoleIds ?? []) : pickerRoleIds}
 						onChange={(roleId, checked) => {
@@ -808,7 +923,7 @@ export const SelfAssignableRoleSectionsEditor: React.FC<SelfAssignableRoleSectio
 						data-flx="guild.self-assignable-roles.self-assignable-role-sections-editor.self-assignable-role-picker-sheet"
 					/>
 				)}
-			</>
+			</fieldset>
 		);
 	},
 );

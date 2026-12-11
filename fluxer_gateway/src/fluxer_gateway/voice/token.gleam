@@ -79,7 +79,7 @@ pub fn request(
   )
 }
 
-fn fields(request: Request) -> List(#(String, Json)) {
+fn fields(request: Request, stage: Bool) -> List(#(String, Json)) {
   let base = [
     #("channel_id", id.channel_json(request.channel)),
     #("user_id", id.user_json(request.user)),
@@ -96,7 +96,15 @@ fn fields(request: Request) -> List(#(String, Json)) {
     optional("token_nonce", request.nonce),
     optional("rtc_region", request.region),
     p2p.token_fields(request.decision, request.country_code),
+    stage_role(stage),
   ])
+}
+
+fn stage_role(stage: Bool) -> List(#(String, Json)) {
+  case stage {
+    True -> [#("stage_role", json.string("speaker"))]
+    False -> []
+  }
 }
 
 fn optional(key: String, value: Option(String)) -> List(#(String, Json)) {
@@ -106,7 +114,7 @@ fn optional(key: String, value: Option(String)) -> List(#(String, Json)) {
   }
 }
 
-fn geolocation(location: Geo) -> List(#(String, Json)) {
+pub fn geolocation(location: Geo) -> List(#(String, Json)) {
   case geo.coordinates(location) {
     Some(#(latitude, longitude)) -> [
       #("latitude", json.string(latitude)),
@@ -149,16 +157,16 @@ pub fn api_read(
   decode.run(data, decoder) |> result.replace_error(Nil)
 }
 
-pub fn fetch(request: Request) -> Result(Outcome, GatewayError) {
-  case api_read("voice_get_token", fields(request), outcome()) {
+pub fn fetch(request: Request, stage: Bool) -> Result(Outcome, GatewayError) {
+  case api_read("voice_get_token", fields(request, stage), outcome()) {
     Ok(Ok(outcome)) -> outcome
     Ok(Error(Nil)) -> Error(error.VoiceTokenFailed)
     Error(reason) -> Error(error_for(reason))
   }
 }
 
-pub fn fetch_sfu(request: Request) -> Result(Token, GatewayError) {
-  use outcome <- result.try(fetch(request))
+pub fn fetch_sfu(request: Request, stage: Bool) -> Result(Token, GatewayError) {
+  use outcome <- result.try(fetch(request, stage))
   case outcome {
     Granted(token) -> Ok(token)
     GrantedP2p(_) -> Error(error.VoiceTokenFailed)

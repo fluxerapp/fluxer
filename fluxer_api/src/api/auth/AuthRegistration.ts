@@ -12,7 +12,11 @@ import {sendVerificationEmail} from '@app/api/auth/AuthEmail';
 import * as AuthPassword from '@app/api/auth/AuthPassword';
 import * as AuthSession from '@app/api/auth/AuthSession';
 import * as AuthUtility from '@app/api/auth/AuthUtility';
-import {assertEmailNotBlocklisted, assertMailHostsNotBlocklisted} from '@app/api/auth/EmailBlocklist';
+import {
+	assertEmailNotBlocklisted,
+	assertEmailTopLevelDomainAllowed,
+	assertMailHostsNotBlocklisted,
+} from '@app/api/auth/EmailBlocklist';
 import {
 	getLocalPartAtInstance,
 	getPrimaryInstanceHost,
@@ -22,12 +26,11 @@ import {createInviteCode, createUserID, type UserID} from '@app/api/BrandedTypes
 import type {APIConfig} from '@app/api/config/APIConfig';
 import type {LocalDate} from '@app/api/database/LocalDate';
 import {EMPTY_USER_ROW, type UserRow} from '@app/api/database/types/UserTypes';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
-import type {RegMethod} from '@app/api/infrastructure/activity/Contract.generated';
-import {isBlockedEmailDomain} from '@app/api/infrastructure/activity/SharedLists';
 import type {DiscriminatorService} from '@app/api/infrastructure/DiscriminatorService';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {KVActivityTracker} from '@app/api/infrastructure/KVActivityTracker';
 import {withAccountIdentitySetupLock} from '@app/api/instance/AccountIdentitySetupLock';
+import {getMinimumAge} from '@app/api/instance/AccountsConfigCache';
 import {parseInviteCodeList} from '@app/api/instance/AutoJoinInviteCodes';
 import {
 	type InstanceConfigRepository,
@@ -54,7 +57,7 @@ import {
 import {USERNAME_MODE_DISCRIMINATOR} from '@app/api/user/UserTag';
 import {DOB_DEFERRED_TRAIT} from '@app/api/user/UserTraits';
 import * as AgeUtils from '@app/api/utils/AgeUtils';
-import {assertEmailDomainAllowed, extractEmailDomain} from '@app/api/utils/EmailDomainUtils';
+import {assertEmailDomainAllowed} from '@app/api/utils/EmailDomainUtils';
 import {lookupGeoip} from '@app/api/utils/IpUtils';
 import {hashPassword} from '@app/api/utils/PasswordUtils';
 import {createRateLimitError} from '@app/api/utils/RateLimitUtils';
@@ -74,7 +77,6 @@ import {
 import {AccountIdentityModes, TagStyles} from '@fluxer/constants/src/AccountIdentityConstants';
 import {requiresLocalCredential} from '@fluxer/constants/src/AccountTierRules';
 import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
-import {getRegionalMinimumAge} from '@fluxer/constants/src/RegionalMinimumAge';
 import {ProfileFieldPrivacyFlags} from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {InstantAccountsDisabledError} from '@fluxer/errors/src/domains/auth/InstantAccountsDisabledError';
@@ -91,6 +93,8 @@ import type {GuildEntryResult} from '@fluxer/schema/src/domains/user/AccountSche
 import {UsernameType} from '@fluxer/schema/src/primitives/UserValidators';
 import {ms} from 'itty-time';
 
+type RegMethod = 'password' | 'unclaimed' | 'oauth' | 'email_code' | 'other';
+
 const DERIVED_USERNAME_ATTEMPTS = 5;
 
 interface RegisterParams {
@@ -105,8 +109,6 @@ export interface RegistrationDependencies extends GuildEntryDeps {
 	discriminatorService: DiscriminatorService;
 	kvActivityTracker: KVActivityTracker;
 }
-
-type RegistrationSource = 'app' | 'marketing';
 
 interface RegistrationAccess {
 	pendingApproval: boolean;
@@ -134,7 +136,6 @@ interface AccountCreationParams {
 	request: Request;
 	clientIp: string;
 	requestCache: RequestCache;
-	source: RegistrationSource;
 	tierContext: TierContext;
 }
 
@@ -208,6 +209,7 @@ export async function register(
 	{data, request, requestCache, tierContext}: RegisterParams,
 ): Promise<AccountCreationResult> {
 	const {config} = ctx.services;
+	AuthUtility.assertNetworkAllowedForEmail(ctx, data.email);
 	const clientIp = requireConfiguredClientIp(request, config.proxy);
 	return await createAccount(ctx, deps, {
 		input: {
@@ -227,7 +229,6 @@ export async function register(
 		request,
 		clientIp,
 		requestCache,
-		source: 'app',
 		tierContext,
 	});
 }
@@ -270,7 +271,7 @@ export async function createAccount(
 async function createAccountUnlocked(
 	ctx: ApiContext,
 	deps: RegistrationDependencies,
-	{input, request, clientIp, requestCache, source, tierContext}: AccountCreationParams,
+	{input, request, clientIp, requestCache, tierContext}: AccountCreationParams,
 	{setupTokenPassed}: {setupTokenPassed: boolean},
 ): Promise<AccountCreationResult> {
 	const {users, snowflake, emailDnsValidation, config} = ctx.services;
@@ -493,30 +494,21 @@ async function createAccountUnlocked(
 	} else if (rawEmail) {
 		registrationMethod = 'other';
 	}
-	await emitActivity(
-		'registration',
-		user.id.toString(),
+	const usernameUserChosen = input.username != null || input.globalName != null;
+	emitProductEvent(
+		'user.registered',
 		{
 			user_id: user.id.toString(),
 			method: registrationMethod,
-			source,
-			email: rawEmail,
-			username,
-			username_user_chosen: input.username != null || input.globalName != null,
-			global_name: input.globalName ?? null,
-			locale: userLocale,
-			timezone: null,
 			invite_code: input.inviteCode?.trim() || null,
-			flags: user.flags.toString(),
-			date_of_birth: user.dateOfBirth,
+			username_user_chosen: usernameUserChosen,
 		},
-		null,
-		user.id.toString(),
+		{naturalId: user.id.toString()},
 	);
 	if (rawEmail && !input.emailProven && emailEnabled) {
 		await sendVerificationEmail(ctx, {user, email: rawEmail});
 	}
-	await users.createAuthorizedIp(userId, clientIp);
+	await users.createAuthorizedIp(user, clientIp);
 	if (instant) await recordInstantAccountCreated(budgetEnv, clientIp);
 	if (registrationAccess.pendingApproval) {
 		return {pendingApproval: true, user};
@@ -554,7 +546,7 @@ function resolveRegistrationDateOfBirth(params: {
 	const dateOfBirthInput = params.dateOfBirth?.trim();
 	if (!dateOfBirthInput) return {date: null, adult: false, deferred: true};
 	const date = AgeUtils.parseDateOfBirth(dateOfBirthInput);
-	const minAge = getRegionalMinimumAge(params.countryCode);
+	const minAge = getMinimumAge(params.countryCode);
 	if (!AuthUtility.validateAge({dateOfBirth: dateOfBirthInput, minAge})) {
 		throw InputValidationError.fromCode('date_of_birth', ValidationErrorCodes.MUST_BE_MINIMUM_AGE, {minAge});
 	}
@@ -562,9 +554,7 @@ function resolveRegistrationDateOfBirth(params: {
 }
 
 async function assertRegistrationEmailNotBlocked(email: string): Promise<void> {
-	if (isBlockedEmailDomain(extractEmailDomain(email))) {
-		throw InputValidationError.fromCode('email', ValidationErrorCodes.INVALID_EMAIL_ADDRESS);
-	}
+	await assertEmailTopLevelDomainAllowed(email, 'email');
 	await assertEmailNotBlocklisted(email, 'email');
 }
 

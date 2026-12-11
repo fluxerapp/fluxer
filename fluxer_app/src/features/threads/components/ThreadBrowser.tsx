@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import {
@@ -36,7 +37,7 @@ import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {THREAD_SEARCH_NAME_MAX_LENGTH} from '@fluxer/constants/src/ThreadConstants';
 import * as SnowflakeUtils from '@fluxer/snowflake/src/SnowflakeUtils';
 import {useLingui} from '@lingui/react/macro';
-import {ChatsIcon, LockSimpleIcon, MagnifyingGlassIcon, PlusIcon, XIcon} from '@phosphor-icons/react';
+import {MagnifyingGlassIcon, PlusIcon, XIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {type ReactNode, useCallback, useEffect, useState} from 'react';
@@ -74,7 +75,11 @@ const ThreadBrowserItem = observer(({thread, onOpen}: {thread: Channel; onOpen: 
 				</span>
 				<span className={styles.itemMeta} data-flx="threads.thread-browser.thread-browser-item.item-meta">
 					{thread.isPrivateThread() && (
-						<LockSimpleIcon size={14} data-flx="threads.thread-browser.thread-browser-item.private-icon" />
+						<ChannelIcon
+							channel={thread}
+							size="0.875rem"
+							data-flx="threads.thread-browser.thread-browser-item.private-icon"
+						/>
 					)}
 					<span data-flx="threads.thread-browser.thread-browser-item.message-count">
 						{i18n._(D_MESSAGE_COUNT_DESCRIPTOR, {count: thread.messageCount})}
@@ -92,7 +97,11 @@ const EmptyState = ({searching = false}: {searching?: boolean}) => {
 	const {i18n} = useLingui();
 	return (
 		<div className={styles.empty} data-flx="threads.thread-browser.empty-state.empty">
-			<ChatsIcon size={40} className={styles.emptyIcon} data-flx="threads.thread-browser.empty-state.icon" />
+			<ChannelIcon
+				channel={{type: ChannelTypes.PUBLIC_THREAD}}
+				className={styles.emptyIcon}
+				data-flx="threads.thread-browser.empty-state.icon"
+			/>
 			<span className={styles.emptyTitle} data-flx="threads.thread-browser.empty-state.title">
 				{i18n._(searching ? D.NO_MATCHING_THREADS_DESCRIPTOR : D.NO_THREADS_DESCRIPTOR)}
 			</span>
@@ -406,7 +415,11 @@ export const ThreadBrowser = observer(
 			>
 				{!sheet && (
 					<div className={styles.header} data-flx="threads.thread-browser.header">
-						<ChatsIcon className={styles.headerIcon} data-flx="threads.thread-browser.header-icon" />
+						<ChannelIcon
+							channel={{type: ChannelTypes.PUBLIC_THREAD}}
+							className={styles.headerIcon}
+							data-flx="threads.thread-browser.header-icon"
+						/>
 						<span className={styles.title} data-flx="threads.thread-browser.title">
 							{i18n._(D.THREADS_DESCRIPTOR)}
 						</span>

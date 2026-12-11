@@ -176,7 +176,7 @@ const USE_CARD_BUTTON_DESCRIPTOR = msg({
 });
 const logger = new Logger('useCheckoutActions');
 
-type Plan = 'monthly' | 'yearly' | 'gift_1_month' | 'gift_1_year';
+type Plan = 'monthly' | 'yearly' | 'gift_1_month' | 'gift_6_month' | 'gift_1_year';
 
 function getPremiumPurchaseBlockedStoreProvider(body: unknown): 'app_store' | 'google_play' | null {
 	if (!body || typeof body !== 'object' || !('provider' in body)) {
@@ -188,8 +188,6 @@ function getPremiumPurchaseBlockedStoreProvider(body: unknown): 'app_store' | 'g
 	}
 	return null;
 }
-
-const MANDATORY_LOCAL_PAYMENT_CURRENCIES: ReadonlySet<string> = new Set(['BRL']);
 
 function alternativePaymentMethodForCurrency(
 	currency: string | null | undefined,
@@ -393,7 +391,10 @@ export const useCheckoutActions = (
 		[openCustomerPortalFromCheckoutBlock, i18n],
 	);
 	const handleSelectPlan = useCallback(
-		async (plan: Plan, {isBusiness = false, cnpj}: {isBusiness?: boolean; cnpj?: string} = {}) => {
+		async (
+			plan: Plan,
+			{isBusiness = false, cnpj, quantity = 1}: {isBusiness?: boolean; cnpj?: string; quantity?: number} = {},
+		) => {
 			if (loadingCheckout) return;
 			logger.debug('Plan selected', {plan, hasGiftTime});
 			const showCheckoutPlanErrorModal = (message: string, flxKey: string) => {
@@ -419,6 +420,7 @@ export const useCheckoutActions = (
 				monthly: {id: priceIds.monthly ?? null},
 				yearly: {id: priceIds.yearly ?? null},
 				gift_1_month: {id: priceIds.gift_1_month ?? null, gift: true},
+				gift_6_month: {id: priceIds.gift_6_month ?? null, gift: true},
 				gift_1_year: {id: priceIds.gift_1_year ?? null, gift: true},
 			};
 			const selected = planConfig[plan];
@@ -487,6 +489,7 @@ export const useCheckoutActions = (
 						paymentMethod,
 						isBusiness,
 						cnpj,
+						isGift ? quantity : 1,
 					);
 					await openCheckoutUrl(checkoutUrl, {skipMobilePrompt});
 				} catch (error) {
@@ -499,10 +502,6 @@ export const useCheckoutActions = (
 			};
 			const proceedToCheckout = async ({afterConfirm = false}: {afterConfirm?: boolean} = {}) => {
 				const altPaymentMethod = alternativePaymentMethodForCurrency(priceIds.currency, isGift, plan);
-				if (altPaymentMethod && MANDATORY_LOCAL_PAYMENT_CURRENCIES.has(priceIds.currency ?? '')) {
-					await startCheckout({skipMobilePrompt: afterConfirm, paymentMethod: altPaymentMethod});
-					return;
-				}
 				if (altPaymentMethod) {
 					const altPrompt = getAlternativePaymentMethodPrompt(priceIds.currency, altPaymentMethod);
 					ModalCommands.push(

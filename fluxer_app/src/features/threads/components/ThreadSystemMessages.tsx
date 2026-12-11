@@ -1,24 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Divider} from '@app/features/channel/components/ChannelDivider';
+import {resolveChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {Message as MessageComponent} from '@app/features/channel/components/ChannelMessage';
+import {SearchResultMessageList} from '@app/features/channel/components/SearchResultMessageList';
 import {SystemMessage} from '@app/features/channel/components/SystemMessage';
 import {SystemMessageUsername} from '@app/features/channel/components/SystemMessageUsername';
 import Channels from '@app/features/channel/state/Channels';
 import {useSystemMessageData} from '@app/features/messaging/hooks/useSystemMessageData';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import MessageReferences, {MessageReferenceState} from '@app/features/messaging/state/MessageReferences';
+import {getCollapsedGroupVersion} from '@app/features/messaging/utils/MessageGroupingUtils';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import messageStyles from '@app/features/theme/styles/Message.module.css';
 import {openThreadFromEvent, preventShiftSelection} from '@app/features/threads/commands/ThreadNavigation';
 import styles from '@app/features/threads/components/ThreadSystemMessages.module.css';
 import ChannelThreads from '@app/features/threads/state/ChannelThreads';
 import * as D from '@app/features/threads/utils/ThreadMessageDescriptors';
-import {MessagePreviewContext} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, MessagePreviewContext} from '@fluxer/constants/src/ChannelConstants';
 import {useLingui} from '@lingui/react/macro';
-import {ChatsIcon, TrashIcon} from '@phosphor-icons/react';
+import {TrashIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
-import {useCallback} from 'react';
+import {useCallback, useState} from 'react';
 
 export const ThreadCreatedMessage = observer(({message}: {message: Message}) => {
 	const {i18n} = useLingui();
@@ -68,8 +71,8 @@ export const ThreadCreatedMessage = observer(({message}: {message: Message}) => 
 	);
 	return (
 		<SystemMessage
-			icon={ChatsIcon}
-			iconWeight="bold"
+			icon={resolveChannelIcon({type: ChannelTypes.PUBLIC_THREAD})}
+			iconWeight="fill"
 			message={message}
 			messageContent={messageContent}
 			data-flx="threads.thread-created-message.system-message"
@@ -96,16 +99,28 @@ export const ThreadStarterDivider = observer(({message}: {message: Message}) =>
 
 export const ThreadStarterMessage = observer(({message}: {message: Message}) => {
 	const {i18n} = useLingui();
+	const [revealed, setRevealed] = useState(false);
 	const shown = getShownStarter(message);
 	if (shown) {
 		const {starter, parent} = shown;
 		return (
 			<div className={styles.starter} data-flx="threads.thread-starter-message.starter">
-				<MessageComponent
-					message={starter}
+				<SearchResultMessageList
 					channel={parent}
-					previewContext={MessagePreviewContext.LIST_POPOUT}
-					data-flx="threads.thread-starter-message.message-component"
+					messages={[starter]}
+					revealedGroupKeys={revealed ? new Set([starter.id]) : new Set()}
+					onGroupRevealChange={(_groupKey, nextRevealed) => setRevealed(nextRevealed)}
+					messagePreviewContext={MessagePreviewContext.LIST_POPOUT}
+					collapsedGroupVersion={getCollapsedGroupVersion()}
+					renderMessage={(starterMessage) => (
+						<MessageComponent
+							message={starterMessage}
+							channel={parent}
+							previewContext={MessagePreviewContext.LIST_POPOUT}
+							data-flx="threads.thread-starter-message.message-component"
+						/>
+					)}
+					data-flx="threads.thread-system-messages.thread-starter-message.search-result-message-list"
 				/>
 			</div>
 		);

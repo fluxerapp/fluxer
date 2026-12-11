@@ -2,9 +2,9 @@
 
 import * as Modal from '@app/features/app/components/dialogs/Modal';
 import selectorStyles from '@app/features/app/components/dialogs/shared/SelectorModalStyles.module.css';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
-import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import styles from '@app/features/expressions/components/modals/AddFavoriteChannelModal.module.css';
 import Guilds from '@app/features/guild/state/Guilds';
 import {
@@ -18,7 +18,7 @@ import {Combobox, type ComboboxOption} from '@app/features/ui/components/form/Fo
 import {Input} from '@app/features/ui/components/form/FormInput';
 import {Scroller} from '@app/features/ui/components/Scroller';
 import UserGuildSettings from '@app/features/user/state/UserGuildSettings';
-import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {MagnifyingGlassIcon} from '@phosphor-icons/react';
@@ -88,7 +88,7 @@ export const AddFavoriteChannelModal = observer(({categoryId}: {categoryId?: str
 			if (
 				channel.type !== ChannelTypes.GUILD_TEXT &&
 				channel.type !== ChannelTypes.GUILD_ANNOUNCEMENT &&
-				channel.type !== ChannelTypes.GUILD_VOICE &&
+				!isGuildVoiceLikeChannelType(channel.type) &&
 				channel.type !== ChannelTypes.GUILD_LINK
 			) {
 				continue;
@@ -209,9 +209,11 @@ export const AddFavoriteChannelModal = observer(({categoryId}: {categoryId?: str
 															className={styles.channelIconContainer}
 															data-flx="expressions.add-favorite-channel-modal.channel-icon-container"
 														>
-															{ChannelUtils.getIcon(channel, {
-																className: styles.channelIcon,
-															})}
+															<ChannelIcon
+																channel={channel}
+																className={styles.channelIcon}
+																data-flx="expressions.add-favorite-channel-modal.channel-icon"
+															/>
 														</div>
 														<span
 															className={styles.channelName}

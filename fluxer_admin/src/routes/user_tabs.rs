@@ -4,6 +4,7 @@ use crate::{
     acl,
     api::{
         audit::SearchAuditLogsParams,
+        bans::IP_BLOCK_EXEMPT_EMAIL_LIST,
         client::{AdminApiClient, ApiResultExt},
         types::{AccountIdentitySettings, CustomBadgeType},
     },
@@ -185,11 +186,23 @@ pub async fn render(
             if let Some(Err(error)) = &network_candidates {
                 tracing::warn!(%error, user_id, "admin API request failed: list network block candidates");
             }
+            let ip_block_exemption = match u.email.as_deref() {
+                Some(email) if acl::has_permission(admin_acls, acl::BAN_IP_CHECK) => Some(
+                    client
+                        .check_blocklist_entry(IP_BLOCK_EXEMPT_EMAIL_LIST, email, None)
+                        .await,
+                ),
+                _ => None,
+            };
+            if let Some(Err(error)) = &ip_block_exemption {
+                tracing::warn!(%error, user_id, "admin API request failed: check IP block exemption");
+            }
             let context = tabs::moderation::ModerationContext {
                 deletion_scheduler: deletion_scheduler.as_ref(),
                 legacy_suspension: tabs::moderation::find_legacy_suspension(&u, &legacy_logs),
                 decisions: decisions.as_ref(),
                 network_candidates: network_candidates.as_ref(),
+                ip_block_exemption: ip_block_exemption.as_ref(),
                 prefill: tabs::moderation::DecisionPrefill {
                     report_ids: query.report_id.iter().cloned().collect(),
                     messages: query.message.iter().cloned().collect(),
@@ -376,11 +389,22 @@ pub async fn render_account(
         .await
         .map_err(|error| tracing::warn!(%error, user_id, "admin API request failed: list webauthn credentials"))
         .unwrap_or_default();
+    let custom_status = if acl::has_permission(options.admin_acls, acl::USER_LOOKUP) {
+        client
+            .get_user_custom_status(user_id)
+            .await
+            .log_error("load user custom status")
+    } else {
+        None
+    };
     Some(tabs::account::account_tab(
         config,
-        &u,
-        &s,
-        &webauthn_credentials,
+        &tabs::account::AccountTabData {
+            user: &u,
+            sessions: &s,
+            webauthn_credentials: &webauthn_credentials,
+            custom_status: custom_status.as_ref(),
+        },
         csrf_token,
         options,
     ))

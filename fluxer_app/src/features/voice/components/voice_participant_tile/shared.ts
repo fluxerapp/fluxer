@@ -99,6 +99,7 @@ export interface VoiceParticipantTileProps {
 	renderFocusedPlaceholder?: boolean;
 	presentation?: VoiceParticipantTilePresentation;
 	showParticipantMetadata?: boolean;
+	nameBadge?: React.ReactNode;
 }
 
 export interface VoiceParticipantTileInnerProps {
@@ -113,6 +114,7 @@ export interface VoiceParticipantTileInnerProps {
 	renderFocusedPlaceholder: boolean;
 	presentation: VoiceParticipantTilePresentation;
 	showParticipantMetadata: boolean;
+	nameBadge?: React.ReactNode;
 }
 
 export function isCameraSource(source: unknown) {

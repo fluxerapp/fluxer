@@ -23,6 +23,7 @@ import {
 	ModulePackageInstallerReportType,
 	ModulePackageInstallPhase,
 } from '@electron/main/ModulePackageInstaller';
+import {ModuleRolloutGate} from '@electron/main/ModuleRollout';
 import {
 	MODULE_BOOT_ATTEMPT_ROLLBACK_THRESHOLD,
 	type ModuleLaunchAttempt,
@@ -109,6 +110,12 @@ const MODULE_UPDATER_REPORT_SAMPLE_RATES: Readonly<Record<ModuleUpdaterReportTyp
 
 export {ModuleUpdaterBlockReason};
 
+export const ModuleUpdaterDetail = Object.freeze({
+	STORAGE_FULL: 'storage-full',
+} as const);
+
+export type ModuleUpdaterDetail = (typeof ModuleUpdaterDetail)[keyof typeof ModuleUpdaterDetail];
+
 export interface ModuleUpdaterSplashState {
 	readonly status: ModuleUpdaterStatus;
 	readonly current: number | null;
@@ -116,7 +123,7 @@ export interface ModuleUpdaterSplashState {
 	readonly progress: number | null;
 	readonly seconds: number | null;
 	readonly moduleName: string | null;
-	readonly detail: string | null;
+	readonly detail: ModuleUpdaterDetail | null;
 	readonly receivedBytes: number | null;
 	readonly totalBytes: number | null;
 	readonly bytesPerSecond: number | null;
@@ -318,6 +325,7 @@ export class ModuleUpdater {
 	private readonly manifestRepository: ModuleManifestRepository;
 	private readonly planner: ModuleUpdatePlanner;
 	private readonly packageInstaller: ModulePackageInstaller;
+	private readonly rolloutGate: ModuleRolloutGate;
 	private readonly onState: (state: ModuleUpdaterSplashState) => void;
 	private readonly reporter: (report: ModuleUpdaterReport) => void;
 	private readonly sleep: (ms: number) => Promise<void>;
@@ -398,6 +406,7 @@ export class ModuleUpdater {
 			},
 			report: (report) => this.handlePackageInstallerReport(report),
 		});
+		this.rolloutGate = new ModuleRolloutGate(this.store.root, () => this.now());
 		this.floorEnforced = this.platform !== 'linux';
 		this.lastState = {
 			status: ModuleUpdaterStatus.CHECKING,
@@ -530,7 +539,7 @@ export class ModuleUpdater {
 				this.reportFailure(error);
 				this.lastError = describeErrorChain(error);
 				this.lastErrorAt = this.now();
-				const detail = isStorageFullError(error) ? 'Not enough disk space to install the update' : null;
+				const detail = isStorageFullError(error) ? ModuleUpdaterDetail.STORAGE_FULL : null;
 				const updateServerUnreachable = !isRejectedManifestError(error) && isUpdateServerUnreachable(error);
 				if (this.downloadProgressed) {
 					backoff.reset();
@@ -745,7 +754,7 @@ export class ModuleUpdater {
 		return result;
 	}
 
-	public async checkForUpdate(): Promise<DesktopUpdateProbe> {
+	public async checkForUpdate({manual = false}: {readonly manual?: boolean} = {}): Promise<DesktopUpdateProbe> {
 		this.store.beginValidationPass();
 		const [manifest, feedLatest] = await Promise.all([
 			this.fetchFreshManifest(ModuleManifestObservationMode.READ_ONLY),
@@ -764,6 +773,9 @@ export class ModuleUpdater {
 				? feedLatest
 				: manifest.shell.latestVersion;
 		const shellLatestVersion = shellLatest.source;
+		if (!manual && !(await this.rolloutGate.admits(manifest))) {
+			return {shellLatestVersion, shellNewer: false, modulesChanged: false};
+		}
 		const shellNewer = compareModuleVersions(shellLatest, this.shellVersion) > 0;
 		return {
 			shellLatestVersion,
@@ -986,7 +998,11 @@ export class ModuleUpdater {
 			detail = null,
 			error = null,
 			updateServerUnreachable = false,
-		}: {readonly detail?: string | null; readonly error?: unknown; readonly updateServerUnreachable?: boolean} = {},
+		}: {
+			readonly detail?: ModuleUpdaterDetail | null;
+			readonly error?: unknown;
+			readonly updateServerUnreachable?: boolean;
+		} = {},
 	): ModuleUpdaterOutcome {
 		this.report({type: ModuleUpdaterReportType.BLOCKED, message: `${reason}: ${message}`, error});
 		this.emit(ModuleUpdaterStatus.BLOCKED_UPDATE_REQUIRED, {detail});
@@ -1232,7 +1248,7 @@ export class ModuleUpdater {
 			readonly progress?: number;
 			readonly seconds?: number;
 			readonly moduleName?: string;
-			readonly detail?: string | null;
+			readonly detail?: ModuleUpdaterDetail | null;
 			readonly receivedBytes?: number;
 			readonly totalBytes?: number;
 			readonly bytesPerSecond?: number;

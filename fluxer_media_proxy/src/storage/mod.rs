@@ -68,6 +68,7 @@ struct BufferedObjectReadRequest<'a> {
     limit: usize,
     budget: &'a ByteBudget,
     content_digest: ContentDigestRequest,
+    split: bool,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -163,7 +164,7 @@ impl Store {
         let socket_io_timeout = cfg.socket_io_timeout_ms;
         let options = HTTPClientOptions::streaming(socket_io_timeout, socket_io_timeout);
         let client = http_client::build(options, Arc::clone(&http_client_metrics))?;
-        let raw_client = http_client::build_raw(options)?;
+        let raw_client = http_client::build_raw(options.without_read_timeout())?;
         let fallback = match (&cfg.storage.backend, fallback_config(&cfg)) {
             (StorageBackend::S3, Some(fallback_cfg)) => Some(Arc::new(Self::try_new(
                 fallback_cfg,

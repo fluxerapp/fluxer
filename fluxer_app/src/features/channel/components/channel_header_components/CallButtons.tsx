@@ -47,6 +47,11 @@ const JOIN_VIDEO_CALL_DESCRIPTOR = msg({
 	comment:
 		'Tooltip on the channel header video call button when an ongoing call exists that the user can join with video.',
 });
+const SHIFT_CLICK_TO_CALL_WITHOUT_RINGING_DESCRIPTOR = msg({
+	message: 'Shift-click to call without ringing',
+	comment:
+		'Second line of the tooltip on the DM voice and video call buttons when no call is running yet. Holding Shift while clicking starts the call without ringing the other people.',
+});
 const VoiceCallButton = observer(({channel}: {channel: Channel}) => {
 	const {i18n} = useLingui();
 	const call = CallState.getCall(channel.id);
@@ -78,6 +83,7 @@ const VoiceCallButton = observer(({channel}: {channel: Channel}) => {
 		[callBlock, channel.id, hasActiveCall, i18n, isInCall],
 	);
 	let label: string;
+	let tooltipHint: string | undefined;
 	if (callBlock.block === CallButtonBlocks.SYSTEM_DM) {
 		label = i18n._(SYSTEM_DMS_CANNOT_HOST_VOICE_CALLS_2_DESCRIPTOR);
 	} else if (participantCount > 0 && hasActiveCall) {
@@ -94,11 +100,13 @@ const VoiceCallButton = observer(({channel}: {channel: Channel}) => {
 		label = i18n._(JOIN_VOICE_CALL_DESCRIPTOR);
 	} else {
 		label = i18n._(START_VOICE_CALL_DESCRIPTOR);
+		tooltipHint = i18n._(SHIFT_CLICK_TO_CALL_WITHOUT_RINGING_DESCRIPTOR);
 	}
 	return (
 		<ChannelHeaderIcon
 			icon={PhoneIcon}
 			label={label}
+			tooltipHint={tooltipHint}
 			isSelected={isInCall}
 			onClick={handleClick}
 			disabled={callBlock.block === CallButtonBlocks.SYSTEM_DM}
@@ -143,6 +151,7 @@ const VideoCallButton = observer(({channel}: {channel: Channel}) => {
 		[callBlock, channel.id, hasActiveCall, i18n, isInCall],
 	);
 	let label: string;
+	let tooltipHint: string | undefined;
 	if (callBlock.block === CallButtonBlocks.SYSTEM_DM) {
 		label = i18n._(SYSTEM_DMS_CANNOT_HOST_VIDEO_CALLS_2_DESCRIPTOR);
 	} else if (isInCall) {
@@ -161,11 +170,13 @@ const VideoCallButton = observer(({channel}: {channel: Channel}) => {
 		label = i18n._(JOIN_VIDEO_CALL_DESCRIPTOR);
 	} else {
 		label = i18n._(START_VIDEO_CALL_DESCRIPTOR);
+		tooltipHint = i18n._(SHIFT_CLICK_TO_CALL_WITHOUT_RINGING_DESCRIPTOR);
 	}
 	return (
 		<ChannelHeaderIcon
 			icon={VideoCameraIcon}
 			label={label}
+			tooltipHint={tooltipHint}
 			isSelected={selfVideo}
 			onClick={handleClick}
 			disabled={callBlock.block === CallButtonBlocks.SYSTEM_DM}

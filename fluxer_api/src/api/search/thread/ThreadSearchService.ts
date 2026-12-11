@@ -7,6 +7,7 @@ import {loadThreadViews} from '@app/api/channel/services/thread/ThreadViews';
 import {Logger} from '@app/api/Logger';
 import {getThreadSearchService} from '@app/api/SearchFactory';
 import type {IThreadSearchService} from '@app/api/search/IThreadSearchService';
+import {runSearchWrite} from '@app/api/search/SearchBackgroundWrite';
 import type {SearchResult} from '@fluxer/schema/src/contracts/search/SearchAdapterTypes';
 import type {
 	SearchableThread,
@@ -71,6 +72,13 @@ export async function deleteThreadSearchDocuments(threadIds: ReadonlyArray<Chann
 	} catch (error) {
 		Logger.warn({error, count: threadIds.length}, 'Failed to delete thread search documents');
 	}
+}
+
+export function queueThreadSearchDocumentDeletion(threadIds: ReadonlyArray<ChannelID>): void {
+	if (threadIds.length === 0) return;
+	runSearchWrite('Failed to delete thread search documents', () => deleteThreadSearchDocuments(threadIds), {
+		context: {count: threadIds.length},
+	});
 }
 
 export async function backfillThreadSearch(repository: ChannelRepository, guildId: GuildID): Promise<number> {

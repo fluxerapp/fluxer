@@ -30,7 +30,7 @@ import {
 	UserSearchService,
 } from '@app/api/search/SearchServices';
 import {ThreadSearchIndex} from '@app/api/search/thread/ThreadSearchIndex';
-import {DEFAULT_SEARCH_CLIENT_TIMEOUT_MS} from '@fluxer/constants/src/Timeouts';
+import {SEARCH_MAINTENANCE_TIMEOUT_MS} from '@fluxer/constants/src/Timeouts';
 import type {ElasticsearchDistributedLock} from '@pkgs/elasticsearch_search/src/adapters/ElasticsearchIndexAdapter';
 import type {ElasticsearchClientConfig} from '@pkgs/elasticsearch_search/src/ElasticsearchClient';
 
@@ -48,7 +48,7 @@ function createElasticsearchSearchProvider(lock?: ElasticsearchDistributedLock):
 		auth: Config.search.apiKey
 			? {apiKey: Config.search.apiKey}
 			: {username: Config.search.username, password: Config.search.password},
-		requestTimeoutMs: DEFAULT_SEARCH_CLIENT_TIMEOUT_MS,
+		requestTimeoutMs: SEARCH_MAINTENANCE_TIMEOUT_MS,
 		tlsRejectUnauthorized: Config.search.tlsRejectUnauthorized,
 	};
 	return new SearchProvider(
@@ -67,7 +67,7 @@ function createMeilisearchSearchProvider(): ISearchProvider {
 	const config: MeilisearchClientConfig = {
 		host: Config.search.url,
 		apiKey: Config.search.apiKey || undefined,
-		requestTimeoutMs: DEFAULT_SEARCH_CLIENT_TIMEOUT_MS,
+		requestTimeoutMs: SEARCH_MAINTENANCE_TIMEOUT_MS,
 	};
 	return new SearchProvider(
 		async () => {

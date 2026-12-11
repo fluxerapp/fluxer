@@ -281,6 +281,7 @@ fn fixture(size: &Size, subscribed_lists: u64) -> Fixture {
             channel: ChannelId::new(MAIN),
             ranges: range(0),
             sync: Ranges::empty(),
+            ordered: false,
         });
     }
     for l in 1..subscribed_lists {
@@ -291,6 +292,7 @@ fn fixture(size: &Size, subscribed_lists: u64) -> Fixture {
             channel: ChannelId::new(1_420_000_000_000_001_000 + l),
             ranges: range(0),
             sync: Ranges::empty(),
+            ordered: false,
         });
     }
     for chunk in events.chunks(64) {
@@ -387,6 +389,7 @@ fn first_sync(c: &mut Criterion, id: &str, fx: &mut Fixture) {
                         channel: ChannelId::new(SPARE),
                         ranges: range(0),
                         sync: range(0),
+                        ordered: false,
                     }],
                 )
                 .0;
@@ -530,6 +533,7 @@ fn bench_sparse(c: &mut Criterion, fx: &mut Fixture) {
             channel: ChannelId::new(SPARSE),
             ranges: range(0),
             sync: Ranges::empty(),
+            ordered: false,
         }],
     );
     let mut g = group(c, "ml_sparse_render");

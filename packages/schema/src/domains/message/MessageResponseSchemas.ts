@@ -66,7 +66,7 @@ const ReactionEmojiResponse = z.object({
 export const MessageReactionResponse = z.object({
 	emoji: ReactionEmojiResponse.describe('The emoji used for the reaction'),
 	count: Int32Type.describe('The total number of times this reaction has been used'),
-	me: z.boolean().nullish().describe('Whether the current user has reacted with this emoji'),
+	me: z.boolean().describe('Whether the current user has reacted with this emoji'),
 });
 
 export type MessageReactionResponse = z.infer<typeof MessageReactionResponse>;
@@ -206,9 +206,7 @@ export const ReactionUsersPageResponse = z.object({
 export type ReactionUsersPageResponse = z.infer<typeof ReactionUsersPageResponse>;
 
 export const MessageSearchResultsResponse = z.object({
-	messages: z
-		.array(MessageResponseSchema.omit({referenced_message: true}))
-		.describe('The messages matching the search query'),
+	messages: z.array(MessageResponseSchema).describe('The messages matching the search query'),
 	channels: z.array(z.lazy(() => ChannelResponse)).describe('Serialized channels referenced by the returned messages'),
 	total: Int32Type.describe('The total number of messages matching the search'),
 	hits_per_page: Int32Type.describe('The maximum number of messages returned per page'),
@@ -268,7 +266,7 @@ export interface ReactionEmoji {
 export interface MessageReaction {
 	readonly emoji: ReactionEmoji;
 	readonly count: number;
-	readonly me?: true;
+	readonly me?: boolean;
 	readonly me_burst?: boolean;
 	readonly count_details?: {
 		readonly burst: number;
@@ -361,7 +359,6 @@ export interface Message {
 	readonly thread?: ThreadChannelResponse;
 	readonly state?: string;
 	readonly nonce?: string;
-	readonly blocked?: boolean;
 	readonly _allowedMentions?: AllowedMentions;
 	readonly _favoriteMemeId?: string;
 }

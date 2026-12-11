@@ -7,7 +7,6 @@ import type {AdminBanManagementService} from '@app/api/admin/services/AdminBanMa
 import {queueMessageShredJob} from '@app/api/admin/services/AdminMessageShredService';
 import type {AdminReportService} from '@app/api/admin/services/AdminReportService';
 import {createChannelID, createMessageID, createReportID, createUserID, type UserID} from '@app/api/BrandedTypes';
-import {Config} from '@app/api/Config';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import type {
@@ -50,7 +49,7 @@ import {
 } from '@app/api/enforcement/NetworkBlocks';
 import {hasHolderDeletionPending, liftSuspension} from '@app/api/enforcement/SuspensionState';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
-import {emitAdminAction} from '@app/api/infrastructure/activity/AccountChangeEvents';
+import {emitAdminAction} from '@app/api/infrastructure/events/DomainEvents';
 import {Logger} from '@app/api/Logger';
 import {requireGrantedAdminACLs} from '@app/api/middleware/AdminMiddleware';
 import type {Guild} from '@app/api/models/Guild';
@@ -58,7 +57,7 @@ import type {User} from '@app/api/models/User';
 import {type IARSubmission, ReportStatus} from '@app/api/report/ReportModels';
 import type {ReportService} from '@app/api/report/ReportService';
 import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
-import type {DeletionReasons} from '@fluxer/constants/src/Core';
+import {DeletionReasons} from '@fluxer/constants/src/Core';
 import {
 	ENFORCEMENT_REASONS,
 	ENFORCEMENT_RULES,
@@ -77,6 +76,7 @@ import {EnforcementDeletionStartedError} from '@fluxer/errors/src/domains/modera
 import {UnknownEnforcementDecisionError} from '@fluxer/errors/src/domains/moderation/UnknownEnforcementDecisionError';
 import {UnknownReportError} from '@fluxer/errors/src/domains/moderation/UnknownReportError';
 import {UnknownUserError} from '@fluxer/errors/src/domains/user/UnknownUserError';
+import type {GuildMemberProfileField} from '@fluxer/schema/src/domains/admin/AdminGuildSchemas';
 import type {ReportItemOutcome} from '@fluxer/schema/src/domains/admin/AdminSchemas';
 import type {UserProfileField} from '@fluxer/schema/src/domains/admin/AdminUserSchemas';
 import type {
@@ -94,9 +94,11 @@ type EnforcementSubject = {type: 'user'; user: User} | {type: 'guild'; guild: Gu
 
 type ContentRemoval = {type: 'messages'; entries: ReadonlyArray<MessageReference>} | {type: 'all_messages'};
 
+export type EnforcementProfileField = UserProfileField | 'custom_status' | `guild_${GuildMemberProfileField}`;
+
 interface ProfileReset {
-	fields: ReadonlyArray<UserProfileField>;
-	values: ReadonlyMap<UserProfileField, string>;
+	fields: ReadonlyArray<EnforcementProfileField>;
+	values: ReadonlyMap<EnforcementProfileField, string>;
 }
 
 interface RecordDecisionParams {
@@ -126,9 +128,7 @@ interface AutomatedPurchaseLimitParams {
 	internalNote: string;
 }
 
-export type PaymentDisputeClosureReason =
-	| typeof DeletionReasons.BILLING_DISPUTE_OR_ABUSE
-	| typeof DeletionReasons.OPERATOR_PASS_PAYMENT_DISPUTE;
+export type PaymentDisputeClosureReason = typeof DeletionReasons.BILLING_DISPUTE_OR_ABUSE;
 
 interface PaymentDisputeClosureParams {
 	subject: User;
@@ -157,6 +157,7 @@ const UNDOABLE_KINDS: ReadonlySet<EnforcementKind> = new Set(['suspension', 'clo
 const REVIEWING_KINDS: ReadonlySet<EnforcementKind> = new Set(['warning', 'suspension', 'closure']);
 const CONFIRMATIONS = ['evidence_preserved', 'reports_filed_or_not_required'] as const;
 const RESTRICTING_KINDS: ReadonlySet<EnforcementKind> = new Set(['suspension', 'closure', 'feature_limit']);
+const AUTOMATED_KINDS: ReadonlySet<EnforcementKind> = new Set(['closure', 'feature_limit']);
 
 function kindAcls(decision: EnforcementDecisionRow): Array<string> {
 	switch (decision.kind) {
@@ -326,7 +327,14 @@ export class EnforcementDecisionService {
 			),
 			applyState,
 		);
-		if (subject.type === 'user' && REVIEWING_KINDS.has(kind)) {
+		if (subject.type === 'user') {
+			await this.deps.banManagementService.dropIpBlockExemptEmailForDecision(
+				subject.user,
+				decision.decision_id,
+				actor.adminUserId,
+			);
+		}
+		if (subject.type === 'user' && REVIEWING_KINDS.has(kind) && input.automation !== 'automated') {
 			await this.clearReviewQueueFor(subject.user.id);
 		}
 		if (params.removeEvidence) {
@@ -495,6 +503,12 @@ export class EnforcementDecisionService {
 		if (previous.kind === 'closure' && user.deletionStartedAt) {
 			throw new EnforcementDeletionStartedError();
 		}
+		if (input.automation === 'automated') {
+			throw InputValidationError.fromCode(
+				'decision.automation',
+				ValidationErrorCodes.ENFORCEMENT_AUTOMATION_NOT_ALLOWED,
+			);
+		}
 		const params: RecordDecisionParams = {
 			subject: {type: 'user', user},
 			kind: previous.kind,
@@ -545,6 +559,9 @@ export class EnforcementDecisionService {
 				);
 			},
 		);
+		if (previous.automation === 'automated') {
+			await this.deps.repository.removeFromReviewQueue([previous.decision_id]);
+		}
 		if (
 			previous.kind === 'closure' &&
 			user.email &&
@@ -871,7 +888,7 @@ export class EnforcementDecisionService {
 				if (decision.kind === 'suspension') {
 					await liftSuspension(this.deps, user);
 					await this.deps.banManagementService.removeDecisionNetworkBlocks([decision.decision_id]);
-					await emitAdminAction(actorId, subjectId, 'unban');
+					emitAdminAction(actorId, subjectId, 'unban');
 					return true;
 				}
 				if (user.deletionStartedAt) {
@@ -882,7 +899,7 @@ export class EnforcementDecisionService {
 				if (barsNewAccounts(decision.reason_code) && user.email) {
 					await this.deps.banManagementService.unbanEmail({email: user.email}, actorId, internalNote);
 				}
-				await emitAdminAction(actorId, subjectId, 'cancel_deletion');
+				emitAdminAction(actorId, subjectId, 'cancel_deletion');
 				return true;
 			}
 			case 'feature_limit': {
@@ -1018,11 +1035,17 @@ export class EnforcementDecisionService {
 		const reason = ENFORCEMENT_REASONS[input.reason_code];
 		if (
 			!isEnforcementKindAllowed(input.reason_code, kind) ||
-			(Config.instance.selfHosted && ENFORCEMENT_RULES[reason.rule].policy === 'operator_pass_terms') ||
+			input.reason_code === DeletionReasons.LEGACY_BILLING_DISPUTE ||
 			(subject.type === 'user' && subject.user.isBot && !isAccountKind(kind)) ||
 			(removal?.type === 'all_messages' && reason.handling === 'restricted')
 		) {
 			throw InputValidationError.fromCode('decision.reason_code', ValidationErrorCodes.ENFORCEMENT_KIND_NOT_ALLOWED);
+		}
+		if (input.automation === 'automated' && !AUTOMATED_KINDS.has(kind)) {
+			throw InputValidationError.fromCode(
+				'decision.automation',
+				ValidationErrorCodes.ENFORCEMENT_AUTOMATION_NOT_ALLOWED,
+			);
 		}
 		if (kind === 'feature_limit' && (!limit || !isEnforcementLimitAllowed(input.reason_code, limit))) {
 			throw InputValidationError.fromCode('limit', ValidationErrorCodes.ENFORCEMENT_LIMIT_NOT_ALLOWED);

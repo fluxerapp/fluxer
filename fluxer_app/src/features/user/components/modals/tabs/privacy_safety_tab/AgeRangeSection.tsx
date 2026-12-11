@@ -16,36 +16,35 @@ import {useCallback} from 'react';
 const logger = new Logger('AgeRangeSection');
 
 const AGE_RANGE_LABEL_DESCRIPTOR = msg({
-	message: 'Age range from your Apple or Google account',
+	message: 'Images and videos in 18+ channels show without the blur',
 	comment:
-		'Label in the sensitive content settings, shown when the Fluxer app for iPhone, iPad or Android has sent the age range that the Apple or Google account shares with apps.',
+		'Label in the sensitive content settings, shown when the Fluxer app for iPhone, iPad or Android sent the age on the Apple or Google account and it says the person is an adult.',
 });
 const AGE_RANGE_DESCRIPTION_DESCRIPTOR = msg({
 	message:
-		"The Fluxer app for iPhone, iPad or Android sent us this age range. If it shows that you're 18 or older, you can see 18+ content in the UK and Brazil. It doesn't change your date of birth.",
-	comment: 'Helper text under "Age range from your Apple or Google account" in the sensitive content settings.',
-});
-const REMOVE_AGE_RANGE_DESCRIPTOR = msg({
-	message: 'Remove age range',
-	comment: 'Button in the sensitive content settings that opens a confirmation to delete the stored age range.',
+		"The Fluxer app sent us the age on your Apple or Google account, and it says you're an adult, so you don't have to click each image or video to show it. This doesn't change your date of birth.",
+	comment:
+		'Helper text under "Images and videos in 18+ channels show without the blur" in the sensitive content settings.',
 });
 const REMOVE_AGE_RANGE_TITLE_DESCRIPTOR = msg({
-	message: 'Remove your age range?',
-	comment: 'Title of the confirmation shown before deleting the age range from an Apple or Google account.',
+	message: 'Remove the age we got from Apple or Google?',
+	comment:
+		'Title of the dialog shown before removing the age that the Fluxer app for iPhone, iPad or Android sent from the Apple or Google account.',
 });
 const REMOVE_AGE_RANGE_BODY_DESCRIPTOR = msg({
 	message:
-		"We delete the age range, the time we got it and the App Attest keys for your Apple devices. In the UK and Brazil, you can't see 18+ content until the app sends an age range again. The app may send it again later if your Apple or Google account still shares it with Fluxer.",
+		'We delete what your Apple or Google account shared, the time we got it and the App Attest keys for your Apple devices. Images and videos in 18+ channels may start blurred again, and you can still click one to show it. The Fluxer app may send the age again later if your Apple or Google account still shares it with Fluxer.',
 	comment:
-		'Body of the confirmation shown before deleting the age range. App Attest is an Apple product name and stays in English.',
+		'Body of the dialog shown before removing the age that the Fluxer app for iPhone, iPad or Android sent from the Apple or Google account. App Attest is an Apple product name and stays in English.',
 });
 const REMOVE_DESCRIPTOR = msg({
 	message: 'Remove',
-	comment: 'Confirm button in the dialog that deletes the stored age range.',
+	comment:
+		'Button in the sensitive content settings, and in its dialog, that removes the age the Fluxer app sent from the Apple or Google account.',
 });
 const REMOVE_AGE_RANGE_FAILED_DESCRIPTOR = msg({
-	message: "We couldn't remove your age range. Please try again.",
-	comment: 'Error shown when deleting the stored age range fails.',
+	message: "We couldn't remove the age we got from Apple or Google. Please try again.",
+	comment: 'Error shown when removing the age from the Apple or Google account fails.',
 });
 
 export const AgeRangeSection: React.FC = () => {
@@ -90,7 +89,7 @@ export const AgeRangeSection: React.FC = () => {
 				onClick={handleRemove}
 				data-flx="user.privacy-safety-tab.age-range-section.button.remove"
 			>
-				{i18n._(REMOVE_AGE_RANGE_DESCRIPTOR)}
+				{i18n._(REMOVE_DESCRIPTOR)}
 			</Button>
 		</div>
 	);

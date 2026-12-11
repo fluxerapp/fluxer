@@ -21,12 +21,14 @@ import {requireRequestClientIp} from '@app/api/utils/RequestClientIp';
 import {Validator} from '@app/api/Validator';
 import {TierGatedActions} from '@fluxer/constants/src/AccountTierConstants';
 import {SudoVerificationSchema} from '@fluxer/schema/src/domains/auth/AuthSchemas';
+import {TypingCooldownResponse} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
 import {
 	ChannelIdMessageIdAttachmentIdParam,
 	ChannelIdMessageIdParam,
 	ChannelIdParam,
 } from '@fluxer/schema/src/domains/common/CommonParamSchemas';
 import {
+	AbortMultipartAttachmentUploadRequest,
 	CompleteMultipartAttachmentUploadRequest,
 	CompleteMultipartAttachmentUploadResponse,
 	PresignedAttachmentUploadRequest,
@@ -62,8 +64,7 @@ export function MessageController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Channels', 'Messages'],
-			description:
-				'Retrieves a paginated list of messages from a channel. User must have permission to view the channel. Supports pagination via limit, before, after, and around parameters. Returns messages in reverse chronological order (newest first).',
+			description: 'Lists messages in a channel, newest first.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -101,8 +102,7 @@ export function MessageController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Channels', 'Messages'],
-			description:
-				'Fetches bounded message windows from multiple channels in one request. Each entry uses the same pagination semantics as the single-channel message list endpoint.',
+			description: 'Lists messages from several channels in one request.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -156,8 +156,7 @@ export function MessageController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Channels', 'Messages'],
-			description:
-				'Retrieves a specific message by ID. User must have permission to view the channel and the message must exist. Returns full message details including content, author, reactions, and attachments.',
+			description: 'Returns a single message in a channel.',
 		}),
 		async (ctx) => {
 			const {channel_id, message_id} = ctx.req.valid('param');
@@ -193,8 +192,7 @@ export function MessageController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Channels', 'Messages'],
-			description:
-				'Sends a new message to a channel. Requires permission to send messages in the target channel. Supports text content, embeds, attachments (multipart), and mentions. Returns the created message object with full details.',
+			description: 'Sends a message to a channel.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -225,8 +223,7 @@ export function MessageController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Channels', 'Messages'],
-			description:
-				'Returns presigned upload URLs for message attachments in the target channel. Small files (<=10MB) return a singlepart PUT URL; larger files return a multipart plan (upload_id + per-part URLs) that the client should complete via the matching /attachments/complete endpoint. Requires message send and attachment permissions in guild channels.',
+			description: 'Returns presigned URLs for uploading message attachments.',
 		}),
 		async (ctx) => {
 			const clientIp = requireRequestClientIp(ctx);
@@ -256,8 +253,7 @@ export function MessageController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Channels', 'Messages'],
-			description:
-				'Finalizes one or more multipart attachment uploads. Called after all chunks have been PUT to their presigned URLs. The server lists the uploaded parts and issues S3 CompleteMultipartUpload. Returns the finalized upload keys, which can be referenced in a subsequent message create request.',
+			description: 'Completes multipart attachment uploads so they can be attached to a message.',
 		}),
 		async (ctx) => {
 			const clientIp = requireRequestClientIp(ctx);
@@ -272,6 +268,32 @@ export function MessageController(app: HonoApp) {
 					uploads,
 				}),
 			});
+		},
+	);
+	app.post(
+		'/channels/:channel_id/attachments/abort',
+		RateLimitMiddleware(RateLimitConfigs.CHANNEL_ATTACHMENT_UPLOAD),
+		LoginRequired,
+		Validator('param', ChannelIdParam),
+		Validator('json', AbortMultipartAttachmentUploadRequest),
+		OpenAPI({
+			operationId: 'abort_multipart_message_attachment_uploads',
+			summary: 'Abort multipart attachment uploads',
+			responseSchema: null,
+			statusCode: 204,
+			security: ['botToken', 'bearerToken', 'sessionToken'],
+			tags: ['Channels', 'Messages'],
+			description: 'Cancels multipart attachment uploads and discards their uploaded parts.',
+		}),
+		async (ctx) => {
+			const channelId = createChannelID(ctx.req.valid('param').channel_id);
+			const {uploads} = ctx.req.valid('json');
+			await ctx.get('channelService').attachments.abortMultipartAttachmentUploads({
+				userId: ctx.get('user').id,
+				channelId,
+				uploads,
+			});
+			return ctx.body(null, 204);
 		},
 	);
 	app.patch(
@@ -289,8 +311,7 @@ export function MessageController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Channels', 'Messages'],
-			description:
-				'Updates an existing message. Only the message author can edit messages (or admins with proper permissions). Supports updating content, embeds, and attachments. Returns the updated message object. Maintains original message ID and timestamps.',
+			description: 'Edits an existing message.',
 		}),
 		async (ctx) => {
 			const {channel_id, message_id} = ctx.req.valid('param');
@@ -329,7 +350,7 @@ export function MessageController(app: HonoApp) {
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Channels', 'Messages'],
 			deprecated: true,
-			description: 'Deprecated. Has no effect on the read state. Returns 204 No Content.',
+			description: 'Deprecated and has no effect.',
 		}),
 		async (ctx) => {
 			return ctx.body(null, 204);
@@ -347,8 +368,7 @@ export function MessageController(app: HonoApp) {
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Channels', 'Messages'],
-			description:
-				'Deletes a message permanently. Only the message author can delete messages (or admins/moderators with proper permissions). Cannot be undone. Returns 204 No Content on success.',
+			description: 'Deletes a message.',
 		}),
 		async (ctx) => {
 			const {channel_id, message_id} = ctx.req.valid('param');
@@ -380,8 +400,7 @@ export function MessageController(app: HonoApp) {
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Channels', 'Messages'],
-			description:
-				'Removes a specific attachment from a message while keeping the message intact. Only the message author can remove attachments (or admins/moderators). Returns 204 No Content on success.',
+			description: 'Removes an attachment from a message without deleting the message.',
 		}),
 		async (ctx) => {
 			const {channel_id, message_id, attachment_id} = ctx.req.valid('param');
@@ -414,8 +433,7 @@ export function MessageController(app: HonoApp) {
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Channels', 'Messages'],
-			description:
-				'Deletes multiple messages at once. Requires moderation or admin permissions. Commonly used for message cleanup. Messages from different authors can be deleted together. Returns 204 No Content on success.',
+			description: 'Deletes several messages in a channel at once.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -444,8 +462,7 @@ export function MessageController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Channels', 'Messages'],
-			description:
-				"Deletes every message in the caller's personal notes channel. Only allowed on the authenticated user's DM_PERSONAL_NOTES channel. Returns the total number of deleted messages.",
+			description: "Deletes every message in the current user's personal notes.",
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -470,8 +487,7 @@ export function MessageController(app: HonoApp) {
 			statusCode: 202,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Channels', 'Messages'],
-			description:
-				'Deletes every message the caller has authored in the specified channel and in its threads, active and archived. When the channel is a thread, only that thread is cleared. Requires sudo mode verification. Returns 202 Accepted once matching messages have been removed.',
+			description: 'Deletes every message the current user sent in a channel and its threads.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -482,7 +498,7 @@ export function MessageController(app: HonoApp) {
 				.get('channelService')
 				.channelData.operations.getChannel({viewer: viewerFromCtx(ctx), userId, channelId});
 			await requireSudoMode(ctx, user, body);
-			await ctx.get('channelService').userMessageDeletion.deleteUserMessagesInScope(userId, {
+			await ctx.get('channelService').userMessageDeletion.enqueueDeleteUserMessagesInScope(userId, {
 				channelIds: [channelId],
 			});
 			return ctx.body(null, 202);
@@ -496,12 +512,11 @@ export function MessageController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'indicate_typing',
 			summary: 'Indicate typing activity',
-			responseSchema: null,
+			responseSchema: TypingCooldownResponse,
 			statusCode: [200, 204],
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Channels', 'Messages'],
-			description:
-				'Notifies other users in the channel that you are actively typing. Typing indicators typically expire after a short period (usually 10 seconds). Returns 204 No Content, or 200 with a JSON body holding the remaining slowmode cooldowns in message_send_cooldown_ms and thread_create_cooldown_ms when the user is rate limited. Commonly called repeatedly while the user is composing a message.',
+			description: 'Shows other users in the channel that the current user is typing.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -528,8 +543,7 @@ export function MessageController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Channels', 'Messages'],
-			description:
-				'Publishes a message in an announcement channel to every channel that follows it. The author needs Send Messages. Anyone else needs Send Messages and Manage Messages. Only default messages that are not replies, forwards or copies can be published, and each message can be published once. Copies are delivered asynchronously. Publishing is limited per channel (10 in a row, then one every 6 minutes) and per community (30 in a row, then one every 2 minutes). Returns the updated message with the CROSSPOSTED flag set.',
+			description: 'Publishes an announcement channel message to every channel that follows it.',
 		}),
 		async (ctx) => {
 			const {channel_id, message_id} = ctx.req.valid('param');
@@ -558,8 +572,7 @@ export function MessageController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Channels', 'Messages'],
-			description:
-				'Returns the public profile of the community a message copy was published from. Works on copies delivered to a following channel and on the system message posted when a channel starts following. Needs the same access as fetching the message. The response holds the community name, icon, banner, badge features, approximate counts and whether it can be joined through discovery.',
+			description: 'Returns the guild a published message copy came from.',
 		}),
 		async (ctx) => {
 			const {channel_id, message_id} = ctx.req.valid('param');
@@ -588,8 +601,7 @@ export function MessageController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Channels', 'Messages'],
-			description:
-				'Marks a message as read and records acknowledgement state. Only available for regular user accounts. Updates mention count if provided. Returns 204 No Content on success.',
+			description: 'Marks a message as read for the current user.',
 		}),
 		async (ctx) => {
 			const {channel_id, message_id} = ctx.req.valid('param');

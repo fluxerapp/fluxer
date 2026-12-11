@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import Channels from '@app/features/channel/state/Channels';
 import * as VoiceStateCommands from '@app/features/devtools/commands/VoiceStateCommands';
 import {MORE_OPTIONS_DESCRIPTOR, TURN_OFF_CAMERA_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import Keybind from '@app/features/input/state/InputKeybind';
@@ -35,6 +36,9 @@ import {
 } from '@app/features/voice/components/modals/ScreenSharePickerModal';
 import {getStreamKey} from '@app/features/voice/components/StreamKeys';
 import {StreamSettingsMenuContent} from '@app/features/voice/components/StreamSettingsMenuContent';
+import {StageMenuButton} from '@app/features/voice/components/stage/StageHeader';
+import {StageHandButton, StageRoleControls} from '@app/features/voice/components/stage/StageRoleControls';
+import {leaveStageOrConfirm} from '@app/features/voice/components/stage/StageTopicModal';
 import styles from '@app/features/voice/components/VoiceControlBar.module.css';
 import {
 	transitionVoiceControlBarState,
@@ -43,6 +47,7 @@ import {
 	type VoiceControlBarMuteLabel,
 	type VoiceControlBarScreenShareLabel,
 } from '@app/features/voice/components/VoiceControlBarStateMachine';
+import {useMaybeVoiceRoom} from '@app/features/voice/components/VoiceRoomContext';
 import {
 	openVoiceVideoSettings,
 	VoiceCameraSettingsMenu,
@@ -63,9 +68,12 @@ import {useCameraUserCapBlocked} from '@app/features/voice/hooks/useCameraUserCa
 import {useMediaDevices} from '@app/features/voice/hooks/useMediaDevices';
 import ActiveScreenShareSource from '@app/features/voice/state/ActiveScreenShareSource';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
+import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles';
+import StageStartDraft from '@app/features/voice/state/StageStartDraft';
 import VoiceCallLayout from '@app/features/voice/state/VoiceCallLayout';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {resolveDisplayShareEnvironment} from '@app/features/voice/utils/ScreenShareEnvironment';
+import {canManageStageSpeakers, isStageChannelId, isStageSpeakerState} from '@app/features/voice/utils/StageUtils';
 import {
 	getVoiceDeafenedByModeratorsStatusLabel,
 	VOICE_CAMERA_SETTINGS_DESCRIPTOR,
@@ -81,6 +89,7 @@ import {
 	VOICE_UNDEAFEN_DESCRIPTOR,
 } from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {parseVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
+import {getVoiceChannelPermissions, isStageVideoAllowed} from '@app/features/voice/utils/VoicePermissionUtils';
 import {
 	MUTE_DESCRIPTOR,
 	YOU_DON_T_HAVE_PERMISSION_TO_TURN_ON_DESCRIPTOR as NO_CAMERA_PERMISSION_DESCRIPTOR,
@@ -91,20 +100,19 @@ import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {VOICE_CHANNEL_CAMERA_USER_LIMIT} from '@fluxer/constants/src/LimitConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {useMaybeRoomContext} from '@livekit/components-react';
 import {
-	CameraIcon,
-	CameraSlashIcon,
 	CaretDownIcon,
 	DotsThreeIcon,
 	EyeSlashIcon,
 	GearIcon,
 	MicrophoneIcon,
 	MicrophoneSlashIcon,
-	MonitorPlayIcon,
+	MonitorArrowUpIcon,
 	PhoneXIcon,
 	SpeakerHighIcon,
 	SpeakerSlashIcon,
+	VideoCameraIcon,
+	VideoCameraSlashIcon,
 } from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {type LocalParticipant, type Room, RoomEvent} from 'livekit-client';
@@ -168,7 +176,7 @@ function getLiveKitLocalMediaState(room: Room): VoiceControlLocalMediaState {
 
 function useVoiceControlLocalMediaState(): VoiceControlLocalMediaState {
 	useMediaEngineVersion();
-	const room = useMaybeRoomContext();
+	const room = useMaybeVoiceRoom();
 	const [liveKitState, setLiveKitState] = useState<VoiceControlLocalMediaState | null>(() =>
 		room ? getLiveKitLocalMediaState(room) : null,
 	);
@@ -230,9 +238,20 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 	const isDeafened = localSelfDeaf;
 	const isGuildMuted = voiceState?.mute ?? false;
 	const isGuildDeafened = voiceState?.deaf ?? false;
-	const canStream = !guildId || !channelId || Permission.can(Permissions.STREAM, {channelId});
+	const stageRole = StageOptimisticRoles.roleOf(voiceState?.channel_id === channelId ? voiceState : null);
+	const stageSpeakerPending =
+		isStageChannelId(channelId) && stageRole === 'speaker' && !isStageSpeakerState(voiceState);
+	const stageCanStream = stageSpeakerPending
+		? Permission.can(Permissions.STREAM, {channelId: channelId ?? undefined}) &&
+			isStageVideoAllowed(guildId ?? '', channelId ?? '')
+		: (getVoiceChannelPermissions(channelId)?.canStream ?? false);
+	const canStream =
+		!guildId ||
+		!channelId ||
+		(isStageChannelId(channelId) ? stageCanStream : Permission.can(Permissions.STREAM, {channelId}));
 	const screenShareDisabled = !canStream && !isScreenShareEnabled;
-	const muteReason = VoiceRuntime.getMuteReason(voiceState);
+	const serverMuteReason = VoiceRuntime.getMuteReason(voiceState);
+	const muteReason = stageSpeakerPending && serverMuteReason === 'permission' ? 'self' : serverMuteReason;
 	const isPermissionMuted = muteReason === 'permission';
 	const isPushToTalkEffective = Keybind.isPushToTalkEffective();
 	const effectiveAudioState = getEffectiveAudioState({
@@ -315,7 +334,7 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 					MediaEngine.channelId ?? '',
 				);
 				const participantCount = Object.keys(voiceStates).length;
-				if (participantCount > VOICE_CHANNEL_CAMERA_USER_LIMIT) {
+				if (!isStageChannelId(MediaEngine.channelId) && participantCount > VOICE_CHANNEL_CAMERA_USER_LIMIT) {
 					return;
 				}
 				ModalCommands.push(
@@ -541,7 +560,7 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 		[isMobile, openAnchoredMenu],
 	);
 	const isCameraLimitReached = useMemo(() => {
-		if (isCameraEnabled) return false;
+		if (isCameraEnabled || isStageChannelId(MediaEngine.channelId)) return false;
 		const voiceStates = MediaEngine.getAllVoiceStatesInChannel(MediaEngine.guildId ?? '', MediaEngine.channelId ?? '');
 		return Object.keys(voiceStates).length > VOICE_CHANNEL_CAMERA_USER_LIMIT;
 	}, [isCameraEnabled]);
@@ -641,298 +660,402 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 	const outputSettingsLabel = isMobile ? i18n._(AUDIO_SETTINGS_DESCRIPTOR) : i18n._(VOICE_OUTPUT_SETTINGS_DESCRIPTOR);
 	const cameraSettingsLabel = i18n._(VOICE_CAMERA_SETTINGS_DESCRIPTOR);
 	const screenShareSettingsLabel = i18n._(VOICE_SCREEN_SHARE_SETTINGS_DESCRIPTOR);
+	const stageChannel = channelId && isStageChannelId(channelId) ? (Channels.getChannel(channelId) ?? null) : null;
+	const handleLeaveClick = () => {
+		if (stageChannel) leaveStageOrConfirm(stageChannel, handleDisconnect);
+		else void handleDisconnect();
+	};
+	const micControl = (
+		<div className={styles.buttonContainer} data-flx="voice.voice-control-bar.voice-control-bar-inner.button-container">
+			<Tooltip
+				text={() => (
+					<TooltipWithKeybind
+						label={muteControlLabel}
+						action={isMuteToggleLocked ? undefined : 'voice_toggle_mute'}
+						data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip-with-keybind"
+					/>
+				)}
+				data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip"
+			>
+				<FocusRing offset={-2} data-flx="voice.voice-control-bar.voice-control-bar-inner.focus-ring">
+					<div data-flx="voice.voice-control-bar.voice-control-bar-inner.div">
+						<button
+							type="button"
+							className={clsx(
+								styles.button,
+								isMutePressed ? styles.buttonMuted : styles.buttonUnmuted,
+								isMuteToggleLocked && 'disabled',
+							)}
+							onClick={isMuteToggleLocked ? undefined : handleToggleMute}
+							onContextMenu={handleMuteContextMenu}
+							disabled={isMuteToggleLocked}
+							aria-label={muteControlLabel}
+							aria-pressed={isMutePressed}
+							data-flx="voice.voice-control-bar.voice-control-bar-inner.button.undefined"
+						>
+							{isMutePressed ? (
+								<MicrophoneSlashIcon
+									weight="fill"
+									className={styles.icon}
+									data-flx="voice.voice-control-bar.voice-control-bar-inner.icon"
+								/>
+							) : (
+								<MicrophoneIcon
+									weight="fill"
+									className={styles.icon}
+									data-flx="voice.voice-control-bar.voice-control-bar-inner.icon--2"
+								/>
+							)}
+						</button>
+					</div>
+				</FocusRing>
+			</Tooltip>
+			<Tooltip text={inputSettingsLabel} data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip--2">
+				<FocusRing offset={-2} data-flx="voice.voice-control-bar.voice-control-bar-inner.focus-ring--2">
+					<button
+						type="button"
+						className={styles.settingsButton}
+						onClick={handleInputSettingsClick}
+						aria-label={inputSettingsLabel}
+						aria-haspopup={isMobile ? 'dialog' : 'menu'}
+						data-flx="voice.voice-control-bar.voice-control-bar-inner.settings-button.input-settings-click"
+					>
+						<CaretDownIcon
+							weight="bold"
+							className={styles.iconSmall}
+							data-flx="voice.voice-control-bar.voice-control-bar-inner.icon-small"
+						/>
+					</button>
+				</FocusRing>
+			</Tooltip>
+		</div>
+	);
+	const outputControl = (
+		<div
+			className={styles.buttonContainer}
+			data-flx="voice.voice-control-bar.voice-control-bar-inner.button-container.output-settings"
+		>
+			<Tooltip
+				text={() => (
+					<TooltipWithKeybind
+						label={deafenControlLabel}
+						action={isDeafenLocked ? undefined : 'voice_toggle_deafen'}
+						data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip-with-keybind--2"
+					/>
+				)}
+				data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip--3"
+			>
+				<FocusRing offset={-2} data-flx="voice.voice-control-bar.voice-control-bar-inner.focus-ring--3">
+					<div data-flx="voice.voice-control-bar.voice-control-bar-inner.div--2">
+						<button
+							type="button"
+							className={clsx(
+								styles.button,
+								isDeafenPressed ? styles.buttonDeafened : styles.buttonUnmuted,
+								isDeafenLocked && 'disabled',
+							)}
+							onClick={isDeafenLocked ? undefined : handleToggleDeafen}
+							onContextMenu={handleDeafenContextMenu}
+							disabled={isDeafenLocked}
+							aria-label={deafenControlLabel}
+							aria-pressed={isDeafenPressed}
+							data-flx="voice.voice-control-bar.voice-control-bar-inner.button.undefined--2"
+						>
+							{isDeafenPressed ? (
+								<SpeakerSlashIcon
+									weight="fill"
+									className={styles.icon}
+									data-flx="voice.voice-control-bar.voice-control-bar-inner.icon--3"
+								/>
+							) : (
+								<SpeakerHighIcon
+									weight="fill"
+									className={styles.icon}
+									data-flx="voice.voice-control-bar.voice-control-bar-inner.icon--4"
+								/>
+							)}
+						</button>
+					</div>
+				</FocusRing>
+			</Tooltip>
+			<Tooltip
+				text={outputSettingsLabel}
+				data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip.output-settings"
+			>
+				<FocusRing offset={-2} data-flx="voice.voice-control-bar.voice-control-bar-inner.focus-ring.output-settings">
+					<button
+						type="button"
+						className={styles.settingsButton}
+						onClick={handleOutputSettingsClick}
+						aria-label={outputSettingsLabel}
+						aria-haspopup={isMobile ? 'dialog' : 'menu'}
+						data-flx="voice.voice-control-bar.voice-control-bar-inner.settings-button.output-settings-click"
+					>
+						<CaretDownIcon
+							weight="bold"
+							className={styles.iconSmall}
+							data-flx="voice.voice-control-bar.voice-control-bar-inner.icon-small.output-settings"
+						/>
+					</button>
+				</FocusRing>
+			</Tooltip>
+		</div>
+	);
+	const cameraControl = (
+		<div
+			className={styles.buttonContainer}
+			data-flx="voice.voice-control-bar.voice-control-bar-inner.button-container--2"
+		>
+			<Tooltip text={cameraControlLabel} data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip--4">
+				<FocusRing offset={-2} data-flx="voice.voice-control-bar.voice-control-bar-inner.focus-ring--4">
+					<button
+						type="button"
+						className={clsx(styles.button, isCameraEnabled ? styles.buttonCameraOn : styles.buttonCameraOff)}
+						onClick={cameraDisabled ? undefined : handleToggleVideo}
+						onContextMenu={cameraDisabled ? undefined : handleCameraSettingsContextMenu}
+						disabled={cameraDisabled}
+						aria-label={cameraControlLabel}
+						aria-pressed={isCameraEnabled}
+						data-flx="voice.voice-control-bar.voice-control-bar-inner.button.undefined--3"
+					>
+						{isCameraEnabled ? (
+							<VideoCameraIcon
+								weight="fill"
+								className={styles.icon}
+								data-flx="voice.voice-control-bar.voice-control-bar-inner.icon--5"
+							/>
+						) : (
+							<VideoCameraSlashIcon
+								weight="fill"
+								className={styles.icon}
+								data-flx="voice.voice-control-bar.voice-control-bar-inner.icon--6"
+							/>
+						)}
+					</button>
+				</FocusRing>
+			</Tooltip>
+			<Tooltip text={cameraSettingsLabel} data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip--5">
+				<FocusRing offset={-2} data-flx="voice.voice-control-bar.voice-control-bar-inner.focus-ring--5">
+					<button
+						type="button"
+						className={styles.settingsButton}
+						onClick={handleCameraSettingsClick}
+						aria-label={cameraSettingsLabel}
+						aria-haspopup={isMobile ? 'dialog' : 'menu'}
+						data-flx="voice.voice-control-bar.voice-control-bar-inner.settings-button.camera-settings-click"
+					>
+						<CaretDownIcon
+							weight="bold"
+							className={styles.iconSmall}
+							data-flx="voice.voice-control-bar.voice-control-bar-inner.icon-small--2"
+						/>
+					</button>
+				</FocusRing>
+			</Tooltip>
+		</div>
+	);
+	const screenShareControl = (
+		<div
+			className={styles.buttonContainer}
+			data-flx="voice.voice-control-bar.voice-control-bar-inner.button-container.screen-share-settings"
+		>
+			<Tooltip text={screenShareControlLabel} data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip--6">
+				<FocusRing offset={-2} data-flx="voice.voice-control-bar.voice-control-bar-inner.focus-ring--6">
+					<button
+						type="button"
+						className={clsx(
+							styles.button,
+							isScreenShareEnabled ? styles.buttonScreenShareOn : styles.buttonScreenShareOff,
+						)}
+						onClick={resolvedScreenShareDisabled ? undefined : () => void handleScreenShare()}
+						onContextMenu={resolvedScreenShareDisabled ? undefined : openScreenShareMenu}
+						onFocus={resolvedScreenShareDisabled ? undefined : handleScreenSharePreload}
+						onPointerEnter={resolvedScreenShareDisabled ? undefined : handleScreenSharePreload}
+						disabled={resolvedScreenShareDisabled}
+						aria-label={screenShareControlLabel}
+						aria-pressed={isScreenShareEnabled}
+						data-flx="voice.voice-control-bar.voice-control-bar-inner.button.undefined--4"
+					>
+						<MonitorArrowUpIcon
+							weight="bold"
+							className={styles.icon}
+							data-flx="voice.voice-control-bar.voice-control-bar-inner.icon--7"
+						/>
+					</button>
+				</FocusRing>
+			</Tooltip>
+			<Tooltip
+				text={screenShareSettingsLabel}
+				data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip.screen-share-settings"
+			>
+				<FocusRing
+					offset={-2}
+					data-flx="voice.voice-control-bar.voice-control-bar-inner.focus-ring.screen-share-settings"
+				>
+					<button
+						type="button"
+						className={styles.settingsButton}
+						onClick={(event) => openScreenShareMenu(event, {anchorToButton: true})}
+						onFocus={resolvedScreenShareDisabled ? undefined : handleScreenSharePreload}
+						onPointerEnter={resolvedScreenShareDisabled ? undefined : handleScreenSharePreload}
+						disabled={resolvedScreenShareDisabled}
+						aria-label={screenShareSettingsLabel}
+						aria-haspopup="menu"
+						data-flx="voice.voice-control-bar.voice-control-bar-inner.settings-button.screen-share-settings-click"
+					>
+						<CaretDownIcon
+							weight="bold"
+							className={styles.iconSmall}
+							data-flx="voice.voice-control-bar.voice-control-bar-inner.icon-small.screen-share-settings"
+						/>
+					</button>
+				</FocusRing>
+			</Tooltip>
+		</div>
+	);
+	const separator = (
+		<span
+			className={styles.buttonSeparator}
+			aria-hidden="true"
+			data-flx="voice.voice-control-bar.voice-control-bar-inner.button-separator"
+		/>
+	);
+	const disconnectControl = (
+		<Tooltip text={disconnectLabel} data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip--8">
+			<FocusRing offset={-2} data-flx="voice.voice-control-bar.voice-control-bar-inner.focus-ring--8">
+				<button
+					type="button"
+					className={clsx(styles.button, styles.buttonDisconnect)}
+					onClick={handleLeaveClick}
+					aria-label={disconnectLabel}
+					data-flx="voice.voice-control-bar.voice-control-bar-inner.button.disconnect"
+				>
+					<PhoneXIcon
+						weight="fill"
+						className={styles.icon}
+						data-flx="voice.voice-control-bar.voice-control-bar-inner.icon--9"
+					/>
+				</button>
+			</FocusRing>
+		</Tooltip>
+	);
+	const mobileSheets = isMobile ? (
+		<>
+			<VoiceAudioSettingsBottomSheet
+				isOpen={audioSettingsOpen}
+				onClose={() => setAudioSettingsOpen(false)}
+				data-flx="voice.voice-control-bar.voice-control-bar-inner.voice-audio-settings-bottom-sheet"
+			/>
+			<VoiceCameraSettingsBottomSheet
+				isOpen={cameraSettingsOpen}
+				onClose={() => setCameraSettingsOpen(false)}
+				data-flx="voice.voice-control-bar.voice-control-bar-inner.voice-camera-settings-bottom-sheet"
+			/>
+			<VoiceMoreOptionsBottomSheet
+				isOpen={moreOptionsOpen}
+				onClose={() => setMoreOptionsOpen(false)}
+				data-flx="voice.voice-control-bar.voice-control-bar-inner.voice-more-options-bottom-sheet"
+			/>
+		</>
+	) : null;
+	const stageSpeaker = stageRole === 'speaker';
+	const moreControl = stageChannel ? (
+		<StageMenuButton
+			channel={stageChannel}
+			className={clsx(styles.button, styles.buttonMoreOptions)}
+			iconClassName={styles.icon}
+			iconSize={24}
+			placement="bar"
+			data-flx="voice.voice-control-bar.voice-control-bar-inner.stage-menu-button"
+		/>
+	) : (
+		<Tooltip
+			text={i18n._(MORE_OPTIONS_DESCRIPTOR)}
+			data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip--7"
+		>
+			<FocusRing offset={-2} data-flx="voice.voice-control-bar.voice-control-bar-inner.focus-ring--7">
+				<button
+					type="button"
+					className={clsx(styles.button, styles.buttonMoreOptions)}
+					onClick={handleMoreOptionsClick}
+					aria-label={i18n._(MORE_OPTIONS_DESCRIPTOR)}
+					aria-haspopup={isMobile ? 'dialog' : 'menu'}
+					data-flx="voice.voice-control-bar.voice-control-bar-inner.button.more-options-click"
+				>
+					<DotsThreeIcon
+						weight="bold"
+						className={styles.icon}
+						data-flx="voice.voice-control-bar.voice-control-bar-inner.icon--8"
+					/>
+				</button>
+			</FocusRing>
+		</Tooltip>
+	);
 	return (
 		<div
 			className={styles.container}
 			data-voice-call-control-bar
 			data-flx="voice.voice-control-bar.voice-control-bar-inner.container"
 		>
-			<div
-				className={styles.buttonContainer}
-				data-flx="voice.voice-control-bar.voice-control-bar-inner.button-container"
-			>
-				<Tooltip
-					text={() => (
-						<TooltipWithKeybind
-							label={muteControlLabel}
-							action={isMuteToggleLocked ? undefined : 'voice_toggle_mute'}
-							data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip-with-keybind"
-						/>
-					)}
-					data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip"
+			{stageChannel ? (
+				<StageControlSlot
+					shown={stageSpeaker}
+					data-flx="voice.voice-control-bar.voice-control-bar-inner.stage-control-slot.mic"
 				>
-					<FocusRing offset={-2} data-flx="voice.voice-control-bar.voice-control-bar-inner.focus-ring">
-						<div data-flx="voice.voice-control-bar.voice-control-bar-inner.div">
-							<button
-								type="button"
-								className={clsx(
-									styles.button,
-									isMutePressed ? styles.buttonMuted : styles.buttonUnmuted,
-									isMuteToggleLocked && 'disabled',
-								)}
-								onClick={isMuteToggleLocked ? undefined : handleToggleMute}
-								onContextMenu={handleMuteContextMenu}
-								disabled={isMuteToggleLocked}
-								aria-label={muteControlLabel}
-								aria-pressed={isMutePressed}
-								data-flx="voice.voice-control-bar.voice-control-bar-inner.button.undefined"
-							>
-								{isMutePressed ? (
-									<MicrophoneSlashIcon
-										weight="fill"
-										className={styles.icon}
-										data-flx="voice.voice-control-bar.voice-control-bar-inner.icon"
-									/>
-								) : (
-									<MicrophoneIcon
-										weight="fill"
-										className={styles.icon}
-										data-flx="voice.voice-control-bar.voice-control-bar-inner.icon--2"
-									/>
-								)}
-							</button>
-						</div>
-					</FocusRing>
-				</Tooltip>
-				<Tooltip text={inputSettingsLabel} data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip--2">
-					<FocusRing offset={-2} data-flx="voice.voice-control-bar.voice-control-bar-inner.focus-ring--2">
-						<button
-							type="button"
-							className={styles.settingsButton}
-							onClick={handleInputSettingsClick}
-							aria-label={inputSettingsLabel}
-							aria-haspopup={isMobile ? 'dialog' : 'menu'}
-							data-flx="voice.voice-control-bar.voice-control-bar-inner.settings-button.input-settings-click"
-						>
-							<CaretDownIcon
-								weight="bold"
-								className={styles.iconSmall}
-								data-flx="voice.voice-control-bar.voice-control-bar-inner.icon-small"
-							/>
-						</button>
-					</FocusRing>
-				</Tooltip>
-			</div>
-			<div
-				className={styles.buttonContainer}
-				data-flx="voice.voice-control-bar.voice-control-bar-inner.button-container.output-settings"
-			>
-				<Tooltip
-					text={() => (
-						<TooltipWithKeybind
-							label={deafenControlLabel}
-							action={isDeafenLocked ? undefined : 'voice_toggle_deafen'}
-							data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip-with-keybind--2"
-						/>
-					)}
-					data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip--3"
+					{micControl}
+				</StageControlSlot>
+			) : (
+				micControl
+			)}
+			{outputControl}
+			{stageChannel ? (
+				<StageControlSlot
+					shown={stageSpeaker}
+					data-flx="voice.voice-control-bar.voice-control-bar-inner.stage-control-slot.camera"
 				>
-					<FocusRing offset={-2} data-flx="voice.voice-control-bar.voice-control-bar-inner.focus-ring--3">
-						<div data-flx="voice.voice-control-bar.voice-control-bar-inner.div--2">
-							<button
-								type="button"
-								className={clsx(
-									styles.button,
-									isDeafenPressed ? styles.buttonDeafened : styles.buttonUnmuted,
-									isDeafenLocked && 'disabled',
-								)}
-								onClick={isDeafenLocked ? undefined : handleToggleDeafen}
-								onContextMenu={handleDeafenContextMenu}
-								disabled={isDeafenLocked}
-								aria-label={deafenControlLabel}
-								aria-pressed={isDeafenPressed}
-								data-flx="voice.voice-control-bar.voice-control-bar-inner.button.undefined--2"
-							>
-								{isDeafenPressed ? (
-									<SpeakerSlashIcon
-										weight="fill"
-										className={styles.icon}
-										data-flx="voice.voice-control-bar.voice-control-bar-inner.icon--3"
-									/>
-								) : (
-									<SpeakerHighIcon
-										weight="fill"
-										className={styles.icon}
-										data-flx="voice.voice-control-bar.voice-control-bar-inner.icon--4"
-									/>
-								)}
-							</button>
-						</div>
-					</FocusRing>
-				</Tooltip>
-				<Tooltip
-					text={outputSettingsLabel}
-					data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip.output-settings"
+					{cameraControl}
+				</StageControlSlot>
+			) : (
+				cameraControl
+			)}
+			{stageChannel ? (
+				<StageControlSlot
+					shown={stageSpeaker}
+					data-flx="voice.voice-control-bar.voice-control-bar-inner.stage-control-slot.screen-share"
 				>
-					<FocusRing offset={-2} data-flx="voice.voice-control-bar.voice-control-bar-inner.focus-ring.output-settings">
-						<button
-							type="button"
-							className={styles.settingsButton}
-							onClick={handleOutputSettingsClick}
-							aria-label={outputSettingsLabel}
-							aria-haspopup={isMobile ? 'dialog' : 'menu'}
-							data-flx="voice.voice-control-bar.voice-control-bar-inner.settings-button.output-settings-click"
-						>
-							<CaretDownIcon
-								weight="bold"
-								className={styles.iconSmall}
-								data-flx="voice.voice-control-bar.voice-control-bar-inner.icon-small.output-settings"
-							/>
-						</button>
-					</FocusRing>
-				</Tooltip>
-			</div>
-			<div
-				className={styles.buttonContainer}
-				data-flx="voice.voice-control-bar.voice-control-bar-inner.button-container--2"
-			>
-				<Tooltip text={cameraControlLabel} data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip--4">
-					<FocusRing offset={-2} data-flx="voice.voice-control-bar.voice-control-bar-inner.focus-ring--4">
-						<button
-							type="button"
-							className={clsx(styles.button, isCameraEnabled ? styles.buttonCameraOn : styles.buttonCameraOff)}
-							onClick={cameraDisabled ? undefined : handleToggleVideo}
-							onContextMenu={cameraDisabled ? undefined : handleCameraSettingsContextMenu}
-							disabled={cameraDisabled}
-							aria-label={cameraControlLabel}
-							aria-pressed={isCameraEnabled}
-							data-flx="voice.voice-control-bar.voice-control-bar-inner.button.undefined--3"
-						>
-							{isCameraEnabled ? (
-								<CameraIcon
-									weight="fill"
-									className={styles.icon}
-									data-flx="voice.voice-control-bar.voice-control-bar-inner.icon--5"
-								/>
-							) : (
-								<CameraSlashIcon
-									weight="fill"
-									className={styles.icon}
-									data-flx="voice.voice-control-bar.voice-control-bar-inner.icon--6"
-								/>
-							)}
-						</button>
-					</FocusRing>
-				</Tooltip>
-				<Tooltip text={cameraSettingsLabel} data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip--5">
-					<FocusRing offset={-2} data-flx="voice.voice-control-bar.voice-control-bar-inner.focus-ring--5">
-						<button
-							type="button"
-							className={styles.settingsButton}
-							onClick={handleCameraSettingsClick}
-							aria-label={cameraSettingsLabel}
-							aria-haspopup={isMobile ? 'dialog' : 'menu'}
-							data-flx="voice.voice-control-bar.voice-control-bar-inner.settings-button.camera-settings-click"
-						>
-							<CaretDownIcon
-								weight="bold"
-								className={styles.iconSmall}
-								data-flx="voice.voice-control-bar.voice-control-bar-inner.icon-small--2"
-							/>
-						</button>
-					</FocusRing>
-				</Tooltip>
-			</div>
-			<div
-				className={styles.buttonContainer}
-				data-flx="voice.voice-control-bar.voice-control-bar-inner.button-container.screen-share-settings"
-			>
-				<Tooltip text={screenShareControlLabel} data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip--6">
-					<FocusRing offset={-2} data-flx="voice.voice-control-bar.voice-control-bar-inner.focus-ring--6">
-						<button
-							type="button"
-							className={clsx(
-								styles.button,
-								isScreenShareEnabled ? styles.buttonScreenShareOn : styles.buttonScreenShareOff,
-							)}
-							onClick={resolvedScreenShareDisabled ? undefined : () => void handleScreenShare()}
-							onContextMenu={resolvedScreenShareDisabled ? undefined : openScreenShareMenu}
-							onFocus={resolvedScreenShareDisabled ? undefined : handleScreenSharePreload}
-							onPointerEnter={resolvedScreenShareDisabled ? undefined : handleScreenSharePreload}
-							disabled={resolvedScreenShareDisabled}
-							aria-label={screenShareControlLabel}
-							aria-pressed={isScreenShareEnabled}
-							data-flx="voice.voice-control-bar.voice-control-bar-inner.button.undefined--4"
-						>
-							<MonitorPlayIcon
-								weight="fill"
-								className={styles.icon}
-								data-flx="voice.voice-control-bar.voice-control-bar-inner.icon--7"
-							/>
-						</button>
-					</FocusRing>
-				</Tooltip>
-				<Tooltip
-					text={screenShareSettingsLabel}
-					data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip.screen-share-settings"
+					{screenShareControl}
+				</StageControlSlot>
+			) : (
+				screenShareControl
+			)}
+			{stageChannel && (
+				<StageRoleControls
+					channel={stageChannel}
+					role={stageRole}
+					className={styles.button}
+					activeClassName={styles.buttonCameraOn}
+					iconClassName={styles.icon}
+					data-flx="voice.voice-control-bar.voice-control-bar-inner.stage-role-controls"
+				/>
+			)}
+			{stageChannel && canManageStageSpeakers(stageChannel) && (
+				<StageControlSlot
+					shown={stageRole === 'audience' || stageRole === 'requesting'}
+					data-flx="voice.voice-control-bar.voice-control-bar-inner.stage-control-slot.hand"
 				>
-					<FocusRing
-						offset={-2}
-						data-flx="voice.voice-control-bar.voice-control-bar-inner.focus-ring.screen-share-settings"
-					>
-						<button
-							type="button"
-							className={styles.settingsButton}
-							onClick={(event) => openScreenShareMenu(event, {anchorToButton: true})}
-							onFocus={resolvedScreenShareDisabled ? undefined : handleScreenSharePreload}
-							onPointerEnter={resolvedScreenShareDisabled ? undefined : handleScreenSharePreload}
-							disabled={resolvedScreenShareDisabled}
-							aria-label={screenShareSettingsLabel}
-							aria-haspopup="menu"
-							data-flx="voice.voice-control-bar.voice-control-bar-inner.settings-button.screen-share-settings-click"
-						>
-							<CaretDownIcon
-								weight="bold"
-								className={styles.iconSmall}
-								data-flx="voice.voice-control-bar.voice-control-bar-inner.icon-small.screen-share-settings"
-							/>
-						</button>
-					</FocusRing>
-				</Tooltip>
-			</div>
-			<Tooltip
-				text={i18n._(MORE_OPTIONS_DESCRIPTOR)}
-				data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip--7"
-			>
-				<FocusRing offset={-2} data-flx="voice.voice-control-bar.voice-control-bar-inner.focus-ring--7">
-					<button
-						type="button"
-						className={clsx(styles.button, styles.buttonMoreOptions)}
-						onClick={handleMoreOptionsClick}
-						aria-label={i18n._(MORE_OPTIONS_DESCRIPTOR)}
-						aria-haspopup={isMobile ? 'dialog' : 'menu'}
-						data-flx="voice.voice-control-bar.voice-control-bar-inner.button.more-options-click"
-					>
-						<DotsThreeIcon
-							weight="bold"
-							className={styles.icon}
-							data-flx="voice.voice-control-bar.voice-control-bar-inner.icon--8"
-						/>
-					</button>
-				</FocusRing>
-			</Tooltip>
-			<span
-				className={styles.buttonSeparator}
-				aria-hidden="true"
-				data-flx="voice.voice-control-bar.voice-control-bar-inner.button-separator"
-			/>
-			<Tooltip text={disconnectLabel} data-flx="voice.voice-control-bar.voice-control-bar-inner.tooltip--8">
-				<FocusRing offset={-2} data-flx="voice.voice-control-bar.voice-control-bar-inner.focus-ring--8">
-					<button
-						type="button"
-						className={clsx(styles.button, styles.buttonDisconnect)}
-						onClick={handleDisconnect}
-						aria-label={disconnectLabel}
-						data-flx="voice.voice-control-bar.voice-control-bar-inner.button.disconnect"
-					>
-						<PhoneXIcon
-							weight="fill"
-							className={styles.icon}
-							data-flx="voice.voice-control-bar.voice-control-bar-inner.icon--9"
-						/>
-					</button>
-				</FocusRing>
-			</Tooltip>
+					<StageHandButton
+						channel={stageChannel}
+						role={stageRole}
+						className={styles.button}
+						activeClassName={styles.buttonCameraOn}
+						iconClassName={styles.icon}
+						data-flx="voice.voice-control-bar.voice-control-bar-inner.stage-hand-button"
+					/>
+				</StageControlSlot>
+			)}
+			{moreControl}
+			{separator}
+			{disconnectControl}
 			{canStopWatchingFocusedStream && (
 				<Tooltip
 					text={i18n._(STOP_WATCHING_STREAM_DESCRIPTOR)}
@@ -955,31 +1078,30 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 					</FocusRing>
 				</Tooltip>
 			)}
-			{isMobile && (
-				<>
-					<VoiceAudioSettingsBottomSheet
-						isOpen={audioSettingsOpen}
-						onClose={() => setAudioSettingsOpen(false)}
-						data-flx="voice.voice-control-bar.voice-control-bar-inner.voice-audio-settings-bottom-sheet"
-					/>
-					<VoiceCameraSettingsBottomSheet
-						isOpen={cameraSettingsOpen}
-						onClose={() => setCameraSettingsOpen(false)}
-						data-flx="voice.voice-control-bar.voice-control-bar-inner.voice-camera-settings-bottom-sheet"
-					/>
-					<VoiceMoreOptionsBottomSheet
-						isOpen={moreOptionsOpen}
-						onClose={() => setMoreOptionsOpen(false)}
-						data-flx="voice.voice-control-bar.voice-control-bar-inner.voice-more-options-bottom-sheet"
-					/>
-				</>
-			)}
+			{mobileSheets}
 		</div>
 	);
 });
+function StageControlSlot({shown, children}: {shown: boolean; children: React.ReactNode}) {
+	return (
+		<div
+			className={clsx(styles.stageSlot, !shown && styles.stageSlotHidden)}
+			aria-hidden={shown ? undefined : true}
+			inert={!shown}
+			data-flx="voice.voice-control-bar.stage-control-slot.slot"
+		>
+			<div className={styles.stageSlotInner} data-flx="voice.voice-control-bar.stage-control-slot.inner">
+				{children}
+			</div>
+		</div>
+	);
+}
+
 export const VoiceControlBar = observer(() => {
 	const room = MediaEngine.room;
 	const hasNativeVoiceSession = !room && MediaEngine.connected;
-	if (!room && !hasNativeVoiceSession) return null;
+	const channelId = MediaEngine.channelId;
+	const joiningStage = MediaEngine.connecting && isStageChannelId(channelId) && !StageStartDraft.hidesStage(channelId);
+	if (!room && !hasNativeVoiceSession && !joiningStage) return null;
 	return <VoiceControlBarInner data-flx="voice.voice-control-bar.voice-control-bar-inner" />;
 });

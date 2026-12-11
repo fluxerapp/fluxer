@@ -85,7 +85,7 @@ fn wanted(rest: BitArray, size: Int) -> Int {
       case string.split_once(line, " ") {
         Ok(#(verb, arguments)) ->
           case message_header(string.uppercase(verb), line, arguments) {
-            Ok(parsed) -> string.byte_size(line) + parsed.size + 4
+            Ok(parsed) -> string.code_unit_size(line) + parsed.size + 4
             Error(_) -> 0
           }
         Error(Nil) -> 0
@@ -102,12 +102,6 @@ fn parse_loop(
     Ok(None) -> Ok(#(list.reverse(acc), buffer))
     Ok(Some(#(op, rest))) -> parse_loop(rest, [op, ..acc])
   }
-}
-
-pub fn parse_first(
-  buffer: BitArray,
-) -> Result(Option(#(ServerOp, BitArray)), ParseError) {
-  parse_one(buffer)
 }
 
 fn parse_one(

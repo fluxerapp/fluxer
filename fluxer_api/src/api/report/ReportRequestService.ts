@@ -20,7 +20,7 @@ import {
 } from '@app/api/report/LimitedReporterPolicy';
 import {ReportStatus, reportStatusToString} from '@app/api/report/ReportModels';
 import type {ReportFlowRecord, ReportService} from '@app/api/report/ReportService';
-import {assertTierAllows, getAccountTier, NO_TIER_CONTEXT} from '@app/api/user/AccountTier';
+import {assertTierAllows, NO_TIER_CONTEXT} from '@app/api/user/AccountTier';
 import {TierGatedActions} from '@fluxer/constants/src/AccountTierConstants';
 import {requireClientIp} from '@fluxer/ip_utils/src/ClientIp';
 import type {
@@ -283,7 +283,6 @@ export class ReportRequestService {
 			email: user.email,
 			fullLegalName: null,
 			countryOfResidence: null,
-			tier: getAccountTier(user),
 			urgent,
 		};
 	}

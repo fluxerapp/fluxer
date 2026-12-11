@@ -2,8 +2,9 @@
 
 import styles from '@app/app/App.module.css';
 import {router} from '@app/app/Router';
-import {SkipToContentLink} from '@app/app/SkipToContentLink';
+import {AppSkipLinks, SkipToContentLink} from '@app/app/SkipToContentLink';
 import {NekoSprite} from '@app/features/accessibility/components/NekoSprite';
+import {ScreenReaderAnnouncer} from '@app/features/accessibility/components/ScreenReaderAnnouncer';
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import AccountEngine from '@app/features/account_engine/state/AccountEngine';
 import {DndContext} from '@app/features/app/components/layout/DndContext';
@@ -244,12 +245,17 @@ export const AppWrapper = observer(({children}: AppWrapperProps) => {
 				)}
 				<div ref={ringsContainerRef} className={styles.appContainer} data-flx="app.app.app-wrapper.app-container">
 					<FocusRingScope containerRef={ringsContainerRef} data-flx="app.app.app-wrapper.focus-ring-scope">
-						<SkipToContentLink data-flx="app.app.app-wrapper.skip-to-content-link" />
+						{isAuthLayout ? (
+							<SkipToContentLink data-flx="app.app.app-wrapper.skip-to-content-link" />
+						) : (
+							<AppSkipLinks data-flx="app.app.app-wrapper.app-skip-links" />
+						)}
 						{children}
 					</FocusRingScope>
 				</div>
 				<div className={styles.overlayScope} data-flx="app.app.app-wrapper.overlay-scope">
 					<NekoSprite data-flx="app.app.app-wrapper.neko-sprite" />
+					<ScreenReaderAnnouncer data-flx="app.app.app-wrapper.screen-reader-announcer" />
 					<div
 						id={QUICK_SWITCHER_PORTAL_ID}
 						className={styles.quickSwitcherPortal}

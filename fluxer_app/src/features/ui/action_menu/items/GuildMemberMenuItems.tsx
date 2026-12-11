@@ -6,6 +6,7 @@ import {CHANGE_NICKNAME_DESCRIPTOR, ROLES_DESCRIPTOR} from '@app/features/i18n/u
 import * as GuildMemberCommands from '@app/features/member/commands/GuildMemberCommands';
 import type {GuildMember} from '@app/features/member/models/GuildMember';
 import GuildMembers from '@app/features/member/state/GuildMembers';
+import MemberPendingEdits from '@app/features/member/state/MemberPendingEdits';
 import {useGuildRoleOptions} from '@app/features/permissions/hooks/useGuildRoleOptions';
 import {useRoleHierarchy} from '@app/features/permissions/hooks/useRoleHierarchy';
 import Permission from '@app/features/permissions/state/Permission';
@@ -47,15 +48,23 @@ export const ManageRolesMenuItem: React.FC<ManageRolesMenuItemProps> = observer(
 		return allRoles.filter(({role}) => memberRoles.has(role.id));
 	}, [allRoles, canManageRoles, currentMember]);
 	const handleToggleRole = useCallback(
-		async (roleId: string, hasRole: boolean, canToggle: boolean) => {
+		(roleId: string, hasRole: boolean, canToggle: boolean) => {
 			if (!canToggle) return;
-			if (hasRole) {
-				await GuildMemberCommands.removeRole(guildId, member.user.id, roleId);
-			} else {
-				await GuildMemberCommands.addRole(guildId, member.user.id, roleId);
-			}
+			GuildMemberCommands.setRole(guildId, member.user.id, roleId, !hasRole);
 		},
 		[guildId, member.user.id],
+	);
+	const heldRoleIds = new Set(
+		visibleRoles
+			.filter(({role}) =>
+				MemberPendingEdits.value(
+					guildId,
+					member.user.id,
+					`role:${role.id}`,
+					currentMember?.roles.has(role.id) ?? false,
+				),
+			)
+			.map(({role}) => role.id),
 	);
 	if (visibleRoles.length === 0) return null;
 	return (
@@ -65,7 +74,7 @@ export const ManageRolesMenuItem: React.FC<ManageRolesMenuItemProps> = observer(
 				<MenuGroup data-flx="ui.action-menu.items.guild-member-menu-items.manage-roles-menu-item.menu-group">
 					{canManageRoles
 						? visibleRoles.map(({role, canManage}) => {
-								const hasRole = currentMember?.roles.has(role.id) ?? false;
+								const hasRole = heldRoleIds.has(role.id);
 								const canToggle = canManageRoles && canManage;
 								return (
 									<RoleCheckboxMenuItem

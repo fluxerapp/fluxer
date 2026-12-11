@@ -75,7 +75,7 @@ export class WorkerService implements IWorkerService<WorkerTaskName> {
 				Logger.warn({taskType, jobId: jobId.toString()}, 'Jobs stream is at its limit, shedding job');
 				throw error;
 			}
-			Logger.error({error, taskType, payload}, 'Failed to queue job');
+			Logger.error({error, taskType, jobId: jobId.toString()}, 'Failed to queue job');
 			throw error;
 		}
 	}

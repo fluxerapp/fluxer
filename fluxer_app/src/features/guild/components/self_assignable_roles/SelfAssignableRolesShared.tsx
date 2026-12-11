@@ -23,6 +23,7 @@ export const RoleChipLabel: React.FC<RoleChipLabelProps> = ({role, name, nameId}
 		<span
 			id={nameId}
 			className={styles.roleChipName}
+			dir="auto"
 			data-flx="guild.self-assignable-roles.self-assignable-roles-shared.role-chip-label.role-chip-name"
 		>
 			{name}

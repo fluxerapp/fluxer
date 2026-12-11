@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {BarrierBase} from '@app/features/channel/components/barriers/BarrierComponents';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {ChannelTextarea} from '@app/features/channel/components/ChannelTextarea';
 import type {Channel} from '@app/features/channel/models/Channel';
 import {getPostForum} from '@app/features/forum/utils/ForumChannelUtils';
@@ -13,7 +14,7 @@ import {canJoinThreadChannel, canWriteInThread} from '@app/features/threads/util
 import * as D from '@app/features/threads/utils/ThreadMessageDescriptors';
 import {Button} from '@app/features/ui/button/Button';
 import {useLingui} from '@lingui/react/macro';
-import {ArchiveIcon, ChatsIcon, LockSimpleIcon} from '@phosphor-icons/react';
+import {ArchiveIcon, LockSimpleIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import {useCallback, useState} from 'react';
 
@@ -49,7 +50,11 @@ export const ThreadComposerArea = observer(({thread}: {thread: Channel}) => {
 			)}
 			{!post && !joined && !thread.isArchived && canJoinThreadChannel(thread) && (
 				<div className={styles.notice} data-flx="threads.thread-composer-area.notice.join">
-					<ChatsIcon className={styles.noticeIcon} data-flx="threads.thread-composer-area.join-icon" />
+					<ChannelIcon
+						channel={thread}
+						className={styles.noticeIcon}
+						data-flx="threads.thread-composer-area.join-icon"
+					/>
 					<span className={styles.noticeText} data-flx="threads.thread-composer-area.notice-text.join">
 						{i18n._(D.THREAD_JOIN_NOTICE_DESCRIPTOR)}
 					</span>

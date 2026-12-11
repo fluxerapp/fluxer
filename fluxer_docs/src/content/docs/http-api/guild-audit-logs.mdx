@@ -8,7 +8,7 @@ import RouteHeader from '@/components/RouteHeader.astro';
 
 An audit log entry records one change to a guild and who made it. You get entries with [List guild audit logs](#list-guild-audit-logs) or its [Admin API counterpart](/admin-api/guilds/#list-guild-audit-logs). Entries are kept for 45 days.
 
-Each new entry is also sent as [Guild Audit Log Entry Create](/gateway/events/#guild-audit-log-entry-create) to sessions with `VIEW_AUDIT_LOG`.
+Each new entry is also sent as [Guild Audit Log Entry Create](/gateway/events/#guild-audit-log-entry-create) to sessions that have `VIEW_AUDIT_LOG` in the guild.
 
 ## Audit log reason
 
@@ -31,7 +31,7 @@ One page of entries with the users, webhooks and threads they reference.
 
 <sup>1</sup> Present only for a bot and for a user session that declares the [`channel_threads` client capability](/http-api/threads/#client-capability)
 
-`users` has every user an entry was made by or refers to. A deleted user is returned as `DeletedUser`.
+`users` has every user an entry was made by or refers to. A deleted user comes back with the username `DeletedUser`.
 
 ## Guild audit log entry object
 
@@ -57,10 +57,10 @@ One change to the guild.
 
 ```json
 {
-  "id": "1501314428688998184",
+  "id": "1501314400000098184",
   "action_type": 24,
-  "user_id": "1489002177550843905",
-  "target_id": "1489002177550843906",
+  "user_id": "1489002100000043905",
+  "target_id": "1489002100000043906",
   "reason": "Nickname violated the rules",
   "changes": [{"key": "nick", "old_value": "spam bot", "new_value": null}]
 }
@@ -104,6 +104,9 @@ Each value is an `action_type`, and the `action_type` query filter takes the sam
 | 73 | MESSAGE_BULK_DELETE | Messages deleted together. `target_id` is null and the options are `channel_id` and `count` |
 | 74 | MESSAGE_PIN | Message pinned. `target_id` is the message and the options are `channel_id` and `message_id` |
 | 75 | MESSAGE_UNPIN | Message unpinned. `target_id` is the message and the options are `channel_id` and `message_id` |
+| 83 | STAGE_INSTANCE_CREATE | Stage started. `target_id` is the stage instance and the option is `channel_id` |
+| 84 | STAGE_INSTANCE_UPDATE | Stage changed. `target_id` is the stage instance and the option is `channel_id` |
+| 85 | STAGE_INSTANCE_DELETE<sup>6</sup> | Stage ended. `target_id` is the stage instance and the option is `channel_id` |
 | 90 | STICKER_CREATE | Sticker created. `target_id` is the sticker |
 | 91 | STICKER_UPDATE | Sticker changed. `target_id` is the sticker |
 | 92 | STICKER_DELETE | Sticker deleted. `target_id` is the sticker |
@@ -119,7 +122,9 @@ Each value is an `action_type`, and the `action_type` query filter takes the sam
 
 <sup>4</sup> The options are `max_age`, `max_uses`, `temporary`, `channel_id` and `inviter_id`, and the last two are recorded only when the invite has them
 
-<sup>5</sup> [Follow announcement channel](/http-api/channels/#follow-announcement-channel) records these in the guild that follows the channel, with `type` `2`
+<sup>5</sup> [Follow announcement channel](/http-api/channels/#follow-announcement-channel) records these in the following guild, with `type` `2`
+
+<sup>6</sup> Not recorded when a stage [ends on its own](/http-api/stage-instances/#automatic-end) or its channel is deleted
 
 Deleting a channel deletes its threads and records only CHANNEL_DELETE.
 
@@ -193,7 +198,7 @@ Recorded by [GUILD_UPDATE](#audit-actions).
 | verification_level | number | The [verification level](/http-api/guilds/#verification-levels) |
 | mfa_level | number | The [MFA level](/http-api/guilds/#mfa-levels) |
 | nsfw_level | number | The [NSFW level](/http-api/guilds/#nsfw-levels) |
-| nsfw | boolean | Whether the guild is marked age restricted |
+| nsfw | boolean | Whether the guild is marked 18+ |
 | content_warning_level | number | The [guild content warning level](/http-api/guilds/#guild-content-warning-levels) |
 | content_warning_text | ?string | The content warning text |
 | explicit_content_filter | number | The [guild explicit content filter level](/http-api/guilds/#guild-explicit-content-filter-levels) |
@@ -227,7 +232,7 @@ Recorded by [CHANNEL_CREATE](#audit-actions), [CHANNEL_UPDATE](#audit-actions) a
 | url<sup>1</sup> | ?string | The destination URL of the channel |
 | parent_id | ?string | The ID of the parent category, or null for a top-level channel |
 | position | number | The position of the channel among its siblings |
-| nsfw | ?boolean | Whether the channel is marked age restricted, or null when it has no override |
+| nsfw | ?boolean | Whether the channel is marked 18+, or null when it has no override |
 | content_warning_level | number | The [content warning level](/http-api/channels/#content-warning-levels) |
 | content_warning_text | ?string | The content warning text |
 | rate_limit_per_user | number | The slowmode interval in seconds |
@@ -296,7 +301,7 @@ Recorded by [MEMBER_UPDATE](#audit-actions) and [MEMBER_ROLE_UPDATE](#audit-acti
 | banner_hash | ?string | The guild banner hash |
 | bio | ?string | The guild profile bio |
 | pronouns | ?string | The guild profile pronouns |
-| accent_color | ?number | The guild profile accent color |
+| accent_color | ?number | The guild profile accent colour |
 | deaf | boolean | Whether a moderator has deafened the member |
 | mute | boolean | Whether a moderator has muted the member |
 | communication_disabled_until | ?ISO8601 timestamp | The time the communication restriction expires, or null when the member is not restricted |
@@ -311,6 +316,17 @@ Recorded by [MEMBER_MOVE](#audit-actions) and [MEMBER_DISCONNECT](#audit-actions
 | channel_id<sup>1</sup> | string | The ID of the voice channel |
 
 <sup>1</sup> A move has the previous channel as `old_value` and the destination as `new_value`, and a disconnect has only `old_value`
+
+#### Stage instance change fields
+
+Recorded by [STAGE_INSTANCE_CREATE](#audit-actions), [STAGE_INSTANCE_UPDATE](#audit-actions) and [STAGE_INSTANCE_DELETE](#audit-actions).
+
+| Field | Type | Description |
+| --- | --- | --- |
+| id | string | The ID of the stage instance |
+| channel_id | string | The ID of the stage channel |
+| topic | string | The topic of the stage (1-120 characters) |
+| privacy_level | number | The [privacy level](/http-api/stage-instances/#privacy-levels) |
 
 #### Guild ban change fields
 
@@ -337,14 +353,14 @@ Recorded by [ROLE_CREATE](#audit-actions), [ROLE_UPDATE](#audit-actions) and [RO
 | permissions | string | The [permission](/http-api/permissions/) mask the role grants |
 | position | number | The position of the role in the guild hierarchy |
 | hoist_position | ?number | The member list position of the role, or null when it uses `position` |
-| color | number | The role color as an integer |
+| color | number | The role colour as an integer |
 | icon_hash | ?string | The role icon hash |
 | unicode_emoji | ?string | The role Unicode emoji |
 | hoist | boolean | Whether the role is displayed separately |
 | mentionable | boolean | Whether the role is mentionable |
 | permissions_diff<sup>1</sup> | object | The permission names this change added and removed |
 
-<sup>1</sup> Recorded only by [Modify guild role](/http-api/permissions/#modify-guild-role) when the mask changed, as `new_value` with no `old_value`
+<sup>1</sup> Recorded only by [Modify guild role](/http-api/permissions/#modify-guild-role) when the mask changed, with `new_value` set and no `old_value` at all
 
 #### Invite change fields
 

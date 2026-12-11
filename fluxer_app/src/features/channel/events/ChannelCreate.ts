@@ -6,6 +6,8 @@ import GuildReadState from '@app/features/guild/state/GuildReadState';
 import Permission from '@app/features/permissions/state/Permission';
 import ReadStates from '@app/features/read_state/state/ReadStates';
 import QuickSwitcher from '@app/features/search/state/QuickSwitcher';
+import {refreshStageInstance} from '@app/features/voice/commands/StageCommands';
+import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import type {Channel} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
 
 interface ChannelPayload {
@@ -20,4 +22,5 @@ export function handleChannelCreate(data: ChannelPayload, _context: GatewayHandl
 	ReadStates.handleChannelCreate({channel});
 	GuildReadState.handleGenericUpdate(data.id);
 	QuickSwitcher.recomputeIfOpen();
+	if (data.type === ChannelTypes.GUILD_STAGE_VOICE) void refreshStageInstance(data.id);
 }

@@ -16,6 +16,7 @@ import {
 	getGuildVerificationWait,
 	isExemptFromGuildVerification,
 } from '@fluxer/constants/src/GuildVerificationRules';
+import {holdsRoleOutside} from '@fluxer/constants/src/SelfAssignableRoleRules';
 import {AccountTooNewForGuildError} from '@fluxer/errors/src/domains/guild/AccountTooNewForGuildError';
 import {
 	GuildVerificationRequiredError,
@@ -31,15 +32,16 @@ interface VerificationParams {
 	verificationLevel: number;
 	memberJoinedAt?: Date | string | null;
 	memberRoles?: Set<RoleID>;
+	selfAssignableRoleIds: ReadonlySet<RoleID>;
 }
 
 function checkGuildVerification(params: VerificationParams): void {
-	const {user, ownerId, verificationLevel, memberJoinedAt, memberRoles} = params;
+	const {user, ownerId, verificationLevel, memberJoinedAt, memberRoles, selfAssignableRoleIds} = params;
 	const exempt = isExemptFromGuildVerification({
 		verificationLevel,
 		isOwner: user.id === ownerId,
 		isBot: user.isBot,
-		hasRoles: (memberRoles?.size ?? 0) > 0,
+		hasRoles: holdsRoleOutside(memberRoles ?? [], selfAssignableRoleIds),
 	});
 	if (exempt) return;
 	assertTierAllows(user, TierGatedActions.GUILD_VERIFICATION, NO_TIER_CONTEXT);
@@ -73,6 +75,9 @@ export function checkGuildVerificationWithGuildModel({
 		),
 		memberJoinedAt: member.joinedAt,
 		memberRoles: member.roleIds,
+		selfAssignableRoleIds: new Set(
+			guild.selfAssignableRoleSections.flatMap((section) => section.roles.map((role) => role.roleId)),
+		),
 	});
 }
 
@@ -98,5 +103,10 @@ export function checkGuildVerificationWithResponse({
 		),
 		memberJoinedAt: member.joined_at,
 		memberRoles: createRoleIDSet(new Set(member.roles.map((roleId) => BigInt(roleId)))),
+		selfAssignableRoleIds: createRoleIDSet(
+			new Set(
+				(guild.self_assignable_role_sections ?? []).flatMap((section) => section.roles.map((role) => BigInt(role.id))),
+			),
+		),
 	});
 }

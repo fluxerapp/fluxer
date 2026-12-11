@@ -112,6 +112,9 @@ function engineGatewayProxy(route: string): string | null {
 				return `http://${hostPort}`;
 			case 'HTTPS':
 				return `https://${hostPort}`;
+			case 'SOCKS':
+			case 'SOCKS5':
+				return `socks5://${hostPort}`;
 		}
 	}
 	throw new Error(`The gateway resolves through a proxy the account engine cannot use: ${route}`);

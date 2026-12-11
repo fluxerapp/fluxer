@@ -218,12 +218,7 @@ fn render_overview_tab(
                                     span class="ml-1 text-neutral-500" { " until " (value) }
                                 }
                             }
-                            Some(2) => {
-                                "Lifetime"
-                                @if let Some(value) = user.premium_lifetime_sequence {
-                                    span class="ml-1 text-neutral-500" { " #" (value) }
-                                }
-                            }
+                            Some(2) => { "Lifetime" }
                             _ => { span class="text-neutral-400" { "None" } }
                         }
                     }))
@@ -392,8 +387,8 @@ fn remove_premium_card(config: &AdminConfig, user: &AdminUser, csrf_token: &str)
                 (csrf_input(csrf_token))
                 p class="text-sm text-neutral-700" {
                     "Ends premium now, the same way it ends when it expires. ENABLED_OVERRIDE is removed and \
-                     community profile perks are sanitized. Accounts with a Stripe or store subscription, \
-                     and Visionary on the hosted instance, are refused with what to do instead."
+                     community profile perks are sanitized. Accounts whose premium can't end this way are \
+                     refused with what to do instead."
                 }
                 (internal_note_field("remove-premium", "Staff only. Saved in the audit log."))
                 (form_actions(danger_button("Remove premium")))

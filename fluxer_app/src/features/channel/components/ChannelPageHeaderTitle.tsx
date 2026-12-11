@@ -15,6 +15,7 @@ export const ChannelPageHeaderTitle: React.FC<ChannelPageHeaderTitleProps> = ({i
 		<HeaderIcon
 			className={styles.headerIcon}
 			size={remFromPx(20)}
+			weight="fill"
 			data-flx="channel.channel-page-header-title.header-icon"
 		/>
 		<span className={styles.headerLabel} data-flx="channel.channel-page-header-title.header-label">

@@ -117,8 +117,8 @@ export function isValidIp(value: string): boolean {
 	return parseIpAddress(value) !== null;
 }
 
-export function maskIpForDisplay(ip: string): string | null {
-	const parsed = parseIpAddress(ip);
+export function maskIpForDisplay(ip: string | null): string | null {
+	const parsed = ip === null ? null : parseIpAddress(ip);
 	if (!parsed) {
 		return null;
 	}
@@ -322,18 +322,6 @@ export function isLoopbackIpAddress(ip: string): boolean {
 		return isLoopbackIpv4Address(mappedIpv4);
 	}
 	return groups.length === 8 && groups.slice(0, 7).every((group) => group === '0000') && groups[7] === '0001';
-}
-
-export function isSameIpDecisionMatch(left: string | null | undefined, right: string | null | undefined): boolean {
-	if (!left || !right) {
-		return false;
-	}
-	const leftKey = getSameIpDecisionKey(left);
-	const rightKey = getSameIpDecisionKey(right);
-	if (leftKey && rightKey) {
-		return leftKey === rightKey;
-	}
-	return normalizeIpString(left) === normalizeIpString(right);
 }
 
 export function getSubnet(ip: string): string | null {

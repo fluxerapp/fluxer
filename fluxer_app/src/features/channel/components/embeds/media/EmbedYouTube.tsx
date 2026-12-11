@@ -17,6 +17,7 @@ import {
 import {decodeThumbHashDataURL} from '@app/features/messaging/utils/ThumbHashUtils';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {createCalculator, mediaAspectRatioValue} from '@app/features/ui/utils/DimensionUtils';
+import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
 import type {MessageEmbed} from '@fluxer/schema/src/domains/message/EmbedSchemas';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -43,6 +44,64 @@ const VIDEO_DESCRIPTOR = msg({
 const YOUTUBE_CONFIG = {
 	DEFAULT_WIDTH: 400,
 } as const;
+const YOUTUBE_NOCOOKIE_PLAYER_ORIGIN = 'https://www.youtube-nocookie.com';
+const YOUTUBE_PLAYER_ORIGIN = 'https://www.youtube.com';
+const YOUTUBE_VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
+const YOUTUBE_START_PATTERN = /^(\d+)s?$/;
+const YOUTUBE_SHORT_LINK_HOST = 'youtu.be';
+const YOUTUBE_HOSTS: ReadonlySet<string> = new Set([
+	'youtube.com',
+	'www.youtube.com',
+	'm.youtube.com',
+	'music.youtube.com',
+	'youtube-nocookie.com',
+	'www.youtube-nocookie.com',
+]);
+const YOUTUBE_VIDEO_PATH_PREFIXES: ReadonlySet<string> = new Set(['embed', 'shorts', 'live', 'v']);
+
+function readYouTubeVideoId(source: URL): string | null {
+	const segments = source.pathname.split('/').filter((segment) => segment.length > 0);
+	const host = source.hostname.toLowerCase();
+	let videoId: string | null = null;
+	if (host === YOUTUBE_SHORT_LINK_HOST && segments.length === 1) {
+		videoId = segments[0];
+	} else if (YOUTUBE_HOSTS.has(host)) {
+		if (segments.length === 2 && YOUTUBE_VIDEO_PATH_PREFIXES.has(segments[0])) {
+			videoId = segments[1];
+		} else if (segments.length === 1 && segments[0] === 'watch') {
+			videoId = source.searchParams.get('v');
+		}
+	}
+	return videoId !== null && YOUTUBE_VIDEO_ID_PATTERN.test(videoId) ? videoId : null;
+}
+
+function playerOrigin(): string {
+	const electron = getElectronAPI();
+	return electron === null || electron === undefined || electron.capabilities?.youtubeNoCookie === true
+		? YOUTUBE_NOCOOKIE_PLAYER_ORIGIN
+		: YOUTUBE_PLAYER_ORIGIN;
+}
+
+function buildPlayerUrl(videoUrl: string): string | null {
+	if (!URL.canParse(videoUrl)) return null;
+	const source = new URL(videoUrl);
+	if (source.protocol !== 'https:') return null;
+	const videoId = readYouTubeVideoId(source);
+	if (videoId === null) return null;
+	const player = new URL(`/embed/${videoId}`, playerOrigin());
+	for (const [key, value] of source.searchParams) {
+		if (key === 'v') continue;
+		if (key === 't') {
+			const start = YOUTUBE_START_PATTERN.exec(value);
+			if (start && !source.searchParams.has('start')) player.searchParams.set('start', start[1]);
+			continue;
+		}
+		player.searchParams.append(key, value);
+	}
+	player.searchParams.set('autoplay', '1');
+	player.searchParams.set('auto_play', '1');
+	return player.toString();
+}
 const isPosterCached = (posterSrc: string): boolean =>
 	ImageCacheUtils.hasImage(posterSrc) || wasShownBeforeRestart(posterSrc);
 
@@ -243,9 +302,8 @@ export const EmbedYouTube: FC<EmbedYouTubeProps> = observer(({embed, width = YOU
 	}
 	const videoUrl = embed.video.url ?? embed.url;
 	if (!videoUrl) return null;
-	const embedVideoUrl = new URL(videoUrl);
-	embedVideoUrl.searchParams.set('autoplay', '1');
-	embedVideoUrl.searchParams.set('auto_play', '1');
+	const playerUrl = buildPlayerUrl(videoUrl);
+	if (!playerUrl) return null;
 	return (
 		<div
 			ref={visibilityRef}
@@ -262,7 +320,7 @@ export const EmbedYouTube: FC<EmbedYouTubeProps> = observer(({embed, width = YOU
 			<iframe
 				allow="autoplay; fullscreen"
 				sandbox="allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts"
-				src={embedVideoUrl.toString()}
+				src={playerUrl}
 				className={styles.iframe}
 				scrolling="no"
 				data-embed-media="true"

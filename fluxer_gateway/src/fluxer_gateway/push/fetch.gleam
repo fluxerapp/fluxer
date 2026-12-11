@@ -13,12 +13,13 @@ import fluxer_gateway/push/throttle
 import gleam/dict.{type Dict}
 import gleam/dynamic.{type Dynamic}
 import gleam/dynamic/decode
-import gleam/int
 import gleam/json
 import gleam/list
 import gleam/option.{None, Some}
 import gleam/result
-import gleam/set
+
+@external(erlang, "lists", "usort")
+fn usort_ints(ids: List(Int)) -> List(Int)
 
 fn result_slack_ms() -> Int {
   durations.push().fetch_result_slack_ms
@@ -70,50 +71,48 @@ pub fn resolve(
   deadline deadline: Deadline,
 ) -> Dict(Int, Row) {
   let #(known, missing) =
-    list.fold(users, #(dict.new(), set.new()), fn(acc, user) {
+    list.filter(users, fn(user) { user != author })
+    |> settings_cache.lookup_many(guild)
+    |> list.fold(#([], []), fn(acc, pair) {
       let #(known, missing) = acc
-      case user == author || dict.has_key(known, user) {
-        True -> acc
-        False ->
-          case settings_cache.lookup_settings(user, guild) {
-            settings_cache.Cached(found) -> #(
-              dict.insert(known, user, Resolved(found)),
-              missing,
-            )
-            settings_cache.FailedEntry -> #(
-              dict.insert(known, user, Unresolved(FailedEntryReason)),
-              missing,
-            )
-            settings_cache.Uncached -> #(known, set.insert(missing, user))
-          }
+      let #(user, found) = pair
+      case found {
+        settings_cache.Cached(found) -> #(
+          [#(user, Resolved(found)), ..known],
+          missing,
+        )
+        settings_cache.FailedEntry -> #(
+          [#(user, Unresolved(FailedEntryReason)), ..known],
+          missing,
+        )
+        settings_cache.Uncached -> #(known, [user, ..missing])
       }
     })
   let fill = settings_cache.new_fill()
-  let #(rows, _) =
+  let #(fetched, _) =
     chunks.run(
       chunks: missing
-        |> set.to_list
-        |> list.sort(int.compare)
+        |> usort_ints
         |> list.sized_chunk(chunk_size),
       limit: max_in_flight,
       wait: fn() { clock.remaining_ms(deadline) + result_slack_ms() },
       work: fn(chunk) { fetch_chunk(fill, guild, chunk, deadline) },
-      state: known,
+      state: [],
       done: fn(rows, chunk, outcome) {
         case outcome {
-          Ok(chunk_rows) -> dict.merge(rows, dict.from_list(chunk_rows))
+          Ok(chunk_rows) -> [chunk_rows, ..rows]
           Error(lost) -> {
             settings_cache.release_settings(fill, chunk, guild)
             let reason = case lost {
               chunks.Crashed -> WorkerLost
               chunks.TimedOut -> Timeout
             }
-            dict.merge(rows, dict.from_list(unresolved(chunk, reason)))
+            [unresolved(chunk, reason), ..rows]
           }
         }
       },
     )
-  rows
+  dict.from_list(list.append(known, list.flatten(list.reverse(fetched))))
 }
 
 fn unresolved(users: List(Int), reason: Unresolved) -> List(#(Int, Row)) {
@@ -147,6 +146,20 @@ fn request_chunk(
   deadline: Deadline,
 ) -> List(#(Int, Row)) {
   settings_cache.reserve_settings(fill, users, guild)
+  case call(guild, users, deadline) {
+    Ok(data) -> install(fill, guild, users, data)
+    Error(reason) -> {
+      settings_cache.fail_settings(fill, users, guild)
+      unresolved(users, reason)
+    }
+  }
+}
+
+fn call(
+  guild: Int,
+  users: List(Int),
+  deadline: Deadline,
+) -> Result(Dynamic, Unresolved) {
   let chunk_deadline =
     clock.earliest(deadline, clock.deadline_in(max_chunk_ms()))
   let reply =
@@ -161,18 +174,48 @@ fn request_chunk(
   case reply {
     Ok(data) -> {
       throttle.record_accept(throttle.UserGuildSettings)
-      install(fill, guild, users, data)
+      Ok(data)
     }
-    Error(error) -> {
-      settings_cache.fail_settings(fill, users, guild)
-      let reason = case error {
-        api.ApiTimeout -> Timeout
-        api.ApiUnavailable -> ApiOpen
-        api.ApiHttp(_) | api.ApiRejected(..) | api.ApiBadReply -> ApiError
+    Error(api.ApiTimeout) -> Error(Timeout)
+    Error(api.ApiUnavailable) -> Error(ApiOpen)
+    Error(api.ApiHttp(_))
+    | Error(api.ApiRejected(..))
+    | Error(api.ApiBadReply) -> Error(ApiError)
+  }
+}
+
+fn parse(
+  users: List(Int),
+  data: Dynamic,
+) -> Result(List(#(Int, Result(Settings, Nil))), Nil) {
+  case
+    decode.run(
+      data,
+      decode.at(["user_guild_settings"], decode.list(decode.dynamic)),
+    )
+  {
+    Ok(rows) ->
+      case list.length(rows) == list.length(users) {
+        True ->
+          Ok(
+            list.zip(users, rows)
+            |> list.map(fn(pair) { #(pair.0, parse_row(pair.1)) }),
+          )
+        False -> Error(Nil)
       }
-      unresolved(users, reason)
+    Error(_) -> Error(Nil)
+  }
+}
+
+fn parse_row(raw: Dynamic) -> Result(Settings, Nil) {
+  {
+    use row <- result.try(decode.run(raw, decode.optional(decode.dynamic)))
+    case row {
+      None -> Ok(settings.defaults())
+      Some(row) -> decode.run(row, settings.decoder())
     }
   }
+  |> result.replace_error(Nil)
 }
 
 fn install(
@@ -181,51 +224,47 @@ fn install(
   users: List(Int),
   data: Dynamic,
 ) -> List(#(Int, Row)) {
-  let rows =
-    decode.run(
-      data,
-      decode.at(["user_guild_settings"], decode.list(decode.dynamic)),
-    )
-  case rows {
+  case parse(users, data) {
     Ok(rows) ->
-      case list.length(rows) == list.length(users) {
-        True ->
-          list.zip(users, rows)
-          |> list.map(fn(pair) { install_row(fill, guild, pair.0, pair.1) })
-        False -> {
-          settings_cache.release_settings(fill, users, guild)
-          unresolved(users, ShapeMismatch)
+      list.map(rows, fn(pair) {
+        let #(user, parsed) = pair
+        case parsed {
+          Ok(found) -> {
+            settings_cache.fill_settings(fill, user, guild, found)
+            #(user, Resolved(found))
+          }
+          Error(Nil) -> {
+            settings_cache.release_settings(fill, [user], guild)
+            metrics.skipped(reason_label(MalformedRow), 1)
+            #(user, Unresolved(MalformedRow))
+          }
         }
-      }
-    Error(_) -> {
+      })
+    Error(Nil) -> {
       settings_cache.release_settings(fill, users, guild)
       unresolved(users, ShapeMismatch)
     }
   }
 }
 
-fn install_row(
-  fill: settings_cache.Fill,
-  guild: Int,
-  user: Int,
-  raw: Dynamic,
-) -> #(Int, Row) {
-  let parsed = {
-    use row <- result.try(decode.run(raw, decode.optional(decode.dynamic)))
-    case row {
-      None -> Ok(settings.defaults())
-      Some(row) -> decode.run(row, settings.decoder())
-    }
-  }
-  case parsed {
-    Ok(found) -> {
-      settings_cache.fill_settings(fill, user, guild, found)
-      #(user, Resolved(found))
-    }
-    Error(_) -> {
-      settings_cache.release_settings(fill, [user], guild)
-      metrics.skipped(reason_label(MalformedRow), 1)
-      #(user, Unresolved(MalformedRow))
+pub fn load(
+  guild guild: Int,
+  users users: List(Int),
+  deadline deadline: Deadline,
+) -> Result(List(#(Int, Result(Settings, Nil))), Unresolved) {
+  case permit.acquire(permit.SettingsFetch, clock.remaining_ms(deadline)) {
+    Error(_) -> Error(NodeQueueFull)
+    Ok(held) -> {
+      let rows = case throttle.offer(throttle.UserGuildSettings) {
+        throttle.Rejected -> Error(Throttled)
+        throttle.Admitted ->
+          call(guild, users, deadline)
+          |> result.try(fn(data) {
+            parse(users, data) |> result.replace_error(ShapeMismatch)
+          })
+      }
+      permit.release(held)
+      rows
     }
   }
 }

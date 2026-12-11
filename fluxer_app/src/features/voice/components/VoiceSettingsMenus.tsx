@@ -808,7 +808,7 @@ export const VoiceMoreOptionsMenu: React.FC<VoiceMoreOptionsMenuProps> = observe
 				<CheckboxItem
 					icon={
 						<MonitorIcon
-							weight="fill"
+							weight="bold"
 							className={styles.icon}
 							data-flx="voice.voice-settings-menus.voice-more-options-menu.icon.show-my-screen-share"
 						/>
@@ -818,6 +818,20 @@ export const VoiceMoreOptionsMenu: React.FC<VoiceMoreOptionsMenuProps> = observe
 					data-flx="voice.voice-settings-menus.voice-more-options-menu.checkbox-item.show-my-screen-share"
 				>
 					<Trans>Show my screen share</Trans>
+				</CheckboxItem>
+				<CheckboxItem
+					icon={
+						<MonitorIcon
+							weight="fill"
+							className={styles.icon}
+							data-flx="voice.voice-settings-menus.voice-more-options-menu.icon.show-screen-share-previews"
+						/>
+					}
+					checked={voiceSettings.showScreenSharePreviews}
+					onCheckedChange={(checked) => VoiceSettingsCommands.update({showScreenSharePreviews: checked})}
+					data-flx="voice.voice-settings-menus.voice-more-options-menu.checkbox-item.show-screen-share-previews"
+				>
+					<Trans>Show screen share previews</Trans>
 				</CheckboxItem>
 				<CheckboxItem
 					icon={
@@ -851,7 +865,7 @@ export const VoiceMoreOptionsMenu: React.FC<VoiceMoreOptionsMenuProps> = observe
 					<MenuItem
 						icon={
 							<ArrowsLeftRightIcon
-								weight="fill"
+								weight="bold"
 								className={styles.icon}
 								data-flx="voice.voice-settings-menus.voice-more-options-menu.icon.switch-to-standard-call"
 							/>

@@ -222,10 +222,6 @@ pub async fn instance_config_post(
             "update_billing" => {
                 super::billing_actions::build_billing_update(&form).map_err(FlashData::error)
             }
-            "update_distribution_pricing" => {
-                super::billing_actions::build_distribution_pricing_update(&form)
-                    .map_err(FlashData::error)
-            }
             "update_push_relay" => Ok(build_push_relay_update(&form)),
             "update_domain_migration" => {
                 experiments::build_domain_migration_update(&form).map_err(FlashData::error)
@@ -238,8 +234,14 @@ pub async fn instance_config_post(
             "update_guild_visits" => {
                 experiments::build_guild_visits_update(&form).map_err(FlashData::error)
             }
+            "update_self_assignable_roles" => {
+                experiments::build_self_assignable_roles_update(&form).map_err(FlashData::error)
+            }
             "update_experiment_delivery" => {
                 experiments::build_experiment_delivery_update(&form).map_err(FlashData::error)
+            }
+            "update_stage_channels" => {
+                experiments::build_stage_channels_update(&form).map_err(FlashData::error)
             }
             "disable_single_community" => Ok(policy::build_single_community_update(
                 &form,

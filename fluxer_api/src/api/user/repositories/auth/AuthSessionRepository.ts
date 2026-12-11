@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createUserID, type UserID} from '@app/api/BrandedTypes';
-import {BatchBuilder, fetchMany, fetchOne} from '@app/api/database/CassandraQueryExecution';
-import type {PreparedQuery} from '@app/api/database/CassandraTypes';
+import {BatchBuilder, fetchMany, fetchOne, fetchPage} from '@app/api/database/CassandraQueryExecution';
+import {Db, type PreparedQuery} from '@app/api/database/CassandraTypes';
 import type {AuthSessionRow, AuthSessionTombstoneRow} from '@app/api/database/types/AuthTypes';
 import {Logger} from '@app/api/Logger';
 import {getCacheService, getUserActivityBuffer} from '@app/api/middleware/ServiceSingletons';
@@ -11,6 +11,7 @@ import {AuthSessions, AuthSessionsByAppChannel, AuthSessionsByUserId, AuthSessio
 import {awaitAll} from '@app/api/utils/ConcurrencyUtils';
 import {isValidTimestamp} from '@app/api/utils/TimestampUtils';
 import {SnowflakeType} from '@fluxer/schema/src/primitives/SchemaPrimitives';
+import {BACKGROUND_READ_TIMEOUT_MS} from '@pkgs/cassandra/src/Client';
 import {z} from 'zod';
 
 const AUTH_SESSION_CACHE_TTL_SECONDS = 30;
@@ -18,13 +19,14 @@ const AUTH_SESSION_MISS_CACHE_TTL_SECONDS = 5;
 const AUTH_SESSION_READ_SLICE = 100;
 const AUTH_SESSIONS_PER_BATCH = 20;
 const APP_CHANNEL_PAGE_SIZE = 200;
+const DELETE_ALL_AUTH_SESSIONS_MAX_PASSES = 8;
 
 interface CachedAuthSession {
 	user_id: string;
 	session_id_hash: string;
 	created_at: number;
 	approx_last_used_at: number;
-	client_ip: string;
+	client_ip: string | null;
 	client_user_agent: string | null;
 	client_os: string | null;
 	client_country: string | null;
@@ -44,7 +46,7 @@ const CachedAuthSessionSchema = z.object({
 	session_id_hash: z.string(),
 	created_at: z.custom<number>(isValidTimestamp),
 	approx_last_used_at: z.custom<number>(isValidTimestamp),
-	client_ip: z.string(),
+	client_ip: z.string().nullable(),
 	client_user_agent: z.string().nullable(),
 	client_os: z.string().nullable(),
 	client_country: z.string().nullable(),
@@ -150,6 +152,19 @@ const FETCH_APP_CHANNEL_SESSIONS_AFTER = AuthSessionsByAppChannel.select({
 const FETCH_AUTH_SESSION_TOMBSTONES_BY_USER_ID_CQL = AuthSessionTombstones.selectCql({
 	where: AuthSessionTombstones.where.eq('user_id'),
 });
+const SCAN_AUTH_SESSION_IPS_CQL = AuthSessions.selectCql({
+	columns: ['session_id_hash', 'user_id', 'approx_last_used_at', 'client_ip', 'client_country'],
+});
+
+export interface DeleteAllAuthSessionsOptions {
+	exceptSessionIdHash?: Buffer;
+	onDelete: (sessionIdHashes: ReadonlyArray<Buffer>) => void;
+}
+
+export type AuthSessionIpRow = Pick<
+	AuthSessionRow,
+	'session_id_hash' | 'user_id' | 'approx_last_used_at' | 'client_ip' | 'client_country'
+>;
 
 export class AuthSessionRepository {
 	async createAuthSession(sessionData: AuthSessionRow): Promise<AuthSession> {
@@ -231,6 +246,28 @@ export class AuthSessionRepository {
 		return rows.map((row) => new AuthSessionTombstone(row));
 	}
 
+	async scanAuthSessionIpsPage(
+		limit: number,
+		pageState: string | null,
+	): Promise<{rows: Array<AuthSessionIpRow>; pageState: string | null}> {
+		const result = await fetchPage<AuthSessionIpRow>(
+			SCAN_AUTH_SESSION_IPS_CQL,
+			{},
+			{pageSize: limit, pageState, readTimeout: BACKGROUND_READ_TIMEOUT_MS},
+		);
+		return {rows: result.rows, pageState: result.pageState};
+	}
+
+	async clearAuthSessionIps(sessionIdHashes: ReadonlyArray<Buffer>): Promise<void> {
+		if (sessionIdHashes.length === 0) return;
+		await executeSessionGroups(
+			sessionIdHashes.map((sessionIdHash) => [
+				AuthSessions.patchByPk({session_id_hash: sessionIdHash}, {client_ip: Db.clear(), client_country: Db.clear()}),
+			]),
+		);
+		await invalidateAuthSessionCache(sessionIdHashes);
+	}
+
 	async deleteAuthSessions(userId: UserID, sessionIdHashes: Array<Buffer>): Promise<void> {
 		if (sessionIdHashes.length === 0) return;
 		await invalidateAuthSessionCache(sessionIdHashes);
@@ -256,38 +293,53 @@ export class AuthSessionRepository {
 		await invalidateAuthSessionCache(sessionIdHashes);
 	}
 
-	async deleteAllAuthSessions(userId: UserID): Promise<void> {
-		const sessionRefs = await fetchMany<{
-			session_id_hash: Buffer;
-		}>(FETCH_AUTH_SESSION_HASHES_BY_USER_ID_CQL, {
-			user_id: userId,
-		});
-		if (sessionRefs.length === 0) return;
-		const sessionIdHashes = sessionRefs.map((session) => session.session_id_hash);
-		await invalidateAuthSessionCache(sessionIdHashes);
-		let originals = new Map<string, AuthSessionRow>();
-		try {
-			originals = new Map(
-				(await fetchAuthSessionRows(sessionIdHashes)).map((row) => [row.session_id_hash.toString('base64url'), row]),
-			);
-		} catch (error) {
-			Logger.warn(
-				{userId: userId.toString(), error},
-				'Failed to read auth sessions before bulk delete; tombstones will be skipped',
-			);
-		}
-		const deletedAt = new Date();
-		const groups = sessionIdHashes.map((sessionIdHash) => {
-			const original = originals.get(sessionIdHash.toString('base64url'));
-			return revokeStatements(userId, sessionIdHash, original?.user_id === userId ? original : null, {
-				deletePrimary: true,
-				deletedAt,
+	async deleteAllAuthSessions(
+		userId: UserID,
+		{exceptSessionIdHash, onDelete}: DeleteAllAuthSessionsOptions,
+	): Promise<void> {
+		const seen = new Set(exceptSessionIdHash ? [exceptSessionIdHash.toString('base64url')] : []);
+		for (let pass = 0; pass < DELETE_ALL_AUTH_SESSIONS_MAX_PASSES; pass++) {
+			const sessionRefs = await fetchMany<{
+				session_id_hash: Buffer;
+			}>(FETCH_AUTH_SESSION_HASHES_BY_USER_ID_CQL, {
+				user_id: userId,
 			});
-		});
-		await executeSessionGroups(groups);
-		await forgetAuthSessionActivity(sessionIdHashes);
-		await invalidateAuthSessionCache(sessionIdHashes);
+			const sessionIdHashes = sessionRefs
+				.map((session) => session.session_id_hash)
+				.filter((sessionIdHash) => !seen.has(sessionIdHash.toString('base64url')));
+			if (sessionIdHashes.length === 0) return;
+			for (const sessionIdHash of sessionIdHashes) seen.add(sessionIdHash.toString('base64url'));
+			onDelete(sessionIdHashes);
+			await deleteAuthSessionsOfUser(userId, sessionIdHashes);
+		}
+		throw new Error('New auth sessions kept appearing while deleting all auth sessions');
 	}
+}
+
+async function deleteAuthSessionsOfUser(userId: UserID, sessionIdHashes: Array<Buffer>): Promise<void> {
+	await invalidateAuthSessionCache(sessionIdHashes);
+	let originals = new Map<string, AuthSessionRow>();
+	try {
+		originals = new Map(
+			(await fetchAuthSessionRows(sessionIdHashes)).map((row) => [row.session_id_hash.toString('base64url'), row]),
+		);
+	} catch (error) {
+		Logger.warn(
+			{userId: userId.toString(), error},
+			'Failed to read auth sessions before bulk delete; tombstones will be skipped',
+		);
+	}
+	const deletedAt = new Date();
+	const groups = sessionIdHashes.map((sessionIdHash) => {
+		const original = originals.get(sessionIdHash.toString('base64url'));
+		return revokeStatements(userId, sessionIdHash, original?.user_id === userId ? original : null, {
+			deletePrimary: true,
+			deletedAt,
+		});
+	});
+	await executeSessionGroups(groups);
+	await forgetAuthSessionActivity(sessionIdHashes);
+	await invalidateAuthSessionCache(sessionIdHashes);
 }
 
 function isLiveAuthSessionRow(row: AuthSessionRow): boolean {

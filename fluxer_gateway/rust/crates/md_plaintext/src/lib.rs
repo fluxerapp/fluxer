@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use fluxer_markdown_parser::ParserFlags;
-use fluxer_markdown_parser::plaintext::{Names, PlaintextOptions, parse_and_render_plaintext};
+use fluxer_markdown_parser::plaintext::{
+    Names, PlaintextOptions, canonical_id, parse_and_render_plaintext,
+};
+use fluxer_markdown_parser::refs::collect_refs;
+use fluxer_markdown_parser::{EmojiContext, MarkdownParser, ParserFlags};
 
 #[cfg(feature = "nif")]
 pub mod nifs;
@@ -94,17 +97,62 @@ impl PreviewContext {
     }
 }
 
-pub fn render_push_preview(
-    content: &[u8],
-    context: PreviewContext,
-) -> Result<String, PreviewError> {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MarkdownSurface {
+    Message,
+    Embed,
+}
+
+impl MarkdownSurface {
+    fn flags(self) -> u32 {
+        match self {
+            Self::Message => ParserFlags::ALL,
+            Self::Embed => ParserFlags::ALL & !ParserFlags::ALLOW_TABLES,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MentionIds {
+    pub roles: Vec<u64>,
+    pub channels: Vec<u64>,
+}
+
+fn content_str(content: &[u8]) -> Result<&str, PreviewError> {
     if content.len() > MAX_CONTENT_BYTES {
         return Err(PreviewError::ContentTooLarge);
     }
-    let content = std::str::from_utf8(content).map_err(|_| PreviewError::InvalidUtf8)?;
+    std::str::from_utf8(content).map_err(|_| PreviewError::InvalidUtf8)
+}
+
+pub fn extract_mention_ids(content: &[u8]) -> Result<MentionIds, PreviewError> {
+    let content = content_str(content)?;
+    let mut parser = MarkdownParser::new(MarkdownSurface::Message.flags(), EmojiContext::default());
+    let nodes = parser
+        .parse(content)
+        .map_err(|_| PreviewError::ParseFailed)?;
+    let refs = collect_refs(&nodes);
+    let ids = |values: &[String]| {
+        let mut ids: Vec<u64> = values.iter().filter_map(|id| canonical_id(id)).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        ids
+    };
+    Ok(MentionIds {
+        roles: ids(&refs.mentions.roles),
+        channels: ids(&refs.mentions.channels),
+    })
+}
+
+pub fn render_push_preview(
+    content: &[u8],
+    surface: MarkdownSurface,
+    context: PreviewContext,
+) -> Result<String, PreviewError> {
+    let content = content_str(content)?;
     context.validate()?;
     let options = context.into_options();
-    let rendered = parse_and_render_plaintext(content, ParserFlags::ALL, "", &options)
+    let rendered = parse_and_render_plaintext(content, surface.flags(), "", &options)
         .map_err(|_| PreviewError::ParseFailed)?;
     if rendered.len() > MAX_RENDERED_BYTES {
         return Err(PreviewError::RenderedTooLarge);
@@ -114,7 +162,14 @@ pub fn render_push_preview(
 
 #[cfg(test)]
 mod tests {
-    use super::{MAX_CONTEXT_NAME_ENTRIES, PreviewContext, PreviewError, render_push_preview};
+    use super::{MAX_CONTEXT_NAME_ENTRIES, MarkdownSurface, PreviewContext, PreviewError};
+
+    fn render_push_preview(
+        content: &[u8],
+        context: PreviewContext,
+    ) -> Result<String, PreviewError> {
+        super::render_push_preview(content, MarkdownSurface::Message, context)
+    }
 
     #[test]
     fn resolves_user_mentions() {

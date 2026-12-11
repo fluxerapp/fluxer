@@ -1,0 +1,16 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.composedIcon {
+	position: relative;
+	display: flex;
+}
+
+.composedBadge {
+	position: absolute;
+	bottom: -0.1875rem;
+	inset-inline-end: -0.375rem;
+}
+
+.acceptIcon {
+	color: var(--status-online);
+}

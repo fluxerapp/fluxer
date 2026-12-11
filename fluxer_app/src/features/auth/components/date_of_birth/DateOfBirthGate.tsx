@@ -42,13 +42,18 @@ const DATE_OF_BIRTH_TITLE_DESCRIPTOR = msg({
 });
 const DATE_OF_BIRTH_TEXT_DESCRIPTOR = msg({
 	message:
-		"{productName} only asks for your date of birth, never for ID or a face scan. It's used to check the minimum age for your country and for age-restricted content, and it isn't shown to anyone. You can't change it later, so please make sure it's right.",
+		"{productName} only asks for your date of birth, never for ID or a face scan. It's used to apply the minimum age for your country and to decide which mature content you can see, and it isn't shown to anyone. You can't change it later, so please make sure it's right.",
 	comment:
 		'Text under the date of birth heading. productName is the app name. It says the app never asks for ID or a face scan, what the date is used for, and that it cannot be changed once entered.',
 });
 const DATE_OF_BIRTH_WHY_DESCRIPTOR = msg({
 	message: 'Why we ask',
 	comment: 'Link after the date of birth text that opens the help article about why the app asks for a date of birth.',
+});
+const SKIP_DESCRIPTOR = msg({
+	message: 'Skip',
+	comment:
+		'Button on the date of birth step, shown only when the instance lets people skip it. Closes the step without a date of birth, and it is not shown again.',
 });
 const SIGN_OUT_DESCRIPTOR = msg({
 	message: 'Sign out',
@@ -62,7 +67,7 @@ function formatDateOfBirth(year: string, month: string, day: string): string | n
 	return `${year.padStart(4, '0')}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
 }
 
-export const DateOfBirthGate = observer(() => {
+export const DateOfBirthGate = observer(({skippable}: {skippable: boolean}) => {
 	const {i18n} = useLingui();
 	const titleRef = useRef<HTMLHeadingElement | null>(null);
 	useEffect(() => {
@@ -77,11 +82,27 @@ export const DateOfBirthGate = observer(() => {
 	const [day, setDay] = useState('');
 	const [year, setYear] = useState('');
 	const [submitting, setSubmitting] = useState(false);
+	const [skipping, setSkipping] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const dateOfBirth = formatDateOfBirth(year, month, day);
+	const handleSkip = async () => {
+		if (submitting || skipping) return;
+		setSkipping(true);
+		setError(null);
+		try {
+			const entry = await AccountTierCommands.skipDateOfBirth();
+			if (entry !== null) {
+				void openGuildWhenAvailable(entry.guild_id);
+			}
+		} catch (caught) {
+			setError(getAuthErrorMessage(caught, i18n));
+		} finally {
+			setSkipping(false);
+		}
+	};
 	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
-		if (dateOfBirth === null || submitting) return;
+		if (dateOfBirth === null || submitting || skipping) return;
 		setSubmitting(true);
 		setError(null);
 		try {
@@ -151,11 +172,23 @@ export const DateOfBirthGate = observer(() => {
 							type="submit"
 							fitContainer
 							submitting={submitting}
-							disabled={dateOfBirth === null}
+							disabled={dateOfBirth === null || skipping}
 							data-flx="auth.date-of-birth-gate.button.submit"
 						>
 							{i18n._(CONTINUE_DESCRIPTOR)}
 						</Button>
+						{skippable && (
+							<Button
+								variant="secondary"
+								fitContainer
+								submitting={skipping}
+								disabled={submitting}
+								onClick={() => void handleSkip()}
+								data-flx="auth.date-of-birth-gate.button.skip"
+							>
+								{i18n._(SKIP_DESCRIPTOR)}
+							</Button>
+						)}
 						<div className={styles.footer} data-flx="auth.date-of-birth-gate.footer">
 							<QuietButton
 								onClick={() =>

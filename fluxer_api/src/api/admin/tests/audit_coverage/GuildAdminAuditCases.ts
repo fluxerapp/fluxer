@@ -3,6 +3,7 @@
 import {createTestCustomBadge} from '@app/api/admin/tests/AdminTestUtils';
 import type {AdminAuditCoverageCase} from '@app/api/admin/tests/audit_coverage/AdminAuditCoverage';
 import {createTestAccount, type TestAccount} from '@app/api/auth/tests/AuthTestUtils';
+import {createChannelInvite} from '@app/api/guild/tests/GuildTestUtils';
 import {createGuild} from '@app/api/message/tests/MessageTestUtils';
 import type {ApiTestHarness} from '@app/api/test/ApiTestHarness';
 import {createBuilder} from '@app/api/test/TestRequestBuilder';
@@ -45,6 +46,46 @@ export const GuildAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 						offset: '0',
 						result_count: '1',
 						total: '1',
+					},
+				},
+			};
+		},
+	},
+	{
+		method: 'POST',
+		route: '/admin/guilds/:guild_id/invite-pause',
+		async prepare({harness, admin}) {
+			const guild = await createGuild(harness, admin.token, 'Audit Invite Pause Guild');
+			return {
+				request: {
+					path: `/admin/guilds/${guild.id}/invite-pause`,
+					body: {until: new Date(Date.now() + 3_600_000).toISOString()},
+				},
+				expected: {
+					action: 'pause_guild_invites',
+					targetType: 'guild',
+					targetId: guild.id,
+					metadata: {status: 'applied', invites_paused_until: expect.any(String)},
+				},
+			};
+		},
+	},
+	{
+		method: 'DELETE',
+		route: '/admin/invites/:invite_code',
+		async prepare({harness, admin}) {
+			const guild = await createGuild(harness, admin.token, 'Audit Invite Delete Guild');
+			const invite = await createChannelInvite(harness, admin.token, guild.system_channel_id!);
+			return {
+				request: {path: `/admin/invites/${invite.code}`, expectStatus: 204},
+				expected: {
+					action: 'delete_invite',
+					targetType: 'guild',
+					targetId: guild.id,
+					metadata: {
+						invite_code: invite.code,
+						channel_id: guild.system_channel_id,
+						inviter_id: admin.userId,
 					},
 				},
 			};
@@ -235,6 +276,78 @@ export const GuildAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 					targetType: 'guild_member',
 					targetId: target.userId,
 					metadata: {guild_id: guild.id, user_id: target.userId, acl: 'guild:kick_member'},
+				},
+			};
+		},
+	},
+	{
+		method: 'DELETE',
+		route: '/admin/guilds/:guild_id/members/:user_id/profile-fields',
+		async prepare({harness, admin}) {
+			const owner = await createTestAccount(harness);
+			const guild = await createGuild(harness, owner.token, 'Audit Clear Member Fields Guild');
+			const target = await createTestAccount(harness);
+			await addMember(harness, admin, guild.id, target);
+			return {
+				request: {
+					path: `/admin/guilds/${guild.id}/members/${target.userId}/profile-fields`,
+					body: {fields: ['nick', 'bio'], basis: {type: 'holder_request'}},
+					expectStatus: 204,
+				},
+				expected: {
+					action: 'clear_member_fields',
+					targetType: 'guild_member',
+					targetId: target.userId,
+					metadata: {guild_id: guild.id, user_id: target.userId, fields: 'nick,bio', basis: 'holder_request'},
+				},
+			};
+		},
+	},
+	{
+		method: 'DELETE',
+		route: '/admin/guilds/:guild_id/members/:user_id/profile-fields',
+		name: 'enforcement',
+		async prepare({harness, admin}) {
+			const owner = await createTestAccount(harness);
+			const guild = await createGuild(harness, owner.token, 'Audit Clear Member Nick Guild');
+			const target = await createTestAccount(harness);
+			await addMember(harness, admin, guild.id, target);
+			await createBuilder(harness, target.token)
+				.patch(`/guilds/${guild.id}/members/@me`)
+				.body({nick: 'Coverage nick'})
+				.expect(200)
+				.execute();
+			return {
+				request: {
+					path: `/admin/guilds/${guild.id}/members/${target.userId}/profile-fields`,
+					body: {
+						fields: ['nick'],
+						basis: {
+							type: 'enforcement',
+							decision: {
+								reason_code: DeletionReasons.SPAM,
+								source: 'own_review',
+								automation: 'none',
+								statement: 'Coverage decision',
+							},
+						},
+					},
+					expectStatus: 204,
+				},
+				expected: {
+					action: 'clear_member_fields',
+					targetType: 'guild_member',
+					targetId: target.userId,
+					metadata: {
+						guild_id: guild.id,
+						user_id: target.userId,
+						fields: 'nick',
+						basis: 'enforcement',
+						decision_id: expect.any(String),
+						reason_code: DeletionReasons.SPAM.toString(),
+						kind: 'profile_reset',
+						notice_status: 'sent',
+					},
 				},
 			};
 		},

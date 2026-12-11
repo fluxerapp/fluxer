@@ -51,6 +51,7 @@ import {DMMembersList} from '@app/features/channel/components/bottomsheets/chann
 import {MoreOptionsSheet} from '@app/features/channel/components/bottomsheets/channel_details_bottom_sheet/MoreOptionsSheet';
 import {NotificationSettingsSheet} from '@app/features/channel/components/bottomsheets/channel_details_bottom_sheet/NotificationSettingsSheet';
 import {QuickActionButton} from '@app/features/channel/components/bottomsheets/channel_details_bottom_sheet/QuickActionButton';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {createMuteConfig} from '@app/features/channel/components/MuteOptions';
 import {ChannelFollowModal} from '@app/features/channel/components/modals/ChannelFollowModal';
 import {CreateDMModal} from '@app/features/channel/components/modals/CreateDMModal';
@@ -84,6 +85,7 @@ import {
 	PERSONAL_NOTES_DESCRIPTOR,
 	PINNED_DM_DESCRIPTOR,
 	REMOVED_FROM_FAVORITES_TOAST_DESCRIPTOR,
+	STAGE_CHANNEL_DESCRIPTOR,
 	TEXT_CHANNEL_DESCRIPTOR,
 	TRY_AGAIN_IN_A_MOMENT_DESCRIPTOR,
 	UNPINNED_DM_DESCRIPTOR,
@@ -120,14 +122,19 @@ import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {getMutedText} from '@app/lib/overlay/OverlayContextMenu';
 import {ME} from '@fluxer/constants/src/AppConstants';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
-
+import type {MessageDescriptor} from '@lingui/core';
 import {Trans, useLingui} from '@lingui/react/macro';
-import {MegaphoneSimpleIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useMemo, useState} from 'react';
 
 const CHANNEL_DETAILS_TAB_ORDER: ReadonlyArray<ChannelDetailsTab> = ['members', 'pins'];
+function deleteChannelTypeDescriptor(type: number): MessageDescriptor {
+	if (type === ChannelTypes.GUILD_VOICE) return VOICE_CHANNEL_DESCRIPTOR;
+	if (type === ChannelTypes.GUILD_STAGE_VOICE) return STAGE_CHANNEL_DESCRIPTOR;
+	return TEXT_CHANNEL_DESCRIPTOR;
+}
+
 export const ChannelDetailsBottomSheet: React.FC<ChannelDetailsBottomSheetProps> = observer(
 	({isOpen, onClose, channel, initialTab = 'members'}) => {
 		const {i18n} = useLingui();
@@ -164,6 +171,8 @@ export const ChannelDetailsBottomSheet: React.FC<ChannelDetailsBottomSheetProps>
 					return i18n._(ANNOUNCEMENT_CHANNEL_DESCRIPTOR);
 				case ChannelTypes.GUILD_VOICE:
 					return i18n._(VOICE_CHANNEL_DESCRIPTOR);
+				case ChannelTypes.GUILD_STAGE_VOICE:
+					return i18n._(STAGE_CHANNEL_DESCRIPTOR);
 				case ChannelTypes.DM:
 					return i18n._(DIRECT_MESSAGE_DESCRIPTOR);
 				case ChannelTypes.DM_PERSONAL_NOTES:
@@ -391,8 +400,7 @@ export const ChannelDetailsBottomSheet: React.FC<ChannelDetailsBottomSheetProps>
 			);
 		}, [channel.id, onClose]);
 		const handleDeleteChannel = useCallback(() => {
-			const channelType =
-				channel.type === ChannelTypes.GUILD_VOICE ? i18n._(VOICE_CHANNEL_DESCRIPTOR) : i18n._(TEXT_CHANNEL_DESCRIPTOR);
+			const channelType = i18n._(deleteChannelTypeDescriptor(channel.type));
 			const channelLabel = channel.name ? `#${channel.name}` : i18n._(THIS_CHANNEL_DESCRIPTOR);
 			ModalCommands.pushAfterBottomSheetClose(
 				onClose,
@@ -538,7 +546,11 @@ export const ChannelDetailsBottomSheet: React.FC<ChannelDetailsBottomSheetProps>
 									{canFollowAnnouncementChannel(channel) && (
 										<QuickActionButton
 											icon={
-												<MegaphoneSimpleIcon size={20} data-flx="channel.channel-details-bottom-sheet.follow-icon" />
+												<ChannelIcon
+													channel={{type: ChannelTypes.GUILD_ANNOUNCEMENT}}
+													size={20}
+													data-flx="channel.channel-details-bottom-sheet.follow-icon"
+												/>
 											}
 											label={i18n._(FOLLOW_DESCRIPTOR)}
 											onClick={handleFollowChannel}

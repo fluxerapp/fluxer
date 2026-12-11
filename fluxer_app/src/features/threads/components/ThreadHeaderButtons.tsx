@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {resolveChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {ChannelHeaderIcon} from '@app/features/channel/components/channel_header_components/ChannelHeaderIcon';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
@@ -17,9 +18,10 @@ import {useContextMenuTrigger} from '@app/features/ui/hooks/useContextMenuTrigge
 import {usePopout} from '@app/features/ui/hooks/usePopout';
 import {Popout} from '@app/features/ui/popover/PopoverPopout';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
+import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {TEXT_THREAD_PARENT_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
 import {useLingui} from '@lingui/react/macro';
-import {BellIcon, BellSlashIcon, ChatsIcon} from '@phosphor-icons/react';
+import {BellIcon, BellSlashIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useState} from 'react';
@@ -33,17 +35,21 @@ function resolveThreadBrowserParent(channel: Channel): Channel | null {
 	return parent != null && isThreadBrowserParent(parent) ? parent : null;
 }
 
+export function hasThreadsButton(channel: Channel): boolean {
+	return ThreadGuilds.isActive(channel.guildId) && resolveThreadBrowserParent(channel) != null;
+}
+
 export const ThreadsButton = observer(({channel}: {channel: Channel}) => {
 	const {i18n} = useLingui();
 	const {isOpen, openProps} = usePopout(`thread-browser-${channel.id}`);
 	const [sheetOpen, setSheetOpen] = useState(false);
 	const parent = resolveThreadBrowserParent(channel);
-	if (!ThreadGuilds.isActive(channel.guildId) || parent == null) return null;
+	if (parent == null || !hasThreadsButton(channel)) return null;
 	if (MobileLayout.enabled) {
 		return (
 			<>
 				<ChannelHeaderIcon
-					icon={ChatsIcon}
+					icon={resolveChannelIcon({type: ChannelTypes.PUBLIC_THREAD})}
 					label={i18n._(D.THREADS_DESCRIPTOR)}
 					isSelected={sheetOpen}
 					aria-haspopup="dialog"
@@ -89,7 +95,7 @@ export const ThreadsButton = observer(({channel}: {channel: Channel}) => {
 			data-flx="threads.threads-button.popout"
 		>
 			<ChannelHeaderIcon
-				icon={ChatsIcon}
+				icon={resolveChannelIcon({type: ChannelTypes.PUBLIC_THREAD})}
 				label={i18n._(D.THREADS_DESCRIPTOR)}
 				isSelected={isOpen}
 				aria-haspopup={true}

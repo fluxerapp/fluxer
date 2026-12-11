@@ -74,7 +74,7 @@ export const ActiveScreenShareMenu: React.FC<ActiveScreenShareMenuProps> = ({
 				<MenuItem
 					icon={
 						<StopCircleIcon
-							weight="fill"
+							weight="bold"
 							className={iconClassName}
 							data-flx="voice.active-screen-share-menu.stop-circle-icon"
 						/>
@@ -94,7 +94,7 @@ export const ActiveScreenShareMenu: React.FC<ActiveScreenShareMenuProps> = ({
 				<MenuItem
 					icon={
 						<MonitorPlayIcon
-							weight="fill"
+							weight="bold"
 							className={iconClassName}
 							data-flx="voice.active-screen-share-menu.monitor-play-icon"
 						/>

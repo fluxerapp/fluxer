@@ -63,8 +63,8 @@
 }
 
 .stats {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(0, max-content));
+	display: flex;
+	flex-wrap: wrap;
 	gap: 0.5rem 0.6rem;
 	align-items: center;
 	min-height: 1rem;
@@ -97,4 +97,9 @@
 	font-size: 0.82em;
 	line-height: 1.2;
 	white-space: nowrap;
+}
+
+.statusText {
+	flex-basis: 100%;
+	white-space: normal;
 }

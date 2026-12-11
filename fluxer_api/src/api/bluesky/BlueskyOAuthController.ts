@@ -73,7 +73,7 @@ export function BlueskyOAuthController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Connections'],
-			description: 'Initiates the Bluesky OAuth2 authorisation flow and returns a URL to redirect the user to.',
+			description: 'Starts the Bluesky OAuth flow and returns the authorization URL.',
 		}),
 		async (ctx) => {
 			const service = ctx.get('blueskyOAuthService');

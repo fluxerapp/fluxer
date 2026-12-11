@@ -51,6 +51,8 @@ interface PickerSearchInputProps {
 	maxLength?: number;
 	showBackButton?: boolean;
 	onBackButtonClick?: () => void;
+	controlsId?: string;
+	activeDescendantId?: string;
 }
 
 const assignRef = <T,>(ref: React.Ref<T> | null | undefined, value: T | null) => {
@@ -63,7 +65,18 @@ const assignRef = <T,>(ref: React.Ref<T> | null | undefined, value: T | null) =>
 };
 export const PickerSearchInput = React.forwardRef<HTMLInputElement, PickerSearchInputProps>(
 	(
-		{value, onChange, placeholder, inputRef, onKeyDown, maxLength = 100, showBackButton = false, onBackButtonClick},
+		{
+			value,
+			onChange,
+			placeholder,
+			inputRef,
+			onKeyDown,
+			maxLength = 100,
+			showBackButton = false,
+			onBackButtonClick,
+			controlsId,
+			activeDescendantId,
+		},
 		forwardedRef,
 	) => {
 		const {i18n} = useLingui();
@@ -173,6 +186,11 @@ export const PickerSearchInput = React.forwardRef<HTMLInputElement, PickerSearch
 					onChange={handleChange}
 					onKeyDown={onKeyDown}
 					maxLength={maxLength}
+					role={controlsId ? 'combobox' : undefined}
+					aria-expanded={controlsId ? true : undefined}
+					aria-autocomplete={controlsId ? 'list' : undefined}
+					aria-controls={controlsId}
+					aria-activedescendant={controlsId ? activeDescendantId : undefined}
 					className={styles.searchInput}
 					data-autofocus=""
 					leftIcon={

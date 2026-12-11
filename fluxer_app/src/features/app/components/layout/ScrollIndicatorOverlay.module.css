@@ -17,7 +17,7 @@
 }
 
 .indicatorSlotTop {
-	top: 0.5rem;
+	top: var(--floating-unread-indicator-top-inset, 0.5rem);
 }
 
 .indicatorSlotBottom {

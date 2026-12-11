@@ -23,7 +23,7 @@ pub(crate) fn thread_only(kind: ChannelKind) -> bool {
 fn landing(kind: ChannelKind) -> bool {
     matches!(
         kind,
-        ChannelKind::Text | ChannelKind::Voice | ChannelKind::Announcement
+        ChannelKind::Text | ChannelKind::Voice | ChannelKind::Stage | ChannelKind::Announcement
     )
 }
 

@@ -122,7 +122,8 @@
 
 :global(:where(html.window-focused, html.unfocused-fully-interactive):not(.window-focus-activation-guard))
 	.messageRow:hover
-	.messageActions {
+	.messageActions,
+.messageRow:focus-within .messageActions {
 	display: flex;
 }
 

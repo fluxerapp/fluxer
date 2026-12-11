@@ -355,7 +355,7 @@ pub fn encode(reply: Reply, method: String) -> bytes_tree.BytesTree {
     <> "\r\ncontent-type: "
     <> reply.content_type
     <> "\r\ncontent-length: "
-    <> int.to_string(string.byte_size(reply.body))
+    <> int.to_string(string.code_unit_size(reply.body))
     <> "\r\ncache-control: no-store\r\nconnection: close\r\n\r\n"
     <> body,
   )

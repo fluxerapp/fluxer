@@ -9,8 +9,8 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-napi = {version = "3.16.0", default-features = false, features = ["dyn-symbols", "napi8"]}
-napi-derive = "3.7.0"
+napi = {version = "3.17.0", default-features = false, features = ["dyn-symbols", "napi8"]}
+napi-derive = "3.8.0"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = {version = "0.6.5", features = ["exception"]}
@@ -18,10 +18,10 @@ objc2-foundation = {version = "0.3.2", default-features = false, features = ["NS
 objc2-metal = {version = "0.3.2", default-features = false, features = ["MTLDevice", "std"]}
 
 [target.'cfg(target_os = "windows")'.dependencies]
-windows = {version = "0.62.2", features = [
+windows = {version = "0.101.0", features = [
 	"Win32_Foundation",
 	"Win32_Graphics_Dxgi",
 ]}
 
 [build-dependencies]
-napi-build = "2.6.0"
+napi-build = "2.7.0"

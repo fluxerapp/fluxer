@@ -9,9 +9,9 @@ import {
 	getInteractionTierMode,
 	guildJoinGateApplies,
 } from '@app/api/instance/AccountsConfigCache';
-import {instanceCollectsDateOfBirth} from '@app/api/instance/DateOfBirthCollectionCache';
 import type {User} from '@app/api/models/User';
 import type {HonoEnv} from '@app/api/types/HonoEnv';
+import {isDateOfBirthMissing} from '@app/api/user/DateOfBirth';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {UserTraits} from '@app/api/user/UserTraits';
 import {canUserAccessNsfwContent} from '@app/api/utils/AgeUtils';
@@ -243,9 +243,7 @@ type VisitUser = Pick<User, 'isBot' | 'isSystem' | 'dateOfBirth'> & {traits: Rea
 
 export function assertCanVisit(user: VisitUser, guild: {nsfw: boolean}): {adult_content_allowed: boolean} {
 	if (user.traits.has(UserTraits.BELOW_MINIMUM_AGE)) throw new AccountBelowMinimumAgeError();
-	if (!user.isBot && !user.isSystem && instanceCollectsDateOfBirth() && user.dateOfBirth === null) {
-		throw new DateOfBirthRequiredError();
-	}
+	if (isDateOfBirthMissing(user)) throw new DateOfBirthRequiredError();
 	const adultContentAllowed = canUserAccessNsfwContent(user);
 	if (guild.nsfw && !adultContentAllowed) throw new GuildVisitAgeRestrictedError();
 	return {adult_content_allowed: adultContentAllowed};

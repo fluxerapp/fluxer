@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import type {ApiContext} from '@app/api/ApiContext';
 import {createMfaTicketResponse, type LoginMfaResult} from '@app/api/auth/AuthLogin';
 import * as AuthSession from '@app/api/auth/AuthSession';
-import {revokeAllAuthSessions} from '@app/api/auth/AuthSessionRevocation';
+import {revokeAllAuthSessions, revokeAppGrants} from '@app/api/auth/AuthSessionRevocation';
 import * as AuthUtility from '@app/api/auth/AuthUtility';
 import {RecoveryKitRepository} from '@app/api/auth/services/RecoveryKitRepository';
 import {resolveWebAuthnSecondFactor} from '@app/api/auth/services/WebAuthnSecondFactor';
@@ -23,7 +23,6 @@ import {hashPassword} from '@app/api/utils/PasswordUtils';
 import * as RandomUtils from '@app/api/utils/RandomUtils';
 import {createRateLimitError} from '@app/api/utils/RateLimitUtils';
 import {requireConfiguredClientIp} from '@app/api/utils/RequestClientIp';
-import {FLUXER_USER_AGENT} from '@fluxer/constants/src/Core';
 import {UserAuthenticatorTypes, UserFlags} from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
@@ -135,7 +134,7 @@ export async function isPasswordPwned(_ctx: ApiContext, password: string): Promi
 	try {
 		const response = await fetch(`https://api.pwnedpasswords.com/range/${hashPrefix}`, {
 			headers: {
-				'User-Agent': FLUXER_USER_AGENT,
+				'User-Agent': `Mozilla/5.0 (compatible; Fluxerbot/1.0; +${Config.endpoints.marketing})`,
 				'Add-Padding': 'true',
 			},
 			signal: AbortSignal.timeout(PWNED_PASSWORDS_TIMEOUT_MS),
@@ -326,9 +325,11 @@ export async function commitPasswordReset(
 	const updatedUser = await users.patchUpsert(user.id, updates, user.toRow());
 	onPasswordWritten?.();
 	if (updates.authenticator_types) {
+		await users.deleteAllAuthorizedIps(user.id);
 		await ctx.services.botMfaMirror.syncAuthenticatorTypesForOwner(updatedUser);
 	}
 	await revokeAllAuthSessions(ctx.services, user.id);
+	await revokeAppGrants(user.id);
 	return updatedUser;
 }
 

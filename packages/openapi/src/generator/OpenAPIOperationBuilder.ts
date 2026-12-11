@@ -37,11 +37,6 @@ export class OpenAPIOperationBuilder {
 				`Missing explicit tags for ${route.method.toUpperCase()} ${route.path} in ${route.controllerFile}:${route.lineNumber}. All endpoints must use the OpenAPI middleware with explicit tags.`,
 			);
 		}
-		if (!route.explicitSummary) {
-			throw new Error(
-				`Missing explicit summary for ${route.method.toUpperCase()} ${route.path} in ${route.controllerFile}:${route.lineNumber}. All endpoints must use the OpenAPI middleware with an explicit summary.`,
-			);
-		}
 		if (!route.explicitOperationId) {
 			throw new Error(
 				`Missing explicit operationId for ${route.method.toUpperCase()} ${route.path} in ${route.controllerFile}:${route.lineNumber}. All endpoints must use the OpenAPI middleware with an explicit operationId in snake_case.`,
@@ -54,10 +49,12 @@ export class OpenAPIOperationBuilder {
 		const responses = this.buildResponses(route, security.length > 0);
 		const operation: OpenAPIOperation = {
 			operationId: this.getUniqueOperationId(route.explicitOperationId),
-			summary: route.explicitSummary,
 			tags: route.explicitTags,
 			responses,
 		};
+		if (route.explicitSummary) {
+			operation.summary = route.explicitSummary;
+		}
 		if (route.explicitDescription) {
 			operation.description = route.explicitDescription;
 		}

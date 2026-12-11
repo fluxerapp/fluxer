@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Routes} from '@app/app/Routes';
-import {detectDomainMigrationInstallKind} from '@app/features/app/domain_migration/DomainMigrationBrowser';
+import {
+	detectDomainMigrationInstallKind,
+	readDomainMigrationSide,
+} from '@app/features/app/domain_migration/DomainMigrationBrowser';
 import type {RuntimeConfigSnapshot} from '@app/features/app/state/InstanceSnapshotStore';
 import RuntimeConfig, {describeAPIEndpoint, type InstanceSsoConfig} from '@app/features/app/state/RuntimeConfig';
 import {getAccountDisplayLabels} from '@app/features/auth/AccountDisplayUtils';
@@ -697,7 +700,7 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 		() =>
 			!desktopHandoff &&
 			shouldOfferOldAppSignIn({
-				origin: window.location.origin,
+				side: readDomainMigrationSide(),
 				installKind: detectDomainMigrationInstallKind(),
 				hasStoredAccounts,
 			}),

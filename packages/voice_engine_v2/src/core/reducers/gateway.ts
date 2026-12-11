@@ -252,6 +252,7 @@ export function reconcileGatewayVoiceState(snapshot: VoiceEngineV2Snapshot): Voi
 	if (desired == null) return {snapshot, commands: []};
 	const reported = snapshot.gateway.selfVoiceState;
 	if (reported != null && gatewayVoiceStateWriteMatchesReported(desired, reported)) return {snapshot, commands: []};
+	if (reported?.channelId != null && reported.channelId !== desired.channelId) return {snapshot, commands: []};
 	if (snapshot.gateway.operationId != null) return {snapshot, commands: []};
 	const pending = snapshot.gateway.desiredVoiceStateWrite;
 	if (pending != null && gatewayVoiceStateWriteValuesEqual(pending, desired)) return {snapshot, commands: []};

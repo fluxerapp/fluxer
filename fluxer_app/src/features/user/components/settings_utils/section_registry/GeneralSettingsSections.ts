@@ -37,6 +37,18 @@ import {
 } from '@app/features/user/utils/UserMessageDescriptors';
 import {msg} from '@lingui/core/macro';
 
+const READY_GIFTS_SECTION_DESCRIPTOR = msg({
+	message: 'Gifts ready to send',
+	comment: 'Settings section label for bought gifts that have not been sent yet.',
+});
+const SENT_GIFTS_SECTION_DESCRIPTOR = msg({
+	message: 'Sent gifts',
+	comment: 'Settings section label for gifts that were sent and not claimed yet.',
+});
+const CLAIMED_GIFTS_SECTION_DESCRIPTOR = msg({
+	message: 'Claimed gifts',
+	comment: 'Settings section label for gifts claimed in the last 7 days.',
+});
 const AUTHORIZED_APPLICATIONS_DESCRIPTOR = msg({
 	message: 'Authorized applications',
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
@@ -104,9 +116,23 @@ export const generalSettingsSections = [
 	},
 	{id: 'redeem-gift', tabType: 'gift_inventory', label: REDEEM_A_GIFT_DESCRIPTOR, keywords: [], isAdvanced: false},
 	{
+		id: 'ready-gifts',
+		tabType: 'gift_inventory',
+		label: READY_GIFTS_SECTION_DESCRIPTOR,
+		keywords: [PURCHASED_GIFTS_DESCRIPTOR],
+		isAdvanced: false,
+	},
+	{
 		id: 'purchased-gifts',
 		tabType: 'gift_inventory',
-		label: PURCHASED_GIFTS_DESCRIPTOR,
+		label: SENT_GIFTS_SECTION_DESCRIPTOR,
+		keywords: [PURCHASED_GIFTS_DESCRIPTOR],
+		isAdvanced: false,
+	},
+	{
+		id: 'claimed-gifts',
+		tabType: 'gift_inventory',
+		label: CLAIMED_GIFTS_SECTION_DESCRIPTOR,
 		keywords: [],
 		isAdvanced: false,
 	},

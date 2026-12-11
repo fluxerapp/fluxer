@@ -24,6 +24,11 @@ const NOT_MEMBER_LONG_ENOUGH_DESCRIPTOR = msg({
 	comment:
 		'Notice on the Roles page when the community requires members to have joined a few minutes ago. A countdown next to it shows when the member can pick roles.',
 });
+const TIMED_OUT_DESCRIPTOR = msg({
+	message: "You can't pick roles while you're timed out.",
+	comment:
+		'Notice on the Roles page when a moderator has timed out the member. A countdown next to it shows when the timeout ends.',
+});
 const FINISH_ACCOUNT_DESCRIPTOR = msg({
 	message: 'Finish setting up your account to pick roles in this community.',
 	comment:
@@ -47,6 +52,9 @@ export const SelfAssignableRolesVerificationNotice: React.FC<SelfAssignableRoles
 				break;
 			case VerificationFailureReason.NOT_MEMBER_LONG_ENOUGH:
 				description = i18n._(NOT_MEMBER_LONG_ENOUGH_DESCRIPTOR);
+				break;
+			case VerificationFailureReason.TIMED_OUT:
+				description = i18n._(TIMED_OUT_DESCRIPTOR);
 				break;
 			default:
 				description = i18n._(FINISH_ACCOUNT_DESCRIPTOR);

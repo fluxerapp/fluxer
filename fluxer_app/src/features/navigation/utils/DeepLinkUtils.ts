@@ -24,6 +24,7 @@ import {
 	type UserSettingsDeepLinkTarget,
 } from '@app/features/user/components/settings_utils/UserSettingsDeepLinks';
 import {ME} from '@fluxer/constants/src/AppConstants';
+import {OFFICIAL_LEGACY_APP_HOSTS} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 import {OFFICIAL_WEB_APP_HOSTS} from '@fluxer/instance_bootstrap/src/OfficialWebAppHosts';
 import {isProbablyAValidSnowflake} from '@fluxer/snowflake/src/SnowflakeUtils';
 import {createElement} from 'react';
@@ -231,7 +232,7 @@ export async function startDeepLinkHandling(): Promise<void> {
 	}
 }
 
-const OFFICIAL_INTERNAL_APP_HOSTS = [...OFFICIAL_WEB_APP_HOSTS, 'fluxer.app', 'canary.fluxer.app'];
+const OFFICIAL_INTERNAL_APP_HOSTS = [...OFFICIAL_WEB_APP_HOSTS, ...OFFICIAL_LEGACY_APP_HOSTS];
 const getNormalizedWebAppHost = (): string => {
 	try {
 		return new URL(RuntimeConfig.webAppBaseUrl).host.toLowerCase();

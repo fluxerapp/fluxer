@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
-import {AnnouncementChannelIcon} from '@app/features/ui/components/icons/AnnouncementChannelIcon';
 import {
 	ArrowBendUpLeftIcon,
 	ArrowBendUpRightIcon,
@@ -10,6 +10,7 @@ import {
 	CaretRightIcon,
 	getCollapsedCaretAngle,
 } from '@app/features/ui/icons/DirectionalIcons';
+import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {
 	ArrowSquareOutIcon,
 	ArrowsClockwiseIcon,
@@ -25,7 +26,6 @@ import {
 	CaretDownIcon,
 	CaretUpIcon,
 	ChatCircleIcon,
-	ChatsIcon,
 	CheckCircleIcon,
 	CircleNotchIcon,
 	ClipboardTextIcon,
@@ -104,9 +104,9 @@ export const ReplyIcon: React.FC<IconProps> = observer(({size = 16}) => (
 	/>
 ));
 export const CreateThreadIcon: React.FC<IconProps> = observer(({size = 16}) => (
-	<ChatsIcon
+	<ChannelIcon
+		channel={{type: ChannelTypes.PUBLIC_THREAD}}
 		size={remFromPx(size)}
-		weight="fill"
 		data-flx="ui.action-menu.context-menu-icons.create-thread-icon.chats-icon"
 	/>
 ));
@@ -118,7 +118,8 @@ export const ForwardIcon: React.FC<IconProps> = observer(({size = 16}) => (
 	/>
 ));
 export const CrosspostIcon: React.FC<IconProps> = observer(({size = 16}) => (
-	<AnnouncementChannelIcon
+	<ChannelIcon
+		channel={{type: ChannelTypes.GUILD_ANNOUNCEMENT}}
 		size={remFromPx(size)}
 		data-flx="ui.action-menu.context-menu-icons.crosspost-icon.announcement-channel-icon"
 	/>
@@ -826,14 +827,14 @@ export const TurnOffCameraIcon: React.FC<IconProps> = observer(({size = 16}) => 
 export const TurnOffStreamIcon: React.FC<IconProps> = observer(({size = 16}) => (
 	<MonitorPlayIcon
 		size={remFromPx(size)}
-		weight="fill"
+		weight="bold"
 		data-flx="ui.action-menu.context-menu-icons.turn-off-stream-icon.monitor-play-icon"
 	/>
 ));
 export const ChangeStreamIcon: React.FC<IconProps> = observer(({size = 16}) => (
 	<MonitorArrowUpIcon
 		size={remFromPx(size)}
-		weight="fill"
+		weight="bold"
 		data-flx="ui.action-menu.context-menu-icons.change-stream-icon.monitor-arrow-up-icon"
 	/>
 ));

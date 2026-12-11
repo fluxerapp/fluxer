@@ -2,7 +2,7 @@
 
 import fluxer_gateway/core/channel.{type Channel}
 import fluxer_gateway/core/id.{type ChannelId, type UserId}
-import fluxer_gateway/core/json_tree
+import fluxer_gateway/core/json_tree.{type JsonTree}
 import fluxer_gateway/core/permissions
 import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/perms
@@ -13,15 +13,15 @@ import fluxer_gateway/threads/rows
 import fluxer_gateway/threads/store.{type ThreadStore}
 import fluxer_gateway/threads/thread.{type Thread}
 import fluxer_gateway/threads/value.{type Object}
+import gleam/dict.{type Dict}
 import gleam/json.{type Json}
 import gleam/list
-import gleam/option.{None, Some}
+import gleam/option.{type Option, None, Some}
 import gleam/set
 
 pub type SyncScope {
   AllThreads
   JoinedThreads
-  ParentThreads(parents: List(ChannelId))
 }
 
 pub fn guild_threads(
@@ -68,7 +68,7 @@ pub fn viewable(
   scope: SyncScope,
 ) -> List(Thread) {
   candidates(threads, user, scope)
-  |> list.filter(fn(entry) { access.can_view(threads, ctx, user, entry) })
+  |> access.visible(threads, ctx, user, _, fn(entry) { entry })
 }
 
 fn candidates(
@@ -84,15 +84,75 @@ fn candidates(
       |> list.filter_map(fn(key) {
         rows.get_thread(table, key) |> option.to_result(Nil)
       })
-    ParentThreads(parents) ->
-      parents
-      |> list.flat_map(fn(parent) {
-        rows.parent_thread_ids(table, id.channel_id_to_int(parent))
-      })
-      |> list.filter_map(fn(key) {
-        rows.get_thread(table, key) |> option.to_result(Nil)
-      })
   }
+}
+
+fn parent_candidates(
+  table: rows.Rows,
+  parents: List(ChannelId),
+) -> List(Thread) {
+  parents
+  |> list.flat_map(fn(parent) {
+    rows.parent_thread_ids(table, id.channel_id_to_int(parent))
+  })
+  |> list.filter_map(fn(key) {
+    rows.get_thread(table, key) |> option.to_result(Nil)
+  })
+}
+
+pub opaque type Parents {
+  Parents(
+    parents: List(ChannelId),
+    threads: List(#(Thread, JsonTree)),
+    by_id: Dict(Int, #(Thread, JsonTree)),
+    count: Int,
+    all: JsonTree,
+    classes: List(#(Option(ChannelId), Bool)),
+    shared: RawJson,
+  )
+}
+
+pub type ParentsSync {
+  NoSync
+  SharedSync(RawJson)
+  OwnSync(RawJson)
+}
+
+pub fn parents(
+  threads: ThreadStore,
+  ctx: Context,
+  added: List(ChannelId),
+) -> Parents {
+  let table = store.rows(threads)
+  let parents =
+    list.filter(added, fn(parent) {
+      rows.parent_thread_ids(table, id.channel_id_to_int(parent)) != []
+    })
+  let found =
+    parent_candidates(table, parents)
+    |> list.map(fn(entry) { #(entry, encoded(entry)) })
+  let all =
+    json_tree.Array(list.map(found, fn(pair) { pair.1 }))
+    |> json_tree.to_raw
+    |> json_tree.Raw
+  Parents(
+    parents:,
+    threads: found,
+    by_id: list.fold(found, dict.new(), fn(acc, pair) {
+      dict.insert(acc, thread.id_int(pair.0), pair)
+    }),
+    count: list.length(found),
+    all:,
+    classes: list.map(found, fn(pair) {
+      #(thread.parent(pair.0), thread.is_private(pair.0))
+    })
+      |> list.unique,
+    shared: parents_payload(ctx, all, [], parents),
+  )
+}
+
+pub fn has_parents(found: Parents) -> Bool {
+  found.parents != []
 }
 
 pub fn list_sync(
@@ -102,38 +162,101 @@ pub fn list_sync(
   scope: SyncScope,
 ) -> Object {
   let visible = viewable(threads, ctx, user, scope)
-  let table = store.rows(threads)
-  let members =
-    list.filter_map(visible, fn(entry) {
-      rows.get_member(table, thread.id_int(entry), id.user_id_to_int(user))
-      |> option.map(fn(member) {
-        json_tree.Object(thread.member_object(member))
-      })
-      |> option.to_result(Nil)
-    })
-  let base = [
-    #("guild_id", value.id_string(id.guild_id_to_int(ctx.guild))),
-    #(
-      "threads",
-      json_tree.Array(
-        list.map(visible, fn(entry) { json_tree.Object(thread.payload(entry)) }),
-      ),
+  sync_object(
+    ctx,
+    json_tree.Array(list.map(visible, encoded)),
+    own_members(threads, user, visible),
+  )
+}
+
+pub fn parents_sync(
+  threads: ThreadStore,
+  ctx: Context,
+  user: UserId,
+  found: Parents,
+  scope: SyncScope,
+) -> ParentsSync {
+  let joined =
+    rows.user_thread_ids(store.rows(threads), id.user_id_to_int(user))
+    |> list.filter_map(dict.get(found.by_id, _))
+  case scope, joined {
+    JoinedThreads, [] -> NoSync
+    JoinedThreads, _ -> OwnSync(own_sync(threads, ctx, user, found, joined))
+    AllThreads, [] ->
+      case access.sees_all(ctx, user, found.classes) {
+        True -> SharedSync(found.shared)
+        False -> OwnSync(own_sync(threads, ctx, user, found, found.threads))
+      }
+    AllThreads, _ -> OwnSync(own_sync(threads, ctx, user, found, found.threads))
+  }
+}
+
+fn own_sync(
+  threads: ThreadStore,
+  ctx: Context,
+  user: UserId,
+  found: Parents,
+  candidates: List(#(Thread, JsonTree)),
+) -> RawJson {
+  let visible =
+    access.visible(threads, ctx, user, candidates, fn(pair) { pair.0 })
+  let payloads = case list.length(visible) == found.count {
+    True -> found.all
+    False -> json_tree.Array(list.map(visible, fn(pair) { pair.1 }))
+  }
+  parents_payload(
+    ctx,
+    payloads,
+    own_members(threads, user, list.map(visible, fn(pair) { pair.0 })),
+    found.parents,
+  )
+}
+
+fn parents_payload(
+  ctx: Context,
+  payloads: JsonTree,
+  members: List(JsonTree),
+  parents: List(ChannelId),
+) -> RawJson {
+  sync_object(ctx, payloads, members)
+  |> value.insert(
+    "channel_ids",
+    json_tree.Array(
+      list.map(parents, fn(parent) {
+        value.id_string(id.channel_id_to_int(parent))
+      }),
     ),
+  )
+  |> value.to_raw
+}
+
+fn encoded(entry: Thread) -> JsonTree {
+  json_tree.Raw(value.to_raw(thread.payload(entry)))
+}
+
+fn own_members(
+  threads: ThreadStore,
+  user: UserId,
+  visible: List(Thread),
+) -> List(JsonTree) {
+  let table = store.rows(threads)
+  list.filter_map(visible, fn(entry) {
+    rows.get_member(table, thread.id_int(entry), id.user_id_to_int(user))
+    |> option.map(fn(member) { json_tree.Object(thread.member_object(member)) })
+    |> option.to_result(Nil)
+  })
+}
+
+fn sync_object(
+  ctx: Context,
+  payloads: JsonTree,
+  members: List(JsonTree),
+) -> Object {
+  [
+    #("guild_id", value.id_string(id.guild_id_to_int(ctx.guild))),
+    #("threads", payloads),
     #("members", json_tree.Array(members)),
   ]
-  case scope {
-    ParentThreads(parents) ->
-      value.insert(
-        base,
-        "channel_ids",
-        json_tree.Array(
-          list.map(parents, fn(parent) {
-            value.id_string(id.channel_id_to_int(parent))
-          }),
-        ),
-      )
-    _ -> base
-  }
 }
 
 pub fn hide_for_non_viewer(

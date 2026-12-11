@@ -14,7 +14,6 @@ export type EnforcementRuleKey =
 	| 'privacy'
 	| 'harassment'
 	| 'payments'
-	| 'operator_pass_payments'
 	| 'unwanted_sexual_content'
 	| 'violent_content'
 	| 'ban_evasion'
@@ -25,6 +24,7 @@ export type EnforcementRuleKey =
 	| 'violent_extremism'
 	| 'self_harm'
 	| 'adult_content'
+	| 'fictional_minor_sexual_content'
 	| 'illegal_activity'
 	| 'harmful_deception'
 	| 'report_abuse'
@@ -54,7 +54,7 @@ export type EnforcementReasonCode = Exclude<
 >;
 
 interface EnforcementRule {
-	policy: 'guidelines' | 'terms' | 'operator_pass_terms';
+	policy: 'guidelines' | 'terms';
 	anchor: string;
 	barsNewAccounts: boolean;
 	showOnNetworkScreen: boolean;
@@ -96,12 +96,6 @@ export const ENFORCEMENT_RULES: Readonly<Record<EnforcementRuleKey, EnforcementR
 		barsNewAccounts: true,
 		showOnNetworkScreen: false,
 	},
-	operator_pass_payments: {
-		policy: 'operator_pass_terms',
-		anchor: '9-payment-disputes',
-		barsNewAccounts: true,
-		showOnNetworkScreen: false,
-	},
 	unwanted_sexual_content: guidelinesRule(HARASSMENT_ANCHOR, false),
 	violent_content: guidelinesRule(VIOLENCE_ANCHOR, true),
 	ban_evasion: guidelinesRule(SERVICE_ABUSE_ANCHOR, false),
@@ -112,6 +106,7 @@ export const ENFORCEMENT_RULES: Readonly<Record<EnforcementRuleKey, EnforcementR
 	violent_extremism: guidelinesRule(VIOLENCE_ANCHOR, false),
 	self_harm: guidelinesRule(VIOLENCE_ANCHOR, false),
 	adult_content: guidelinesRule(SEXUAL_CONTENT_ANCHOR, true),
+	fictional_minor_sexual_content: guidelinesRule(SEXUAL_CONTENT_ANCHOR, false),
 	illegal_activity: guidelinesRule(ILLEGAL_ACTIVITY_ANCHOR, false),
 	harmful_deception: guidelinesRule('7-harmful-deception-and-manipulated-media', false),
 	report_abuse: guidelinesRule('8-reporting', true),
@@ -176,10 +171,11 @@ export const ENFORCEMENT_REASONS: Readonly<Record<EnforcementReasonCode, Enforce
 		handling: 'standard',
 		kinds: ['warning', 'content_removal', 'profile_reset', 'community_removal'],
 	},
-	[DeletionReasons.OPERATOR_PASS_PAYMENT_DISPUTE]: {
-		rule: 'operator_pass_payments',
+	[DeletionReasons.LEGACY_BILLING_DISPUTE]: {rule: 'payments', handling: 'standard', kinds: PAYMENT_KINDS},
+	[DeletionReasons.FICTIONAL_MINOR_SEXUAL_CONTENT]: {
+		rule: 'fictional_minor_sexual_content',
 		handling: 'standard',
-		kinds: PAYMENT_KINDS,
+		kinds: 'any',
 	},
 };
 
@@ -193,7 +189,7 @@ const ENFORCEMENT_SPAMMER_LIMIT_RULES: ReadonlySet<EnforcementRuleKey> = new Set
 const ENFORCEMENT_LIMIT_RULES: Readonly<Record<EnforcementLimit, ReadonlySet<EnforcementRuleKey>>> = {
 	direct_messages: ENFORCEMENT_SPAMMER_LIMIT_RULES,
 	reports: new Set(['report_abuse']),
-	purchases: new Set(['payments', 'operator_pass_payments']),
+	purchases: new Set(['payments']),
 };
 
 const ACCOUNT_KINDS: ReadonlySet<EnforcementKind> = new Set(['suspension', 'closure']);

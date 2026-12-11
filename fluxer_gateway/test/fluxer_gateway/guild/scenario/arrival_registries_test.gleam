@@ -144,7 +144,7 @@ fn move_guild(
   let guild = id.guild_id_to_int(fixture.guild_id(found))
   let sink = start_sink()
   let assert Ok(frozen) =
-    guild_adapter.freeze(Key(key.guild, guild), move_id(guild), 2, at(5))
+    guild_adapter.freeze(Key(key.guild, guild), move_id(guild), 4, at(5))
   let assert Ok(arrival) =
     guild_adapter.install(
       Key(key.guild, guild),

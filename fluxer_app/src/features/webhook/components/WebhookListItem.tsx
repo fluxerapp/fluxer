@@ -2,6 +2,7 @@
 
 import {showGenericErrorModal} from '@app/features/app/components/alerts/GenericErrorModalCommands';
 import {GlobalLimits} from '@app/features/app/utils/GlobalLimits';
+import {renderChannelOption} from '@app/features/channel/components/ChannelOptionLabel';
 import {isSvgFile, readImageFileAsUploadDataUrl} from '@app/features/expressions/utils/ImageUploadFileUtils';
 import {
 	INVALID_IMAGE_TRY_ANOTHER_DESCRIPTOR,
@@ -310,6 +311,7 @@ export const WebhookListItem: React.FC<WebhookListItemProps> = observer(
 													value: option.id,
 													label: option.label,
 												}))}
+												renderOption={renderChannelOption}
 												onChange={handleChannelChange}
 												data-flx="webhook.webhook-list-item.select.channel-change"
 											/>

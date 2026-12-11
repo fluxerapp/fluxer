@@ -4,6 +4,7 @@ import fluxer_gateway/app/drain_report
 import fluxer_gateway/config/draining
 import fluxer_gateway/config/settings.{type Durations, type Settings, Settings}
 import fluxer_gateway/push/metrics as push_metrics
+import fluxer_gateway/push/server as push_server
 import fluxer_gateway/push/throttle
 import gleam/dynamic.{type Dynamic}
 import gleam/dynamic/decode
@@ -14,6 +15,7 @@ import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/set.{type Set}
 import support/api_breaker
+import support/wait
 
 pub opaque type Snapshot {
   Snapshot(
@@ -64,6 +66,12 @@ fn which_children(supervisor: Pid) -> List(Dynamic)
 
 @external(erlang, "supervisor", "restart_child")
 fn restart_child(supervisor: Pid, id: Dynamic) -> Dynamic
+
+@external(erlang, "erlang", "processes")
+fn processes() -> List(Pid)
+
+@external(erlang, "proc_lib", "translate_initial_call")
+fn initial_call(pid: Pid) -> Dynamic
 
 @external(erlang, "erlang", "registered")
 fn registered() -> List(Atom)
@@ -149,6 +157,19 @@ pub fn pristine_settings() -> Settings {
   }
 }
 
+pub fn grace_holds() -> List(Pid) {
+  let grace = atom.create("fluxer_gateway@guild@push@grace")
+  processes()
+  |> list.filter(fn(pid) {
+    initial_call(pid)
+    |> field(0)
+    |> result.try(fn(value) {
+      decode.run(value, atom.decoder()) |> result.replace_error(Nil)
+    })
+    == Ok(grace)
+  })
+}
+
 pub fn set_durations(change: fn(Durations) -> Durations) -> Nil {
   let current = settings.get()
   settings.store(Settings(..current, durations: change(current.durations)))
@@ -176,6 +197,8 @@ fn restore(snapshot: Snapshot) -> Nil {
   }
   drain_report.reset()
   push_metrics.open_drain()
+  list.each(grace_holds(), stop)
+  let _ = wait.until(15_000, fn() { push_server.is_idle(push_server.name()) })
   stop_strays(snapshot)
   restart_children(snapshot)
   let _ = api_breaker.reset()

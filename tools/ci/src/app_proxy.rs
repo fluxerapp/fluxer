@@ -24,7 +24,7 @@ const DEFAULT_APP_PROXY_BUNDLE_LOCAL_ASSETS: &str = "false";
 #[cfg(feature = "s3")]
 const DEFAULT_STATIC_BUCKET: &str = "fluxer-static";
 #[cfg(feature = "s3")]
-const DEFAULT_S3_ENDPOINT: &str = "https://ewr1.vultrobjects.com";
+const DEFAULT_S3_ENDPOINT: &str = "https://s3.de.io.cloud.ovh.net";
 #[cfg(feature = "s3")]
 const IMMUTABLE_ASSET_CACHE_CONTROL: &str = "public, max-age=31536000, immutable";
 const RUNTIME_STATIC_DIR: &str = "/srv/app/static";
@@ -568,7 +568,7 @@ mod tests {
     fn dockerfile_guards_the_trim_on_an_absolute_asset_base_url() {
         let dockerfile = include_str!("../../../fluxer_app_proxy/Dockerfile");
         let trim = dockerfile
-            .split("FROM alpine:3.24 AS app-assets")
+            .split("FROM alpine:3.25 AS app-assets")
             .nth(1)
             .expect("app-assets stage");
         assert!(
@@ -689,15 +689,16 @@ mod tests {
     }
 
     #[test]
-    fn self_hosted_workflow_keeps_assets_same_origin() {
-        let workflow = include_str!("../../../.github/workflows/build-app-proxy-self-hosted.yaml");
-        for entry in [
-            "PUBLIC_ASSET_BASE_URL: \"\"",
-            "BUNDLE_LOCAL_ASSETS: \"true\"",
-        ] {
+    fn self_hosted_dist_keeps_assets_same_origin() {
+        let build = include_str!("../../../tools/dist/build.sh");
+        let line = build
+            .lines()
+            .find(|l| l.contains("pnpm --filter fluxer_app build"))
+            .expect("tools/dist/build.sh builds the app");
+        for entry in ["PUBLIC_ASSET_BASE_URL=\"\"", "BUNDLE_LOCAL_ASSETS=true"] {
             assert!(
-                workflow.contains(entry),
-                "a self-hosted dist that inherits the hosted CDN default would ship index.html pointing at fluxerstatic.com, so the workflow must set {entry}"
+                line.contains(entry),
+                "a self-hosted dist that inherits the hosted CDN default would ship index.html pointing at fluxerstatic.com, so tools/dist/build.sh must set {entry}"
             );
         }
     }

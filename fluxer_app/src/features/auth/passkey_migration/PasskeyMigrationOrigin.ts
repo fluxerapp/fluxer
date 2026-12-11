@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {resolveDomainMigrationSide} from '@app/features/app/domain_migration/DomainMigrationCore';
+import {readDomainMigrationSide} from '@app/features/app/domain_migration/DomainMigrationBrowser';
 
 export function isPasskeyMigrationOrigin(): boolean {
-	return resolveDomainMigrationSide(window.location.origin)?.role === 'target';
+	return readDomainMigrationSide()?.role === 'target';
 }
 
 export function rpIdMatchesPage(rpId: string, hostname: string = window.location.hostname): boolean {

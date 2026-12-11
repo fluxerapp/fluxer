@@ -3,11 +3,10 @@
 import Channels from '@app/features/channel/state/Channels';
 import Emoji from '@app/features/emoji/state/Emoji';
 import Guilds from '@app/features/guild/state/Guilds';
+import {analyzeComposerMarkdown, type MarkdownToken} from '@app/features/lexical/composer/markdownSpans';
 import type {MentionSegment, TextareaSegmentManager} from '@app/features/messaging/utils/TextareaSegmentManager';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
-
-const MARKDOWN_SEGMENT_PATTERN = /<(@|#|@&)([a-zA-Z0-9]+)>|<(a)?:([^:]+):([a-zA-Z0-9]+)>/g;
 
 interface SegmentConversionResult {
 	displayText: string;
@@ -20,65 +19,66 @@ interface SegmentConversionResult {
 	}>;
 }
 
-export function convertMarkdownToSegments(markdown: string, guildId?: string | null): SegmentConversionResult {
-	let displayText = markdown;
-	let offset = 0;
-	const segments: SegmentConversionResult['segments'] = [];
-	const matches = Array.from(markdown.matchAll(MARKDOWN_SEGMENT_PATTERN));
-	for (const match of matches) {
-		const fullMatch = match[0];
-		const originalStart = match.index!;
-		const adjustedStart = originalStart + offset;
-		let segmentDisplayText: string | null = null;
-		let segmentType: MentionSegment['type'] | null = null;
-		let segmentId: string | null = null;
-		if (match[1] && match[2]) {
-			const prefix = match[1];
-			const id = match[2];
-			if (prefix === '@') {
-				const user = Users.getUser(id);
-				if (user) {
-					segmentDisplayText = `@${NicknameUtils.formatUserTagForStreamerMode(user)}`;
-					segmentType = 'user';
-					segmentId = id;
-				}
-			} else if (prefix === '#') {
-				const foundChannel = Channels.getChannel(id);
-				if (foundChannel?.name) {
-					segmentDisplayText = `#${foundChannel.name}`;
-					segmentType = 'channel';
-					segmentId = id;
-				}
-			} else if (prefix === '@&') {
-				const role = guildId ? Guilds.getGuildRole(guildId, id) : undefined;
-				if (role) {
-					segmentDisplayText = `@${role.name}`;
-					segmentType = 'role';
-					segmentId = id;
-				}
-			}
-		} else if (match[4] && match[5]) {
-			const emojiId = match[5];
-			const emoji = Emoji.getEmojiById(emojiId);
-			if (emoji) {
-				segmentDisplayText = `:${emoji.name}:`;
-				segmentType = 'emoji';
-				segmentId = emojiId;
-			}
+function segmentForToken(
+	token: MarkdownToken,
+	guildId: string | null | undefined,
+): {displayText: string; type: MentionSegment['type']; id: string} | null {
+	const {node} = token;
+	if (node.type === 'Emoji') {
+		if (node.kind.kind !== 'Custom') {
+			return null;
 		}
-		if (segmentDisplayText && segmentType && segmentId) {
-			displayText =
-				displayText.slice(0, adjustedStart) + segmentDisplayText + displayText.slice(adjustedStart + fullMatch.length);
-			segments.push({
-				start: adjustedStart,
-				displayText: segmentDisplayText,
-				actualText: fullMatch,
-				type: segmentType,
-				id: segmentId,
-			});
-			offset += segmentDisplayText.length - fullMatch.length;
-		}
+		const emoji = Emoji.getEmojiById(node.kind.id);
+		return emoji ? {displayText: `:${emoji.name}:`, type: 'emoji', id: node.kind.id} : null;
 	}
+	if (node.type !== 'Mention') {
+		return null;
+	}
+	switch (node.kind.kind) {
+		case 'User': {
+			const user = Users.getUser(node.kind.id);
+			return user
+				? {displayText: `@${NicknameUtils.formatUserTagForStreamerMode(user)}`, type: 'user', id: node.kind.id}
+				: null;
+		}
+		case 'Channel': {
+			const channel = Channels.getChannel(node.kind.id);
+			return channel?.name ? {displayText: `#${channel.name}`, type: 'channel', id: node.kind.id} : null;
+		}
+		case 'Role': {
+			const role = guildId ? Guilds.getGuildRole(guildId, node.kind.id) : undefined;
+			return role ? {displayText: `@${role.name}`, type: 'role', id: node.kind.id} : null;
+		}
+		default:
+			return null;
+	}
+}
+
+export function convertMarkdownToSegments(
+	markdown: string,
+	guildId?: string | null,
+	parserFlags?: number,
+): SegmentConversionResult {
+	let displayText = '';
+	let cursor = 0;
+	const segments: SegmentConversionResult['segments'] = [];
+	for (const token of analyzeComposerMarkdown(markdown, parserFlags).tokens) {
+		const segment = segmentForToken(token, guildId);
+		if (segment == null || token.start < cursor) {
+			continue;
+		}
+		displayText += markdown.slice(cursor, token.start);
+		segments.push({
+			start: displayText.length,
+			displayText: segment.displayText,
+			actualText: markdown.slice(token.start, token.end),
+			type: segment.type,
+			id: segment.id,
+		});
+		displayText += segment.displayText;
+		cursor = token.end;
+	}
+	displayText += markdown.slice(cursor);
 	return {displayText, segments};
 }
 

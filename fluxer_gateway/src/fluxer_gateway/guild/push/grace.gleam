@@ -8,7 +8,7 @@ import fluxer_gateway/core/presence
 import fluxer_gateway/core/session.{type SessionRef}
 import fluxer_gateway/guild/manager/registry
 import fluxer_gateway/guild/push/state.{
-  type GuildMessage, type Holds, HeldSessions, Holds,
+  type GuildMessage, type Holds, HeldSessions, Holds, PlannerOf, ReleasedHolds,
 }
 import fluxer_gateway/presence/client as presence_client
 import fluxer_gateway/push/message.{type MessageCreate, MessageCreate}
@@ -18,6 +18,7 @@ import gleam/erlang/atom.{type Atom}
 import gleam/erlang/process.{type Monitor, type Subject}
 import gleam/int
 import gleam/list
+import gleam/option.{Some}
 import gleam/result
 import gleam/set
 
@@ -81,21 +82,30 @@ fn deliver_after_grace(
       })
     })
   let #(alive, gone) = await_recheck(monitored, [], recheck_at)
-  let holding = case
-    held_sessions(current_inbox(create.guild, guild), alive, gone)
-  {
-    Ok(Holds(present:, released:)) -> {
-      let present = set.from_list(present)
+  let inbox = current_inbox(create.guild, guild)
+  let still_alive = case released_holds(inbox, alive) {
+    Ok(released) -> {
       let released = set.from_list(released)
-      list.append(
-        list.filter(alive, fn(item) { !set.contains(released, key(item)) }),
-        list.filter(gone, fn(item) {
-          set.contains(present, key(item)) && !set.contains(released, key(item))
-        }),
-      )
+      list.filter(alive, fn(item) { !set.contains(released, key(item)) })
     }
     Error(Nil) -> alive
   }
+  let still_gone = case gone {
+    [] -> []
+    _ ->
+      case held_sessions(inbox, gone) {
+        Ok(Holds(present:, released:)) -> {
+          let present = set.from_list(present)
+          let released = set.from_list(released)
+          list.filter(gone, fn(item) {
+            set.contains(present, key(item))
+            && !set.contains(released, key(item))
+          })
+        }
+        Error(Nil) -> []
+      }
+  }
+  let holding = list.append(still_alive, still_gone)
   let recipients =
     grace_recipients(
       users,
@@ -158,14 +168,38 @@ fn current_inbox(
 
 fn held_sessions(
   guild: Subject(GuildMessage),
-  alive: List(Held),
   gone: List(Held),
 ) -> Result(Holds, Nil) {
-  use owner <- result.try(process.subject_owner(guild))
+  ask(guild, fn(reply) { HeldSessions(list.map(gone, key), reply) })
+}
+
+fn released_holds(
+  guild: Subject(GuildMessage),
+  alive: List(Held),
+) -> Result(List(String), Nil) {
+  case alive {
+    [] -> Ok([])
+    _ -> {
+      let keys = list.map(alive, key)
+      case ask(guild, PlannerOf) {
+        Ok(Some(planner)) ->
+          ask(state.holds_of(planner), fn(reply) { ReleasedHolds(keys, reply) })
+        _ ->
+          ask(guild, fn(reply) { HeldSessions(keys, reply) })
+          |> result.map(fn(found) { found.released })
+      }
+    }
+  }
+}
+
+fn ask(
+  to: Subject(message),
+  make: fn(Subject(reply)) -> message,
+) -> Result(reply, Nil) {
+  use owner <- result.try(process.subject_owner(to))
   let monitor = process.monitor(owner)
   let reply = process.new_subject()
-  let ids = list.map(list.append(alive, gone), key)
-  process.send(guild, HeldSessions(ids, reply))
+  process.send(to, make(reply))
   let answer =
     process.new_selector()
     |> process.select_map(reply, Ok)

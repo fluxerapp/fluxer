@@ -19,8 +19,8 @@ import (
 
 const (
 	RustService      = "rust"
-	RustServicesVar  = "FLUXER_SERVER_SERVICES"
-	RustAdminPort    = 18083
+	rustServicesVar  = "FLUXER_SERVER_SERVICES"
+	rustAdminPort    = 18083
 	rustSvcPortVar   = "FLUXER_SVC_PORT"
 	rustAdminPortVar = "FLUXER_ADMIN_PORT"
 )
@@ -47,7 +47,7 @@ var rustInherited = []string{
 	"SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS", "RUST_LOG",
 }
 
-var RustProcessKeys = append([]string{"PATH", "HOME", "TMPDIR", "TOKIO_WORKER_THREADS", "MALLOC_ARENA_MAX", "LD_PRELOAD", "MALLOC_CONF"}, rustInherited...)
+var rustProcessKeys = append([]string{"PATH", "HOME", "TMPDIR", "TOKIO_WORKER_THREADS", "MALLOC_ARENA_MAX", "LD_PRELOAD", "MALLOC_CONF"}, rustInherited...)
 
 func RustSingle(settings map[string]string) bool {
 	return strings.TrimSpace(settings["rust.process"]) == "single"
@@ -60,7 +60,7 @@ func RunsIn(name string, single bool) string {
 	return name
 }
 
-func RustServiceEnvs(files [][]byte) (map[string]map[string]string, error) {
+func rustServiceEnvs(files [][]byte) (map[string]map[string]string, error) {
 	out := map[string]map[string]string{}
 	for _, svc := range RustServices {
 		out[svc] = maps.Clone(rustImageEnv[svc])
@@ -92,19 +92,19 @@ func singleProcessEnv(envs map[string]map[string]string) map[string]map[string]s
 			env[rustSvcPortVar] = strconv.Itoa(port)
 		}
 		if svc == "admin" {
-			env[rustAdminPortVar] = strconv.Itoa(RustAdminPort)
+			env[rustAdminPortVar] = strconv.Itoa(rustAdminPort)
 		}
 		out[svc] = env
 	}
 	return out
 }
 
-func RustEnv(files [][]byte) (map[string]string, error) {
-	envs, err := RustServiceEnvs(files)
+func rustEnv(files [][]byte) (map[string]string, error) {
+	envs, err := rustServiceEnvs(files)
 	if err != nil {
 		return nil, err
 	}
-	merged, err := envdiff.Encode(singleProcessEnv(envs), RustProcessKeys)
+	merged, err := envdiff.Encode(singleProcessEnv(envs), rustProcessKeys)
 	if err != nil {
 		return nil, err
 	}
@@ -142,39 +142,101 @@ func serviceEnvs(data []byte) (map[string]map[string]string, error) {
 }
 
 func envOf(n *yaml.Node) (map[string]string, error) {
+	return envReader{}.read(n)
+}
+
+type envReader map[*yaml.Node]map[string]string
+
+func (r envReader) read(n *yaml.Node) (map[string]string, error) {
+	n = resolved(n)
+	if out, ok := r[n]; ok {
+		return out, nil
+	}
+	var out map[string]string
+	var err error
 	switch n.Kind {
 	case 0:
 		return nil, nil
 	case yaml.MappingNode:
-		var m map[string]*string
-		if err := n.Decode(&m); err != nil {
-			return nil, err
-		}
-		out := make(map[string]string, len(m))
-		for k, v := range m {
-			if v != nil {
-				out[k] = *v
-			}
-		}
-		return out, nil
+		out, err = r.mapping(n)
 	case yaml.SequenceNode:
-		var list []string
-		if err := n.Decode(&list); err != nil {
+		out, err = r.list(n)
+	default:
+		return nil, errors.New("environment is neither a mapping nor a list")
+	}
+	if err != nil {
+		return nil, err
+	}
+	r[n] = out
+	return out, nil
+}
+
+func (r envReader) mapping(n *yaml.Node) (map[string]string, error) {
+	var merged []*yaml.Node
+	own := map[string]*string{}
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		k, v := n.Content[i], resolved(n.Content[i+1])
+		if k.ShortTag() == "!!merge" {
+			if v.Kind == yaml.SequenceNode {
+				merged = append(merged, v.Content...)
+			} else {
+				merged = append(merged, v)
+			}
+			continue
+		}
+		switch {
+		case v.ShortTag() == "!!null":
+			own[k.Value] = nil
+		case v.Kind == yaml.ScalarNode:
+			own[k.Value] = &v.Value
+		default:
+			return nil, fmt.Errorf("the value of %s isn't text", k.Value)
+		}
+	}
+	out := map[string]string{}
+	for _, m := range slices.Backward(merged) {
+		if resolved(m).Kind != yaml.MappingNode {
+			return nil, errors.New("a merge key in environment doesn't point to a mapping")
+		}
+		env, err := r.read(m)
+		if err != nil {
 			return nil, err
 		}
-		out := make(map[string]string, len(list))
-		for _, item := range list {
-			if k, v, ok := strings.Cut(item, "="); ok {
-				out[k] = v
-			}
-		}
-		return out, nil
+		maps.Copy(out, env)
 	}
-	return nil, errors.New("environment is neither a mapping nor a list")
+	for k, v := range own {
+		if v == nil {
+			delete(out, k)
+		} else {
+			out[k] = *v
+		}
+	}
+	return out, nil
+}
+
+func (r envReader) list(n *yaml.Node) (map[string]string, error) {
+	out := make(map[string]string, len(n.Content))
+	for _, item := range n.Content {
+		item = resolved(item)
+		if item.Kind != yaml.ScalarNode {
+			return nil, errors.New("an item of environment isn't text")
+		}
+		if k, v, ok := strings.Cut(item.Value, "="); ok {
+			out[k] = v
+		}
+	}
+	return out, nil
+}
+
+func resolved(n *yaml.Node) *yaml.Node {
+	for n.Kind == yaml.AliasNode && n.Alias != nil {
+		n = n.Alias
+	}
+	return n
 }
 
 func renderRustOverlay(overlay []byte, files [][]byte) ([]byte, error) {
-	env, err := RustEnv(files)
+	env, err := rustEnv(files)
 	if err != nil {
 		return nil, err
 	}
@@ -192,6 +254,9 @@ func renderRustOverlay(overlay []byte, files [][]byte) ([]byte, error) {
 	static := map[string]bool{}
 	for i := 0; i+1 < len(target.Content); i += 2 {
 		static[target.Content[i].Value] = true
+	}
+	if slices.ContainsFunc(slices.Collect(maps.Keys(env)), func(k string) bool { return static[k] }) {
+		return overlay, nil
 	}
 	for _, k := range slices.Sorted(maps.Keys(env)) {
 		if static[k] {

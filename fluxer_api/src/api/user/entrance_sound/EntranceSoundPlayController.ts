@@ -22,8 +22,7 @@ export function EntranceSoundPlayController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'play_entrance_sound',
 			summary: 'Play an entrance sound in a voice channel',
-			description:
-				'Requests that the API fan out an ENTRANCE_SOUND_PLAY gateway event to every other user currently connected to the voice channel. The other clients then fetch the audio from CDN and play it locally; no LiveKit track is published.',
+			description: 'Plays an entrance sound for the other users in a voice channel.',
 			requestSchema: EntranceSoundPlayRequest,
 			responseSchema: null,
 			statusCode: 204,

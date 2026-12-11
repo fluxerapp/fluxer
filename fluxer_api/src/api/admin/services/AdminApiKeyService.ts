@@ -3,11 +3,17 @@
 import {createHash, randomInt, timingSafeEqual} from 'node:crypto';
 import type {AdminApiKeyRepository} from '@app/api/admin/repositories/AdminApiKeyRepository';
 import type {UserID} from '@app/api/BrandedTypes';
+import {Config} from '@app/api/Config';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
+import {Logger} from '@app/api/Logger';
 import {requireGrantedAdminACLs} from '@app/api/middleware/AdminMiddleware';
 import type {AdminApiKey} from '@app/api/models/AdminApiKey';
 import type {StoredSecretVerifier} from '@app/api/utils/StoredSecret';
+import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
+import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {AdminApiKeyNotFoundError} from '@fluxer/errors/src/domains/admin/AdminApiKeyNotFoundError';
+import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
+import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPermissionsError';
 import type {CreateAdminApiKeyRequest, UpdateAdminApiKeyRequest} from '@fluxer/schema/src/domains/admin/AdminSchemas';
 import {ms} from 'itty-time';
 
@@ -16,6 +22,47 @@ const RANDOM_KEY_LENGTH = 32;
 const CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 const VERIFIED_KEY_CACHE_TTL_MS = ms('1 minute');
 const VERIFIED_KEY_CACHE_MAX_ENTRIES = 1024;
+const KEY_FORBIDDEN_ACLS: ReadonlySet<string> = new Set([
+	AdminACLs.WILDCARD,
+	AdminACLs.ACL_SET_USER,
+	AdminACLs.ADMIN_API_KEY_MANAGE,
+]);
+
+function keyMaxDays(): number | null {
+	const maxDays = Config.adminAccess.apiKeyMaxDays;
+	return maxDays > 0 ? maxDays : null;
+}
+
+function isServiceKey(keyId: bigint): boolean {
+	return Config.adminAccess.serviceApiKeyIds.has(keyId.toString());
+}
+
+function assertKeyAclsAllowed(acls: Iterable<string>): void {
+	if (keyMaxDays() === null) return;
+	for (const acl of acls) {
+		if (KEY_FORBIDDEN_ACLS.has(acl)) throw new MissingPermissionsError();
+	}
+}
+
+function keyExpiryDays(requestedDays: number | undefined): number | undefined {
+	const maxDays = keyMaxDays();
+	if (maxDays === null) return requestedDays;
+	if (requestedDays === undefined) return maxDays;
+	if (requestedDays > maxDays) {
+		throw InputValidationError.fromCode('expires_in_days', ValidationErrorCodes.TOO_LARGE);
+	}
+	return requestedDays;
+}
+
+function keyRefusedReason(apiKey: AdminApiKey): string | null {
+	const maxDays = keyMaxDays();
+	if (maxDays === null) return null;
+	if (Array.from(apiKey.acls).some((acl) => KEY_FORBIDDEN_ACLS.has(acl))) return 'holds a forbidden ACL';
+	if (isServiceKey(apiKey.keyId)) return null;
+	if (!apiKey.expiresAt) return 'has no expiry';
+	if (apiKey.expiresAt.getTime() - apiKey.createdAt.getTime() > maxDays * ms('1 day')) return 'lasts too long';
+	return null;
+}
 
 interface VerifiedKeyEntry {
 	keyHash: string;
@@ -43,6 +90,8 @@ export interface AdminApiKeyView {
 	createdById: UserID;
 	acls: Set<string>;
 }
+
+export type AdminApiKeyOwner = UserID | 'any';
 
 export class AdminApiKeyService {
 	private readonly verifiedKeys = new Map<bigint, VerifiedKeyEntry>();
@@ -83,10 +132,12 @@ export class AdminApiKeyService {
 		createdBy: UserID,
 		creatorAcls?: Set<string>,
 	): Promise<CreateApiKeyResult> {
+		this.assertGrantableAcls(request.acls, creatorAcls);
+		assertKeyAclsAllowed(request.acls);
+		const expiresInDays = keyExpiryDays(request.expires_in_days);
 		const keyId = await this.snowflakeService.generate();
 		const rawKey = this.generateRawKey(keyId);
-		const expiresAt = request.expires_in_days ? new Date(Date.now() + request.expires_in_days * ms('1 day')) : null;
-		this.assertGrantableAcls(request.acls, creatorAcls);
+		const expiresAt = expiresInDays ? new Date(Date.now() + expiresInDays * ms('1 day')) : null;
 		const aclsSet = new Set(request.acls);
 		const apiKey = await this.adminApiKeyRepository.create(
 			{
@@ -128,6 +179,11 @@ export class AdminApiKeyService {
 		if (verification === 'invalid') {
 			return null;
 		}
+		const refusedReason = keyRefusedReason(apiKey);
+		if (refusedReason !== null) {
+			Logger.warn({key_id: apiKey.keyId.toString(), reason: refusedReason}, 'Admin API key refused by the key limits');
+			return null;
+		}
 		if (verification === 'verified') {
 			await this.adminApiKeyRepository.updateLastUsed(apiKey.keyId, apiKey.expiresAt);
 		}
@@ -167,25 +223,29 @@ export class AdminApiKeyService {
 		return 'verified';
 	}
 
-	async listKeys(createdBy: UserID): Promise<Array<AdminApiKeyView>> {
-		const apiKeys = await this.adminApiKeyRepository.listByCreator(createdBy);
+	async listKeys(owner: AdminApiKeyOwner): Promise<Array<AdminApiKeyView>> {
+		const apiKeys =
+			owner === 'any'
+				? await this.adminApiKeyRepository.listAll()
+				: await this.adminApiKeyRepository.listByCreator(owner);
 		return apiKeys.map((key) => this.toView(key));
 	}
 
-	async getKey(keyId: bigint, createdBy: UserID): Promise<AdminApiKeyView> {
-		const apiKey = await this.findOwnedKey(keyId, createdBy);
+	async getKey(keyId: bigint, owner: AdminApiKeyOwner): Promise<AdminApiKeyView> {
+		const apiKey = await this.findOwnedKey(keyId, owner);
 		return this.toView(apiKey);
 	}
 
 	async updateKey(
 		keyId: bigint,
-		createdBy: UserID,
+		owner: AdminApiKeyOwner,
 		request: UpdateAdminApiKeyRequest,
 		creatorAcls?: Set<string>,
 	): Promise<AdminApiKeyView> {
-		const apiKey = await this.findOwnedKey(keyId, createdBy);
+		const apiKey = await this.findOwnedKey(keyId, owner);
 		if (request.acls) {
 			this.assertGrantableAcls(request.acls, creatorAcls);
+			assertKeyAclsAllowed(request.acls);
 		}
 		const updated = await this.adminApiKeyRepository.update(apiKey, {
 			name: request.name,
@@ -194,17 +254,26 @@ export class AdminApiKeyService {
 		return this.toView(updated);
 	}
 
-	async revokeKey(keyId: bigint, createdBy: UserID): Promise<void> {
-		const apiKey = await this.findOwnedKey(keyId, createdBy);
-		await this.adminApiKeyRepository.revoke(apiKey.keyId, createdBy);
+	async revokeAllKeysForUser(createdBy: UserID): Promise<void> {
+		const apiKeys = await this.adminApiKeyRepository.listByCreator(createdBy);
+		for (const apiKey of apiKeys) {
+			if (!isServiceKey(apiKey.keyId)) {
+				await this.adminApiKeyRepository.revoke(apiKey.keyId, createdBy);
+			}
+		}
 	}
 
-	private async findOwnedKey(keyId: bigint, createdBy: UserID): Promise<AdminApiKey> {
+	async revokeKey(keyId: bigint, owner: AdminApiKeyOwner): Promise<void> {
+		const apiKey = await this.findOwnedKey(keyId, owner);
+		await this.adminApiKeyRepository.revoke(apiKey.keyId, apiKey.createdById);
+	}
+
+	private async findOwnedKey(keyId: bigint, owner: AdminApiKeyOwner): Promise<AdminApiKey> {
 		const apiKey = await this.adminApiKeyRepository.findById(keyId);
 		if (!apiKey) {
 			throw new AdminApiKeyNotFoundError();
 		}
-		if (apiKey.createdById !== createdBy) {
+		if (owner !== 'any' && apiKey.createdById !== owner) {
 			throw new AdminApiKeyNotFoundError();
 		}
 		return apiKey;

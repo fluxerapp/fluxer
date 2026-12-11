@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {hashBannedEmail, isEmailDomainBan} from '@app/api/admin/BannedEmailHash';
 import {createUserID, type UserID} from '@app/api/BrandedTypes';
 import {isIpBanExempt} from '@app/api/ban/IpBanExemptions';
 import {ContentBlocklistCategory} from '@app/api/constants/ContentModeration';
@@ -11,19 +12,24 @@ import {
 	fetchOne,
 	upsertOne,
 } from '@app/api/database/CassandraQueryExecution';
-import type {
-	AdminAuditLogRow,
-	BannedAvatarHashRow,
-	BannedFileShaRow,
-	BannedIpRow,
-	BannedProfileSubstringRow,
-	BannedProfileSubstringScope,
-	BannedUrlDomainRow,
-	BannedUrlRow,
+import {
+	type AdminAuditLogRow,
+	BANNED_EMAIL_HASH_TTL_SECONDS,
+	type BannedAvatarHashRow,
+	type BannedEmailHashRow,
+	type BannedEmailRow,
+	type BannedFileShaRow,
+	type BannedIpRow,
+	type BannedProfileSubstringRow,
+	type BannedProfileSubstringScope,
+	type BannedUrlDomainRow,
+	type BannedUrlRow,
+	type BlocklistEntryRow,
 } from '@app/api/database/types/AdminArchiveTypes';
 import {
 	AdminAuditLogs,
 	BannedAvatarHashes,
+	BannedEmailHashes,
 	BannedEmails,
 	BannedFileShas,
 	BannedIps,
@@ -31,10 +37,11 @@ import {
 	BannedProfileSubstrings,
 	BannedUrlDomains,
 	BannedUrls,
+	BlocklistEntries,
 } from '@app/api/Tables';
-import {parseIpBanEntry, tryParseSingleIp} from '@app/api/utils/IpRangeUtils';
+import {mapWithConcurrency} from '@app/api/utils/ConcurrencyUtils';
+import {parseIpBanEntry} from '@app/api/utils/IpRangeUtils';
 import {canonicalizeStoredPhrase} from '@app/api/utils/PhraseBlocklistNormalization';
-import {getSameIpDecisionKey} from '@fluxer/ip_utils/src/IpAddress';
 
 export interface AdminAuditLog {
 	logId: bigint;
@@ -49,6 +56,8 @@ export interface AdminAuditLog {
 
 export type BannedIpKind = 'permanent' | 'temporary_24h';
 
+export const STAFF_BLOCKLIST_SOURCE = 'staff';
+
 export interface BannedIpEntry {
 	ip: string;
 	kind: BannedIpKind;
@@ -57,6 +66,16 @@ export interface BannedIpEntry {
 	createdAt: Date | null;
 	decisionId: bigint | null;
 }
+
+export type SourceBlocklistType = 'ip' | 'email' | 'trusted-email-domain';
+
+export interface BlocklistSourceEntry {
+	value: string;
+	source: string;
+	createdAt: Date | null;
+}
+
+const OWNED_WRITE_CONCURRENCY = 32;
 
 const FETCH_AUDIT_LOG_BY_ID_QUERY = AdminAuditLogs.select({
 	where: AdminAuditLogs.where.eq('log_id'),
@@ -72,6 +91,15 @@ const IS_EMAIL_BANNED_QUERY = BannedEmails.select({
 	where: BannedEmails.where.in('email_lower', 'email_lowers'),
 });
 const LOAD_ALL_BANNED_EMAILS_QUERY = BannedEmails.select();
+const FETCH_BANNED_EMAIL_HASH_QUERY = BannedEmailHashes.select({
+	where: BannedEmailHashes.where.eq('email_hash'),
+});
+const LOAD_BLOCKLIST_ENTRIES_QUERY = BlocklistEntries.select({
+	where: BlocklistEntries.where.eq('list_type'),
+});
+const FETCH_BLOCKLIST_VALUES_QUERY = BlocklistEntries.select({
+	where: [BlocklistEntries.where.eq('list_type'), BlocklistEntries.where.in('value', 'values')],
+});
 
 function getEmailBlocklistKeys(email: string): Array<string> {
 	const emailLower = email.trim().toLowerCase();
@@ -85,6 +113,17 @@ function getEmailBlocklistKeys(email: string): Array<string> {
 		keys.push(`@${labels.slice(index).join('.')}`);
 	}
 	return keys;
+}
+
+function getEmailTopLevelDomainKey(email: string): string | null {
+	const emailLower = email.trim().toLowerCase();
+	const atIndex = emailLower.lastIndexOf('@');
+	if (atIndex <= 0) {
+		return null;
+	}
+	const domain = emailLower.slice(atIndex + 1);
+	const topLevelDomain = domain.slice(domain.lastIndexOf('.') + 1);
+	return topLevelDomain ? `@${topLevelDomain}` : null;
 }
 const LOAD_ALL_BANNED_PHRASES_QUERY = BannedPhrases.select();
 const LOAD_ALL_BANNED_URLS_QUERY = BannedUrls.select();
@@ -170,43 +209,8 @@ export class AdminRepository {
 		return rows.map((row) => this.mapRowToAuditLog(row));
 	}
 
-	async isIpBanned(ip: string): Promise<boolean> {
-		if (isIpBanExempt(ip)) {
-			return false;
-		}
-		const candidate = tryParseSingleIp(ip);
-		if (!candidate) {
-			return false;
-		}
-		const sameIpDecisionKey = getSameIpDecisionKey(candidate.canonical);
-		const entries = await this.loadAllBannedIpEntries();
-		for (const entry of entries) {
-			const parsed = parseIpBanEntry(entry.ip);
-			if (!parsed) {
-				continue;
-			}
-			if (parsed.type === 'single') {
-				if (parsed.family === candidate.family && parsed.canonical === candidate.canonical) {
-					return true;
-				}
-				if (sameIpDecisionKey && getSameIpDecisionKey(parsed.canonical) === sameIpDecisionKey) {
-					return true;
-				}
-				continue;
-			}
-			if (parsed.family === candidate.family && candidate.value >= parsed.start && candidate.value <= parsed.end) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	async banIp(ip: string, ttlSeconds: number | null = null): Promise<void> {
+	async banIp(ip: string, ttlSeconds: number): Promise<void> {
 		await this.writeIpBan(ip, 'platform_admin_enforcement', ttlSeconds);
-	}
-
-	async banIpTemp(ip: string, ttlSeconds: number): Promise<void> {
-		await this.writeIpBan(ip, 'abusive_api_access_patterns', ttlSeconds);
 	}
 
 	async findIpBanDecision(ip: string): Promise<bigint | null> {
@@ -223,7 +227,10 @@ export class AdminRepository {
 		if (existing && (existing.decision_id ?? decisionId) !== decisionId) {
 			return null;
 		}
-		if (existing && !existing.expires_at) {
+		if (
+			existing &&
+			(!existing.expires_at || (existing.decision_id == null && existing.expires_at.getTime() >= expiresAt.getTime()))
+		) {
 			return null;
 		}
 		const createdAt = new Date();
@@ -290,8 +297,8 @@ export class AdminRepository {
 		return row;
 	}
 
-	private async writeIpBan(ip: string, reason: string, ttlSeconds: number | null): Promise<void> {
-		if (ttlSeconds !== null && (!Number.isInteger(ttlSeconds) || ttlSeconds <= 0)) {
+	private async writeIpBan(ip: string, reason: string, ttlSeconds: number): Promise<void> {
+		if (!Number.isInteger(ttlSeconds) || ttlSeconds <= 0) {
 			throw new RangeError('Temporary IP ban TTL must be a positive integer');
 		}
 		if (isIpBanExempt(ip)) {
@@ -302,19 +309,6 @@ export class AdminRepository {
 			return;
 		}
 		const createdAt = new Date();
-		if (ttlSeconds === null) {
-			await upsertOne(
-				BannedIps.insert({
-					ip: canonicalIp,
-					ban_kind: 'permanent',
-					reason,
-					expires_at: null,
-					created_at: createdAt,
-					decision_id: null,
-				}),
-			);
-			return;
-		}
 		await upsertOne(
 			BannedIps.insertWithTtl(
 				{
@@ -344,6 +338,7 @@ export class AdminRepository {
 			}
 		}
 		await Promise.all(Array.from(deleteKeys).map((key) => deleteOneOrMany(BannedIps.deleteByPk({ip: key}))));
+		await this.deleteBlocklistValue('ip', parsed?.canonical ?? ip);
 	}
 
 	async loadAllBannedIpEntries(): Promise<Array<BannedIpEntry>> {
@@ -352,13 +347,77 @@ export class AdminRepository {
 		return rows.filter((row) => !row.expires_at || row.expires_at.getTime() > now).map(toBannedIpEntry);
 	}
 
-	async isEmailBanned(email: string): Promise<boolean> {
-		const rows = await fetchManyInChunks<{email_lower: string}, string>(
-			IS_EMAIL_BANNED_QUERY,
-			getEmailBlocklistKeys(email),
-			(chunk) => ({email_lowers: chunk}),
-		);
+	async loadBlocklistEntries(listType: SourceBlocklistType): Promise<Array<BlocklistSourceEntry>> {
+		const rows = await fetchMany<BlocklistEntryRow>(LOAD_BLOCKLIST_ENTRIES_QUERY.bind({list_type: listType}));
+		return rows.map((row) => ({value: row.value, source: row.source, createdAt: row.created_at ?? null}));
+	}
+
+	private async hasBlocklistValue(listType: SourceBlocklistType, values: Array<string>): Promise<boolean> {
+		if (values.length === 0) return false;
+		const rows = await fetchManyInChunks<BlocklistEntryRow, string>(FETCH_BLOCKLIST_VALUES_QUERY, values, (chunk) => ({
+			list_type: listType,
+			values: chunk,
+		}));
 		return rows.length > 0;
+	}
+
+	async insertBlocklistEntries(
+		listType: SourceBlocklistType,
+		values: ReadonlyArray<string>,
+		source: string,
+	): Promise<void> {
+		const createdAt = new Date();
+		await mapWithConcurrency(values, OWNED_WRITE_CONCURRENCY, (value) =>
+			upsertOne(BlocklistEntries.insert({list_type: listType, value, source, created_at: createdAt})),
+		);
+	}
+
+	async deleteBlocklistEntries(
+		listType: SourceBlocklistType,
+		values: ReadonlyArray<string>,
+		source: string,
+	): Promise<void> {
+		await mapWithConcurrency(values, OWNED_WRITE_CONCURRENCY, (value) =>
+			deleteOneOrMany(BlocklistEntries.deleteByPk({list_type: listType, value, source})),
+		);
+	}
+
+	private async deleteBlocklistValue(listType: SourceBlocklistType, value: string): Promise<void> {
+		const rows = await fetchMany<BlocklistEntryRow>(
+			FETCH_BLOCKLIST_VALUES_QUERY.bind({list_type: listType, values: [value]}),
+		);
+		await Promise.all(
+			rows.map((row) => deleteOneOrMany(BlocklistEntries.deleteByPk({list_type: listType, value, source: row.source}))),
+		);
+	}
+
+	async findHashedEmailBan(email: string): Promise<BannedEmailHashRow | null> {
+		if (isEmailDomainBan(email)) {
+			return null;
+		}
+		return fetchOne<BannedEmailHashRow>(FETCH_BANNED_EMAIL_HASH_QUERY.bind({email_hash: hashBannedEmail(email)}));
+	}
+
+	async isEmailBanned(email: string): Promise<boolean> {
+		if ((await this.findHashedEmailBan(email)) !== null) {
+			return true;
+		}
+		const keys = getEmailBlocklistKeys(email);
+		const rows = await fetchManyInChunks<{email_lower: string}, string>(IS_EMAIL_BANNED_QUERY, keys, (chunk) => ({
+			email_lowers: chunk,
+		}));
+		return rows.length > 0 || (await this.hasBlocklistValue('email', keys));
+	}
+
+	async isEmailTopLevelDomainBanned(email: string): Promise<boolean> {
+		const key = getEmailTopLevelDomainKey(email);
+		if (key === null) {
+			return false;
+		}
+		const rows = await fetchManyInChunks<{email_lower: string}, string>(IS_EMAIL_BANNED_QUERY, [key], (chunk) => ({
+			email_lowers: chunk,
+		}));
+		return rows.length > 0 || (await this.hasBlocklistValue('email', [key]));
 	}
 
 	async isMailHostBanned(host: string): Promise<boolean> {
@@ -369,24 +428,47 @@ export class AdminRepository {
 		const rows = await fetchManyInChunks<{email_lower: string}, string>(IS_EMAIL_BANNED_QUERY, domainKeys, (chunk) => ({
 			email_lowers: chunk,
 		}));
-		return rows.length > 0;
+		return rows.length > 0 || (await this.hasBlocklistValue('email', domainKeys));
 	}
 
 	async banEmail(email: string): Promise<void> {
-		const emailLower = email.toLowerCase();
-		await upsertOne(BannedEmails.insert({email_lower: emailLower}));
+		const emailLower = email.trim().toLowerCase();
+		if (isEmailDomainBan(emailLower)) {
+			await upsertOne(BannedEmails.insert({email_lower: emailLower}));
+			return;
+		}
+		await upsertOne(
+			BannedEmailHashes.insert({
+				email_hash: hashBannedEmail(emailLower),
+				expires_at: new Date(Date.now() + BANNED_EMAIL_HASH_TTL_SECONDS * 1000),
+			}),
+		);
 	}
 
 	async unbanEmail(email: string): Promise<void> {
-		const emailLower = email.toLowerCase();
+		const emailLower = email.trim().toLowerCase();
+		if (!isEmailDomainBan(emailLower)) {
+			await deleteOneOrMany(BannedEmailHashes.deleteByPk({email_hash: hashBannedEmail(emailLower)}));
+		}
 		await deleteOneOrMany(BannedEmails.deleteByPk({email_lower: emailLower}));
+		await this.deleteBlocklistValue('email', emailLower);
 	}
 
 	async loadAllBannedEmails(): Promise<Array<string>> {
-		const rows = await fetchMany<{
-			email_lower: string;
-		}>(LOAD_ALL_BANNED_EMAILS_QUERY.bind({}));
+		const rows = await fetchMany<BannedEmailRow>(LOAD_ALL_BANNED_EMAILS_QUERY.bind({}));
 		return rows.map((row) => row.email_lower);
+	}
+
+	async isTrustedEmailDomain(domain: string): Promise<boolean> {
+		return this.hasBlocklistValue('trusted-email-domain', [domain.trim().toLowerCase()]);
+	}
+
+	async addTrustedEmailDomain(domain: string): Promise<void> {
+		await this.insertBlocklistEntries('trusted-email-domain', [domain.toLowerCase()], STAFF_BLOCKLIST_SOURCE);
+	}
+
+	async removeTrustedEmailDomain(domain: string): Promise<void> {
+		await this.deleteBlocklistValue('trusted-email-domain', domain.toLowerCase());
 	}
 
 	async banPhrase(phrase: string): Promise<void> {

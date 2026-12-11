@@ -94,6 +94,8 @@ export const MEILISEARCH_INDEX_DEFINITIONS: Record<FluxerSearchIndexName, Meilis
 			'guildContextId',
 			'resolvedByAdminId',
 			'resolvedAt',
+			'reportedAt',
+			'targetKey',
 		],
 		sortableAttributes: ['createdAt', 'reportedAt', 'resolvedAt', 'id'],
 	},

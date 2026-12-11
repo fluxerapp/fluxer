@@ -32,15 +32,6 @@ pub fn id_field(name: String) -> Decoder(Option(Int)) {
   decode.optional_field(name, None, id(), decode.success)
 }
 
-pub fn nested_id(outer: String) -> Decoder(Option(Int)) {
-  decode.optional_field(
-    outer,
-    None,
-    decode.one_of(id_field("id"), [decode.success(None)]),
-    decode.success,
-  )
-}
-
 pub fn int_field(name: String) -> Decoder(Option(Int)) {
   decode.optional_field(
     name,
@@ -61,10 +52,6 @@ pub fn bool_field(name: String) -> Decoder(Bool) {
 
 pub fn raw() -> Decoder(RawJson) {
   decode.dynamic |> decode.map(dynamic_to_raw)
-}
-
-pub fn raw_field(name: String) -> Decoder(Option(RawJson)) {
-  decode.optional_field(name, None, decode.optional(raw()), decode.success)
 }
 
 pub fn dynamic_to_raw(value: Dynamic) -> RawJson {
@@ -102,8 +89,4 @@ pub fn with_field(raw: RawJson, key: String, value: Json) -> RawJson {
 pub fn mark_available(body: RawJson) -> RawJson {
   raw_json.with_field(body, "unavailable", raw_json.wrap(<<"false">>))
   |> result.unwrap(body)
-}
-
-pub fn text(value: String) -> RawJson {
-  raw_json.from_json(json.string(value))
 }

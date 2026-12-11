@@ -14,7 +14,6 @@ import {
 	getPremiumStateReconciliationQueueService,
 	getUserRepository,
 } from '@app/api/middleware/ServiceSingletons';
-import {createTestStoreEntitlementService} from '@app/api/store_billing/tests/StoreBillingTestUtils';
 import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHarness';
 import {createTestWorkerHelpers} from '@app/api/test/SyncTaskWorkerService';
 import {createBuilder} from '@app/api/test/TestRequestBuilder';
@@ -58,6 +57,7 @@ describe('admin premium removal', () => {
 	let harness: ApiTestHarness;
 	let admin: TestAccount;
 	const originalSelfHosted = getConfig().instance.selfHosted;
+	const originalLifetimeGiftCodes = getConfig().stripe.lifetimeGiftCodes;
 	const originalPremiumMode = getCachedInstancePremiumMode();
 
 	beforeAll(async () => {
@@ -78,6 +78,7 @@ describe('admin premium removal', () => {
 		vi.restoreAllMocks();
 		clearWorkerDependencies();
 		getConfig().instance.selfHosted = originalSelfHosted;
+		getConfig().stripe.lifetimeGiftCodes = originalLifetimeGiftCodes;
 		setCachedInstancePremiumMode(originalPremiumMode);
 	});
 
@@ -133,7 +134,6 @@ describe('admin premium removal', () => {
 			userCacheService: createUserCacheService(),
 			gatewayService: getGatewayService(),
 			premiumStateReconciliationQueueService: getPremiumStateReconciliationQueueService(),
-			storeEntitlementService: createTestStoreEntitlementService(),
 			workerService: getWorkerService(),
 		});
 		await processExpiredPremiumSweep({}, createTestWorkerHelpers());
@@ -195,12 +195,13 @@ describe('admin premium removal', () => {
 		expect((await premiumFields(account)).isPremium).toBe(true);
 	});
 
-	it('refuses Visionary lifetime premium on the hosted instance', async () => {
+	it('refuses lifetime premium while staff cannot grant it', async () => {
 		const account = await createTestAccount(harness);
 		await patchUser(account, {premium_type: UserPremiumTypes.LIFETIME, premium_since: new Date()});
+		getConfig().stripe.lifetimeGiftCodes = false;
 		await expectRefused(
 			account,
-			'This account has Visionary lifetime premium. Visionary is a paid purchase, so Remove premium does not end it.',
+			'This account has lifetime premium, and lifetime gift codes are turned off on this instance, so Remove premium does not end it. Turn lifetime gift codes on in the billing settings to remove it.',
 		);
 		expect((await premiumFields(account)).premiumType).toBe(UserPremiumTypes.LIFETIME);
 	});
@@ -219,10 +220,11 @@ describe('admin premium removal', () => {
 		expect(fields.premiumFlags).toBe(PremiumFlags.PERKS_SANITIZED);
 	});
 
-	it('removes lifetime premium on a self-hosted instance', async () => {
+	it('removes lifetime premium while staff can grant it', async () => {
 		const account = await createTestAccount(harness);
 		await patchUser(account, {premium_type: UserPremiumTypes.LIFETIME, premium_since: new Date()});
 		getConfig().instance.selfHosted = true;
+		getConfig().stripe.lifetimeGiftCodes = true;
 		setCachedInstancePremiumMode('mirror');
 		const {response} = await removePremium(account);
 		expect(response.status).toBe(200);

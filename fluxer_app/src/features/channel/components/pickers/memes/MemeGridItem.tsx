@@ -11,7 +11,6 @@ import {
 import {formatDuration, getFileExtension} from '@app/features/channel/components/pickers/memes/MediaFormat';
 import {PickerThumbnail} from '@app/features/channel/components/pickers/shared/PickerThumbnail';
 import {usePooledVideo} from '@app/features/channel/components/pickers/shared/usePooledVideo';
-import MemesPicker from '@app/features/emoji/state/MemesPicker';
 import {EditFavoriteMemeModal} from '@app/features/expressions/components/modals/EditFavoriteMemeModal';
 import type {FavoriteMeme} from '@app/features/expressions/models/FavoriteMeme';
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
@@ -154,7 +153,6 @@ export const MemeGridItem = observer(
 		}, [clearHoverPreviewTimeout]);
 		const handleClick = (event: React.MouseEvent<HTMLDivElement> | React.KeyboardEvent<HTMLDivElement>) => {
 			const shiftKey = 'shiftKey' in event ? event.shiftKey : false;
-			MemesPicker.trackMemeUsage(meme.id);
 			ComponentBus.dispatch('FAVORITE_MEME_SELECT', {meme, autoSend: !shiftKey});
 			if (!shiftKey) onClose?.();
 		};

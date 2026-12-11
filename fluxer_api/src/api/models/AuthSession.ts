@@ -10,7 +10,7 @@ export class AuthSession {
 	readonly sessionIdHash: Buffer;
 	readonly createdAt: Date;
 	readonly approximateLastUsedAt: Date;
-	readonly clientIp: string;
+	readonly clientIp: string | null;
 	readonly clientUserAgent: string | null;
 	readonly clientOs: string | null;
 	readonly clientCountry: string | null;
@@ -70,7 +70,7 @@ export class AuthSessionTombstone {
 	readonly sessionIdHash: Buffer;
 	readonly createdAt: Date;
 	readonly approximateLastUsedAt: Date;
-	readonly clientIp: string;
+	readonly clientIp: string | null;
 	readonly clientUserAgent: string | null;
 	readonly clientOs: string | null;
 	readonly clientCountry: string | null;

@@ -6,6 +6,7 @@ import fluxer_gateway/config/rollout
 import fluxer_gateway/config/settings.{type Settings}
 import fluxer_gateway/core/clock
 import fluxer_gateway/core/error.{type CloseCode}
+import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/session.{
   type ClientOp, type Identify, type Outbound, type ResumeError, type SessionId,
   type SessionRef, type SocketMsg, type StartError, SocketRef,
@@ -22,7 +23,10 @@ import fluxer_gateway/gateway/limits
 import fluxer_gateway/gateway/opcode.{type Opcode}
 import fluxer_gateway/gateway/rate_limit.{type RateLimits}
 import fluxer_gateway/gateway/resume
+import fluxer_gateway/gateway/resume_log
 import fluxer_gateway/gateway/socket_metrics.{type ConnectionState, type Hold}
+import fluxer_gateway/gateway/start_limit
+import fluxer_gateway/gateway/token_owners
 import fluxer_gateway/gateway/voice_ops.{type VoiceOps}
 import fluxer_gateway/gateway/ws/link.{type Link}
 import fluxer_gateway/presence/protocol
@@ -38,6 +42,7 @@ import gleam/http/request.{type Request}
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
+import gleam/result
 import glisten.{type IpAddress}
 import logging
 
@@ -53,6 +58,14 @@ fn pending_identify_retry_base_ms() -> Int {
 
 fn pending_identify_retry_jitter_ms() -> Int {
   durations.gateway().socket_pending_identify_retry_jitter_ms
+}
+
+fn held_start_budget_ms() -> Int {
+  durations.gateway().socket_held_start_budget_ms
+}
+
+fn held_start_retry_cap_ms() -> Int {
+  durations.gateway().socket_held_start_retry_cap_ms
 }
 
 fn heartbeat_ack_fallback_ms() -> Int {
@@ -87,9 +100,14 @@ pub opaque type Message {
 type Pending {
   Idle
   Starting(identify: Identify, timeout: Int)
-  Resuming(timeout: Int, session: SessionId, accepted: Bool)
+  Resuming(timeout: Int, session: SessionId, accepted: Bool, resumed: Bool)
+  AwaitingResumed(timeout: Int)
   Rebinding(timeout: Int)
   Holding(identify: Identify, retry: Option(Int), throttled: Bool)
+}
+
+type FailedStarts {
+  FailedStarts(first_at: Int, count: Int)
 }
 
 type Acks {
@@ -153,6 +171,7 @@ pub opaque type State {
     acks: Acks,
     attached: Option(Attached),
     pending: Pending,
+    failed_starts: Option(FailedStarts),
     deferred: List(#(Opcode, Body)),
     deferred_count: Int,
     early: List(SocketMsg),
@@ -163,7 +182,10 @@ pub opaque type State {
     next_token: Int,
     identify_at: Option(Int),
     resume_at: Option(Int),
+    identify_deadline_ms: Option(Int),
     reported: ConnectionState,
+    start: Option(start_limit.Pending),
+    resume_token: Option(BitArray),
   )
 }
 
@@ -293,6 +315,7 @@ pub fn open(upgrade: Upgrade, mailbox: Mailbox, link: Link) -> State {
     acks: no_acks,
     attached: None,
     pending: Idle,
+    failed_starts: None,
     deferred: [],
     deferred_count: 0,
     early: [],
@@ -303,7 +326,12 @@ pub fn open(upgrade: Upgrade, mailbox: Mailbox, link: Link) -> State {
     next_token: 0,
     identify_at: None,
     resume_at: None,
+    identify_deadline_ms: Some(
+      clock.system_ms() + limits.heartbeat_interval_ms(),
+    ),
     reported: socket_metrics.AwaitingIdentify,
+    start: None,
+    resume_token: None,
   )
   |> greet
 }
@@ -357,7 +385,7 @@ pub fn paused(state: State) -> Bool {
 
 fn awaiting_reply(state: State) -> Bool {
   case state.pending {
-    Starting(..) | Resuming(..) | Rebinding(..) -> True
+    Starting(..) | Resuming(..) | AwaitingResumed(..) | Rebinding(..) -> True
     Idle | Holding(..) -> False
   }
 }
@@ -389,8 +417,10 @@ fn connection_state(state: State) -> ConnectionState {
     Open, None, Starting(..) -> socket_metrics.Identifying
     Open, None, Resuming(..) -> socket_metrics.Resuming
     Open, None, Holding(..) -> socket_metrics.Held
-    Open, None, Idle | Open, None, Rebinding(..) ->
-      socket_metrics.AwaitingIdentify
+    Open, None, Idle
+    | Open, None, AwaitingResumed(..)
+    | Open, None, Rebinding(..)
+    -> socket_metrics.AwaitingIdentify
   }
 }
 
@@ -496,7 +526,11 @@ fn session_key(state: State) -> Option(SessionId) {
 
 fn holds_payloads(state: State) -> Bool {
   case state.pending {
-    Starting(..) | Resuming(..) | Holding(..) | Rebinding(..) -> True
+    Starting(..)
+    | Resuming(..)
+    | AwaitingResumed(..)
+    | Holding(..)
+    | Rebinding(..) -> True
     Idle -> False
   }
 }
@@ -504,7 +538,11 @@ fn holds_payloads(state: State) -> Bool {
 fn defers(state: State, op: Opcode) -> Bool {
   case op, state.pending {
     opcode.Heartbeat, _ -> False
-    _, Starting(..) | _, Resuming(..) | _, Rebinding(..) -> True
+    _, Starting(..)
+    | _, Resuming(..)
+    | _, AwaitingResumed(..)
+    | _, Rebinding(..)
+    -> True
     opcode.Identify, Holding(..) | opcode.Resume, Holding(..) -> False
     _, Holding(..) -> True
     _, Idle -> False
@@ -660,6 +698,7 @@ fn handle_identify(
   state: State,
   payload: Result(Identify, identify.IdentifyError),
 ) -> State {
+  let state = State(..state, identify_deadline_ms: None)
   case abuse_protection.check_identify_rate(state.config.peer_ip) {
     Error(_) -> {
       socket_metrics.rate_limited(socket_metrics.IdentifyIpLimit)
@@ -672,33 +711,58 @@ fn handle_identify(
           socket_metrics.identified(socket_metrics.IdentifyRejected(rejected))
           identify_rejected(state, rejected)
         }
-        Ok(ident) -> {
-          let state =
-            State(
-              ..state,
-              identify_at: option.or(
-                state.identify_at,
-                Some(clock.monotonic_ms()),
-              ),
-            )
+        Ok(ident) ->
           case
-            abuse_protection.check_token_identify_rate(
-              ident.token,
-              state.config.token_limit_per_minute,
+            start_limit.check(
+              token_owners.key(ident.token),
+              ident.shard,
+              clock.monotonic_ms(),
             )
           {
-            Error(_) -> {
-              socket_metrics.identified(socket_metrics.IdentifyThrottled)
-              socket_metrics.rate_limited(socket_metrics.IdentifyTokenLimit)
-              hold_with(state, ident, socket_metrics.HoldThrottled, True)
+            start_limit.Limited(retry_after_ms) -> {
+              metrics.counter(
+                "fluxer_gateway_session_start_limited_total",
+                [],
+                1,
+              )
+              socket_metrics.identified(socket_metrics.IdentifyRateLimited)
+              let hint = encode.identify_rate_limited(retry_after_ms)
+              close(
+                result.unwrap(send_frame(state, hint), state),
+                error.CloseRateLimited,
+                "Session starts rate limited, retry after "
+                  <> int.to_string({ retry_after_ms + 999 } / 1000)
+                  <> "s",
+              )
             }
-            Ok(Nil) -> {
-              socket_metrics.identified(socket_metrics.IdentifyAccepted)
-              start_session(state, ident)
-            }
+            start_limit.Allowed(pending) ->
+              identify_allowed(State(..state, start: Some(pending)), ident)
           }
-        }
       }
+  }
+}
+
+fn identify_allowed(state: State, ident: Identify) -> State {
+  let state =
+    State(
+      ..state,
+      identify_at: option.or(state.identify_at, Some(clock.monotonic_ms())),
+    )
+  case
+    abuse_protection.check_token_identify_rate(
+      ident.token,
+      state.config.token_limit_per_minute,
+    )
+  {
+    Error(_) -> {
+      socket_metrics.identified(socket_metrics.IdentifyThrottled)
+      socket_metrics.rate_limited(socket_metrics.IdentifyTokenLimit)
+      hold_with(state, ident, socket_metrics.HoldThrottled, True)
+    }
+    Ok(Nil) -> {
+      socket_metrics.identified(socket_metrics.IdentifyAccepted)
+      start_session(state, ident)
+    }
   }
 }
 
@@ -804,7 +868,7 @@ fn schedule_retry(state: State) -> State {
     Holding(identify: ident, retry: None, throttled:) -> {
       let #(state, token) = new_token(state)
       let delay =
-        pending_identify_retry_base_ms()
+        retry_delay_ms(state.failed_starts)
         + int.random(pending_identify_retry_jitter_ms())
       process.send_after(state.config.self, delay, RetryIdentify(token))
       State(
@@ -813,6 +877,36 @@ fn schedule_retry(state: State) -> State {
       )
     }
     _ -> state
+  }
+}
+
+fn retry_delay_ms(failed_starts: Option(FailedStarts)) -> Int {
+  let doublings = case failed_starts {
+    Some(FailedStarts(count:, ..)) -> int.clamp(count - 1, 0, 16)
+    None -> 0
+  }
+  int.min(
+    held_start_retry_cap_ms(),
+    int.bitwise_shift_left(pending_identify_retry_base_ms(), doublings),
+  )
+}
+
+fn hold_failed_start(
+  state: State,
+  ident: Identify,
+  why: Hold,
+  code: CloseCode,
+  reason: String,
+) -> State {
+  let now = clock.monotonic_ms()
+  let failed = case state.failed_starts {
+    Some(FailedStarts(first_at:, count:)) ->
+      FailedStarts(first_at:, count: count + 1)
+    None -> FailedStarts(first_at: now, count: 1)
+  }
+  case now - failed.first_at >= held_start_budget_ms() {
+    True -> close(state, code, reason)
+    False -> hold(State(..state, failed_starts: Some(failed)), ident, why)
   }
 }
 
@@ -833,7 +927,8 @@ fn retry_held_identify(state: State) -> State {
         True -> start_unless_draining(state, ident)
         False -> schedule_retry(state)
       }
-    Idle | Starting(..) | Resuming(..) | Rebinding(..) -> state
+    Idle | Starting(..) | Resuming(..) | AwaitingResumed(..) | Rebinding(..) ->
+      state
   }
 }
 
@@ -841,6 +936,7 @@ fn handle_resume(
   state: State,
   payload: Result(resume.ResumeRequest, resume.ResumeDecodeError),
 ) -> State {
+  let state = State(..state, identify_deadline_ms: None)
   case abuse_protection.check_identify_rate(state.config.peer_ip) {
     Error(_) -> {
       socket_metrics.rate_limited(socket_metrics.IdentifyIpLimit)
@@ -860,6 +956,8 @@ fn handle_resume(
               send_invalid_session(state, "bad_session_id")
             }
             Ok(id) -> {
+              let state =
+                State(..state, resume_token: Some(token_owners.key(token)))
               let #(state, timeout) = new_token(release_hold(state))
               manager.resume(
                 id,
@@ -875,7 +973,12 @@ fn handle_resume(
               )
               State(
                 ..state,
-                pending: Resuming(timeout:, session: id, accepted: False),
+                pending: Resuming(
+                  timeout:,
+                  session: id,
+                  accepted: False,
+                  resumed: False,
+                ),
                 resume_at: Some(clock.monotonic_ms()),
               )
             }
@@ -921,10 +1024,12 @@ fn open_info(state: State, message: Message) -> State {
       case state.pending {
         Starting(identify: ident, timeout:) if timeout == token -> {
           socket_metrics.start_timed_out()
-          hold(
+          hold_failed_start(
             State(..state, pending: Idle),
             ident,
             socket_metrics.HoldStartTimeout,
+            error.CloseUnknownError,
+            "Session unavailable",
           )
         }
         _ -> state
@@ -945,6 +1050,8 @@ fn open_info(state: State, message: Message) -> State {
             "Session unavailable",
           )
         }
+        AwaitingResumed(timeout:) if timeout == token ->
+          replay_deferred(State(..state, pending: Idle))
         _ -> state
       }
     RetryIdentify(token) ->
@@ -975,9 +1082,14 @@ fn outbox(state: State, message: SocketMsg) -> State {
     Some(Attached(ref:, ..)), _ if ref.id == message.session ->
       deliver(state, message)
     Some(_), _ -> state
-    None, Resuming(timeout:, session:, ..) if session == message.session ->
+    None, Resuming(timeout:, session:, resumed:, ..)
+      if session == message.session
+    ->
       deliver(
-        State(..state, pending: Resuming(timeout:, session:, accepted: True)),
+        State(
+          ..state,
+          pending: Resuming(timeout:, session:, accepted: True, resumed:),
+        ),
         message,
       )
     None, Resuming(..) -> state
@@ -1063,14 +1175,14 @@ fn send_outbound(state: State, frame: Outbound) -> State {
 fn send_session_frame(state: State, frame: Outbound) -> State {
   let sent = send_frame(state, encode.outbound(frame))
   case frame, sent {
-    session.DispatchFrame(event:, ..), Ok(state) -> {
+    session.DispatchFrame(event:, payload:, ..), Ok(state) -> {
       metrics.counter("fluxer_gateway_websocket_dispatches_total", [], 1)
       socket_metrics.dispatch_sent(event)
       case event {
         "READY" -> {
           garbage_collect()
           State(
-            ..state,
+            ..session_ready(state, payload),
             identify_at: elapsed(
               state.identify_at,
               socket_metrics.identify_to_ready,
@@ -1081,6 +1193,7 @@ fn send_session_frame(state: State, frame: Outbound) -> State {
           reconnect_if_draining(state)
           State(
             ..state,
+            pending: resumed_sent(state.pending),
             resume_at: elapsed(
               state.resume_at,
               socket_metrics.resume_to_resumed,
@@ -1098,6 +1211,32 @@ fn send_session_frame(state: State, frame: Outbound) -> State {
     session.ReconnectFrame, Error(Nil) -> close_for_drain(state)
     _, Ok(state) -> state
     _, Error(Nil) -> state
+  }
+}
+
+fn session_ready(state: State, ready: RawJson) -> State {
+  case state.start, state.attached {
+    Some(pending), Some(Attached(ref:, ..)) -> {
+      start_limit.ready(pending, ref.user, bot(ready), clock.monotonic_ms())
+      State(..state, start: None)
+    }
+    _, _ -> state
+  }
+}
+
+fn bot(ready: RawJson) -> Bool {
+  raw_json.field(ready, "user")
+  |> result.try(raw_json.field(_, "bot"))
+  |> result.map(raw_json.to_bits)
+  == Ok(<<"true":utf8>>)
+}
+
+fn resumed_sent(pending: Pending) -> Pending {
+  case pending {
+    Resuming(timeout:, session:, accepted:, ..) ->
+      Resuming(timeout:, session:, accepted:, resumed: True)
+    AwaitingResumed(..) -> Idle
+    Idle | Starting(..) | Rebinding(..) | Holding(..) -> pending
   }
 }
 
@@ -1208,9 +1347,21 @@ fn start_failed(
     session.StartTooManySessions ->
       close(state, error.CloseRateLimited, "Too many sessions")
     session.StartRateLimited(..) ->
-      hold(state, ident, socket_metrics.HoldRateLimited)
+      hold_failed_start(
+        state,
+        ident,
+        socket_metrics.HoldRateLimited,
+        error.CloseRateLimited,
+        "Session RPC rate limited",
+      )
     session.StartUnavailable(..) ->
-      hold(state, ident, socket_metrics.HoldUnavailable)
+      hold_failed_start(
+        state,
+        ident,
+        socket_metrics.HoldUnavailable,
+        error.CloseUnknownError,
+        "Session unavailable",
+      )
     session.StartUnknownError ->
       close(state, error.CloseUnknownError, "Failed to start session")
   }
@@ -1218,7 +1369,7 @@ fn start_failed(
 
 fn resume_reply(state: State, reply: Result(SessionRef, ResumeError)) -> State {
   case state.pending, state.attached {
-    Resuming(..), None -> {
+    Resuming(timeout:, resumed:, ..), None -> {
       let state = State(..state, pending: Idle)
       socket_metrics.resume_finished(case reply {
         Ok(_) -> socket_metrics.Resumed
@@ -1229,15 +1380,23 @@ fn resume_reply(state: State, reply: Result(SessionRef, ResumeError)) -> State {
           metrics.counter("fluxer_gateway_session_resumes_total", [], 1)
           rollout_metrics.count(rollout_metrics.resumed, [], 1)
           garbage_collect()
+          let pending = case resumed {
+            True -> Idle
+            False -> AwaitingResumed(timeout:)
+          }
           State(
-            ..attach(state, session_ref),
+            ..attach(State(..state, pending:), session_ref),
             heartbeat: heartbeat.acked(clock.system_ms()),
           )
         }
-        Error(session.InvalidResumeSeq) ->
+        Error(session.InvalidResumeSeq) -> {
+          log_resume_failure(state, "invalid_seq")
           close(state, error.InvalidSeq, "Invalid sequence")
-        Error(session.SessionGone) ->
+        }
+        Error(session.SessionGone) -> {
+          log_resume_failure(state, "session_gone")
           send_invalid_session(state, "session_gone")
+        }
         Error(session.ResumeAuthFailed) ->
           close(state, error.AuthenticationFailed, "Invalid token")
         Error(session.ResumeUnavailable(..)) ->
@@ -1246,6 +1405,14 @@ fn resume_reply(state: State, reply: Result(SessionRef, ResumeError)) -> State {
     }
     _, _ -> state
   }
+}
+
+fn log_resume_failure(state: State, reason: String) -> Nil {
+  resume_log.failed(
+    reason,
+    option.then(state.resume_token, token_owners.owner),
+    state.config.peer_ip,
+  )
 }
 
 fn down_message(state: State, down: process.Down) -> State {
@@ -1259,7 +1426,12 @@ fn down_message(state: State, down: process.Down) -> State {
           rollout_metrics.count(rollout_metrics.identify_after_crash, [], 1)
         False -> Nil
       }
-      let state = State(..reset_voice(state), attached: None, acks: no_acks)
+      let pending = case state.pending {
+        AwaitingResumed(..) -> Idle
+        other -> other
+      }
+      let state =
+        State(..reset_voice(state), attached: None, acks: no_acks, pending:)
       send_invalid_session(state, "session_down")
     }
     _, _ -> state
@@ -1278,24 +1450,33 @@ fn heartbeat_check(state: State, token: Int) -> State {
   case state.heartbeat_timer {
     Some(current) if current == token -> {
       let state = State(..state, heartbeat_timer: None)
-      let outcome = heartbeat.check(state.heartbeat, clock.system_ms())
+      let now_ms = clock.system_ms()
+      let outcome = heartbeat.check(state.heartbeat, now_ms)
       socket_metrics.heartbeat_checked(outcome)
-      let next = case outcome {
-        heartbeat.TimedOut ->
-          close(state, error.SessionTimeout, "Heartbeat timeout")
-        heartbeat.RequestHeartbeat(waiting) -> {
-          let state = schedule_heartbeat(State(..state, heartbeat: waiting))
-          case send_frame(state, encode.heartbeat_request()) {
-            Ok(state) -> state
-            Error(Nil) -> state
-          }
-        }
-        heartbeat.StillAlive -> schedule_heartbeat(state)
+      let next = case state.identify_deadline_ms {
+        Some(deadline) if now_ms >= deadline ->
+          close(state, error.NotAuthenticated, "Not authenticated")
+        _ -> heartbeat_outcome(state, outcome)
       }
       garbage_collect()
       next
     }
     _ -> state
+  }
+}
+
+fn heartbeat_outcome(state: State, outcome: heartbeat.CheckOutcome) -> State {
+  case outcome {
+    heartbeat.TimedOut ->
+      close(state, error.SessionTimeout, "Heartbeat timeout")
+    heartbeat.RequestHeartbeat(waiting) -> {
+      let state = schedule_heartbeat(State(..state, heartbeat: waiting))
+      case send_frame(state, encode.heartbeat_request()) {
+        Ok(state) -> state
+        Error(Nil) -> state
+      }
+    }
+    heartbeat.StillAlive -> schedule_heartbeat(state)
   }
 }
 

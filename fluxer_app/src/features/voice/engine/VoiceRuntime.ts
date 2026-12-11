@@ -37,9 +37,9 @@ const IDLE_LOAD_TIMEOUT_MS = 10_000;
 const CHANNEL_RENDER_WAIT_MS = 15_000;
 
 type LoadedVoiceRuntime = typeof VoiceRuntimeModule;
-export type MediaEngine = LoadedVoiceRuntime['MediaEngine'];
+type MediaEngine = LoadedVoiceRuntime['MediaEngine'];
 
-export type VoiceRuntimeLoadReason =
+type VoiceRuntimeLoadReason =
 	| 'current-user-voice-state'
 	| 'call-ring'
 	| 'join'
@@ -48,7 +48,7 @@ export type VoiceRuntimeLoadReason =
 	| 'idle'
 	| 'engine-created';
 
-export interface VoiceRuntimeConnection {
+interface VoiceRuntimeConnection {
 	readonly guildId: string | null;
 	readonly channelId: string | null;
 	readonly connectionId: string | null;
@@ -146,15 +146,11 @@ class VoiceRuntime extends Store {
 		return this.connection.reconnecting;
 	}
 
-	isMicrophoneFailureLatched(): boolean {
-		return this.engine?.isMicrophoneFailureLatched() === true;
-	}
-
 	getMuteReason(voiceState: VoiceState | null): VoiceEngineV2AppVoiceMuteReason {
 		return selectVoiceEngineV2AppMuteReason({
 			voiceState,
 			permissionMuted: isVoicePermissionMuteActive(voiceState, this.guildId, this.channelId),
-			audio: getVoiceAudioControlsFromAppState(this.isMicrophoneFailureLatched()),
+			audio: getVoiceAudioControlsFromAppState(),
 		});
 	}
 
@@ -362,6 +358,23 @@ class VoiceRuntime extends Store {
 			const current = known[voiceState.connection_id];
 			if (current && (voiceState.version ?? 0) <= (current.version ?? 0)) continue;
 			this.handleGatewayVoiceStateUpdate(null, voiceState);
+		}
+	}
+
+	handleStageVoiceStatesSync(guildId: string, channelId: string, syncedStates: ReadonlyArray<VoiceState>): void {
+		const currentUserId = Users.getCurrentUser()?.id;
+		const known = voiceStates.getAllVoiceStatesInChannel(guildId, channelId);
+		const listed = new Set(syncedStates.map((voiceState) => voiceState.connection_id));
+		for (const [connectionId, voiceState] of Object.entries(known)) {
+			if (voiceState.user_id === currentUserId || listed.has(connectionId)) continue;
+			this.handleGatewayVoiceStateUpdate(guildId, {...voiceState, channel_id: null});
+		}
+		for (const voiceState of syncedStates) {
+			if (!voiceState.connection_id || voiceState.user_id === currentUserId) continue;
+			if (voiceState.channel_id !== channelId) continue;
+			const current = known[voiceState.connection_id];
+			if (current && (voiceState.version ?? 0) < (current.version ?? 0)) continue;
+			this.handleGatewayVoiceStateUpdate(guildId, {...voiceState, guild_id: voiceState.guild_id ?? guildId});
 		}
 	}
 

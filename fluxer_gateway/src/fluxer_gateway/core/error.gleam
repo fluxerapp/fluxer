@@ -61,6 +61,9 @@ pub type GatewayError {
   VoiceE2eeRequired
   VoiceP2pConsentRequired
   VoiceP2pUnavailable
+  VoiceStageFull
+  VoiceStageClientUnsupported
+  VoiceStageUnavailable
   DmChannelNotFound
   DmNotRecipient
   DmInvalidChannelType
@@ -147,6 +150,14 @@ pub fn voice_info(error: GatewayError) -> Result(VoiceErrorInfo, Nil) {
       info(
         "VOICE_P2P_UNAVAILABLE",
         "Peer-to-peer voice is unavailable for this join",
+      )
+    VoiceStageFull -> info("STAGE_FULL", "This stage is full")
+    VoiceStageClientUnsupported ->
+      info("STAGE_CLIENT_UNSUPPORTED", "Update the app to join stage channels")
+    VoiceStageUnavailable ->
+      info(
+        "STAGE_CHANNELS_UNAVAILABLE",
+        "Stage channels are not available in this community",
       )
     _ -> Error(Nil)
   }

@@ -614,14 +614,7 @@ pub fn replace_rows(store: ThreadStore, fresh: Rows) -> ThreadStore {
 pub fn export_handoff(store: ThreadStore) -> Handoff {
   let exported = case is_loading(store) {
     True -> None
-    False ->
-      case row_table.row_count(store.rows) <= handoff_row_budget {
-        True -> Some(store.rows)
-        False -> {
-          metrics.fetch("refetch")
-          None
-        }
-      }
+    False -> exportable_rows(store.rows)
   }
   Handoff(
     rows: exported,
@@ -629,6 +622,16 @@ pub fn export_handoff(store: ThreadStore) -> Handoff {
     sync_sessions: dict.keys(store.subs.sync_pending),
     dirty_lists: set.to_list(store.subs.list_dirty),
   )
+}
+
+fn exportable_rows(rows: Rows) -> Option(Rows) {
+  case row_table.row_count(rows) <= handoff_row_budget {
+    True -> Some(rows)
+    False -> {
+      metrics.fetch("refetch")
+      None
+    }
+  }
 }
 
 pub fn restore_handoff(

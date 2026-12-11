@@ -201,11 +201,6 @@ services:
         volume:
           nocopy: true
       - type: volume
-        source: fluxer-app-list-utils-node-modules
-        target: /workspaces/fluxer/fluxer_app/pkgs/list_utils/node_modules
-        volume:
-          nocopy: true
-      - type: volume
         source: fluxer-app-livekit-client-node-modules
         target: /workspaces/fluxer/fluxer_app/pkgs/livekit-client/node_modules
         volume:
@@ -362,7 +357,6 @@ volumes:
   fluxer-api-rate-limit-node-modules:
   fluxer-api-virus-scan-node-modules:
   fluxer-api-worker-node-modules:
-  fluxer-app-list-utils-node-modules:
   fluxer-app-livekit-client-node-modules:
   package-voice-engine-v2-node-modules:
   fluxer-api-postgres-node-modules:

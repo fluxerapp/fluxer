@@ -4,16 +4,12 @@ import {createUserID} from '@app/api/BrandedTypes';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import {Logger} from '@app/api/Logger';
 import {getWorkerService} from '@app/api/middleware/ServiceRegistry';
-import {
-	createGiftCodeRow,
-	type GiftCode,
-	generateUniqueGiftCode,
-	mapGiftDurationMonthsToFields,
-} from '@app/api/models/GiftCode';
+import type {GiftCode} from '@app/api/models/GiftCode';
 import type {User} from '@app/api/models/User';
 import type {ProductRegistry} from '@app/api/stripe/ProductRegistry';
 import {extractId} from '@app/api/stripe/StripeUtils';
 import {enqueueBillingEmail} from '@app/api/stripe/services/BillingEmailService';
+import {mintMissingGiftCodes} from '@app/api/stripe/services/GiftCodeMinting';
 import {bumpGiftInventory} from '@app/api/user/GiftInventory';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {StripeError} from '@fluxer/errors/src/domains/payment/StripeError';
@@ -73,7 +69,7 @@ export async function readManualGiftOrderLines(
 
 export function pickGiftCodesCoveringRefund(
 	codes: Array<GiftCode>,
-	lines: Array<ManualGiftOrderLine>,
+	lines: Array<Omit<ManualGiftOrderLine, 'priceId'>>,
 	amountRefunded: number,
 ): Array<GiftCode> {
 	const unitPrice = new Map<number, number>();
@@ -137,7 +133,14 @@ export class StripeManualGiftOrderHandler {
 			throw new StripeError('Manual gift order is already being fulfilled');
 		}
 		try {
-			await this.createMissingCodes(session.id, paymentIntentId, buyer, lines);
+			await mintMissingGiftCodes({
+				userRepository: this.userRepository,
+				paymentIntentId,
+				checkoutSessionId: session.id,
+				buyerId: buyer.id,
+				lines,
+				linkOnly: false,
+			});
 			await bumpGiftInventory(this.userRepository, this.gatewayService, buyer.id, {has_ever_purchased: true});
 			await enqueueBillingEmail(getWorkerService(), {kind: 'gift_paid', id: session.id});
 			await this.recordPayment(session, buyer, paymentIntentId, lines[0].priceId);
@@ -157,34 +160,6 @@ export class StripeManualGiftOrderHandler {
 	private async findBuyer(session: Stripe.Checkout.Session): Promise<User | null> {
 		const userId = session.metadata?.user_id;
 		return userId && /^\d+$/.test(userId) ? this.userRepository.findUnique(createUserID(BigInt(userId))) : null;
-	}
-
-	private async createMissingCodes(
-		checkoutSessionId: string,
-		paymentIntentId: string,
-		buyer: User,
-		lines: Array<ManualGiftOrderLine>,
-	): Promise<void> {
-		const existing = await this.userRepository.findGiftCodesByPaymentIntent(paymentIntentId);
-		for (const months of new Set(lines.map((line) => line.durationMonths))) {
-			const wanted = lines
-				.filter((line) => line.durationMonths === months)
-				.reduce((sum, line) => sum + line.quantity, 0);
-			const duration = mapGiftDurationMonthsToFields(months);
-			for (let count = existing.filter((code) => code.durationMonths === months).length; count < wanted; count++) {
-				await this.userRepository.createGiftCode(
-					createGiftCodeRow({
-						code: await generateUniqueGiftCode((code) => this.userRepository.findGiftCode(code)),
-						durationType: duration.durationType,
-						durationQuantity: duration.durationQuantity,
-						createdAt: new Date(),
-						createdByUserId: buyer.id,
-						paymentIntentId,
-						checkoutSessionId,
-					}),
-				);
-			}
-		}
 	}
 
 	private async recordPayment(

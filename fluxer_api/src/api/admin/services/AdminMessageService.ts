@@ -26,7 +26,7 @@ import {resolveNsfwScopeChannel} from '@app/api/channel/utils/ThreadNsfwScope';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {getPurgeQueue, getStorageService} from '@app/api/middleware/ServiceSingletons';
 import {getMessageSearchService} from '@app/api/SearchFactory';
-import {deleteMessageSearchDocuments} from '@app/api/search/MessageSearchIndexCleanup';
+import {queueMessageSearchDocumentDeletion} from '@app/api/search/MessageSearchIndexCleanup';
 import {searchExistingMessages} from '@app/api/search/MessageSearchResultReconciler';
 import {assertSafeByteSize} from '@app/api/utils/ByteSizeUtils';
 import type {
@@ -149,7 +149,7 @@ export class AdminMessageService {
 					}
 				}
 			}
-			await deleteMessageSearchDocuments([messageId], {context: {source: 'admin_message_delete'}});
+			queueMessageSearchDocumentDeletion([messageId], {context: {source: 'admin_message_delete'}});
 			await enqueueCrosspostSourceRemoval(workerService, {messages: [message], mode: 'purge', channel});
 			await enqueueCrosspostFamilyPurgeFromCopies(workerService, {messages: [message]});
 		}

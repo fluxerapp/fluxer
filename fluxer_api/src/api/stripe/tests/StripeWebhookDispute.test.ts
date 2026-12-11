@@ -117,7 +117,7 @@ describe('Plutonium payment disputes', () => {
 	});
 	beforeEach(async () => {
 		await harness.resetData();
-		Config.stripe.prices = {...originalPrices, gift1MonthUsd: GIFT_PRICE};
+		Config.stripe.prices = {...originalPrices, gift_1_month_usd: GIFT_PRICE};
 		stripe = createStripeApiHandlers();
 		server.use(...stripe.handlers);
 	});

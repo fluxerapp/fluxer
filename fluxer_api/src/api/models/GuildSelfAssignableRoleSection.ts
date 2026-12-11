@@ -25,9 +25,11 @@ export class GuildSelfAssignableRoleSection {
 
 	withoutRole(roleId: RoleID): GuildSelfAssignableRoleSection {
 		const udt = this.toUdt();
+		const requiredRoleIds = this.requiredRoleIds.filter((id) => id !== roleId);
 		return new GuildSelfAssignableRoleSection({
 			...udt,
 			roles: (udt.roles ?? []).filter((role) => role.role_id !== roleId),
+			required_role_ids: requiredRoleIds.length > 0 ? requiredRoleIds : udt.required_role_ids,
 		});
 	}
 

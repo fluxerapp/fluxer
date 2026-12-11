@@ -10,8 +10,8 @@ import fluxer_gateway/app/supervisor.{
   GuildEtsOwner, GuildHealth, GuildManager, HandoffEngine, HttpListener,
   NatsPool, PeriodicGc, PresenceCache, PresenceFanout, PresenceManager,
   PushOutbox, PushPermit, PushServer, Rollout, RolloutChanges, RpcServer,
-  SessionManager, SessionTransfer, StallMonitor, StartGate, StatusListener,
-  VoiceCounts, VoicePermissionSync, Watchdog,
+  SessionManager, SessionTransfer, StageChannelsConfig, StallMonitor, StartGate,
+  StatusListener, VoiceCounts, VoicePermissionSync, Watchdog,
 }
 import fluxer_gateway/cluster/wire
 import fluxer_gateway/config/settings
@@ -27,6 +27,7 @@ const common = [
   NatsPool,
   RolloutChanges,
   Rollout,
+  StageChannelsConfig,
   StartGate,
   VoicePermissionSync,
 ]
@@ -39,6 +40,7 @@ const common_with_permit = [
   NatsPool,
   RolloutChanges,
   Rollout,
+  StageChannelsConfig,
   StartGate,
   VoicePermissionSync,
 ]

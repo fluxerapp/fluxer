@@ -54,10 +54,6 @@ const SEND_MESSAGES_DISABLED_DESCRIPTOR = msg({
 	message: 'Send messages disabled',
 	comment: 'Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.',
 });
-const GEO_RESTRICTED_DESCRIPTOR = msg({
-	message: 'Geo restricted',
-	comment: 'Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.',
-});
 const MATURE_CONTENT_GATE_DESCRIPTOR = msg({
 	message: 'Mature content',
 	comment: 'Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.',
@@ -126,7 +122,6 @@ export const getMatureContentChannelGateOptions = (): Array<
 	RadioMenuOption<DeveloperOptionsState['mockMatureContentGateReason']>
 > => [
 	{value: 'none', label: NONE_NORMAL_BEHAVIOR_DESCRIPTOR},
-	{value: 'geo_restricted', label: GEO_RESTRICTED_DESCRIPTOR},
 	{value: 'mature_content_check_required', label: MATURE_CONTENT_GATE_DESCRIPTOR},
 	{value: 'consent_required', label: CONSENT_REQUIRED_DESCRIPTOR},
 ];
@@ -134,7 +129,6 @@ export const getMatureContentMediaGateOptions = (): Array<
 	RadioMenuOption<DeveloperOptionsState['mockMatureMediaGateReason']>
 > => [
 	{value: 'none', label: NONE_NORMAL_BEHAVIOR_DESCRIPTOR},
-	{value: 'geo_restricted', label: GEO_RESTRICTED_DESCRIPTOR},
 	{value: 'mature_content_check_required', label: MATURE_CONTENT_GATE_DESCRIPTOR},
 ];
 export const getGiftDurationOptions = (): Array<RadioMenuOption<DeveloperOptionsState['mockGiftDurationMonths']>> => [

@@ -74,6 +74,7 @@ export const AdminACLs = {
 	INSTANCE_CONFIG_VIEW: 'instance:config:view',
 	INSTANCE_LIMIT_CONFIG_UPDATE: 'instance:limit_config:update',
 	INSTANCE_LIMIT_CONFIG_VIEW: 'instance:limit_config:view',
+	INVITE_DELETE: 'invite:delete',
 	MESSAGE_DELETE_ALL: 'message:delete_all',
 	MESSAGE_DELETE: 'message:delete',
 	MESSAGE_LOOKUP: 'message:lookup',

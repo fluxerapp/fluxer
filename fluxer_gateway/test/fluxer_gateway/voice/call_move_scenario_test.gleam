@@ -165,7 +165,7 @@ fn joined(session: fake.Fake, channel: Int) -> String {
 fn confirm_text(channel: Int, conn: String) -> String {
   let assert Ok(reply) =
     rpc.handle(
-      "call.confirm_connection",
+      "voice.confirm_connection",
       raw_json.from_json(
         json.object([
           #("channel_id", json.string(int.to_string(channel))),

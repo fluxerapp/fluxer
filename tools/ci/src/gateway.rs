@@ -13,9 +13,15 @@ const GLEAM_SOURCE_DIRS: &[&str] = &[
     "bouncer/test",
     "bouncer_proto/src",
     "bouncer_proto/test",
+    "lint/src",
 ];
 const BOUNCER_PACKAGES: &[&str] = &["bouncer_proto", "bouncer"];
-const GLEAM_BUILD_DIRS: &[&str] = &["build", "bouncer/build", "bouncer_proto/build"];
+const GLEAM_BUILD_DIRS: &[&str] = &[
+    "build",
+    "bouncer/build",
+    "bouncer_proto/build",
+    "lint/build",
+];
 const GATEWAY_NIF: &str = "priv/gateway_nif.so";
 
 #[derive(Debug, Args, Clone)]
@@ -30,6 +36,7 @@ pub(crate) enum GatewayStep {
     Fmt,
     FmtCheck,
     Compile,
+    Lint,
     Test,
     BouncerTest,
     RustFmtCheck,
@@ -44,6 +51,7 @@ const ALL_CHECKS: &[(&str, GatewayStep)] = &[
     ("Format check (rustfmt)", GatewayStep::RustFmtCheck),
     ("Clippy", GatewayStep::Clippy),
     ("Compile", GatewayStep::Compile),
+    ("Lint (gleam)", GatewayStep::Lint),
     ("Rust tests", GatewayStep::RustTest),
     ("Gateway tests", GatewayStep::Test),
     ("Bouncer tests", GatewayStep::BouncerTest),
@@ -114,6 +122,9 @@ fn gateway_commands(gateway_dir: &Path, step: GatewayStep) -> Vec<CommandSpec> {
                     .current_dir(gateway_dir.join(package))
             }));
             commands
+        }
+        GatewayStep::Lint => {
+            vec![CommandSpec::new(gateway_dir.join("scripts/lint.sh")).current_dir(gateway_dir)]
         }
         GatewayStep::Test => vec![
             CommandSpec::new(&gleam_sh)

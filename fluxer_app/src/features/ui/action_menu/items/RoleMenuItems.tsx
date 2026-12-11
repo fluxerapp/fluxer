@@ -22,8 +22,8 @@ export function RoleMenuItemLabel({
 	'data-flx': dataFlx,
 }: RoleMenuItemLabelProps): React.ReactElement {
 	return (
-		// biome-ignore lint/a11y/noStaticElementInteractions: context-menu affordance inside a menu item.
 		<div
+			role="group"
 			className={itemStyles.roleContainer}
 			onContextMenu={onContextMenu}
 			data-flx={dataFlx ?? 'ui.action-menu.items.role-menu-items.role-menu-item-label.role-container'}

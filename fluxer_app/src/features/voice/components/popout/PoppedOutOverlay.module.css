@@ -16,6 +16,10 @@
 	background-color: #000;
 }
 
+.overlayStage {
+	background-color: var(--background-primary);
+}
+
 .overlay[data-transition='enter'] {
 	animation: popped-out-overlay-in 240ms cubic-bezier(0.2, 0, 0, 1) both;
 }
@@ -44,8 +48,46 @@
 	padding: var(--spacing-3);
 }
 
+.iconWrap {
+	display: flex;
+}
+
 .icon {
 	color: rgb(255 255 255 / 72%);
+}
+
+.overlayStage .content {
+	gap: 0;
+	color: var(--text-primary);
+}
+
+.overlayStage .iconWrap {
+	align-items: center;
+	justify-content: center;
+	width: 4rem;
+	height: 4rem;
+	border-radius: 50%;
+	background-color: var(--background-tertiary);
+}
+
+:global(.theme-light) .overlayStage .iconWrap {
+	background-color: var(--background-secondary);
+}
+
+.overlayStage .icon {
+	color: var(--text-secondary);
+}
+
+.overlayStage .message {
+	margin-top: var(--spacing-4);
+	font-size: 1.25rem;
+	font-weight: 600;
+	line-height: 1.625rem;
+	color: var(--text-primary);
+}
+
+.overlayStage .actions {
+	margin-top: var(--spacing-6);
 }
 
 .message {
@@ -68,7 +110,7 @@
 }
 
 @container (max-height: 150px) {
-	.icon {
+	.iconWrap {
 		display: none;
 	}
 }
@@ -84,8 +126,8 @@
 		display: none;
 	}
 
-	.icon {
-		display: block;
+	.iconWrap {
+		display: flex;
 	}
 }
 

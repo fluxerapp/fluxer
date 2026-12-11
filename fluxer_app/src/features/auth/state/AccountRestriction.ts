@@ -8,7 +8,7 @@ import {EnforcementNotice, NetworkBlock} from '@fluxer/schema/src/domains/auth/E
 
 export type AccountRestriction =
 	| {type: 'notice'; notice: EnforcementNotice}
-	| {type: 'network_blocked'; block: NetworkBlock};
+	| {type: 'network_blocked'; block: NetworkBlock; listed: boolean};
 
 const NOTICE_CODES: ReadonlySet<unknown> = new Set([
 	APIErrorCodes.ACCOUNT_SUSPENDED_PERMANENTLY,
@@ -18,6 +18,7 @@ const NOTICE_CODES: ReadonlySet<unknown> = new Set([
 const NETWORK_BLOCK_CODES: ReadonlySet<unknown> = new Set([
 	APIErrorCodes.GLOBAL_IP_BANNED,
 	APIErrorCodes.GLOBAL_IP_TEMPORARILY_BANNED,
+	APIErrorCodes.GLOBAL_NETWORK_NOT_ALLOWED,
 ]);
 
 export function accountRestrictionFromBody(body: unknown): AccountRestriction | null {
@@ -28,7 +29,9 @@ export function accountRestrictionFromBody(body: unknown): AccountRestriction | 
 	}
 	if (NETWORK_BLOCK_CODES.has(body.code)) {
 		const block = NetworkBlock.safeParse(body);
-		return block.success ? {type: 'network_blocked', block: block.data} : null;
+		return block.success
+			? {type: 'network_blocked', block: block.data, listed: body.code === APIErrorCodes.GLOBAL_NETWORK_NOT_ALLOWED}
+			: null;
 	}
 	return null;
 }

@@ -368,6 +368,12 @@ export class MockKVProvider implements IKVProvider {
 		return removed;
 	}
 
+	async hmget(key: string, ...fields: Array<string>): Promise<Array<string | null>> {
+		this.evictIfExpired(key);
+		const hash = this.hashStore.get(key);
+		return fields.map((field) => hash?.get(field) ?? null);
+	}
+
 	async hgetall(key: string): Promise<Record<string, string>> {
 		this.evictIfExpired(key);
 		const hash = this.hashStore.get(key);
@@ -578,6 +584,14 @@ export class MockKVProvider implements IKVProvider {
 			},
 			hgetall: (key: string) => {
 				operations.push(async () => await this.hgetall(key));
+				return pipeline;
+			},
+			hset: (key: string, field: string, value: string) => {
+				operations.push(async () => await this.hset(key, field, value));
+				return pipeline;
+			},
+			hdel: (key: string, ...fields: Array<string>) => {
+				operations.push(async () => await this.hdel(key, ...fields));
 				return pipeline;
 			},
 			exec: async () => {

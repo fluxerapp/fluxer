@@ -8,13 +8,10 @@ import fluxer_gateway/session/manager/names
 import fluxer_gateway/session/manager/registry
 import fluxer_gateway/session/manager/shards
 import fluxer_gateway/session/manager/transfer
-import fluxer_gateway/session/pending_presences
 import fluxer_gateway/session/seed.{type Seed}
-import gleam/dict
 import gleam/erlang/process.{type Name, type Subject}
-import gleam/option.{None, Some}
+import gleam/option.{None}
 import gleam/otp/static_supervisor
-import gleam/set
 import gleeunit/should
 import support/isolation
 
@@ -72,6 +69,7 @@ fn sample_seed() -> Seed {
         debounce_message_reactions: False,
         channel_threads: False,
         guild_visits: False,
+        stage_channels: False,
       ),
       ignored_events: [],
       initial_guild_id: None,
@@ -114,12 +112,11 @@ fn fake_shard(
 fn commit_through_fake_shard(
   answer: Result(SessionRef, Nil),
 ) -> #(Seed, Seed, transfer.Committed) {
-  commit_seed_through_fake_shard(sample_seed(), True, answer)
+  commit_seed_through_fake_shard(sample_seed(), answer)
 }
 
 fn commit_seed_through_fake_shard(
   found: Seed,
-  speaks_moves: Bool,
   answer: Result(SessionRef, Nil),
 ) -> #(Seed, Seed, transfer.Committed) {
   ensure_transfer_store()
@@ -131,7 +128,7 @@ fn commit_seed_through_fake_shard(
   })
   let assert Ok(hold) = process.receive(ready, 1000)
 
-  let assert Ok(pushed) = transfer.push(node.self(), found, speaks_moves)
+  let assert Ok(pushed) = transfer.push(node.self(), found)
   let committed = process.new_subject()
   process.spawn_unlinked(fn() {
     process.send(committed, transfer.commit(pushed))
@@ -150,44 +147,6 @@ pub fn committed_seed_is_handed_to_its_shard_at_once_test() {
   adopted.id |> should.equal(found.id)
   adopted.token_hash |> should.equal(found.token_hash)
   outcome |> should.equal(transfer.Adopted(target))
-}
-
-@external(erlang, "erlang", "tuple_size")
-fn tuple_size(seed: Seed) -> Int
-
-fn moved_seed() -> Seed {
-  seed.Seed(
-    ..sample_seed(),
-    moved: Some(seed.Moved(
-      source: session_ref(3),
-      linked: [],
-      presence: None,
-      presence_targets: set.new(),
-      dm_mutual: dict.new(),
-      suppress_presences: False,
-      pending_presences: pending_presences.new(),
-    )),
-  )
-}
-
-pub fn a_seed_for_an_epoch_four_peer_has_the_epoch_four_shape_test() {
-  let found = moved_seed()
-  assert tuple_size(found) == 33
-  let old = seed.for_peer(found, False)
-  assert tuple_size(old) == 32
-  assert seed.from_wire(old) == seed.Seed(..found, moved: None)
-  assert seed.for_peer(found, True) == found
-  assert seed.from_wire(found) == found
-}
-
-pub fn a_seed_from_an_epoch_four_source_is_adopted_without_a_move_test() {
-  let target = session_ref(11)
-  let found = moved_seed()
-  let #(_, adopted, outcome) =
-    commit_seed_through_fake_shard(found, False, Ok(target))
-  assert outcome == transfer.Adopted(target)
-  assert tuple_size(adopted) == 33
-  assert adopted == seed.Seed(..found, moved: None)
 }
 
 pub fn commit_reports_a_target_that_refused_the_seed_test() {
@@ -227,7 +186,7 @@ pub fn silent_shard_leaves_the_commit_unconfirmed_test() {
     fake_shard(names.shard(shards.index(key)), ready, forwarded)
   })
   let assert Ok(hold) = process.receive(ready, 1000)
-  let assert Ok(pushed) = transfer.push(node.self(), found, True)
+  let assert Ok(pushed) = transfer.push(node.self(), found)
   transfer.commit(pushed) |> should.equal(transfer.Unconfirmed)
   let assert Ok(shards.Adopt(_, _)) = process.receive(forwarded, 1000)
   process.send(hold, Nil)
@@ -243,7 +202,7 @@ pub fn shard_dying_before_it_answers_refuses_the_commit_at_once_test() {
     fake_shard(names.shard(shards.index(key)), ready, forwarded)
   })
   let assert Ok(hold) = process.receive(ready, 1000)
-  let assert Ok(pushed) = transfer.push(node.self(), found, True)
+  let assert Ok(pushed) = transfer.push(node.self(), found)
   let committed = process.new_subject()
   process.spawn_unlinked(fn() {
     process.send(committed, transfer.commit(pushed))

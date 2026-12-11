@@ -38,6 +38,7 @@ import fluxer_gateway/presence/version
 import fluxer_gateway/session/control
 import fluxer_gateway/telemetry/rollout_metrics
 import gleam/dict.{type Dict}
+import gleam/dynamic.{type Dynamic}
 import gleam/erlang/atom.{type Atom}
 import gleam/erlang/process.{type Monitor, type Subject, type Timer}
 import gleam/int
@@ -265,19 +266,18 @@ fn register(user: Int, inbox: Subject(Input(Monitor))) -> Nil {
 fn session_end(reason: process.ExitReason) -> protocol.SessionEnd {
   case reason {
     process.Abnormal(detail) ->
-      case detail == protocol.handoff_exit() {
-        True -> protocol.HandedOff
-        False ->
-          case
-            detail == atom.to_dynamic(atom.create("noconnection"))
-            || detail == atom.to_dynamic(atom.create("noproc"))
-          {
-            True -> protocol.Unreachable
-            False -> protocol.Closed
-          }
+      case detail == protocol.handoff_exit(), is_unreachable(detail) {
+        True, _ -> protocol.HandedOff
+        False, True -> protocol.Unreachable
+        False, False -> protocol.Closed
       }
     process.Normal | process.Killed -> protocol.Closed
   }
+}
+
+fn is_unreachable(detail: Dynamic) -> Bool {
+  detail == atom.to_dynamic(atom.create("noconnection"))
+  || detail == atom.to_dynamic(atom.create("noproc"))
 }
 
 fn handle(server: Server, message: Message) -> actor.Next(Server, Message) {
@@ -1160,23 +1160,25 @@ fn ask_terminate(
       let result = case process.receive(reply, terminate_timeout_ms()) {
         Ok(True) -> protocol.Terminated
         Ok(False) -> protocol.KeptBySession
-        Error(Nil) ->
-          case process.subject_owner(target.inbox) {
-            Ok(pid) ->
-              case remote.node_of(target.inbox) == remote.self_atom() {
-                True ->
-                  case process.is_alive(pid) {
-                    True -> protocol.TerminateFailed("timeout")
-                    False -> protocol.Gone
-                  }
-                False -> protocol.TerminateFailed("timeout")
-              }
-            Error(Nil) -> protocol.Gone
-          }
+        Error(Nil) -> terminate_timed_out(target)
       }
       process.send(inbox, protocol.TerminateReply(token, target.id, result))
     })
   Nil
+}
+
+fn terminate_timed_out(target: SessionRef) -> protocol.TerminateResult {
+  case process.subject_owner(target.inbox) {
+    Ok(pid) ->
+      case
+        remote.node_of(target.inbox) == remote.self_atom()
+        && !process.is_alive(pid)
+      {
+        True -> protocol.Gone
+        False -> protocol.TerminateFailed("timeout")
+      }
+    Error(Nil) -> protocol.Gone
+  }
 }
 
 fn confirm_handoff(

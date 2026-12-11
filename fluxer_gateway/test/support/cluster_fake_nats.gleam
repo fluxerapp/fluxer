@@ -348,7 +348,7 @@ fn no_responders(hub: Hub, inbox: String) -> Nil {
     case matches(sub.subject, inbox), dict.get(hub.sockets, sub.conn) {
       True, Ok(socket) -> {
         let headers = "NATS/1.0 503\r\n\r\n"
-        let size = int.to_string(string.byte_size(headers))
+        let size = int.to_string(string.code_unit_size(headers))
         write(
           socket,
           "HMSG "
@@ -391,7 +391,7 @@ fn deliver(
           <> int.to_string(sub.sid)
           <> reply
           <> " "
-          <> int.to_string(string.byte_size(payload))
+          <> int.to_string(string.code_unit_size(payload))
           <> "\r\n"
           <> payload
           <> "\r\n",

@@ -3,7 +3,7 @@
 import {createChannelID, createMessageID, createUserID} from '@app/api/BrandedTypes';
 import {isPersonalNotesChannelId} from '@app/api/channel/services/PersonalNotesChannelRepair';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
-import {THREAD_FEATURE_CHANNEL_TYPES, viewerActive, viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
+import {THREAD_FEATURE_CHANNEL_TYPES, userViewerActive, viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
 import {LoginRequired} from '@app/api/middleware/AuthMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
@@ -61,8 +61,7 @@ export function MessageInteractionController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_pinned_messages',
 			summary: 'List pinned messages',
-			description:
-				'Retrieves a paginated list of messages pinned in a channel. User must have permission to view the channel. Supports pagination via limit and before parameters. Returns pinned messages with their pin timestamps.',
+			description: 'Lists the pinned messages in a channel.',
 			responseSchema: ChannelPinsResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -91,8 +90,7 @@ export function MessageInteractionController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'acknowledge_pins',
 			summary: 'Acknowledge new pin notifications',
-			description:
-				'Marks all new pin notifications in a channel as acknowledged. Clears the notification badge for pinned messages. Returns 204 No Content on success.',
+			description: 'Marks the pins in a channel as seen.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -105,7 +103,7 @@ export function MessageInteractionController(app: HonoApp) {
 			const channel = await channelService.channelData.operations.getChannelSystem(channelId);
 			if (channel && THREAD_FEATURE_CHANNEL_TYPES.has(channel.type)) {
 				const viewer = viewerFromCtx(ctx);
-				if (channel.guildId === null || !viewerActive(viewer, channel.guildId)) {
+				if (channel.guildId === null || !userViewerActive(viewer)) {
 					return ctx.body(null, 204);
 				}
 				if (channel.isThreadOnly()) {
@@ -139,8 +137,7 @@ export function MessageInteractionController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'pin_message',
 			summary: 'Pin a message',
-			description:
-				'Pins a message to the channel. Requires permission to manage pins (typically moderator or higher). Pinned messages are highlighted and searchable. Returns 204 No Content on success.',
+			description: 'Pins a message in a channel.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -172,8 +169,7 @@ export function MessageInteractionController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'unpin_message',
 			summary: 'Unpin a message',
-			description:
-				'Unpins a message from the channel. Requires permission to manage pins. The message remains in the channel but is no longer highlighted. Returns 204 No Content on success.',
+			description: 'Unpins a message in a channel.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -204,8 +200,7 @@ export function MessageInteractionController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_reaction_users',
 			summary: 'List users who reacted with emoji',
-			description:
-				'Retrieves a paginated list of users who reacted to a message with a specific emoji. Supports pagination via limit and after parameters. Returns user objects for each reaction.',
+			description: 'Lists the users who reacted to a message with an emoji.',
 			responseSchema: ReactionUsersListResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -229,8 +224,7 @@ export function MessageInteractionController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_reaction_users_v2',
 			summary: 'List users who reacted with emoji',
-			description:
-				'Retrieves a paginated list of users who reacted to a message with a specific emoji. The response body includes pagination metadata, including the next cursor, so clients do not need to infer it from returned users.',
+			description: 'Lists the users who reacted to a message with an emoji, with a pagination cursor.',
 			responseSchema: ReactionUsersPageResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -257,8 +251,7 @@ export function MessageInteractionController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'add_reaction',
 			summary: 'Add reaction to message',
-			description:
-				'Adds an emoji reaction to a message. Each user can react once with each emoji. Outside personal notes, needs an account with a confirmed email address. Returns 204 No Content on success.',
+			description: 'Adds an emoji reaction to a message.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -298,8 +291,7 @@ export function MessageInteractionController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'remove_own_reaction',
 			summary: 'Remove own reaction from message',
-			description:
-				"Removes your own emoji reaction from a message. Returns 204 No Content on success. Has no effect if you haven't reacted with that emoji.",
+			description: "Removes the current user's emoji reaction from a message.",
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -331,8 +323,7 @@ export function MessageInteractionController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'remove_reaction',
 			summary: 'Remove reaction from message',
-			description:
-				"Removes a specific user's emoji reaction from a message. Requires moderator or higher permissions to remove reactions from other users. Returns 204 No Content on success.",
+			description: "Removes another user's emoji reaction from a message.",
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -365,8 +356,7 @@ export function MessageInteractionController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'remove_all_reactions_for_emoji',
 			summary: 'Remove all reactions with emoji',
-			description:
-				"Removes all emoji reactions of a specific type from a message. All users' reactions with that emoji are deleted. Requires moderator or higher permissions. Returns 204 No Content on success.",
+			description: 'Removes every reaction with an emoji from a message.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -391,8 +381,7 @@ export function MessageInteractionController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'remove_all_reactions',
 			summary: 'Remove all reactions from message',
-			description:
-				'Removes all emoji reactions from a message, regardless of emoji type or user. All reactions are permanently deleted. Requires moderator or higher permissions. Returns 204 No Content on success.',
+			description: 'Removes every reaction from a message.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],

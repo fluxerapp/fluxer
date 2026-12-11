@@ -59,6 +59,11 @@ impl HTTPClientOptions {
         }
     }
 
+    pub fn without_read_timeout(mut self) -> Self {
+        self.read_timeout_ms = None;
+        self
+    }
+
     pub fn external(request_timeout_ms: NonZeroU64) -> Self {
         let mut options = Self::new(
             NonZeroU64::new(EXTERNAL_CONNECT_TIMEOUT_MS)
@@ -99,14 +104,10 @@ impl Default for HTTPClientOptions {
 }
 
 pub fn build_raw(options: HTTPClientOptions) -> Result<reqwest::Client, reqwest::Error> {
-    // System proxy discovery stays on. HTTP_PROXY, HTTPS_PROXY, ALL_PROXY and NO_PROXY are part
-    // of the deployment's egress configuration, so an operator who funnels egress through a
-    // gateway gets storage reads and external fetches routed through it. The healthcheck probe
-    // is the one client that opts out, because it only ever dials this process on loopback.
     let mut builder = reqwest::Client::builder()
         .connect_timeout(Duration::from_millis(options.connect_timeout_ms.get()))
         .redirect(reqwest::redirect::Policy::none())
-        .user_agent(crate::constants::OUTBOUND_USER_AGENT)
+        .user_agent(fluxer_common::bot_user_agent::bot_user_agent())
         .no_gzip()
         .no_brotli()
         .no_zstd()

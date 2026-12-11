@@ -16,6 +16,7 @@ import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
 import * as TtsSpeechUtils from '@app/features/voice/utils/TtsSpeechUtils';
 import {formatContentForTts, formatMessageForTts} from '@app/features/voice/utils/TtsTextFormatter';
+import Window from '@app/features/window/state/Window';
 import {MessageTypes} from '@fluxer/constants/src/ChannelConstants';
 import type {Message} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import {type I18n, i18n as linguiI18n} from '@lingui/core';
@@ -363,7 +364,7 @@ function describeNonTextContent(message: Message, authorName: string, localI18n:
 }
 
 function shouldSpeakMessage(message: Message): boolean {
-	if (LocalVoiceState.getSelfDeaf()) {
+	if (!Window.onScreen || LocalVoiceState.getSelfDeaf()) {
 		return false;
 	}
 	const viewing = Notification.isViewingChannel(message.channel_id);
@@ -403,7 +404,7 @@ function handleIncomingTtsMessage(message: Message): void {
 	}
 	const localI18n = getI18n();
 	if (!isUserMessageType(message.type)) {
-		const systemText = SystemMessageUtils.stringify(message, localI18n);
+		const systemText = SystemMessageUtils.stringify({...message, channelId: message.channel_id}, localI18n);
 		if (!systemText) {
 			return;
 		}
@@ -457,6 +458,12 @@ function handleMessageDelete(channelId: string, messageId: string): void {
 	}
 }
 
+function handleWindowOnScreenChange(onScreen: boolean): void {
+	if (!onScreen) {
+		stopSpeaking();
+	}
+}
+
 function handleChannelSelect(channelId: string | null): void {
 	if (currentMessage && currentMessage.channelId !== channelId) {
 		stopSpeaking();
@@ -479,6 +486,12 @@ function init(): void {
 		reaction(
 			() => SelectedChannel.currentChannelId,
 			(channelId) => handleChannelSelect(channelId),
+		),
+	);
+	disposers.push(
+		reaction(
+			() => Window.onScreen,
+			(onScreen) => handleWindowOnScreenChange(onScreen),
 		),
 	);
 	disposers.push(

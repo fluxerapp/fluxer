@@ -1,36 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {
-	AccountGateBarrier,
-	AccountLimitedBarrier,
-	AccountTooNewBarrier,
-	AnnouncementFollowBarrier,
-	NotMemberLongEnoughBarrier,
-	SendMessageDisabledBarrier,
-} from '@app/features/channel/components/barriers/BarrierComponents';
 import {ChannelChatLayout} from '@app/features/channel/components/ChannelChatLayout';
 import {ChannelHeader} from '@app/features/channel/components/ChannelHeader';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import styles from '@app/features/channel/components/ChannelIndexPage.module.css';
 import {ChannelMembers} from '@app/features/channel/components/ChannelMembers';
 import {Messages} from '@app/features/channel/components/ChannelMessages';
 import {ChannelSearchResults} from '@app/features/channel/components/ChannelSearchResults';
-import {ChannelTextarea} from '@app/features/channel/components/ChannelTextarea';
 import {ChannelCompactCallSurface} from '@app/features/channel/components/channel_view/ChannelCompactCallSurface';
 import {ChannelViewScaffold} from '@app/features/channel/components/channel_view/ChannelViewScaffold';
+import {GuildChannelChatArea} from '@app/features/channel/components/channel_view/GuildChannelChatArea';
 import {useChannelSearchState} from '@app/features/channel/components/channel_view/useChannelSearchState';
 import {useVoiceCallChromePinState} from '@app/features/channel/components/channel_view/useVoiceCallChromePinState';
 import {MatureContentChannelGate} from '@app/features/channel/components/MatureContentChannelGate';
-import {VerificationBarrier} from '@app/features/channel/components/VerificationBarrier';
 import {useChannelPanelVisibility} from '@app/features/channel/hooks/useChannelPanelVisibility';
 import type {Channel} from '@app/features/channel/models/Channel';
+import ChannelChatReveal from '@app/features/channel/state/ChannelChatReveal';
 import Channels from '@app/features/channel/state/Channels';
-import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import DeveloperOptions from '@app/features/devtools/state/DeveloperOptions';
 import {ForumChannelView} from '@app/features/forum/components/ForumChannelView';
 import GuildMatureContentAgree, {MatureContentGateReason} from '@app/features/guild/state/GuildMatureContentAgree';
 import Guilds from '@app/features/guild/state/Guilds';
 import GuildVerification from '@app/features/guild/state/GuildVerification';
 import {useMemberListVisible} from '@app/features/member/hooks/useMemberListVisible';
+import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
 import Permission from '@app/features/permissions/state/Permission';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import ReadStates from '@app/features/read_state/state/ReadStates';
@@ -41,18 +34,24 @@ import {Button} from '@app/features/ui/button/Button';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {isPwaOnMobileOrTablet} from '@app/features/ui/utils/PwaUtils';
-import Users from '@app/features/user/state/Users';
-import {canPerform} from '@app/features/user/utils/AccountGates';
 import {
 	LazyCompactVoiceCallStreamHeaderInfo,
 	LazyVoiceCallView,
 } from '@app/features/voice/components/LazyVoiceComponents';
+import {PoppedOutBar} from '@app/features/voice/components/popout/PoppedOutBar';
+import {StageHeader} from '@app/features/voice/components/stage/StageHeader';
+import {StageSidePanel} from '@app/features/voice/components/stage/StageSidePanel';
+import {StageView} from '@app/features/voice/components/stage/StageView';
 import {useVoiceCallFullscreenViewState} from '@app/features/voice/components/useVoiceCallAppFullscreen';
 import {VoiceE2EEIndicator} from '@app/features/voice/components/VoiceE2EEIndicator';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {useCompactCallExpansionState} from '@app/features/voice/hooks/useCompactCallExpansionState';
 import {usePendingVoiceConnection} from '@app/features/voice/hooks/usePendingVoiceConnection';
 import {getGuildVoiceCallExpansionKey} from '@app/features/voice/state/CompactVoiceCallHeight';
+import PopoutWindowManager from '@app/features/voice/state/PopoutWindowManager';
+import StageChannels from '@app/features/voice/state/StageChannels';
+import StagePanel from '@app/features/voice/state/StagePanel';
+import StageStartDraft from '@app/features/voice/state/StageStartDraft';
 import {
 	goBackFromMobileVoiceTextChatHistoryEntry,
 	isCurrentMobileVoiceTextChatHistoryEntry,
@@ -60,8 +59,7 @@ import {
 } from '@app/features/voice/utils/MobileVoiceTextChatHistory';
 import {useFluxerDocumentTitle} from '@app/features/window/hooks/useFluxerDocumentTitle';
 import Window from '@app/features/window/state/Window';
-import {AccountVerificationNeeds, TierGatedActions} from '@fluxer/constants/src/AccountTierConstants';
-import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {clsx} from 'clsx';
@@ -131,11 +129,11 @@ const VoiceChannelJoinEmptyState = observer(function VoiceChannelJoinEmptyState(
 					aria-hidden="true"
 					data-flx="channel.channel-view.guild-channel-view.voice-channel-join-empty-state.voice-join-empty-mark"
 				>
-					{ChannelUtils.getIcon(
-						channel,
-						{className: styles.voiceJoinEmptyIcon},
-						voiceLocked ? {locked: true} : undefined,
-					)}
+					<ChannelIcon
+						channel={channel}
+						className={styles.voiceJoinEmptyIcon}
+						data-flx="channel.channel-view.guild-channel-view.voice-channel-join-empty-state.voice-join-empty-icon"
+					/>
 				</div>
 				{channelName && (
 					<h2
@@ -170,10 +168,29 @@ const VoiceChannelJoinEmptyState = observer(function VoiceChannelJoinEmptyState(
 		</div>
 	);
 });
+const StageChannelJoinEmptyState = observer(function StageChannelJoinEmptyState({
+	channel,
+	onJoin,
+	submitting,
+}: {
+	channel: Channel;
+	onJoin: () => void;
+	submitting: boolean;
+}) {
+	return (
+		<StageView
+			channel={channel}
+			prejoin={{onJoin, submitting}}
+			data-flx="channel.channel-view.guild-channel-view.stage-channel-join-empty-state.stage-view"
+		/>
+	);
+});
+
 export const GuildChannelView = observer(({channelId, guildId}: GuildChannelViewProps) => {
 	const channel = Channels.getChannel(channelId);
 	const guild = guildId ? Guilds.getGuild(guildId) : null;
-	const isVoiceChannel = channel?.type === ChannelTypes.GUILD_VOICE;
+	const isVoiceChannel = Boolean(channel?.isVoiceLike());
+	const isStageChannel = Boolean(channel?.isStage());
 	const memberListDefaultHiddenForChannel = Boolean(isVoiceChannel);
 	const isMemberListVisible = useMemberListVisible({
 		channelId,
@@ -189,8 +206,15 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 		isVoiceChannel &&
 			connectedChannelId === channelId &&
 			(connectedGuildId ?? null) === (channel?.guildId ?? null) &&
-			room,
+			(room || channel?.isStage()) &&
+			!StageStartDraft.hidesStage(channelId),
 	);
+	const showPoppedOutChat =
+		isConnectedToThisChannel &&
+		!isMobileLayout &&
+		channel != null &&
+		Permission.can(Permissions.VIEW_CHANNEL | Permissions.READ_MESSAGE_HISTORY, channel) &&
+		PopoutWindowManager.isCallPopoutOpenForChannel(channelId);
 	const threadPanelState = useThreadPanelState(channel);
 	const threadPanelOpen = threadPanelState.thread != null || threadPanelState.createMessageId !== undefined;
 	const matureContentGateReason = GuildMatureContentAgree.getGateReason({channelId, guildId});
@@ -225,11 +249,14 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 	}, [startVoiceConnection]);
 	const voiceTextCallExpandedKey = getGuildVoiceCallExpansionKey(channelId);
 	const voiceTextUnreadCount = ReadStates.getUnreadCount(channelId);
-	const {isExpanded: isVoiceTextCallExpanded, setExpanded: setVoiceTextCallExpanded} = useCompactCallExpansionState({
-		storageKey: voiceTextCallExpandedKey,
-		defaultExpanded: true,
-		persistByDefault: !isMobileLayout,
-	});
+	const {isExpanded: isVoiceTextCallExpandedStored, setExpanded: setVoiceTextCallExpanded} =
+		useCompactCallExpansionState({
+			storageKey: voiceTextCallExpandedKey,
+			defaultExpanded: true,
+			persistByDefault: !isMobileLayout,
+		});
+	const chatRevealRequested = ChannelChatReveal.isRequested(channelId);
+	const isVoiceTextCallExpanded = isVoiceTextCallExpandedStored && !chatRevealRequested;
 	const {
 		voiceCallChromeRef,
 		isVoiceCallChromePinned,
@@ -267,10 +294,16 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 		return ComponentBus.subscribe('COMPACT_VOICE_CALL_EXPANSION_TOGGLE', (payload?: unknown) => {
 			const {channelId: targetChannelId} = (payload ?? {}) as {channelId?: string};
 			if (targetChannelId && targetChannelId !== channelId) return false;
+			if (showPoppedOutChat) return false;
 			handleToggleVoiceTextCallExpanded();
 			return true;
 		});
-	}, [channelId, handleToggleVoiceTextCallExpanded, isVoiceChannel]);
+	}, [channelId, handleToggleVoiceTextCallExpanded, isVoiceChannel, showPoppedOutChat]);
+	useEffect(() => {
+		if (!isStageChannel || !guildId) return;
+		StageChannels.watchStage(guildId, channelId);
+		return () => StageChannels.unwatchStage(guildId, channelId);
+	}, [channelId, guildId, isStageChannel]);
 	const handleCollapseVoiceTextCallFullscreen = useCallback(() => {
 		handleCloseVoiceCallFullscreenView();
 		handleOpenVoiceTextChat();
@@ -304,6 +337,29 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 		}
 		wasVoiceCallFullscreenViewOpenRef.current = showVoiceCallFullscreenView;
 	}, [handleOpenVoiceTextChat, showVoiceCallFullscreenView]);
+	useEffect(() => {
+		if (!chatRevealRequested) return;
+		ChannelChatReveal.consume(channelId);
+		if (!isVoiceChannel) return;
+		if (showVoiceCallFullscreenView) {
+			handleCloseVoiceCallFullscreenView();
+		}
+		if (isStageChannel && !isMobileLayout) {
+			StagePanel.open(channelId, 'chat');
+		} else if (isVoiceTextCallExpandedStored) {
+			handleOpenVoiceTextChat();
+		}
+	}, [
+		channelId,
+		chatRevealRequested,
+		handleCloseVoiceCallFullscreenView,
+		handleOpenVoiceTextChat,
+		isMobileLayout,
+		isStageChannel,
+		isVoiceChannel,
+		isVoiceTextCallExpandedStored,
+		showVoiceCallFullscreenView,
+	]);
 	useChannelPanelVisibility(channelId, isSearchPanelVisible);
 	useChannelPanelVisibility(channelId, isMemberListVisible && !isMobileLayout);
 	useEffect(() => {
@@ -319,9 +375,7 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 			document.removeEventListener('keydown', handleGlobalKeydown, options);
 		};
 	}, [isSearchActive, searchState]);
-	const channelTitlePart = channel
-		? `${channel.type === ChannelTypes.GUILD_VOICE ? '' : '#'}${channel.name ?? ''}`
-		: null;
+	const channelTitlePart = channel ? `${channel.isVoiceLike() ? '' : '#'}${channel.name ?? ''}` : null;
 	const guildTitlePart = guild ? guild.name : null;
 	useFluxerDocumentTitle(channel ? [channelTitlePart, guildTitlePart] : undefined);
 	if (!(guild && channel)) {
@@ -353,8 +407,9 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 			</ThreadSplitView>
 		);
 	}
+	const JoinEmptyState = isStageChannel ? StageChannelJoinEmptyState : VoiceChannelJoinEmptyState;
 	const voiceJoinEmptyState = isVoiceChannel ? (
-		<VoiceChannelJoinEmptyState
+		<JoinEmptyState
 			channel={channel}
 			onJoin={handleVoiceJoinButtonClick}
 			submitting={isVoiceConnectionPending}
@@ -362,90 +417,6 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 		/>
 	) : null;
 	const passesVerification = channel.isPrivate() || GuildVerification.canAccessGuild(channel.guildId || '');
-	const renderComposer = (inputSuppressed: boolean) => {
-		if (channel.type === ChannelTypes.GUILD_ANNOUNCEMENT && !Permission.can(Permissions.SEND_MESSAGES, channel)) {
-			return (
-				<AnnouncementFollowBarrier
-					channel={channel}
-					data-flx="channel.channel-view.guild-channel-view.render-composer.announcement-follow-barrier"
-				/>
-			);
-		}
-		return (
-			<ChannelTextarea
-				channel={channel}
-				inputSuppressed={inputSuppressed}
-				data-flx="channel.channel-view.guild-channel-view.render-composer.channel-textarea"
-			/>
-		);
-	};
-	const renderChatArea = (inputSuppressed = false) => {
-		if (guild?.visiting) return null;
-		if (DeveloperOptions.mockVerificationBarrier !== 'none' && !channel.isPrivate()) {
-			switch (DeveloperOptions.mockVerificationBarrier) {
-				case 'unclaimed_account': {
-					const gate = canPerform(null, TierGatedActions.MESSAGE);
-					return gate.allowed ? null : (
-						<AccountGateBarrier
-							gate={gate}
-							data-flx="channel.channel-view.guild-channel-view.render-chat-area.unclaimed-account-barrier"
-						/>
-					);
-				}
-				case 'unverified_email':
-					return (
-						<AccountGateBarrier
-							gate={{action: TierGatedActions.GUILD_VERIFICATION, need: AccountVerificationNeeds.CONFIRM_EMAIL}}
-							data-flx="channel.channel-view.guild-channel-view.render-chat-area.unverified-email-barrier"
-						/>
-					);
-				case 'account_too_new':
-					return (
-						<AccountTooNewBarrier
-							initialTimeRemaining={DeveloperOptions.mockBarrierTimeRemaining || 300000}
-							data-flx="channel.channel-view.guild-channel-view.render-chat-area.account-too-new-barrier"
-						/>
-					);
-				case 'not_member_long':
-					return (
-						<NotMemberLongEnoughBarrier
-							initialTimeRemaining={DeveloperOptions.mockBarrierTimeRemaining || 600000}
-							data-flx="channel.channel-view.guild-channel-view.render-chat-area.not-member-long-enough-barrier"
-						/>
-					);
-				case 'account_limited':
-					return (
-						<AccountLimitedBarrier data-flx="channel.channel-view.guild-channel-view.render-chat-area.account-limited-barrier" />
-					);
-				case 'send_message_disabled':
-					return (
-						<SendMessageDisabledBarrier data-flx="channel.channel-view.guild-channel-view.render-chat-area.send-message-disabled-barrier" />
-					);
-				default:
-					return passesVerification ? (
-						renderComposer(inputSuppressed)
-					) : (
-						<VerificationBarrier
-							channel={channel}
-							data-flx="channel.channel-view.guild-channel-view.render-chat-area.verification-barrier"
-						/>
-					);
-			}
-		}
-		if (Users.currentUser?.accountLimited) {
-			return (
-				<AccountLimitedBarrier data-flx="channel.channel-view.guild-channel-view.render-chat-area.account-limited-barrier--2" />
-			);
-		}
-		return passesVerification ? (
-			renderComposer(inputSuppressed)
-		) : (
-			<VerificationBarrier
-				channel={channel}
-				data-flx="channel.channel-view.guild-channel-view.render-chat-area.verification-barrier--2"
-			/>
-		);
-	};
 	if (isVoiceChannel) {
 		const isVoiceTextSplitView = isPwaVoiceTextSplitLayout && !isVoiceTextCallExpanded;
 		const shouldRenderMemberList = isMemberListVisible && !isMobileLayout && !isSearchActive;
@@ -457,7 +428,7 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 				data-flx="channel.channel-view.guild-channel-view.compact-voice-call-header-supplement.compact-voice-call-stream-header-info"
 			/>
 		) : null;
-		if (showVoiceCallFullscreenView) {
+		if (showVoiceCallFullscreenView && !showPoppedOutChat) {
 			return (
 				<div
 					className={clsx(styles.voiceChannelContainer, styles.voiceChannelFullscreenShell)}
@@ -495,11 +466,52 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 				/>
 			);
 		}
+		if (isStageChannel && !isMobileLayout && !showPoppedOutChat) {
+			const stagePanel = chatRevealRequested ? 'chat' : StagePanel.get(channel.id);
+			return (
+				<ChannelViewScaffold
+					className={clsx(styles.channelGridVoiceCallActive, styles.channelGridVoiceCallExpanded, styles.stageGrid)}
+					header={
+						<div className={styles.stageShell} data-flx="channel.channel-view.guild-channel-view.stage-shell">
+							<div className={styles.stageMain} data-flx="channel.channel-view.guild-channel-view.stage-main">
+								<StageHeader channel={channel} data-flx="channel.channel-view.guild-channel-view.stage-header" />
+								<ChannelCompactCallSurface
+									channel={channel}
+									isExpanded={true}
+									onToggleExpanded={handleToggleVoiceTextCallExpanded}
+									unreadCount={voiceTextUnreadCount}
+									mediaMode={isConnectedToThisChannel ? 'live' : 'placeholder'}
+									avatarFallback={!isConnectedToThisChannel ? voiceJoinEmptyState : undefined}
+									avatarFallbackFullBleed={!isConnectedToThisChannel}
+									audioOnly={!isConnectedToThisChannel}
+									hideControlBar={!isConnectedToThisChannel}
+									onFullscreenRequest={isConnectedToThisChannel ? handleOpenVoiceCallFullscreenView : undefined}
+									data-flx="channel.channel-view.guild-channel-view.stage-compact-call-surface"
+								/>
+							</div>
+							{stagePanel && (
+								<StageSidePanel
+									channel={channel}
+									kind={stagePanel}
+									data-flx="channel.channel-view.guild-channel-view.stage-side-panel"
+								/>
+							)}
+						</div>
+					}
+					chatArea={null}
+					chatAreaInert={true}
+					data-flx="channel.channel-view.guild-channel-view.stage-grid"
+				/>
+			);
+		}
+		const isCallSurfaceExpanded = isVoiceTextCallExpanded && !showPoppedOutChat;
+		const stageHeaderVisible = isStageChannel && isCallSurfaceExpanded;
 		return (
 			<ChannelViewScaffold
 				className={clsx(
 					styles.channelGridVoiceCallActive,
-					isVoiceTextCallExpanded && styles.channelGridVoiceCallExpanded,
+					isCallSurfaceExpanded && styles.channelGridVoiceCallExpanded,
+					stageHeaderVisible && styles.stageGrid,
 				)}
 				voiceTextSplitView={isVoiceTextSplitView}
 				header={
@@ -507,41 +519,58 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 						ref={voiceCallChromeRef}
 						className={clsx(
 							styles.voiceActiveHeaderWrapper,
-							isConnectedToThisChannel && styles.voiceActiveHeaderWrapperOverlay,
-							isVoiceTextCallExpanded && styles.voiceActiveHeaderWrapperExpanded,
+							isConnectedToThisChannel && !showPoppedOutChat && styles.voiceActiveHeaderWrapperOverlay,
+							isCallSurfaceExpanded && styles.voiceActiveHeaderWrapperExpanded,
 						)}
 						data-voice-call-header-pinned={isVoiceCallChromePinned ? 'true' : undefined}
 						data-voice-text-split-view={isVoiceTextSplitView ? 'true' : undefined}
 						data-flx="channel.channel-view.guild-channel-view.voice-active-header-wrapper"
 					>
-						<ChannelHeader
-							channel={channel}
-							showMembersToggle={true}
-							showPins={true}
-							onSearchSubmit={handleSearchSubmit}
-							onSearchClose={handleSearchClose}
-							isSearchResultsOpen={isSearchActive}
-							forceVoiceCallStyle={true}
-							memberListDefaultHiddenForChannel={memberListDefaultHiddenForChannel}
-							onBackClick={isMobileLayout && !isVoiceTextCallExpanded ? handleOpenVoiceCallFromTextChat : undefined}
-							voiceCallHeaderSupplement={compactVoiceCallHeaderSupplement}
-							onVoiceCallChromePinChange={setIsVoiceCallChromePinnedByHeader}
-							data-flx="channel.channel-view.guild-channel-view.channel-header--2"
-						/>
-						<ChannelCompactCallSurface
-							channel={channel}
-							isExpanded={isVoiceTextCallExpanded}
-							onToggleExpanded={handleToggleVoiceTextCallExpanded}
-							unreadCount={voiceTextUnreadCount}
-							mediaMode={isConnectedToThisChannel ? 'live' : 'placeholder'}
-							avatarFallback={!isConnectedToThisChannel ? voiceJoinEmptyState : undefined}
-							avatarFallbackFullBleed={!isConnectedToThisChannel}
-							audioOnly={!isConnectedToThisChannel}
-							hideControlBar={!isConnectedToThisChannel}
-							onFullscreenRequest={isConnectedToThisChannel ? handleOpenVoiceCallFullscreenView : undefined}
-							reserveHeaderChrome={isConnectedToThisChannel}
-							data-flx="channel.channel-view.guild-channel-view.channel-compact-call-surface--2"
-						/>
+						{stageHeaderVisible ? (
+							<StageHeader
+								channel={channel}
+								onBack={() => NavigationCommands.selectChannel(channel.guildId ?? '')}
+								onOpenChat={handleOpenVoiceTextChat}
+								data-flx="channel.channel-view.guild-channel-view.stage-header--2"
+							/>
+						) : (
+							<ChannelHeader
+								channel={channel}
+								showMembersToggle={true}
+								showPins={true}
+								onSearchSubmit={handleSearchSubmit}
+								onSearchClose={handleSearchClose}
+								isSearchResultsOpen={isSearchActive}
+								forceVoiceCallStyle={!showPoppedOutChat}
+								memberListDefaultHiddenForChannel={memberListDefaultHiddenForChannel}
+								onBackClick={isMobileLayout && !isCallSurfaceExpanded ? handleOpenVoiceCallFromTextChat : undefined}
+								voiceCallHeaderSupplement={compactVoiceCallHeaderSupplement}
+								onVoiceCallChromePinChange={setIsVoiceCallChromePinnedByHeader}
+								data-flx="channel.channel-view.guild-channel-view.channel-header--2"
+							/>
+						)}
+						{showPoppedOutChat ? (
+							<PoppedOutBar
+								channelId={channel.id}
+								stage={isStageChannel}
+								data-flx="channel.channel-view.guild-channel-view.popped-out-bar"
+							/>
+						) : (
+							<ChannelCompactCallSurface
+								channel={channel}
+								isExpanded={isCallSurfaceExpanded}
+								onToggleExpanded={handleToggleVoiceTextCallExpanded}
+								unreadCount={voiceTextUnreadCount}
+								mediaMode={isConnectedToThisChannel ? 'live' : 'placeholder'}
+								avatarFallback={!isConnectedToThisChannel ? voiceJoinEmptyState : undefined}
+								avatarFallbackFullBleed={!isConnectedToThisChannel}
+								audioOnly={!isConnectedToThisChannel}
+								hideControlBar={!isConnectedToThisChannel}
+								onFullscreenRequest={isConnectedToThisChannel ? handleOpenVoiceCallFullscreenView : undefined}
+								reserveHeaderChrome={isConnectedToThisChannel}
+								data-flx="channel.channel-view.guild-channel-view.channel-compact-call-surface--2"
+							/>
+						)}
 					</div>
 				}
 				chatArea={
@@ -550,17 +579,23 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 							<Messages
 								key={channel.id}
 								channel={channel}
-								allowAutoAck={!isVoiceTextCallExpanded}
+								allowAutoAck={!isCallSurfaceExpanded}
 								data-flx="channel.channel-view.guild-channel-view.messages"
 							/>
 						}
-						textarea={renderChatArea(isVoiceTextCallExpanded)}
+						textarea={
+							<GuildChannelChatArea
+								channel={channel}
+								inputSuppressed={isCallSurfaceExpanded}
+								data-flx="channel.channel-view.guild-channel-view.guild-channel-chat-area"
+							/>
+						}
 						data-flx="channel.channel-view.guild-channel-view.channel-chat-layout"
 					/>
 				}
 				sidePanel={sidePanel}
 				showMemberListDivider={shouldRenderMemberList && !isSearchActive}
-				chatAreaInert={isVoiceTextCallExpanded}
+				chatAreaInert={isCallSurfaceExpanded}
 				data-flx="channel.channel-view.guild-channel-view.channel-grid-voice-call"
 			/>
 		);
@@ -623,7 +658,10 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 								data-flx="channel.channel-view.guild-channel-view.thread-composer-area"
 							/>
 						) : (
-							renderChatArea()
+							<GuildChannelChatArea
+								channel={channel}
+								data-flx="channel.channel-view.guild-channel-view.guild-channel-chat-area--2"
+							/>
 						)
 					}
 					data-flx="channel.channel-view.guild-channel-view.channel-chat-layout--2"

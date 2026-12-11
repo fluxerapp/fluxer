@@ -2,6 +2,7 @@
 
 import {createGuildID, type UserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
+import {withExtensionUserData} from '@app/api/extension/ExtensionUserData';
 import {stripAvatarForUser, stripBannerForUser} from '@app/api/infrastructure/AssetEntitlementUtils';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import {resolveEffectiveUserTraits} from '@app/api/limits/EffectiveUserTraits';
@@ -20,7 +21,7 @@ import {
 	getVerificationNeed,
 	isInteractionTierEnforced,
 } from '@app/api/user/AccountTier';
-import {isDateOfBirthMissing} from '@app/api/user/DateOfBirth';
+import {isDateOfBirthMissing, isDateOfBirthSkippable} from '@app/api/user/DateOfBirth';
 import {hiddenUserPartial, isProfileHidden} from '@app/api/user/ProfileVisibility';
 import {deprecatedBadgeHideFields} from '@app/api/user/profile_badges/HiddenProfileBadges';
 import {canUserAccessNsfwContent, isMatureContentUnlocked} from '@app/api/utils/AgeUtils';
@@ -199,7 +200,8 @@ export function mapUserToPrivateResponse(user: User): UserPrivateResponse {
 		account_tier: accountTier,
 		verification_need: getVerificationNeed(user),
 		has_password: user.passwordHash !== null,
-		date_of_birth_required: isDateOfBirthMissing(user),
+		date_of_birth_required: isDateOfBirthMissing(user) && !isDateOfBirthSkippable(user),
+		date_of_birth_skippable: isDateOfBirthSkippable(user),
 		has_age_range: user.attestedAgeFloor !== null,
 		profile_restricted: isProfileRestricted(user),
 		pending_bulk_message_deletion:
@@ -363,10 +365,6 @@ export function mapUserSettingsToResponse(params: {settings: UserSettings}): Use
 		sensitive_content_non_friend_dm_filter: settings.sensitiveContentNonFriendDmFilter,
 		sensitive_content_guild_filter: settings.sensitiveContentGuildFilter as 0 | 1,
 		allow_mature_content_on_ios: settings.allowMatureContentOnIos,
-		suppress_unprivileged_self_mentions: settings.suppressUnprivilegedSelfMentions,
-		suppress_unprivileged_self_mentions_bypass_user_ids: sortUserIds(
-			settings.suppressUnprivilegedSelfMentionBypassUserIds,
-		),
 		staff_dm_access_user_ids: sortUserIds(settings.staffDmAccessUserIds),
 		synced_preferences: settings.syncedPreferences,
 		profile_privacy: settings.profilePrivacy,
@@ -486,5 +484,9 @@ export async function dispatchUserUpdate(
 	gateway: Pick<IGatewayService, 'dispatchPresence'>,
 	user: User,
 ): Promise<void> {
-	await gateway.dispatchPresence({userId: user.id, event: 'USER_UPDATE', data: mapUserToPrivateResponse(user)});
+	await gateway.dispatchPresence({
+		userId: user.id,
+		event: 'USER_UPDATE',
+		data: await withExtensionUserData(user.id, mapUserToPrivateResponse(user)),
+	});
 }

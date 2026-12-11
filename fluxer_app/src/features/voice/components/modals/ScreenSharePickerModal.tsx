@@ -536,7 +536,7 @@ function ScreenSharePickerModalFrame({
 					<span className={styles.tabLabel} data-flx="voice.screen-share-picker-modal.tabs.tab-label">
 						<AppWindowIcon
 							className={styles.tabIcon}
-							weight="fill"
+							weight="bold"
 							data-flx="voice.screen-share-picker-modal.tabs.tab-icon"
 						/>
 						{i18n._(APPS_DESCRIPTOR)}
@@ -549,7 +549,7 @@ function ScreenSharePickerModalFrame({
 					<span className={styles.tabLabel} data-flx="voice.screen-share-picker-modal.tabs.tab-label--2">
 						<MonitorIcon
 							className={styles.tabIcon}
-							weight="fill"
+							weight="bold"
 							data-flx="voice.screen-share-picker-modal.tabs.tab-icon--2"
 						/>
 						{i18n._(DISPLAYS_DESCRIPTOR)}
@@ -694,7 +694,7 @@ const ScreenSharePreviewFooterNotice = observer(() => {
 				icon={
 					<InfoIcon
 						size={16}
-						weight="fill"
+						weight="bold"
 						data-flx="voice.screen-share-picker-modal.preview-footer-notice.info-icon"
 					/>
 				}

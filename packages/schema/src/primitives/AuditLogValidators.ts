@@ -39,6 +39,9 @@ const AUDIT_LOG_ACTION_TYPE_PAIRS = [
 	[AuditLogActionType.MESSAGE_BULK_DELETE, 'MESSAGE_BULK_DELETE', 'Messages were bulk deleted'],
 	[AuditLogActionType.MESSAGE_PIN, 'MESSAGE_PIN', 'Message was pinned'],
 	[AuditLogActionType.MESSAGE_UNPIN, 'MESSAGE_UNPIN', 'Message was unpinned'],
+	[AuditLogActionType.STAGE_INSTANCE_CREATE, 'STAGE_INSTANCE_CREATE', 'Stage was started'],
+	[AuditLogActionType.STAGE_INSTANCE_UPDATE, 'STAGE_INSTANCE_UPDATE', 'Stage was updated'],
+	[AuditLogActionType.STAGE_INSTANCE_DELETE, 'STAGE_INSTANCE_DELETE', 'Stage was ended'],
 ] as const;
 
 const THREAD_AUDIT_LOG_ACTION_TYPE_PAIRS = [

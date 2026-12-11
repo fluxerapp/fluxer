@@ -126,7 +126,7 @@ export const deleteChannelThreads: WorkerTaskHandler = async (payload) => {
 		);
 		for (const threadId of threadIds) {
 			const channel = channels.get(threadId.toString());
-			if (channel) await channelService.attachments.purgeChannelAttachments(channel);
+			if (channel) await channelService.attachments.purgeChannelAttachments(channel.id);
 			await deleteChannelMessageSearchDocuments(threadId, {context: {source: 'thread_parent_delete'}});
 			await channelRepository.threads.purgeThread(threadId);
 			await queue.remove(guildId, threadId);

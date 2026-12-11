@@ -8,7 +8,8 @@ use crate::{
         GUILD_VISITS_DEFAULT_SALT, GatewayRolloutConfigResponse, GuildJoinGate,
         GuildVisitsConfigResponse, IdentifierFirstMode, InstanceConfigResponse,
         InstanceNoticeResponse, InteractionTierMode, LastSessionCleanupMode, LimitConfigResponse,
-        PushRelayConfigResponse, VerificationBasis,
+        PremiumMode, PushRelayConfigResponse, SELF_ASSIGNABLE_ROLES_DEFAULT_SALT,
+        SelfAssignableRolesConfigResponse, VerificationBasis,
     },
     config::AdminConfig,
     middleware::auth::AuthContext,
@@ -25,8 +26,7 @@ use crate::{
         },
         layout::admin_layout,
         pages::{
-            instance_billing::{distribution_pricing_section, premium_billing_section},
-            instance_branding::branding_section,
+            instance_billing::premium_billing_section, instance_branding::branding_section,
             instance_registration::registration_config_section,
         },
     },
@@ -47,7 +47,7 @@ use self::{
     accounts::{AccountsSectionInput, account_identity_section, accounts_section},
     captcha::captcha_section,
     connections::connection_providers_section,
-    experiments::{domain_migration_section, voice_p2p_section},
+    experiments::{domain_migration_section, stage_channels_section, voice_p2p_section},
     integrations::integrations_config_section,
     media::{HostingMode, media_access_section, media_config_section},
     policy::policy_config_section,
@@ -227,22 +227,21 @@ pub fn instance_config_page(
                                 instance_config.billing.enabled == Some(true),
                             ),
                     ))
-                    (config_group(
-                        "Premium & billing",
-                        "The premium tier's name, Stripe credentials and the prices members pay.",
-                        premium_billing_section(
-                                base,
-                                config_form,
-                                &instance_config.app_public.branding,
-                                &instance_config.billing,
-                                instance_config.policy.premium_mode,
-                            ),
-                    ))
                 }
                 (config_group(
-                    "Distribution pricing",
-                    "Channel prices for app builds sold through a store that takes a share of each sale.",
-                    distribution_pricing_section(base, config_form, &instance_config.distribution_pricing),
+                    "Premium & billing",
+                    "The premium tier's name, Stripe credentials and the prices members pay.",
+                    premium_billing_section(
+                            base,
+                            config_form,
+                            &instance_config.app_public.branding,
+                            &instance_config.billing,
+                            if instance_config.self_hosted {
+                                instance_config.policy.premium_mode
+                            } else {
+                                PremiumMode::Mirror
+                            },
+                        ),
                 ))
                 (config_group(
                     "Runtime integrations",
@@ -297,6 +296,8 @@ pub fn instance_config_page(
                             (domain_migration_section(base, config_form, &instance_config.domain_migration))
                         }
                         (voice_p2p_section(base, config_form, &instance_config.voice_p2p))
+                        (stage_channels_section(base, config_form, &instance_config.stage_channels))
+                        (self_assignable_roles_section(base, config_form, &instance_config.self_assignable_roles))
                         (experiment_delivery_section(base, config_form, &instance_config.experiment_delivery))
                         @if let Some(limit_config) = limit_config {
                             (limit_config_section(base, limit_config))
@@ -800,6 +801,103 @@ fn guild_visits_section(
                         ))
                         (entry_count_hint(
                             guild_visits.excluded_user_ids.len(),
+                            EXPERIMENT_MAX_TARGETED_USERS,
+                        ))
+                    }
+                    (form_actions(html! {
+                        (submit_button("Save"))
+                    }))
+                }
+            }
+        },
+    )
+}
+
+fn self_assignable_roles_section(
+    base: &str,
+    config_form: ConfigForm<'_>,
+    self_assignable_roles: &SelfAssignableRolesConfigResponse,
+) -> Markup {
+    let status = if self_assignable_roles.enabled {
+        ("On", BadgeVariant::Success)
+    } else {
+        ("Off", BadgeVariant::Default)
+    };
+    section_card_with_description(
+        "Self-assignable roles",
+        "Lets assigned people turn on and set up self-assignable roles in communities they \
+         manage, and everyone who manages a community with SELF_ASSIGNABLE_ROLES. While this is \
+         off nobody can set them up, not even in communities with SELF_ASSIGNABLE_ROLES. Members \
+         can still pick roles in every community that already has them turned on.",
+        html! {
+            form method="post" action={(base) "/instance-config?action=update_self_assignable_roles"} {
+                (config_form.fields())
+                div class="space-y-6" {
+                    div class="flex flex-wrap items-center gap-2" {
+                        (badge(status.0, status.1))
+                    }
+                    (Checkbox {
+                        name: "self_assignable_roles_enabled",
+                        value: "true",
+                        label: "Allow self-assignable roles",
+                        checked: self_assignable_roles.enabled,
+                        enabled: true,
+                    }.render())
+                    (NumberField {
+                        name: "self_assignable_roles_user_basis_points",
+                        label: "Rollout (basis points)",
+                        value: &self_assignable_roles.user_basis_points.to_string(),
+                        min: Some(0),
+                        max: Some(10000),
+                        step: "1",
+                        helper: Some("Share of people assigned: 0 is nobody, 100 is 1%, 10000 is everybody. Bots get it at 10000 or when they are always on."),
+                        placeholder: None,
+                    }.render())
+                    (text_input(
+                        "self_assignable_roles_user_salt",
+                        "Rollout Salt",
+                        &self_assignable_roles.user_salt,
+                        SELF_ASSIGNABLE_ROLES_DEFAULT_SALT,
+                    ))
+                    div class="flex flex-col gap-2" {
+                        (textarea_input(
+                            "self_assignable_roles_included_user_ids",
+                            "Always-on User IDs",
+                            "1500000000000000001\n1500000000000000002",
+                            &self_assignable_roles.included_user_ids.join("\n"),
+                            4,
+                            false,
+                        ))
+                        (entry_count_hint(
+                            self_assignable_roles.included_user_ids.len(),
+                            EXPERIMENT_MAX_TARGETED_USERS,
+                        ))
+                    }
+                    div class="flex flex-col gap-2" {
+                        (textarea_input(
+                            "self_assignable_roles_included_guild_ids",
+                            "Always-on Guild IDs",
+                            "1500000000000000005\n1500000000000000006",
+                            &self_assignable_roles.included_guild_ids.join("\n"),
+                            4,
+                            false,
+                        ))
+                        (entry_count_hint(
+                            self_assignable_roles.included_guild_ids.len(),
+                            EXPERIMENT_MAX_TARGETED_USERS,
+                        ))
+                    }
+                    div class="flex flex-col gap-2" {
+                        (textarea_input(
+                            "self_assignable_roles_excluded_user_ids",
+                            "Never-on User IDs",
+                            "1500000000000000003",
+                            &self_assignable_roles.excluded_user_ids.join("\n"),
+                            4,
+                            false,
+                        ))
+                        (entry_count_hint(
+                            self_assignable_roles.excluded_user_ids.len(),
                             EXPERIMENT_MAX_TARGETED_USERS,
                         ))
                     }

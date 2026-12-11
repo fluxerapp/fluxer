@@ -172,6 +172,23 @@ pub enum MessageRequest {
     ExtractMentions {
         contents: Vec<String>,
     },
+    AnalyzeContents {
+        contents: Vec<String>,
+        #[serde(default = "default_markdown_flags")]
+        flags: u32,
+        #[serde(default = "default_spans")]
+        spans: bool,
+        #[serde(default)]
+        link_bases: Vec<String>,
+    },
+}
+
+fn default_spans() -> bool {
+    true
+}
+
+fn default_markdown_flags() -> u32 {
+    fluxer_markdown_parser::ParserFlags::ALL
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -180,6 +197,7 @@ pub enum MessageResponse {
     FoundApi(ApiMessageResponse),
     FoundApiMany(Vec<ApiMessageResponse>),
     FoundMentions(Vec<ExtractedMentionsResponse>),
+    FoundContentRefs(Vec<fluxer_markdown_parser::ContentRefs>),
     NotFound,
 }
 
@@ -405,7 +423,6 @@ pub struct ApiChannelMentionResponse {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ApiReactionEmojiResponse {
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     pub name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -416,8 +433,8 @@ pub struct ApiReactionEmojiResponse {
 pub struct ApiMessageReactionResponse {
     pub emoji: ApiReactionEmojiResponse,
     pub count: i32,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub me: Option<bool>,
+    #[serde(default)]
+    pub me: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

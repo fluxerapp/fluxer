@@ -3,9 +3,11 @@
 import fluxer_gateway/core/error.{type RpcError}
 import fluxer_gateway/core/id.{type ChannelId, type GuildId, type UserId}
 import fluxer_gateway/core/json_tree
+import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/voice_key.{type ConnectionId}
 import fluxer_gateway/guild/rpc/params.{type Params}
 import fluxer_gateway/voice/guild_state.{type RpcCall}
+import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
 
@@ -82,36 +84,6 @@ pub fn guild_call(
       use deaf <- result.try(bool_field(params, "deaf"))
       Ok(GuildCall(guild, guild_state.MemberVoice(user, mute, deaf)))
     }
-    "guild.disconnect_voice_user_if_in_channel" -> {
-      use guild <- result.try(guild_id(params, "guild_id"))
-      use user <- result.try(user_id(params, "user_id"))
-      use channel <- result.try(channel_id(params, "expected_channel_id"))
-      Ok(GuildCall(
-        guild,
-        guild_state.DisconnectIfInChannel(
-          user,
-          channel,
-          optional_connection(params),
-        ),
-      ))
-    }
-    "guild.confirm_voice_connection_from_livekit" -> {
-      use guild <- result.try(guild_id(params, "guild_id"))
-      use _ <- result.try(params.field(params, "connection_id"))
-      Ok(GuildCall(
-        guild,
-        guild_state.Confirm(
-          optional_connection(params),
-          optional_text(params, "token_nonce"),
-        ),
-      ))
-    }
-    "guild.get_voice_states_for_channel" ->
-      case guild_id(params, "guild_id"), channel_id(params, "channel_id") {
-        Ok(guild), Ok(channel) ->
-          Ok(GuildCall(guild, guild_state.ChannelStates(channel)))
-        _, _ -> Ok(EmptyStates)
-      }
     "guild.move_member" -> {
       use guild <- result.try(guild_id(params, "guild_id"))
       use user <- result.try(user_id(params, "user_id"))
@@ -137,6 +109,123 @@ pub fn guild_call(
       use channel <- result.try(channel_id(params, "channel_id"))
       Ok(GuildCall(guild, guild_state.SwitchRegion(channel)))
     }
+    "guild.stage_instance_put" -> {
+      use guild <- result.try(guild_id(params, "guild_id"))
+      use instance <- result.try(params.field(params, "instance"))
+      let actor = optional_user(params, "actor_id")
+      let promote = bool_field(params, "promote_actor") |> result.unwrap(False)
+      let update_only =
+        bool_field(params, "update_only") |> result.unwrap(False)
+      Ok(GuildCall(
+        guild,
+        guild_state.Stage(guild_state.InstancePut(
+          instance,
+          actor,
+          promote,
+          update_only,
+        )),
+      ))
+    }
+    "guild.stage_instance_remove" -> {
+      use guild <- result.try(guild_id(params, "guild_id"))
+      use channel <- result.try(channel_id(params, "channel_id"))
+      let instance_id = snowflake(params, "instance_id") |> option.from_result
+      let reason = case optional_text(params, "reason") {
+        Some("auto") -> guild_state.AutoClosed
+        Some("channel_delete") -> guild_state.ChannelDeleted
+        _ -> guild_state.Deleted
+      }
+      let disconnect_all =
+        bool_field(params, "disconnect_all") |> result.unwrap(False)
+      Ok(GuildCall(
+        guild,
+        guild_state.Stage(guild_state.InstanceRemove(
+          channel:,
+          instance_id:,
+          reason:,
+          disconnect_all:,
+        )),
+      ))
+    }
+    "guild.voice_stage_update" -> {
+      use guild <- result.try(guild_id(params, "guild_id"))
+      use channel <- result.try(channel_id(params, "channel_id"))
+      use target <- result.try(user_id(params, "target_id"))
+      use actor <- result.try(user_id(params, "actor_id"))
+      let suppress = bool_field(params, "suppress") |> option.from_result
+      let request = case params.field(params, "request_ts") {
+        Error(_) -> guild_state.KeepRequest
+        Ok(value) ->
+          case params.is_null(value) {
+            True -> guild_state.ClearRequest
+            False ->
+              case params.flexible_int(value) {
+                Ok(at) -> guild_state.SetRequest(at)
+                Error(Nil) -> guild_state.KeepRequest
+              }
+          }
+      }
+      let flag = fn(key) { bool_field(params, key) |> result.unwrap(False) }
+      Ok(GuildCall(
+        guild,
+        guild_state.Stage(guild_state.StageUpdate(
+          channel:,
+          target:,
+          actor:,
+          suppress:,
+          request:,
+          actor_can_mute: flag("actor_can_mute"),
+          actor_can_request: flag("actor_can_request"),
+          actor_is_moderator: flag("actor_is_moderator"),
+          target_is_bot: flag("target_is_bot"),
+        )),
+      ))
+    }
+    "guild.voice_confirm_joins" -> {
+      use guild <- result.try(guild_id(params, "guild_id"))
+      use seen <- result.try(seen_list(params, "confirms"))
+      Ok(GuildCall(guild, guild_state.Stage(guild_state.ConfirmJoins(seen))))
+    }
+    "guild.voice_left_batch" -> {
+      use guild <- result.try(guild_id(params, "guild_id"))
+      use seen <- result.try(seen_list(params, "leaves"))
+      Ok(GuildCall(guild, guild_state.Stage(guild_state.LeftBatch(seen))))
+    }
     _ -> Error(error.UnknownMethod(method))
   }
+}
+
+const max_seen = 5000
+
+fn optional_user(params: Params, key: String) -> Option(UserId) {
+  user_id(params, key) |> option.from_result
+}
+
+fn seen_list(
+  params: Params,
+  key: String,
+) -> Result(List(guild_state.Seen), RpcError) {
+  use value <- result.try(params.field(params, key))
+  use items <- result.try(
+    params.items(value) |> result.replace_error(error.InvalidParams),
+  )
+  case list.length(items) > max_seen {
+    True -> Error(error.InvalidParams)
+    False -> Ok(list.filter_map(items, seen))
+  }
+}
+
+fn seen(item: RawJson) -> Result(guild_state.Seen, Nil) {
+  let tree = json_tree.from_raw(item)
+  use user_raw <- result.try(json_tree.snowflake_field(tree, "user_id"))
+  use user <- result.try(id.user_id(user_raw) |> result.replace_error(Nil))
+  use text <- result.try(
+    json_tree.field(tree, "connection_id") |> result.try(json_tree.string),
+  )
+  use connection <- result.try(voice_key.connection_id(text))
+  let room =
+    json_tree.field(tree, "room")
+    |> result.try(json_tree.string)
+    |> option.from_result
+  Ok(guild_state.Seen(user:, connection:, room:))
 }

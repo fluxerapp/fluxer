@@ -65,8 +65,7 @@ export function AccountEntryController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Looks up whether an account uses this email address (or username on username instances) and returns a ticket for the next step. It says whether the account exists and whether it signs in with its password or with an email code. Answers take at least 300 ms. Heavy use from one network or for one address asks for a solved captcha challenge (X-Captcha-Token) whose cost grows with use.',
+			description: 'Looks up an email address or username and returns a ticket for signing in or signing up.',
 		}),
 		async (ctx) => {
 			const body = ctx.req.valid('json');
@@ -102,8 +101,7 @@ export function AccountEntryController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Emails a 6-digit code for the address behind an identify ticket. The code signs in to an existing account without a password or creates a new one. An account with a password answers PASSWORD_SIGN_IN_REQUIRED and gets no email. Sign-ups always need a solved captcha challenge (X-Captcha-Token), and sign-ins need one after several codes for the same address. A bounced address answers the same and gets no email. On a new self-hosted instance it fails with SETUP_TOKEN_REQUIRED until the first admin account exists.',
+			description: 'Emails a sign-in or sign-up code for an identify ticket.',
 		}),
 		async (ctx) => {
 			const body = ctx.req.valid('json');
@@ -130,8 +128,7 @@ export function AccountEntryController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Checks the emailed code. For an existing account without a password this signs in, or returns an MFA ticket when the account has two-factor authentication. An account with a password answers PASSWORD_SIGN_IN_REQUIRED. When the code confirms an address that was not confirmed yet, it also ends every other session of the account, forgets its authorized IPs and revokes its OAuth2 grants. For a new address this creates the account with a confirmed email and signs in. Each code allows 5 tries. After many wrong codes for one address, or across the instance, it needs a solved captcha challenge (X-Captcha-Token).',
+			description: 'Verifies an emailed code to sign in or create an account.',
 		}),
 		async (ctx) => {
 			return ctx.json(
@@ -156,8 +153,7 @@ export function AccountEntryController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Returns the captcha challenge that creating an account without an email from the website needs right now for this visitor. Only the website server may call it.',
+			description: 'Returns the captcha challenge for starting an account on the website. Website server only.',
 		}),
 		async (ctx) => {
 			const bucket = RateLimitConfigs.AUTH_REGISTER_HANDOFF_CHALLENGE.bucket;
@@ -180,8 +176,7 @@ export function AccountEntryController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Checks the display name and returns a single-use code that the web app redeems within 15 minutes. No account exists yet: the web app creates it on redeem, when the person submits the step whose notice says that creating the account accepts the terms of service. Only the website server may call it, and it passes the visitor IP. Requires a solved captcha challenge (X-Captcha-Token) whose cost grows with recent sign-ups. On a new self-hosted instance it fails with SETUP_TOKEN_REQUIRED until the first admin account exists.',
+			description: 'Starts an account from the website and returns a single-use code. Website server only.',
 		}),
 		async (ctx) => {
 			const clientIp = requireTrustedClientIp(ctx, RateLimitConfigs.AUTH_REGISTER_HANDOFF.bucket);
@@ -202,8 +197,7 @@ export function AccountEntryController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Auth'],
-			description:
-				'Redeems the code from create account handoff together with the nonce whose hash was sent then, creates the account with the agreement and display name given here (the display name sent with the handoff when none is given), and starts a session for the client that redeems it. The web app and the native apps can redeem it. Where the instance collects dates of birth, the account then sets one through the date of birth step. The code works once, and a wrong nonce also uses it up. A missing agreement or a display name that is not allowed answers before the code is used. It never ends or replaces another session.',
+			description: 'Creates the account started on the website and signs in.',
 		}),
 		async (ctx) => {
 			return ctx.json(

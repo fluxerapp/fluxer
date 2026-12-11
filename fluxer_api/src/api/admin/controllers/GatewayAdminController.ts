@@ -28,7 +28,7 @@ export function GatewayAdminController(app: HonoApp) {
 			operationId: 'get_admin_gateway_stats',
 			summary: 'Get gateway node statistics',
 			description:
-				'Returns uptime, process memory, and guild count. Used to monitor gateway health and performance. Requires GATEWAY_MEMORY_STATS permission.',
+				'Returns uptime, memory usage and guild count for the gateway. Requires the GATEWAY_MEMORY_STATS permission.',
 			responseSchema: NodeStatsResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -54,7 +54,7 @@ export function GatewayAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_admin_gateway_memory_stats',
 			summary: 'Get guild memory statistics',
-			description: 'Returns heap and resident memory usage per guild. Requires GATEWAY_MEMORY_STATS permission.',
+			description: 'Returns heap and resident memory usage per guild. Requires the GATEWAY_MEMORY_STATS permission.',
 			responseSchema: GuildMemoryStatsResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -81,7 +81,7 @@ export function GatewayAdminController(app: HonoApp) {
 			operationId: 'get_admin_gateway_voice_state_counts',
 			summary: 'Get gateway voice state counts',
 			description:
-				'Returns active voice state counts grouped by voice region and voice server. Requires GATEWAY_MEMORY_STATS permission.',
+				'Returns active voice state counts by region and server. Requires the GATEWAY_MEMORY_STATS permission.',
 			responseSchema: GatewayVoiceStateCountsResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -111,8 +111,7 @@ export function GatewayAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'create_admin_gateway_reload',
 			summary: 'Reload gateway guilds',
-			description:
-				'Reconnects to the database and re-syncs guild state. Used for recovery after data inconsistencies. Requires GATEWAY_RELOAD_ALL permission.',
+			description: 'Reloads guild state on the gateway from the database. Requires the GATEWAY_RELOAD_ALL permission.',
 			responseSchema: ReloadAllGuildsResponse,
 			statusCode: 200,
 			security: 'adminApiKey',

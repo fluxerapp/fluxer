@@ -84,6 +84,13 @@ export interface UserSettingsAccountTransitionCheckpoint {
 	readonly accountSettings: AccountScopedSettings;
 }
 
+type SyncedPreferenceValue = NonNullable<SyncedPreferences[SyncedPreferencesField]>;
+type SyncedPreferenceMerge = (local: SyncedPreferenceValue, incoming: SyncedPreferenceValue) => SyncedPreferenceValue;
+interface SyncedPreferenceMergerSet {
+	readonly rebaseUnsaved?: SyncedPreferenceMerge;
+	readonly mergeSettled?: SyncedPreferenceMerge;
+}
+
 interface AccountScopedSettings {
 	readonly flags: number;
 	readonly status: StatusType;
@@ -94,7 +101,6 @@ interface AccountScopedSettings {
 	readonly restrictedGuilds: ReadonlyArray<string>;
 	readonly botRestrictedGuilds: ReadonlyArray<string>;
 	readonly staffDmAccessUserIds: ReadonlyArray<string>;
-	readonly suppressUnprivilegedSelfMentionsBypassUserIds: ReadonlyArray<string>;
 	readonly trustedDomains: ReadonlyArray<string>;
 }
 
@@ -108,7 +114,6 @@ const EMPTY_ACCOUNT_SCOPED_SETTINGS: AccountScopedSettings = {
 	restrictedGuilds: [],
 	botRestrictedGuilds: [],
 	staffDmAccessUserIds: [],
-	suppressUnprivilegedSelfMentionsBypassUserIds: [],
 	trustedDomains: [],
 };
 
@@ -164,8 +169,6 @@ export interface UserSettings {
 	sensitiveContentNonFriendDmFilter: number;
 	sensitiveContentGuildFilter: number;
 	allowMatureContentOnIos: boolean;
-	suppressUnprivilegedSelfMentions: boolean;
-	suppressUnprivilegedSelfMentionsBypassUserIds: Array<string>;
 	staffDmAccessUserIds: Array<string>;
 	syncedPreferences: SyncedPreferences;
 }
@@ -378,8 +381,6 @@ class UserSettingsState {
 	sensitiveContentNonFriendDmFilter: number = SensitiveMediaFilterLevel.SHOW;
 	sensitiveContentGuildFilter: number = SensitiveMediaFilterLevel.SHOW;
 	allowMatureContentOnIos: boolean = false;
-	suppressUnprivilegedSelfMentions: boolean = false;
-	suppressUnprivilegedSelfMentionsBypassUserIds: Array<string> = [];
 	staffDmAccessUserIds: Array<string> = [];
 	syncedPreferences: SyncedPreferences = readPersistedSyncedPreferences(SYNCED_PREFERENCES_LOCAL_KEY);
 	private hydrated = false;
@@ -403,6 +404,7 @@ class UserSettingsState {
 	private accountEpoch = 0;
 	private syncFlushGeneration = 0;
 	private observedLocalSyncedPreferencesRaw: string | null = null;
+	private syncedPreferenceMergers = new Map<SyncedPreferencesField, SyncedPreferenceMergerSet>();
 
 	constructor() {
 		makeAutoObservable<
@@ -421,6 +423,7 @@ class UserSettingsState {
 			| 'recentlyAckedSyncedPreferenceFields'
 			| 'syncFlushGeneration'
 			| 'observedLocalSyncedPreferencesRaw'
+			| 'syncedPreferenceMergers'
 		>(
 			this,
 			{
@@ -438,6 +441,7 @@ class UserSettingsState {
 				recentlyAckedSyncedPreferenceFields: false,
 				syncFlushGeneration: false,
 				observedLocalSyncedPreferencesRaw: false,
+				syncedPreferenceMergers: false,
 			},
 			{autoBind: true},
 		);
@@ -590,7 +594,6 @@ class UserSettingsState {
 				restrictedGuilds: this.restrictedGuilds,
 				botRestrictedGuilds: this.botRestrictedGuilds,
 				staffDmAccessUserIds: this.staffDmAccessUserIds,
-				suppressUnprivilegedSelfMentionsBypassUserIds: this.suppressUnprivilegedSelfMentionsBypassUserIds,
 				trustedDomains: this.trustedDomains,
 			},
 		};
@@ -606,7 +609,6 @@ class UserSettingsState {
 		this.restrictedGuilds = [...settings.restrictedGuilds];
 		this.botRestrictedGuilds = [...settings.botRestrictedGuilds];
 		this.staffDmAccessUserIds = [...settings.staffDmAccessUserIds];
-		this.suppressUnprivilegedSelfMentionsBypassUserIds = [...settings.suppressUnprivilegedSelfMentionsBypassUserIds];
 		this.trustedDomains = [...settings.trustedDomains];
 	}
 
@@ -789,14 +791,6 @@ class UserSettingsState {
 		if (camelCaseSettings.allowMatureContentOnIos !== undefined) {
 			this.allowMatureContentOnIos = camelCaseSettings.allowMatureContentOnIos;
 		}
-		if (camelCaseSettings.suppressUnprivilegedSelfMentions !== undefined) {
-			this.suppressUnprivilegedSelfMentions = camelCaseSettings.suppressUnprivilegedSelfMentions;
-		}
-		if (camelCaseSettings.suppressUnprivilegedSelfMentionsBypassUserIds !== undefined) {
-			this.suppressUnprivilegedSelfMentionsBypassUserIds = [
-				...(camelCaseSettings.suppressUnprivilegedSelfMentionsBypassUserIds ?? []),
-			];
-		}
 		if (camelCaseSettings.staffDmAccessUserIds !== undefined) {
 			this.staffDmAccessUserIds = [...(camelCaseSettings.staffDmAccessUserIds ?? [])];
 		}
@@ -870,8 +864,6 @@ class UserSettingsState {
 			sensitiveContentNonFriendDmFilter: this.sensitiveContentNonFriendDmFilter,
 			sensitiveContentGuildFilter: this.sensitiveContentGuildFilter,
 			allowMatureContentOnIos: this.allowMatureContentOnIos,
-			suppressUnprivilegedSelfMentions: this.suppressUnprivilegedSelfMentions,
-			suppressUnprivilegedSelfMentionsBypassUserIds: [...this.suppressUnprivilegedSelfMentionsBypassUserIds],
 			staffDmAccessUserIds: [...this.staffDmAccessUserIds],
 			syncedPreferences: cloneSyncedPreferences(this.syncedPreferences),
 		};
@@ -928,6 +920,59 @@ class UserSettingsState {
 		return this.scheduleSyncedPreferencesFlush();
 	}
 
+	setSubPreferenceMergers<F extends SyncedPreferencesField>(
+		field: F,
+		mergers: {
+			readonly rebaseUnsaved?: (
+				local: NonNullable<SyncedPreferences[F]>,
+				incoming: NonNullable<SyncedPreferences[F]>,
+			) => NonNullable<SyncedPreferences[F]>;
+			readonly mergeSettled?: (
+				local: NonNullable<SyncedPreferences[F]>,
+				incoming: NonNullable<SyncedPreferences[F]>,
+			) => NonNullable<SyncedPreferences[F]>;
+		},
+	): void {
+		this.syncedPreferenceMergers.set(field, mergers as unknown as SyncedPreferenceMergerSet);
+	}
+
+	private rebaseProtectedSyncedPreferences(
+		merged: SyncedPreferences,
+		incoming: SyncedPreferences,
+		protectedFields: ReadonlySet<SyncedPreferencesField>,
+	): SyncedPreferences {
+		let rebased = merged;
+		for (const [field, {rebaseUnsaved}] of this.syncedPreferenceMergers) {
+			if (!rebaseUnsaved || !protectedFields.has(field)) continue;
+			const local = merged[field];
+			const remote = incoming[field];
+			if (local == null || remote == null) continue;
+			try {
+				rebased = {...rebased, [field]: rebaseUnsaved(local, remote)};
+			} catch (error) {
+				logger.error(`Failed to rebase unsaved synced preference field ${field}:`, error);
+			}
+		}
+		return rebased;
+	}
+
+	private mergeSettledSyncedPreference(
+		field: SyncedPreferencesField,
+		local: SyncedPreferences,
+		incoming: SyncedPreferences,
+	): SyncedPreferences | null {
+		const mergeSettled = this.syncedPreferenceMergers.get(field)?.mergeSettled;
+		const localValue = local[field];
+		const incomingValue = incoming[field];
+		if (!mergeSettled || localValue == null || incomingValue == null) return null;
+		try {
+			return {...incoming, [field]: mergeSettled(localValue, incomingValue)};
+		} catch (error) {
+			logger.error(`Failed to merge saved synced preference field ${field}:`, error);
+			return null;
+		}
+	}
+
 	private markSyncedPreferenceFieldDirty(field: SyncedPreferencesField): void {
 		this.dirtySyncedPreferenceFields.add(field);
 		writeDirtySyncedPreferenceFields(this.dirtySyncedPreferenceFields);
@@ -978,7 +1023,7 @@ class UserSettingsState {
 			this.isRecentlyAckedSyncedPreferenceField(field),
 		);
 		const {
-			merged,
+			merged: engineMerged,
 			wire: nextWire,
 			dirtyFields,
 		} = mergeIncomingSyncedPreferencesWithEngine({
@@ -989,9 +1034,14 @@ class UserSettingsState {
 			recentlyAckedFields,
 			inFlight: this.inFlightSyncedPreferences,
 			syncInFlight: this.syncFlushInFlight,
+			mergeSettled: (field, local, incoming) => this.mergeSettledSyncedPreference(field, local, incoming),
 		});
+		const merged = this.rebaseProtectedSyncedPreferences(engineMerged, normalizedIncoming, protectedFields);
 		for (const field of dirtyFields) {
 			this.markSyncedPreferenceFieldDirty(field);
+		}
+		if (dirtyFields.length > 0 && this.hydrated && !this.syncFlushInFlight) {
+			void this.scheduleSyncedPreferencesFlush();
 		}
 		const wireChanged = !syncedPreferencesEqual(nextWire, this.wireSyncedPreferences);
 		const localChanged = !syncedPreferencesEqual(merged, this.syncedPreferences);

@@ -124,7 +124,7 @@ export const InstanceBrandingSchema = z
 		trusted_domains: z
 			.array(z.string())
 			.describe(
-				'Extra domains a self-hosted instance trusts, so links to them open without a warning. Each entry is a hostname, or a hostname with a *. prefix that also covers its subdomains',
+				'Extra domains the instance trusts, so links to them open without a warning. Each entry is a hostname, or a hostname with a *. prefix that also matches its subdomains',
 			),
 	})
 	.describe('Branding values safe to expose to clients');
@@ -148,6 +148,9 @@ export const AccountIdentityLockReasonSchema = createNamedStringLiteralUnion(
 	'Why the sign-in method can no longer change',
 );
 
+export const INSTALL_METHODS = ['rexctl', 'systemd', 'helm', 'compose', 'docker', 'podman', 'container'] as const;
+export type InstallMethod = (typeof INSTALL_METHODS)[number];
+
 export const InstanceSetupSchema = z
 	.object({
 		configured: z.boolean().describe('Whether the instance administrator has completed initial setup'),
@@ -168,6 +171,20 @@ export const InstanceSetupSchema = z
 			.optional()
 			.describe(
 				'Present only while a self-hosted instance is unconfigured. True when registration needs the setup token',
+			),
+		install_method: z
+			.enum(INSTALL_METHODS)
+			.nullable()
+			.optional()
+			.describe(
+				'Present only while a self-hosted instance is unconfigured. How Fluxer was installed, or null when it is unknown',
+			),
+		setup_command: z
+			.string()
+			.nullable()
+			.optional()
+			.describe(
+				'Present only while a self-hosted instance is unconfigured. The terminal command that prints the setup token on this install, or null when it is unknown',
 			),
 	})
 	.describe('Initial setup state for self-hosted instances');
@@ -424,7 +441,9 @@ export const InstanceAgePolicyGeoSchema = z
 	.object({
 		country_code: z.string().describe('ISO 3166-1 alpha-2 country code'),
 		region_code: z.string().nullable().describe('ISO 3166-2 subdivision code, or null for the whole country'),
-		action: InstanceAgePolicyActionSchema.describe('Whether the region restricts or blocks access'),
+		action: InstanceAgePolicyActionSchema.describe(
+			'`restrict` when media in 18+ channels is blurred by default. `block` is never sent and is kept for older apps',
+		),
 	})
 	.describe('Age policy for one region');
 export type InstanceAgePolicyGeo = z.infer<typeof InstanceAgePolicyGeoSchema>;
@@ -526,6 +545,10 @@ export type InstanceHiddenBuiltInGuildBadges = z.infer<typeof InstanceHiddenBuil
 export const WellKnownFluxerResponse = z.object({
 	codename: z.string().optional().describe('Protocol generation spoken by this instance'),
 	api_code_version: z.number().int().describe('Version of the API server code'),
+	version: z
+		.string()
+		.optional()
+		.describe('Release version of the server, such as 2026.1201.31153, or dev for a local build'),
 	endpoints: InstanceEndpointsSchema,
 	captcha: InstanceCaptchaSchema,
 	features: InstanceFeaturesSchema,

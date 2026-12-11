@@ -9,9 +9,11 @@ import {Config} from '@app/api/Config';
 import {
 	IMediaService,
 	MEDIA_PROXY_METADATA_REQUEST_VERSION,
+	type MediaProxyIngestedObject,
 	type MediaProxyMetadataOptions,
 	type MediaProxyMetadataRequest,
 	type MediaProxyMetadataResponse,
+	type MediaProxyMetadataUploadRequest,
 	type MediaProxyNsfwMode,
 	type MediaProxySniffResponse,
 	type MediaProxyStorageObject,
@@ -54,6 +56,8 @@ const MEDIA_PROXY_AUDIO_DURATION_TIMEOUT_MS = ms('5 seconds');
 const MEDIA_PROXY_AUDIO_DURATION_MAX_BYTES = 1024;
 const MEDIA_PROXY_WIDTH_HEADER = 'x-fluxer-media-width';
 const MEDIA_PROXY_HEIGHT_HEADER = 'x-fluxer-media-height';
+const MEDIA_PROXY_INGEST_METADATA_HEADER = 'x-fluxer-ingest-metadata';
+const MEDIA_PROXY_INGEST_STRIPPED_HEADER = 'x-fluxer-ingest-stripped';
 const MEDIA_PROXY_BUFFERED_INPUT_MAX_BYTES = 500 * 1024 * 1024;
 const MEDIA_PROXY_SPOOLED_INPUT_BYTES_PER_SECOND = 16 * 1024 * 1024;
 
@@ -251,6 +255,52 @@ export class MediaService extends IMediaService {
 			Logger.error({error, bucket: source.bucket, key: source.key}, 'Failed to read media proxy strip response');
 			return null;
 		}
+	}
+
+	async ingestUpload(
+		request: MediaProxyMetadataUploadRequest,
+		outputPath: string,
+		options: MediaProxyMetadataOptions = {},
+	): Promise<MediaProxyIngestedObject | null> {
+		const response = await this.makeRequest(
+			'/_ingest',
+			this.toMetadataWireRequest(request, request.nsfw),
+			metadataRequestTimeoutMs(options.sizeBytes) + MEDIA_PROXY_STRIP_TIMEOUT_MS,
+		);
+		if (!response?.body) return null;
+		const encodedMetadata = response.headers.get(MEDIA_PROXY_INGEST_METADATA_HEADER);
+		const metadata = encodedMetadata
+			? parseJsonWithGuard(Buffer.from(encodedMetadata, 'base64').toString('utf8'), isMediaProxyMetadataResponse)
+			: null;
+		if (!metadata) {
+			await response.body.cancel().catch(() => undefined);
+			Logger.error({uploadFilename: request.upload_filename}, 'Media proxy returned invalid ingest metadata');
+			return null;
+		}
+		if (request.nsfw === 'block' && metadata.nsfw) {
+			await response.body.cancel().catch(() => undefined);
+			throw new ExplicitContentCannotBeSentError(metadata.nsfw_probability ?? 0);
+		}
+		try {
+			await pipeline(
+				Readable.fromWeb(response.body as NodeReadableStream<Uint8Array>),
+				fs.createWriteStream(outputPath),
+			);
+		} catch (error) {
+			Logger.error({error, uploadFilename: request.upload_filename}, 'Failed to read media proxy ingest response');
+			return null;
+		}
+		return {
+			metadata: {
+				...metadata,
+				format: metadata.format.toLowerCase(),
+				...normalizeMetadataDimensions(metadata),
+			},
+			stripped:
+				response.headers.get(MEDIA_PROXY_INGEST_STRIPPED_HEADER) === '1'
+					? strippedObjectFromHeaders(response.headers, metadata.content_type)
+					: null,
+		};
 	}
 
 	async stripImageMetadata(image: Uint8Array): Promise<Uint8Array | null> {

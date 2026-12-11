@@ -6,9 +6,9 @@ description: Guild objects, creation templates, visits and the endpoints that cr
 
 import RouteHeader from '@/components/RouteHeader.astro';
 
-A guild is a community with its own channels, roles, members and settings. Members and ownership are on [Guild members](/http-api/guild-members/), and channels are on [Guild channels](/http-api/guild-channels/). An OAuth2 bearer token with the [`guilds` scope](/http-api/oauth2/#oauth2-scopes) can call only [List current user guilds](#list-current-user-guilds) and [Get guild](#get-guild). A guild that doesn't exist returns 404 `UNKNOWN_GUILD`, and a route that needs membership returns 403 `MISSING_PERMISSIONS` to a non-member.
+A guild is a community with its own channels, roles, members and settings. [Manage members and ownership](/http-api/guild-members/) and [channels](/http-api/guild-channels/) with their own routes. An OAuth2 bearer token with the [`guilds` scope](/http-api/oauth2/#oauth2-scopes) can call only [List current user guilds](#list-current-user-guilds) and [Get guild](#get-guild). A guild that doesn't exist returns 404 `UNKNOWN_GUILD`, and a route that needs membership returns 403 `MISSING_PERMISSIONS` to a non-member.
 
-## Guild object
+## <span id="guildresponse"></span>Guild object
 
 ### Structure
 
@@ -34,6 +34,7 @@ A guild is a community with its own channels, roles, members and settings. Membe
 | rules_channel_id | ?snowflake | The ID of the rules channel |
 | afk_channel_id | ?snowflake | Voice channel that inactive members are moved to |
 | afk_timeout | integer | AFK timeout in seconds (60-3600) |
+| max_stage_video_channel_users | integer | The most participants a [stage](/voice/#stage-channels) can have while speakers share video (300 by default, set by instance staff) |
 | features | array[string] | [Guild features](#guild-features), in no fixed order |
 | badge_ids | array[string] | [Badge](/http-api/instance/#guild-badge-object) IDs, in no fixed order. Look them up with [List guild badges](/http-api/instance/#list-guild-badges) (at most 200) |
 | verification_level | integer | [Verification level](#verification-levels) |
@@ -46,7 +47,7 @@ A guild is a community with its own channels, roles, members and settings. Membe
 | default_message_notifications | integer | [Default message notification level](#default-message-notification-levels) |
 | disabled_operations | integer | [Disabled guild operations](#disabled-guild-operations) |
 | message_history_cutoff<sup>3</sup> | ?ISO8601 timestamp | Earliest message a member without `READ_MESSAGE_HISTORY` can see |
-| self_assignable_role_sections | array[[self-assignable role section](#self-assignable-role-section-object) object] | Sections of roles that members can give themselves, in display order (at most 10). Members can only use them while the guild has `SELF_ASSIGNABLE_ROLES_ENABLED` |
+| self_assignable_role_sections | array[[self-assignable role section](#self-assignable-role-section-object) object] | Sections of roles that members can give themselves, in display order (at most 10) |
 | permissions?<sup>4</sup> | decimal string | Your permissions in the guild |
 | roles?<sup>5</sup> | array[[guild role](/http-api/permissions/#guild-role-object) object] | Guild roles |
 | emojis?<sup>5</sup> | array[[guild emoji](/http-api/guild-emojis/#guild-emoji-object) object] | Guild emojis |
@@ -73,14 +74,14 @@ A guild is a community with its own channels, roles, members and settings. Membe
 
 ```json
 {
-  "id": "1489002177550843904",
+  "id": "1489002100000043904",
   "name": "Ada's Workshop",
   "icon": "a_9f2c1d4e",
   "banner": null,
   "splash": null,
   "vanity_url_code": "workshop",
-  "owner_id": "1489002177550843905",
-  "system_channel_id": "1489002177550843907",
+  "owner_id": "1489002100000043905",
+  "system_channel_id": "1489002100000043907",
   "system_channel_flags": 0,
   "afk_channel_id": null,
   "afk_timeout": 300,
@@ -128,7 +129,7 @@ Invites return this smaller guild object, and its asset fields follow the same f
 
 ## Self-assignable role section object
 
-A section is some text and the roles that members can add to and remove from themselves with [Add current member role](/http-api/guild-members/#add-current-member-role) and [Remove current member role](/http-api/guild-members/#remove-current-member-role), while the guild has `SELF_ASSIGNABLE_ROLES_ENABLED`. You change the sections with [Modify guild self-assignable roles](#modify-guild-self-assignable-roles).
+A section is some text and the roles that members can give themselves with [Add current member role](/http-api/guild-members/#add-current-member-role) while the guild has `SELF_ASSIGNABLE_ROLES_ENABLED`. [Modify guild self-assignable roles](#modify-guild-self-assignable-roles) changes them.
 
 ### Structure
 
@@ -138,11 +139,11 @@ A section is some text and the roles that members can add to and remove from the
 | content | string | Markdown text shown above the roles (at most 1000 characters). Empty when the section has no text |
 | roles<sup>1</sup> | array[[self-assignable role](#self-assignable-role-object) object] | The roles in the section, in display order (at most 25) |
 | max_roles | ?integer | The most roles a member can choose from the section, or null for no limit. With 1, choosing another role swaps it for the one they have |
-| required_role_ids<sup>2</sup> | array[snowflake] | IDs of roles a member needs one of to see the section and add or remove its roles. Empty when everyone can |
+| required_role_ids<sup>2</sup> | array[snowflake] | IDs of roles a member needs one of to add or remove the section's roles. Empty when everyone can |
 
-<sup>1</sup> A role is in at most one section. Deleting a role takes it out of its section, so a section can end up with no roles
+<sup>1</sup> A role is in at most one section. Deleting a role takes it out of its section, and a section can end up with no roles
 
-<sup>2</sup> Deleting a role leaves it in `required_role_ids`, where nobody can have it, so a section whose required roles were all deleted stays hidden until someone removes them. Apps hide a section from members without a required role, but it is still part of the guild object
+<sup>2</sup> Deleting a role takes it out of `required_role_ids` unless it is the last one there. The last one stays, and since nobody can have it, nobody can use the section until someone removes it. Apps hide a section from members without a required role, but every member gets it as part of the guild object, so don't put anything private in it
 
 ### Example
 
@@ -166,7 +167,7 @@ A section is some text and the roles that members can add to and remove from the
 | Field | Type | Description |
 | --- | --- | --- |
 | id | snowflake | The ID of the role |
-| description | string | Plain text shown with the role, so members know what they're choosing (at most 100 characters). Empty when the role has none |
+| description | string | Plain text shown with the role when members choose it (at most 100 characters). Empty when the role has none |
 
 ## Guild creation template object
 
@@ -203,7 +204,7 @@ A template lists the roles and channels that [Create guild](#create-guild) creat
 | name?<sup>1</sup> | ?string | Role name (default empty) |
 | permissions? | decimal string \| integer | Legacy role permission bitfield |
 | permissions_new? | decimal string \| integer | Role permission bitfield, which wins over `permissions` when you send both |
-| color? | integer | Role color (default 0) |
+| color? | integer | Role colour (default 0) |
 | hoist? | boolean | Whether the role is shown separately in the member list (default false) |
 | mentionable? | boolean | Whether anyone can mention the role (default false) |
 | unicode_emoji? | ?string | Role Unicode emoji, stored as null when it isn't a single Unicode emoji. Templates can't set an image icon |
@@ -225,7 +226,7 @@ A template lists the roles and channels that [Create guild](#create-guild) creat
 | bitrate? | ?integer | Voice bitrate (default 64000, max 96000) |
 | user_limit? | ?integer | Voice occupancy limit (default 0) |
 | voice_connection_limit? | ?integer | Per-user voice connection limit (default 5) |
-| nsfw? | ?boolean | Whether the channel is age restricted (default false) |
+| nsfw? | ?boolean | Whether the channel is marked 18+ (default false) |
 | rate_limit_per_user? | ?integer | Slowmode interval in seconds (default 0) |
 | permission_overwrites?<sup>2</sup> | ?array[[guild template role permission overwrite](#guild-template-role-permission-overwrite-object) object] | Role permission overwrites |
 | available_tags? | ?array[[guild template forum tag](#guild-template-forum-tag-object) object] | Tags for a forum or media channel (max 20) |
@@ -237,7 +238,7 @@ A template lists the roles and channels that [Create guild](#create-guild) creat
 | default_auto_archive_duration? | ?integer | Default [auto archive duration](/http-api/threads/#auto-archive-durations) in minutes for new threads |
 | flags? | ?integer | [Channel flags](/http-api/forums/#channel-flags) of a forum or media channel |
 
-<sup>1</sup> 0 creates a text channel, 2 or 13 a voice channel, 4 a category, 5 an announcement channel, 15 a forum channel and 16 a media channel. Fluxer skips any other type
+<sup>1</sup> 0 creates a text channel, 2 a voice channel, 13 a stage channel when the guild can use [stage channels](/voice/#stage-channels) and a voice channel otherwise, 4 a category, 5 an announcement channel, 15 a forum channel and 16 a media channel. Fluxer skips any other type
 
 <sup>2</sup> Fluxer applies only role overwrites whose `id` is a role in the template, and ID `0` is the everyone role
 
@@ -274,7 +275,7 @@ A template lists the roles and channels that [Create guild](#create-guild) creat
 
 ## Verification levels
 
-The verification level decides who can send messages in the guild and pick its self-assignable roles. The owner, bots and members with at least one role skip the check.
+The verification level decides who can send messages in the guild and pick its self-assignable roles. The owner, bots and members with at least one role that isn't in a self-assignable role section skip the check.
 
 | Value | Name | Description |
 | --- | --- | --- |
@@ -285,7 +286,7 @@ The verification level decides who can send messages in the guild and pick its s
 
 <sup>1</sup> A guild with `DISCOVERABLE` is always at least LOW, and [Modify guild](#modify-guild) rejects a lower value with the field code `DISCOVERABLE_GUILD_VERIFICATION_LEVEL_TOO_LOW`
 
-A member who fails the check gets 403 `GUILD_VERIFICATION_REQUIRED`, `GUILD_EMAIL_VERIFICATION_REQUIRED` or `ACCOUNT_TOO_NEW_FOR_GUILD`.
+A member who fails the check gets 403 with `ACCOUNT_TOO_NEW_FOR_GUILD`, `GUILD_VERIFICATION_REQUIRED` or `GUILD_EMAIL_VERIFICATION_REQUIRED`.
 
 ## MFA levels
 
@@ -300,7 +301,7 @@ At ELEVATED, a member other than the owner can use the [elevated permissions](/h
 
 | Value | Name | Description |
 | --- | --- | --- |
-| 0 | CENTER | Center the splash card |
+| 0 | CENTER | Centre the splash card |
 | 1 | LEFT | Align the splash card to the left |
 | 2 | RIGHT | Align the splash card to the right |
 
@@ -327,12 +328,12 @@ Fluxer sets the level from the guild's `nsfw` field.
 
 | Value | Name | Description |
 | --- | --- | --- |
-| 0 | SAFE | Guild is not age restricted |
-| 3 | AGE_RESTRICTED | Guild is age restricted |
+| 0 | SAFE | Guild is not marked 18+ |
+| 3 | AGE_RESTRICTED | Guild is marked 18+ |
 
 ## Guild content warning levels
 
-A channel set to inherit uses the guild level, as described in [channel content warning levels](/http-api/channels/#content-warning-levels).
+A channel set to [inherit](/http-api/channels/#content-warning-levels) uses the guild level.
 
 | Value | Name | Description |
 | --- | --- | --- |
@@ -381,17 +382,20 @@ Only the [Admin API](/admin-api/guilds/) sets these bits.
 | INVITE_SPLASH | Guild can use invite splash assets |
 | INVITES_DISABLED<sup>3</sup> | Guild invites can't be used |
 | LARGE_GUILD_OVERRIDE<sup>4</sup> | Guild is marked as a large guild |
-| MEMBER_DMS_DISABLED<sup>3</sup> | Members who aren't friends can't message each other through this guild. See [Direct messages](/http-api/users/private-channels/#direct-messages) |
+| MEMBER_DMS_DISABLED<sup>3</sup> | Members who aren't friends can't [message each other](/http-api/users/private-channels/#direct-messages) through this guild |
 | MORE_EMOJI<sup>4</sup> | Raises the emoji limit |
 | MORE_STICKERS<sup>4</sup> | Raises the sticker limit |
 | PARTNERED | Guild has partnered status |
 | PLANNED_JOIN_WAVES | Guild expects large planned waves of new members. Invites aren't paused after a raid |
+| STAGE_CHANNELS<sup>6</sup> | Guild can create and use [stage channels](/voice/#stage-channels) |
+| STAGE_CHANNELS_DISABLED<sup>6</sup> | Stage channels are off for the guild, even where the instance turns them on for every guild |
 | RAID_DETECTED | Set together with `INVITES_DISABLED` while invites are paused after a raid |
-| SELF_ASSIGNABLE_ROLES_ENABLED<sup>3</sup> | Members can add and remove the roles in the guild's [self-assignable role sections](#self-assignable-role-section-object) on themselves |
+| SELF_ASSIGNABLE_ROLES | Anyone who manages the guild can set up [self-assignable role sections](#self-assignable-role-section-object) and turn on `SELF_ASSIGNABLE_ROLES_ENABLED`, even when the [self-assignable roles experiment](/http-api/experiments/#self-assignable-roles-assignment-object) leaves them out, as long as the experiment is on |
+| SELF_ASSIGNABLE_ROLES_ENABLED<sup>3</sup> | Members can give themselves the roles in the guild's self-assignable role sections |
 | TEXT_CHANNEL_FLEXIBLE_NAMES<sup>3</sup> | Text, announcement, forum and media channel names keep uppercase letters, spaces and punctuation |
 | UNAVAILABLE_FOR_EVERYONE<sup>5</sup> | Guild is unavailable to every account, including the owner |
 | UNAVAILABLE_FOR_EVERYONE_BUT_STAFF<sup>5</sup> | Guild is unavailable to every account without the instance staff flag |
-| UNAVAILABLE_HIDDEN | The Gateway sends the unavailable guild with `unavailable_hidden: true` |
+| UNAVAILABLE_HIDDEN | The Gateway sends the unavailable guild, with `unavailable_hidden` set to `true` |
 | UNLIMITED_EMOJI | Guild has 999999 emoji slots |
 | UNLIMITED_STICKERS | Guild has 999999 sticker slots |
 | VANITY_URL | Guild can have a custom invite code |
@@ -401,7 +405,7 @@ Only the [Admin API](/admin-api/guilds/) sets these bits.
 | VISITS_ENABLED<sup>3</sup> | People can [visit](#visiting-guilds) the guild before joining |
 | VOICE_E2EE | Guild voice channels encrypt call media with a room key that the server issues. This isn't end-to-end encryption |
 
-<sup>1</sup> [Crosspost message](/http-api/messages/#crosspost-message) and [Follow announcement channel](/http-api/channels/#follow-announcement-channel) return 403 `FEATURE_TEMPORARILY_DISABLED`
+<sup>1</sup> [Crosspost message](/http-api/messages/#crosspost-message) and [Follow announcement channel](/http-api/channels/#follow-announcement-channel) return 403 with `FEATURE_TEMPORARILY_DISABLED` in this guild
 
 <sup>2</sup> Without one of these, the limit is 96000. A higher `bitrate` is stored at the limit
 
@@ -411,13 +415,15 @@ Only the [Admin API](/admin-api/guilds/) sets these bits.
 
 <sup>5</sup> Guild and channel routes return 403 `MISSING_ACCESS`
 
+<sup>6</sup> Set by instance staff. Without stage channels, stage routes and joins return `STAGE_CHANNELS_UNAVAILABLE`
+
 ## Visiting guilds
 
-A visit lets someone read a guild before joining. A visitor sees the channels the @everyone role can read, with only the @everyone overwrite applied, and can't post, react, type, join voice or see the member list. Visits need the `guild_visits` [experiment assignment](/http-api/experiments/#guild-visits-assignment-object), and a session gets its visited guilds only when it identifies with the `GUILD_VISITS` [session flag](/gateway/commands/#session-flags).
+A visit lets someone read a guild before joining. A visitor sees the channels the @everyone role can read, with only the @everyone overwrite applied, and can't post, react, type, join voice or see the member list. Visits need the `guild_visits` [experiment assignment](/http-api/experiments/#guild-visits-assignment-object), and a session gets its visited guilds only when it identifies with the [session flag](/gateway/commands/#session-flags) `GUILD_VISITS` set.
 
 A guild takes visitors while it has `VISITS_ENABLED`. A visit starts from [Visit invite guild](/http-api/invites/#visit-invite-guild), [Visit discovery guild](/http-api/discovery/#visit-discovery-guild) or the instance's single community after sign up. Visitors can't see private threads, and adult channels stay hidden from people who may not see adult content. Without a verified email, a visitor sees only the last `guild_visit_history_days_unverified` days of messages (30 by default). Search by author or mention returns 400 `SEARCH_FILTER_NEEDS_MEMBERSHIP`.
 
-You can visit `max_guild_visits` guilds at once (10 by default, half without a verified email), and starting another ends the oldest. A visit ends in these cases, and each one sends [Guild Delete](/gateway/events/#guild-delete).
+You can visit `max_guild_visits` guilds at once (10 by default, half without a verified email), and starting another ends the oldest. A visit ends in these cases, and each one sends a [Guild Delete](/gateway/events/#guild-delete) event:
 
 - 14 days pass without you opening it
 - Its invite is deleted or expires
@@ -574,7 +580,7 @@ The rate limit is 100 requests per 10 seconds, on the `guild:read::guild_id` buc
 
 <RouteHeader method="PATCH" path="/v1/guilds/{guild_id}" bot auditReason mfa />
 
-Changes guild settings and returns the updated [guild object](#guild-object). You need `MANAGE_GUILD`, which is an [elevated permission](/http-api/permissions/#elevated-permissions). Only the owner can change `mfa_level`, and it needs [sudo mode](#sudo-verification-fields).
+Changes guild settings and returns the updated [guild object](#guild-object). You need `MANAGE_GUILD`, which is an [elevated permission](/http-api/permissions/#elevated-permissions). Only the owner can change `mfa_level`, and that change needs [sudo mode](#sudo-verification-fields).
 
 ### JSON body
 
@@ -584,7 +590,7 @@ Changes guild settings and returns the updated [guild object](#guild-object). Yo
 | icon? | ?base64 string | Guild icon, or null to clear it |
 | system_channel_id? | ?snowflake | Text or announcement channel for system messages, or null to clear it |
 | system_channel_flags? | integer | [System channel flags](#system-channel-flags) |
-| afk_channel_id? | ?snowflake | AFK voice channel ID, or null to clear it |
+| afk_channel_id? | ?snowflake | AFK voice channel ID, which can't be a stage channel, or null to clear it |
 | afk_timeout? | integer | AFK timeout in seconds (60-3600) |
 | default_message_notifications? | integer | [Default message notification level](#default-message-notification-levels) |
 | verification_level? | integer | [Verification level](#verification-levels) |
@@ -616,7 +622,7 @@ Changes guild settings and returns the updated [guild object](#guild-object). Yo
 
 <sup>4</sup> Needs `INVITE_SPLASH`
 
-<sup>5</sup> You can only add or remove `INVITES_DISABLED`, `TEXT_CHANNEL_FLEXIBLE_NAMES`, `DETACHED_BANNER`, `CLONE_EMOJI_ENABLED`, `CLONE_STICKER_ENABLED`, `HIDE_OWNER_CROWN`, `VISITS_ENABLED`, `MEMBER_DMS_DISABLED` and `SELF_ASSIGNABLE_ROLES_ENABLED`, and Fluxer keeps every other feature the guild has. Adding or removing `SELF_ASSIGNABLE_ROLES_ENABLED` also needs `MANAGE_ROLES`
+<sup>5</sup> You can only add or remove `INVITES_DISABLED`, `TEXT_CHANNEL_FLEXIBLE_NAMES`, `DETACHED_BANNER`, `CLONE_EMOJI_ENABLED`, `CLONE_STICKER_ENABLED`, `HIDE_OWNER_CROWN`, `VISITS_ENABLED`, `MEMBER_DMS_DISABLED` and `SELF_ASSIGNABLE_ROLES_ENABLED`, and Fluxer keeps every other feature the guild has. Adding or removing `SELF_ASSIGNABLE_ROLES_ENABLED` also needs `MANAGE_ROLES`, and adding it needs `SELF_ASSIGNABLE_ROLES` or the [self-assignable roles experiment](/http-api/experiments/#self-assignable-roles-assignment-object) for you
 
 :::caution[Leaving out a feature you can change removes it]
 Send the current `features` array with your changes applied.
@@ -629,6 +635,7 @@ Send the current `features` array with your changes applied.
 | 200 | [guild object](#guild-object) | The guild was updated |
 | 400 | [error response](/http-api/#error-response) | `TWO_FACTOR_REQUIRED` when the guild has the [ELEVATED MFA level](#mfa-levels) and you have no authenticator |
 | 403 | [error response](/http-api/#error-response) | `SUDO_MODE_REQUIRED` when changing `mfa_level` without a proof |
+| 403 | [error response](/http-api/#error-response) | `SELF_ASSIGNABLE_ROLES_UNAVAILABLE` when adding `SELF_ASSIGNABLE_ROLES_ENABLED` without `SELF_ASSIGNABLE_ROLES` or the experiment |
 
 Every successful request sends [Guild Update](/gateway/events/#guild-update), and a request that changes something also records a [`GUILD_UPDATE`](/http-api/guild-audit-logs/#audit-actions) audit entry.
 
@@ -638,7 +645,7 @@ The rate limit is 20 requests per 10 seconds, on the `guild:update::guild_id` bu
 
 <RouteHeader method="PUT" path="/v1/guilds/{guild_id}/self-assignable-roles" bot auditReason mfa />
 
-Replaces the guild's [self-assignable role sections](#self-assignable-role-section-object) and returns them. You need `MANAGE_GUILD` and `MANAGE_ROLES`, which are [elevated permissions](/http-api/permissions/#elevated-permissions). Each role that isn't already in a section must be below your highest role, unless you own the guild. So must a listed role that your change opens to more members: removing its section's required roles, adding another one (members only need one of them), or moving it to a less restricted section. Otherwise, roles that are already in a section can stay or be taken out, wherever they are. Fluxer keeps the sections whether or not the guild has `SELF_ASSIGNABLE_ROLES_ENABLED`.
+Replaces the guild's [self-assignable role sections](#self-assignable-role-section-object) and returns them. The guild needs `SELF_ASSIGNABLE_ROLES` or the [self-assignable roles experiment](/http-api/experiments/#self-assignable-roles-assignment-object) has to include you, and you need `MANAGE_GUILD` and `MANAGE_ROLES`, which are [elevated permissions](/http-api/permissions/#elevated-permissions). Unless you own the guild, a role you add must be below your highest role, and so must a listed role that your change opens to more members. Roles with moderation or management permissions, in the guild or in any channel, can't be in a section, and every role in a section must be below every role with moderation permissions.
 
 ### JSON body
 
@@ -654,11 +661,11 @@ Replaces the guild's [self-assignable role sections](#self-assignable-role-secti
 | content? | string | Markdown text shown above the roles (at most 1000 characters). Defaults to empty |
 | roles<sup>2</sup> | array[[self-assignable role request](#self-assignable-role-request-object) object] | The roles, in display order (1-25) |
 | max_roles? | ?integer | The most roles a member can choose from the section (1-25). Leave it out or null for no limit |
-| required_role_ids?<sup>3</sup> | array[snowflake] | IDs of roles a member needs one of to see the section and add or remove its roles (at most 25). Leave it out or empty to show the section to everyone |
+| required_role_ids?<sup>3</sup> | array[snowflake] | IDs of roles a member needs one of to add or remove the section's roles (at most 25). Leave it out or empty to open the section to everyone |
 
 <sup>1</sup> A section without an `id`, or with one that doesn't match an existing section, gets a new ID
 
-<sup>2</sup> A role can only be in one section, and @everyone can't be in any. Fails with the field code `INVALID_ROLE_ID` for @everyone or a role that isn't in the guild, and `DUPLICATE_SELF_ASSIGNABLE_ROLE` for a role that is listed twice
+<sup>2</sup> A role can only be in one section, and @everyone can't be in any. Fails with the field code `INVALID_ROLE_ID` for @everyone or a role that isn't in the guild, `DUPLICATE_SELF_ASSIGNABLE_ROLE` for a role that is listed twice, and `SELF_ASSIGNABLE_ROLE_HAS_ELEVATED_PERMISSIONS` for a role with any of `ADMINISTRATOR`, `KICK_MEMBERS`, `BAN_MEMBERS`, `MODERATE_MEMBERS`, `MENTION_EVERYONE`, `VIEW_AUDIT_LOG`, `PIN_MESSAGES`, `BYPASS_SLOWMODE`, `MUTE_MEMBERS`, `DEAFEN_MEMBERS`, `MOVE_MEMBERS`, `MODERATE_STAGE`, `PRIORITY_SPEAKER`, `CREATE_EXPRESSIONS`, `UPDATE_RTC_REGION` or a `MANAGE_` permission, in the guild or in a channel. `SELF_ASSIGNABLE_ROLE_ABOVE_MODERATOR_ROLES` is for a role that isn't below every role with `ADMINISTRATOR`, `KICK_MEMBERS`, `BAN_MEMBERS`, `MODERATE_MEMBERS`, `MANAGE_NICKNAMES` or `MANAGE_ROLES`
 
 <sup>3</sup> Fails with the field code `INVALID_ROLE_ID` for @everyone or a role that isn't in the guild, unless the same section already required that deleted role
 
@@ -667,7 +674,7 @@ Replaces the guild's [self-assignable role sections](#self-assignable-role-secti
 | Field | Type | Description |
 | --- | --- | --- |
 | id | snowflake | The ID of the role |
-| description? | string | Plain text shown with the role, so members know what they're choosing (at most 100 characters). Defaults to empty |
+| description? | string | Plain text shown with the role when members choose it (at most 100 characters). Defaults to empty |
 
 ### Response
 
@@ -675,6 +682,7 @@ Replaces the guild's [self-assignable role sections](#self-assignable-role-secti
 | --- | --- | --- |
 | 200 | array[[self-assignable role section](#self-assignable-role-section-object) object] | The sections were saved |
 | 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` without both permissions, or when a role you add or open to more members isn't below your highest role |
+| 403 | [error response](/http-api/#error-response) | `SELF_ASSIGNABLE_ROLES_UNAVAILABLE` when the guild doesn't have `SELF_ASSIGNABLE_ROLES` and the experiment leaves you out |
 
 Every successful request sends [Guild Update](/gateway/events/#guild-update). A request that changes the sections also records a [`GUILD_UPDATE`](/http-api/guild-audit-logs/#audit-actions) audit entry with the `self_assignable_role_ids`, `self_assignable_role_descriptions`, `self_assignable_role_section_contents`, `self_assignable_role_section_max_roles` and `self_assignable_required_role_ids` keys.
 
@@ -830,7 +838,7 @@ The rate limit is 30 requests per 10 seconds, on the `user:guild_visits` bucket.
 
 <RouteHeader method="POST" path="/v1/users/@me/guild-visits/{guild_id}/join" />
 
-Turns your visit into membership and returns the [guild object](#guild-object). The join runs the same checks as the invite or discovery listing that started the visit. Your sessions get [Guild Create](/gateway/events/#guild-create).
+Turns your visit into membership and returns the [guild object](#guild-object). The join runs the same checks as the invite or discovery listing that started the visit. Fluxer sends [Guild Create](/gateway/events/#guild-create) to your sessions.
 
 ### Response
 

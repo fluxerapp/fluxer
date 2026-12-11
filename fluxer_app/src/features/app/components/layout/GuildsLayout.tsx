@@ -29,6 +29,11 @@ import {
 	useFrameBatchedDMListRows,
 } from '@app/features/app/components/layout/guilds_layout/GuildListDMAnimation';
 import {GuildRailLayoutItem} from '@app/features/app/components/layout/guilds_layout/GuildRailLayoutAnimation';
+import {
+	MobileChatHostContext,
+	parseMobilePaneRoute,
+	useMobileChatPager,
+} from '@app/features/app/components/layout/MobileChatPager';
 import {OutlineFrame} from '@app/features/app/components/layout/OutlineFrame';
 import type {ScrollIndicatorSeverity} from '@app/features/app/components/layout/ScrollIndicatorStateMachine';
 import {AddGuildButton} from '@app/features/app/components/layout/sidebar_nav/AddGuildButton';
@@ -77,7 +82,6 @@ import {
 import {useRovingFocusList} from '@app/features/app/hooks/useRovingFocusList';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {afterBootReveal} from '@app/features/boot_state/BootReveal';
-import BootStateRestore from '@app/features/boot_state/BootStateRestore';
 import {currentUserAreaOverlayHeight, recordUserAreaOverlayHeight} from '@app/features/boot_state/BootViewport';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
@@ -87,7 +91,6 @@ import GuildFolderExpanded from '@app/features/guild/state/GuildFolderExpanded';
 import GuildListState, {type OrganizedItem} from '@app/features/guild/state/GuildList';
 import GuildReadState from '@app/features/guild/state/GuildReadState';
 import HiddenGuildListButtons from '@app/features/guild/state/HiddenGuildListButtons';
-import {PRIMARY_NAVIGATION_LANDMARK_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {preloadMacPermissionsModal} from '@app/features/permissions/system/commands/MacPermissionsModalCommands';
 import {useLocation} from '@app/features/platform/components/router/RouterReact';
 import {Platform} from '@app/features/platform/types/Platform';
@@ -129,8 +132,12 @@ import {autorun, untracked} from 'mobx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {useDrop} from 'react-dnd';
+import {useDragLayer, useDrop} from 'react-dnd';
 
+const COMMUNITIES_SIDEBAR_DESCRIPTOR = msg({
+	message: 'Communities sidebar',
+	comment: 'Screen reader label for the vertical list of communities and direct messages on the left edge of the app.',
+});
 const NEW_DESCRIPTOR = msg({
 	message: 'New',
 	context: 'navigation-badge',
@@ -1299,8 +1306,7 @@ const SKELETON_NAGBAR_ROW_SHAPES: Record<NagbarType, SkeletonNagbarRowShape> = {
 	[NagbarType.LEGACY_PRICE_OPT_IN]: {tone: SkeletonNagbarTone.BRAND, hasActions: true},
 	[NagbarType.GIFT_INVENTORY]: {tone: SkeletonNagbarTone.BRAND, hasActions: true},
 	[NagbarType.DESKTOP_DOWNLOAD]: {tone: SkeletonNagbarTone.BRAND, hasActions: true},
-	[NagbarType.ANDROID_APP]: {tone: SkeletonNagbarTone.BRAND, hasActions: true},
-	[NagbarType.GUILD_MEMBERSHIP_CTA]: {tone: SkeletonNagbarTone.BRAND, hasActions: true},
+	[NagbarType.MOBILE_APP]: {tone: SkeletonNagbarTone.BRAND, hasActions: true},
 	[NagbarType.VISIONARY_MFA]: {tone: SkeletonNagbarTone.BRAND, hasActions: true},
 	[NagbarType.VOICE_SESSION_RESTORE]: {tone: SkeletonNagbarTone.VOICE, hasActions: true},
 	[NagbarType.TERMS_ACCEPTANCE]: {tone: SkeletonNagbarTone.LEGAL, hasActions: true},
@@ -1521,10 +1527,14 @@ function createGuildRailSkeletonLayout({
 	});
 }
 
-const GuildList = observer(() => {
+const GuildList = observer(({inert}: {inert: boolean}) => {
 	const {i18n} = useLingui();
-	const [activeDragItem, setActiveDragItem] = useState<GuildDragItem | null>(null);
-	const isDragging = activeDragItem != null;
+	const isDragging = useDragLayer((monitor) => {
+		if (!monitor.isDragging()) return false;
+		const itemType = monitor.getItemType();
+		return itemType === DragItemType.GUILD_ITEM || itemType === DragItemType.GUILD_FOLDER;
+	});
+	useStaleDragRecovery(isDragging);
 	const guildNavigationVisibility = useGuildNavigationVisibility();
 	const organizedItems = GuildListState.getOrganizedGuildList();
 	const visitingGuilds = GuildListState.visitingGuilds;
@@ -1733,29 +1743,6 @@ const GuildList = observer(() => {
 		},
 		[organizedItems],
 	);
-	const dragStartFrameRef = useRef<number | null>(null);
-	const cancelDragStartFrame = useCallback(() => {
-		if (dragStartFrameRef.current == null) return;
-		window.cancelAnimationFrame(dragStartFrameRef.current);
-		dragStartFrameRef.current = null;
-	}, []);
-	const handleDragStateChange = useCallback(
-		(item: GuildDragItem | null) => {
-			cancelDragStartFrame();
-			if (item == null) {
-				setActiveDragItem(null);
-				return;
-			}
-			dragStartFrameRef.current = window.requestAnimationFrame(() => {
-				dragStartFrameRef.current = null;
-				setActiveDragItem(item);
-			});
-		},
-		[cancelDragStartFrame],
-	);
-	useEffect(() => cancelDragStartFrame, [cancelDragStartFrame]);
-	const clearActiveDragItem = useCallback(() => handleDragStateChange(null), [handleDragStateChange]);
-	useStaleDragRecovery(isDragging, clearActiveDragItem);
 	const guildNavigationRows = useMemo(
 		() =>
 			createGuildNavigationRows({
@@ -2040,7 +2027,6 @@ const GuildList = observer(() => {
 								isSelected={isFolderSelected}
 								isSortingList={isDragging}
 								onGuildDrop={handleGuildDrop}
-								onDragStateChange={handleDragStateChange}
 								guildNavigationIndexes={guildNavigationIndexes}
 								selectedGuildIndex={selectedGuildIndex}
 								registerScrollTarget={scrollTargetRegistry.register}
@@ -2066,7 +2052,6 @@ const GuildList = observer(() => {
 							guildIndex={guildIndex}
 							selectedGuildIndex={selectedGuildIndex}
 							onGuildDrop={handleGuildDrop}
-							onDragStateChange={handleDragStateChange}
 							disableDrag={false}
 							insideFolderId={null}
 							isLastInsideFolder={false}
@@ -2111,7 +2096,6 @@ const GuildList = observer(() => {
 							guildIndex={null}
 							selectedGuildIndex={selectedGuildIndex}
 							onGuildDrop={null}
-							onDragStateChange={null}
 							disableDrag={true}
 							insideFolderId={null}
 							isLastInsideFolder={false}
@@ -2179,7 +2163,9 @@ const GuildList = observer(() => {
 	return (
 		<nav
 			className={styles.guildListScrollerWrapper}
-			aria-label={i18n._(PRIMARY_NAVIGATION_LANDMARK_DESCRIPTOR)}
+			inert={inert}
+			aria-label={i18n._(COMMUNITIES_SIDEBAR_DESCRIPTOR)}
+			data-jump-section="communities"
 			data-flx="app.guilds-layout.guild-list.guild-list-scroller-wrapper"
 		>
 			<Scroller
@@ -2226,12 +2212,14 @@ export const GuildsLayout = observer(({children}: {children: React.ReactNode}) =
 	const layoutRef = useRef<HTMLDivElement | null>(null);
 	const userAreaWrapperRef = useRef<HTMLDivElement | null>(null);
 	const [initialOverlayHeightPx] = useState(currentUserAreaOverlayHeight);
+	const mobilePaneRoute =
+		mobileLayout.enabled && !isVoiceCallFullscreenActive ? parseMobilePaneRoute(location.pathname) : null;
+	const mobileChatPager = useMobileChatPager(layoutRef, mobilePaneRoute);
+	const mobileUnderlayInert = mobilePaneRoute?.chat === true && !mobileChatPager.swipeInActive;
 	const showGuildListOnMobile =
 		!isVoiceCallFullscreenActive &&
 		mobileLayout.enabled &&
-		(location.pathname === Routes.ME ||
-			Routes.isDiscoverRoute(location.pathname) ||
-			(Routes.isChannelRoute(location.pathname) && location.pathname.split('/').length === 3));
+		(location.pathname === Routes.ME || Routes.isDiscoverRoute(location.pathname) || mobilePaneRoute !== null);
 	const showBottomNav =
 		!isVoiceCallFullscreenActive &&
 		mobileLayout.enabled &&
@@ -2242,16 +2230,7 @@ export const GuildsLayout = observer(({children}: {children: React.ReactNode}) =
 			location.pathname === Routes.YOU ||
 			(Routes.isGuildChannelRoute(location.pathname) && location.pathname.split('/').length === 3));
 	const nagbarConditions = useNagbarConditions();
-	const shownNagbars = useActiveNagbars(nagbarConditions);
-	const restoredViewShown = BootStateRestore.phase === 'stale';
-	const activeNagbars = useMemo(
-		() => (restoredViewShown ? shownNagbars.filter((nagbar) => nagbar.type !== NagbarType.CONNECTION) : shownNagbars),
-		[restoredViewShown, shownNagbars],
-	);
-	const overlayNagbars = useMemo(
-		() => (restoredViewShown ? shownNagbars.filter((nagbar) => nagbar.type === NagbarType.CONNECTION) : []),
-		[restoredViewShown, shownNagbars],
-	);
+	const activeNagbars = useActiveNagbars(nagbarConditions);
 	const skeletonNagbarRows = useMemo(() => activeNagbars.map(createSkeletonNagbarRow), [activeNagbars]);
 	const skeletonNagbarRowKey = useMemo(
 		() => skeletonNagbarRows.map((row) => `${row.tone}:${row.hasActions}:${row.dismissible}`).join(','),
@@ -2312,6 +2291,12 @@ export const GuildsLayout = observer(({children}: {children: React.ReactNode}) =
 		afterBootReveal(preloadMacPermissionsModal);
 	}, []);
 	const shouldShowSidebarDivider = !mobileLayout.enabled;
+	const nagbars =
+		isVoiceCallFullscreenActive || activeNagbars.length === 0 ? null : (
+			<div className={styles.nagbarStack} data-flx="app.guilds-layout.nagbar-stack">
+				<NagbarContainer nagbars={activeNagbars} data-flx="app.guilds-layout.nagbar-container" />
+			</div>
+		);
 	return (
 		<div
 			ref={layoutRef}
@@ -2319,14 +2304,20 @@ export const GuildsLayout = observer(({children}: {children: React.ReactNode}) =
 				styles.guildsLayoutContainer,
 				isVoiceCallFullscreenActive && styles.guildsLayoutFullscreen,
 				mobileLayout.enabled && !showGuildListOnMobile && styles.guildsLayoutContainerMobile,
+				mobilePaneRoute && styles.guildsLayoutMobilePanes,
 				shouldReserveUserAreaSpace && styles.guildsLayoutReserveSpace,
-				showBottomNav && styles.guildsLayoutReserveMobileBottomNav,
+				(showBottomNav || mobilePaneRoute) && styles.guildsLayoutReserveMobileBottomNav,
 			)}
 			style={resolveGuildsLayoutStyle(mobileLayout.enabled, SidebarWidth.cssValue, initialOverlayHeightPx)}
 			data-flx="app.guilds-layout.guilds-layout"
 		>
+			{mobilePaneRoute && (
+				<div className={styles.mobileNagbars} data-flx="app.guilds-layout.mobile-nagbars">
+					{nagbars}
+				</div>
+			)}
 			{!isVoiceCallFullscreenActive && (!mobileLayout.enabled || showGuildListOnMobile) && (
-				<GuildList key="guild-list" data-flx="app.guilds-layout.guild-list" />
+				<GuildList key="guild-list" inert={mobileUnderlayInert} data-flx="app.guilds-layout.guild-list" />
 			)}
 			<div
 				key="content"
@@ -2335,6 +2326,7 @@ export const GuildsLayout = observer(({children}: {children: React.ReactNode}) =
 					isVoiceCallFullscreenActive && styles.contentContainerFullscreen,
 					mobileLayout.enabled && !showGuildListOnMobile && styles.contentContainerMobile,
 				)}
+				inert={mobileUnderlayInert}
 				data-flx="app.guilds-layout.content-container"
 			>
 				<TopNagbarContext.Provider value={activeNagbars.length}>
@@ -2343,22 +2335,7 @@ export const GuildsLayout = observer(({children}: {children: React.ReactNode}) =
 						cornerCap={!isVoiceCallFullscreenActive}
 						sidebarDivider={!isVoiceCallFullscreenActive && shouldShowSidebarDivider}
 						sidebarResizeHandle={!isVoiceCallFullscreenActive && shouldShowSidebarDivider}
-						nagbar={
-							isVoiceCallFullscreenActive ? null : (
-								<>
-									{activeNagbars.length > 0 && (
-										<div className={styles.nagbarStack} data-flx="app.guilds-layout.nagbar-stack">
-											<NagbarContainer nagbars={activeNagbars} data-flx="app.guilds-layout.nagbar-container" />
-										</div>
-									)}
-									{overlayNagbars.length > 0 && (
-										<div className={styles.nagbarOverlay} data-flx="app.guilds-layout.nagbar-overlay">
-											<NagbarContainer nagbars={overlayNagbars} data-flx="app.guilds-layout.nagbar-overlay-container" />
-										</div>
-									)}
-								</>
-							)
-						}
+						nagbar={mobilePaneRoute ? null : nagbars}
 						data-flx="app.guilds-layout.outline-frame"
 					>
 						<div
@@ -2367,11 +2344,43 @@ export const GuildsLayout = observer(({children}: {children: React.ReactNode}) =
 							tabIndex={-1}
 							data-flx="app.guilds-layout.main-content"
 						>
-							{children}
+							<MobileChatHostContext.Provider value={mobileChatPager.chatHost}>
+								{children}
+							</MobileChatHostContext.Provider>
 						</div>
 					</OutlineFrame>
 				</TopNagbarContext.Provider>
 			</div>
+			{mobilePaneRoute && (
+				<div
+					ref={mobileChatPager.pagerRef}
+					className={clsx(
+						styles.mobilePager,
+						!mobilePaneRoute.chat && styles.mobilePagerIdle,
+						mobileChatPager.swipeInActive && styles.mobilePagerSwipeIn,
+					)}
+					data-flx="app.guilds-layout.mobile-pager"
+				>
+					<div className={styles.mobilePagerSpacer} data-flx="app.guilds-layout.mobile-pager.spacer" />
+					<div
+						ref={mobileChatPager.slotRef}
+						className={styles.mobilePagerSlot}
+						data-flx="app.guilds-layout.mobile-pager.slot"
+					>
+						<OutlineFrame
+							className={styles.outlineFrame}
+							cornerCap={true}
+							data-flx="app.guilds-layout.mobile-pager.outline-frame"
+						>
+							<div
+								ref={mobileChatPager.hostRef}
+								className={styles.contentInner}
+								data-flx="app.guilds-layout.mobile-pager.chat-host"
+							/>
+						</OutlineFrame>
+					</div>
+				</div>
+			)}
 			{!isVoiceCallFullscreenActive && !mobileLayout.enabled && user && (
 				<div ref={userAreaWrapperRef} className={styles.userAreaWrapper} data-flx="app.guilds-layout.user-area-wrapper">
 					<UserArea user={user} data-flx="app.guilds-layout.user-area" />

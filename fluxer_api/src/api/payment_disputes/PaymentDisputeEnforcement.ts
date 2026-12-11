@@ -14,6 +14,7 @@ import {
 	type PaymentDisputeClosureReason,
 } from '@app/api/enforcement/EnforcementDecisionService';
 import {hasHolderDeletionPending} from '@app/api/enforcement/SuspensionState';
+import {emitAdminAction} from '@app/api/infrastructure/events/DomainEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {KVAccountDeletionQueueService} from '@app/api/infrastructure/KVAccountDeletionQueueService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
@@ -23,13 +24,6 @@ import {Logger} from '@app/api/Logger';
 import {getWorkerService} from '@app/api/middleware/ServiceRegistry';
 import type {User} from '@app/api/models/User';
 import type {OAuth2TokenRepository} from '@app/api/oauth/repositories/OAuth2TokenRepository';
-import {
-	barOperatorPassAfterDispute,
-	liftOperatorPassDisputeBar,
-	type OperatorPassDisputeBarProgress,
-	type OperatorPassDisputeServices,
-} from '@app/api/operator_pass/OperatorPassDisputeBar';
-import {followOperatorPassWallStanding} from '@app/api/operator_pass/OperatorPassWallStanding';
 import type {
 	PaymentDisputeRepository,
 	PaymentDisputeReviewPatch,
@@ -77,7 +71,6 @@ export interface PaymentDisputeEnforcementDependencies {
 	oauth2Tokens: Pick<OAuth2TokenRepository, 'deleteAllAccessTokensForUser' | 'deleteAllRefreshTokensForUser'>;
 	systemDm: SystemDmDeps | null;
 	enforcement: EnforcementDecisionService;
-	operatorPass: OperatorPassDisputeServices | null;
 }
 
 export function getPaymentDisputeWarningDeadline(evidenceDueBy: Date | null, now: Date): Date | null {
@@ -116,19 +109,7 @@ function isLostAfterWarning(review: PaymentDisputeReviewRow): boolean {
 }
 
 export function shouldCloseAfterPaymentDispute(review: PaymentDisputeReviewRow): boolean {
-	return review.product !== 'operator_pass' && review.enforcement_decision_id == null && isLostAfterWarning(review);
-}
-
-function operatorPassDisputeAuditKey(disputeId: string): string {
-	return `payment_dispute:operator_pass_bar:audit_pending:${disputeId}`;
-}
-
-function operatorPassDisputeNoticeKey(disputeId: string): string {
-	return `payment_dispute:operator_pass_bar:notice_pending:${disputeId}`;
-}
-
-export function shouldBarAfterOperatorPassDispute(review: PaymentDisputeReviewRow): boolean {
-	return review.product === 'operator_pass' && isLostAfterWarning(review);
+	return review.product === 'plutonium' && review.enforcement_decision_id == null && isLostAfterWarning(review);
 }
 
 function getClosingDecisionId(user: User): bigint | null {
@@ -243,16 +224,6 @@ export class PaymentDisputeEnforcementService {
 		const decisionEnded = review.enforcement_decision_id
 			? await this.releaseClosure(review, review.enforcement_decision_id, params)
 			: false;
-		const operatorPass = this.deps.operatorPass;
-		if (review.product === 'operator_pass' && operatorPass) {
-			const user = await this.deps.userRepository.findUnique(review.purchaser_id);
-			if (user) {
-				const otherGrounds = (await this.deps.repository.listReviewsByPurchaser(review.purchaser_id)).filter(
-					(other) => other.dispute_id !== review.dispute_id && shouldBarAfterOperatorPassDispute(other),
-				);
-				await liftOperatorPassDisputeBar(operatorPass, this.disputeBarProgress, user, review.dispute_id, otherGrounds);
-			}
-		}
 		const reversed = await this.patchReview(review.dispute_id, {
 			status: Db.set('justified'),
 			reversed_at: Db.set(new Date()),
@@ -265,6 +236,7 @@ export class PaymentDisputeEnforcementService {
 				message: 'The review changed while it was being reversed',
 			});
 		}
+		emitAdminAction(params.actor.adminUserId, review.purchaser_id, 'reverse_payment_dispute');
 		return {review: reversed, decisionEnded};
 	}
 
@@ -303,8 +275,7 @@ export class PaymentDisputeEnforcementService {
 	async closeWaitingAccounts(reviews: ReadonlyArray<PaymentDisputeReviewRow>): Promise<number> {
 		let failed = 0;
 		for (const review of reviews) {
-			const close = shouldCloseAfterPaymentDispute(review);
-			if (!close && !shouldBarAfterOperatorPassDispute(review)) {
+			if (!shouldCloseAfterPaymentDispute(review)) {
 				continue;
 			}
 			const user = await this.deps.userRepository.findUnique(review.purchaser_id);
@@ -312,11 +283,7 @@ export class PaymentDisputeEnforcementService {
 				continue;
 			}
 			try {
-				if (close) {
-					await this.closeAccount(review);
-				} else {
-					await this.barOperatorPass(review);
-				}
+				await this.closeAccount(review);
 			} catch (error) {
 				failed++;
 				Logger.warn(
@@ -327,61 +294,6 @@ export class PaymentDisputeEnforcementService {
 		}
 		return failed;
 	}
-
-	async barOperatorPass(review: PaymentDisputeReviewRow): Promise<boolean> {
-		const services = this.deps.operatorPass;
-		if (!services) {
-			return false;
-		}
-		return this.withDecisionLock(review.dispute_id, () =>
-			this.withAccountLock(review.purchaser_id, () => this.barOperatorPassLocked(services, review.dispute_id)),
-		);
-	}
-
-	private async barOperatorPassLocked(services: OperatorPassDisputeServices, disputeId: string): Promise<boolean> {
-		const current = await this.requireReview(disputeId);
-		if (!shouldBarAfterOperatorPassDispute(current)) {
-			return false;
-		}
-		const user = await this.deps.userRepository.findUnique(current.purchaser_id);
-		if (!user || user.deletionStartedAt) {
-			return false;
-		}
-		const barred = await barOperatorPassAfterDispute(services, this.disputeBarProgress, user, current);
-		if (barred) {
-			await this.deps.auditService.createAuditLog({
-				adminUserId: SYSTEM_USER_ID,
-				targetType: 'user',
-				targetId: BigInt(user.id),
-				action: 'bar_operator_pass_after_payment_dispute',
-				auditLogReason: `Payment dispute ${current.dispute_id} on Operator Pass order ${current.order_id} was found unjustified, the account was warned and the dispute ended with the money returned after ${current.warning_deadline?.toISOString()}`,
-				metadata: new Map([
-					['dispute_id', current.dispute_id],
-					['decided_by', (current.decided_by ?? SYSTEM_USER_ID).toString()],
-				]),
-			});
-		}
-		return barred;
-	}
-
-	private readonly disputeBarProgress: OperatorPassDisputeBarProgress = {
-		isAuditPending: async (disputeId) =>
-			(await this.deps.cacheService.get<boolean>(operatorPassDisputeAuditKey(disputeId))) === true,
-		markAuditPending: async (disputeId) => {
-			await this.deps.cacheService.set(operatorPassDisputeAuditKey(disputeId), true);
-		},
-		clearAuditPending: async (disputeId) => {
-			await this.deps.cacheService.delete(operatorPassDisputeAuditKey(disputeId));
-		},
-		isNoticePending: async (disputeId) =>
-			(await this.deps.cacheService.get<boolean>(operatorPassDisputeNoticeKey(disputeId))) === true,
-		markNoticePending: async (disputeId) => {
-			await this.deps.cacheService.set(operatorPassDisputeNoticeKey(disputeId), true);
-		},
-		clearNoticePending: async (disputeId) => {
-			await this.deps.cacheService.delete(operatorPassDisputeNoticeKey(disputeId));
-		},
-	};
 
 	async closeAccount(review: PaymentDisputeReviewRow): Promise<PaymentDisputeReviewRow> {
 		return this.withDecisionLock(review.dispute_id, () =>
@@ -525,7 +437,6 @@ export class PaymentDisputeEnforcementService {
 			temp_banned_until: null,
 		});
 		await this.enforceClosure(user, updated, params.deletionAt, params.reasonCode);
-		await followOperatorPassWallStanding(user, updated);
 	}
 
 	private async enforceClosure(

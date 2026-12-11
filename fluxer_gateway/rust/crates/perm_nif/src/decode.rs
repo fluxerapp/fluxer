@@ -77,6 +77,7 @@ names! {
     PrivateThread = "private_thread",
     Forum = "forum",
     Media = "media",
+    Stage = "stage",
     ThreadKind = "thread_kind",
     OtherKind = "other_kind",
     NoCutoff = "no_cutoff",
@@ -951,6 +952,7 @@ fn kind_of<S: Source>(term: S) -> Decoded<ChannelKind> {
         (Name::AnnouncementThread, 10),
         (Name::PublicThread, 11),
         (Name::PrivateThread, 12),
+        (Name::Stage, 13),
         (Name::Forum, 15),
         (Name::Media, 16),
     ];

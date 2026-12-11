@@ -13,6 +13,7 @@ import {
 	parseTimestamp,
 	snowflakeTimestamp,
 } from '@app/features/read_state/state/read_states/shared';
+import {isQuietStageMessage} from '@app/features/read_state/utils/QuietStageMessage';
 import Relationships from '@app/features/relationship/state/Relationships';
 import ThreadMemberships from '@app/features/threads/state/ThreadMemberships';
 import UserGuildSettings from '@app/features/user/state/UserGuildSettings';
@@ -234,6 +235,7 @@ export class ReadStateEntry {
 				this.storedOldestUnreadMessageId = message.id;
 			}
 			if (this.isNewerThanAck(message.id)) {
+				if (isQuietStageMessage(message.type, message.mentionEveryone)) return;
 				loadedUnreadCount++;
 				if (recomputeMentions && !Relationships.isBlocked(message.author.id)) {
 					const mentions = message.mentions;

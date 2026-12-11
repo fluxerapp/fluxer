@@ -21,9 +21,11 @@ import {
 	unpublishLocalMediaPublications,
 } from '@app/features/voice/engine/VoiceTrackPublicationUtils';
 import {asVoiceTrackSource, VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
+import {isStageChannelId} from '@app/features/voice/utils/StageUtils';
 import {clearCameraVideoProcessor} from '@app/features/voice/utils/VideoBackgroundProcessor';
 import {getVoiceChannelPermissions, type VoiceChannelPermissions} from '@app/features/voice/utils/VoicePermissionUtils';
 import type {LocalAudioTrack, LocalVideoTrack, Room} from 'livekit-client';
+import {reaction} from 'mobx';
 
 const logger = new Logger('VoiceEngineV2AppPermissionAdapter');
 
@@ -170,7 +172,7 @@ class VoiceEngineV2AppPermissionAdapter extends Store {
 		assert.equal(this.permissionDisposer, null, 'permission watch must be stopped before starting a new watch');
 		assert.ok(this.hasEnforceableMediaSession(), 'permission watch requires an enforceable media session');
 		this.sendPermissionEvent({type: 'permission.watch.start', guildId, channelId, roomPresent: true});
-		this.permissionDisposer = Permission.subscribe(() => {
+		const recompute = () => {
 			const newPermissions = getVoiceChannelPermissions(channelId);
 			if (!newPermissions) {
 				logger.warn('No permissions for channel', {channelId});
@@ -181,7 +183,15 @@ class VoiceEngineV2AppPermissionAdapter extends Store {
 				permissions: newPermissions,
 			});
 			this.handlePermissionUpdate(newPermissions);
-		});
+		};
+		const disposePermissionSubscription = Permission.subscribe(recompute);
+		const disposeStageReaction = isStageChannelId(channelId)
+			? reaction(() => JSON.stringify(getVoiceChannelPermissions(channelId)), recompute)
+			: null;
+		this.permissionDisposer = () => {
+			disposePermissionSubscription();
+			disposeStageReaction?.();
+		};
 	}
 
 	private disposePermissionWatch(): void {

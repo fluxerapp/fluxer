@@ -24,11 +24,15 @@ import {
 	ReportNoteResponse,
 } from '@fluxer/schema/src/domains/admin/AdminReportNoteSchemas';
 import {
+	AdminReportGroupListResponse,
 	AdminReportListResponse,
 	AdminReportReasonsResponse,
+	ListReportGroupsQuery,
 	ListReportsQuery,
 	ReportAdminResponseSchema,
 	ResolveReportResponse,
+	ResolveReportsRequest,
+	ResolveReportsResponse,
 	type SearchReportsRequest,
 	UpdateReportRequest,
 } from '@fluxer/schema/src/domains/admin/AdminSchemas';
@@ -51,11 +55,9 @@ const REPORT_SORT_FIELD_BY_QUERY = {
 	resolved_at: 'resolvedAt',
 } as const;
 
-function toSearchReportsRequest(query: ListReportsQuery): SearchReportsRequest {
+function toReportFilterRequest(query: ListReportGroupsQuery) {
 	return {
 		query: query.q,
-		limit: query.limit,
-		offset: query.offset,
 		reporter_id: query.reporter_id,
 		status: query.status === undefined ? undefined : REPORT_STATUS_BY_FILTER[query.status],
 		report_type: query.report_type === undefined ? undefined : REPORT_TYPE_BY_FILTER[query.report_type],
@@ -67,8 +69,38 @@ function toSearchReportsRequest(query: ListReportsQuery): SearchReportsRequest {
 		reported_channel_id: query.reported_channel_id,
 		guild_context_id: query.guild_context_id,
 		resolved_by_admin_id: query.resolved_by_admin_id,
+		target_key: query.target_key,
+	};
+}
+
+function toSearchReportsRequest(query: ListReportsQuery): SearchReportsRequest {
+	return {
+		...toReportFilterRequest(query),
+		limit: query.limit,
+		offset: query.offset,
 		sort_by: REPORT_SORT_FIELD_BY_QUERY[query.sort_by],
 		sort_order: query.sort_order,
+	};
+}
+
+function reportFilterMetadata(query: ListReportGroupsQuery) {
+	return {
+		has_query: query.q === undefined ? undefined : true,
+		status: query.status,
+		report_type: query.report_type,
+		category: query.category,
+		reason: query.reason,
+		reporter_user_id: query.reporter_id,
+		reported_user_id: query.reported_user_id,
+		reported_webhook_id: query.reported_webhook_id,
+		reported_guild_id: query.reported_guild_id,
+		reported_channel_id: query.reported_channel_id,
+		context_guild_id: query.guild_context_id,
+		resolved_by_admin_user_id: query.resolved_by_admin_id,
+		target_key: query.target_key,
+		sort_order: query.sort_order,
+		limit: query.limit,
+		offset: query.offset,
 	};
 }
 
@@ -81,8 +113,7 @@ export function ReportAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_admin_reports',
 			summary: 'List reports',
-			description:
-				'Lists user and content reports from the report search index with pagination. Without a status filter the list covers reports of every status. A free-text query and the entity, category, reason and resolver filters narrow the results. Every response includes the total, offset and limit of the page. Reporter contact details are redacted unless the caller also holds REPORT_VIEW_REPORTER_PII. Requires REPORT_VIEW permission.',
+			description: 'Lists reports with search and filters. Requires the REPORT_VIEW permission.',
 			responseSchema: AdminReportListResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -92,7 +123,6 @@ export function ReportAdminController(app: HonoApp) {
 			const adminService = ctx.get('adminService');
 			const adminUserAcls = ctx.get('adminUserAcls');
 			const query = ctx.req.valid('query');
-			const status = query.status;
 			const response = await adminService.reportServiceAggregate.searchReports(
 				toSearchReportsRequest(query),
 				adminUserAcls,
@@ -102,27 +132,78 @@ export function ReportAdminController(app: HonoApp) {
 				targetId: 0n,
 				action: AdminAuditReadActions.SEARCH_REPORTS,
 				metadata: {
-					has_query: query.q === undefined ? undefined : true,
-					status,
-					report_type: query.report_type,
-					category: query.category,
-					reason: query.reason,
-					reporter_user_id: query.reporter_id,
-					reported_user_id: query.reported_user_id,
-					reported_webhook_id: query.reported_webhook_id,
-					reported_guild_id: query.reported_guild_id,
-					reported_channel_id: query.reported_channel_id,
-					context_guild_id: query.guild_context_id,
-					resolved_by_admin_user_id: query.resolved_by_admin_id,
+					...reportFilterMetadata(query),
 					sort_by: query.sort_by,
-					sort_order: query.sort_order,
-					limit: query.limit,
-					offset: query.offset,
 					result_count: response.reports.length,
 					total: response.total,
 				},
 			});
 			return ctx.json(response);
+		},
+	);
+	app.get(
+		'/admin/report-groups',
+		RateLimitMiddleware(RateLimitConfigs.ADMIN_LOOKUP),
+		requireAdminACL(AdminACLs.REPORT_VIEW),
+		Validator('query', ListReportGroupsQuery),
+		OpenAPI({
+			operationId: 'list_admin_report_groups',
+			summary: 'List reports grouped by target',
+			description: 'Lists reports grouped by reported target. Requires the REPORT_VIEW permission.',
+			responseSchema: AdminReportGroupListResponse,
+			statusCode: 200,
+			security: 'adminApiKey',
+			tags: 'Admin',
+		}),
+		async (ctx) => {
+			const query = ctx.req.valid('query');
+			const response = await ctx
+				.get('adminService')
+				.reportServiceAggregate.listReportGroups(
+					toReportFilterRequest(query),
+					{limit: query.limit, offset: query.offset, sortOrder: query.sort_order},
+					ctx.get('adminUserAcls'),
+				);
+			await recordAdminRead(ctx, {
+				targetType: 'report',
+				targetId: 0n,
+				action: AdminAuditReadActions.LIST_REPORT_GROUPS,
+				metadata: {
+					...reportFilterMetadata(query),
+					result_count: response.groups.length,
+					total: response.total,
+				},
+			});
+			return ctx.json(response);
+		},
+	);
+	app.post(
+		'/admin/reports/resolve',
+		RateLimitMiddleware(RateLimitConfigs.ADMIN_LOOKUP),
+		requireAdminACL(AdminACLs.REPORT_RESOLVE),
+		Validator('json', ResolveReportsRequest),
+		OpenAPI({
+			operationId: 'resolve_admin_reports',
+			summary: 'Resolve several reports',
+			description: 'Resolves several reports with the same outcome. Requires the REPORT_RESOLVE permission.',
+			responseSchema: ResolveReportsResponse,
+			statusCode: 200,
+			security: 'adminApiKey',
+			tags: 'Admin',
+		}),
+		async (ctx) => {
+			const {report_ids, public_comment, notify_reporter, resolution, outcome, duplicate_of} = ctx.req.valid('json');
+			return ctx.json(
+				await ctx.get('adminService').reportServiceAggregate.resolveReports(report_ids.map(createReportID), {
+					adminUserId: ctx.get('adminUserId'),
+					publicComment: public_comment || null,
+					auditLogReason: ctx.get('auditLogReason'),
+					notifyReporter: notify_reporter,
+					resolution,
+					outcome,
+					duplicateOf: duplicate_of === undefined ? undefined : createReportID(duplicate_of),
+				}),
+			);
 		},
 	);
 	app.get(
@@ -132,8 +213,7 @@ export function ReportAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_admin_report_reasons',
 			summary: 'List report reasons',
-			description:
-				'Lists every reason key a report filed through a report flow can carry, with its English label, whether it is a highest-priority reason, and the legacy category it maps to for message, user and community reports. Requires REPORT_VIEW permission.',
+			description: 'Lists every report reason with its label. Requires the REPORT_VIEW permission.',
 			responseSchema: AdminReportReasonsResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -159,8 +239,7 @@ export function ReportAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_admin_report',
 			summary: 'Get report',
-			description:
-				'Retrieves detailed information about a specific report including content, reporter, reason, the message context and profile snapshot captured when it was filed, and its internal notes. Requires REPORT_VIEW permission.',
+			description: 'Returns a report with its context and notes. Requires the REPORT_VIEW permission.',
 			responseSchema: ReportAdminResponseSchema,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -192,8 +271,7 @@ export function ReportAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'update_admin_report',
 			summary: 'Update report',
-			description:
-				'Moves a report to the resolved status. resolution is required. actioned also needs the outcome for the reported item, and no_violation sets the outcome no_violation. duplicate needs duplicate_of and takes the outcome stored on that report. The reporter is told the outcome: an account reporter by system DM and email, a Digital Services Act notifier by email. The system DM is left out when the instance has direct messages turned off. A duplicate of a report with no outcome yet is resolved without telling the reporter. notify_reporter false leaves the public comment out of that notice. Nothing is sent when the reporter account is deleted, or barred from reporting when the report was filed. Creates an audit log entry. Requires REPORT_RESOLVE permission.',
+			description: 'Resolves a report and notifies the reporter. Requires the REPORT_RESOLVE permission.',
 			responseSchema: ResolveReportResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -226,8 +304,7 @@ export function ReportAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_admin_report_notes',
 			summary: 'List report notes',
-			description:
-				'Lists the internal notes on a report, oldest first. Notes are staff only and are deleted with the report. Requires REPORT_VIEW permission.',
+			description: 'Lists the internal notes on a report. Requires the REPORT_VIEW permission.',
 			responseSchema: ReportNoteListResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -254,8 +331,7 @@ export function ReportAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'annotate_admin_report',
 			summary: 'Add a note to a report',
-			description:
-				'Appends an internal note to a report. Notes are staff only, never change and are deleted with the report. Creates audit log entry. Requires REPORT_RESOLVE permission.',
+			description: 'Adds an internal note to a report. Requires the REPORT_RESOLVE permission.',
 			responseSchema: ReportNoteResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -285,8 +361,7 @@ export function ReportAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'set_admin_report_legal_hold',
 			summary: 'Set report legal hold',
-			description:
-				'Places or clears a legal hold on a report. A report is deleted together with its stored evidence when its retention period ends, unless a hold that ends later is in place, and a held report cannot be deleted through DELETE /admin/reports/{report_id} either. A hold needs an end time in the future and a reason. A null legal_hold_until clears the hold. Creates an audit log entry. Requires REPORT_RESOLVE permission.',
+			description: 'Places or clears a legal hold on a report. Requires the REPORT_RESOLVE permission.',
 			responseSchema: ReportLegalHoldResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -335,8 +410,7 @@ export function ReportAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'delete_admin_report',
 			summary: 'Delete report',
-			description:
-				'Deletes a report now: its record with the captured message context and profile snapshot, its notes, its stored evidence copies, its search index entry, and the duplicate-report reservation it holds for the reporter. An evidence copy that another report also uses is kept. A report under a legal hold that has not ended is refused with REPORT_UNDER_LEGAL_HOLD. This cannot be undone. Creates an audit log entry. Requires REPORT_DELETE permission.',
+			description: 'Permanently deletes a report and its evidence. Requires the REPORT_DELETE permission.',
 			responseSchema: null,
 			statusCode: 204,
 			security: 'adminApiKey',

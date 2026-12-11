@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import type {ApiContext} from '@app/api/ApiContext';
 import * as AuthPassword from '@app/api/auth/AuthPassword';
 import * as AuthSession from '@app/api/auth/AuthSession';
-import {revokeAllAuthSessions} from '@app/api/auth/AuthSessionRevocation';
+import {revokeAllAuthSessions, revokeAppGrants} from '@app/api/auth/AuthSessionRevocation';
 import * as AuthUtility from '@app/api/auth/AuthUtility';
 import {createEmailRevertToken, type UserID} from '@app/api/BrandedTypes';
 import {Logger} from '@app/api/Logger';
@@ -145,7 +145,8 @@ export async function revertEmailChange(
 	await users.deleteAllWebAuthnCredentials(user.id);
 	await users.deleteAllAuthorizedIps(user.id);
 	await revokeAllAuthSessions(ctx.services, user.id);
-	await users.createAuthorizedIp(user.id, requireConfiguredClientIp(request, config.proxy));
+	await revokeAppGrants(user.id);
+	await users.createAuthorizedIp(updatedUser, requireConfiguredClientIp(request, config.proxy));
 	await dispatchUserUpdate(gateway, updatedUser);
 	const [authToken] = await AuthSession.createAuthSession(ctx, {
 		user: updatedUser,

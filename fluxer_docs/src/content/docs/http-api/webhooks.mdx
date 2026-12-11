@@ -16,7 +16,7 @@ A user session that doesn't declare the [`channel_threads` client capability](/h
 
 ## Origin refusal
 
-[Execute webhook](#execute-webhook), the [GitHub](#execute-github-webhook), [Slack](#execute-slack-webhook), [Instatus](#execute-instatus-webhook) and [Libredesk](#execute-libredesk-webhook) callbacks, [Get webhook message](#get-webhook-message), [Edit webhook message](#edit-webhook-message) and [Delete webhook message](#delete-webhook-message) return 403 `INVALID_API_ORIGIN` when the `Origin` header is one of the instance's own web app origins. See [cross-origin requests](/http-api/#cross-origin-requests).
+[Execute webhook](#execute-webhook), the [GitHub](#execute-github-webhook), [Slack](#execute-slack-webhook), [Instatus](#execute-instatus-webhook) and [Libredesk](#execute-libredesk-webhook) callbacks, [Get webhook message](#get-webhook-message), [Edit webhook message](#edit-webhook-message) and [Delete webhook message](#delete-webhook-message) return 403 `INVALID_API_ORIGIN` when the [`Origin` header](/http-api/#cross-origin-requests) is one of the instance's own web app origins.
 
 ## Webhook object
 
@@ -45,15 +45,15 @@ A webhook belongs to one guild channel. Its token never changes, and anyone with
 
 ```json
 {
-  "id": "1501314428688998182",
-  "guild_id": "1501314428688990000",
-  "channel_id": "1501314428688991111",
+  "id": "1501314400000098182",
+  "guild_id": "1501314400000090000",
+  "channel_id": "1501314400000091111",
   "name": "Build bot",
   "avatar": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
   "type": 1,
   "token": "Xk3Qw9ZpL2vB7nR4tY6uI8oP0aS1dF5gH2jK4lZ9xC7vB1nM3qW5eR8tY0uI2oP4",
   "user": {
-    "id": "1501314428688990001",
+    "id": "1501314400000090001",
     "username": "ada",
     "discriminator": "0001",
     "global_name": null,
@@ -126,7 +126,7 @@ Token routes return this shorter form of the [webhook object](#webhook-object).
 | message_reference?<sup>2</sup> | ?[message reference input](/http-api/messages/#message-reference-input-object) object | A reply or forward reference |
 | allowed_mentions?<sup>3</sup> | ?[allowed mentions](/http-api/messages/#allowed-mentions-object) object | Which mentions notify |
 | flags? | integer | [Message flags](/http-api/messages/#message-flags) |
-| favorite_meme_id? | ?snowflake | Accepted, but webhook messages never attach a favorite meme |
+| favorite_meme_id? | ?snowflake | Accepted, but webhook messages never attach a favourite meme |
 | sticker_ids? | ?array[snowflake] | Up to 3 sticker IDs |
 | tts? | boolean | Accepted, but webhook messages are never text-to-speech |
 | nonce?<sup>4</sup> | string \| integer | A client-generated message identifier (1-32 characters) |
@@ -137,13 +137,13 @@ Token routes return this shorter form of the [webhook object](#webhook-object).
 
 <sup>1</sup> Up to the guild's [max_message_length](/http-api/instance/#limit-keys) or 4,000 characters, whichever is larger
 
-<sup>2</sup> The referenced message must be in the webhook's channel, or in the thread from `thread_id`
+<sup>2</sup> The referenced message must be in the webhook's channel, or in the thread that `thread_id` points to. A forward must reference a message the webhook posted. A reply can reference any message there, but the returned message has `referenced_message` only when the webhook posted it. When the webhook didn't post it, the returned message's `mentions` has only the users that `content` mentions. The reply still pings the author of the referenced message unless `allowed_mentions.replied_user` is false
 
 <sup>3</sup> When omitted, no mention notifies anyone
 
 <sup>4</sup> Repeating a nonce within five minutes returns the first message and creates no new one
 
-<sup>5</sup> Only for a webhook in a forum or media channel. See [Webhooks in forums](/http-api/forums/#webhooks-in-forums)
+<sup>5</sup> Only for a [webhook in a forum or media channel](/http-api/forums/#webhooks-in-forums)
 
 ## Webhook message edit body
 
@@ -162,7 +162,7 @@ Token routes return this shorter form of the [webhook object](#webhook-object).
 
 <RouteHeader method="GET" path="/v1/guilds/{guild_id}/webhooks" bot />
 
-Returns the [webhooks](#webhook-object) in a guild, limited to channels where you have `VIEW_CHANNEL` and `MANAGE_WEBHOOKS`.
+Returns the [webhooks](#webhook-object) in a guild, limited to channels where you have both `VIEW_CHANNEL` and `MANAGE_WEBHOOKS`.
 
 ### Response
 
@@ -228,7 +228,7 @@ The rate limit is 100 requests per 10 seconds, on the `webhook:read::webhook_id`
 
 <RouteHeader method="PATCH" path="/v1/webhooks/{webhook_id}" bot auditReason />
 
-Updates a webhook and returns the [webhook object](#webhook-object). To move it, you need `MANAGE_WEBHOOKS` in the new channel too, and the new channel must be in the same guild.
+Updates a webhook and returns the [webhook object](#webhook-object). To move it, you need `MANAGE_WEBHOOKS` in the new channel too, and the new channel must be in the same guild as the old one.
 
 ### JSON body
 
@@ -372,6 +372,7 @@ The body is a [webhook message body](#webhook-message-body).
 | 400 | [error response](/http-api/#error-response) | `THREAD_LOCKED` or `MAX_ACTIVE_THREADS` for the target thread |
 | 404 | [error response](/http-api/#error-response) | `UNKNOWN_CHANNEL` when `thread_id` is not a thread in the webhook's channel |
 | 404 | [error response](/http-api/#error-response) | `UNKNOWN_FORUM_TAG` when `applied_tags` has a tag the forum doesn't have |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_MESSAGE` when the referenced message isn't there, or a forward references a message another author posted |
 
 Fluxer sends [Message Create](/gateway/events/#message-create).
 
@@ -394,8 +395,7 @@ Returns a [message](/http-api/messages/#message-object) the webhook posted in it
 | Status | Body | Condition |
 | --- | --- | --- |
 | 200 | [message](/http-api/messages/#message-object) object | The message was returned |
-| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` when another author posted the message |
-| 404 | [error response](/http-api/#error-response) | `UNKNOWN_MESSAGE` when the message isn't in the webhook's channel or the `thread_id` thread |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_MESSAGE` when the message isn't in the webhook's channel or the `thread_id` thread, or another author posted it |
 
 The rate limit is 60 requests per minute, on the `webhook:message_get::webhook_id` bucket.
 
@@ -422,8 +422,7 @@ The body is a [webhook message edit body](#webhook-message-edit-body).
 | 200 | [message](/http-api/messages/#message-object) object | The message was edited |
 | 400 | [error response](/http-api/#error-response) | `CANNOT_MODIFY_SYSTEM_WEBHOOK` when the message type can't be edited |
 | 400 | [error response](/http-api/#error-response) | `THREAD_ARCHIVED` or `THREAD_LOCKED` for the thread |
-| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` when another author posted the message |
-| 404 | [error response](/http-api/#error-response) | `UNKNOWN_MESSAGE` when the message isn't in the webhook's channel or the `thread_id` thread |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_MESSAGE` when the message isn't in the webhook's channel or the `thread_id` thread, or another author posted it |
 
 Fluxer sends [Message Update](/gateway/events/#message-update).
 
@@ -446,12 +445,11 @@ Deletes a message the webhook posted.
 | Status | Body | Condition |
 | --- | --- | --- |
 | 204 | empty | The message was deleted |
-| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` when another author posted the message |
-| 404 | [error response](/http-api/#error-response) | `UNKNOWN_MESSAGE` when the message isn't in the webhook's channel or the `thread_id` thread |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_MESSAGE` when the message isn't in the webhook's channel or the `thread_id` thread, or another author posted it |
 
 Fluxer sends [Message Delete](/gateway/events/#message-delete).
 
-The rate limit is 30 requests per minute, on the `webhook:message_delete::webhook_id` bucket.
+The `webhook:message_delete::webhook_id` bucket allows 30 requests per minute.
 
 ## Slack callback objects
 
@@ -477,7 +475,7 @@ The rate limit is 30 requests per minute, on the `webhook:message_delete::webhoo
 | fallback? | string | The embed description when `pretext` and `text` are absent |
 | pretext? | string | The first line of the embed description |
 | text? | string | The rest of the embed description |
-| color? | string | The embed color as six hex digits, with or without `#` |
+| color? | string | The embed colour as six hex digits, with or without `#` |
 | title? | string | The embed title |
 | title_link? | string | The embed URL |
 | fields? | array[[Slack attachment field](#slack-attachment-field-object) object] | The embed fields |
@@ -505,7 +503,7 @@ A field without both a title and a value is dropped.
 
 ## GitHub callback objects
 
-[Execute GitHub webhook](#execute-github-webhook) takes the body GitHub sends. Fields outside these tables are ignored.
+[Execute GitHub webhook](#execute-github-webhook) takes the body GitHub sends. Fluxer ignores any field that isn't in these tables.
 
 ### GitHub callback object
 
@@ -848,7 +846,7 @@ Fluxer posts the latest update as the embed description.
 
 ## Instatus status values
 
-Fluxer uppercases a status and drops everything except letters, which turns `degraded_performance` into `DEGRADEDPERFORMANCE`. Each value sets the label, and every value except `UP` and `HASISSUES` also sets the embed color. Any other status is shown as sent.
+Fluxer uppercases a status and drops everything except letters, which turns `degraded_performance` into `DEGRADEDPERFORMANCE`. Each value sets the label, and every value except `UP` and `HASISSUES` also sets the embed colour. Any other status is shown as sent.
 
 | Value | Description |
 | --- | --- |

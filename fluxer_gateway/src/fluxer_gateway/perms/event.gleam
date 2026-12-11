@@ -9,9 +9,10 @@ import fluxer_gateway/perms/cutoff.{type Cutoff}
 import fluxer_gateway/perms/native
 import fluxer_gateway/perms/role_list
 import fluxer_gateway/perms/strip
+import gleam/bit_array
 import gleam/int
 import gleam/list
-import gleam/option.{type Option, Some}
+import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/set.{type Set}
 
@@ -31,6 +32,10 @@ pub type Target {
 
 pub type Regroup {
   Regroup(user: UserId, old: Option(Group), new: Option(Group))
+}
+
+pub type Step {
+  Step(regroups: List(Regroup), renumbered: Option(audience.Renumber))
 }
 
 pub type VisibilityChange {
@@ -141,6 +146,18 @@ pub fn individual_users(effects: Effects) -> Set(UserId) {
         WholeGroup(_) -> acc
       }
     })
+  })
+}
+
+pub fn steps(effects: Effects) -> List(Step) {
+  list.map(effects.parts, fn(part) {
+    Step(
+      regroups: part.regroups,
+      renumbered: case bit_array.byte_size(part.renumbered) {
+        0 -> None
+        _ -> Some(audience.renumber(part.renumbered))
+      },
+    )
   })
 }
 

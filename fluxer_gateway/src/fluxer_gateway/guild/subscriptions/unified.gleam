@@ -16,17 +16,25 @@ const max_member_ids = 1000
 
 const max_thread_member_lists = 10
 
+const ordered_list_ops = 1
+
 pub type GuildSubscription {
   GuildSubscription(
     active: Option(Bool),
     sync: Bool,
+    sync_nonce: Option(Int),
     typing: Option(Bool),
     channels: List(#(Int, List(#(Int, Int)))),
     members: Option(List(Int)),
     focus: Option(Option(Int)),
     threads: Option(Bool),
     thread_member_lists: Option(List(Int)),
+    list_ops: Int,
   )
+}
+
+pub fn ordered(subscription: GuildSubscription) -> Bool {
+  subscription.list_ops == ordered_list_ops
 }
 
 pub fn for_guild(data: JsonTree, guild: Int) -> Option(GuildSubscription) {
@@ -45,6 +53,9 @@ pub fn parse(data: JsonTree) -> GuildSubscription {
     active: flag(data, "active"),
     sync: json_tree.field(data, "sync") |> result.try(json_tree.bool)
       == Ok(True),
+    sync_nonce: json_tree.field(data, "sync_nonce")
+      |> result.try(json_tree.int)
+      |> option.from_result,
     typing: flag(data, "typing"),
     channels: channels(json_tree.field(data, "member_list_channels")),
     members: capped_ids(json_tree.field(data, "members"), max_member_ids),
@@ -58,6 +69,9 @@ pub fn parse(data: JsonTree) -> GuildSubscription {
       json_tree.field(data, "thread_member_lists"),
       max_thread_member_lists,
     ),
+    list_ops: json_tree.field(data, "member_list_ops")
+      |> result.try(json_tree.int)
+      |> result.unwrap(0),
   )
 }
 

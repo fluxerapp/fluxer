@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use crate::app_wasm::build_markdown_parser_wasm;
 use crate::common::{CommandSpec, run_command};
 use crate::gateway::{GatewayStep, run_gateway_step};
 use anyhow::{Context, Result};
@@ -23,6 +24,7 @@ enum CiStep {
     Knip,
     GatewayFmt,
     GatewayCompile,
+    GatewayLint,
     GatewayTest,
     GatewayBouncerTest,
     GatewayRustFmt,
@@ -55,6 +57,7 @@ pub async fn run_ci(args: CiArgs) -> Result<()> {
         }
         CiStep::Test => {
             run_generators(&root, false)?;
+            build_markdown_parser_wasm(&root.join("fluxer_app"))?;
             run_workspace_tests(&root)?;
             run_command(with_test_env(
                 CommandSpec::new("pnpm")
@@ -73,6 +76,7 @@ pub async fn run_ci(args: CiArgs) -> Result<()> {
         }
         CiStep::GatewayFmt => run_gateway_ci_step(&root, GatewayStep::FmtCheck),
         CiStep::GatewayCompile => run_gateway_ci_step(&root, GatewayStep::Compile),
+        CiStep::GatewayLint => run_gateway_ci_step(&root, GatewayStep::Lint),
         CiStep::GatewayTest => run_gateway_ci_step(&root, GatewayStep::Test),
         CiStep::GatewayBouncerTest => run_gateway_ci_step(&root, GatewayStep::BouncerTest),
         CiStep::GatewayRustFmt => run_gateway_ci_step(&root, GatewayStep::RustFmtCheck),

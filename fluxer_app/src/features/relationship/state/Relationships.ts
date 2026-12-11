@@ -57,6 +57,12 @@ class Relationships {
 		return Object.values(this.relationships);
 	}
 
+	get blockedUserIds(): ReadonlyArray<string> {
+		return this.relationshipList
+			.filter((relationship) => relationship.type === RelationshipTypes.BLOCKED)
+			.map((relationship) => relationship.id);
+	}
+
 	getRelationships(): ReadonlyArray<Relationship> {
 		return this.relationshipList;
 	}

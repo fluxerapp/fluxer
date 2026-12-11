@@ -2,12 +2,19 @@
 
 import {createUserID, type UserID} from '@app/api/BrandedTypes';
 import {isSyntheticUserId} from '@app/api/constants/Core';
-import {executeConditional, fetchMany, fetchOne, fetchPage, upsertOne} from '@app/api/database/CassandraQueryExecution';
+import {
+	deleteOneOrMany,
+	executeConditional,
+	fetchMany,
+	fetchOne,
+	fetchPage,
+	upsertOne,
+} from '@app/api/database/CassandraQueryExecution';
 import {Db, type DbOp, nextVersion} from '@app/api/database/CassandraTypes';
 import {applyPatchToRow, buildPatchFromData, executeVersionedUpdate} from '@app/api/database/CassandraVersionedUpdate';
 import type {UserRow} from '@app/api/database/types/UserTypes';
 import {EMPTY_USER_ROW, USER_COLUMNS} from '@app/api/database/types/UserTypes';
-import {emitAccountChangedIfRelevant} from '@app/api/infrastructure/activity/AccountChangeEvents';
+import {emitUserStateChanged} from '@app/api/infrastructure/events/DomainEvents';
 import {getInstanceProductName} from '@app/api/instance/ProductName';
 import {User} from '@app/api/models/User';
 import {Users} from '@app/api/Tables';
@@ -112,15 +119,26 @@ export class UserDataRepository {
 			{pageSize: limit, pageState, readTimeout: BACKGROUND_READ_TIMEOUT_MS},
 		);
 		return {
-			users: result.rows.map((user) => new User(user)),
+			users: result.rows.filter((row) => !isSyntheticUserId(row.user_id)).map((user) => new User(user)),
 			pageState: result.pageState,
 		};
 	}
 
 	async listUsers(userIds: Array<UserID>): Promise<Array<User>> {
-		if (userIds.length === 0) return [];
-		const users = await fetchMany<UserRow>(FETCH_USERS_BY_IDS_CQL, {user_ids: userIds});
+		const storedIds = userIds.filter((userId) => !isSyntheticUserId(userId));
+		if (storedIds.length === 0) return [];
+		const users = await fetchMany<UserRow>(FETCH_USERS_BY_IDS_CQL, {user_ids: storedIds});
 		return users.map((user) => new User(user));
+	}
+
+	async removeStoredSyntheticRow(userId: UserID): Promise<UserRow | null> {
+		if (!isSyntheticUserId(userId)) {
+			throw new Error(`Refusing to remove the users row of ordinary user ${userId}`);
+		}
+		const row = await fetchOne<UserRow>(FETCH_USER_BY_ID_CQL, {user_id: userId});
+		if (!row) return null;
+		await deleteOneOrMany(Users.deleteByPk({user_id: userId}));
+		return row;
 	}
 
 	async upsertUserRow(
@@ -146,7 +164,7 @@ export class UserDataRepository {
 			{initialData: oldData},
 		);
 		const updatedData = {...data, version: result.finalVersion ?? data.version};
-		await emitAccountChangedIfRelevant(result.previousData, updatedData);
+		emitUserStateChanged(result.previousData, updatedData);
 		return {finalVersion: result.finalVersion, previousData: result.previousData, updatedData};
 	}
 
@@ -179,7 +197,7 @@ export class UserDataRepository {
 			user_id: userId,
 			version: result.finalVersion ?? nextVersion(previousData?.version),
 		};
-		await emitAccountChangedIfRelevant(previousData, updatedData);
+		emitUserStateChanged(previousData, updatedData);
 		return {finalVersion: result.finalVersion, previousData, updatedData};
 	}
 
@@ -221,7 +239,7 @@ export class UserDataRepository {
 			throw new ConflictError({code: APIErrorCodes.CONFLICT, message: 'Account deletion state has changed'});
 		}
 		const updatedData = {...previousData, ...applyPatchToRow(previousData, patch), version: finalVersion};
-		await emitAccountChangedIfRelevant(previousData, updatedData, 'deletion');
+		emitUserStateChanged(previousData, updatedData, 'deletion');
 		return {finalVersion, previousData, updatedData};
 	}
 
@@ -240,7 +258,7 @@ export class UserDataRepository {
 			);
 			if (!applied) continue;
 			const updatedData = {...previousData, flags, version};
-			await emitAccountChangedIfRelevant(previousData, updatedData);
+			emitUserStateChanged(previousData, updatedData);
 			return {previousData, updatedData};
 		}
 		return null;
@@ -277,42 +295,10 @@ export class UserDataRepository {
 			);
 			if (!applied) continue;
 			const updatedData = {...previousData, flags, temp_banned_until: null, enforcement_decision_id: null, version};
-			await emitAccountChangedIfRelevant(previousData, updatedData);
+			emitUserStateChanged(previousData, updatedData);
 			return {previousData, updatedData};
 		}
 		return null;
-	}
-
-	async findRow(userId: UserID): Promise<UserRow | null> {
-		return fetchOne<UserRow>(FETCH_USER_BY_ID_CQL, {user_id: userId});
-	}
-
-	async compareAndSetBadgeHideState(
-		previousData: UserRow,
-		next: Pick<UserRow, 'flags' | 'premium_flags' | 'hidden_profile_badges'>,
-	): Promise<UserRow | null> {
-		assertWritableUserId(previousData.user_id);
-		const version = nextVersion(previousData.version);
-		const applied = await executeConditional(
-			Users.conditionalPatchByPk(
-				{user_id: previousData.user_id},
-				{
-					flags: Db.set(next.flags ?? 0n),
-					premium_flags: Db.set(next.premium_flags ?? 0),
-					hidden_profile_badges: next.hidden_profile_badges ? Db.set(next.hidden_profile_badges) : Db.clear(),
-					version: Db.set(version),
-				},
-				{
-					flags: previousData.flags ?? null,
-					premium_flags: previousData.premium_flags ?? null,
-					version: previousData.version ?? null,
-				},
-			),
-		);
-		if (!applied) return null;
-		const updatedData = {...previousData, ...next, version};
-		await emitAccountChangedIfRelevant(previousData, updatedData);
-		return updatedData;
 	}
 
 	async startDeletion(userId: UserID, pendingDeletionAt: Date): Promise<User | null> {
@@ -340,6 +326,7 @@ export class UserDataRepository {
 
 	async updateLastActiveAt(params: {userId: UserID; lastActiveAt: Date; lastActiveIp?: string}): Promise<{
 		isBot: boolean;
+		flags: bigint;
 		previousData: {
 			last_active_at: Date | null;
 			last_active_ip: string | null;
@@ -374,6 +361,7 @@ export class UserDataRepository {
 		);
 		return {
 			isBot: current.bot ?? false,
+			flags: current.flags ?? 0n,
 			previousData,
 			updatedData: {last_active_at: lastActiveAt, last_active_ip: lastActiveIp ?? previousData.last_active_ip},
 		};

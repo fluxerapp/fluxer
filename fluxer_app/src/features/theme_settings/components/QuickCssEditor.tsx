@@ -50,6 +50,7 @@ import {defaultKeymap, history, historyField, historyKeymap, indentWithTab} from
 import {css} from '@codemirror/lang-css';
 import {
 	bracketMatching,
+	codeFolding,
 	foldGutter,
 	foldKeymap,
 	HighlightStyle,
@@ -381,6 +382,29 @@ function lineNumberExtension(enabled: boolean): Extension {
 	return enabled ? [lineNumbers(), highlightActiveLineGutter()] : [];
 }
 
+function renderSpecialChar(_code: number, description: string | null, placeholder: string): HTMLElement {
+	const element = document.createElement('span');
+	element.textContent = placeholder;
+	if (description) element.setAttribute('aria-label', description);
+	element.className = 'cm-specialChar';
+	return element;
+}
+
+function renderFoldPlaceholder(view: EditorView, onclick: (event: Event) => void): HTMLElement {
+	const element = document.createElement('span');
+	element.textContent = '…';
+	element.setAttribute('aria-label', view.state.phrase('folded code'));
+	element.className = 'cm-foldPlaceholder';
+	element.onclick = onclick;
+	return element;
+}
+
+function renderFoldMarker(open: boolean): HTMLElement {
+	const element = document.createElement('span');
+	element.textContent = open ? '⌄' : '›';
+	return element;
+}
+
 function readStatus(state: EditorState, revision: number): EditorStatus {
 	const head = state.selection.main.head;
 	const line = state.doc.lineAt(head);
@@ -670,9 +694,10 @@ const QuickCssEditor: React.FC<QuickCssEditorProps> = observer(
 				),
 				cssNumberStep(),
 				compartments.lineNumbers.of(lineNumberExtension(preferences.lineNumbers)),
-				highlightSpecialChars(),
+				highlightSpecialChars({render: renderSpecialChar}),
 				history(),
-				foldGutter(),
+				codeFolding({placeholderDOM: renderFoldPlaceholder}),
+				foldGutter({markerDOM: renderFoldMarker}),
 				drawSelection(),
 				dropCursor(),
 				EditorState.allowMultipleSelections.of(true),

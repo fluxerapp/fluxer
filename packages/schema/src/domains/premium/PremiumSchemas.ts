@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {BillingDocumentResponse} from '@fluxer/schema/src/domains/billing_documents/BillingDocumentSchemas';
+import {isCountryCode} from '@fluxer/constants/src/CountryCodes';
 import {
 	DistributionQueryParam,
 	PriceDistributionResponse,
 } from '@fluxer/schema/src/domains/premium/DistributionSchemas';
-import {PremiumStoreSubscriptionState} from '@fluxer/schema/src/domains/premium/StoreBillingSchemas';
-import {createStringType, withOpenApiType} from '@fluxer/schema/src/primitives/SchemaPrimitives';
+import {GIFT_CHECKOUT_MAX_QUANTITY} from '@fluxer/schema/src/domains/premium/GiftCodeSchemas';
+import {
+	createStringType,
+	SnowflakeStringType,
+	SnowflakeType,
+	withOpenApiType,
+} from '@fluxer/schema/src/primitives/SchemaPrimitives';
 import {UserPremiumTypesSchema} from '@fluxer/schema/src/primitives/UserSettingsValidators';
 import {z} from 'zod';
 
@@ -32,6 +37,7 @@ export const PriceIdsResponse = z.object({
 	monthly: z.string().nullish().describe('Stripe price ID for the monthly subscription'),
 	yearly: z.string().nullish().describe('Stripe price ID for the yearly subscription'),
 	gift_1_month: z.string().nullish().describe('Stripe price ID for the 1 month gift'),
+	gift_6_month: z.string().nullish().describe('Stripe price ID for the 6 month gift, null when it is not sold'),
 	gift_1_year: z.string().nullish().describe('Stripe price ID for the 1 year gift'),
 	monthly_amount_minor: z.number().int().nullish().describe('Monthly price amount in the currency minor unit'),
 	yearly_amount_minor: z.number().int().nullish().describe('Yearly price amount in the currency minor unit'),
@@ -40,7 +46,19 @@ export const PriceIdsResponse = z.object({
 		.int()
 		.nullish()
 		.describe('Gift 1 month price amount in the currency minor unit'),
+	gift_6_month_amount_minor: z
+		.number()
+		.int()
+		.nullish()
+		.describe('Gift 6 month price amount in the currency minor unit'),
 	gift_1_year_amount_minor: z.number().int().nullish().describe('Gift 1 year price amount in the currency minor unit'),
+	gift_max_quantity: z
+		.number()
+		.int()
+		.min(1)
+		.max(GIFT_CHECKOUT_MAX_QUANTITY)
+		.nullish()
+		.describe('Most gifts of one length one gift checkout can buy'),
 	currency: PremiumCurrency.describe('Currency for the prices'),
 	gift_currency: PremiumCurrency.nullable().describe(
 		'Currency for gift prices, null when no gift prices are configured',
@@ -293,26 +311,16 @@ export const SelfServeRefundProvider = withOpenApiType(z.enum(['stripe', 'google
 export type SelfServeRefundProvider = z.infer<typeof SelfServeRefundProvider>;
 
 export const SelfServeRefundEligibilityResponse = z.object({
-	eligible: z
-		.boolean()
-		.describe('Whether the authenticated user can self-serve refund their recent purchases right now'),
-	reason: SelfServeRefundIneligibilityReason.nullable().describe(
-		'Why the user is not eligible, when eligible is false',
-	),
-	invoice_id: z.string().nullable().describe('Latest paid invoice considered for refund eligibility'),
-	invoice_amount_paid_cents: z
-		.number()
-		.int()
-		.nullable()
-		.describe(
-			'Amount a self-serve refund would return in the currency minor unit: every payment made in the last 3 days when they share a currency, otherwise the latest one',
-		),
-	currency: z.string().nullable().describe('Currency of the latest paid invoice'),
-	paid_at: z.string().nullable().describe('ISO timestamp the latest invoice was paid'),
-	refund_window_expires_at: z.string().nullable().describe('ISO timestamp after which the 3-day refund window closes'),
-	cooldown_expires_at: z.string().nullable().describe('ISO timestamp the 30-day cooldown ends, if currently active'),
-	cancels_subscription: z.boolean().describe('Whether issuing the refund will also cancel the active subscription'),
-	provider: SelfServeRefundProvider.nullable().describe('Who took the payment for the purchase considered for refund'),
+	eligible: z.boolean(),
+	reason: SelfServeRefundIneligibilityReason.nullable(),
+	invoice_id: z.string().nullable(),
+	invoice_amount_paid_cents: z.number().int().nullable(),
+	currency: z.string().nullable(),
+	paid_at: z.string().nullable(),
+	refund_window_expires_at: z.string().nullable(),
+	cooldown_expires_at: z.string().nullable(),
+	cancels_subscription: z.boolean(),
+	provider: SelfServeRefundProvider.nullable(),
 });
 
 export type SelfServeRefundEligibilityResponse = z.infer<typeof SelfServeRefundEligibilityResponse>;
@@ -369,9 +377,37 @@ export const PlutoniumWithdrawalIdParam = z.object({
 	purchase_id: z
 		.string()
 		.max(255)
-		.regex(/^(sub|cs)_[A-Za-z0-9_]+$/)
-		.describe('The id of a purchase from the withdrawals list of the premium state'),
+		.regex(/^(sub|cs)_[A-Za-z0-9_]+$/),
 });
+
+export const BillingDocumentResponse = z.object({
+	id: SnowflakeStringType.describe('The document ID'),
+	number: z.string().describe('The document number'),
+	kind: z.string().describe('What the document is, such as a receipt, an invoice or a credit note'),
+	flow: z.string().describe('What was bought or given'),
+	issued_at: z.string().describe('When the document was issued, in ISO 8601'),
+	total: z.number().int().describe('Total in minor units of the currency, negative for credit and refund notes'),
+	currency: z.string().describe('Three-letter ISO currency code'),
+	original_number: z
+		.string()
+		.nullable()
+		.describe('For a credit or refund note, the number of the document it corrects'),
+});
+
+export type BillingDocumentResponse = z.infer<typeof BillingDocumentResponse>;
+
+export const BillingDocumentListResponse = z.array(BillingDocumentResponse);
+
+export const BillingDocumentListQuery = z.object({
+	before: z.iso.datetime().optional(),
+	limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+export const BillingDocumentIdParam = z.object({
+	document_id: SnowflakeType,
+});
+
+export const BillingDocumentFileResponse = z.file();
 
 const PremiumBillingState = z.object({
 	stripe_customer_id: z.string().nullable(),
@@ -379,19 +415,76 @@ const PremiumBillingState = z.object({
 	pending_subscription_change: PendingSubscriptionChangeResponse,
 	list_price_switch: ListPriceSwitchState,
 	subscription: PremiumBillingSubscriptionResponse.nullable(),
-	documents: z
-		.array(BillingDocumentResponse)
-		.describe('Invoices, receipts, credit notes and refund notes Fluxer issued to the account, newest first'),
+	documents: z.array(BillingDocumentResponse),
 	payment_methods: z.array(PremiumBillingPaymentMethodResponse),
 	refund_eligibility: SelfServeRefundEligibilityResponse,
 });
 
+export const PremiumPriceAnnouncement = z.object({
+	id: z.string(),
+	country: z
+		.string()
+		.regex(/^[A-Z]{2}$/u)
+		.refine(isCountryCode)
+		.describe('ISO 3166-1 alpha-2 code of the country where the price was lowered'),
+	currency: createStringType(3, 3),
+	monthly_ceiling_minor: z.number().int(),
+	yearly_ceiling_minor: z.number().int(),
+});
+
+export type PremiumPriceAnnouncement = z.infer<typeof PremiumPriceAnnouncement>;
+
 export const PremiumPricingState = z.object({
 	country_code: createStringType(2, 2).nullable().describe('Country code used to resolve localized prices'),
 	localized: PriceIdsResponse.nullable().describe('Localized checkout prices resolved from mirrored billing data'),
+	announcement: PremiumPriceAnnouncement.nullable().describe(
+		'A price change the apps announce to people in its country whose localized prices are in its currency and at or under its ceilings, or null',
+	),
 });
 
 export type PremiumPricingState = z.infer<typeof PremiumPricingState>;
+
+const StoreProviderSchema = withOpenApiType(z.enum(['app_store', 'google_play']), 'StoreProvider');
+
+const StoreSubscriptionSlotSchema = withOpenApiType(z.enum(['monthly', 'yearly']), 'StoreSubscriptionSlot');
+
+const StoreBillingCycleSchema = withOpenApiType(z.enum(['monthly', 'yearly']), 'StoreBillingCycle');
+
+const StorePurchaseStateSchema = withOpenApiType(
+	z.enum([
+		'pending',
+		'active',
+		'grace',
+		'billing_retry',
+		'on_hold',
+		'paused',
+		'canceled',
+		'expired',
+		'revoked',
+		'superseded',
+		'purchased',
+		'fulfilled',
+		'refunded',
+	]),
+	'StorePurchaseState',
+);
+
+const StoreEnvironmentSchema = withOpenApiType(z.enum(['production', 'sandbox']), 'StoreEnvironment');
+
+export const PremiumStoreSubscriptionState = z.object({
+	provider: StoreProviderSchema,
+	purchase_id: SnowflakeStringType,
+	slot: StoreSubscriptionSlotSchema,
+	billing_cycle: StoreBillingCycleSchema,
+	state: StorePurchaseStateSchema,
+	expires_at: z.iso.datetime(),
+	grace_ends_at: z.iso.datetime().nullable(),
+	will_renew: z.boolean(),
+	manage_url: z.string(),
+	environment: StoreEnvironmentSchema,
+});
+
+export type PremiumStoreSubscriptionState = z.infer<typeof PremiumStoreSubscriptionState>;
 
 export const PremiumSubscriptionProvider = withOpenApiType(
 	z.enum(['stripe', 'app_store', 'google_play']),
@@ -405,12 +498,11 @@ export const PremiumStateResponse = z.object({
 	effective: PremiumEffectiveState,
 	billing: PremiumBillingState,
 	pricing: PremiumPricingState,
-	store: PremiumStoreSubscriptionState.nullish().describe(
-		'Active App Store or Google Play subscription, null when no store subscription is active',
-	),
+	store: PremiumStoreSubscriptionState.nullish(),
 	subscription_provider: PremiumSubscriptionProvider.nullable().describe(
 		'Billing platform that owns the current recurring subscription, null for gift, lifetime or no subscription. When a Stripe and a store subscription are both active, the one paid through later',
 	),
+	extensions: z.record(z.string(), z.record(z.string(), z.unknown())).optional(),
 });
 
 export type PremiumStateResponse = z.infer<typeof PremiumStateResponse>;
@@ -430,24 +522,95 @@ export const SelfServeRefundResponse = z.object({
 	payment_intent_id: z.string().nullable(),
 	charge_id: z.string().nullable(),
 	refund_id: z.string().nullable(),
-	refunded_amount_cents: z
-		.number()
-		.int()
-		.nullable()
-		.describe(
-			'Amount actually refunded so far across every refunded payment, in the currency minor unit; 0 until the provider confirms success, null when the store does not report it',
-		),
+	refunded_amount_cents: z.number().int().nullable(),
 	invoice_amount_paid_cents: z.number().int().nullable(),
 	currency: z.string().nullable(),
-	subscription_id: z
-		.string()
-		.nullable()
-		.describe('Subscription that was cancelled along with the refund, when applicable'),
-	status: z
-		.string()
-		.nullable()
-		.describe('Provider status of the refund (e.g. pending, succeeded, failed); money only moved once succeeded'),
-	provider: SelfServeRefundProvider.describe('Who took the payment that was refunded'),
+	subscription_id: z.string().nullable(),
+	status: z.string().nullable(),
+	provider: SelfServeRefundProvider,
 });
 
 export type SelfServeRefundResponse = z.infer<typeof SelfServeRefundResponse>;
+
+const StoreSlotSchema = withOpenApiType(
+	z.enum(['monthly', 'yearly', 'gift_1_month', 'gift_6_month', 'gift_1_year']),
+	'StoreSlot',
+);
+
+const StorePurchaseKindSchema = withOpenApiType(z.enum(['subscription', 'gift']), 'StorePurchaseKind');
+
+const StorePurchaseBlockedReasonSchema = withOpenApiType(
+	z.enum(['lifetime', 'existing_subscription', 'purchase_disabled', 'payment_dispute_open']),
+	'StorePurchaseBlockedReason',
+);
+
+const StoreBlockingProviderSchema = withOpenApiType(
+	z.enum(['stripe', 'app_store', 'google_play']),
+	'StoreBlockingProvider',
+);
+
+export const StoreBillingAppStoreProductResponse = z.object({
+	product_id: z.string(),
+	slot: StoreSlotSchema,
+});
+
+export const StoreBillingGooglePlayProductResponse = z.object({
+	product_id: z.string(),
+	base_plan_id: z.string().nullable(),
+	slot: StoreSlotSchema,
+});
+
+export const StoreBillingContextResponse = z.object({
+	app_account_token: z.string(),
+	app_store: z.object({
+		enabled: z.boolean(),
+		bundle_ids: z.array(z.string()),
+		products: z.array(StoreBillingAppStoreProductResponse),
+	}),
+	google_play: z.object({
+		enabled: z.boolean(),
+		package_names: z.array(z.string()),
+		products: z.array(StoreBillingGooglePlayProductResponse),
+	}),
+	purchase_blocked_reason: StorePurchaseBlockedReasonSchema.nullable(),
+	blocking_provider: StoreBlockingProviderSchema.nullable(),
+});
+
+export const ClaimAppStoreTransactionRequest = z.object({
+	signed_transaction: createStringType(1, 32768),
+	gift_links: z.boolean().optional(),
+});
+
+export const StorePurchaseResponse = z.object({
+	id: SnowflakeStringType,
+	provider: StoreProviderSchema,
+	kind: StorePurchaseKindSchema,
+	slot: StoreSlotSchema,
+	product_id: z.string(),
+	environment: StoreEnvironmentSchema,
+	state: StorePurchaseStateSchema,
+	entitled: z.boolean(),
+	expires_at: z.iso.datetime().nullable(),
+	entitled_until: z.iso.datetime().nullable(),
+	will_renew: z.boolean().nullable(),
+	gift_code: z.string().nullable(),
+	created_at: z.iso.datetime(),
+});
+
+export const StorePurchaseClaimResponse = z.object({
+	purchase: StorePurchaseResponse,
+	gift_code: z.string().nullable(),
+});
+
+export const ClaimGooglePlayPurchaseRequest = z.object({
+	purchase_token: createStringType(1, 1024),
+	product_id: createStringType(1, 256),
+	package_name: createStringType(1, 256).optional(),
+	gift_links: z.boolean().optional(),
+});
+
+export const StorePurchaseListResponse = z.array(StorePurchaseResponse);
+
+export const StorePurchaseIdParam = z.object({
+	purchase_id: SnowflakeType,
+});

@@ -3,11 +3,10 @@
 import {MemeGridItem} from '@app/features/channel/components/pickers/memes/MemeGridItem';
 import {computeMasonryColumns} from '@app/features/channel/components/pickers/shared/ComputeColumns';
 import {MasonryVirtualGrid} from '@app/features/channel/components/pickers/shared/MasonryVirtualGrid';
-import MemesPicker from '@app/features/emoji/state/MemesPicker';
 import type {FavoriteMeme} from '@app/features/expressions/models/FavoriteMeme';
 import QuickSwitcher from '@app/features/search/state/QuickSwitcher';
 import {observer} from 'mobx-react-lite';
-import {useCallback, useMemo} from 'react';
+import {useMemo} from 'react';
 
 export const MemesGrid = observer(
 	({
@@ -25,8 +24,7 @@ export const MemesGrid = observer(
 		scrollTop: number;
 		onContentSizeChange?: (contentSize: number) => void;
 	}) => {
-		const tileSpacing = 8;
-		const columns = computeMasonryColumns(viewportWidth, tileSpacing);
+		const columns = computeMasonryColumns(viewportWidth);
 		const data = useMemo(
 			() =>
 				memes.map((meme) => ({
@@ -38,21 +36,16 @@ export const MemesGrid = observer(
 			[memes],
 		);
 		const itemKeys = useMemo(() => data.map((d) => d.id), [data]);
-		const handleSelectKey = useCallback((itemKey: string) => {
-			MemesPicker.trackMemeUsage(itemKey);
-		}, []);
 		return (
 			<MasonryVirtualGrid
 				data={data}
 				itemKeys={itemKeys}
 				columns={columns}
-				tileSpacing={tileSpacing}
 				viewportWidth={viewportWidth}
 				viewportHeight={viewportHeight}
 				scrollTop={scrollTop}
 				onContentSizeChange={onContentSizeChange}
 				checkSuspension={() => QuickSwitcher.isOpen}
-				onSelectItemKey={handleSelectKey}
 				tileKeyOf={(item) => item.id}
 				tileHeightOf={(item, _index, laneWidth) => laneWidth * (item.height / item.width)}
 				renderItem={({item, itemKey, coords, isFocused}) => (

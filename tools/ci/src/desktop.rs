@@ -43,7 +43,7 @@ use zip::write::SimpleFileOptions;
 const PACKAGE_ORIGIN_BASE: &str = "https://pkgs.fluxer.com";
 const PACKAGE_ORIGIN_BASE_ENV: &str = "PKGS_DOWNLOAD_BASE_URL";
 const PNPM_VERSION: &str = "12.4.2";
-const RUST_TOOLCHAIN: &str = "1.98.1";
+const RUST_TOOLCHAIN: &str = "1.100.1";
 const LINUX_PIPEWIRE_VERSION: &str = "0.3.65";
 const LINUX_PIPEWIRE_HEADER_DIR: &str = "pipewire-0.3";
 const LINUX_SPA_HEADER_DIR: &str = "spa-0.2";

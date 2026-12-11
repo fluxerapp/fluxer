@@ -1,0 +1,329 @@
+---
+# SPDX-License-Identifier: AGPL-3.0-or-later
+title: Changing settings
+description: You change Fluxer's settings in fluxer.env, in the Helm chart or with rexctl.
+---
+
+import {Tabs, TabItem} from '@astrojs/starlight/components';
+
+Settings control how Fluxer runs, like its domain, email server and storage. Most of the rest, such as its name, sign-up rules and limits, are in the admin panel.
+
+## Where settings go
+
+[Every Fluxer setting](/operator/settings/) is spelled the same on every way of running it, like `FLUXER_DOMAIN`.
+
+| How you run Fluxer | Where settings go |
+| --- | --- |
+| Docker without rexctl | `fluxer.env` |
+| systemd without rexctl | `/etc/fluxer/fluxer.env` |
+| Kubernetes | Under `config` in the Helm chart |
+| rexctl, on Docker, Podman or systemd | `rexctl config set` |
+
+## Change a setting
+
+<Tabs syncKey="runtime">
+<TabItem label="Docker">
+
+Edit `fluxer.env`, then apply it.
+
+```sh
+docker compose up -d
+```
+
+Compose recreates the container with the new settings, which restarts Fluxer. With `docker run`, run `docker stop fluxer && docker rm fluxer`, then the same `docker run` line again. The volume keeps your data.
+
+</TabItem>
+<TabItem label="Linux by hand">
+
+Edit `/etc/fluxer/fluxer.env`, then reload.
+
+```sh
+systemctl reload fluxerd
+```
+
+Fluxer restarts only the changed parts.
+
+</TabItem>
+<TabItem label="Kubernetes">
+
+Set the value under `config` and upgrade the release. The first line looks up the chart version you run, so Helm keeps that version.
+
+```sh
+version=$(helm get metadata fluxer -n fluxer | awk '/^VERSION:/ {print $2}')
+helm upgrade fluxer oci://ghcr.io/fluxerapp/charts/fluxer -n fluxer --version "$version" --reset-then-reuse-values \
+  --set config.FLUXER_SEARCH_ENGINE=none
+```
+
+A change to `config` restarts the pod.
+
+Passwords go in the Secret that `existingSecret` points to, and after a change to it run `kubectl -n fluxer rollout restart statefulset/fluxer`.
+
+</TabItem>
+<TabItem label="With rexctl">
+
+```sh
+rexctl config set FLUXER_SEARCH_ENGINE none
+```
+
+rexctl checks the value, shows what restarts and for about how long, and asks first. `rexctl config get` shows one setting, and `rexctl config list --all` every setting.
+
+</TabItem>
+</Tabs>
+
+A new domain needs a few more steps, which [Change your instance's domain](/operator/running/#change-your-instances-domain) has.
+
+To check a settings file without starting anything, run `fluxerd check-config`, for example `docker compose exec fluxer fluxerd check-config` with the compose file or `docker exec fluxer fluxerd check-config` with `docker run`.
+
+## Secrets in files
+
+Every setting also takes its value from a file. Add `_FILE` to the setting's name, set it to the path of a file with the value, and leave the plain name unset. This keeps passwords out of `fluxer.env` and works with Docker and Kubernetes secrets.
+
+```sh title="fluxer.env"
+FLUXER_EMAIL_SMTP_PASSWORD_FILE=/run/secrets/smtp-password
+```
+
+With the compose file, add the file as a Compose secret, which Docker puts at `/run/secrets/smtp-password` in the container.
+
+```yaml title="compose.yaml"
+services:
+  fluxer:
+    secrets: [smtp-password]
+
+secrets:
+  smtp-password:
+    file: ./smtp-password.txt
+```
+
+With `docker run`, add `-v ./smtp-password.txt:/run/secrets/smtp-password:ro` to the line, which mounts the file at the same path.
+
+The file has to be readable by the account Fluxer runs as, which is user ID 65532 in the container unless you [run as another user](/operator/docker/#run-as-another-user). Docker keeps the file's owner and mode, so give that account the file.
+
+```sh
+sudo chown 65532 smtp-password.txt && sudo chmod 400 smtp-password.txt
+```
+
+Compose treats `$` in `fluxer.env` as the start of a variable. Keep any password that has a `$` in it in a file like this one, never in `fluxer.env` itself.
+
+## GeoIP database
+
+With a MaxMind GeoLite2 or GeoIP2 City or Country database, Fluxer can look up which country an IP address is in. With rexctl, pass the `.mmdb` file.
+
+```sh
+rexctl config set geoip.database=/root/GeoLite2-City.mmdb
+```
+
+rexctl checks that the file is a MaxMind database, copies it into the `geoip` folder of the instance and sets `FLUXER_GEOIP_DB_PATH` for the api and worker. The copy is in every backup and stays through upgrades. For a newer database, run the same command with the new file. rexctl copies the file only when it changed, and removes the copy it no longer uses.
+
+To stop using a GeoIP database, run `rexctl config unset geoip.database`. That also clears a `FLUXER_GEOIP_DB_PATH` you set by hand.
+
+On the older layout with Docker Compose, rexctl doesn't copy the file. Mount its folder into the api and worker with `rexctl config edit --compose`, then set `geoip.database` to the path inside the containers.
+
+Without rexctl, put the file where Fluxer can read it and set [`FLUXER_GEOIP_DB_PATH`](/operator/settings/#fluxer_geoip_db_path) to its path.
+
+## Keep data on another disk
+
+Fluxer keeps its database, uploads and search index in one data folder. To keep them on a second disk, a RAID or a ZFS dataset, give Fluxer a folder there. Use a local disk with a Linux file system like ext4, XFS, Btrfs or ZFS. On NTFS, a FUSE file system like mergerfs, or a network share over NFS or SMB, PostgreSQL can lose data or fail to lock its files, and rexctl refuses a folder there. If you accept that risk, pass `--force` with the folder, and `rexctl doctor` then warns about it instead of failing. rexctl always refuses a RAM disk, FAT and exFAT.
+
+A dataset or subvolume root can have a snapshot folder, such as `.zfs` with ZFS `snapdir=visible`, `.snapshots` from Snapper, `#snapshot` on Synology or `.snapshot` on a NetApp share. rexctl and Fluxer leave these folders alone when they check, copy, back up, restore or delete the data. A folder with only a snapshot folder in it counts as empty.
+
+Add the disk to `/etc/fstab`, which mounts it before Docker, Podman or Fluxer starts when the machine boots.
+
+To keep only the uploads somewhere else, put them in an S3-compatible store with the [file storage settings](/operator/settings/#file-storage) instead. The database and search index then stay on this machine. For an instance that already has uploads, see [Move uploads to S3 and back](#move-uploads-to-s3-and-back).
+
+<Tabs syncKey="runtime">
+<TabItem label="Docker">
+
+Create the folder and give it to the user Fluxer runs as, which is user ID 65532 in the container unless you [run as another user](/operator/docker/#run-as-another-user).
+
+```sh
+sudo mkdir -p /mnt/disk/fluxer && sudo chown 65532:65532 /mnt/disk/fluxer && sudo chmod 700 /mnt/disk/fluxer
+```
+
+In `compose.yaml`, mount the folder in place of the volume, and remove `fluxer-data` from the `volumes` list at the end of the file. On a machine with SELinux, such as Fedora or RHEL, add `:z` to the end of the line.
+
+```yaml title="compose.yaml"
+services:
+  fluxer:
+    volumes:
+      - /mnt/disk/fluxer:/var/lib/fluxer
+```
+
+With `docker run`, pass `-v /mnt/disk/fluxer:/var/lib/fluxer` in place of `-v fluxer-data:/var/lib/fluxer`. For an instance that already runs, [make a backup](/operator/backups/) first, change the mount, then restore the backup into the empty folder.
+
+</TabItem>
+<TabItem label="Linux by hand">
+
+Fluxer keeps its data in `/var/lib/fluxer`. Mount the disk there before you create that folder in the [install steps](/operator/linux-manual/). The folder on the disk then belongs to the `fluxer` account.
+
+</TabItem>
+<TabItem label="With rexctl">
+
+In one container on Docker or Podman, pass the folder when you install, or set it later.
+
+```sh
+rexctl install --data-folder /mnt/disk/fluxer
+rexctl config set data.folder=/mnt/disk/fluxer
+```
+
+The folder has to be empty or new. On an instance that already runs, rexctl stops Fluxer, copies its data into the folder and checks that the copy has the same number of files and bytes. It then starts Fluxer from the folder, and goes back to the old place if Fluxer doesn't start. The old copy stays until you delete it, and rexctl prints the command for that. `rexctl config unset data.folder` moves the data back into a volume.
+
+Backups, restores, upgrades and `rexctl detach` use the folder too. When the folder is empty, such as when its disk isn't mounted, rexctl doesn't start Fluxer there and `rexctl doctor` reports it.
+
+Under systemd, Fluxer keeps its data in `/var/lib/fluxer`. Mount the disk there before you install.
+
+</TabItem>
+</Tabs>
+
+## Move uploads to S3 and back
+
+On one container that rexctl runs, `rexctl migrate` moves the uploads an instance already has from plain files in its data folder to an S3-compatible store, such as MinIO, SeaweedFS, Garage, Backblaze B2 or Amazon S3, and back again. Under systemd, rexctl can't make this move yet.
+
+Create the buckets in the store first and leave them empty. Fluxer uses four of them, for processed media, raw uploads, abuse report evidence and data exports. They are `fluxer`, `fluxer-uploads`, `fluxer-reports` and `fluxer-harvests`, or the buckets you set with `--set`. On Amazon S3, no two accounts can have a bucket with the same name, and there you usually need your own. Then run the move with the address and keys of the store. With `-` as the value, rexctl asks for the secret key on a terminal or takes it from stdin, which keeps it out of your shell history.
+
+```sh
+rexctl migrate --migrate s3 --dry-run \
+  --set storage.endpoint=https://s3.eu-central-1.amazonaws.com \
+  --set storage.region=eu-central-1 \
+  --set storage.path_style=false \
+  --set storage.access_key=AKIAIOSFODNN7EXAMPLE \
+  --set storage.secret_key=- \
+  --set FLUXER_S3_BUCKET_CDN=example-fluxer \
+  --set FLUXER_S3_BUCKET_UPLOADS=example-fluxer-uploads \
+  --set FLUXER_S3_BUCKET_REPORTS=example-fluxer-reports \
+  --set FLUXER_S3_BUCKET_HARVESTS=example-fluxer-harvests
+```
+
+`--set` takes `storage.endpoint`, `storage.public_endpoint`, `storage.region`, `storage.path_style`, `storage.access_key`, `storage.secret_key` and the four `FLUXER_S3_BUCKET_*` settings. The dry run signs in to the store, checks that each bucket exists, is empty and takes a test write, counts the files and shows the plan. Some stores refuse a key with a part longer than 255 bytes, such as SeaweedFS unless `max_file_name_length` in its `filer.toml` is higher. When some of your files have such a name, the dry run tests that too. Without `--dry-run`, rexctl then does this:
+
+1. Backs up your instance.
+2. Stops the api, worker, media proxy and gateway while the files move.
+3. Copies every file to its bucket with its full key and content type.
+4. Checks that the store has every file with the same size, and compares the SHA-256 checksums of a sample that includes every file with a long name.
+5. Switches Fluxer to the store and starts it.
+6. Loads a sample of attachments through the media proxy, with signed links when [signed attachments](/operator/settings/#fluxer_media_proxy_attachment_signature_mode) are on.
+
+If a step fails, rexctl deletes what it copied, switches Fluxer back to the plain files and starts it again. When Fluxer had already started on the store, rexctl first copies the files people uploaded since then back into the folder.
+
+The plain files stay in the data folder after the move. `rexctl migrate --undo s3` copies the files people uploaded after the move into the folder, switches Fluxer back to the plain files and deletes the objects in the buckets. Once uploads look right, `rexctl migrate --clean-up` deletes the plain files. Backups of an instance on S3 leave out the uploads, and the store needs a backup of its own.
+
+To move the uploads from the store to plain files, run `rexctl migrate --migrate files`. rexctl checks that the data folder is empty and has room for the files, copies them into the folder in the layout Fluxer writes and checks them the same way. `rexctl migrate --undo files` copies the files people uploaded after the move into the buckets and switches Fluxer back to the store. `rexctl migrate --clean-up` finishes the move and forgets the keys of the store. rexctl never deletes objects in your own store after this move. Delete the buckets yourself once you no longer need them.
+
+Don't copy the `objects` folder to the buckets by hand, or the buckets to the folder, with tools such as `aws s3 sync`, `rclone` or `mc mirror`. In the folder, Fluxer shortens file names longer than 255 bytes and keeps the full key and the content type of a file in the `.meta` folder. A copy by hand gives those files the wrong keys and many files the wrong content type. Fluxer then can't find them, or serves them as the wrong kind of file.
+
+## Keep temporary files in memory
+
+Fluxer keeps its temporary files in the `tmp` folder of its data folder and empties that folder every time it starts. To keep them in memory, mount a tmpfs there. The media proxy keeps uploads from the desktop app and copies of large audio and video files in it, up to [`FLUXER_MEDIA_PROXY_UPLOAD_RELAY_SPOOL_MAX_TOTAL_BYTES`](/operator/settings/#fluxer_media_proxy_upload_relay_spool_max_total_bytes), which is 2 GiB by default. Give the tmpfs more than that, or lower the setting. `fluxerd import` builds its copy of an old instance in this folder too. Move an old instance before you add the mount.
+
+<Tabs syncKey="runtime">
+<TabItem label="Docker">
+
+In `compose.yaml`, add a tmpfs at `/var/lib/fluxer/tmp` with a size and the user Fluxer runs as, which is user ID 65532 unless you [run as another user](/operator/docker/#run-as-another-user).
+
+```yaml title="compose.yaml"
+services:
+  fluxer:
+    tmpfs:
+      - /var/lib/fluxer/tmp:size=3g,mode=0700,uid=65532,gid=65532
+```
+
+With `docker run`, pass `--tmpfs /var/lib/fluxer/tmp:size=3g,mode=0700,uid=65532,gid=65532`.
+
+</TabItem>
+<TabItem label="Linux by hand">
+
+Add the tmpfs to `/etc/fstab` for the `fluxer` account, mount it and restart Fluxer.
+
+```sh
+echo "tmpfs /var/lib/fluxer/tmp tmpfs size=3g,mode=0700,uid=$(id -u fluxer),gid=$(id -g fluxer) 0 0" | sudo tee -a /etc/fstab
+sudo systemctl daemon-reload
+sudo mkdir -p /var/lib/fluxer/tmp
+sudo mount /var/lib/fluxer/tmp
+sudo systemctl restart fluxerd
+```
+
+</TabItem>
+<TabItem label="With rexctl">
+
+In one container on Docker or Podman, set the most memory the temporary files can use.
+
+```sh
+rexctl config set temp.memory=3g
+```
+
+rexctl creates the container again with a tmpfs of that size at its temporary folder, and `rexctl detach` writes the tmpfs into `compose.yaml`. `rexctl config unset temp.memory` puts the temporary files back on disk.
+
+Under systemd, add the tmpfs as in Linux by hand, at the `tmp` folder of the instance's data folder.
+
+</TabItem>
+</Tabs>
+
+## Move to a new domain
+
+Fluxer can move people from the old address of the web app to a new one. Their sign-in and settings move with them, passkeys made on the old domain keep working on the new one, and gift and invite links that point at the old domain still open as gifts and invites. Keep the old domain online until people have moved.
+
+1. Set [`FLUXER_PASSKEY_RP_ID`](/operator/settings/#fluxer_passkey_rp_id) to the old domain, such as `old.example.com`, before anything else. When it's empty it follows `FLUXER_DOMAIN`, and every passkey people already have would stop working. Then set `FLUXER_DOMAIN` to the new domain.
+2. Set [`FLUXER_PASSKEY_MIGRATION_RP_ID`](/operator/settings/#fluxer_passkey_migration_rp_id) to the new domain. Passkeys made on the new domain belong to it.
+3. Set [`FLUXER_LEGACY_WEB_ORIGINS`](/operator/settings/#fluxer_legacy_web_origins) to the old and the new origin joined by `=`, such as `https://old.example.com=https://new.example.com`.
+4. List both origins in [`FLUXER_PASSKEY_ADDITIONAL_ALLOWED_ORIGINS`](/operator/settings/#fluxer_passkey_additional_allowed_origins).
+5. Serve the web app on both domains. With the bundled edge, set [`FLUXER_EDGE_SITE_ADDRESS`](/operator/settings/#fluxer_edge_site_address) to both addresses, such as `https://new.example.com, https://old.example.com`. Behind your own proxy, send both domains to Fluxer. Set [`FLUXER_APP_PROXY_SAME_ORIGIN_HOSTS`](/operator/settings/#fluxer_app_proxy_same_origin_hosts) to the old domain, so the web app there uses the API on the same domain.
+6. Turn on the domain migration in the admin panel under Domain Migration, and set how many accounts and signed-out devices move, where 10000 is everyone. With rexctl, run `rexctl config set domain_migration.enabled=true domain_migration.rollout_basis_points=10000 domain_migration.anonymous_rollout_basis_points=10000`.
+
+People who open the old domain then move to the new one. Turning the domain migration off stops new moves at once. Web apps installed on a computer move too once you turn on standalone forwarding there, which needs the new origin in [`FLUXER_APP_PROXY_MANIFEST_SCOPE_EXTENSIONS`](/operator/settings/#fluxer_app_proxy_manifest_scope_extensions) and a `/.well-known/web-app-origin-association` file on the new domain.
+
+## Put the container on your own network
+
+Fluxer's container can join a Docker or Podman network you already made, such as a macvlan or ipvlan network that gives it its own address on your LAN, or a bridge network that your reverse proxy is on.
+
+On a macvlan or ipvlan network, Docker doesn't publish ports. Fluxer then listens on its own address on that network: ports 80 and 443 for HTTP and HTTPS, or 8080 behind a proxy, and 7881 on TCP and 7882 on UDP for voice. Forward the voice ports from your router to that address, not to the machine. The machine itself can't connect to a macvlan container unless you add a macvlan shim on the machine.
+
+<Tabs syncKey="runtime">
+<TabItem label="Docker">
+
+In `compose.yaml`, add the network to the service, with a fixed address if you want one, and mark the network as external. Leave out the `ports` list.
+
+```yaml title="compose.yaml"
+services:
+  fluxer:
+    networks:
+      br0:
+        ipv4_address: 192.168.1.50
+
+networks:
+  br0:
+    external: true
+```
+
+</TabItem>
+<TabItem label="With rexctl">
+
+In one container on Docker or Podman, pass the network when you install, or set it later.
+
+```sh
+rexctl install --network br0 --network-address 192.168.1.50
+rexctl config set network.attach=br0 network.address=192.168.1.50
+```
+
+rexctl checks that the network exists and that the address is in its subnet and free. It then creates the container again on that network on every install, upgrade, restore and start, and `rexctl detach` writes the network into `compose.yaml`. `rexctl doctor` checks the network and the address too.
+
+With `network.attach` set, rexctl publishes no ports on this machine. Fluxer listens on the container's own address with its HTTP, HTTPS and voice ports, and behind a proxy on the port in `edge.bind`. To keep the ports published on this machine as well, set `network.keep_default=true`, and the container stays on the engine's default network next to yours. `rexctl config unset network.attach network.address` puts the container back on the default network.
+
+Other containers on that network connect to Fluxer with the container's name as the host. To add more host names, set `network.aliases`, such as `rexctl config set network.aliases=edge` for a proxy that sends requests to `edge:8080`.
+
+</TabItem>
+</Tabs>
+
+## Run your own image
+
+With rexctl, an instance in one container can run an image with your own change. [Build it from the release you run](/operator/build-from-source/#build-a-change-on-top-of-a-release) and tag it with that version, such as `localhost/fluxer:{{FLUXER_VERSION}}`. Then give rexctl the name without the tag.
+
+```sh
+rexctl config set image.repository=localhost/fluxer
+```
+
+rexctl adds the release version as the tag, and upgrades stop until you build the new release the same way. `rexctl config set image.repository=` goes back to the stock image.
+
+## Passwords and keys Fluxer makes
+
+On its first start, Fluxer creates its own passwords and keys and keeps them in `secrets.env` in its data folder. You never need to set them. Every backup includes them.
+
+Set one only to replace the value Fluxer made, and [check what each one changes](/operator/settings/#passwords-and-keys) first.

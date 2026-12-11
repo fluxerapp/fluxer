@@ -52,6 +52,17 @@ pub fn subject(pid: Pid) -> Subject(Control) {
   )
 }
 
+pub fn guild_lost(
+  session: SessionRef,
+  guild: GuildId,
+  retry_after_ms: Int,
+) -> Nil {
+  case process.subject_owner(session.inbox) {
+    Ok(_) -> session.send(session, session.GuildLost(guild, retry_after_ms))
+    Error(Nil) -> Nil
+  }
+}
+
 pub fn send(session: SessionRef, control: Control) -> Nil {
   case process.subject_owner(session.inbox) {
     Ok(pid) -> process.send(subject(pid), control)
