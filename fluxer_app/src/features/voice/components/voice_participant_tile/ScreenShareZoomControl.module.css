@@ -1,0 +1,113 @@
+.root {
+	position: absolute;
+	inset-block-end: calc(0.75rem + var(--screen-share-zoom-lift, 0px));
+	inset-inline-end: 0.75rem;
+	z-index: 12;
+	cursor: default;
+}
+
+.openButton,
+.stepButton {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: 0.0625rem solid rgba(255, 255, 255, 0.08);
+	background-color: var(--voice-hud-button-bg);
+	box-shadow: inset 0 0.0625rem 0 rgba(255, 255, 255, 0.055);
+	color: rgba(255, 255, 255, 0.84);
+	cursor: pointer;
+	transition:
+		background-color 80ms linear,
+		border-color 80ms linear,
+		color 80ms linear,
+		opacity 80ms linear;
+}
+
+.openButton:hover,
+.stepButton:hover:not(:disabled) {
+	border-color: rgba(255, 255, 255, 0.14);
+	background-color: var(--voice-hud-button-bg-hover);
+	color: var(--voice-text-strong);
+}
+
+.openButton {
+	width: 2.125rem;
+	height: 2.125rem;
+	border-radius: 0.8125rem;
+	opacity: 0;
+}
+
+:global([data-tile-presentation='focus-main']):hover .openButton,
+:global([data-tile-presentation='focus-main']):focus-within .openButton,
+.openButtonActive {
+	opacity: 1;
+}
+
+.stepButton {
+	flex: none;
+	width: 1.75rem;
+	height: 1.75rem;
+	border-radius: var(--radius-lg);
+}
+
+.stepButton:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+.panel {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	inline-size: min(16rem, 60cqw);
+	padding: 0.5rem;
+	background-color: var(--voice-hud-button-bg);
+	border: 0.0625rem solid var(--voice-hud-material-border);
+	border-radius: var(--radius-xl);
+	box-shadow: var(--voice-hud-material-shadow);
+	color: var(--voice-text-strong);
+}
+
+/* Focused only to move keyboard focus into the panel; its controls show their own rings. */
+.panel:focus {
+	outline: none;
+}
+
+.minimap {
+	--minimap-radius: var(--radius-lg);
+	position: relative;
+	inline-size: 100%;
+	max-block-size: 40cqh;
+	overflow: hidden;
+	border-radius: var(--minimap-radius);
+	background: var(--voice-surface-0);
+	cursor: pointer;
+	touch-action: none;
+}
+
+.minimapCanvas {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+	pointer-events: none;
+}
+
+.minimapViewport {
+	position: absolute;
+	box-sizing: border-box;
+	border: 0.125rem solid var(--brand-primary);
+	border-radius: var(--minimap-radius);
+	background: color-mix(in srgb, var(--brand-primary) 25%, transparent);
+	pointer-events: none;
+}
+
+.sliderRow {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.slider {
+	flex: 1;
+	min-inline-size: 0;
+}

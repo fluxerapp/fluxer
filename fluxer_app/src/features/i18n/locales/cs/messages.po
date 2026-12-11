@@ -47543,9 +47543,11 @@ msgstr "Náhledy YouTube"
 msgid "YubiKey"
 msgstr "YubiKey"
 
+#. Label of the button and panel that zoom into a focused screen share. Keep short.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/messaging/components/modals/ImageCropModal.tsx
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
+#: src/features/voice/components/voice_participant_tile/ScreenShareZoomControl.tsx
 msgid "Zoom"
 msgstr "Přiblížení"
 
@@ -47555,6 +47557,7 @@ msgctxt "window-menu"
 msgid "Zoom"
 msgstr "Zvětšit"
 
+#. Accessible label of the button that increases the zoom of a focused screen share.
 #. Generic media-viewer action label that increases zoom.
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #. Native View menu item that increases UI zoom level.
@@ -47563,9 +47566,16 @@ msgstr "Zvětšit"
 #: src/features/input/state/input_keybind/shared.ts
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
+#: src/features/voice/components/voice_participant_tile/ScreenShareZoomControl.tsx
 msgid "Zoom in"
 msgstr "Přiblížit"
 
+#. Accessible label of the slider that sets the zoom of a focused screen share.
+#: src/features/voice/components/voice_participant_tile/ScreenShareZoomControl.tsx
+msgid "Zoom level"
+msgstr "Úroveň přiblížení"
+
+#. Accessible label of the button that decreases the zoom of a focused screen share.
 #. Generic media-viewer action label that decreases zoom.
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #. Native View menu item that decreases UI zoom level.
@@ -47574,5 +47584,6 @@ msgstr "Přiblížit"
 #: src/features/input/state/input_keybind/shared.ts
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
+#: src/features/voice/components/voice_participant_tile/ScreenShareZoomControl.tsx
 msgid "Zoom out"
 msgstr "Oddálit"

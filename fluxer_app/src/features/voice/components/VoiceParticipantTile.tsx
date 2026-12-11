@@ -75,6 +75,8 @@ import {
 import LastFrameSnapshotCache from '@app/features/voice/components/voice_participant_tile/LastFrameSnapshotCache';
 import {ScreenSharePlaceholder} from '@app/features/voice/components/voice_participant_tile/ScreenSharePlaceholder';
 import {screenShareVideoSubscriptionRecoveryCoordinator} from '@app/features/voice/components/voice_participant_tile/ScreenShareVideoSubscriptionRecovery';
+import {ScreenShareZoomControl} from '@app/features/voice/components/voice_participant_tile/ScreenShareZoomControl';
+import {getZoomTransform} from '@app/features/voice/components/voice_participant_tile/ScreenShareZoomMath';
 import {
 	CAMERA_BUFFERING_DESCRIPTOR,
 	CAMERA_HIDDEN_DESCRIPTOR,
@@ -101,6 +103,7 @@ import {
 	WATCHING_FAILED_ERROR_CODE_DESCRIPTOR,
 	YOUR_STREAM_IS_STILL_LIVE_DESCRIPTOR,
 } from '@app/features/voice/components/voice_participant_tile/shared';
+import {useScreenShareZoom} from '@app/features/voice/components/voice_participant_tile/useScreenShareZoom';
 import {WatchStreamOverlay} from '@app/features/voice/components/voice_participant_tile/WatchStreamOverlay';
 import MediaEngine, {useMediaEngineVersion, useVoiceEngineV2Model} from '@app/features/voice/engine/MediaEngineFacade';
 import ScreenSharePublicationMigration from '@app/features/voice/engine/ScreenSharePublicationMigration';
@@ -887,6 +890,9 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 	const hasVisibleMediaTile =
 		!isFocusedPlaceholderTile && isTrackReference(trackRef) && hasVideo && !shouldHideOwnScreenShareVideo;
 	const isAvatarOnlyTile = !hasVisibleMediaTile && !isScreenShare;
+	const zoomEnabled = isScreenShare && presentation === 'focus-main' && hasVisibleMediaTile;
+	const zoom = useScreenShareZoom({tileRef, enabled: zoomEnabled, resetKey: streamKey});
+	const zoomTransform = getZoomTransform(zoom.view);
 	const shouldShowTileSpeakingIndicator =
 		!isFocusedPlaceholderTile && isActuallySpeaking && !isScreenShare && !isAvatarOnlyTile;
 	const isActiveLocalScreenShareConnection =
@@ -927,6 +933,9 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 					trackRef={trackRef}
 					manageSubscription={false}
 					className={clsx(isMirroredOwnCamera && styles.mirroredVideo)}
+					style={
+						zoomTransform ? {transform: zoomTransform, transformOrigin: '0 0', willChange: 'transform'} : undefined
+					}
 					data-flx="voice.voice-participant-tile.media-node.video-track"
 				/>
 			);
@@ -1017,6 +1026,7 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 		shouldAnimateTileAvatar,
 		trackRef,
 		shouldHideOwnScreenShareVideo,
+		zoomTransform,
 	]);
 	return (
 		<>
@@ -1048,6 +1058,14 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 					tabIndex={isInsideTilePopout ? undefined : 0}
 				>
 					{mediaNode}
+					{zoomEnabled && (
+						<ScreenShareZoomControl
+							controller={zoom}
+							tileRef={tileRef}
+							videoRef={videoRef}
+							data-flx="voice.voice-participant-tile.voice-participant-tile-inner.screen-share-zoom-control"
+						/>
+					)}
 					{isScreenShareBuffering &&
 						!isFocusedPlaceholderTile &&
 						screenShareBufferingPresentation === 'last-frame' &&
