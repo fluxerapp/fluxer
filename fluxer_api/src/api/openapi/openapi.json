@@ -32614,8 +32614,10 @@
 						]
 					},
 					"self_assignable_role_sections": {
-						"description": "Sections of roles that members can add and remove on themselves, in display order. Members can only use them while the guild has the SELF_ASSIGNABLE_ROLES_ENABLED feature",
-						"$ref": "#/components/schemas/GuildSelfAssignableRoleSectionListResponse"
+						"maxItems": 10,
+						"type": "array",
+						"items": {"$ref": "#/components/schemas/GuildSelfAssignableRoleSectionResponse"},
+						"description": "Sections of roles that members can add and remove on themselves, in display order. Members can only use them while the guild has the SELF_ASSIGNABLE_ROLES_ENABLED feature"
 					},
 					"permissions": {
 						"description": "The current user permissions in this guild when available",
