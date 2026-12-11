@@ -219,6 +219,8 @@ export interface MasterConfig {
 			sso: {
 				issuer: string;
 				client_id: string;
+				subjects: Array<string>;
+				max_auth_age_seconds: number;
 			};
 		};
 	};
