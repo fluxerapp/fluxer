@@ -2,10 +2,12 @@
 
 import Channels from '@app/features/channel/state/Channels';
 import * as ReactionCommands from '@app/features/messaging/commands/ReactionCommands';
-import {useMessageReactions, useReactionUsers} from '@app/features/messaging/hooks/useMessageReactionStore';
+import {useCountedSetUsersPage} from '@app/features/messaging/hooks/useCountedSetStore';
+import {useMessageReactions} from '@app/features/messaging/hooks/useMessageReactionStore';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
+import MessageReactions from '@app/features/messaging/state/MessageReactions';
 import Messages from '@app/features/messaging/state/MessagingMessages';
-import {emojiEquals, getReactionKey} from '@app/features/messaging/utils/ReactionUtils';
+import {emojiEquals, getReactionKey, type ReactionEmoji} from '@app/features/messaging/utils/ReactionUtils';
 import Permission from '@app/features/permissions/state/Permission';
 import type {User} from '@app/features/user/models/User';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
@@ -81,49 +83,45 @@ export function useMessageReactionsState({
 		selectedReaction != null
 			? (reactions.find((reaction) => emojiEquals(reaction.emoji, selectedReaction.emoji)) ?? selectedReaction)
 			: null;
-	const {reactors, fetchStatus, hasMore, initialFetchLimit} = useReactionUsers(
-		messageId,
-		selectedReaction?.emoji ?? null,
+	const fetchFirstPage = useCallback(
+		(emoji: ReactionEmoji) =>
+			ReactionCommands.getReactions(channelId, messageId, emoji, {
+				limit: 100,
+				totalCount: selectedReactionOnMessage?.count,
+			}),
+		[channelId, messageId, selectedReactionOnMessage?.count],
 	);
-	const isLoading = fetchStatus === 'pending';
+	const fetchNextPage = useCallback(
+		(emoji: ReactionEmoji) => {
+			ReactionCommands.loadMoreReactions(channelId, messageId, emoji, {totalCount: selectedReactionOnMessage?.count});
+		},
+		[channelId, messageId, selectedReactionOnMessage?.count],
+	);
+	const {
+		users: reactors,
+		fetchStatus,
+		isLoading,
+		hasMore,
+		loadMore,
+	} = useCountedSetUsersPage({
+		store: MessageReactions,
+		messageId,
+		item: message ? (selectedReaction?.emoji ?? null) : null,
+		totalCount:
+			selectedReaction != null
+				? (reactions.find((reaction) => emojiEquals(reaction.emoji, selectedReaction.emoji))?.count ?? 0)
+				: 0,
+		initialLimit: 100,
+		isOpen,
+		fetchFirstPage,
+		fetchNextPage,
+	});
 	const reactorScrollerKey = useMemo(() => {
 		if (!message || !selectedReaction) {
 			return 'message-reactions-reactor-scroller';
 		}
 		return `message-reactions-reactor-scroller-${getReactionKey(message.id, selectedReaction.emoji)}`;
 	}, [message?.id, selectedReaction]);
-	useEffect(() => {
-		if (!isOpen) {
-			return;
-		}
-		if (!selectedReaction || !message) {
-			return;
-		}
-		if (fetchStatus === 'pending') {
-			return;
-		}
-		const reactionOnMessage = reactions.find((reaction) => emojiEquals(reaction.emoji, selectedReaction.emoji));
-		if (!reactionOnMessage || reactionOnMessage.count === 0) {
-			return;
-		}
-		const desiredInitialLimit = Math.min(100, reactionOnMessage.count);
-		if (
-			fetchStatus !== 'idle' &&
-			(fetchStatus !== 'success' || initialFetchLimit >= desiredInitialLimit || reactors.length >= desiredInitialLimit)
-		) {
-			return;
-		}
-		ReactionCommands.getReactions(channelId, messageId, selectedReaction.emoji, {
-			limit: 100,
-			totalCount: reactionOnMessage.count,
-		}).catch(() => {});
-	}, [channelId, fetchStatus, initialFetchLimit, isOpen, message, messageId, reactors.length, selectedReaction]);
-	const loadMore = useCallback(() => {
-		if (!selectedReaction) return;
-		ReactionCommands.loadMoreReactions(channelId, messageId, selectedReaction.emoji, {
-			totalCount: selectedReactionOnMessage?.count,
-		});
-	}, [channelId, messageId, selectedReaction, selectedReactionOnMessage?.count]);
 	return {
 		message,
 		reactions,

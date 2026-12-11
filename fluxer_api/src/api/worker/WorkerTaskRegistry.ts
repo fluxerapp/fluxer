@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import backfillSendPolls from '@app/api/guild/services/PollPermissionBackfill';
 import backfillStageRequestToSpeak from '@app/api/stage/StagePermissionBackfill';
 import applicationProcessDeletion from '@app/api/worker/tasks/ApplicationProcessDeletion';
 import bulkAddGuildMembers from '@app/api/worker/tasks/admin_bulk/BulkAddGuildMembers';
@@ -45,6 +46,7 @@ import mentionFanoutSnapshot from '@app/api/worker/tasks/MentionFanoutSnapshot';
 import mentionGuildRunner from '@app/api/worker/tasks/MentionGuildRunner';
 import messageShred from '@app/api/worker/tasks/MessageShred';
 import notifyRegistrationApprovers from '@app/api/worker/tasks/NotifyRegistrationApprovers';
+import {finalizePoll, scanPollExpiries} from '@app/api/worker/tasks/PollTasks';
 import processAssetDeletionQueue from '@app/api/worker/tasks/ProcessAssetDeletionQueue';
 import processCachePurgeQueue from '@app/api/worker/tasks/ProcessCachePurgeQueue';
 import processExpiredPremiumSweep from '@app/api/worker/tasks/ProcessExpiredPremiumSweep';
@@ -94,6 +96,7 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	syncThreadSearchDocument,
 	backfillThreadSearch,
 	backfillStageRequestToSpeak,
+	backfillSendPolls,
 	batchGuildAuditLogMessageDeletes,
 	bulkAddGuildMembers: bulkAddGuildMembers,
 	bulkBanFileShas: bulkBanFileShas,
@@ -115,6 +118,8 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	endGuildVisitsForCode: endGuildVisitsForCodeTask,
 	endUnassignedGuildVisits: endUnassignedGuildVisitsTask,
 	expireAttachments,
+	finalizePoll,
+	scanPollExpiries,
 	expireReportSnapshots,
 	expireStaleJobs,
 	extractEmbeds,

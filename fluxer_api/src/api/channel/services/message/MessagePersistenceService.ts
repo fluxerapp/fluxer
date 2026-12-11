@@ -35,6 +35,7 @@ import type {
 	MessageEmbed,
 	MessageEmbedChild,
 	MessageEmbedMedia,
+	MessagePoll,
 	MessageReference,
 	MessageStickerItem,
 } from '@app/api/database/types/MessageTypes';
@@ -131,6 +132,7 @@ interface CreateMessageParams {
 	processedAttachments?: Array<MessageAttachment>;
 	favoriteMemeAttachment?: MessageAttachment;
 	stickerIds?: Array<StickerID>;
+	poll?: MessagePoll;
 	messageReference?: MessageReference;
 	messageSnapshots?: Array<MessageSnapshot>;
 	guildId: GuildID | null;
@@ -152,6 +154,7 @@ interface CreateMessageParams {
 	processedEmbeds?: Array<MessageEmbed>;
 	processedStickerItems?: Array<MessageStickerItem>;
 	skipDeferredEmbeds?: boolean;
+	skipAuthorAck?: boolean;
 	threadInsert?: boolean;
 }
 
@@ -431,6 +434,7 @@ export class MessagePersistenceService {
 			mention_channels: mentionData.mentionChannelIds.length > 0 ? new Set(mentionData.mentionChannelIds) : null,
 			attachments: messageAttachments.length > 0 ? messageAttachments : null,
 			embeds: allowEmbeds ? initialEmbeds : null,
+			poll: params.poll ?? null,
 			sticker_items: processedStickers.length > 0 ? processedStickers : null,
 			message_reference: params.messageReference || null,
 			message_snapshots:
@@ -441,6 +445,9 @@ export class MessagePersistenceService {
 			has_reaction: false,
 			version: 1,
 		};
+		if (params.poll?.expiry) {
+			await this.channelRepository.polls.addExpiry(params.channelId, params.messageId, params.poll.expiry);
+		}
 		const message = await this.channelRepository.messages.upsertMessage(
 			messageRowData,
 			null,
@@ -554,7 +561,7 @@ export class MessagePersistenceService {
 					{content: message.content},
 				);
 		}
-		if (authorId) {
+		if (authorId && !params.skipAuthorAck) {
 			const isBot = params.user?.isBot ?? false;
 			if (!isBot) {
 				operations.push(

@@ -50,6 +50,7 @@ import type {
 	MessageSnapshotResponse,
 	MessageStickerResponse,
 } from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
+import type {MessagePollResponse} from '@fluxer/schema/src/domains/message/PollSchemas';
 import type {UserPartialResponse} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
 import {snowflakeToDate} from '@fluxer/snowflake/src/Snowflake';
 import type {NatsConnection} from '@nats-io/transport-node';
@@ -312,12 +313,13 @@ export class RepositoryBackedMessageResponseDataService extends MessageResponseD
 			depth: number;
 		},
 	): Promise<MessageResponse> {
-		const [author, mentions, mentionChannels, reactions, referencedMessage] = await Promise.all([
+		const [author, mentions, mentionChannels, reactions, referencedMessage, poll] = await Promise.all([
 			this.resolveAuthor(message),
 			this.resolveUserPartials([...message.mentionedUserIds]),
 			this.resolveMentionChannels([...message.mentionedChannelIds]),
 			options.includeReactions ? this.mapReactions(message, options.currentUserId) : Promise.resolve(null),
 			this.resolveReferencedMessage(message, options),
+			this.mapPoll(message, options.includeReactions ? options.currentUserId : undefined),
 		]);
 		const responseFields = {
 			id: message.id.toString(),
@@ -339,6 +341,7 @@ export class RepositoryBackedMessageResponseDataService extends MessageResponseD
 			attachments: await this.mapAttachments(message.attachments, message),
 			stickers: this.mapStickers(message.stickers),
 			reactions,
+			...(poll ? {poll} : {}),
 		};
 		let messageReference: MessageResponse['message_reference'] = null;
 		if (message.reference) {
@@ -616,6 +619,59 @@ export class RepositoryBackedMessageResponseDataService extends MessageResponseD
 		return {
 			participants: [...call.participantIds].map((id) => id.toString()),
 			ended_timestamp: call.endedTimestamp?.toISOString() ?? null,
+		};
+	}
+
+	private async mapPoll(message: Message, viewerId?: UserID): Promise<MessagePollResponse | null> {
+		const poll = message.poll;
+		if (!poll) return null;
+		const polls = getChannelRepository().polls;
+		const answerIds = (poll.answers ?? []).map((answer) => answer.answer_id);
+		const state = await polls.getFinalState(message.channelId, message.id);
+		const counts = state.finalized
+			? state.finalCounts
+			: await polls.countAnswers(message.channelId, message.id, answerIds);
+		const mine = viewerId
+			? new Set(
+					(await polls.getUserVotes(message.channelId, message.id, viewerId, answerIds)).map((vote) => vote.answerId),
+				)
+			: null;
+		return {
+			question: {text: poll.question?.text ?? ''},
+			answers: (poll.answers ?? []).map((answer) => {
+				const emoji = answer.poll_media?.emoji;
+				return {
+					answer_id: answer.answer_id,
+					poll_media: {
+						text: answer.poll_media?.text ?? '',
+						...(emoji?.name
+							? {
+									emoji: {
+										id: emoji.id?.toString() ?? null,
+										name: emoji.name,
+										...(emoji.id != null ? {animated: emoji.animated ?? false} : {}),
+									},
+								}
+							: {}),
+					},
+				};
+			}),
+			expiry: (poll.expiry ?? new Date(0)).toISOString(),
+			allow_multiselect: poll.allow_multiselect ?? false,
+			anonymous_voting: poll.anonymous_voting ?? false,
+			layout_type: poll.layout_type ?? 1,
+			...(counts
+				? {
+						results: {
+							is_finalized: state.finalized,
+							answer_counts: answerIds.flatMap((answerId) => {
+								const count = counts.get(answerId) ?? 0;
+								if (count <= 0) return [];
+								return [{id: answerId, count, ...(mine ? {me_voted: mine.has(answerId)} : {})}];
+							}),
+						},
+					}
+				: {}),
 		};
 	}
 

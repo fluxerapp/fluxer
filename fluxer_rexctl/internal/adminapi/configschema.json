@@ -769,6 +769,36 @@
     "help": "Name of the community created when this change turns on single_community_enabled, or the product name when left out"
   },
   {
+    "key": "polls.enabled",
+    "type": "boolean",
+    "help": "Whether polls can be created at all. While false, nobody can create polls, even in POLLS guilds"
+  },
+  {
+    "key": "polls.excluded_user_ids",
+    "type": "list",
+    "help": "People who can never use polls, checked before the included lists"
+  },
+  {
+    "key": "polls.included_guild_ids",
+    "type": "list",
+    "help": "Communities whose members can always use polls"
+  },
+  {
+    "key": "polls.included_user_ids",
+    "type": "list",
+    "help": "People who can always use polls"
+  },
+  {
+    "key": "polls.user_basis_points",
+    "type": "integer",
+    "help": "Share of people who can use polls, in basis points where 10000 is everyone"
+  },
+  {
+    "key": "polls.user_salt",
+    "type": "string",
+    "help": "Text mixed into the rollout pick, where a new value picks a different set of people"
+  },
+  {
     "key": "push_relay.relay_consent_accepted",
     "type": "boolean",
     "help": "Whether you accept the push relay privacy notice, which the Fluxer mobile apps need to get notifications from your instance"

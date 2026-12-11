@@ -2,7 +2,12 @@
 
 import {Config} from '@app/api/Config';
 import type {TrustedCallerConfig} from '@app/api/config/APIConfig';
-import {RateLimitMiddleware, type RouteRateLimitConfig} from '@app/api/middleware/RateLimitMiddleware';
+import {
+	chargeRouteRateLimit,
+	RateLimitMiddleware,
+	type RouteRateLimitConfig,
+} from '@app/api/middleware/RateLimitMiddleware';
+import {ChannelRateLimitConfigs} from '@app/api/rate_limit_configs/ChannelRateLimitConfig';
 import {OAuthRateLimitConfigs} from '@app/api/rate_limit_configs/OAuthRateLimitConfig';
 import type {HonoEnv} from '@app/api/types/HonoEnv';
 import type {
@@ -28,6 +33,8 @@ class RecordingRateLimitService implements IRateLimitService {
 	readonly globalIdentifiers: Array<string> = [];
 	readonly buckets: Array<string> = [];
 
+	constructor(private readonly bucketCapacity = Number.POSITIVE_INFINITY) {}
+
 	async checkLimit(config: RateLimitConfig): Promise<RateLimitResult> {
 		return createAllowedResult(config.maxAttempts);
 	}
@@ -38,6 +45,9 @@ class RecordingRateLimitService implements IRateLimitService {
 
 	async checkBucketLimit(bucket: string, config: BucketConfig): Promise<RateLimitResult> {
 		this.buckets.push(bucket);
+		if (this.buckets.length > this.bucketCapacity) {
+			return {...createAllowedResult(config.limit), allowed: false, remaining: 0, retryAfter: 1, retryAfterDecimal: 1};
+		}
 		return createAllowedResult(config.limit);
 	}
 
@@ -157,5 +167,55 @@ describe('RateLimitMiddleware trusted callers', () => {
 		await callTrustedRoute(harness, {'x-fluxer-internal-key': BUGS_KEY, 'x-fluxer-client-ip': FORWARDED_IP});
 
 		expect(harness.service.buckets).toEqual([`ip:${CALLER_IP}:oauth:introspect`]);
+	});
+});
+
+describe('chargeRouteRateLimit', () => {
+	function buildChargeHarness(capacity: number, cost: number): Harness {
+		const service = new RecordingRateLimitService(capacity);
+		const app = new Hono<HonoEnv>({strict: true});
+		app.use('*', async (ctx, next) => {
+			ctx.set('rateLimitService', service);
+			await next();
+		});
+		app.post('/channels/:channel_id/route', async (ctx) => {
+			await chargeRouteRateLimit(ctx, ChannelRateLimitConfigs.CHANNEL_POLL_VOTE_EVENTS, cost);
+			return ctx.text('ok');
+		});
+		app.onError((error, ctx) => ctx.text(error.name, 429));
+		return {app, service};
+	}
+
+	async function callChargeRoute(harness: Harness): Promise<Response> {
+		return await harness.app.request('http://localhost/channels/77/route', {
+			method: 'POST',
+			headers: {'x-forwarded-for': CALLER_IP, 'x-fluxer-test-enable-rate-limits': 'true'},
+		});
+	}
+
+	test('charges the channel bucket once per unit of cost', async () => {
+		const harness = buildChargeHarness(Number.POSITIVE_INFINITY, 3);
+
+		const response = await callChargeRoute(harness);
+
+		expect(response.status).toBe(200);
+		expect(harness.service.buckets).toEqual(Array(3).fill(`ip:${CALLER_IP}:channel:poll_vote_events:77`));
+	});
+
+	test('rejects when the bucket cannot cover the whole cost', async () => {
+		const harness = buildChargeHarness(2, 3);
+
+		const response = await callChargeRoute(harness);
+
+		expect(response.status).toBe(429);
+	});
+
+	test('does not touch the bucket for a zero cost', async () => {
+		const harness = buildChargeHarness(0, 0);
+
+		const response = await callChargeRoute(harness);
+
+		expect(response.status).toBe(200);
+		expect(harness.service.buckets).toEqual([]);
 	});
 });

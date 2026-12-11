@@ -25,6 +25,7 @@ import {
 	CameraSlashIcon,
 	CaretDownIcon,
 	CaretUpIcon,
+	ChartBarHorizontalIcon,
 	ChatCircleIcon,
 	CheckCircleIcon,
 	CircleNotchIcon,
@@ -361,6 +362,14 @@ export const DebugIcon: React.FC<IconProps> = observer(({size = 16}) => (
 		data-flx="ui.action-menu.context-menu-icons.debug-icon.bug-beetle-icon"
 	/>
 ));
+export const EndPollIcon: React.FC<IconProps> = observer(({size = 16}) => (
+	<ChartBarHorizontalIcon
+		size={remFromPx(size)}
+		weight="fill"
+		data-flx="ui.action-menu.context-menu-icons.end-poll-icon.chart-bar-horizontal-icon"
+	/>
+));
+
 export const EditMessageIcon: React.FC<IconProps> = observer(({size = 16}) => (
 	<PencilSimpleIcon
 		size={remFromPx(size)}

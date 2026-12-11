@@ -978,3 +978,11 @@ export const FEATURE_NEEDS_HTTPS_DESCRIPTOR = msg({
 	comment:
 		'Short note next to a setting or button that browsers turn off on a self-hosted instance opened over plain HTTP, such as notifications or passkeys. HTTPS is a technical term, keep it as is.',
 });
+export const CREATE_POLL_DESCRIPTOR = msg({
+	message: 'Create poll',
+	comment: 'Menu item that opens the form for creating a poll in the current channel.',
+});
+export const END_POLL_NOW_DESCRIPTOR = msg({
+	message: 'End poll now',
+	comment: 'Message menu item that closes your poll before its set end time.',
+});

@@ -7,6 +7,8 @@ import {MessageInteractionAuthService} from '@app/api/channel/services/interacti
 import {MessagePinService} from '@app/api/channel/services/interaction/MessagePinService';
 import {MessageReactionService} from '@app/api/channel/services/interaction/MessageReactionService';
 import {MessageReadStateService} from '@app/api/channel/services/interaction/MessageReadStateService';
+import {PollVoteService} from '@app/api/channel/services/interaction/PollVoteService';
+import type {UserPage} from '@app/api/channel/services/interaction/UserPage';
 import {MessageChannelAuthService} from '@app/api/channel/services/message/MessageChannelAuthService';
 import type {MessagePersistenceService} from '@app/api/channel/services/message/MessagePersistenceService';
 import {maskThreadArtifactsFor} from '@app/api/channel/services/message/ThreadMessageResponses';
@@ -19,6 +21,7 @@ import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService'
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {Channel} from '@app/api/models/Channel';
+import type {User} from '@app/api/models/User';
 import {
 	assertMayStartConversation,
 	getNewConversationLimit,
@@ -31,7 +34,6 @@ import {threadWriteBlock} from '@fluxer/constants/src/ThreadPermissionUtils';
 import {InvalidChannelTypeError} from '@fluxer/errors/src/domains/channel/InvalidChannelTypeError';
 import {NewConversationsLimitedError} from '@fluxer/errors/src/domains/user/NewConversationsLimitedError';
 import type {ChannelPinResponse, MessageResponse} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
-import type {UserPartialResponse} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
 import type {ICacheService} from '@pkgs/cache/src/ICacheService';
 
 export class MessageInteractionService {
@@ -40,6 +42,7 @@ export class MessageInteractionService {
 	private readStateService: MessageReadStateService;
 	private pinService: MessagePinService;
 	private reactionService: MessageReactionService;
+	private pollVoteService: PollVoteService;
 
 	constructor(
 		private channelRepository: ChannelRepository,
@@ -77,6 +80,13 @@ export class MessageInteractionService {
 			channelRepository,
 			userRepository,
 			guildRepository,
+			limitConfigService,
+			cacheService,
+		);
+		this.pollVoteService = new PollVoteService(
+			gatewayService,
+			channelRepository,
+			userRepository,
 			limitConfigService,
 			cacheService,
 		);
@@ -198,11 +208,7 @@ export class MessageInteractionService {
 		emoji: string;
 		limit?: number;
 		after?: UserID;
-	}): Promise<{
-		users: Array<UserPartialResponse>;
-		has_more: boolean;
-		next_after: string | null;
-	}> {
+	}): Promise<UserPage> {
 		const authChannel = await this.authService.getChannelAuthenticated({userId, channelId, viewer});
 		return this.reactionService.getUsersForReaction({authChannel, messageId, emoji, limit, after});
 	}
@@ -228,6 +234,51 @@ export class MessageInteractionService {
 			await this.assertConversationAllowed(authChannel.channel, userId);
 		}
 		await this.reactionService.addReaction({authChannel, messageId, emoji, userId, sessionId});
+	}
+
+	async setPollVotes({
+		user,
+		viewer,
+		sessionId,
+		channelId,
+		messageId,
+		answerIds,
+		chargeVoteEvents,
+	}: {
+		user: User;
+		viewer: ThreadViewer;
+		sessionId?: string;
+		channelId: ChannelID;
+		messageId: MessageID;
+		answerIds: ReadonlyArray<number>;
+		chargeVoteEvents: (count: number) => Promise<void>;
+	}): Promise<void> {
+		const authChannel = await this.authService.getChannelAuthenticated({userId: user.id, channelId, viewer});
+		if (!authChannel.guild) {
+			await this.assertConversationAllowed(authChannel.channel, user.id);
+		}
+		await this.pollVoteService.setVotes({authChannel, user, messageId, answerIds, sessionId, chargeVoteEvents});
+	}
+
+	async getPollVoters({
+		userId,
+		viewer,
+		channelId,
+		messageId,
+		answerId,
+		limit,
+		after,
+	}: {
+		userId: UserID;
+		viewer: ThreadViewer;
+		channelId: ChannelID;
+		messageId: MessageID;
+		answerId: number;
+		limit?: number;
+		after?: UserID;
+	}): Promise<UserPage> {
+		const authChannel = await this.authService.getChannelAuthenticated({userId, channelId, viewer});
+		return this.pollVoteService.getVoters({authChannel, messageId, answerId, limit, after});
 	}
 
 	private async startsNewConversation(channel: Channel, userId: UserID): Promise<boolean> {

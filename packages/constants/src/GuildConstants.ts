@@ -72,6 +72,7 @@ export const GuildOperations = {
 	SEND_MESSAGE: 1 << 4,
 	REACTIONS: 1 << 5,
 	MEMBER_LIST_UPDATES: 1 << 6,
+	POLLS: 1 << 7,
 } as const;
 export const GuildOperationsDescriptions: Record<keyof typeof GuildOperations, string> = {
 	PUSH_NOTIFICATIONS: 'Allow push notifications for this guild',
@@ -81,6 +82,7 @@ export const GuildOperationsDescriptions: Record<keyof typeof GuildOperations, s
 	SEND_MESSAGE: 'Allow sending messages in the guild',
 	REACTIONS: 'Allow adding reactions to messages',
 	MEMBER_LIST_UPDATES: 'Enable member list update events',
+	POLLS: 'Allow voting on polls',
 };
 export const GuildMemberProfileFlags = {
 	AVATAR_UNSET: 1 << 0,
@@ -174,6 +176,7 @@ export const GuildFeatures = {
 	STAGE_CHANNELS_DISABLED: 'STAGE_CHANNELS_DISABLED',
 	SELF_ASSIGNABLE_ROLES: 'SELF_ASSIGNABLE_ROLES',
 	SELF_ASSIGNABLE_ROLES_ENABLED: 'SELF_ASSIGNABLE_ROLES_ENABLED',
+	POLLS: 'POLLS',
 } as const;
 
 export type GuildFeature = ValueOf<typeof GuildFeatures>;

@@ -13,6 +13,7 @@ import GuildVerification from '@app/features/guild/state/GuildVerification';
 import {UNPIN_MESSAGE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import * as MessageCommands from '@app/features/messaging/commands/MessageCommands';
+import * as PollCommands from '@app/features/messaging/commands/PollCommands';
 import * as ReactionCommands from '@app/features/messaging/commands/ReactionCommands';
 import * as SavedMessageCommands from '@app/features/messaging/commands/SavedMessageCommands';
 import {ForwardModal, type ForwardModalSuccess} from '@app/features/messaging/components/modals/ForwardModal';
@@ -188,7 +189,7 @@ function canCreateThreadFromMessage(message: Message, channel: Channel): boolean
 }
 
 function canForwardMessageFromChannel(message: Message, channel: Channel, isDM: boolean): boolean {
-	if (isClientSystemMessage(message)) {
+	if (isClientSystemMessage(message) || message.poll) {
 		return false;
 	}
 	if (isDM) {
@@ -229,7 +230,8 @@ function getMessagePermissionsForChannel(message: Message, channel: Channel): Me
 				Permission.can(Permissions.ADD_REACTIONS, {channelId: message.channelId}) &&
 				passesVerification &&
 				!isCurrentUserTimedOut));
-	const canEditMessage = !interactionsBlocked && !sendMessageDisabled && message.isCurrentUserAuthor();
+	const canEditMessage =
+		!interactionsBlocked && !sendMessageDisabled && message.isCurrentUserAuthor() && message.poll === null;
 	const canDeleteMessage =
 		!interactionsBlocked &&
 		messageTypeDeletable &&
@@ -252,6 +254,7 @@ function getMessagePermissionsForChannel(message: Message, channel: Channel): Me
 		!isDM &&
 		channel.type === ChannelTypes.GUILD_ANNOUNCEMENT &&
 		message.type === MessageTypes.DEFAULT &&
+		message.poll === null &&
 		message.state === MessageStates.SENT &&
 		!message.messageSnapshots?.length &&
 		!message.isCrosspostCopy &&
@@ -324,6 +327,7 @@ export interface MessageActionHandlers {
 	handleReply: (event?: React.MouseEvent | React.KeyboardEvent) => void;
 	handlePinMessage: (event?: React.MouseEvent | React.KeyboardEvent) => void;
 	handleEditMessage: () => void;
+	handleEndPoll: () => void;
 	handleRetryMessage: () => void;
 	handleFailedMessageDelete: () => void;
 	handleForward: () => void;
@@ -398,6 +402,10 @@ export function createMessageActionHandlers(
 		startMessageEdit(message);
 		onClose?.();
 	};
+	const handleEndPoll = () => {
+		PollCommands.confirmEndPoll(i18n, message);
+		onClose?.();
+	};
 	const handleRetryMessage = () => {
 		retryFailedMessage(message);
 		onClose?.();
@@ -442,6 +450,7 @@ export function createMessageActionHandlers(
 		handleReply,
 		handlePinMessage,
 		handleEditMessage,
+		handleEndPoll,
 		handleRetryMessage,
 		handleFailedMessageDelete,
 		handleForward,

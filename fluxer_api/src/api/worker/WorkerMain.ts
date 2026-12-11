@@ -8,6 +8,7 @@ import {
 } from '@app/api/database/capture/CassandraWriteCaptureLifecycle';
 import {ensurePostgresKvSchema, PostgresKvQueryExecutor} from '@app/api/database/PostgresKvQueryExecutor';
 import {startEmailOutboxSampler} from '@app/api/email/EmailOutboxSampler';
+import {queueSendPollsBackfill} from '@app/api/guild/services/PollPermissionBackfill';
 import {
 	productEventSpoolEnabled,
 	shutdownProductEvents,
@@ -92,6 +93,7 @@ function registerCronJobs(cron: CronScheduler, jobsStreamMaxAgeMs: number, kvCli
 	cron.upsert('closePaymentDisputeAccounts', 'closePaymentDisputeAccounts', {}, '0 40 * * * *', {ledger: false});
 	cron.upsert('processInactivityDeletions', 'processInactivityDeletions', {}, '0 0 */6 * * *', {ledger: false});
 	cron.upsert('expireAttachments', 'expireAttachments', {}, '0 0 */12 * * *', {ledger: false});
+	cron.upsert('scanPollExpiries', 'scanPollExpiries', {}, '*/15 * * * * *', {ledger: false});
 	cron.upsert('expireReportSnapshots', 'expireReportSnapshots', {}, '0 15 5 * * *', {ledger: false});
 	if (jobsStreamMaxAgeMs > 0 && jobsStreamMaxAgeMs <= JOBS_STREAM_MAX_AGE_MS) {
 		cron.upsert('expireStaleJobs', 'expireStaleJobs', {}, '0 45 3 * * *', {ledger: false});
@@ -225,6 +227,9 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 		await queue.ensureInfrastructure(activeWorkerLanes);
 		Logger.info('JetStream stream and lane consumers verified');
 		await queueBlocklistFeedStartupJobs(dependencies.kvClient, workerService, Config.blocklistFeeds.enabled);
+		await queueSendPollsBackfill(dependencies.kvClient, workerService).catch((error: unknown) => {
+			Logger.warn({err: error}, 'Failed to queue the send polls backfill');
+		});
 		try {
 			const normalized = await getInstanceConfigRepository().normalizeStoredBrandingAssets(dependencies.storageService);
 			if (normalized > 0) {

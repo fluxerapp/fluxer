@@ -50,11 +50,13 @@ A permission lets a member do one thing in a guild, such as send a message or ba
 | 1 &lt;&lt; 38 | SEND_MESSAGES_IN_THREADS<sup>1</sup> | Send messages in [threads](/http-api/threads/#thread-permissions), in place of `SEND_MESSAGES`, and add members to them |
 | 1 &lt;&lt; 40 | MODERATE_MEMBERS | Time out members |
 | 1 &lt;&lt; 43 | CREATE_EXPRESSIONS | Create emojis and stickers and edit or delete your own |
+| 1 &lt;&lt; 49 | SEND_POLLS<sup>1</sup> | Send [polls](/http-api/polls/) |
 | 1 &lt;&lt; 51 | PIN_MESSAGES | Pin and unpin messages |
 | 1 &lt;&lt; 52 | BYPASS_SLOWMODE | Ignore the channel slowmode |
 | 1 &lt;&lt; 53 | UPDATE_RTC_REGION | Change the voice region of a voice channel |
 | 1 &lt;&lt; 54 | VIEW_CHANNEL_MEMBERS<sup>1</sup> | View the member list of a channel |
 | 1 &lt;&lt; 55 | MODERATE_STAGE<sup>1</sup> | Be a [stage moderator](/http-api/stage-instances/#stage-moderators) without editing or deleting the channel |
+| 1 &lt;&lt; 56 | SEE_VOTES_ON_ANONYMOUS_POLLS<sup>1</sup> | See who voted on [anonymous polls](/http-api/polls/#anonymous-polls) |
 
 <sup>1</sup> The bit is [feature-gated](#feature-gated-permission-bits)
 
@@ -69,10 +71,11 @@ You can only write a gated bit when your request declares the feature it needs, 
 | `VIEW_CHANNEL_MEMBERS` | A request that declares `view_channel_members_permission` |
 | The four thread bits | A bot, or a user session that declares the [`channel_threads`](/http-api/threads/#client-capability) capability |
 | `REQUEST_TO_SPEAK` and `MODERATE_STAGE` | A bot, or a user session that declares the `stage_channels` capability |
+| `SEND_POLLS` and `SEE_VOTES_ON_ANONYMOUS_POLLS` | A bot, or a user session that declares the `polls` capability |
 
 When you can't write a gated bit, Fluxer keeps that bit at its stored value and writes the rest of the mask. A new role created with `permissions` starts with the bit cleared. One created without `permissions` copies the everyone role's mask, gated bits included. Callers that can't write the thread bits also don't see them in role masks, overwrite masks or `permissions` values.
 
-The everyone role of a new guild has `REQUEST_TO_SPEAK`. An existing guild gets it on the everyone role when instance staff turn on stage channels for it, unless a channel overwrite already denies the bit to that role.
+The everyone role of a new guild has `REQUEST_TO_SPEAK` and `SEND_POLLS`. An existing guild gets `REQUEST_TO_SPEAK` on the everyone role when instance staff turn on stage channels for it, unless a channel overwrite already denies the bit to that role. When polls arrived, every existing role that had `SEND_MESSAGES` also got `SEND_POLLS`.
 
 ## Elevated permissions
 

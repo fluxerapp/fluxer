@@ -40,6 +40,7 @@ export const MessageTypeSchema = createInt32EnumType(
 		[MessageTypes.STAGE_SPEAKER, 'STAGE_SPEAKER', 'The author became a speaker in a stage'],
 		[MessageTypes.STAGE_RAISE_HAND, 'STAGE_RAISE_HAND', 'The author raised a hand in a stage for the first time'],
 		[MessageTypes.STAGE_TOPIC, 'STAGE_TOPIC', 'The topic of a stage changed, with the new topic as content'],
+		[MessageTypes.POLL_RESULT, 'POLL_RESULT', 'A poll ended, with the results in a poll_result embed'],
 	],
 	'The type of message',
 	'MessageType',

@@ -31,6 +31,7 @@ import {
 	type SelfMessageEligibilityContext,
 	type SelfMessageFilter,
 } from '@app/api/channel/services/message/SelfMessageFilter';
+import type {MessagePoll} from '@app/api/database/types/MessageTypes';
 import {isTainted} from '@app/api/experiment/ChannelThreadsGate';
 import {
 	collectExtensionExport,
@@ -94,6 +95,7 @@ interface HarvestedMessage {
 	id: string;
 	timestamp: string;
 	content: string;
+	poll?: {question: string; answers: Array<string>; expiry: string | null; anonymous: boolean};
 	attachments: Array<HarvestedAttachment>;
 }
 
@@ -215,7 +217,7 @@ interface HarvestMessageRepository {
 	getMessage(
 		channelId: ChannelID,
 		messageId: MessageID,
-	): Promise<{content: string | null; attachments?: Array<Attachment>} | null>;
+	): Promise<{content: string | null; poll?: MessagePoll | null; attachments?: Array<Attachment>} | null>;
 }
 
 async function harvestMessages(
@@ -247,6 +249,16 @@ async function harvestMessages(
 				id: messageId.toString(),
 				timestamp: snowflakeToDate(messageId).toISOString(),
 				content: message.content ?? '',
+				...(message.poll
+					? {
+							poll: {
+								question: message.poll.question?.text ?? '',
+								answers: (message.poll.answers ?? []).map((answer) => answer.poll_media?.text ?? ''),
+								expiry: message.poll.expiry?.toISOString() ?? null,
+								anonymous: message.poll.anonymous_voting ?? false,
+							},
+						}
+					: {}),
 				attachments: (message.attachments ?? []).map((attachment) => ({
 					attachment_id: attachment.id.toString(),
 					filename: attachment.filename,

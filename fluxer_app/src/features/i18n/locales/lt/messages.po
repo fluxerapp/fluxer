@@ -1011,6 +1011,11 @@ msgstr "{altText} (peržiūra su šviesia tema)"
 msgid "{amount} ({currency})"
 msgstr "{amount} ({currency})"
 
+#. Accessible label of a poll answer in the votes list. {answer} is the answer text, {votes} is how many votes it has.
+#: src/features/messaging/utils/PollUtils.ts
+msgid "{answer}, {votes}"
+msgstr "{answer}, {votes}"
+
 #. Unsaved-changes banner text in the authorized apps tab. Counts selected apps that will be revoked.
 #: src/features/user/components/modals/tabs/AuthorizedAppsTab.tsx
 msgid "{appCount, plural, one {# app selected for access revocation} other {# apps selected for access revocation}}"
@@ -1355,6 +1360,16 @@ msgstr "{count, plural, one {# ryšys} few {# ryšiai} many {# ryšių} other {#
 msgid "{count, plural, one {# custom emoji} other {# custom emojis}}"
 msgstr "{count, plural, one {# savas jaustukas} few {# savi jaustukai} many {# savo jaustuko} other {# savų jaustukų}}"
 
+#. Time left before a poll closes.
+#: src/features/messaging/utils/PollUtils.ts
+msgid "{count, plural, one {# day left} other {# days left}}"
+msgstr "{count, plural, one {Liko # diena} few {Liko # dienos} many {Liko # dienos} other {Liko # dienų}}"
+
+#. Poll duration option.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "{count, plural, one {# day} other {# days}}"
+msgstr "{count, plural, one {# diena} few {# dienos} many {# dienos} other {# dienų}}"
+
 #. Button in the status bar of the quick CSS editor that opens the list of problems.
 #: src/features/theme_settings/components/QuickCssStatusBar.tsx
 msgid "{count, plural, one {# error} other {# errors}}"
@@ -1370,6 +1385,16 @@ msgstr "{count, plural, one {# failas} few {# failai} many {# failo} other {# fa
 #: src/features/channel/components/channel_header_components/developer_tools/DeveloperOptionLabels.ts
 msgid "{count, plural, one {# gift} other {# gifts}}"
 msgstr "{count, plural, one {# dovana} few {# dovanos} many {# dovanų} other {# dovanų}}"
+
+#. Time left before a poll closes.
+#: src/features/messaging/utils/PollUtils.ts
+msgid "{count, plural, one {# hour left} other {# hours left}}"
+msgstr "{count, plural, one {Liko # valanda} few {Liko # valandos} many {Liko # valandos} other {Liko # valandų}}"
+
+#. Poll duration option.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "{count, plural, one {# hour} other {# hours}}"
+msgstr "{count, plural, one {# valanda} few {# valandos} many {# valandos} other {# valandų}}"
 
 #. Attachment summary in the forward modal message preview when the message has images and no videos. count is the number of images.
 #: src/features/messaging/components/modals/ForwardMessagePreview.tsx
@@ -1403,6 +1428,11 @@ msgstr "{count, plural, one {# narys} few {# nariai} many {# narių} other {# na
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "{count, plural, one {# message} other {# messages}}"
 msgstr "{count, plural, one {# žinutė} few {# žinutės} many {# žinutės} other {# žinučių}}"
+
+#. Time left before a poll closes.
+#: src/features/messaging/utils/PollUtils.ts
+msgid "{count, plural, one {# minute left} other {# minutes left}}"
+msgstr "{count, plural, one {Liko # minutė} few {Liko # minutės} many {Liko # minutės} other {Liko # minučių}}"
 
 #. Last quick switcher row in another account section. count is how many more unread or mentioned channels that account has. accountName is the account display name.
 #: src/features/search/state/QuickSwitcherAccountResults.ts
@@ -1515,10 +1545,20 @@ msgstr "{count, plural, one {Galimas # pasiūlymas} few {Galimi # pasiūlymai} m
 msgid "{count, plural, one {# video} other {# videos}}"
 msgstr "{count, plural, one {# vaizdo įrašas} few {# vaizdo įrašai} many {# vaizdo įrašo} other {# vaizdo įrašų}}"
 
+#. Number of votes on a poll or on one answer of a poll.
+#: src/features/messaging/utils/PollUtils.ts
+msgid "{count, plural, one {# vote} other {# votes}}"
+msgstr "{count, plural, one {# balsas} few {# balsai} many {# balso} other {# balsų}}"
+
 #. Button in the status bar of the quick CSS editor that opens the list of problems.
 #: src/features/theme_settings/components/QuickCssStatusBar.tsx
 msgid "{count, plural, one {# warning} other {# warnings}}"
 msgstr "{count, plural, one {# įspėjimas} few {# įspėjimai} many {# įspėjimų} other {# įspėjimų}}"
+
+#. Poll duration option.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "{count, plural, one {# week} other {# weeks}}"
+msgstr "{count, plural, one {# savaitė} few {# savaitės} many {# savaitės} other {# savaičių}}"
 
 #. Compact age label shown beside a list row (DM list, invite list). count is a number of days; the "d" is an abbreviation of "days". Keep it as short as possible; it sits in a narrow column.
 #: src/features/ui/utils/ShortRelativeTimeLabels.ts
@@ -2210,6 +2250,11 @@ msgstr "{optionName}, privaloma parinktis, tipas: {optionType}"
 msgid "{PAYMENT_PROVIDER_NAME} handles payment securely."
 msgstr "{PAYMENT_PROVIDER_NAME} saugiai apdoroja mokėjimus."
 
+#. Shown next to "Tied answers" in the message posted when a poll ends with a tie. {percent} is the share of the votes each tied answer got.
+#: src/features/channel/components/PollResultMessage.tsx
+msgid "{percent} each"
+msgstr "po {percent}"
+
 #. Settings search entry description. One-line summary of what the setting controls. Preserve {premiumProductName}; it is inserted by code.
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
 msgid "{premiumProductName} button in the direct messages list"
@@ -2877,6 +2922,11 @@ msgstr "{username} pradėjo sceną ir paminėjo visus."
 msgid "{username} started the stage."
 msgstr "{username} pradėjo sceną."
 
+#. Plain text of the system message posted when a poll ends. {question} is the poll question.
+#: src/features/messaging/utils/SystemMessageUtils.tsx
+msgid "{username}'s poll {question} has closed."
+msgstr "{username} apklausa {question} baigėsi."
+
 #. Download speed in kilobytes per second in the desktop update window. {value} is an already formatted number. Use the local abbreviation.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "{value} KB/s"
@@ -2996,6 +3046,10 @@ msgstr "<0/> pradėjo skambutį, kuris truko {durationText}."
 #: src/features/channel/components/CallMessage.tsx
 msgid "<0/> started a call."
 msgstr "<0/> pradėjo skambutį."
+
+#: src/features/channel/components/PollResultMessage.tsx
+msgid "<0/>'s poll <1>{question}</1> has closed."
+msgstr "<0/> apklausa <1>{question}</1> baigėsi."
 
 #. One row in the list of people who can't be added to a group DM. {name} is their display name and {reasonText} is the already translated reason. Keep the punctuation your language uses between a label and its explanation.
 #: src/features/channel/components/modals/UnaddableRecipientsConfirmModal.tsx
@@ -4105,6 +4159,11 @@ msgstr "Pridėkite el. pašto adresą ir slaptažodį, kad galėtumėte pranešt
 msgid "Add an email and a password to talk in this community."
 msgstr "Pridėkite el. pašto adresą ir slaptažodį, kad galėtumėte bendrauti šioje bendruomenėje."
 
+#. Reason shown on an instance that cannot send email, when someone without an email tries to vote in a poll.
+#: src/features/user/utils/AccountGatePresentation.tsx
+msgid "Add an email and a password to vote in polls."
+msgstr "Pridėkite el. pašto adresą ir slaptažodį, kad galėtumėte balsuoti apklausose."
+
 #. Reason shown when someone without an email starts a purchase.
 #: src/features/user/utils/AccountGatePresentation.tsx
 msgid "Add an email so we can send your receipts."
@@ -4221,6 +4280,11 @@ msgstr "Pridėkite el. pašto adresą, kad galėtumėte pranešti apie pažeidim
 msgid "Add an email to talk in this community."
 msgstr "Pridėkite el. pašto adresą, kad galėtumėte bendrauti šioje bendruomenėje."
 
+#. Reason shown when someone without an email tries to vote in a poll.
+#: src/features/user/utils/AccountGatePresentation.tsx
+msgid "Add an email to vote in polls."
+msgstr "Pridėkite el. pašto adresą, kad galėtumėte balsuoti apklausose."
+
 #. Notice in the Operator Pass checkout dialog for accounts that have no email yet. Operator Pass is a product name.
 #: src/features/premium/components/operator_pass/checkout/CheckoutNoticeStage.tsx
 msgid "Add an email to your account to buy the {operatorPassName}."
@@ -4245,6 +4309,16 @@ msgstr "Pridėti kitą serverį"
 #: src/features/channel/components/MessageActionBottomSheet.tsx
 msgid "Add another reaction"
 msgstr "Pridėti kitą reakciją"
+
+#. Button that adds another answer field when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Add answer"
+msgstr "Pridėti atsakymą"
+
+#. Error shown when someone tries to post a poll without any answers.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Add at least one answer."
+msgstr "Pridėkite bent vieną atsakymą."
 
 #. Error under a self-assignable role section that has no roles. The section cannot be saved like this.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
@@ -4295,7 +4369,9 @@ msgid "Add email and password"
 msgstr "Pridėti el. paštą ir slaptažodį"
 
 #. Accessible label of the emoji button in the new post composer.
+#. Button that picks an emoji for a poll answer.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
+#: src/features/messaging/components/modals/poll/PollForm.tsx
 msgid "Add emoji"
 msgstr "Pridėti jaustuką"
 
@@ -5011,6 +5087,11 @@ msgstr "Leisti paminėti šį vaidmenį"
 msgid "Allow microphone"
 msgstr "Leisti naudoti mikrofoną"
 
+#. Switch that lets voters pick more than one answer on a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Allow multiple answers"
+msgstr "Leisti kelis atsakymus"
+
 #. Switch label in community settings. On by default for new communities, owners can turn it off.
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/GuildVisitsSection.tsx
 msgid "Allow people to preview this community before joining"
@@ -5550,6 +5631,11 @@ msgstr "Skelbimai"
 msgid "Annual"
 msgstr "Metinis"
 
+#. Switch that makes a poll anonymous. In a community only members with the permission to see votes on anonymous polls can see who voted. In a group chat nobody can.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Anonymous voting"
+msgstr "Anoniminis balsavimas"
+
 #: src/features/user/components/modals/tabs/component_gallery_tab/SelectionsTab.tsx
 msgid "Another checkbox"
 msgstr "Dar vienas žymimasis langelis"
@@ -5558,10 +5644,20 @@ msgstr "Dar vienas žymimasis langelis"
 msgid "Another round checkbox"
 msgstr "Dar vienas apvalus žymimasis langelis"
 
+#. Placeholder of one answer field when creating a poll. {number} is the position of the answer.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Answer {number}"
+msgstr "Atsakymas {number}"
+
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Answer the incoming call"
 msgstr "Atsiliepti į gaunamą skambutį"
+
+#. Label of the answer fields when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Answers"
+msgstr "Atsakymai"
 
 #: src/features/user/components/modals/tabs/keybinds_tab/shared.ts
 msgid "Any key"
@@ -8125,7 +8221,9 @@ msgstr "Keisti pokalbio įterptojo turinio foną"
 msgid "Change email"
 msgstr "Keisti el. paštą"
 
+#. Button that picks a different emoji for a poll answer.
 #. Short label in the custom status bottom sheet. Keep it concise.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Change emoji"
 msgstr "Keisti jaustuką"
@@ -10671,6 +10769,11 @@ msgstr "Patvirtinkite el. pašto adresą, kad galėtumėte bendrauti šioje bend
 msgid "Confirm your email to turn on two-factor authentication or add a passkey."
 msgstr "Patvirtinkite savo el. paštą, kad įjungtumėte dviejų veiksnių autentifikavimą arba pridėtumėte prieigos raktą."
 
+#. Reason shown when someone with an unconfirmed email tries to vote in a poll.
+#: src/features/user/utils/AccountGatePresentation.tsx
+msgid "Confirm your email to vote in polls."
+msgstr "Patvirtinkite el. pašto adresą, kad galėtumėte balsuoti apklausose."
+
 #. Warning shown when the account email is not confirmed yet. The person confirms it by entering a code sent to their email.
 #: src/features/app/components/dialogs/components/EmailVerificationAlert.tsx
 msgid "Confirm your email with a code to send messages and join communities."
@@ -12345,6 +12448,11 @@ msgstr "Sukurti naują rinkinį"
 msgid "Create a new recovery kit?"
 msgstr "Sukurti naują atkūrimo rinkinį?"
 
+#. Title of the dialog for creating a poll.
+#: src/features/messaging/components/modals/poll/CreatePollModal.tsx
+msgid "Create a poll"
+msgstr "Sukurti apklausą"
+
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/AccountSecurityIndex.ts
 msgid "Create a recovery kit to reset a forgotten password"
@@ -12463,6 +12571,16 @@ msgstr "Kurti naują nuorodą"
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Create or join a community"
 msgstr "Sukurti bendruomenę arba prie jos prisijungti"
+
+#. Menu item that opens the form for creating a poll in the current channel.
+#: src/features/i18n/utils/CommonMessageDescriptors.ts
+msgid "Create poll"
+msgstr "Sukurti apklausą"
+
+#. Permission name: allows posting polls in text channels.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Create polls"
+msgstr "Kurti apklausas"
 
 #. Permission name in forum and media channel permissions. Lets members create posts.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -15176,6 +15294,11 @@ msgstr "Dubliuoti kanalą"
 msgid "Duplicate role"
 msgstr "Dubliuoti vaidmenį"
 
+#. Label of the field that sets how long a poll stays open.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Duration"
+msgstr "Trukmė"
+
 #. Field label in the voice connection status popout. Shows how long the current voice session has been connected.
 #: src/features/voice/components/voice_connection_status/shared.ts
 msgid "Duration:"
@@ -16130,6 +16253,21 @@ msgstr "Baigti lengvatinį laikotarpį"
 msgid "End grace period now?"
 msgstr "Baigti lengvatinį laikotarpį dabar?"
 
+#. Confirm button in the dialog that ends a poll early.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "End poll"
+msgstr "Baigti apklausą"
+
+#. Message menu item that closes your poll before its set end time.
+#: src/features/i18n/utils/CommonMessageDescriptors.ts
+msgid "End poll now"
+msgstr "Baigti apklausą dabar"
+
+#. Title of the dialog that asks the poll author to confirm ending their poll early.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "End poll now?"
+msgstr "Baigti apklausą dabar?"
+
 #. Voice control menu action to stop sharing the screen.
 #: src/features/voice/components/VoiceControlBar.tsx
 msgid "End screen share"
@@ -16227,6 +16365,11 @@ msgstr "Įveskite vardą arba išjunkite „Rodyti mane Operators sienoje“."
 #: src/features/app/components/setup/SetupEmailSteps.tsx
 msgid "Enter a port between 1 and 65535."
 msgstr "Įveskite prievadą nuo 1 iki 65535."
+
+#. Error shown when someone tries to post a poll without a question.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Enter a question."
+msgstr "Įveskite klausimą."
 
 #. Placeholder in the optional reason input in the destructive ban-member modal.
 #: src/features/moderation/components/modals/BanMemberModal.tsx
@@ -19026,7 +19169,9 @@ msgctxt "code-editor"
 msgid "Go"
 msgstr "Eiti"
 
+#. Button that leaves the poll results and returns to voting.
 #. Generic back-navigation label in modals, settings tabs, and nested flows.
+#: src/features/channel/components/Poll.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Go back"
 msgstr "Grįžti"
@@ -22234,6 +22379,11 @@ msgstr "Senasis tarifas"
 msgid "Length"
 msgstr ""
 
+#. Time left before a poll closes, when it closes within a minute.
+#: src/features/messaging/utils/PollUtils.ts
+msgid "Less than a minute left"
+msgstr "Liko mažiau nei minutė"
+
 #. Description text in the text to speech.
 #: src/features/user/components/modals/tabs/notifications_tab/TextToSpeech.tsx
 msgid "Let /tts read your message aloud. Disabling the setting keeps those commands as regular text."
@@ -22759,6 +22909,11 @@ msgstr "Įkėlimo būsenos"
 #: src/features/theme/components/modals/ThemeAcceptModal.tsx
 msgid "Loading theme..."
 msgstr "Įkeliama tema..."
+
+#. Accessible label while the list of people who voted for a poll answer loads.
+#: src/features/messaging/components/modals/PollVotersModal.tsx
+msgid "Loading votes"
+msgstr "Įkeliami balsai"
 
 #. Accessible status while the setup wizard loads the saved answers.
 #: src/features/app/components/setup/SelfHostedSetupWizardGate.tsx
@@ -26184,6 +26339,11 @@ msgstr "Patvirtinimas nereikalingas."
 msgid "No verification methods available"
 msgstr "Nėra patvirtinimo metodų"
 
+#. Empty state in the list of people who voted for a poll answer.
+#: src/features/messaging/utils/PollUtils.ts
+msgid "No votes yet"
+msgstr "Balsų dar nėra"
+
 #: src/features/channel/components/modals/channel_tabs/ChannelWebhooksTab.tsx
 #: src/features/guild/components/modals/guild_tabs/GuildWebhooksTab.tsx
 msgid "No webhooks"
@@ -29112,6 +29272,26 @@ msgstr "Lenkija"
 msgid "Polish"
 msgstr "lenkų"
 
+#. Footer text on a poll that no longer takes votes.
+#: src/features/channel/components/Poll.tsx
+msgid "Poll closed"
+msgstr "Apklausa baigėsi"
+
+#. Notification body shown when a poll ends. {question} is the poll question.
+#: src/features/notification/utils/MessageNotificationPreview.ts
+msgid "Poll closed: {question}"
+msgstr "Apklausa baigėsi: {question}"
+
+#. Notification body shown for a message that is a poll. {question} is the poll question.
+#: src/features/notification/utils/MessageNotificationPreview.ts
+msgid "Poll: {question}"
+msgstr "Apklausa: {question}"
+
+#. Shown when the server refuses to send a poll because polls are not turned on for this account.
+#: src/features/messaging/state/PollsRollout.ts
+msgid "Polls aren't available for your account."
+msgstr "Apklausos jūsų paskyrai nepasiekiamos."
+
 #. Button label in a popped-out voice window titlebar that restores the content into the main app window.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Pop back in"
@@ -29172,8 +29352,10 @@ msgstr "portugalų (Portugalija)"
 msgid "Position"
 msgstr "Padėtis"
 
+#. Button that posts a new poll in the channel.
 #. Primary button that publishes a new forum post.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
+#: src/features/messaging/components/modals/poll/CreatePollModal.tsx
 msgid "Post"
 msgstr "Paskelbti"
 
@@ -29191,6 +29373,16 @@ msgstr ""
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "Post link copied"
 msgstr "Nuoroda į įrašą nukopijuota"
+
+#. Permission description in the channel-scoped permissions editor for the Create polls permission.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Post polls in this channel."
+msgstr "Skelbti apklausas šiame kanale."
+
+#. Permission description in the role/permission editor for the Create polls permission at community scope.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Post polls that members can vote on."
+msgstr "Skelbti apklausas, kuriose gali balsuoti nariai."
 
 #. Label and placeholder of the title input in the new forum post composer.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -30047,6 +30239,11 @@ msgstr "Kalbėjimas paspaudus veikia už {productName} ribų tik tada, kai jį s
 msgid "Push-to-talk works outside {productName} only after you bind it in your Hyprland config. Add the line for your Hyprland version and replace KEY with the key you want."
 msgstr "Kalbėjimas paspaudus veikia už {productName} ribų tik tada, kai jį susiesite savo Hyprland konfigūracijoje. Pridėkite savo Hyprland versijai skirtą eilutę ir pakeiskite KEY norimu klavišu."
 
+#. Label of the question field when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Question"
+msgstr "Klausimas"
+
 #. Section title in Settings > Themes. Quick CSS is custom CSS the user writes to restyle the app.
 #: src/features/user/components/settings_utils/section_registry/ThemesSections.ts
 msgid "Quick CSS"
@@ -30848,6 +31045,11 @@ msgstr "Pašalinti visas {emojiNameWithColons} reakcijas iš šios žinutės?"
 msgid "Remove all reactions"
 msgstr "Pašalinti visas reakcijas"
 
+#. Accessible label of the button that removes an answer field. {number} is the position of the answer.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Remove answer {number}"
+msgstr "Pašalinti atsakymą {number}"
+
 #. Button or menu action label in the channel attachment area. Keep it concise. Keep the tone plain and specific.
 #: src/features/channel/components/ChannelAttachmentArea.tsx
 msgid "Remove attachment"
@@ -30885,6 +31087,11 @@ msgstr "Pašalinti ryšį"
 #: src/features/user/components/modals/tabs/notifications_tab/NotificationsTabSounds.tsx
 msgid "Remove custom sound for {label}"
 msgstr "Pašalinti pasirinktinį garsą, skirtą „{label}“"
+
+#. Button that removes the emoji from a poll answer.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Remove emoji"
+msgstr "Pašalinti jaustuką"
 
 #. Button or menu action label in the search search filter chip. Keep it concise. Keep the tone plain and specific.
 #: src/features/search/components/search/SearchFilterChip.tsx
@@ -31052,6 +31259,11 @@ msgstr "Pašalinti vertėją"
 #: src/features/channel/components/modals/channel_tabs/channel_permissions_tab/OverwriteContextMenu.tsx
 msgid "Remove user"
 msgstr "Pašalinti naudotoją"
+
+#. Button that removes your vote from a poll so you can vote again.
+#: src/features/channel/components/Poll.tsx
+msgid "Remove vote"
+msgstr "Atšaukti balsą"
 
 #. Description of the switch that hides the purchase date, under the premium badge row in the "Badges" profile settings. Preserve {premiumProductName}; it is inserted by code. Keep the tone plain and specific.
 #: src/features/user/components/modals/tabs/my_profile_tab/ProfileBadgeSettings.tsx
@@ -33451,6 +33663,21 @@ msgstr "Peržiūrėti šio kanalo narių sąrašą."
 msgid "See this channel. Denying it for {everyoneMention} makes the channel private."
 msgstr "Matyti šį kanalą. Uždraudus tai vaidmeniui {everyoneMention}, kanalas tampa privatus."
 
+#. Permission name: allows seeing who voted for each answer on anonymous polls.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "See votes on anonymous polls"
+msgstr "Matyti balsus anoniminėse apklausose"
+
+#. Permission description in the channel-scoped permissions editor for the See votes on anonymous polls permission. The quoted name "Manage messages" is a permission name. Reuse its translation.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "See who voted for each answer on anonymous polls in this channel. Members with \"Manage messages\" can always see this."
+msgstr "Matyti, kas už kurį atsakymą balsavo anoniminėse apklausose šiame kanale. Nariai su leidimu „Tvarkyti žinutes“ tai mato visada."
+
+#. Permission description in the role/permission editor for the See votes on anonymous polls permission at community scope. The quoted name "Manage messages" is a permission name. Reuse its translation.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "See who voted for each answer on anonymous polls. Members with \"Manage messages\" can always see this."
+msgstr "Matyti, kas už kurį atsakymą balsavo anoniminėse apklausose. Nariai su leidimu „Tvarkyti žinutes“ tai mato visada."
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
 msgid "Seek preview"
@@ -33566,6 +33793,16 @@ msgstr "Pasirinkite GIF {title}"
 #: src/features/user/components/modals/tabs/LanguageTab.tsx
 msgid "Select interface language"
 msgstr "Pasirinkite sąsajos kalbą"
+
+#. Hint under a poll question when only one answer can be picked.
+#: src/features/channel/components/Poll.tsx
+msgid "Select one answer"
+msgstr "Pasirinkite vieną atsakymą"
+
+#. Hint under a poll question when more than one answer can be picked.
+#: src/features/channel/components/Poll.tsx
+msgid "Select one or more answers"
+msgstr "Pasirinkite vieną ar kelis atsakymus"
 
 #. Shown above the [data-flx] values in the "Reference" tab of the quick CSS editor.
 #: src/features/theme_settings/components/QuickCssReference.tsx
@@ -34215,6 +34452,11 @@ msgstr "Nustatykite slaptažodį, kad galėtumėte siųsti pranešimus."
 #: src/features/user/utils/AccountGatePresentation.tsx
 msgid "Set a password to talk in this community."
 msgstr "Nustatykite slaptažodį, kad galėtumėte bendrauti šioje bendruomenėje."
+
+#. Reason shown when someone whose account has no password or passkey yet tries to vote in a poll.
+#: src/features/user/utils/AccountGatePresentation.tsx
+msgid "Set a password to vote in polls."
+msgstr "Nustatykite slaptažodį, kad galėtumėte balsuoti apklausose."
 
 #. Video settings note shown when a streaming preset decides the screen share resolution and frame rate. preset is the Gaming or Screen share preset label, and Custom is the third preset label.
 #: src/features/user/components/modals/tabs/UserVideoTab.tsx
@@ -35243,6 +35485,11 @@ msgstr "Rodyti greitas reakcijas"
 msgid "Show requests"
 msgstr ""
 
+#. Button that shows the poll results before you vote.
+#: src/features/channel/components/Poll.tsx
+msgid "Show results"
+msgstr "Rodyti rezultatus"
+
 #. Short label for an advanced message input preference.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
 msgid "Show saved media in expression autocomplete"
@@ -35347,6 +35594,11 @@ msgstr "Rodyti neperskaitytų tiesioginių žinučių skaičių, kai sąrašas s
 #: src/features/user/components/modals/tabs/appearance_tab/ChannelListTab.tsx
 msgid "Show unread indicator on muted channels"
 msgstr "Rodyti neperskaitytų žinučių indikatorių nutildytuose kanaluose"
+
+#. Accessible label of the vote count button on a poll answer. {answer} is the answer text.
+#: src/features/channel/components/Poll.tsx
+msgid "Show voters for {answer}"
+msgstr "Rodyti, kas balsavo už {answer}"
 
 #. Label in the avatar uploader.
 #: src/features/user/components/modals/tabs/my_profile_tab/AvatarUploader.tsx
@@ -38199,6 +38451,16 @@ msgstr "Dėkojame, kad mums pranešėte. Tai savaime nepažeidžia mūsų taisyk
 msgid "That account can't receive a pass right now, for example because it's being deleted or can't have an Operator Pass."
 msgstr "Šiuo metu ta paskyra negali gauti Operator Pass, pavyzdžiui, nes ji šalinama arba jai negalima turėti Operator Pass."
 
+#. Toast shown when an answer already has the most votes a poll answer can hold.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "That answer already has the most votes it can get."
+msgstr "Šis atsakymas pasiekė apklausos balsų ribą."
+
+#. Toast shown when a vote is for an answer the poll does not have.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "That answer isn't part of this poll."
+msgstr "Šis atsakymas nepriklauso šiai apklausai."
+
 #. Error in the browser when a code typed from the app is not found. instanceHost is the server the browser checked, such as api.fluxer.app. productName is the app name, such as Fluxer.
 #: src/features/auth/flow/auth_login_core/useDesktopHandoffFlow.ts
 msgid "That code is not valid on {instanceHost}. Check the code in the {productName} app and try again."
@@ -38598,6 +38860,11 @@ msgstr "Prieigos rakto užklausa buvo atšaukta, baigėsi jos laikas arba ją u�
 msgid "The passwords don't match."
 msgstr "Slaptažodžiai nesutampa."
 
+#. Toast shown when ending a poll early fails.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "The poll couldn't be ended. Try again."
+msgstr "Nepavyko baigti apklausos. Bandykite dar kartą."
+
 #. Notice in the Operator Pass checkout dialog when the price changed before payment, for example because checkout now uses another currency. {price} is a price with currency.
 #: src/features/premium/components/modals/OperatorPassCheckoutModal.tsx
 msgid "The price is now {price}."
@@ -38622,6 +38889,11 @@ msgstr "Citatoje negali būti nuorodų, svetainių adresų, el. pašto adresų, 
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
 msgid "The report form changed. Please start again."
 msgstr "Pranešimo forma pasikeitė. Pradėkite iš naujo."
+
+#. Shown in the message posted when a poll ends and more than one answer got the most votes.
+#: src/features/channel/components/PollResultMessage.tsx
+msgid "The results were tied"
+msgstr "Rezultatas lygus"
 
 #. Activity log detail line under a deleted role, listing the permissions the role gave its members before it was deleted. The role is the subject. {permissions} is a list of permission names that the app joins with commas and the word for "and" in your language. When the list is long it ends with a count of the permissions not named, such as "3 more permissions". Use the same word for role as the rest of the app.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogRoleMessages.ts
@@ -38948,6 +39220,11 @@ msgstr "Įkeliant šio kanalo webhookus įvyko klaida. Bandykite dar kartą."
 #: src/features/guild/components/modals/guild_tabs/GuildWebhooksTab.tsx
 msgid "There was an error loading the webhooks. Try again."
 msgstr "Įkeliant webhookus įvyko klaida. Bandykite dar kartą."
+
+#. Shown in the message posted when a poll ends without any votes.
+#: src/features/channel/components/PollResultMessage.tsx
+msgid "There were no votes"
+msgstr "Niekas nebalsavo"
 
 #. Title of the Roles page when the community has turned off self-assignable roles or has none set up for members.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRolesPage.tsx
@@ -39928,6 +40205,31 @@ msgstr "Šis planas nepasiekiamas. Susisiekite su pagalbos komanda."
 msgid "This plan isn't available. Contact the administrators of this instance."
 msgstr "Šis planas nepasiekiamas. Susisiekite su šio serverio administratoriais."
 
+#. Toast shown when someone votes on a poll that closed before the server got the vote.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "This poll has ended."
+msgstr "Ši apklausa baigėsi."
+
+#. Note on an anonymous poll in a community, shown to members who can see who voted because they have the permission for it.
+#: src/features/channel/components/Poll.tsx
+msgid "This poll is anonymous, but you can see who voted."
+msgstr "Ši apklausa anoniminė, bet jūs matote, kas balsavo."
+
+#. Note on an anonymous poll in a direct message or group chat. Nobody can see who voted, only the vote counts.
+#: src/features/channel/components/Poll.tsx
+msgid "This poll is anonymous."
+msgstr "Ši apklausa anoniminė."
+
+#. Note on an anonymous poll in a community, shown to members who cannot see who voted. Members with the permission to see votes on anonymous polls can.
+#: src/features/channel/components/Poll.tsx
+msgid "This poll is anonymous. Moderators can still see who voted."
+msgstr "Ši apklausa anoniminė. Moderatoriai vis tiek mato, kas balsavo."
+
+#. Toast shown when someone picks more than one answer on a poll that allows one.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "This poll only allows one answer."
+msgstr "Šioje apklausoje galima pasirinkti tik vieną atsakymą."
+
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "This purchase is not eligible for a refund."
 msgstr "Šis pirkinys negali būti grąžintas."
@@ -40350,6 +40652,16 @@ msgstr "Miniatiūra arba tiesioginis kadras slenkant vaizdo įrašą"
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
 msgid "Thumbnail preview"
 msgstr "Miniatiūros peržiūra"
+
+#. Label under "The results were tied" in the message posted when a poll ends. The share of the votes each tied answer got is shown next to it.
+#: src/features/channel/components/PollResultMessage.tsx
+msgid "Tied answers"
+msgstr ""
+
+#. Accessible label for an answer that shares the most votes with another answer when the poll closed.
+#: src/features/channel/components/Poll.tsx
+msgid "Tied for most votes"
+msgstr ""
 
 #. Form field label for a time value.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -43689,6 +44001,11 @@ msgstr "Peržiūrėti leidimus"
 msgid "View plans"
 msgstr "Peržiūrėti planus"
 
+#. Button that jumps to the poll from the message posted when the poll ends.
+#: src/features/channel/components/PollResultMessage.tsx
+msgid "View poll"
+msgstr "Peržiūrėti apklausą"
+
 #. Action label that opens the user profile modal or sheet for the selected user.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "View profile"
@@ -44058,6 +44375,16 @@ msgstr "Garsumo slankikliai"
 msgctxt "keyboard-key-name"
 msgid "Volume up"
 msgstr "Didinti garsumą"
+
+#. Button that sends the selected poll answers.
+#: src/features/channel/components/Poll.tsx
+msgid "Vote"
+msgstr "Balsuoti"
+
+#. Body of the dialog that asks the poll author to confirm ending their poll early.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "Voting stops right away and everyone sees the final results."
+msgstr "Balsavimas iškart baigsis, ir visi matys galutinius rezultatus."
 
 #. Description text in the message delete too quick modal. Keep the tone plain and specific.
 #: src/features/messaging/commands/MessageCommands.tsx
@@ -44734,6 +45061,11 @@ msgstr "Kas suteikiama su {operatorPassName}"
 msgid "What comes with the pass is described in the <0>{OPERATOR_PASS_NAME} terms</0>."
 msgstr "Viskas, kas suteikiama su Operator Pass, aprašyta <0>{OPERATOR_PASS_NAME} sąlygose</0>."
 
+#. Placeholder of the question field when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "What do you want to ask?"
+msgstr "Ko norite paklausti?"
+
 #. Heading on the account restriction screen above what the team did and what it means.
 #: src/features/auth/flow/AccountRestrictionScreen.tsx
 msgid "What happened"
@@ -45076,6 +45408,13 @@ msgstr "Numatytasis Windows įrenginys"
 #: src/features/auth/utils/PasskeyErrorMessages.ts
 msgid "Windows is still busy with another passkey request, maybe from another app or a browser tab. Close any open passkey prompt and try again."
 msgstr ""
+
+#. Accessible label for an answer that got the most votes when the poll closed.
+#. Label under the winning answer in the message posted when a poll ends. Its share of the votes is shown next to it.
+#: src/features/channel/components/Poll.tsx
+#: src/features/channel/components/PollResultMessage.tsx
+msgid "Winning answer"
+msgstr "Laimėjęs atsakymas"
 
 #. Switch description in the leave-community or leave-group confirmation. Warns that deleting the caller's messages is destructive.
 #: src/features/guild/components/modals/LeaveConfirmModal.tsx
@@ -45758,6 +46097,11 @@ msgstr "Negalite peržiūrėti narių"
 #: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
 msgid "You can't view the members of this channel in this community"
 msgstr "Šioje bendruomenėje negalite peržiūrėti šio kanalo narių"
+
+#. Toast shown when someone who is timed out tries to vote in a poll.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "You can't vote in polls while you're timed out."
+msgstr "Negalite balsuoti apklausose, kol jums taikomas laikinas apribojimas."
 
 #: src/features/guild/components/modals/GuildOwnershipWarningModal.tsx
 msgid "You cannot delete your account while you own communities. Transfer ownership of the following communities first:"
@@ -47158,6 +47502,16 @@ msgstr "Su jūsų Visionary gaunate Operator Pass. Už jo įjungimą nieko papil
 #: src/features/premium/components/operator_pass/OperatorPassVisionaryModal.tsx
 msgid "Your Visionary gives you #operators in {labsName} once you join with this account. After you turn on your Operator Pass, joining also gives you the Operator role."
 msgstr "Dėl savo Visionary gausite prieigą prie #operators, kai tik prisijungsite prie {labsName} su šia paskyra. Įjungę Operator Pass, prisijungę gausite ir Operator vaidmenį."
+
+#. Accessible label for the check mark on the poll answer you voted for.
+#: src/features/channel/components/Poll.tsx
+msgid "Your vote"
+msgstr "Jūsų balsas"
+
+#. Toast shown when a poll vote fails for an unexpected reason.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "Your vote didn't go through. Try again."
+msgstr "Jūsų balsas neužskaitytas. Bandykite dar kartą."
 
 #. Label for the YouTube Data API key field. YouTube Data API is a product name.
 #: src/features/app/components/setup/SetupServicesStep.tsx

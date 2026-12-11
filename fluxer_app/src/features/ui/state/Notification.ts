@@ -45,7 +45,12 @@ import UserGuildSettings from '@app/features/user/state/UserGuildSettings';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {FAVORITES_GUILD_ID as ME} from '@fluxer/constants/src/AppConstants';
-import {ChannelTypes, isGuildVoiceLikeChannelType, MessageFlags} from '@fluxer/constants/src/ChannelConstants';
+import {
+	ChannelTypes,
+	isGuildVoiceLikeChannelType,
+	MessageFlags,
+	MessageTypes,
+} from '@fluxer/constants/src/ChannelConstants';
 import {MessageNotifications} from '@fluxer/constants/src/NotificationConstants';
 import {StatusTypes} from '@fluxer/constants/src/StatusConstants';
 import {RelationshipTypes} from '@fluxer/constants/src/UserConstants';
@@ -237,7 +242,7 @@ class NotificationState {
 		const channel = Channels.getChannel(message.channel_id);
 		if (!channel) return null;
 		if (channel.isPrivate() && RuntimeConfig.directMessagesDisabled) return null;
-		if (message.author.id === Authentication.currentUserId) return null;
+		if (message.author.id === Authentication.currentUserId && message.type !== MessageTypes.POLL_RESULT) return null;
 		if (Relationships.isBlocked(message.author.id)) return null;
 		if (LocalPresence.getStatus() === StatusTypes.DND) return null;
 		if ((message.flags & MessageFlags.SUPPRESS_NOTIFICATIONS) === MessageFlags.SUPPRESS_NOTIFICATIONS) {

@@ -220,16 +220,24 @@ import {
 	type ChannelStateRow,
 	MESSAGE_BY_AUTHOR_COLUMNS,
 	MESSAGE_COLUMNS,
+	MESSAGE_POLL_STATE_COLUMNS,
+	MESSAGE_POLL_VOTE_COLUMNS,
+	MESSAGE_POLL_VOTE_COUNT_COLUMNS,
 	MESSAGE_REACTION_COLUMNS,
 	MESSAGE_REACTION_COUNT_COLUMNS,
 	MESSAGE_REACTION_COUNT_STATE_COLUMNS,
 	MESSAGE_REACTION_EMOJI_COLUMNS,
 	type MessageByAuthorRow,
+	type MessagePollStateRow,
+	type MessagePollVoteCountRow,
+	type MessagePollVoteRow,
 	type MessageReactionCountRow,
 	type MessageReactionCountStateRow,
 	type MessageReactionEmojiRow,
 	type MessageReactionRow,
 	type MessageRow,
+	POLL_EXPIRY_COLUMNS,
+	type PollExpiryRow,
 	REPLY_BY_REFERENCED_MESSAGE_COLUMNS,
 	type ReplyByReferencedMessageRow,
 } from '@app/api/database/types/MessageTypes';
@@ -813,6 +821,42 @@ export const MessageReactionEmojis = defineTable<
 	columns: MESSAGE_REACTION_EMOJI_COLUMNS,
 	primaryKey: ['channel_id', 'bucket', 'message_id', 'emoji_id', 'emoji_name'],
 	partitionKey: ['channel_id', 'bucket'],
+});
+export const MessagePollVotes = defineTable<
+	MessagePollVoteRow,
+	'channel_id' | 'bucket' | 'message_id' | 'answer_id' | 'user_id',
+	'channel_id' | 'bucket'
+>({
+	name: 'message_poll_votes',
+	columns: MESSAGE_POLL_VOTE_COLUMNS,
+	primaryKey: ['channel_id', 'bucket', 'message_id', 'answer_id', 'user_id'],
+	partitionKey: ['channel_id', 'bucket'],
+});
+export const MessagePollVoteCounts = defineTable<
+	MessagePollVoteCountRow,
+	'channel_id' | 'bucket' | 'message_id' | 'cutoff' | 'answer_id',
+	'channel_id' | 'bucket'
+>({
+	name: 'message_poll_vote_counts',
+	columns: MESSAGE_POLL_VOTE_COUNT_COLUMNS,
+	primaryKey: ['channel_id', 'bucket', 'message_id', 'cutoff', 'answer_id'],
+	partitionKey: ['channel_id', 'bucket'],
+});
+export const MessagePollState = defineTable<
+	MessagePollStateRow,
+	'channel_id' | 'bucket' | 'message_id',
+	'channel_id' | 'bucket'
+>({
+	name: 'message_poll_state',
+	columns: MESSAGE_POLL_STATE_COLUMNS,
+	primaryKey: ['channel_id', 'bucket', 'message_id'],
+	partitionKey: ['channel_id', 'bucket'],
+});
+export const PollExpiries = defineTable<PollExpiryRow, 'minute_bucket' | 'expires_at' | 'message_id', 'minute_bucket'>({
+	name: 'poll_expiries',
+	columns: POLL_EXPIRY_COLUMNS,
+	primaryKey: ['minute_bucket', 'expires_at', 'message_id'],
+	partitionKey: ['minute_bucket'],
 });
 export const AttachmentLookup = defineTable<AttachmentLookupRow, 'channel_id' | 'attachment_id' | 'filename'>({
 	name: 'attachment_lookup',

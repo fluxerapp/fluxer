@@ -39,6 +39,7 @@ Routes that need `MANAGE_MESSAGES` also follow the guild's [MFA level](/http-api
 | mention_channels? | array[[channel mention](#channel-mention-object) object] | The channels the content links to |
 | users?<sup>2</sup> | array[[partial user](/http-api/users/#partial-user-object) object] | Users referred to in the message who weren't mentioned |
 | embeds | array[[embed](#embed-object) object] | The embeds, empty while `SUPPRESS_EMBEDS` is set |
+| poll? | [poll](/http-api/polls/#poll-object) object | The poll sent with the message |
 | attachments | array[[message attachment](#message-attachment-object) object] | The files attached to the message |
 | stickers | array[[sticker item](#sticker-item-object) object] | The stickers sent with the message |
 | reactions? | array[[reaction](#reaction-object) object] | The reactions on the message |
@@ -106,10 +107,11 @@ Routes that need `MANAGE_MESSAGES` also follow the guild's [MFA level](/http-api
 | 29 | STAGE_SPEAKER<sup>1</sup> | The author became a speaker in a stage |
 | 30 | STAGE_RAISE_HAND<sup>1</sup> | The author raised a hand in a stage for the first time. Fluxer no longer posts it, and older messages keep the type |
 | 31 | STAGE_TOPIC<sup>1</sup> | The topic of a stage changed, with the new topic as `content` |
+| 46 | POLL_RESULT | A poll ended, with the results in a [`poll_result` embed](/http-api/polls/#poll-result-messages) |
 
 <sup>1</sup> Posted in the [stage channel](/voice/#stage-channels). The author is the member who started, ended or changed the stage, or who became a speaker or raised a hand. A `STAGE_END` from a stage that [ended on its own](/http-api/stage-instances/#automatic-end) has the member who started it as the author
 
-You can only edit, pin or reply to `DEFAULT` and `REPLY` messages. Threads add the `THREAD_CREATED` and `THREAD_STARTER_MESSAGE` [system messages](/http-api/threads/#thread-messages).
+You can only edit, pin or reply to `DEFAULT` and `REPLY` messages, and you can't edit a message that has a poll. Threads add the `THREAD_CREATED` and `THREAD_STARTER_MESSAGE` [system messages](/http-api/threads/#thread-messages).
 
 ## Message flags
 
@@ -368,6 +370,7 @@ An embed is a link preview Fluxer builds, or a rich embed you send.
 | gifv | A looping video preview |
 | article | An article preview |
 | bluesky | A Bluesky post preview |
+| poll_result | The results of an ended poll, on a [`POLL_RESULT`](/http-api/polls/#poll-result-messages) message |
 
 ## Embed author object
 
@@ -959,7 +962,7 @@ The rate limit is 120 requests per 10 seconds, on the `user:attachment_token` bu
 
 Sends a message and returns it, and Fluxer sends [Message Create](/gateway/events/#message-create). In a guild channel you need `SEND_MESSAGES`, or `SEND_MESSAGES_IN_THREADS` in a thread. Embeds need `EMBED_LINKS`, files need `ATTACH_FILES` and `@everyone` needs `MENTION_EVERYONE`.
 
-A message needs text, an embed, an attachment, a meme or a sticker. Text can be up to the [`max_message_length`](/http-api/instance/#limit-keys) limit, and bots and webhooks always get at least 4,000 characters.
+A message needs text, an embed, an attachment, a meme, a sticker or a poll. Text can be up to the [`max_message_length`](/http-api/instance/#limit-keys) limit, and bots and webhooks always get at least 4,000 characters.
 
 ### JSON body
 
@@ -974,6 +977,7 @@ A message needs text, an embed, an attachment, a meme or a sticker. Text can be 
 | flags? | integer | [Message flags](#message-flags) (default `0`) |
 | favorite_meme_id? | ?snowflake | A saved meme to attach |
 | sticker_ids? | ?array[snowflake] | The stickers (at most 3) |
+| poll? | ?[poll create](/http-api/polls/#poll-create-object) object | A [poll](/http-api/polls/), which needs `SEND_POLLS` in a guild |
 | tts? | boolean | Whether to use text-to-speech, which needs `SEND_TTS_MESSAGES` |
 
 <sup>1</sup> Fluxer remembers a nonce for 5 minutes, and sending it again in the same channel returns the first message. Reuse the nonce when you retry a send. Reusing it in a different channel within that time returns 404 `UNKNOWN_MESSAGE`

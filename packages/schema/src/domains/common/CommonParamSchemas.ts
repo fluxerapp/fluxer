@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {ArchiveSubjectTypeSchema} from '@fluxer/schema/src/domains/admin/AdminArchiveSchemas';
-import {createStringType, SnowflakeType} from '@fluxer/schema/src/primitives/SchemaPrimitives';
+import {
+	coerceNumberFromString,
+	createStringType,
+	Int32Type,
+	SnowflakeType,
+} from '@fluxer/schema/src/primitives/SchemaPrimitives';
 import {z} from 'zod';
 
 export const GuildIdParam = z.object({
@@ -149,6 +154,12 @@ export const ChannelIdMessageIdEmojiParam = ChannelIdMessageIdParam.extend({
 });
 
 export type ChannelIdMessageIdEmojiParam = z.infer<typeof ChannelIdMessageIdEmojiParam>;
+
+export const ChannelIdMessageIdAnswerIdParam = ChannelIdMessageIdParam.extend({
+	answer_id: coerceNumberFromString(Int32Type.min(1)).describe('The ID of the poll answer'),
+});
+
+export type ChannelIdMessageIdAnswerIdParam = z.infer<typeof ChannelIdMessageIdAnswerIdParam>;
 
 export const ChannelIdMessageIdEmojiTargetIdParam = ChannelIdMessageIdEmojiParam.extend(TargetIdParam.shape);
 

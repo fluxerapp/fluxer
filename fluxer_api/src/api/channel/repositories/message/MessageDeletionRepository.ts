@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {ChannelID, MessageID, UserID} from '@app/api/BrandedTypes';
+import type {CountedMessageKey} from '@app/api/channel/repositories/CountedSetStore';
+import {deletePollCounters, pollDeletionQueries} from '@app/api/channel/repositories/MessagePollRepository';
 import {
 	deleteReactionCounters,
 	reactionCountDeletionQueries,
@@ -71,7 +73,7 @@ export class MessageDeletionRepository {
 		message: Message | null,
 		authorId?: UserID,
 		pinnedTimestamp?: Date,
-	): boolean {
+	): {hadReactions: boolean; hadPoll: boolean} {
 		batch.addPrepared(
 			Messages.deleteByPk({
 				channel_id: channelId,
@@ -131,7 +133,15 @@ export class MessageDeletionRepository {
 				);
 			}
 		}
-		return message?.hasReaction !== false;
+		if (message?.poll) {
+			for (const query of pollDeletionQueries(
+				{channel_id: channelId, bucket, message_id: messageId},
+				message.poll.expiry,
+			)) {
+				batch.addPrepared(query);
+			}
+		}
+		return {hadReactions: message?.hasReaction !== false, hadPoll: message?.poll != null};
 	}
 
 	private async markBucketEmpty(channelId: ChannelID, bucket: number): Promise<void> {
@@ -239,7 +249,7 @@ export class MessageDeletionRepository {
 		const bucket = BucketUtils.makeBucket(messageId);
 		const message = await this.messageDataRepo.getMessage(channelId, messageId);
 		const batch = new BatchBuilder();
-		const hadReactions = this.addMessageDeletionBatchQueries(
+		const {hadReactions, hadPoll} = this.addMessageDeletionBatchQueries(
 			batch,
 			channelId,
 			messageId,
@@ -249,9 +259,9 @@ export class MessageDeletionRepository {
 			pinnedTimestamp,
 		);
 		await batch.execute();
-		if (hadReactions) {
-			await deleteReactionCounters([{channel_id: channelId, bucket, message_id: messageId}]);
-		}
+		const key = {channel_id: channelId, bucket, message_id: messageId};
+		if (hadReactions) await deleteReactionCounters([key]);
+		if (hadPoll) await deletePollCounters([key]);
 		await this.postDeleteMaintenance(channelId, new Set([bucket]), [messageId]);
 		return authoredMessages([message]);
 	}
@@ -262,19 +272,28 @@ export class MessageDeletionRepository {
 			const chunk = messageIds.slice(i, i + BULK_DELETE_BATCH_SIZE);
 			const messages = await Promise.all(chunk.map((id) => this.messageDataRepo.getMessage(channelId, id)));
 			const affectedBuckets = new Set<number>();
-			const reacted: Array<{channel_id: ChannelID; bucket: number; message_id: MessageID}> = [];
+			const reacted: Array<CountedMessageKey> = [];
+			const polled: Array<CountedMessageKey> = [];
 			const batch = new BatchBuilder();
 			for (let j = 0; j < chunk.length; j++) {
 				const messageId = chunk[j];
 				const message = messages[j];
 				const bucket = BucketUtils.makeBucket(messageId);
 				affectedBuckets.add(bucket);
-				if (this.addMessageDeletionBatchQueries(batch, channelId, messageId, bucket, message)) {
-					reacted.push({channel_id: channelId, bucket, message_id: messageId});
-				}
+				const {hadReactions, hadPoll} = this.addMessageDeletionBatchQueries(
+					batch,
+					channelId,
+					messageId,
+					bucket,
+					message,
+				);
+				const key = {channel_id: channelId, bucket, message_id: messageId};
+				if (hadReactions) reacted.push(key);
+				if (hadPoll) polled.push(key);
 			}
 			await batch.executeChunked(BULK_DELETE_BATCH_QUERY_LIMIT, false);
 			await deleteReactionCounters(reacted);
+			await deletePollCounters(polled);
 			await this.postDeleteMaintenance(channelId, affectedBuckets, chunk);
 			deleted.push(...authoredMessages(messages));
 		}
@@ -295,13 +314,14 @@ export class MessageDeletionRepository {
 			}
 			for (let i = 0; i < messages.length; i += BATCH_SIZE) {
 				const batch = new BatchBuilder();
-				const reacted: Array<{channel_id: ChannelID; bucket: number; message_id: MessageID}> = [];
+				const reacted: Array<CountedMessageKey> = [];
+				const polled: Array<CountedMessageKey> = [];
 				const messageBatch = messages.slice(i, i + BATCH_SIZE);
 				for (const message of messageBatch) {
 					const bucket = BucketUtils.makeBucket(message.id);
 					affectedBuckets.add(bucket);
 					allDeleted.push(message.id);
-					const hadReactions = this.addMessageDeletionBatchQueries(
+					const {hadReactions, hadPoll} = this.addMessageDeletionBatchQueries(
 						batch,
 						channelId,
 						message.id,
@@ -310,10 +330,13 @@ export class MessageDeletionRepository {
 						message.authorId ?? undefined,
 						message.pinnedTimestamp || undefined,
 					);
-					if (hadReactions) reacted.push({channel_id: channelId, bucket, message_id: message.id});
+					const key = {channel_id: channelId, bucket, message_id: message.id};
+					if (hadReactions) reacted.push(key);
+					if (hadPoll) polled.push(key);
 				}
 				await batch.executeChunked(BULK_DELETE_BATCH_QUERY_LIMIT, false);
 				await deleteReactionCounters(reacted);
+				await deletePollCounters(polled);
 			}
 			if (messages.length < 100) {
 				hasMore = false;

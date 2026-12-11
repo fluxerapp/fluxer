@@ -53,6 +53,12 @@ export class PurchaseEmailVerificationRequiredError extends EmailVerificationReq
 	}
 }
 
+export class PollVoteEmailVerificationRequiredError extends EmailVerificationRequiredError {
+	constructor() {
+		super(APIErrorCodes.POLL_VOTE_EMAIL_VERIFICATION_REQUIRED);
+	}
+}
+
 export class ReactionEmailVerificationRequiredError extends EmailVerificationRequiredError {
 	constructor() {
 		super(APIErrorCodes.REACTION_EMAIL_VERIFICATION_REQUIRED);

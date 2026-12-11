@@ -1648,7 +1648,7 @@ type AdminProfileBadgeResponse struct {
 	// Caption Short text for the badge, such as #42. A badge with an image uses it as alt text, and a badge without one shows it as text. Null when the label covers it
 	Caption *string `json:"caption"`
 
-	// Count How many passes the badge stands for, from 2. The badge art already carries the number, so clients never draw it on top. Absent below 2 and when the holder hides the number from other people
+	// Count How many passes the badge stands for, from 2. The badge art already shows the number and clients never draw it on top. Absent below 2 and when the holder hides the number from other people
 	Count *int `json:"count,omitempty"`
 
 	// Details Content for the richer vertical tooltip, null or absent when label is the whole tooltip
@@ -2765,6 +2765,7 @@ type InstanceConfigResponse struct {
 		SingleCommunityEnabled bool    `json:"single_community_enabled"`
 		SingleCommunityGuildId *string `json:"single_community_guild_id"`
 	} `json:"policy"`
+	Polls        PollsConfigResponse     `json:"polls"`
 	PushRelay    PushRelayConfigResponse `json:"push_relay"`
 	Registration struct {
 		AdminRegistrationUrlsEnabled bool `json:"admin_registration_urls_enabled"`
@@ -3094,6 +3095,7 @@ type InstanceConfigUpdateRequest struct {
 		// SingleCommunityName Name of the community created when this change turns on single_community_enabled, or the product name when left out
 		SingleCommunityName *string `json:"single_community_name,omitempty"`
 	} `json:"policy,omitempty"`
+	Polls        *PollsConfigUpdateRequest     `json:"polls,omitempty"`
 	PushRelay    *PushRelayConfigUpdateRequest `json:"push_relay,omitempty"`
 	Registration *struct {
 		// AdminRegistrationUrlsEnabled Whether registration links that admins made still create accounts
@@ -3415,6 +3417,48 @@ type PendingRegistrationResponse struct {
 	RequestedAt       time.Time           `json:"requested_at"`
 	UserId            SnowflakeStringType `json:"user_id"`
 	Username          string              `json:"username"`
+}
+
+// PollsConfigResponse defines model for PollsConfigResponse.
+type PollsConfigResponse struct {
+	// Enabled Whether polls can be created at all. While false, nobody can create polls, even in POLLS guilds
+	Enabled bool `json:"enabled"`
+
+	// ExcludedUserIds People who can never use polls, checked before the included lists
+	ExcludedUserIds []string `json:"excluded_user_ids"`
+
+	// IncludedGuildIds Communities whose members can always use polls
+	IncludedGuildIds []string `json:"included_guild_ids"`
+
+	// IncludedUserIds People who can always use polls
+	IncludedUserIds []string `json:"included_user_ids"`
+
+	// UserBasisPoints Share of people who can use polls, in basis points where 10000 is everyone
+	UserBasisPoints int `json:"user_basis_points"`
+
+	// UserSalt Text mixed into the rollout pick, where a new value picks a different set of people
+	UserSalt string `json:"user_salt"`
+}
+
+// PollsConfigUpdateRequest defines model for PollsConfigUpdateRequest.
+type PollsConfigUpdateRequest struct {
+	// Enabled Whether polls can be created at all. While false, nobody can create polls, even in POLLS guilds
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// ExcludedUserIds People who can never use polls, checked before the included lists
+	ExcludedUserIds *[]string `json:"excluded_user_ids,omitempty"`
+
+	// IncludedGuildIds Communities whose members can always use polls
+	IncludedGuildIds *[]string `json:"included_guild_ids,omitempty"`
+
+	// IncludedUserIds People who can always use polls
+	IncludedUserIds *[]string `json:"included_user_ids,omitempty"`
+
+	// UserBasisPoints Share of people who can use polls, in basis points where 10000 is everyone
+	UserBasisPoints *int `json:"user_basis_points,omitempty"`
+
+	// UserSalt Text mixed into the rollout pick, where a new value picks a different set of people
+	UserSalt *string `json:"user_salt,omitempty"`
 }
 
 // PremiumCurrency defines model for PremiumCurrency.

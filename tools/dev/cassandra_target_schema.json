@@ -190,6 +190,10 @@
 				{
 					"name": "missing_attachments",
 					"type": "frozen<list<message_attachment>>"
+				},
+				{
+					"name": "poll",
+					"type": "frozen<message_poll>"
 				}
 			]
 		},
@@ -527,6 +531,78 @@
 				{
 					"name": "url",
 					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "message_poll",
+			"fields": [
+				{
+					"name": "question",
+					"type": "frozen<message_poll_media>"
+				},
+				{
+					"name": "answers",
+					"type": "frozen<list<message_poll_answer>>"
+				},
+				{
+					"name": "expiry",
+					"type": "timestamp"
+				},
+				{
+					"name": "allow_multiselect",
+					"type": "boolean"
+				},
+				{
+					"name": "layout_type",
+					"type": "int"
+				},
+				{
+					"name": "anonymous_voting",
+					"type": "boolean"
+				}
+			]
+		},
+		{
+			"name": "message_poll_answer",
+			"fields": [
+				{
+					"name": "answer_id",
+					"type": "int"
+				},
+				{
+					"name": "poll_media",
+					"type": "frozen<message_poll_media>"
+				}
+			]
+		},
+		{
+			"name": "message_poll_emoji",
+			"fields": [
+				{
+					"name": "id",
+					"type": "bigint"
+				},
+				{
+					"name": "name",
+					"type": "text"
+				},
+				{
+					"name": "animated",
+					"type": "boolean"
+				}
+			]
+		},
+		{
+			"name": "message_poll_media",
+			"fields": [
+				{
+					"name": "text",
+					"type": "text"
+				},
+				{
+					"name": "emoji",
+					"type": "frozen<message_poll_emoji>"
 				}
 			]
 		},
@@ -5854,6 +5930,119 @@
 			"options": ""
 		},
 		{
+			"name": "message_poll_votes",
+			"columns": [
+				{
+					"name": "channel_id",
+					"type": "bigint"
+				},
+				{
+					"name": "bucket",
+					"type": "int"
+				},
+				{
+					"name": "message_id",
+					"type": "bigint"
+				},
+				{
+					"name": "answer_id",
+					"type": "int"
+				},
+				{
+					"name": "user_id",
+					"type": "bigint"
+				},
+				{
+					"name": "created_at",
+					"type": "timestamp"
+				}
+			],
+			"primary_key": "((channel_id, bucket), message_id, answer_id, user_id)",
+			"options": ""
+		},
+		{
+			"name": "message_poll_vote_counts",
+			"columns": [
+				{
+					"name": "channel_id",
+					"type": "bigint"
+				},
+				{
+					"name": "bucket",
+					"type": "int"
+				},
+				{
+					"name": "message_id",
+					"type": "bigint"
+				},
+				{
+					"name": "cutoff",
+					"type": "timestamp"
+				},
+				{
+					"name": "answer_id",
+					"type": "int"
+				},
+				{
+					"name": "delta",
+					"type": "counter"
+				}
+			],
+			"primary_key": "((channel_id, bucket), message_id, cutoff, answer_id)",
+			"options": ""
+		},
+		{
+			"name": "message_poll_state",
+			"columns": [
+				{
+					"name": "channel_id",
+					"type": "bigint"
+				},
+				{
+					"name": "bucket",
+					"type": "int"
+				},
+				{
+					"name": "message_id",
+					"type": "bigint"
+				},
+				{
+					"name": "cutoff",
+					"type": "timestamp"
+				},
+				{
+					"name": "backfilled",
+					"type": "boolean"
+				},
+				{
+					"name": "base",
+					"type": "map<text, int>"
+				},
+				{
+					"name": "removed",
+					"type": "set<text>"
+				},
+				{
+					"name": "removed_version",
+					"type": "int"
+				},
+				{
+					"name": "finalized",
+					"type": "boolean"
+				},
+				{
+					"name": "final_counts",
+					"type": "map<int, int>"
+				},
+				{
+					"name": "result_message_id",
+					"type": "bigint"
+				}
+			],
+			"primary_key": "((channel_id, bucket), message_id)",
+			"options": ""
+		},
+		{
 			"name": "message_report_submissions_by_reporter",
 			"columns": [
 				{
@@ -5954,6 +6143,10 @@
 				{
 					"name": "embeds",
 					"type": "frozen<list<message_embed>>"
+				},
+				{
+					"name": "poll",
+					"type": "frozen<message_poll>"
 				},
 				{
 					"name": "sticker_items",
@@ -6685,6 +6878,29 @@
 				}
 			],
 			"primary_key": "((user_id), channel_id)",
+			"options": ""
+		},
+		{
+			"name": "poll_expiries",
+			"columns": [
+				{
+					"name": "minute_bucket",
+					"type": "int"
+				},
+				{
+					"name": "expires_at",
+					"type": "timestamp"
+				},
+				{
+					"name": "message_id",
+					"type": "bigint"
+				},
+				{
+					"name": "channel_id",
+					"type": "bigint"
+				}
+			],
+			"primary_key": "((minute_bucket), expires_at, message_id)",
 			"options": ""
 		},
 		{

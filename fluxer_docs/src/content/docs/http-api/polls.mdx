@@ -1,0 +1,216 @@
+---
+# SPDX-License-Identifier: AGPL-3.0-or-later
+title: Polls
+description: Poll objects and the routes that vote on a poll, get its voters and end it.
+---
+
+import RouteHeader from '@/components/RouteHeader.astro';
+
+A poll is a question with up to 10 answers, sent as part of a [message](/http-api/messages/). People vote until the poll expires or its author ends it, and Fluxer then posts a [`POLL_RESULT`](#poll-result-messages) message with the outcome.
+
+Polls are behind the `polls` [experiment](/http-api/experiments/#polls-assignment-object). Creating a poll fails with `POLLS_UNAVAILABLE` for an account outside it. In a guild with the `POLLS` [feature](/http-api/guilds/#guild-features), any account, bot or webhook that may send polls there can create them while the experiment is on. When the instance turns the experiment off, nobody can create polls, in `POLLS` guilds too. Anyone can vote on a poll that was already sent, change or remove their vote, end their own poll and see who voted, with the usual permission and [anonymous poll](#anonymous-polls) checks. Elsewhere, a bot gets polls once the experiment is on for every account, or earlier if it's added to the experiment by ID. A webhook can send a poll if the account that made it is in the experiment, and a webhook that no account made can send polls once the experiment is on for every account. Polls that were already sent still show for everyone, and they still end and post their results.
+
+You send a poll with the `poll` field of [Create Message](/http-api/messages/#create-message) or [Execute Webhook](/http-api/webhooks/). In a guild you need `SEND_POLLS` as well as `SEND_MESSAGES`. Polls work in text, announcement and voice channels, in threads and in direct and group direct messages. You can't send one in personal notes, with a voice message, or in a forward, and you can't edit, forward or publish a message that has a poll.
+
+## Poll object
+
+### Structure
+
+| Field | Type | Description |
+| --- | --- | --- |
+| question | [poll question](#poll-question-object) object | The question |
+| answers | array[[poll answer](#poll-answer-object) object] | The answers, in the order they were sent |
+| expiry | ISO8601 timestamp | When voting ends |
+| allow_multiselect | boolean | Whether a voter can pick more than one answer |
+| anonymous_voting | boolean | Whether the poll is [anonymous](#anonymous-polls) |
+| layout_type | integer | The [layout type](#layout-types) |
+| results? | [poll results](#poll-results-object) object | The vote counts |
+
+### Example
+
+```json
+{
+  "question": {"text": "Where should we eat?"},
+  "answers": [
+    {"answer_id": 1, "poll_media": {"text": "Pizza", "emoji": {"id": null, "name": "🍕"}}},
+    {"answer_id": 2, "poll_media": {"text": "Sushi"}}
+  ],
+  "expiry": "2026-12-11T12:00:00.000Z",
+  "allow_multiselect": false,
+  "anonymous_voting": false,
+  "layout_type": 1,
+  "results": {
+    "is_finalized": false,
+    "answer_counts": [{"id": 1, "count": 3, "me_voted": true}]
+  }
+}
+```
+
+## Poll question object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| text | string | The question (1-300 characters by default) |
+
+A question takes text only. A request that sets `emoji` on the question fails with `INVALID_FORM_BODY`.
+
+## Poll answer object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| answer_id | integer | The ID of the answer. Fluxer numbers answers from 1 in the order they were sent |
+| poll_media | [poll media](#poll-media-object) object | The text and emoji of the answer |
+
+## Poll media object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| text | string | The answer (1-55 characters by default) |
+| emoji? | [poll emoji](#poll-emoji-object) object | An emoji shown with the answer |
+
+## Poll emoji object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| id | ?snowflake | The ID of a custom emoji, or null for a Unicode emoji |
+| name | string | The Unicode emoji, or the name of the custom emoji |
+| animated? | boolean | Whether the custom emoji is animated |
+
+## Poll results object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| is_finalized | boolean | Whether the counts are final because the poll has ended |
+| answer_counts | array[[poll answer count](#poll-answer-count-object) object] | The counts of the answers that have votes |
+
+Answers without votes are left out of `answer_counts`. The counts in an expired poll can still change for a few seconds, until `is_finalized` is true.
+
+## Poll answer count object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| id | integer | The ID of the answer |
+| count | integer | The number of votes for the answer |
+| me_voted? | boolean | Whether you voted for the answer. Absent from [Message Create](/gateway/events/#message-create) and [Message Update](/gateway/events/#message-update) events, where the value you already have stays correct |
+
+## Layout types
+
+| Value | Name | Description |
+| --- | --- | --- |
+| 1 | DEFAULT | The only layout |
+
+## Poll create object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| question | [poll question](#poll-question-object) object | The question |
+| answers | array[[poll answer create](#poll-answer-create-object) object] | The answers, 1 to 10 by default |
+| duration? | integer | How many hours the poll stays open, from 1 to 768 (32 days), 24 by default |
+| allow_multiselect? | boolean | Whether a voter can pick more than one answer, false by default |
+| anonymous_voting? | boolean | Whether the poll is [anonymous](#anonymous-polls), false by default. You can't change it after you send the poll |
+| layout_type? | integer | The [layout type](#layout-types), 1 by default |
+
+Fluxer trims the question and answer text. The [limits](/http-api/instance/#limit-keys) `max_poll_question_length`, `max_poll_answers`, `max_poll_answer_length` and `max_poll_duration_hours` can change the defaults above.
+
+### Poll answer create object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| poll_media | [poll media](#poll-media-object) object | The text and emoji of the answer. A custom emoji only needs `id` |
+| answer_id? | integer | Ignored, because Fluxer assigns answer IDs |
+
+A custom emoji follows the same rules as a reaction. It must exist, and an emoji from another guild needs `USE_EXTERNAL_EMOJIS` and the `feature_global_expressions` limit.
+
+## Anonymous polls
+
+On an anonymous poll everyone still sees the vote counts, but not who voted. In a guild, [Get Answer Voters](#get-answer-voters) needs `MANAGE_MESSAGES` or `SEE_VOTES_ON_ANONYMOUS_POLLS` in the channel. In a direct or group direct message nobody can see who voted.
+
+[Vote events](/gateway/events/#message-poll-vote-add) for an anonymous poll leave out `user_id` and `session_id` and only change the counts. The voter's own sessions also get a [Message Poll Own Votes Update](/gateway/events/#message-poll-own-votes-update) with the answers they voted for. The counts can still give a vote away in a small channel, and always do in a direct message with one other person.
+
+## Poll result messages
+
+When a poll ends, Fluxer posts a message with type `46` (`POLL_RESULT`) in the same channel. Its author is the poll's author, or the webhook that sent the poll, and it mentions the author. Its `message_reference` points to the poll, and its only embed has the type `poll_result` and these fields, each with a string `value`.
+
+| Field name | Description |
+| --- | --- |
+| poll_question_text | The question |
+| victor_answer_votes | The votes for the top answer, `0` when nobody voted |
+| total_votes | The votes for all answers |
+| victor_answer_id? | The ID of the winning answer |
+| victor_answer_text? | The text of the winning answer |
+| victor_answer_emoji_id? | The ID of the winning answer's custom emoji |
+| victor_answer_emoji_name? | The winning answer's Unicode emoji or custom emoji name |
+| victor_answer_emoji_animated? | `true` or `false`, for a custom emoji |
+
+The `victor_answer_*` fields are only there when one answer has more votes than every other.
+
+## Vote on poll
+
+<RouteHeader method="PUT" path="/v1/channels/{channel_id}/polls/{message_id}/answers/@me" />
+
+Replaces your votes with `answer_ids` and returns 204. An empty list removes your votes, and sending the same answers again changes nothing. Fluxer sends [Message Poll Vote Remove](/gateway/events/#message-poll-vote-remove) and then [Message Poll Vote Add](/gateway/events/#message-poll-vote-add) for each answer that changed. On an [anonymous poll](#anonymous-polls) every session gets those events, and your sessions then get a [Message Poll Own Votes Update](/gateway/events/#message-poll-own-votes-update). Each changed answer counts once toward the vote rate limit for the channel. Bots can't vote. Outside personal notes, your account needs a verified email.
+
+### Query parameters
+
+| Field | Type | Description |
+| --- | --- | --- |
+| session_id? | string | Your Gateway session ID. That session doesn't get the vote events back. Ignored on an anonymous poll |
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| answer_ids | array[integer] | The answers to vote for, each at most once |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 204 | empty | Your votes were saved |
+| 400 | [error response](/http-api/#error-response) | `NOT_A_POLL_MESSAGE` when the message has no poll |
+| 400 | [error response](/http-api/#error-response) | `POLL_EXPIRED` when the poll has ended |
+| 400 | [error response](/http-api/#error-response) | `DUPLICATE_POLL_ANSWER_IDS_NOT_ALLOWED` when `answer_ids` repeats an answer |
+| 400 | [error response](/http-api/#error-response) | `CANNOT_SELECT_MULTIPLE_ANSWERS` when the poll allows one answer and you sent more |
+| 400 | [error response](/http-api/#error-response) | `MAX_POLL_VOTES` when an answer already has `max_poll_votes_per_answer` votes |
+| 403 | [error response](/http-api/#error-response) | `BOTS_CANNOT_VOTE` for a bot |
+| 403 | [error response](/http-api/#error-response) | `POLL_VOTE_EMAIL_VERIFICATION_REQUIRED` or `UNCLAIMED_ACCOUNT_CANNOT_VOTE` for an account that can't vote yet |
+| 403 | [error response](/http-api/#error-response) | `COMMUNICATION_DISABLED` when you're timed out |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_MESSAGE` or `UNKNOWN_POLL_ANSWER` |
+| 429 | [rate limit response](/topics/rate-limits/#rate-limit-response-object) | You changed too many votes in this channel recently |
+
+## Get answer voters
+
+<RouteHeader method="GET" path="/v1/channels/{channel_id}/polls/{message_id}/answers/{answer_id}" bot />
+
+Returns the users who voted for an answer, ordered by user ID.
+
+### Query parameters
+
+| Field | Type | Description |
+| --- | --- | --- |
+| limit? | integer | How many users to return, 1 to 100, 25 by default |
+| after? | snowflake | Return users with an ID after this one |
+
+### Response
+
+| Field | Type | Description |
+| --- | --- | --- |
+| users | array[[partial user](/http-api/users/#partial-user-object) object] | The voters |
+
+On an [anonymous poll](#anonymous-polls) you get 403 `MISSING_PERMISSIONS` when you can't see its voters.
+
+## End poll
+
+<RouteHeader method="POST" path="/v1/channels/{channel_id}/polls/{message_id}/expire" bot />
+
+Ends a poll you sent and returns the updated [message](/http-api/messages/#message-object). Voting stops at once, and the final counts and the [result message](#poll-result-messages) follow a few seconds later.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | [message](/http-api/messages/#message-object) object | The poll was ended |
+| 400 | [error response](/http-api/#error-response) | `NOT_A_POLL_MESSAGE` when the message has no poll |
+| 400 | [error response](/http-api/#error-response) | `POLL_EXPIRED` when the poll has already ended |
+| 403 | [error response](/http-api/#error-response) | `CANNOT_END_OTHER_USERS_POLL` when someone else sent the poll |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_MESSAGE` |

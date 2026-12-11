@@ -35,6 +35,24 @@ class LimitsClass {
 		return LimitResolver.resolve({key: 'max_group_dm_recipients', fallback: FALLBACKS.max_group_dm_recipients});
 	}
 
+	getPollLimits(): {questionLength: number; answers: number; answerLength: number; durationHours: number} {
+		return {
+			questionLength: LimitResolver.resolve({
+				key: 'max_poll_question_length',
+				fallback: DEFAULT_STOCK_LIMITS.max_poll_question_length,
+			}),
+			answers: LimitResolver.resolve({key: 'max_poll_answers', fallback: DEFAULT_STOCK_LIMITS.max_poll_answers}),
+			answerLength: LimitResolver.resolve({
+				key: 'max_poll_answer_length',
+				fallback: DEFAULT_STOCK_LIMITS.max_poll_answer_length,
+			}),
+			durationHours: LimitResolver.resolve({
+				key: 'max_poll_duration_hours',
+				fallback: DEFAULT_STOCK_LIMITS.max_poll_duration_hours,
+			}),
+		};
+	}
+
 	getStockValue(key: LimitKey, fallback: number): number {
 		return LimitResolver.resolveStock(key, fallback);
 	}

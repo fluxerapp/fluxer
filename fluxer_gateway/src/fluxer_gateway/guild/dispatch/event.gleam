@@ -89,6 +89,8 @@ fn is_channel_scoped(event: String) -> Bool {
     | "MESSAGE_REACTION_REMOVE"
     | "MESSAGE_REACTION_REMOVE_ALL"
     | "MESSAGE_REACTION_REMOVE_EMOJI"
+    | "MESSAGE_POLL_VOTE_ADD"
+    | "MESSAGE_POLL_VOTE_REMOVE"
     | "TYPING_START"
     | "CHANNEL_PINS_UPDATE"
     | "WEBHOOKS_UPDATE"
@@ -106,7 +108,9 @@ pub fn is_message_access(event: String) -> Bool {
     | "MESSAGE_REACTION_ADD"
     | "MESSAGE_REACTION_REMOVE"
     | "MESSAGE_REACTION_REMOVE_ALL"
-    | "MESSAGE_REACTION_REMOVE_EMOJI" -> True
+    | "MESSAGE_REACTION_REMOVE_EMOJI"
+    | "MESSAGE_POLL_VOTE_ADD"
+    | "MESSAGE_POLL_VOTE_REMOVE" -> True
     _ -> False
   }
 }
@@ -129,6 +133,34 @@ pub fn is_bulk_update(event: String) -> Bool {
 
 pub fn is_reaction(event: String) -> Bool {
   event == "MESSAGE_REACTION_ADD" || event == "MESSAGE_REACTION_REMOVE"
+}
+
+pub fn is_poll_vote(event: String) -> Bool {
+  event == "MESSAGE_POLL_VOTE_ADD" || event == "MESSAGE_POLL_VOTE_REMOVE"
+}
+
+pub fn has_session_id(event: String) -> Bool {
+  is_reaction(event) || is_poll_vote(event)
+}
+
+pub fn poll_vote_facts(
+  event: String,
+  data: JsonTree,
+) -> Result(dispatch_facts.ReactionFacts, Nil) {
+  case is_poll_vote(event) {
+    True -> Ok(reaction(data))
+    False -> Error(Nil)
+  }
+}
+
+pub fn poll_answer(event: String, data: JsonTree) -> Option(Int) {
+  case is_poll_vote(event) {
+    True ->
+      json_tree.field(data, "answer_id")
+      |> result.try(json_tree.int)
+      |> option.from_result
+    False -> None
+  }
 }
 
 pub fn member_placement(event: String) -> Placement {

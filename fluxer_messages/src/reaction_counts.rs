@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::reaction_count_store::{
-    CountState, CountStore, MessageKey, ReactionKey, is_lwt_timeout,
+    CountFamily, CountState, CountStore, GroupKey, MessageKey, ReactionKey, is_lwt_timeout,
 };
 use crate::recount_fleet::{RecountFleet, RecountLock};
 use crate::types::{ApiMessageReactionResponse, ApiReactionEmojiResponse};
@@ -41,6 +41,16 @@ pub struct ReactionCountConfig {
 }
 
 impl ReactionCountConfig {
+    pub fn for_polls(&self) -> Self {
+        Self {
+            mode: ReactionCountMode::Serve,
+            recount_rows_per_second: self.recount_rows_per_second.max(1),
+            valid_after: DateTime::<Utc>::UNIX_EPOCH,
+            kv_url: self.kv_url.clone(),
+            fleet_pods: self.fleet_pods,
+        }
+    }
+
     pub fn from_env(env: &EnvMap, default_mode: &str) -> anyhow::Result<Self> {
         let mode = match env
             .read("FLUXER_MESSAGES_REACTION_COUNTS", default_mode)
@@ -82,12 +92,18 @@ impl ReactionCountConfig {
     }
 }
 
-type EmojiKey = (i64, String);
+type EmojiKey = GroupKey;
 type EmojiDisplay = (bool, Option<DateTime<Utc>>);
 
 pub struct CountedReactions {
     pub reactions: HashMap<i64, Vec<ApiMessageReactionResponse>>,
     pub uncounted: Vec<i64>,
+}
+
+#[derive(Debug)]
+pub struct PollTally {
+    pub finalized: bool,
+    pub answers: Vec<(i32, i32, Option<bool>)>,
 }
 
 pub struct ReactionCounts {
@@ -103,27 +119,19 @@ fn now() -> DateTime<Utc> {
     DateTime::<Utc>::from_timestamp_millis(unix_millis()).unwrap_or(DateTime::<Utc>::UNIX_EPOCH)
 }
 
-fn emoji_key_text(emoji_id: i64, emoji_name: &str) -> String {
-    format!("{emoji_id}:{emoji_name}")
-}
-
 type RemovedRow = (ReactionKey, i64);
 
-fn parse_removed_row(text: &str) -> Option<RemovedRow> {
-    let mut parts = text.splitn(4, ':');
-    let emoji_id = parts.next()?.parse().ok()?;
-    let user_id = parts.next()?.parse().ok()?;
-    let created_at = parts.next()?.parse().ok()?;
-    let emoji_name = parts.next()?.to_owned();
-    Some(((emoji_id, emoji_name, user_id), created_at))
-}
-
-fn removed_rows(state: &CountState) -> HashSet<RemovedRow> {
+fn removed_rows(family: CountFamily, state: &CountState) -> HashSet<RemovedRow> {
     state
         .removed
         .iter()
-        .filter_map(|text| parse_removed_row(text))
+        .filter_map(|text| family.parse_removed_row(text))
         .collect()
+}
+
+fn snowflake_time(message_id: i64) -> DateTime<Utc> {
+    DateTime::<Utc>::from_timestamp_millis(crate::shard_impl::snowflake_to_epoch_millis(message_id))
+        .unwrap_or(DateTime::<Utc>::UNIX_EPOCH)
 }
 
 fn group_counts(
@@ -229,7 +237,7 @@ impl RecountScan {
         }
     }
 
-    fn base(&mut self, removed: &HashSet<RemovedRow>) -> HashMap<String, i32> {
+    fn base(&mut self, family: CountFamily, removed: &HashSet<RemovedRow>) -> HashMap<String, i32> {
         let mut base = self.counts.clone();
         for removed_row in removed {
             let key = &removed_row.0;
@@ -239,9 +247,9 @@ impl RecountScan {
         }
         base.into_iter()
             .filter(|(_, count)| *count > 0)
-            .map(|((emoji_id, emoji_name), count)| {
+            .map(|(group, count)| {
                 (
-                    emoji_key_text(emoji_id, &emoji_name),
+                    family.base_key_text(&group),
                     i32::try_from(count).unwrap_or(i32::MAX),
                 )
             })
@@ -350,11 +358,8 @@ impl ReactionCounts {
         for state in &states {
             let entry = totals.entry(state.message_id).or_default();
             for (text, count) in &state.base {
-                if let Some((emoji_id, emoji_name)) = text.split_once(':')
-                    && let Ok(emoji_id) = emoji_id.parse::<i64>()
-                {
-                    *entry.entry((emoji_id, emoji_name.to_owned())).or_default() +=
-                        i64::from(*count);
+                if let Some(group) = self.store.family().parse_base_key(text) {
+                    *entry.entry(group).or_default() += i64::from(*count);
                 }
             }
         }
@@ -362,7 +367,7 @@ impl ReactionCounts {
             *totals
                 .entry(row.message_id)
                 .or_default()
-                .entry((row.emoji_id, row.emoji_name))
+                .entry(row.group)
                 .or_default() += row.delta;
         }
         let mut emojis: HashMap<i64, HashMap<EmojiKey, EmojiDisplay>> = HashMap::new();
@@ -375,17 +380,13 @@ impl ReactionCounts {
         let lookups = totals
             .iter()
             .flat_map(|(message_id, counts)| {
-                counts.iter().filter(|(_, count)| **count > 0).map(
-                    move |((emoji_id, emoji_name), _)| {
-                        (*message_id, *emoji_id, emoji_name.clone(), viewer_user_id)
-                    },
-                )
+                counts
+                    .iter()
+                    .filter(|(_, count)| **count > 0)
+                    .map(move |(group, _)| (*message_id, group.clone(), viewer_user_id))
             })
             .collect::<Vec<_>>();
-        let viewer = self
-            .store
-            .viewer_reactions(channel_id, bucket, lookups)
-            .await?;
+        let viewer = self.store.viewer_rows(channel_id, bucket, lookups).await?;
         let no_emojis = HashMap::new();
         Ok(totals
             .into_iter()
@@ -394,7 +395,7 @@ impl ReactionCounts {
                 let counts = counts
                     .into_iter()
                     .map(|(key, count)| {
-                        let me = viewer.contains(&(message_id, key.0, key.1.clone()));
+                        let me = viewer.contains(&(message_id, key.clone()));
                         (key, count, me)
                     })
                     .collect();
@@ -402,6 +403,131 @@ impl ReactionCounts {
                 (!reactions.is_empty()).then_some((message_id, reactions))
             })
             .collect())
+    }
+
+    pub async fn read_polls(
+        self: &Arc<Self>,
+        channel_id: i64,
+        bucket: i32,
+        polls: &[(i64, Vec<i32>)],
+        viewer_user_id: Option<i64>,
+    ) -> anyhow::Result<HashMap<i64, PollTally>> {
+        let message_ids = polls
+            .iter()
+            .map(|(message_id, _)| *message_id)
+            .collect::<Vec<_>>();
+        let mut states = self
+            .store
+            .states(channel_id, bucket, &message_ids)
+            .await?
+            .into_iter()
+            .map(|state| (state.message_id, state))
+            .collect::<HashMap<_, _>>();
+        let mut finals = HashMap::new();
+        let mut counted = Vec::new();
+        for &message_id in &message_ids {
+            match states.remove(&message_id) {
+                Some(state) if state.finalized => {
+                    finals.insert(message_id, state.final_counts);
+                }
+                Some(state) if state.backfilled => counted.push(state),
+                Some(_) => self.enqueue_recount((channel_id, bucket, message_id)),
+                None => counted.push(CountState {
+                    message_id,
+                    cutoff: snowflake_time(message_id),
+                    backfilled: true,
+                    base: HashMap::new(),
+                    removed: HashSet::new(),
+                    removed_version: 0,
+                    finalized: false,
+                    final_counts: HashMap::new(),
+                }),
+            }
+        }
+        let cutoffs = counted
+            .iter()
+            .map(|state| (state.message_id, state.cutoff))
+            .collect::<Vec<_>>();
+        let counter_rows = if cutoffs.is_empty() {
+            Vec::new()
+        } else {
+            self.store.counters(channel_id, bucket, cutoffs).await?
+        };
+        let mut totals: HashMap<i64, HashMap<i64, i64>> = HashMap::new();
+        for state in &counted {
+            let entry = totals.entry(state.message_id).or_default();
+            for (text, count) in &state.base {
+                if let Some((answer_id, _)) = CountFamily::PollVotes.parse_base_key(text) {
+                    *entry.entry(answer_id).or_default() += i64::from(*count);
+                }
+            }
+        }
+        for row in counter_rows {
+            *totals
+                .entry(row.message_id)
+                .or_default()
+                .entry(row.group.0)
+                .or_default() += row.delta;
+        }
+        let finalized_ids = finals.keys().copied().collect::<HashSet<_>>();
+        for (message_id, counts) in finals {
+            totals.insert(
+                message_id,
+                counts
+                    .into_iter()
+                    .map(|(answer_id, count)| (i64::from(answer_id), i64::from(count)))
+                    .collect(),
+            );
+        }
+        let viewer = match viewer_user_id {
+            Some(viewer_user_id) => {
+                let lookups = polls
+                    .iter()
+                    .filter(|(message_id, _)| totals.contains_key(message_id))
+                    .flat_map(|(message_id, answer_ids)| {
+                        answer_ids.iter().map(move |answer_id| {
+                            (
+                                *message_id,
+                                (i64::from(*answer_id), String::new()),
+                                viewer_user_id,
+                            )
+                        })
+                    })
+                    .collect::<Vec<_>>();
+                Some(self.store.viewer_rows(channel_id, bucket, lookups).await?)
+            }
+            None => None,
+        };
+        let mut tallies = HashMap::new();
+        for (message_id, answer_ids) in polls {
+            let Some(counts) = totals.get(message_id) else {
+                continue;
+            };
+            let answers = answer_ids
+                .iter()
+                .filter_map(|answer_id| {
+                    let count = counts
+                        .get(&i64::from(*answer_id))
+                        .copied()
+                        .unwrap_or(0)
+                        .max(0);
+                    (count > 0).then(|| {
+                        let me = viewer.as_ref().map(|viewer| {
+                            viewer.contains(&(*message_id, (i64::from(*answer_id), String::new())))
+                        });
+                        (*answer_id, i32::try_from(count).unwrap_or(i32::MAX), me)
+                    })
+                })
+                .collect();
+            tallies.insert(
+                *message_id,
+                PollTally {
+                    finalized: finalized_ids.contains(message_id),
+                    answers,
+                },
+            );
+        }
+        Ok(tallies)
     }
 
     fn enqueue_recount(self: &Arc<Self>, key: MessageKey) {
@@ -484,7 +610,13 @@ impl ReactionCounts {
     }
 
     async fn recount_alone(&self, key: MessageKey) -> anyhow::Result<Option<usize>> {
-        let lock_key = format!("reaction-recount:{}:{}:{}", key.0, key.1, key.2);
+        let lock_key = format!(
+            "{}:{}:{}:{}",
+            self.store.family().lock_prefix(),
+            key.0,
+            key.1,
+            key.2
+        );
         let token = match self.fleet.lock(&lock_key).await {
             RecountLock::Acquired(token) => token,
             RecountLock::HeldElsewhere => return Ok(None),
@@ -503,6 +635,9 @@ impl ReactionCounts {
         let mut timeouts = 0;
         loop {
             let Some(state) = self.store.state(key).await? else {
+                if self.store.family() == CountFamily::PollVotes {
+                    return Ok(0);
+                }
                 anyhow::ensure!(
                     !created,
                     "reaction count state is not readable after it was created"
@@ -571,7 +706,7 @@ impl ReactionCounts {
             scan.position = page
                 .rows
                 .last()
-                .map(|row| (row.emoji_id, row.emoji_name.clone(), row.user_id))
+                .map(|row| (row.group.0, row.group.1.clone(), row.user_id))
                 .or(scan.previous.clone());
             let mut before_cutoff = HashSet::new();
             for row in page.rows {
@@ -579,14 +714,15 @@ impl ReactionCounts {
                 if created_at >= cutoff {
                     continue;
                 }
-                let emoji = (row.emoji_id, row.emoji_name.clone());
-                *scan.counts.entry(emoji.clone()).or_default() += 1;
-                scan.emojis
-                    .entry(emoji)
-                    .and_modify(|(_, first)| *first = (*first).min(created_at))
-                    .or_insert((row.emoji_animated, created_at));
+                *scan.counts.entry(row.group.clone()).or_default() += 1;
+                if self.store.family().has_emojis() {
+                    scan.emojis
+                        .entry(row.group.clone())
+                        .and_modify(|(_, first)| *first = (*first).min(created_at))
+                        .or_insert((row.emoji_animated, created_at));
+                }
                 before_cutoff.insert((
-                    (row.emoji_id, row.emoji_name, row.user_id),
+                    (row.group.0, row.group.1, row.user_id),
                     created_at.timestamp_millis(),
                 ));
             }
@@ -599,7 +735,7 @@ impl ReactionCounts {
             if state.backfilled {
                 return Ok(RecountOutcome::Superseded);
             }
-            scan.resolve_removed(&removed_rows(&state), &before_cutoff);
+            scan.resolve_removed(&removed_rows(self.store.family(), &state), &before_cutoff);
         }
         for ((emoji_id, emoji_name), (animated, first)) in &scan.emojis {
             self.store
@@ -617,7 +753,8 @@ impl ReactionCounts {
             if state.backfilled {
                 return Ok(RecountOutcome::Superseded);
             }
-            let base = scan.base(&removed_rows(&state));
+            let family = self.store.family();
+            let base = scan.base(family, &removed_rows(family, &state));
             if self
                 .write_state(key, &mut timeouts, || {
                     self.store.commit(key, base, cutoff, state.removed_version)

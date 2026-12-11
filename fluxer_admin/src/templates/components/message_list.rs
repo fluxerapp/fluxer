@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use std::collections::BTreeMap;
+
 use maud::{Markup, PreEscaped, html};
 
 use super::badge::{BadgeVariant, badge};
@@ -12,7 +14,7 @@ use crate::config::AdminConfig;
 use crate::utils::timestamps::format_admin_timestamp;
 use fluxer_markdown_parser::{EmojiContext, ParserFlags, SpanUnits, analyze_markdown};
 
-use super::message_data::{Attachment, Embed, Message};
+use super::message_data::{Attachment, Embed, Message, Poll};
 
 fn is_image(att: &Attachment) -> bool {
     att.content_type
@@ -280,6 +282,56 @@ fn render_missing_attachments(msg: &Message) -> Markup {
     }
 }
 
+fn render_poll(poll: &Poll) -> Markup {
+    let mut answers = BTreeMap::new();
+    for answer in poll.answers.iter().flatten() {
+        let text = answer
+            .poll_media
+            .as_ref()
+            .and_then(|media| media.text.as_deref())
+            .unwrap_or("");
+        answers.insert(answer.answer_id.unwrap_or_default(), (text, 0_i32));
+    }
+    let results = poll.results.as_ref();
+    for answer_count in results
+        .and_then(|results| results.answer_counts.as_ref())
+        .into_iter()
+        .flatten()
+    {
+        if let Some((_, count)) = answers.get_mut(&answer_count.id.unwrap_or_default()) {
+            *count = answer_count.count.unwrap_or_default();
+        }
+    }
+    let question = poll
+        .question
+        .as_ref()
+        .and_then(|question| question.text.as_deref())
+        .unwrap_or_default();
+    let finalized = results
+        .and_then(|results| results.is_finalized)
+        .unwrap_or(false);
+    html! {
+        div class="flex flex-col items-stretch gap-2 max-w-xl rounded-xl border border-neutral-200 bg-neutral-50 p-4" {
+            p class="text-sm font-medium text-neutral-900" { (question) }
+            @for (text, count) in answers.values() {
+                div class="flex flex-row items-center gap-2 rounded-lg border border-neutral-300 bg-neutral-100 p-2" {
+                    p class="text-sm w-full" { (text) }
+                    p class="text-xs whitespace-nowrap" {
+                        (count) @if *count == 1 { " vote" } @else { " votes" }
+                    }
+                }
+            }
+            p class="text-xs text-neutral-600" {
+                @if finalized { "Ended " } @else { "Ends " }
+                (poll.expiry.as_deref().unwrap_or(""))
+                " \u{00b7} "
+                @if poll.allow_multiselect.unwrap_or_default() { "Multiple answers" } @else { "One answer" }
+                @if poll.anonymous_voting.unwrap_or_default() { " \u{00b7} Anonymous" }
+            }
+        }
+    }
+}
+
 fn copy_button(value: &str, label: &str) -> Markup {
     html! {
         button type="button"
@@ -357,6 +409,9 @@ fn message_row(
                     @if !msg.content.is_empty() {
                         div class="whitespace-pre-wrap break-words text-neutral-800 \
                                    text-sm leading-snug" { (render_content(&msg.content)) }
+                    }
+                    @if let Some(poll) = &msg.poll {
+                        (render_poll(poll))
                     }
                     @if !msg.attachments.is_empty() {
                         (render_image_attachments(msg, include_delete))
@@ -439,6 +494,9 @@ fn message_row(
                 @if !msg.content.is_empty() {
                     div class="mt-0.5 whitespace-pre-wrap break-words text-neutral-800 \
                                text-sm leading-snug" { (render_content(&msg.content)) }
+                }
+                @if let Some(poll) = &msg.poll {
+                    (render_poll(poll))
                 }
                 @if !msg.attachments.is_empty() {
                     (render_image_attachments(msg, include_delete))

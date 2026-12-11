@@ -21,6 +21,7 @@ import {
 	resolveMessageQueueRequestOutcomeDecision,
 	resolveMessageQueueSendExecutionDecision,
 } from '@app/features/messaging/state/MessageQueueStateMachine';
+import PollsRollout, {POLLS_UNAVAILABLE_DESCRIPTOR} from '@app/features/messaging/state/PollsRollout';
 import {planTextareaAttachmentCancellation} from '@app/features/messaging/state/TextareaAttachmentUploadCancellation';
 import {
 	abortMultipartAttachmentUploads,
@@ -67,6 +68,7 @@ import type {
 	MessageReference,
 	MessageStickerItem,
 } from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
+import type {MessageCreatePoll} from '@fluxer/schema/src/domains/message/PollSchemas';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {reaction} from 'mobx';
@@ -132,6 +134,7 @@ interface SendMessagePayload extends BaseMessagePayload {
 	flags?: number;
 	favoriteMemeId?: string;
 	stickers?: Array<MessageStickerItem>;
+	poll?: MessageCreatePoll;
 	tts?: boolean;
 }
 
@@ -905,6 +908,7 @@ class MessageQueue extends Queue<MessageQueuePayload, RestResponse<Message> | un
 			flags: payload.flags,
 			favoriteMemeId: payload.favoriteMemeId,
 			stickers: payload.stickers,
+			poll: payload.poll,
 			tts: payload.tts,
 		});
 		logger.debug(`Sending message to channel ${channelId}`);
@@ -1117,6 +1121,12 @@ class MessageQueue extends Queue<MessageQueuePayload, RestResponse<Message> | un
 			) {
 				showDmActionErrorModal(error);
 			}
+			return;
+		}
+		if (getApiErrorBody(error)?.code === APIErrorCodes.POLLS_UNAVAILABLE) {
+			PollsRollout.handleUnavailable();
+			const systemMessage = createSystemMessage(channelId, i18n._(POLLS_UNAVAILABLE_DESCRIPTOR));
+			MessageCommands.createOptimistic(channelId, systemMessage.toJSON());
 			return;
 		}
 		if (getApiErrorBody(error)?.code === APIErrorCodes.CONTENT_BLOCKED) {

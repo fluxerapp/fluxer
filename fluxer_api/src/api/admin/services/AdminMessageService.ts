@@ -278,6 +278,7 @@ export class AdminMessageService {
 					size: attachment.size == null ? null : assertSafeByteSize(attachment.size, 'admin message attachment size'),
 				})) ?? [],
 			embeds: message.embeds ?? [],
+			...(message.poll ? {poll: message.poll} : {}),
 		};
 	}
 

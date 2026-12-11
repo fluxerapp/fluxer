@@ -1011,6 +1011,11 @@ msgstr "{altText} (תצוגה מקדימה בערכת נושא בהירה)"
 msgid "{amount} ({currency})"
 msgstr "{amount} ({currency})"
 
+#. Accessible label of a poll answer in the votes list. {answer} is the answer text, {votes} is how many votes it has.
+#: src/features/messaging/utils/PollUtils.ts
+msgid "{answer}, {votes}"
+msgstr "{answer}, {votes}"
+
 #. Unsaved-changes banner text in the authorized apps tab. Counts selected apps that will be revoked.
 #: src/features/user/components/modals/tabs/AuthorizedAppsTab.tsx
 msgid "{appCount, plural, one {# app selected for access revocation} other {# apps selected for access revocation}}"
@@ -1355,6 +1360,16 @@ msgstr "{count, plural, one {# חיבור} two {# חיבורים} other {# חי�
 msgid "{count, plural, one {# custom emoji} other {# custom emojis}}"
 msgstr "{count, plural, one {אימוג'י מותאם אחד} two {# אימוג'י מותאמים} other {# אימוג'י מותאמים}}"
 
+#. Time left before a poll closes.
+#: src/features/messaging/utils/PollUtils.ts
+msgid "{count, plural, one {# day left} other {# days left}}"
+msgstr "{count, plural, one {נשאר יום אחד} other {נשארו # ימים}}"
+
+#. Poll duration option.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "{count, plural, one {# day} other {# days}}"
+msgstr "{count, plural, one {יום אחד} other {# ימים}}"
+
 #. Button in the status bar of the quick CSS editor that opens the list of problems.
 #: src/features/theme_settings/components/QuickCssStatusBar.tsx
 msgid "{count, plural, one {# error} other {# errors}}"
@@ -1370,6 +1385,16 @@ msgstr "{count, plural, one {# קובץ} two {# קבצים} other {# קבצים}
 #: src/features/channel/components/channel_header_components/developer_tools/DeveloperOptionLabels.ts
 msgid "{count, plural, one {# gift} other {# gifts}}"
 msgstr "{count, plural, one {# מתנה} two {# מתנות} other {# מתנות}}"
+
+#. Time left before a poll closes.
+#: src/features/messaging/utils/PollUtils.ts
+msgid "{count, plural, one {# hour left} other {# hours left}}"
+msgstr "{count, plural, one {נשארה שעה אחת} other {נשארו # שעות}}"
+
+#. Poll duration option.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "{count, plural, one {# hour} other {# hours}}"
+msgstr "{count, plural, one {שעה אחת} other {# שעות}}"
 
 #. Attachment summary in the forward modal message preview when the message has images and no videos. count is the number of images.
 #: src/features/messaging/components/modals/ForwardMessagePreview.tsx
@@ -1403,6 +1428,11 @@ msgstr "{count, plural, one {# חבר} two {# חברים} other {# חברים}}"
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "{count, plural, one {# message} other {# messages}}"
 msgstr "{count, plural, one {# הודעה} two {# הודעות} other {# הודעות}}"
+
+#. Time left before a poll closes.
+#: src/features/messaging/utils/PollUtils.ts
+msgid "{count, plural, one {# minute left} other {# minutes left}}"
+msgstr "{count, plural, one {נשארה דקה אחת} other {נשארו # דקות}}"
 
 #. Last quick switcher row in another account section. count is how many more unread or mentioned channels that account has. accountName is the account display name.
 #: src/features/search/state/QuickSwitcherAccountResults.ts
@@ -1515,10 +1545,20 @@ msgstr "{count, plural, one {# הצעה זמינה} two {# הצעות זמינו
 msgid "{count, plural, one {# video} other {# videos}}"
 msgstr "{count, plural, one {# סרטון} two {# סרטונים} other {# סרטונים}}"
 
+#. Number of votes on a poll or on one answer of a poll.
+#: src/features/messaging/utils/PollUtils.ts
+msgid "{count, plural, one {# vote} other {# votes}}"
+msgstr "{count, plural, one {קול אחד} other {# קולות}}"
+
 #. Button in the status bar of the quick CSS editor that opens the list of problems.
 #: src/features/theme_settings/components/QuickCssStatusBar.tsx
 msgid "{count, plural, one {# warning} other {# warnings}}"
 msgstr "{count, plural, one {אזהרה אחת} two {# אזהרות} other {# אזהרות}}"
+
+#. Poll duration option.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "{count, plural, one {# week} other {# weeks}}"
+msgstr "{count, plural, one {שבוע אחד} other {# שבועות}}"
 
 #. Compact age label shown beside a list row (DM list, invite list). count is a number of days; the "d" is an abbreviation of "days". Keep it as short as possible; it sits in a narrow column.
 #: src/features/ui/utils/ShortRelativeTimeLabels.ts
@@ -2210,6 +2250,11 @@ msgstr "{optionName}, אפשרות {optionType} חובה"
 msgid "{PAYMENT_PROVIDER_NAME} handles payment securely."
 msgstr "{PAYMENT_PROVIDER_NAME} מטפל בתשלומים באופן מאובטח."
 
+#. Shown next to "Tied answers" in the message posted when a poll ends with a tie. {percent} is the share of the votes each tied answer got.
+#: src/features/channel/components/PollResultMessage.tsx
+msgid "{percent} each"
+msgstr "{percent} כל אחת"
+
 #. Settings search entry description. One-line summary of what the setting controls. Preserve {premiumProductName}; it is inserted by code.
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
 msgid "{premiumProductName} button in the direct messages list"
@@ -2877,6 +2922,11 @@ msgstr "{username} התחיל/ה את הבמה ואזכר/ה את כולם."
 msgid "{username} started the stage."
 msgstr "{username} התחיל/ה את הבמה."
 
+#. Plain text of the system message posted when a poll ends. {question} is the poll question.
+#: src/features/messaging/utils/SystemMessageUtils.tsx
+msgid "{username}'s poll {question} has closed."
+msgstr "הסקר {question} של {username} הסתיים."
+
 #. Download speed in kilobytes per second in the desktop update window. {value} is an already formatted number. Use the local abbreviation.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "{value} KB/s"
@@ -2996,6 +3046,10 @@ msgstr "<0/> התחיל/ה שיחה שנמשכה {durationText}."
 #: src/features/channel/components/CallMessage.tsx
 msgid "<0/> started a call."
 msgstr "<0/> התחיל/ה שיחה."
+
+#: src/features/channel/components/PollResultMessage.tsx
+msgid "<0/>'s poll <1>{question}</1> has closed."
+msgstr "הסקר <1>{question}</1> של <0/> הסתיים."
 
 #. One row in the list of people who can't be added to a group DM. {name} is their display name and {reasonText} is the already translated reason. Keep the punctuation your language uses between a label and its explanation.
 #: src/features/channel/components/modals/UnaddableRecipientsConfirmModal.tsx
@@ -4105,6 +4159,11 @@ msgstr "יש להוסיף אימייל וסיסמה כדי לשלוח דיווח
 msgid "Add an email and a password to talk in this community."
 msgstr "יש להוסיף אימייל וסיסמה כדי לדבר בקהילה הזו."
 
+#. Reason shown on an instance that cannot send email, when someone without an email tries to vote in a poll.
+#: src/features/user/utils/AccountGatePresentation.tsx
+msgid "Add an email and a password to vote in polls."
+msgstr "יש להוסיף אימייל וסיסמה כדי להצביע בסקרים."
+
 #. Reason shown when someone without an email starts a purchase.
 #: src/features/user/utils/AccountGatePresentation.tsx
 msgid "Add an email so we can send your receipts."
@@ -4221,6 +4280,11 @@ msgstr "יש להוסיף אימייל כדי לשלוח דיווחים."
 msgid "Add an email to talk in this community."
 msgstr "יש להוסיף אימייל כדי לדבר בקהילה הזו."
 
+#. Reason shown when someone without an email tries to vote in a poll.
+#: src/features/user/utils/AccountGatePresentation.tsx
+msgid "Add an email to vote in polls."
+msgstr "יש להוסיף אימייל כדי להצביע בסקרים."
+
 #. Notice in the Operator Pass checkout dialog for accounts that have no email yet. Operator Pass is a product name.
 #: src/features/premium/components/operator_pass/checkout/CheckoutNoticeStage.tsx
 msgid "Add an email to your account to buy the {operatorPassName}."
@@ -4245,6 +4309,16 @@ msgstr "הוספת מופע נוסף"
 #: src/features/channel/components/MessageActionBottomSheet.tsx
 msgid "Add another reaction"
 msgstr "הוספת ריאקציה נוספת"
+
+#. Button that adds another answer field when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Add answer"
+msgstr "הוספת תשובה"
+
+#. Error shown when someone tries to post a poll without any answers.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Add at least one answer."
+msgstr "יש להוסיף לפחות תשובה אחת."
 
 #. Error under a self-assignable role section that has no roles. The section cannot be saved like this.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
@@ -4295,7 +4369,9 @@ msgid "Add email and password"
 msgstr "הוספת אימייל וסיסמה"
 
 #. Accessible label of the emoji button in the new post composer.
+#. Button that picks an emoji for a poll answer.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
+#: src/features/messaging/components/modals/poll/PollForm.tsx
 msgid "Add emoji"
 msgstr "הוספת אימוג'י"
 
@@ -5011,6 +5087,11 @@ msgstr "אפשר אזכורים לתפקיד זה"
 msgid "Allow microphone"
 msgstr "אפשר מיקרופון"
 
+#. Switch that lets voters pick more than one answer on a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Allow multiple answers"
+msgstr "לאפשר כמה תשובות"
+
 #. Switch label in community settings. On by default for new communities, owners can turn it off.
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/GuildVisitsSection.tsx
 msgid "Allow people to preview this community before joining"
@@ -5550,6 +5631,11 @@ msgstr "הכרזות"
 msgid "Annual"
 msgstr "שנתי"
 
+#. Switch that makes a poll anonymous. In a community only members with the permission to see votes on anonymous polls can see who voted. In a group chat nobody can.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Anonymous voting"
+msgstr "הצבעה אנונימית"
+
 #: src/features/user/components/modals/tabs/component_gallery_tab/SelectionsTab.tsx
 msgid "Another checkbox"
 msgstr "תיבת סימון נוספת"
@@ -5558,10 +5644,20 @@ msgstr "תיבת סימון נוספת"
 msgid "Another round checkbox"
 msgstr "תיבת סימון עגולה נוספת"
 
+#. Placeholder of one answer field when creating a poll. {number} is the position of the answer.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Answer {number}"
+msgstr "תשובה {number}"
+
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Answer the incoming call"
 msgstr "מענה לשיחה הנכנסת"
+
+#. Label of the answer fields when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Answers"
+msgstr "תשובות"
 
 #: src/features/user/components/modals/tabs/keybinds_tab/shared.ts
 msgid "Any key"
@@ -8125,7 +8221,9 @@ msgstr "שינוי הרקע של הטמעת הצ'אט"
 msgid "Change email"
 msgstr "שינוי אימייל"
 
+#. Button that picks a different emoji for a poll answer.
 #. Short label in the custom status bottom sheet. Keep it concise.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Change emoji"
 msgstr "שינוי אימוג'י"
@@ -10671,6 +10769,11 @@ msgstr "יש לאשר את האימייל כדי לדבר בקהילה הזו."
 msgid "Confirm your email to turn on two-factor authentication or add a passkey."
 msgstr "יש לאשר את כתובת האימייל שלך כדי להפעיל אימות דו-שלבי או להוסיף מפתח גישה."
 
+#. Reason shown when someone with an unconfirmed email tries to vote in a poll.
+#: src/features/user/utils/AccountGatePresentation.tsx
+msgid "Confirm your email to vote in polls."
+msgstr "יש לאשר את האימייל כדי להצביע בסקרים."
+
 #. Warning shown when the account email is not confirmed yet. The person confirms it by entering a code sent to their email.
 #: src/features/app/components/dialogs/components/EmailVerificationAlert.tsx
 msgid "Confirm your email with a code to send messages and join communities."
@@ -12345,6 +12448,11 @@ msgstr "יצירת ערכה חדשה"
 msgid "Create a new recovery kit?"
 msgstr "ליצור ערכת שחזור חדשה?"
 
+#. Title of the dialog for creating a poll.
+#: src/features/messaging/components/modals/poll/CreatePollModal.tsx
+msgid "Create a poll"
+msgstr "יצירת סקר"
+
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/AccountSecurityIndex.ts
 msgid "Create a recovery kit to reset a forgotten password"
@@ -12463,6 +12571,16 @@ msgstr "יצירת קישור חדש"
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Create or join a community"
 msgstr "יצירת קהילה או הצטרפות אליה"
+
+#. Menu item that opens the form for creating a poll in the current channel.
+#: src/features/i18n/utils/CommonMessageDescriptors.ts
+msgid "Create poll"
+msgstr "יצירת סקר"
+
+#. Permission name: allows posting polls in text channels.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Create polls"
+msgstr "יצירת סקרים"
 
 #. Permission name in forum and media channel permissions. Lets members create posts.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -15176,6 +15294,11 @@ msgstr "שכפול ערוץ"
 msgid "Duplicate role"
 msgstr "שכפול תפקיד"
 
+#. Label of the field that sets how long a poll stays open.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Duration"
+msgstr "משך"
+
 #. Field label in the voice connection status popout. Shows how long the current voice session has been connected.
 #: src/features/voice/components/voice_connection_status/shared.ts
 msgid "Duration:"
@@ -16130,6 +16253,21 @@ msgstr "סיום תקופת החסד"
 msgid "End grace period now?"
 msgstr "לסיים את תקופת החסד עכשיו?"
 
+#. Confirm button in the dialog that ends a poll early.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "End poll"
+msgstr "סיום הסקר"
+
+#. Message menu item that closes your poll before its set end time.
+#: src/features/i18n/utils/CommonMessageDescriptors.ts
+msgid "End poll now"
+msgstr "לסיים את הסקר עכשיו"
+
+#. Title of the dialog that asks the poll author to confirm ending their poll early.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "End poll now?"
+msgstr "לסיים את הסקר עכשיו?"
+
 #. Voice control menu action to stop sharing the screen.
 #: src/features/voice/components/VoiceControlBar.tsx
 msgid "End screen share"
@@ -16227,6 +16365,11 @@ msgstr "יש להזין שם, או לכבות את \"להציג אותי על ה
 #: src/features/app/components/setup/SetupEmailSteps.tsx
 msgid "Enter a port between 1 and 65535."
 msgstr "יש להזין פורט בין 1 ל-65535."
+
+#. Error shown when someone tries to post a poll without a question.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Enter a question."
+msgstr "יש להזין שאלה."
 
 #. Placeholder in the optional reason input in the destructive ban-member modal.
 #: src/features/moderation/components/modals/BanMemberModal.tsx
@@ -19026,7 +19169,9 @@ msgctxt "code-editor"
 msgid "Go"
 msgstr "מעבר"
 
+#. Button that leaves the poll results and returns to voting.
 #. Generic back-navigation label in modals, settings tabs, and nested flows.
+#: src/features/channel/components/Poll.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Go back"
 msgstr "חזרה"
@@ -22234,6 +22379,11 @@ msgstr "תעריף קודם"
 msgid "Length"
 msgstr ""
 
+#. Time left before a poll closes, when it closes within a minute.
+#: src/features/messaging/utils/PollUtils.ts
+msgid "Less than a minute left"
+msgstr "נשארה פחות מדקה"
+
 #. Description text in the text to speech.
 #: src/features/user/components/modals/tabs/notifications_tab/TextToSpeech.tsx
 msgid "Let /tts read your message aloud. Disabling the setting keeps those commands as regular text."
@@ -22759,6 +22909,11 @@ msgstr "מצבי טעינה"
 #: src/features/theme/components/modals/ThemeAcceptModal.tsx
 msgid "Loading theme..."
 msgstr "טוען ערכת נושא..."
+
+#. Accessible label while the list of people who voted for a poll answer loads.
+#: src/features/messaging/components/modals/PollVotersModal.tsx
+msgid "Loading votes"
+msgstr "הקולות נטענים"
 
 #. Accessible status while the setup wizard loads the saved answers.
 #: src/features/app/components/setup/SelfHostedSetupWizardGate.tsx
@@ -26184,6 +26339,11 @@ msgstr "אין צורך באימות."
 msgid "No verification methods available"
 msgstr "אין שיטות אימות זמינות"
 
+#. Empty state in the list of people who voted for a poll answer.
+#: src/features/messaging/utils/PollUtils.ts
+msgid "No votes yet"
+msgstr "עדיין אין קולות"
+
 #: src/features/channel/components/modals/channel_tabs/ChannelWebhooksTab.tsx
 #: src/features/guild/components/modals/guild_tabs/GuildWebhooksTab.tsx
 msgid "No webhooks"
@@ -29112,6 +29272,26 @@ msgstr "פולין"
 msgid "Polish"
 msgstr "פולנית"
 
+#. Footer text on a poll that no longer takes votes.
+#: src/features/channel/components/Poll.tsx
+msgid "Poll closed"
+msgstr "הסקר הסתיים"
+
+#. Notification body shown when a poll ends. {question} is the poll question.
+#: src/features/notification/utils/MessageNotificationPreview.ts
+msgid "Poll closed: {question}"
+msgstr "הסקר הסתיים: {question}"
+
+#. Notification body shown for a message that is a poll. {question} is the poll question.
+#: src/features/notification/utils/MessageNotificationPreview.ts
+msgid "Poll: {question}"
+msgstr "סקר: {question}"
+
+#. Shown when the server refuses to send a poll because polls are not turned on for this account.
+#: src/features/messaging/state/PollsRollout.ts
+msgid "Polls aren't available for your account."
+msgstr "סקרים אינם זמינים לחשבון שלך."
+
 #. Button label in a popped-out voice window titlebar that restores the content into the main app window.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Pop back in"
@@ -29172,8 +29352,10 @@ msgstr "פורטוגזית (פורטוגל)"
 msgid "Position"
 msgstr "מיקום"
 
+#. Button that posts a new poll in the channel.
 #. Primary button that publishes a new forum post.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
+#: src/features/messaging/components/modals/poll/CreatePollModal.tsx
 msgid "Post"
 msgstr "פרסום"
 
@@ -29191,6 +29373,16 @@ msgstr ""
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "Post link copied"
 msgstr "הקישור לפוסט הועתק"
+
+#. Permission description in the channel-scoped permissions editor for the Create polls permission.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Post polls in this channel."
+msgstr "פרסום סקרים בערוץ הזה."
+
+#. Permission description in the role/permission editor for the Create polls permission at community scope.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Post polls that members can vote on."
+msgstr "פרסום סקרים שחברים יכולים להצביע בהם."
 
 #. Label and placeholder of the title input in the new forum post composer.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -30047,6 +30239,11 @@ msgstr "דיבור בלחיצה פועל מחוץ ל-{productName} רק אחרי
 msgid "Push-to-talk works outside {productName} only after you bind it in your Hyprland config. Add the line for your Hyprland version and replace KEY with the key you want."
 msgstr "דיבור בלחיצה פועל מחוץ ל-{productName} רק אחרי הקצאת מקש בקובץ התצורה של Hyprland. יש להוסיף את השורה המתאימה לגרסת Hyprland ולהחליף את KEY במקש הרצוי."
 
+#. Label of the question field when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Question"
+msgstr "שאלה"
+
 #. Section title in Settings > Themes. Quick CSS is custom CSS the user writes to restyle the app.
 #: src/features/user/components/settings_utils/section_registry/ThemesSections.ts
 msgid "Quick CSS"
@@ -30848,6 +31045,11 @@ msgstr "להסיר את כל הריאקציות מסוג {emojiNameWithColons} �
 msgid "Remove all reactions"
 msgstr "הסרת כל הריאקציות"
 
+#. Accessible label of the button that removes an answer field. {number} is the position of the answer.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Remove answer {number}"
+msgstr "הסרת תשובה {number}"
+
 #. Button or menu action label in the channel attachment area. Keep it concise. Keep the tone plain and specific.
 #: src/features/channel/components/ChannelAttachmentArea.tsx
 msgid "Remove attachment"
@@ -30885,6 +31087,11 @@ msgstr "הסרת חיבור"
 #: src/features/user/components/modals/tabs/notifications_tab/NotificationsTabSounds.tsx
 msgid "Remove custom sound for {label}"
 msgstr "הסרת צליל מותאם אישית עבור {label}"
+
+#. Button that removes the emoji from a poll answer.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Remove emoji"
+msgstr "הסרת אימוג׳י"
 
 #. Button or menu action label in the search search filter chip. Keep it concise. Keep the tone plain and specific.
 #: src/features/search/components/search/SearchFilterChip.tsx
@@ -31052,6 +31259,11 @@ msgstr "הסרת מתרגם"
 #: src/features/channel/components/modals/channel_tabs/channel_permissions_tab/OverwriteContextMenu.tsx
 msgid "Remove user"
 msgstr "הסרת משתמש"
+
+#. Button that removes your vote from a poll so you can vote again.
+#: src/features/channel/components/Poll.tsx
+msgid "Remove vote"
+msgstr "ביטול ההצבעה"
 
 #. Description of the switch that hides the purchase date, under the premium badge row in the "Badges" profile settings. Preserve {premiumProductName}; it is inserted by code. Keep the tone plain and specific.
 #: src/features/user/components/modals/tabs/my_profile_tab/ProfileBadgeSettings.tsx
@@ -33451,6 +33663,21 @@ msgstr "הצגת רשימת החברים בערוץ זה."
 msgid "See this channel. Denying it for {everyoneMention} makes the channel private."
 msgstr "הצגת הערוץ הזה. שלילת ההרשאה עבור {everyoneMention} הופכת את הערוץ לפרטי."
 
+#. Permission name: allows seeing who voted for each answer on anonymous polls.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "See votes on anonymous polls"
+msgstr "צפייה בהצבעות בסקרים אנונימיים"
+
+#. Permission description in the channel-scoped permissions editor for the See votes on anonymous polls permission. The quoted name "Manage messages" is a permission name. Reuse its translation.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "See who voted for each answer on anonymous polls in this channel. Members with \"Manage messages\" can always see this."
+msgstr "לראות מי הצביע לכל תשובה בסקרים אנונימיים בערוץ הזה. חברים עם ההרשאה \"ניהול הודעות\" תמיד יכולים לראות את זה."
+
+#. Permission description in the role/permission editor for the See votes on anonymous polls permission at community scope. The quoted name "Manage messages" is a permission name. Reuse its translation.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "See who voted for each answer on anonymous polls. Members with \"Manage messages\" can always see this."
+msgstr "לראות מי הצביע לכל תשובה בסקרים אנונימיים. חברים עם ההרשאה \"ניהול הודעות\" תמיד יכולים לראות את זה."
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
 msgid "Seek preview"
@@ -33566,6 +33793,16 @@ msgstr "בחירת GIF {title}"
 #: src/features/user/components/modals/tabs/LanguageTab.tsx
 msgid "Select interface language"
 msgstr "בחירת שפת הממשק"
+
+#. Hint under a poll question when only one answer can be picked.
+#: src/features/channel/components/Poll.tsx
+msgid "Select one answer"
+msgstr "יש לבחור תשובה אחת"
+
+#. Hint under a poll question when more than one answer can be picked.
+#: src/features/channel/components/Poll.tsx
+msgid "Select one or more answers"
+msgstr "יש לבחור תשובה אחת או יותר"
 
 #. Shown above the [data-flx] values in the "Reference" tab of the quick CSS editor.
 #: src/features/theme_settings/components/QuickCssReference.tsx
@@ -34215,6 +34452,11 @@ msgstr "יש להגדיר סיסמה כדי לשלוח דיווחים."
 #: src/features/user/utils/AccountGatePresentation.tsx
 msgid "Set a password to talk in this community."
 msgstr "יש להגדיר סיסמה כדי לדבר בקהילה הזו."
+
+#. Reason shown when someone whose account has no password or passkey yet tries to vote in a poll.
+#: src/features/user/utils/AccountGatePresentation.tsx
+msgid "Set a password to vote in polls."
+msgstr "יש להגדיר סיסמה כדי להצביע בסקרים."
 
 #. Video settings note shown when a streaming preset decides the screen share resolution and frame rate. preset is the Gaming or Screen share preset label, and Custom is the third preset label.
 #: src/features/user/components/modals/tabs/UserVideoTab.tsx
@@ -35243,6 +35485,11 @@ msgstr "הצגת ריאקציות מהירות"
 msgid "Show requests"
 msgstr ""
 
+#. Button that shows the poll results before you vote.
+#: src/features/channel/components/Poll.tsx
+msgid "Show results"
+msgstr "הצגת התוצאות"
+
 #. Short label for an advanced message input preference.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
 msgid "Show saved media in expression autocomplete"
@@ -35347,6 +35594,11 @@ msgstr "הצגת מספר ההודעות הפרטיות שלא נקראו כשה
 #: src/features/user/components/modals/tabs/appearance_tab/ChannelListTab.tsx
 msgid "Show unread indicator on muted channels"
 msgstr "הצגת חיווי הודעות שלא נקראו בערוצים מושתקים"
+
+#. Accessible label of the vote count button on a poll answer. {answer} is the answer text.
+#: src/features/channel/components/Poll.tsx
+msgid "Show voters for {answer}"
+msgstr "הצגת מי שהצביעו בעד {answer}"
 
 #. Label in the avatar uploader.
 #: src/features/user/components/modals/tabs/my_profile_tab/AvatarUploader.tsx
@@ -38199,6 +38451,16 @@ msgstr "תודה שסיפרת לנו. זה לא מפר את הכללים שלנ�
 msgid "That account can't receive a pass right now, for example because it's being deleted or can't have an Operator Pass."
 msgstr "החשבון הזה לא יכול לקבל Operator Pass כרגע, למשל כי הוא בתהליך מחיקה או כי אסור לו להחזיק Operator Pass."
 
+#. Toast shown when an answer already has the most votes a poll answer can hold.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "That answer already has the most votes it can get."
+msgstr "התשובה הזו הגיעה למגבלת הקולות של הסקר."
+
+#. Toast shown when a vote is for an answer the poll does not have.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "That answer isn't part of this poll."
+msgstr "התשובה הזו לא חלק מהסקר."
+
 #. Error in the browser when a code typed from the app is not found. instanceHost is the server the browser checked, such as api.fluxer.app. productName is the app name, such as Fluxer.
 #: src/features/auth/flow/auth_login_core/useDesktopHandoffFlow.ts
 msgid "That code is not valid on {instanceHost}. Check the code in the {productName} app and try again."
@@ -38598,6 +38860,11 @@ msgstr "חלון מפתח הגישה בוטל, פג או נחסם על ידי ה
 msgid "The passwords don't match."
 msgstr "הסיסמאות לא תואמות."
 
+#. Toast shown when ending a poll early fails.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "The poll couldn't be ended. Try again."
+msgstr "לא ניתן היה לסיים את הסקר. אפשר לנסות שוב."
+
 #. Notice in the Operator Pass checkout dialog when the price changed before payment, for example because checkout now uses another currency. {price} is a price with currency.
 #: src/features/premium/components/modals/OperatorPassCheckoutModal.tsx
 msgid "The price is now {price}."
@@ -38622,6 +38889,11 @@ msgstr "הציטוט לא יכול לכלול קישורים, כתובות את�
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
 msgid "The report form changed. Please start again."
 msgstr "טופס הדיווח השתנה. יש להתחיל מחדש."
+
+#. Shown in the message posted when a poll ends and more than one answer got the most votes.
+#: src/features/channel/components/PollResultMessage.tsx
+msgid "The results were tied"
+msgstr "התוצאה הייתה תיקו"
 
 #. Activity log detail line under a deleted role, listing the permissions the role gave its members before it was deleted. The role is the subject. {permissions} is a list of permission names that the app joins with commas and the word for "and" in your language. When the list is long it ends with a count of the permissions not named, such as "3 more permissions". Use the same word for role as the rest of the app.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogRoleMessages.ts
@@ -38948,6 +39220,11 @@ msgstr "אירעה שגיאה בטעינת ה-webhooks עבור ערוץ זה. �
 #: src/features/guild/components/modals/guild_tabs/GuildWebhooksTab.tsx
 msgid "There was an error loading the webhooks. Try again."
 msgstr "אירעה שגיאה בטעינת ה-webhooks. יש לנסות שוב."
+
+#. Shown in the message posted when a poll ends without any votes.
+#: src/features/channel/components/PollResultMessage.tsx
+msgid "There were no votes"
+msgstr "אף אחד לא הצביע"
 
 #. Title of the Roles page when the community has turned off self-assignable roles or has none set up for members.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRolesPage.tsx
@@ -39928,6 +40205,31 @@ msgstr "התוכנית הזו אינה זמינה. יש ליצור קשר עם �
 msgid "This plan isn't available. Contact the administrators of this instance."
 msgstr "התוכנית הזו אינה זמינה. יש ליצור קשר עם מנהלי המופע."
 
+#. Toast shown when someone votes on a poll that closed before the server got the vote.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "This poll has ended."
+msgstr "הסקר הזה הסתיים."
+
+#. Note on an anonymous poll in a community, shown to members who can see who voted because they have the permission for it.
+#: src/features/channel/components/Poll.tsx
+msgid "This poll is anonymous, but you can see who voted."
+msgstr "הסקר הזה אנונימי, אבל אפשר לראות מי הצביע."
+
+#. Note on an anonymous poll in a direct message or group chat. Nobody can see who voted, only the vote counts.
+#: src/features/channel/components/Poll.tsx
+msgid "This poll is anonymous."
+msgstr "הסקר הזה אנונימי."
+
+#. Note on an anonymous poll in a community, shown to members who cannot see who voted. Members with the permission to see votes on anonymous polls can.
+#: src/features/channel/components/Poll.tsx
+msgid "This poll is anonymous. Moderators can still see who voted."
+msgstr "הסקר הזה אנונימי. מנהלי הקהילה עדיין יכולים לראות מי הצביע."
+
+#. Toast shown when someone picks more than one answer on a poll that allows one.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "This poll only allows one answer."
+msgstr "בסקר הזה אפשר לבחור רק תשובה אחת."
+
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "This purchase is not eligible for a refund."
 msgstr "רכישה זו אינה זכאית להחזר כספי."
@@ -40350,6 +40652,16 @@ msgstr "תמונה ממוזערת או פריים חי בזמן גרירה בצ�
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
 msgid "Thumbnail preview"
 msgstr "תצוגה מקדימה של תמונה ממוזערת"
+
+#. Label under "The results were tied" in the message posted when a poll ends. The share of the votes each tied answer got is shown next to it.
+#: src/features/channel/components/PollResultMessage.tsx
+msgid "Tied answers"
+msgstr ""
+
+#. Accessible label for an answer that shares the most votes with another answer when the poll closed.
+#: src/features/channel/components/Poll.tsx
+msgid "Tied for most votes"
+msgstr ""
 
 #. Form field label for a time value.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -43689,6 +44001,11 @@ msgstr "הצגת הרשאות"
 msgid "View plans"
 msgstr "הצגת תוכניות"
 
+#. Button that jumps to the poll from the message posted when the poll ends.
+#: src/features/channel/components/PollResultMessage.tsx
+msgid "View poll"
+msgstr "הצגת הסקר"
+
 #. Action label that opens the user profile modal or sheet for the selected user.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "View profile"
@@ -44058,6 +44375,16 @@ msgstr "מחווני עוצמת קול"
 msgctxt "keyboard-key-name"
 msgid "Volume up"
 msgstr "הגברת עוצמת הקול"
+
+#. Button that sends the selected poll answers.
+#: src/features/channel/components/Poll.tsx
+msgid "Vote"
+msgstr "הצבעה"
+
+#. Body of the dialog that asks the poll author to confirm ending their poll early.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "Voting stops right away and everyone sees the final results."
+msgstr "ההצבעה נעצרת מיד וכולם רואים את התוצאות הסופיות."
 
 #. Description text in the message delete too quick modal. Keep the tone plain and specific.
 #: src/features/messaging/commands/MessageCommands.tsx
@@ -44734,6 +45061,11 @@ msgstr "מה מגיע עם ה-{operatorPassName}"
 msgid "What comes with the pass is described in the <0>{OPERATOR_PASS_NAME} terms</0>."
 msgstr "כל מה שמגיע עם ה-Operator Pass מתואר ב<0>תנאי ה-{OPERATOR_PASS_NAME}</0>."
 
+#. Placeholder of the question field when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "What do you want to ask?"
+msgstr "מה ברצונך לשאול?"
+
 #. Heading on the account restriction screen above what the team did and what it means.
 #: src/features/auth/flow/AccountRestrictionScreen.tsx
 msgid "What happened"
@@ -45076,6 +45408,13 @@ msgstr "ברירת מחדל של Windows"
 #: src/features/auth/utils/PasskeyErrorMessages.ts
 msgid "Windows is still busy with another passkey request, maybe from another app or a browser tab. Close any open passkey prompt and try again."
 msgstr ""
+
+#. Accessible label for an answer that got the most votes when the poll closed.
+#. Label under the winning answer in the message posted when a poll ends. Its share of the votes is shown next to it.
+#: src/features/channel/components/Poll.tsx
+#: src/features/channel/components/PollResultMessage.tsx
+msgid "Winning answer"
+msgstr "התשובה המנצחת"
 
 #. Switch description in the leave-community or leave-group confirmation. Warns that deleting the caller's messages is destructive.
 #: src/features/guild/components/modals/LeaveConfirmModal.tsx
@@ -45758,6 +46097,11 @@ msgstr "אי אפשר לצפות בחברים"
 #: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
 msgid "You can't view the members of this channel in this community"
 msgstr "אי אפשר להציג את חברי הערוץ הזה בקהילה הזו"
+
+#. Toast shown when someone who is timed out tries to vote in a poll.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "You can't vote in polls while you're timed out."
+msgstr "אי אפשר להצביע בסקרים בזמן פסק זמן."
 
 #: src/features/guild/components/modals/GuildOwnershipWarningModal.tsx
 msgid "You cannot delete your account while you own communities. Transfer ownership of the following communities first:"
@@ -47158,6 +47502,16 @@ msgstr "ה-Visionary שלך מגיע עם Operator Pass. לא משלמים שו�
 #: src/features/premium/components/operator_pass/OperatorPassVisionaryModal.tsx
 msgid "Your Visionary gives you #operators in {labsName} once you join with this account. After you turn on your Operator Pass, joining also gives you the Operator role."
 msgstr "ה-Visionary שלך נותן לך גישה ל-#operators ב-{labsName} מרגע ההצטרפות עם החשבון הזה. אחרי הפעלת ה-Operator Pass, ההצטרפות תיתן לך גם את תפקיד Operator."
+
+#. Accessible label for the check mark on the poll answer you voted for.
+#: src/features/channel/components/Poll.tsx
+msgid "Your vote"
+msgstr "ההצבעה שלך"
+
+#. Toast shown when a poll vote fails for an unexpected reason.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "Your vote didn't go through. Try again."
+msgstr "ההצבעה שלך לא נקלטה. אפשר לנסות שוב."
 
 #. Label for the YouTube Data API key field. YouTube Data API is a product name.
 #: src/features/app/components/setup/SetupServicesStep.tsx

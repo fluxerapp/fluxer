@@ -40,6 +40,13 @@ import {handleMessageAck} from '@app/features/messaging/events/MessageAck';
 import {handleMessageCreate} from '@app/features/messaging/events/MessageCreate';
 import {handleMessageDelete} from '@app/features/messaging/events/MessageDelete';
 import {handleMessageDeleteBulk} from '@app/features/messaging/events/MessageDeleteBulk';
+import {
+	handleMessagePollOwnVotesUpdate,
+	handleMessagePollVoteAdd,
+	handleMessagePollVoteAddMany,
+	handleMessagePollVoteRemove,
+	handleMessagePollVoteRemoveMany,
+} from '@app/features/messaging/events/MessagePollVote';
 import {handleMessageReactionAdd} from '@app/features/messaging/events/MessageReactionAdd';
 import {handleMessageReactionAddMany} from '@app/features/messaging/events/MessageReactionAddMany';
 import {handleMessageReactionRemove} from '@app/features/messaging/events/MessageReactionRemove';
@@ -162,6 +169,11 @@ export function createHandlerRegistry(): GatewayHandlerRegistry {
 	registry.set('MESSAGE_DELETE', handleMessageDelete as GatewayEventHandler);
 	registry.set('MESSAGE_DELETE_BULK', handleMessageDeleteBulk as GatewayEventHandler);
 	registry.set('MESSAGE_ACK', handleMessageAck as GatewayEventHandler);
+	registry.set('MESSAGE_POLL_VOTE_ADD', handleMessagePollVoteAdd as GatewayEventHandler);
+	registry.set('MESSAGE_POLL_VOTE_REMOVE', handleMessagePollVoteRemove as GatewayEventHandler);
+	registry.set('MESSAGE_POLL_VOTE_ADD_MANY', handleMessagePollVoteAddMany as GatewayEventHandler);
+	registry.set('MESSAGE_POLL_VOTE_REMOVE_MANY', handleMessagePollVoteRemoveMany as GatewayEventHandler);
+	registry.set('MESSAGE_POLL_OWN_VOTES_UPDATE', handleMessagePollOwnVotesUpdate as GatewayEventHandler);
 	registry.set('MESSAGE_REACTION_ADD', handleMessageReactionAdd as GatewayEventHandler);
 	registry.set('MESSAGE_REACTION_ADD_MANY', handleMessageReactionAddMany as GatewayEventHandler);
 	registry.set('MESSAGE_REACTION_REMOVE', handleMessageReactionRemove as GatewayEventHandler);

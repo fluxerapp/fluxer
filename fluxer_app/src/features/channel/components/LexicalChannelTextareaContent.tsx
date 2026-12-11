@@ -73,6 +73,7 @@ import * as MessageCommands from '@app/features/messaging/commands/MessageComman
 import {showAttachmentPermissionDeniedModal} from '@app/features/messaging/components/alerts/AttachmentPermissionDeniedModal';
 import {FileSizeTooLargeModal} from '@app/features/messaging/components/alerts/FileSizeTooLargeModal';
 import {TooManyAttachmentsModal} from '@app/features/messaging/components/alerts/TooManyAttachmentsModal';
+import {CreatePollModal} from '@app/features/messaging/components/modals/poll/CreatePollModal';
 import {useTextareaAttachments} from '@app/features/messaging/hooks/useCloudUpload';
 import {useMarkdownKeybinds} from '@app/features/messaging/hooks/useMarkdownKeybinds';
 import {type SendMessageFunction, useMessageSubmission} from '@app/features/messaging/hooks/useMessageSubmission';
@@ -93,6 +94,7 @@ import MessageEdit from '@app/features/messaging/state/MessageEdit';
 import MessageEditMobile from '@app/features/messaging/state/MessageEditMobile';
 import MessageReply from '@app/features/messaging/state/MessageReply';
 import Messages from '@app/features/messaging/state/MessagingMessages';
+import PollsRollout from '@app/features/messaging/state/PollsRollout';
 import {CloudUpload} from '@app/features/messaging/upload/CloudUpload';
 import {canAttachFilesInChannel} from '@app/features/messaging/utils/AttachmentPermissionUtils';
 import {openFilePicker} from '@app/features/messaging/utils/FilePickerUtils';
@@ -108,6 +110,7 @@ import {
 	resolveTypedEmojiShortcodes,
 	resolveTypedEmojiToken,
 } from '@app/features/messaging/utils/TypedEmojiShortcodeUtils';
+import Permission from '@app/features/permissions/state/Permission';
 import {AppStorageKey} from '@app/features/platform/state/AppStorageKeys';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {awaitHydration} from '@app/features/platform/utils/MobXPersistence';
@@ -127,6 +130,8 @@ import MobileLayout from '@app/features/ui/state/MobileLayout';
 import Users from '@app/features/user/state/Users';
 import {openVoiceMessageComposerModal} from '@app/features/voice/components/VoiceMessageComposerModal';
 import {flxElementClassName} from '@app/lib/react';
+import {Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {POLL_CHANNEL_TYPES} from '@fluxer/constants/src/PollConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {PlusIcon} from '@phosphor-icons/react';
@@ -400,7 +405,7 @@ export const LexicalChannelTextareaContent = observer(
 			},
 			[channel.id],
 		);
-		const {sendMessage, sendOptimisticMessage} = useMessageSubmission({
+		const {sendMessage, sendOptimisticMessage, sendPoll} = useMessageSubmission({
 			accountKey,
 			channel,
 			referencedMessage,
@@ -437,6 +442,26 @@ export const LexicalChannelTextareaContent = observer(
 			},
 			[onSubmitOverride, sendOptimisticMessage],
 		);
+		const canCreatePolls =
+			PollsRollout.isActiveIn(channel.guildId) &&
+			onSubmitOverride == null &&
+			draftChannelId == null &&
+			POLL_CHANNEL_TYPES.has(channel.type) &&
+			!channel.isPersonalNotes() &&
+			(channel.isPrivate() || Permission.can(Permissions.SEND_POLLS, channel));
+		const handleCreatePoll = useCallback(() => {
+			ContextMenuCommands.close();
+			if (textareaInputDisabled) return;
+			ModalCommands.push(
+				modal(() => (
+					<CreatePollModal
+						channelId={channel.id}
+						onSubmit={sendPoll}
+						data-flx="channel.lexical-channel-textarea-content.handle-create-poll.create-poll-modal"
+					/>
+				)),
+			);
+		}, [channel.id, sendPoll, textareaInputDisabled]);
 		const sendMentionConfirmationEvent = useCallback((event: MentionConfirmationEvent) => {
 			setMentionConfirmationSnapshot((snapshot) => transitionMentionConfirmationSnapshot(snapshot, event));
 		}, []);
@@ -1156,6 +1181,7 @@ export const LexicalChannelTextareaContent = observer(
 							canSendMessages={!textareaInputDisabled}
 							textareaValue={value}
 							onUploadAsFile={handleUploadMessageAsFile}
+							onCreatePoll={canCreatePolls ? handleCreatePoll : undefined}
 							onSendVoiceMessage={
 								mobileLayout.enabled || draftChannelId != null
 									? undefined
@@ -1533,6 +1559,7 @@ export const LexicalChannelTextareaContent = observer(
 							isOpen={mobilePlusSheetOpen}
 							onClose={handleCloseMobilePlusSheet}
 							onUploadFile={handleFileButtonClick}
+							onCreatePoll={canCreatePolls && !textareaInputDisabled ? handleCreatePoll : undefined}
 							textareaValue={value}
 							onUploadAsFile={handleUploadMessageAsFile}
 							data-flx="channel.lexical-channel-textarea-content.mobile-textarea-plus-bottom-sheet"

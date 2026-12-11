@@ -52,6 +52,7 @@ import {
 	DistributionPricingConfigResponse,
 	DistributionPricingUpdateRequest,
 } from '@fluxer/schema/src/domains/admin/InstanceDistributionPricingSchemas';
+import {PollsConfigResponse, PollsConfigUpdateRequest} from '@fluxer/schema/src/domains/admin/PollsSchemas';
 import {PushRelayConfigResponse, PushRelayConfigUpdateRequest} from '@fluxer/schema/src/domains/admin/PushRelaySchemas';
 import {
 	SelfAssignableRolesConfigResponse,
@@ -77,6 +78,7 @@ import {
 } from '@fluxer/schema/src/domains/instance/InstanceSchemas';
 import {MessageEmbedResponse} from '@fluxer/schema/src/domains/message/EmbedSchemas';
 import {MessageResponseSchema} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
+import {MessagePollResponse} from '@fluxer/schema/src/domains/message/PollSchemas';
 import {withBase64Binary} from '@fluxer/schema/src/primitives/Base64BinaryFields';
 import {ChannelTypeSchema} from '@fluxer/schema/src/primitives/ChannelValidators';
 import {
@@ -1098,6 +1100,7 @@ export const InstanceConfigResponse = z.object({
 	accounts: AccountsConfigSchema,
 	guild_visits: GuildVisitsConfigResponse,
 	self_assignable_roles: SelfAssignableRolesConfigResponse,
+	polls: PollsConfigResponse,
 	stage_channels: StageChannelsConfigResponse,
 	experiment_delivery: ExperimentDeliveryConfigResponse,
 	registration: InstanceRegistrationResponse,
@@ -1200,6 +1203,7 @@ export const InstanceConfigUpdateRequest = z.object({
 	accounts: AccountsConfigUpdateRequest.nullish(),
 	guild_visits: GuildVisitsConfigUpdateRequest.nullish(),
 	self_assignable_roles: SelfAssignableRolesConfigUpdateRequest.nullish(),
+	polls: PollsConfigUpdateRequest.nullish(),
 	stage_channels: StageChannelsConfigUpdateRequest.nullish(),
 	experiment_delivery: ExperimentDeliveryConfigUpdateRequest.nullish(),
 	registration: z
@@ -2150,6 +2154,7 @@ export const AdminMessageSchema = z.object({
 	timestamp: z.string(),
 	attachments: z.array(AdminMessageAttachmentSchema).max(10),
 	embeds: z.array(MessageEmbedResponse).optional(),
+	poll: MessagePollResponse.optional(),
 });
 export const LookupMessageResponse = z.object({
 	messages: z.array(AdminMessageSchema).max(100),

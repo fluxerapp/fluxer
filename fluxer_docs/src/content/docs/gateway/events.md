@@ -120,6 +120,10 @@ A single Dispatch over about 2 MiB is sent but [never kept for replay](/gateway/
 | [Message Reaction Remove](#message-reaction-remove) | One user's reaction is removed from a message |
 | [Message Reaction Remove All](#message-reaction-remove-all) | Every reaction is removed from a message at once |
 | [Message Reaction Remove Emoji](#message-reaction-remove-emoji) | Every reaction using one emoji is removed from a message |
+| [Message Poll Vote Add](#message-poll-vote-add) | A user votes for a poll answer |
+| [Message Poll Vote Add Many](#message-poll-vote-add-many) | Several poll votes grouped into one event |
+| [Message Poll Vote Remove](#message-poll-vote-remove) | A user removes a vote from a poll answer |
+| [Message Poll Vote Remove Many](#message-poll-vote-remove-many) | Several removed poll votes grouped into one event |
 | [Typing Start](#typing-start) | A visible user begins typing in a channel |
 | [Channel Pins Update](#channel-pins-update) | A channel's most recent pin time changes |
 | [Channel Pins ACK](#channel-pins-ack) | The current user acknowledges a channel's pins |
@@ -820,6 +824,56 @@ Every reaction with one emoji was removed from a message.
 | channel_id | snowflake | Channel the message is in |
 | message_id | snowflake | Message the reactions were on |
 | emoji | [reaction emoji object](#reaction-emoji-object) | The emoji whose reactions were removed |
+| guild_id? | snowflake | Guild the channel belongs to |
+
+### <span id="message-poll-vote-add"></span>MESSAGE_POLL_VOTE_ADD
+
+A user voted for a [poll](/http-api/polls/) answer. Fluxer sends one event for each answer that changed. In a [large guild](/gateway/event-filtering/#active-and-passive-guilds) the Gateway can hold vote events for up to a second, and drops a vote and its removal when both come in the same window. A session with the `DEBOUNCE_MESSAGE_REACTIONS` [session flag](/gateway/commands/#session-flags) then gets the held votes for one message as a [Message Poll Vote Add Many](#message-poll-vote-add-many).
+
+| Field | Type | Description |
+| --- | --- | --- |
+| user_id? | snowflake | User that voted, left out on an [anonymous poll](/http-api/polls/#anonymous-polls) |
+| channel_id | snowflake | Channel the message is in |
+| message_id | snowflake | Message with the poll |
+| answer_id | integer | The answer voted for |
+| guild_id? | snowflake | Guild the channel belongs to |
+| session_id? | string | The session that made the request, in a private channel. Left out on an anonymous poll |
+
+### <span id="message-poll-vote-remove"></span>MESSAGE_POLL_VOTE_REMOVE
+
+A user removed a vote from a poll answer. The fields are the same as [Message Poll Vote Add](#message-poll-vote-add).
+
+### <span id="message-poll-vote-add-many"></span>MESSAGE_POLL_VOTE_ADD_MANY
+
+Votes held together in a large guild, for a session with the `DEBOUNCE_MESSAGE_REACTIONS` [session flag](/gateway/commands/#session-flags). Each event is for one message. A message with only one vote in the window gets a [Message Poll Vote Add](#message-poll-vote-add).
+
+| Field | Type | Description |
+| --- | --- | --- |
+| channel_id | snowflake | Channel the message is in |
+| message_id | snowflake | Message with the poll |
+| guild_id? | snowflake | Guild the channel belongs to |
+| votes | array[[poll vote object](#poll-vote-object)] | The votes, oldest first |
+
+#### Poll vote object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| user_id | ?snowflake | User that voted, null on an [anonymous poll](/http-api/polls/#anonymous-polls) |
+| answer_id | integer | The answer |
+
+### <span id="message-poll-vote-remove-many"></span>MESSAGE_POLL_VOTE_REMOVE_MANY
+
+Removed votes held together in the same way. The fields are the same as [Message Poll Vote Add Many](#message-poll-vote-add-many), and a message with only one removed vote in the window gets a [Message Poll Vote Remove](#message-poll-vote-remove).
+
+### <span id="message-poll-own-votes-update"></span>MESSAGE_POLL_OWN_VOTES_UPDATE
+
+Your votes on an [anonymous poll](/http-api/polls/#anonymous-polls) changed. Every session of the voter gets it alongside the vote events, in either order, and it doesn't change any counts.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| channel_id | snowflake | Channel the message is in |
+| message_id | snowflake | Message with the poll |
+| answer_ids | array[integer] | Every answer you now vote for, empty when you have no votes |
 | guild_id? | snowflake | Guild the channel belongs to |
 
 ### <span id="typing-start"></span>TYPING_START

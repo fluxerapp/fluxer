@@ -313,6 +313,8 @@ function generateGuildTextPermissionSpec(i18n: I18n): PermissionSpec {
 			makePermissionEntry(i18n, Permissions.USE_EXTERNAL_EMOJIS),
 			makePermissionEntry(i18n, Permissions.USE_EXTERNAL_STICKERS),
 			makePermissionEntry(i18n, Permissions.ADD_REACTIONS),
+			makePermissionEntry(i18n, Permissions.SEND_POLLS),
+			makePermissionEntry(i18n, Permissions.SEE_VOTES_ON_ANONYMOUS_POLLS),
 			makePermissionEntry(i18n, Permissions.BYPASS_SLOWMODE),
 		],
 	};
@@ -388,6 +390,8 @@ function generateChannelTextPermissionSpec(i18n: I18n): PermissionSpec {
 			makePermissionEntry(i18n, Permissions.USE_EXTERNAL_EMOJIS, {scope: 'channel'}),
 			makePermissionEntry(i18n, Permissions.USE_EXTERNAL_STICKERS, {scope: 'channel'}),
 			makePermissionEntry(i18n, Permissions.ADD_REACTIONS, {scope: 'channel'}),
+			makePermissionEntry(i18n, Permissions.SEND_POLLS, {scope: 'channel'}),
+			makePermissionEntry(i18n, Permissions.SEE_VOTES_ON_ANONYMOUS_POLLS, {scope: 'channel'}),
 			makePermissionEntry(i18n, Permissions.BYPASS_SLOWMODE, {scope: 'channel'}),
 		],
 	};
@@ -498,15 +502,44 @@ function generateForumPermissionSpec(i18n: I18n): PermissionSpec {
 			makePermissionEntry(i18n, Permissions.USE_EXTERNAL_EMOJIS, {scope: 'channel'}),
 			makePermissionEntry(i18n, Permissions.USE_EXTERNAL_STICKERS, {scope: 'channel'}),
 			makePermissionEntry(i18n, Permissions.ADD_REACTIONS, {scope: 'channel'}),
+			makePermissionEntry(i18n, Permissions.SEND_POLLS, {scope: 'channel'}),
+			makePermissionEntry(i18n, Permissions.SEE_VOTES_ON_ANONYMOUS_POLLS, {scope: 'channel'}),
 			makePermissionEntry(i18n, Permissions.BYPASS_SLOWMODE, {scope: 'channel'}),
 		],
 	};
 }
 
+const POLL_PERMISSIONS: ReadonlySet<bigint> = new Set([
+	Permissions.SEND_POLLS,
+	Permissions.SEE_VOTES_ON_ANONYMOUS_POLLS,
+]);
+
+function withPollPermissions(specs: Array<PermissionSpec>, polls: boolean): Array<PermissionSpec> {
+	if (polls) return specs;
+	return specs.map((spec) => ({
+		...spec,
+		permissions: spec.permissions.filter((entry) => !POLL_PERMISSIONS.has(entry.flag)),
+	}));
+}
+
+interface PermissionSpecOptions {
+	threads?: boolean;
+	stages?: boolean;
+	polls?: boolean;
+}
+
 export function generateChannelPermissionSpecs(
 	i18n: I18n,
 	channelType: number,
-	{threads = false, stages = false}: {threads?: boolean; stages?: boolean} = {},
+	{threads = false, stages = false, polls = false}: PermissionSpecOptions = {},
+): Array<PermissionSpec> {
+	return withPollPermissions(buildChannelPermissionSpecs(i18n, channelType, {threads, stages}), polls);
+}
+
+function buildChannelPermissionSpecs(
+	i18n: I18n,
+	channelType: number,
+	{threads, stages}: {threads: boolean; stages: boolean},
 ): Array<PermissionSpec> {
 	const specs = [generateChannelAccessPermissionSpec(i18n), generateChannelGeneralPermissionSpec(i18n)];
 	if (channelType === ChannelTypes.GUILD_STAGE_VOICE) {
@@ -532,7 +565,7 @@ export function generateChannelPermissionSpecs(
 
 export function generatePermissionSpec(
 	i18n: I18n,
-	{threads = false, stages = false}: {threads?: boolean; stages?: boolean} = {},
+	{threads = false, stages = false, polls = false}: PermissionSpecOptions = {},
 ): Array<PermissionSpec> {
 	const specs = [
 		generateGuildGeneralPermissionSpec(i18n),
@@ -546,7 +579,7 @@ export function generatePermissionSpec(
 	if (stages) {
 		specs.push(generateStageRequestPermissionSpec(i18n, 'guild'));
 	}
-	return specs;
+	return withPollPermissions(specs, polls);
 }
 
 type PermissionKey = keyof typeof Permissions | keyof typeof ThreadPermissionFlags;
@@ -575,7 +608,7 @@ export function getAllBotPermissions(
 	i18n: I18n,
 	options: {threads?: boolean; stages?: boolean} = {},
 ): Array<BotPermissionOption> {
-	return generatePermissionSpec(i18n, options).flatMap((spec) =>
+	return generatePermissionSpec(i18n, {...options, polls: true}).flatMap((spec) =>
 		spec.permissions.map((perm) => ({
 			id: findPermissionKey(perm.flag),
 			label: perm.title,

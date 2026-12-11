@@ -39,6 +39,7 @@ The full runtime configuration. A setting that was never saved uses the default 
 | accounts | [accounts configuration](#accounts-configuration-object) object | Date of birth step, minimum age, account tiers and cleanup |
 | guild_visits | [guild visits configuration](#guild-visits-configuration-object) object | Rollout of visiting communities before joining |
 | self_assignable_roles | [self-assignable roles configuration](#self-assignable-roles-configuration-object) object | Rollout of setting up self-assignable roles |
+| polls | [polls configuration](#polls-configuration-object) object | Rollout of polls |
 | notice | ?[instance notice](/http-api/instance/#instance-notice-object) object | Notice shown to everyone, or null |
 | warnings | array[string] | Problems that didn't stop the last save. Empty except in the response to [update instance configuration](#update-instance-configuration) |
 
@@ -271,6 +272,21 @@ The rollout of [self-assignable roles](/http-api/guilds/#self-assignable-role-se
 | user_salt | string | Salt of the assignment hash (1-64 printable ASCII characters, default `self-assignable-roles-v1`) |
 | included_user_ids | array[snowflake] | People always assigned (up to 1000 entries) |
 | included_guild_ids | array[snowflake] | Guilds whose members are always assigned, unless they are excluded (up to 1000 entries) |
+| excluded_user_ids | array[snowflake] | People never assigned, which wins over every other rule (up to 1000 entries) |
+
+## Polls configuration object
+
+The rollout of [polls](/http-api/polls/). While `enabled` is false nobody can create a poll, not even in guilds with the `POLLS` [feature](/http-api/guilds/#guild-features). While it's true, assigned people can create polls anywhere and everyone can in guilds with `POLLS`. [Get experiment assignments](/http-api/experiments/#get-experiment-assignments) returns the assignment as `polls`. Anyone can vote on a poll that was already sent, end their own and see who voted. A webhook sends polls if the account that made it is assigned, and a webhook that no account made sends polls only when the rollout is on for everyone with no exclusions. Polls that were already sent still show for everyone, and they still end and post their results when they expire. Turning the rollout down deletes nothing.
+
+### Structure
+
+| Field | Type | Description |
+| --- | --- | --- |
+| enabled | boolean | Whether anyone can create polls, including in guilds with `POLLS` (default false) |
+| user_basis_points | integer | Share of people assigned, in basis points (0-10000, default 0) |
+| user_salt | string | Salt of the assignment hash (1-64 printable ASCII characters, default `polls-v1`) |
+| included_user_ids | array[snowflake] | People always assigned (up to 1000 entries) |
+| included_guild_ids | array[snowflake] | Guilds whose members are always assigned, apart from bots (up to 1000 entries) |
 | excluded_user_ids | array[snowflake] | People never assigned, which wins over every other rule (up to 1000 entries) |
 
 ## Experiment delivery configuration object
@@ -790,6 +806,7 @@ Merges the body into the saved configuration and returns the [instance configura
 | accounts? | object | Any [accounts configuration](#accounts-configuration-object) fields |
 | guild_visits? | object | Any [guild visits configuration](#guild-visits-configuration-object) fields |
 | self_assignable_roles? | object | Any [self-assignable roles configuration](#self-assignable-roles-configuration-object) fields |
+| polls? | object | Any [polls configuration](#polls-configuration-object) fields |
 | notice? | object | `message`, `url`, `starts_at` and `ends_at` of the [instance notice](/http-api/instance/#instance-notice-object) |
 
 ### Single sign-on rules

@@ -157,20 +157,42 @@ fn group_frame(entries: List(Reaction)) -> #(String, RawJson) {
 pub fn batch(entries: List(ReactionFacts), member_once: Bool) -> RawJson {
   case entries {
     [] -> raw_json.null()
-    [first, ..] -> {
-      let base = [
-        #("channel_id", raw_or_null(first.channel_raw)),
-        #("message_id", raw_or_null(first.message_raw)),
-        #("reactions", json.preprocessed_array(items(entries, member_once))),
-      ]
-      let fields = case first.guild_raw {
-        Some(guild) ->
-          list.append(base, [#("guild_id", raw_json.to_json(guild))])
-        None -> base
-      }
-      raw_json.from_json(json.object(fields))
-    }
+    [first, ..] -> envelope(first, "reactions", items(entries, member_once))
   }
+}
+
+pub fn vote_batch(entries: List(#(ReactionFacts, Int))) -> RawJson {
+  case entries {
+    [] -> raw_json.null()
+    [#(first, _), ..] ->
+      envelope(
+        first,
+        "votes",
+        list.map(entries, fn(entry) {
+          json.object([
+            #("user_id", raw_or_null({ entry.0 }.user_raw)),
+            #("answer_id", json.int(entry.1)),
+          ])
+        }),
+      )
+  }
+}
+
+fn envelope(
+  first: ReactionFacts,
+  field: String,
+  entries: List(json.Json),
+) -> RawJson {
+  let base = [
+    #("channel_id", raw_or_null(first.channel_raw)),
+    #("message_id", raw_or_null(first.message_raw)),
+    #(field, json.preprocessed_array(entries)),
+  ]
+  let fields = case first.guild_raw {
+    Some(guild) -> list.append(base, [#("guild_id", raw_json.to_json(guild))])
+    None -> base
+  }
+  raw_json.from_json(json.object(fields))
 }
 
 fn items(entries: List(ReactionFacts), member_once: Bool) -> List(json.Json) {

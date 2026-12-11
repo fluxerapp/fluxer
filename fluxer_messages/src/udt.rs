@@ -147,6 +147,51 @@ pub struct EmbedUdt {
     derive(scylla::DeserializeValue, scylla::SerializeValue)
 )]
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PollEmojiUdt {
+    pub id: Option<i64>,
+    pub name: Option<String>,
+    pub animated: Option<bool>,
+}
+
+#[cfg_attr(
+    feature = "scylla",
+    derive(scylla::DeserializeValue, scylla::SerializeValue)
+)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PollMediaUdt {
+    pub text: Option<String>,
+    pub emoji: Option<PollEmojiUdt>,
+}
+
+#[cfg_attr(
+    feature = "scylla",
+    derive(scylla::DeserializeValue, scylla::SerializeValue)
+)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PollAnswerUdt {
+    pub answer_id: Option<i32>,
+    pub poll_media: Option<PollMediaUdt>,
+}
+
+#[cfg_attr(
+    feature = "scylla",
+    derive(scylla::DeserializeValue, scylla::SerializeValue)
+)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PollUdt {
+    pub question: Option<PollMediaUdt>,
+    pub answers: Option<Vec<PollAnswerUdt>>,
+    pub expiry: Option<DateTime<Utc>>,
+    pub allow_multiselect: Option<bool>,
+    pub layout_type: Option<i32>,
+    pub anonymous_voting: Option<bool>,
+}
+
+#[cfg_attr(
+    feature = "scylla",
+    derive(scylla::DeserializeValue, scylla::SerializeValue)
+)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StickerItemUdt {
     pub sticker_id: Option<i64>,
     pub name: Option<String>,

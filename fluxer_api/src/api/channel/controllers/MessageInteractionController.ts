@@ -5,7 +5,8 @@ import {isPersonalNotesChannelId} from '@app/api/channel/services/PersonalNotesC
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import {THREAD_FEATURE_CHANNEL_TYPES, userViewerActive, viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
 import {LoginRequired} from '@app/api/middleware/AuthMiddleware';
-import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
+import {chargeRouteRateLimit, RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
+import {RequestBodyLimit} from '@app/api/middleware/RequestBodyLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
 import {readStateCapable} from '@app/api/read_state/ReadStateChannelMeta';
@@ -18,6 +19,7 @@ import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {InvalidChannelTypeError} from '@fluxer/errors/src/domains/channel/InvalidChannelTypeError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import {
+	ChannelIdMessageIdAnswerIdParam,
 	ChannelIdMessageIdEmojiParam,
 	ChannelIdMessageIdEmojiTargetIdParam,
 	ChannelIdMessageIdParam,
@@ -30,10 +32,15 @@ import {
 } from '@fluxer/schema/src/domains/message/MessageRequestSchemas';
 import {
 	ChannelPinsResponse,
+	MessageResponseSchema,
+	PollAnswerVotersResponse,
 	ReactionUsersListResponse,
 	ReactionUsersPageResponse,
 } from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
+import {PollVoteRequest} from '@fluxer/schema/src/domains/message/PollSchemas';
 import type {Context} from 'hono';
+
+const POLL_VOTE_MAX_BODY_BYTES = 1024;
 
 function fetchReactionUsers(
 	ctx: Context<HonoEnv>,
@@ -396,6 +403,104 @@ export function MessageInteractionController(app: HonoApp) {
 				.get('channelService')
 				.interactions.removeAllReactions({viewer: viewerFromCtx(ctx), userId, channelId, messageId});
 			return ctx.body(null, 204);
+		},
+	);
+	app.put(
+		'/channels/:channel_id/polls/:message_id/answers/@me',
+		RateLimitMiddleware(RateLimitConfigs.CHANNEL_POLL_VOTES),
+		RateLimitMiddleware(RateLimitConfigs.CHANNEL_POLL_MESSAGE_VOTES),
+		LoginRequired,
+		RequestBodyLimit(POLL_VOTE_MAX_BODY_BYTES),
+		Validator('param', ChannelIdMessageIdParam),
+		Validator('query', SessionIdQuerySchema),
+		Validator('json', PollVoteRequest),
+		OpenAPI({
+			operationId: 'set_poll_votes',
+			summary: 'Vote on a poll',
+			description: 'Replaces your votes on a poll. An empty list removes them.',
+			responseSchema: null,
+			statusCode: 204,
+			security: ['bearerToken', 'sessionToken'],
+			tags: ['Channels', 'Messages'],
+		}),
+		async (ctx) => {
+			const {channel_id, message_id} = ctx.req.valid('param');
+			const user = ctx.get('user');
+			const channelId = createChannelID(channel_id);
+			if (!isPersonalNotesChannelId({userId: user.id, channelId})) {
+				assertTierAllows(user, TierGatedActions.POLL_VOTE, NO_TIER_CONTEXT);
+			}
+			if (!user.isBot && user.id !== SYSTEM_USER_ID && !(user.flags & UserFlags.HAS_SESSION_STARTED)) {
+				throw InputValidationError.fromCode('answer_ids', ValidationErrorCodes.MUST_START_SESSION_BEFORE_SENDING);
+			}
+			await ctx.get('channelService').interactions.setPollVotes({
+				user,
+				viewer: viewerFromCtx(ctx),
+				sessionId: ctx.req.valid('query').session_id,
+				channelId,
+				messageId: createMessageID(message_id),
+				answerIds: ctx.req.valid('json').answer_ids,
+				chargeVoteEvents: (count) => chargeRouteRateLimit(ctx, RateLimitConfigs.CHANNEL_POLL_VOTE_EVENTS, count),
+			});
+			return ctx.body(null, 204);
+		},
+	);
+	app.get(
+		'/channels/:channel_id/polls/:message_id/answers/:answer_id',
+		RateLimitMiddleware(RateLimitConfigs.CHANNEL_POLL_VOTERS),
+		LoginRequired,
+		Validator('param', ChannelIdMessageIdAnswerIdParam),
+		Validator('query', ReactionUsersQuerySchema),
+		OpenAPI({
+			operationId: 'list_poll_answer_voters',
+			summary: 'List voters for a poll answer',
+			description:
+				'Returns the users who voted for a poll answer. On an anonymous poll this needs MANAGE_MESSAGES or SEE_VOTES_ON_ANONYMOUS_POLLS in a guild channel and fails with MISSING_PERMISSIONS otherwise. In a DM nobody can see who voted on an anonymous poll.',
+			responseSchema: PollAnswerVotersResponse,
+			statusCode: 200,
+			security: ['botToken', 'bearerToken', 'sessionToken'],
+			tags: ['Channels', 'Messages'],
+		}),
+		async (ctx) => {
+			const {channel_id, message_id, answer_id} = ctx.req.valid('param');
+			const {limit, after} = ctx.req.valid('query');
+			const page = await ctx.get('channelService').interactions.getPollVoters({
+				userId: ctx.get('user').id,
+				viewer: viewerFromCtx(ctx),
+				channelId: createChannelID(channel_id),
+				messageId: createMessageID(message_id),
+				answerId: answer_id,
+				limit,
+				after: after ? createUserID(after) : undefined,
+			});
+			return ctx.json({users: page.users}, 200);
+		},
+	);
+	app.post(
+		'/channels/:channel_id/polls/:message_id/expire',
+		RateLimitMiddleware(RateLimitConfigs.CHANNEL_POLL_EXPIRE),
+		LoginRequired,
+		Validator('param', ChannelIdMessageIdParam),
+		OpenAPI({
+			operationId: 'end_poll',
+			summary: 'End a poll now',
+			description: 'Ends a poll you sent before it expires.',
+			responseSchema: MessageResponseSchema,
+			statusCode: 200,
+			security: ['botToken', 'bearerToken', 'sessionToken'],
+			tags: ['Channels', 'Messages'],
+		}),
+		async (ctx) => {
+			const {channel_id, message_id} = ctx.req.valid('param');
+			return ctx.json(
+				await ctx.get('messageRequestService').endPoll({
+					userId: ctx.get('user').id,
+					viewer: viewerFromCtx(ctx),
+					channelId: createChannelID(channel_id),
+					messageId: createMessageID(message_id),
+					requestCache: ctx.get('requestCache'),
+				}),
+			);
 		},
 	);
 }

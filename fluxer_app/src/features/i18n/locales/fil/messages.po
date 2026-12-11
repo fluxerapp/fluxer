@@ -1005,6 +1005,11 @@ msgstr "{altText} (preview sa maliwanag na tema)"
 msgid "{amount} ({currency})"
 msgstr "{amount} ({currency})"
 
+#. Accessible label of a poll answer in the votes list. {answer} is the answer text, {votes} is how many votes it has.
+#: src/features/messaging/utils/PollUtils.ts
+msgid "{answer}, {votes}"
+msgstr "{answer}, {votes}"
+
 #. Unsaved-changes banner text in the authorized apps tab. Counts selected apps that will be revoked.
 #: src/features/user/components/modals/tabs/AuthorizedAppsTab.tsx
 msgid "{appCount, plural, one {# app selected for access revocation} other {# apps selected for access revocation}}"
@@ -1349,6 +1354,16 @@ msgstr "{count, plural, one {# koneksyon} other {# koneksyon}}"
 msgid "{count, plural, one {# custom emoji} other {# custom emojis}}"
 msgstr "{count, plural, one {# custom emoji} other {# na custom emoji}}"
 
+#. Time left before a poll closes.
+#: src/features/messaging/utils/PollUtils.ts
+msgid "{count, plural, one {# day left} other {# days left}}"
+msgstr "{count, plural, one {# araw na lang} other {# araw na lang}}"
+
+#. Poll duration option.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "{count, plural, one {# day} other {# days}}"
+msgstr "{count, plural, one {# araw} other {# araw}}"
+
 #. Button in the status bar of the quick CSS editor that opens the list of problems.
 #: src/features/theme_settings/components/QuickCssStatusBar.tsx
 msgid "{count, plural, one {# error} other {# errors}}"
@@ -1364,6 +1379,16 @@ msgstr "{count, plural, one {# file} other {# file}}"
 #: src/features/channel/components/channel_header_components/developer_tools/DeveloperOptionLabels.ts
 msgid "{count, plural, one {# gift} other {# gifts}}"
 msgstr "{count, plural, one {# regalo} other {# regalo}}"
+
+#. Time left before a poll closes.
+#: src/features/messaging/utils/PollUtils.ts
+msgid "{count, plural, one {# hour left} other {# hours left}}"
+msgstr "{count, plural, one {# oras na lang} other {# oras na lang}}"
+
+#. Poll duration option.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "{count, plural, one {# hour} other {# hours}}"
+msgstr "{count, plural, one {# oras} other {# oras}}"
 
 #. Attachment summary in the forward modal message preview when the message has images and no videos. count is the number of images.
 #: src/features/messaging/components/modals/ForwardMessagePreview.tsx
@@ -1397,6 +1422,11 @@ msgstr "{count, plural, one {# miyembro} other {# miyembro}}"
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "{count, plural, one {# message} other {# messages}}"
 msgstr "{count, plural, one {# mensahe} other {# mensahe}}"
+
+#. Time left before a poll closes.
+#: src/features/messaging/utils/PollUtils.ts
+msgid "{count, plural, one {# minute left} other {# minutes left}}"
+msgstr "{count, plural, one {# minuto na lang} other {# minuto na lang}}"
 
 #. Last quick switcher row in another account section. count is how many more unread or mentioned channels that account has. accountName is the account display name.
 #: src/features/search/state/QuickSwitcherAccountResults.ts
@@ -1509,10 +1539,20 @@ msgstr "{count, plural, one {# suhestiyon ang available} other {# suhestiyon ang
 msgid "{count, plural, one {# video} other {# videos}}"
 msgstr "{count, plural, one {# video} other {# video}}"
 
+#. Number of votes on a poll or on one answer of a poll.
+#: src/features/messaging/utils/PollUtils.ts
+msgid "{count, plural, one {# vote} other {# votes}}"
+msgstr "{count, plural, one {# boto} other {# boto}}"
+
 #. Button in the status bar of the quick CSS editor that opens the list of problems.
 #: src/features/theme_settings/components/QuickCssStatusBar.tsx
 msgid "{count, plural, one {# warning} other {# warnings}}"
 msgstr "{count, plural, one {# babala} other {# babala}}"
+
+#. Poll duration option.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "{count, plural, one {# week} other {# weeks}}"
+msgstr "{count, plural, one {# linggo} other {# linggo}}"
 
 #. Compact age label shown beside a list row (DM list, invite list). count is a number of days; the "d" is an abbreviation of "days". Keep it as short as possible; it sits in a narrow column.
 #: src/features/ui/utils/ShortRelativeTimeLabels.ts
@@ -2204,6 +2244,11 @@ msgstr "{optionName}, kailangang {optionType} na opsyon"
 msgid "{PAYMENT_PROVIDER_NAME} handles payment securely."
 msgstr "Ligtas na pinoproseso ng {PAYMENT_PROVIDER_NAME} ang bayad."
 
+#. Shown next to "Tied answers" in the message posted when a poll ends with a tie. {percent} is the share of the votes each tied answer got.
+#: src/features/channel/components/PollResultMessage.tsx
+msgid "{percent} each"
+msgstr "{percent} bawat isa"
+
 #. Settings search entry description. One-line summary of what the setting controls. Preserve {premiumProductName}; it is inserted by code.
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
 msgid "{premiumProductName} button in the direct messages list"
@@ -2871,6 +2916,11 @@ msgstr "Sinimulan ni {username} ang stage at in-mention ang lahat."
 msgid "{username} started the stage."
 msgstr "Sinimulan ni {username} ang stage."
 
+#. Plain text of the system message posted when a poll ends. {question} is the poll question.
+#: src/features/messaging/utils/SystemMessageUtils.tsx
+msgid "{username}'s poll {question} has closed."
+msgstr "Sarado na ang poll ni {username} na {question}."
+
 #. Download speed in kilobytes per second in the desktop update window. {value} is an already formatted number. Use the local abbreviation.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "{value} KB/s"
@@ -2990,6 +3040,10 @@ msgstr "Nagsimula si <0/> ng call na tumagal nang {durationText}."
 #: src/features/channel/components/CallMessage.tsx
 msgid "<0/> started a call."
 msgstr "Nagsimula si <0/> ng call."
+
+#: src/features/channel/components/PollResultMessage.tsx
+msgid "<0/>'s poll <1>{question}</1> has closed."
+msgstr "Sarado na ang poll ni <0/> na <1>{question}</1>."
 
 #. One row in the list of people who can't be added to a group DM. {name} is their display name and {reasonText} is the already translated reason. Keep the punctuation your language uses between a label and its explanation.
 #: src/features/channel/components/modals/UnaddableRecipientsConfirmModal.tsx
@@ -4099,6 +4153,11 @@ msgstr "Magdagdag ng email at password para makapagpadala ng mga ulat."
 msgid "Add an email and a password to talk in this community."
 msgstr "Magdagdag ng email at password para makapag-usap sa komunidad na ito."
 
+#. Reason shown on an instance that cannot send email, when someone without an email tries to vote in a poll.
+#: src/features/user/utils/AccountGatePresentation.tsx
+msgid "Add an email and a password to vote in polls."
+msgstr "Magdagdag ng email at password para makaboto sa mga poll."
+
 #. Reason shown when someone without an email starts a purchase.
 #: src/features/user/utils/AccountGatePresentation.tsx
 msgid "Add an email so we can send your receipts."
@@ -4215,6 +4274,11 @@ msgstr "Magdagdag ng email para makapagpadala ng mga ulat."
 msgid "Add an email to talk in this community."
 msgstr "Magdagdag ng email para makapag-usap sa komunidad na ito."
 
+#. Reason shown when someone without an email tries to vote in a poll.
+#: src/features/user/utils/AccountGatePresentation.tsx
+msgid "Add an email to vote in polls."
+msgstr "Magdagdag ng email para makaboto sa mga poll."
+
 #. Notice in the Operator Pass checkout dialog for accounts that have no email yet. Operator Pass is a product name.
 #: src/features/premium/components/operator_pass/checkout/CheckoutNoticeStage.tsx
 msgid "Add an email to your account to buy the {operatorPassName}."
@@ -4239,6 +4303,16 @@ msgstr "Magdagdag ng isa pang instance"
 #: src/features/channel/components/MessageActionBottomSheet.tsx
 msgid "Add another reaction"
 msgstr "Magdagdag ng isa pang reaksyon"
+
+#. Button that adds another answer field when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Add answer"
+msgstr "Magdagdag ng sagot"
+
+#. Error shown when someone tries to post a poll without any answers.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Add at least one answer."
+msgstr "Magdagdag ng kahit isang sagot."
 
 #. Error under a self-assignable role section that has no roles. The section cannot be saved like this.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
@@ -4289,7 +4363,9 @@ msgid "Add email and password"
 msgstr "Magdagdag ng email at password"
 
 #. Accessible label of the emoji button in the new post composer.
+#. Button that picks an emoji for a poll answer.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
+#: src/features/messaging/components/modals/poll/PollForm.tsx
 msgid "Add emoji"
 msgstr "Magdagdag ng emoji"
 
@@ -5005,6 +5081,11 @@ msgstr "Payagan ang mga mention para sa role na ito"
 msgid "Allow microphone"
 msgstr "Payagan ang mikropono"
 
+#. Switch that lets voters pick more than one answer on a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Allow multiple answers"
+msgstr "Payagan ang maraming sagot"
+
 #. Switch label in community settings. On by default for new communities, owners can turn it off.
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/GuildVisitsSection.tsx
 msgid "Allow people to preview this community before joining"
@@ -5544,6 +5625,11 @@ msgstr "Mga anunsyo"
 msgid "Annual"
 msgstr "Taunan"
 
+#. Switch that makes a poll anonymous. In a community only members with the permission to see votes on anonymous polls can see who voted. In a group chat nobody can.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Anonymous voting"
+msgstr "Anonymous na pagboto"
+
 #: src/features/user/components/modals/tabs/component_gallery_tab/SelectionsTab.tsx
 msgid "Another checkbox"
 msgstr "Isa pang checkbox"
@@ -5552,10 +5638,20 @@ msgstr "Isa pang checkbox"
 msgid "Another round checkbox"
 msgstr "Isa pang bilog na checkbox"
 
+#. Placeholder of one answer field when creating a poll. {number} is the position of the answer.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Answer {number}"
+msgstr "Sagot {number}"
+
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Answer the incoming call"
 msgstr "Sagutin ang papasok na call"
+
+#. Label of the answer fields when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Answers"
+msgstr "Mga sagot"
 
 #: src/features/user/components/modals/tabs/keybinds_tab/shared.ts
 msgid "Any key"
@@ -8119,7 +8215,9 @@ msgstr "Palitan ang background ng chat embed"
 msgid "Change email"
 msgstr "Palitan ang email"
 
+#. Button that picks a different emoji for a poll answer.
 #. Short label in the custom status bottom sheet. Keep it concise.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Change emoji"
 msgstr "Palitan ang emoji"
@@ -10665,6 +10763,11 @@ msgstr "Kumpirmahin ang email mo para makapagsalita sa komunidad na ito."
 msgid "Confirm your email to turn on two-factor authentication or add a passkey."
 msgstr "Kumpirmahin ang email mo para ma-on ang two-factor authentication o makapagdagdag ng passkey."
 
+#. Reason shown when someone with an unconfirmed email tries to vote in a poll.
+#: src/features/user/utils/AccountGatePresentation.tsx
+msgid "Confirm your email to vote in polls."
+msgstr "Kumpirmahin ang email mo para makaboto sa mga poll."
+
 #. Warning shown when the account email is not confirmed yet. The person confirms it by entering a code sent to their email.
 #: src/features/app/components/dialogs/components/EmailVerificationAlert.tsx
 msgid "Confirm your email with a code to send messages and join communities."
@@ -12339,6 +12442,11 @@ msgstr "Gumawa ng bagong kit"
 msgid "Create a new recovery kit?"
 msgstr "Gumawa ng bagong recovery kit?"
 
+#. Title of the dialog for creating a poll.
+#: src/features/messaging/components/modals/poll/CreatePollModal.tsx
+msgid "Create a poll"
+msgstr "Gumawa ng poll"
+
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/AccountSecurityIndex.ts
 msgid "Create a recovery kit to reset a forgotten password"
@@ -12457,6 +12565,16 @@ msgstr "Gumawa ng bagong link"
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Create or join a community"
 msgstr "Gumawa o sumali sa komunidad"
+
+#. Menu item that opens the form for creating a poll in the current channel.
+#: src/features/i18n/utils/CommonMessageDescriptors.ts
+msgid "Create poll"
+msgstr "Gumawa ng poll"
+
+#. Permission name: allows posting polls in text channels.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Create polls"
+msgstr "Gumawa ng mga poll"
 
 #. Permission name in forum and media channel permissions. Lets members create posts.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -15170,6 +15288,11 @@ msgstr "I-duplicate ang channel"
 msgid "Duplicate role"
 msgstr "I-duplicate ang role"
 
+#. Label of the field that sets how long a poll stays open.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Duration"
+msgstr "Tagal"
+
 #. Field label in the voice connection status popout. Shows how long the current voice session has been connected.
 #: src/features/voice/components/voice_connection_status/shared.ts
 msgid "Duration:"
@@ -16124,6 +16247,21 @@ msgstr "Tapusin ang grace period"
 msgid "End grace period now?"
 msgstr "Tapusin na ang grace period?"
 
+#. Confirm button in the dialog that ends a poll early.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "End poll"
+msgstr "Tapusin ang poll"
+
+#. Message menu item that closes your poll before its set end time.
+#: src/features/i18n/utils/CommonMessageDescriptors.ts
+msgid "End poll now"
+msgstr "Tapusin na ang poll"
+
+#. Title of the dialog that asks the poll author to confirm ending their poll early.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "End poll now?"
+msgstr "Tapusin na ang poll?"
+
 #. Voice control menu action to stop sharing the screen.
 #: src/features/voice/components/VoiceControlBar.tsx
 msgid "End screen share"
@@ -16221,6 +16359,11 @@ msgstr "Maglagay ng pangalan, o i-off ang \"Ipakita ako sa Operators' wall\"."
 #: src/features/app/components/setup/SetupEmailSteps.tsx
 msgid "Enter a port between 1 and 65535."
 msgstr "Maglagay ng port mula 1 hanggang 65535."
+
+#. Error shown when someone tries to post a poll without a question.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Enter a question."
+msgstr "Maglagay ng tanong."
 
 #. Placeholder in the optional reason input in the destructive ban-member modal.
 #: src/features/moderation/components/modals/BanMemberModal.tsx
@@ -19020,7 +19163,9 @@ msgctxt "code-editor"
 msgid "Go"
 msgstr "Pumunta"
 
+#. Button that leaves the poll results and returns to voting.
 #. Generic back-navigation label in modals, settings tabs, and nested flows.
+#: src/features/channel/components/Poll.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Go back"
 msgstr "Bumalik"
@@ -22228,6 +22373,11 @@ msgstr "Lumang presyo"
 msgid "Length"
 msgstr ""
 
+#. Time left before a poll closes, when it closes within a minute.
+#: src/features/messaging/utils/PollUtils.ts
+msgid "Less than a minute left"
+msgstr "Wala nang isang minuto"
+
 #. Description text in the text to speech.
 #: src/features/user/components/modals/tabs/notifications_tab/TextToSpeech.tsx
 msgid "Let /tts read your message aloud. Disabling the setting keeps those commands as regular text."
@@ -22753,6 +22903,11 @@ msgstr "Mga loading state"
 #: src/features/theme/components/modals/ThemeAcceptModal.tsx
 msgid "Loading theme..."
 msgstr "Nilo-load ang tema..."
+
+#. Accessible label while the list of people who voted for a poll answer loads.
+#: src/features/messaging/components/modals/PollVotersModal.tsx
+msgid "Loading votes"
+msgstr "Nilo-load ang mga boto"
 
 #. Accessible status while the setup wizard loads the saved answers.
 #: src/features/app/components/setup/SelfHostedSetupWizardGate.tsx
@@ -26178,6 +26333,11 @@ msgstr "Walang kailangang pag-verify."
 msgid "No verification methods available"
 msgstr "Walang available na paraan ng pag-verify"
 
+#. Empty state in the list of people who voted for a poll answer.
+#: src/features/messaging/utils/PollUtils.ts
+msgid "No votes yet"
+msgstr "Wala pang boto"
+
 #: src/features/channel/components/modals/channel_tabs/ChannelWebhooksTab.tsx
 #: src/features/guild/components/modals/guild_tabs/GuildWebhooksTab.tsx
 msgid "No webhooks"
@@ -29106,6 +29266,26 @@ msgstr "Poland"
 msgid "Polish"
 msgstr "Polish"
 
+#. Footer text on a poll that no longer takes votes.
+#: src/features/channel/components/Poll.tsx
+msgid "Poll closed"
+msgstr "Sarado na ang poll"
+
+#. Notification body shown when a poll ends. {question} is the poll question.
+#: src/features/notification/utils/MessageNotificationPreview.ts
+msgid "Poll closed: {question}"
+msgstr "Sarado na ang poll: {question}"
+
+#. Notification body shown for a message that is a poll. {question} is the poll question.
+#: src/features/notification/utils/MessageNotificationPreview.ts
+msgid "Poll: {question}"
+msgstr "Poll: {question}"
+
+#. Shown when the server refuses to send a poll because polls are not turned on for this account.
+#: src/features/messaging/state/PollsRollout.ts
+msgid "Polls aren't available for your account."
+msgstr "Hindi available ang mga poll para sa account mo."
+
 #. Button label in a popped-out voice window titlebar that restores the content into the main app window.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Pop back in"
@@ -29166,8 +29346,10 @@ msgstr "Portuguese (Portugal)"
 msgid "Position"
 msgstr "Posisyon"
 
+#. Button that posts a new poll in the channel.
 #. Primary button that publishes a new forum post.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
+#: src/features/messaging/components/modals/poll/CreatePollModal.tsx
 msgid "Post"
 msgstr "I-post"
 
@@ -29185,6 +29367,16 @@ msgstr ""
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "Post link copied"
 msgstr "Nakopya ang link ng post"
+
+#. Permission description in the channel-scoped permissions editor for the Create polls permission.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Post polls in this channel."
+msgstr "Mag-post ng mga poll sa channel na ito."
+
+#. Permission description in the role/permission editor for the Create polls permission at community scope.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "Post polls that members can vote on."
+msgstr "Mag-post ng mga poll na puwedeng botohan ng mga miyembro."
 
 #. Label and placeholder of the title input in the new forum post composer.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -30041,6 +30233,11 @@ msgstr "Gumagana lang ang push-to-talk sa labas ng {productName} kapag na-bind m
 msgid "Push-to-talk works outside {productName} only after you bind it in your Hyprland config. Add the line for your Hyprland version and replace KEY with the key you want."
 msgstr "Gumagana lang ang push-to-talk sa labas ng {productName} kapag na-bind mo na ito sa Hyprland config mo. Idagdag ang linya para sa bersyon mo ng Hyprland at palitan ang KEY ng key na gusto mo."
 
+#. Label of the question field when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Question"
+msgstr "Tanong"
+
 #. Section title in Settings > Themes. Quick CSS is custom CSS the user writes to restyle the app.
 #: src/features/user/components/settings_utils/section_registry/ThemesSections.ts
 msgid "Quick CSS"
@@ -30842,6 +31039,11 @@ msgstr "Alisin ang lahat ng reaksyong {emojiNameWithColons} sa mensaheng ito?"
 msgid "Remove all reactions"
 msgstr "Alisin ang lahat ng reaksyon"
 
+#. Accessible label of the button that removes an answer field. {number} is the position of the answer.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Remove answer {number}"
+msgstr "Alisin ang sagot {number}"
+
 #. Button or menu action label in the channel attachment area. Keep it concise. Keep the tone plain and specific.
 #: src/features/channel/components/ChannelAttachmentArea.tsx
 msgid "Remove attachment"
@@ -30879,6 +31081,11 @@ msgstr "Alisin ang connection"
 #: src/features/user/components/modals/tabs/notifications_tab/NotificationsTabSounds.tsx
 msgid "Remove custom sound for {label}"
 msgstr "Alisin ang custom na tunog para sa {label}"
+
+#. Button that removes the emoji from a poll answer.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Remove emoji"
+msgstr "Alisin ang emoji"
 
 #. Button or menu action label in the search search filter chip. Keep it concise. Keep the tone plain and specific.
 #: src/features/search/components/search/SearchFilterChip.tsx
@@ -31046,6 +31253,11 @@ msgstr "Alisin ang translator"
 #: src/features/channel/components/modals/channel_tabs/channel_permissions_tab/OverwriteContextMenu.tsx
 msgid "Remove user"
 msgstr "Alisin ang user"
+
+#. Button that removes your vote from a poll so you can vote again.
+#: src/features/channel/components/Poll.tsx
+msgid "Remove vote"
+msgstr "Bawiin ang boto"
 
 #. Description of the switch that hides the purchase date, under the premium badge row in the "Badges" profile settings. Preserve {premiumProductName}; it is inserted by code. Keep the tone plain and specific.
 #: src/features/user/components/modals/tabs/my_profile_tab/ProfileBadgeSettings.tsx
@@ -33445,6 +33657,21 @@ msgstr "Makita ang listahan ng mga miyembro ng channel na ito."
 msgid "See this channel. Denying it for {everyoneMention} makes the channel private."
 msgstr "Makita ang channel na ito. Kapag tinanggihan ito para sa {everyoneMention}, magiging private ang channel."
 
+#. Permission name: allows seeing who voted for each answer on anonymous polls.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "See votes on anonymous polls"
+msgstr "Makita ang mga boto sa mga anonymous na poll"
+
+#. Permission description in the channel-scoped permissions editor for the See votes on anonymous polls permission. The quoted name "Manage messages" is a permission name. Reuse its translation.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "See who voted for each answer on anonymous polls in this channel. Members with \"Manage messages\" can always see this."
+msgstr "Makita kung sino ang bumoto sa bawat sagot sa mga anonymous na poll sa channel na ito. Laging nakikita ito ng mga member na may \"Pamahalaan ang mga mensahe\"."
+
+#. Permission description in the role/permission editor for the See votes on anonymous polls permission at community scope. The quoted name "Manage messages" is a permission name. Reuse its translation.
+#: src/features/permissions/utils/PermissionLabelDescriptors.ts
+msgid "See who voted for each answer on anonymous polls. Members with \"Manage messages\" can always see this."
+msgstr "Makita kung sino ang bumoto sa bawat sagot sa mga anonymous na poll. Laging nakikita ito ng mga member na may \"Pamahalaan ang mga mensahe\"."
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
 msgid "Seek preview"
@@ -33560,6 +33787,16 @@ msgstr "Piliin ang GIF na {title}"
 #: src/features/user/components/modals/tabs/LanguageTab.tsx
 msgid "Select interface language"
 msgstr "Piliin ang wika ng interface"
+
+#. Hint under a poll question when only one answer can be picked.
+#: src/features/channel/components/Poll.tsx
+msgid "Select one answer"
+msgstr "Pumili ng isang sagot"
+
+#. Hint under a poll question when more than one answer can be picked.
+#: src/features/channel/components/Poll.tsx
+msgid "Select one or more answers"
+msgstr "Pumili ng isa o higit pang sagot"
 
 #. Shown above the [data-flx] values in the "Reference" tab of the quick CSS editor.
 #: src/features/theme_settings/components/QuickCssReference.tsx
@@ -34209,6 +34446,11 @@ msgstr "Magtakda ng password para makapagpadala ng mga ulat."
 #: src/features/user/utils/AccountGatePresentation.tsx
 msgid "Set a password to talk in this community."
 msgstr "Magtakda ng password para makapagsalita sa komunidad na ito."
+
+#. Reason shown when someone whose account has no password or passkey yet tries to vote in a poll.
+#: src/features/user/utils/AccountGatePresentation.tsx
+msgid "Set a password to vote in polls."
+msgstr "Magtakda ng password para makaboto sa mga poll."
 
 #. Video settings note shown when a streaming preset decides the screen share resolution and frame rate. preset is the Gaming or Screen share preset label, and Custom is the third preset label.
 #: src/features/user/components/modals/tabs/UserVideoTab.tsx
@@ -35237,6 +35479,11 @@ msgstr "Ipakita ang mga quick reaction"
 msgid "Show requests"
 msgstr ""
 
+#. Button that shows the poll results before you vote.
+#: src/features/channel/components/Poll.tsx
+msgid "Show results"
+msgstr "Ipakita ang resulta"
+
 #. Short label for an advanced message input preference.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
 msgid "Show saved media in expression autocomplete"
@@ -35341,6 +35588,11 @@ msgstr "Ipakita ang bilang ng hindi pa nababasang DM kapag naka-collapse"
 #: src/features/user/components/modals/tabs/appearance_tab/ChannelListTab.tsx
 msgid "Show unread indicator on muted channels"
 msgstr "Ipakita ang indicator ng hindi pa nababasa sa mga naka-mute na channel"
+
+#. Accessible label of the vote count button on a poll answer. {answer} is the answer text.
+#: src/features/channel/components/Poll.tsx
+msgid "Show voters for {answer}"
+msgstr "Ipakita kung sino ang bumoto sa {answer}"
 
 #. Label in the avatar uploader.
 #: src/features/user/components/modals/tabs/my_profile_tab/AvatarUploader.tsx
@@ -38193,6 +38445,16 @@ msgstr "Salamat sa pagsabi sa amin. Hindi ito lumalabag sa aming mga patakaran k
 msgid "That account can't receive a pass right now, for example because it's being deleted or can't have an Operator Pass."
 msgstr "Hindi makakatanggap ng pass ang account na iyon sa ngayon, halimbawa dahil dine-delete ito o hindi ito puwedeng magkaroon ng Operator Pass."
 
+#. Toast shown when an answer already has the most votes a poll answer can hold.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "That answer already has the most votes it can get."
+msgstr "Naabot na ng sagot na ito ang limitasyon ng boto sa poll."
+
+#. Toast shown when a vote is for an answer the poll does not have.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "That answer isn't part of this poll."
+msgstr "Hindi bahagi ng poll na ito ang sagot na iyon."
+
 #. Error in the browser when a code typed from the app is not found. instanceHost is the server the browser checked, such as api.fluxer.app. productName is the app name, such as Fluxer.
 #: src/features/auth/flow/auth_login_core/useDesktopHandoffFlow.ts
 msgid "That code is not valid on {instanceHost}. Check the code in the {productName} app and try again."
@@ -38592,6 +38854,11 @@ msgstr "Kinansela, nag-time out o hinarang ng browser mo ang passkey prompt. Sub
 msgid "The passwords don't match."
 msgstr "Hindi magkatugma ang mga password."
 
+#. Toast shown when ending a poll early fails.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "The poll couldn't be ended. Try again."
+msgstr "Hindi natapos ang poll. Subukan ulit."
+
 #. Notice in the Operator Pass checkout dialog when the price changed before payment, for example because checkout now uses another currency. {price} is a price with currency.
 #: src/features/premium/components/modals/OperatorPassCheckoutModal.tsx
 msgid "The price is now {price}."
@@ -38616,6 +38883,11 @@ msgstr "Hindi puwedeng may link, web address, email address, @mention o imbitasy
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
 msgid "The report form changed. Please start again."
 msgstr "Nagbago ang report form. Pakisimula ulit."
+
+#. Shown in the message posted when a poll ends and more than one answer got the most votes.
+#: src/features/channel/components/PollResultMessage.tsx
+msgid "The results were tied"
+msgstr "Tabla ang resulta"
 
 #. Activity log detail line under a deleted role, listing the permissions the role gave its members before it was deleted. The role is the subject. {permissions} is a list of permission names that the app joins with commas and the word for "and" in your language. When the list is long it ends with a count of the permissions not named, such as "3 more permissions". Use the same word for role as the rest of the app.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogRoleMessages.ts
@@ -38942,6 +39214,11 @@ msgstr "Nagkaproblema sa pag-load ng mga webhook para sa channel na ito. Subukan
 #: src/features/guild/components/modals/guild_tabs/GuildWebhooksTab.tsx
 msgid "There was an error loading the webhooks. Try again."
 msgstr "Nagkaproblema sa pag-load ng mga webhook. Subukan ulit."
+
+#. Shown in the message posted when a poll ends without any votes.
+#: src/features/channel/components/PollResultMessage.tsx
+msgid "There were no votes"
+msgstr "Walang bumoto"
 
 #. Title of the Roles page when the community has turned off self-assignable roles or has none set up for members.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRolesPage.tsx
@@ -39922,6 +40199,31 @@ msgstr "Hindi available ang plan na ito. Kontakin ang support."
 msgid "This plan isn't available. Contact the administrators of this instance."
 msgstr "Hindi available ang plan na ito. Kontakin ang mga administrator ng instance na ito."
 
+#. Toast shown when someone votes on a poll that closed before the server got the vote.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "This poll has ended."
+msgstr "Tapos na ang poll na ito."
+
+#. Note on an anonymous poll in a community, shown to members who can see who voted because they have the permission for it.
+#: src/features/channel/components/Poll.tsx
+msgid "This poll is anonymous, but you can see who voted."
+msgstr "Anonymous ang poll na ito, pero nakikita mo kung sino ang bumoto."
+
+#. Note on an anonymous poll in a direct message or group chat. Nobody can see who voted, only the vote counts.
+#: src/features/channel/components/Poll.tsx
+msgid "This poll is anonymous."
+msgstr "Anonymous ang poll na ito."
+
+#. Note on an anonymous poll in a community, shown to members who cannot see who voted. Members with the permission to see votes on anonymous polls can.
+#: src/features/channel/components/Poll.tsx
+msgid "This poll is anonymous. Moderators can still see who voted."
+msgstr "Anonymous ang poll na ito. Nakikita pa rin ng mga moderator kung sino ang bumoto."
+
+#. Toast shown when someone picks more than one answer on a poll that allows one.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "This poll only allows one answer."
+msgstr "Isang sagot lang ang puwede sa poll na ito."
+
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "This purchase is not eligible for a refund."
 msgstr "Hindi puwedeng i-refund ang biniling ito."
@@ -40344,6 +40646,16 @@ msgstr "Thumbnail o live na frame habang nagsi-scrub ng video"
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
 msgid "Thumbnail preview"
 msgstr "Preview ng thumbnail"
+
+#. Label under "The results were tied" in the message posted when a poll ends. The share of the votes each tied answer got is shown next to it.
+#: src/features/channel/components/PollResultMessage.tsx
+msgid "Tied answers"
+msgstr ""
+
+#. Accessible label for an answer that shares the most votes with another answer when the poll closed.
+#: src/features/channel/components/Poll.tsx
+msgid "Tied for most votes"
+msgstr ""
 
 #. Form field label for a time value.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -43683,6 +43995,11 @@ msgstr "Tingnan ang mga pahintulot"
 msgid "View plans"
 msgstr "Tingnan ang mga plan"
 
+#. Button that jumps to the poll from the message posted when the poll ends.
+#: src/features/channel/components/PollResultMessage.tsx
+msgid "View poll"
+msgstr "Tingnan ang poll"
+
 #. Action label that opens the user profile modal or sheet for the selected user.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "View profile"
@@ -44052,6 +44369,16 @@ msgstr "Mga slider ng volume"
 msgctxt "keyboard-key-name"
 msgid "Volume up"
 msgstr "Volume Up"
+
+#. Button that sends the selected poll answers.
+#: src/features/channel/components/Poll.tsx
+msgid "Vote"
+msgstr "Bumoto"
+
+#. Body of the dialog that asks the poll author to confirm ending their poll early.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "Voting stops right away and everyone sees the final results."
+msgstr "Titigil agad ang botohan at makikita ng lahat ang huling resulta."
 
 #. Description text in the message delete too quick modal. Keep the tone plain and specific.
 #: src/features/messaging/commands/MessageCommands.tsx
@@ -44728,6 +45055,11 @@ msgstr "Ang kasama sa {operatorPassName}"
 msgid "What comes with the pass is described in the <0>{OPERATOR_PASS_NAME} terms</0>."
 msgstr "Nakasaad sa <0>mga tuntunin ng {OPERATOR_PASS_NAME}</0> ang kasama sa pass."
 
+#. Placeholder of the question field when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "What do you want to ask?"
+msgstr "Ano ang gusto mong itanong?"
+
 #. Heading on the account restriction screen above what the team did and what it means.
 #: src/features/auth/flow/AccountRestrictionScreen.tsx
 msgid "What happened"
@@ -45070,6 +45402,13 @@ msgstr "Default ng Windows"
 #: src/features/auth/utils/PasskeyErrorMessages.ts
 msgid "Windows is still busy with another passkey request, maybe from another app or a browser tab. Close any open passkey prompt and try again."
 msgstr ""
+
+#. Accessible label for an answer that got the most votes when the poll closed.
+#. Label under the winning answer in the message posted when a poll ends. Its share of the votes is shown next to it.
+#: src/features/channel/components/Poll.tsx
+#: src/features/channel/components/PollResultMessage.tsx
+msgid "Winning answer"
+msgstr "Panalong sagot"
 
 #. Switch description in the leave-community or leave-group confirmation. Warns that deleting the caller's messages is destructive.
 #: src/features/guild/components/modals/LeaveConfirmModal.tsx
@@ -45752,6 +46091,11 @@ msgstr "Hindi mo puwedeng tingnan ang mga miyembro"
 #: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
 msgid "You can't view the members of this channel in this community"
 msgstr "Hindi mo puwedeng tingnan ang mga miyembro ng channel na ito sa komunidad na ito"
+
+#. Toast shown when someone who is timed out tries to vote in a poll.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "You can't vote in polls while you're timed out."
+msgstr "Hindi ka puwedeng bumoto sa mga poll habang naka-time out ka."
 
 #: src/features/guild/components/modals/GuildOwnershipWarningModal.tsx
 msgid "You cannot delete your account while you own communities. Transfer ownership of the following communities first:"
@@ -47152,6 +47496,16 @@ msgstr "May kasamang Operator Pass ang Visionary mo. Wala ka nang babayaran para
 #: src/features/premium/components/operator_pass/OperatorPassVisionaryModal.tsx
 msgid "Your Visionary gives you #operators in {labsName} once you join with this account. After you turn on your Operator Pass, joining also gives you the Operator role."
 msgstr "Bibigyan ka ng Visionary mo ng #operators sa {labsName} kapag sumali ka gamit ang account na ito. Pagkatapos mong i-on ang Operator Pass mo, makukuha mo rin ang Operator role kapag sumali ka."
+
+#. Accessible label for the check mark on the poll answer you voted for.
+#: src/features/channel/components/Poll.tsx
+msgid "Your vote"
+msgstr "Boto mo"
+
+#. Toast shown when a poll vote fails for an unexpected reason.
+#: src/features/messaging/commands/PollCommands.tsx
+msgid "Your vote didn't go through. Try again."
+msgstr "Hindi pumasok ang boto mo. Subukan ulit."
 
 #. Label for the YouTube Data API key field. YouTube Data API is a product name.
 #: src/features/app/components/setup/SetupServicesStep.tsx

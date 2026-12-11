@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {AttachmentID, ChannelID, GuildID, MessageID, RoleID, UserID} from '@app/api/BrandedTypes';
+import type {AttachmentID, ChannelID, GuildID, MessageID, RoleID, UserID, WebhookID} from '@app/api/BrandedTypes';
 import {
 	channelIdToMessageId,
 	createAttachmentID,
@@ -35,6 +35,7 @@ import {assertMessageWithinHistoryCutoff} from '@app/api/channel/services/messag
 import type {MessageMentionService} from '@app/api/channel/services/message/MessageMentionService';
 import type {MessageOperationsHelpers} from '@app/api/channel/services/message/MessageOperationsHelpers';
 import type {MessagePersistenceService} from '@app/api/channel/services/message/MessagePersistenceService';
+import type {MessagePollBuilder} from '@app/api/channel/services/message/MessagePollBuilder';
 import type {MessageProcessingService} from '@app/api/channel/services/message/MessageProcessingService';
 import type {MessageSearchService} from '@app/api/channel/services/message/MessageSearchService';
 import type {MessageValidationService} from '@app/api/channel/services/message/MessageValidationService';
@@ -44,8 +45,9 @@ import {isPersonalNotesChannelId} from '@app/api/channel/services/PersonalNotesC
 import {assertThreadAllowed} from '@app/api/channel/services/thread/ThreadDenials';
 import {enqueueThreadSearchSync} from '@app/api/channel/threads/ThreadJobs';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
-import type {MessageAttachment, MessageReference} from '@app/api/database/types/MessageTypes';
+import type {MessageAttachment, MessageEmbed, MessageReference} from '@app/api/database/types/MessageTypes';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
+import {accountPollsActive, webhookPollsActive} from '@app/api/experiment/PollsGate';
 import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
 import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {GatewayChannelMention, IGatewayService} from '@app/api/infrastructure/IGatewayService';
@@ -71,6 +73,7 @@ import {
 	ChannelTypes,
 	MessageReferenceTypes,
 	MessageTypes,
+	type MessageTypeValue,
 	Permissions,
 	SENDABLE_MESSAGE_FLAGS,
 } from '@fluxer/constants/src/ChannelConstants';
@@ -78,7 +81,10 @@ import {GuildOperations} from '@fluxer/constants/src/GuildConstants';
 import {threadWriteBlock} from '@fluxer/constants/src/ThreadPermissionUtils';
 import {DELETED_USER_ID, UserFlags} from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
+import {CannotForwardPollError} from '@fluxer/errors/src/domains/channel/CannotForwardPollError';
+import {CannotSendPollInPersonalNotesError} from '@fluxer/errors/src/domains/channel/CannotSendPollInPersonalNotesError';
 import {DirectMessagesDisabledError} from '@fluxer/errors/src/domains/channel/DirectMessagesDisabledError';
+import {PollsUnavailableError} from '@fluxer/errors/src/domains/channel/PollsUnavailableError';
 import {UnknownChannelError} from '@fluxer/errors/src/domains/channel/UnknownChannelError';
 import {UnknownMessageError} from '@fluxer/errors/src/domains/channel/UnknownMessageError';
 import {CannotExecuteOnDmError} from '@fluxer/errors/src/domains/core/CannotExecuteOnDmError';
@@ -90,6 +96,7 @@ import {SlowmodeRateLimitError} from '@fluxer/errors/src/domains/core/SlowmodeRa
 import {NsfwContentAgeRestrictedError} from '@fluxer/errors/src/domains/moderation/NsfwContentAgeRestrictedError';
 import type {GuildMemberResponse} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
 import type {GuildResponse} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
+import {snowflakeToDate} from '@fluxer/snowflake/src/Snowflake';
 import type {IRateLimitService} from '@pkgs/rate_limit/src/IRateLimitService';
 
 interface MessageSendServiceDeps {
@@ -113,6 +120,7 @@ interface MessageSendServiceDeps {
 	limitConfigService: LimitConfigService;
 	messageWriteLock: MessageWriteLock;
 	crosspostPropagation: CrosspostPropagation;
+	pollBuilder: MessagePollBuilder;
 }
 
 interface SendMessageResult {
@@ -250,6 +258,9 @@ export class MessageSendService {
 		if ((hasFavoriteMeme || hasUploadedAttachments) && !canAttachFiles) {
 			throw new MissingPermissionsError();
 		}
+		if (data.poll && guild && !(await hasPermission(Permissions.SEND_POLLS))) {
+			throw new MissingPermissionsError();
+		}
 		if (guild) {
 			if (!member) {
 				throw new UnknownChannelError();
@@ -279,6 +290,9 @@ export class MessageSendService {
 	}
 
 	private assertForwardableReference(isForwardMessage: boolean, referencedMessage: Message | null): void {
+		if (isForwardMessage && referencedMessage?.poll) {
+			throw new CannotForwardPollError();
+		}
 		if (isForwardMessage && referencedMessage?.type === MessageTypes.THREAD_CREATED) {
 			throw InputValidationError.fromCode('message_reference', ValidationErrorCodes.CANNOT_REPLY_TO_SYSTEM_MESSAGE);
 		}
@@ -308,6 +322,7 @@ export class MessageSendService {
 			throw InputValidationError.fromCode('content', ValidationErrorCodes.MUST_START_SESSION_BEFORE_SENDING);
 		}
 		const {channel, guild, member, checkPermission, hasPermission} = parentAuth;
+		await this.assertPollsActive(data, () => accountPollsActive(user, guild?.features));
 		await this.checkMessageSendPermissions({guild, member, channel, data, user, checkPermission, hasPermission});
 		this.ensureMessageRequestIsValid({user, data, guildFeatures: guild?.features ?? null});
 		this.deps.embedAttachmentResolver.validateAttachmentReferences({
@@ -322,13 +337,22 @@ export class MessageSendService {
 		});
 	}
 
-	async validateWebhookForumStarter({parent, data}: {parent: Channel; data: MessageRequest}): Promise<void> {
+	async validateWebhookForumStarter({
+		webhook,
+		parent,
+		data,
+	}: {
+		webhook: Webhook;
+		parent: Channel;
+		data: MessageRequest;
+	}): Promise<void> {
 		if (!parent.guildId) throw new CannotExecuteOnDmError();
 		const guild = await this.deps.gatewayService.getGuildData({
 			guildId: parent.guildId,
 			userId: createUserID(0n),
 			skipMembershipCheck: true,
 		});
+		await this.assertPollsActive(data, () => webhookPollsActive(webhook.creatorId, guild?.features));
 		this.ensureMessageRequestIsValid({user: null, data, guildFeatures: guild?.features ?? null});
 		this.deps.embedAttachmentResolver.validateAttachmentReferences({
 			embeds: data.embeds,
@@ -402,6 +426,12 @@ export class MessageSendService {
 		}
 		if (uploadedAttachmentSizes.length > 0) {
 			this.deps.validationService.validateTotalAttachmentSize(uploadedAttachmentSizes, user, guildFeatures);
+		}
+	}
+
+	private async assertPollsActive(data: MessageRequest, active: () => Promise<boolean>): Promise<void> {
+		if (data.poll && !(await active())) {
+			throw new PollsUnavailableError();
 		}
 	}
 
@@ -667,6 +697,7 @@ export class MessageSendService {
 		}
 		assertAccountNotLimited(user);
 		const {channel, guild, member} = authChannel;
+		await this.assertPollsActive(data, () => accountPollsActive(user, guild?.features));
 		if (
 			(channel.type === ChannelTypes.DM || channel.type === ChannelTypes.GROUP_DM) &&
 			user.id !== SYSTEM_USER_ID &&
@@ -750,6 +781,16 @@ export class MessageSendService {
 					const referenceContext = await referenceContextTask;
 					const {referencedMessage, referencedChannelGuildId, forwardSource} = referenceContext;
 					const messageId = await messageIdTask;
+					const poll = data.poll
+						? await this.deps.pollBuilder.build({
+								poll: data.poll,
+								channel,
+								guildFeatures: guild?.features ?? null,
+								author: user,
+								hasPermission: guild ? hasPermission : undefined,
+								createdAt: snowflakeToDate(messageId),
+							})
+						: undefined;
 					const messageSnapshots =
 						isForwardMessage && referenceContext.messageSnapshots && forwardSource
 							? await this.deps.persistenceService.screenForwardSnapshots({
@@ -878,6 +919,7 @@ export class MessageSendService {
 						content: data.content,
 						flags: this.deps.validationService.calculateMessageFlags(data),
 						embeds: data.embeds,
+						poll,
 						attachments: attachmentsToProcess,
 						attachmentUploadUserId: user.id,
 						uploadChannelId,
@@ -995,25 +1037,32 @@ export class MessageSendService {
 		});
 	}
 
-	async sendSystemGuildMessage(params: {
+	async sendSystemMessage(params: {
 		channel: Channel;
 		messageId: MessageID;
-		content: string;
+		authorId: UserID | null;
+		webhook?: {id: WebhookID; name: string | null; avatarHash: string | null};
+		type: MessageTypeValue;
+		content: string | null;
+		embeds?: Array<MessageEmbed>;
+		messageReference?: MessageReference;
 		mentionUserIds: Array<UserID>;
 	}): Promise<Message> {
-		const {channel, messageId, content, mentionUserIds} = params;
-		if (!channel.guildId) {
-			throw new CannotExecuteOnDmError();
-		}
+		const {channel, messageId, authorId, webhook, type, content, embeds, messageReference, mentionUserIds} = params;
 		const {message} = await this.deps.persistenceService.createMessage({
 			messageId,
 			channelId: channel.id,
-			userId: SYSTEM_USER_ID,
-			type: MessageTypes.DEFAULT,
+			userId: authorId ?? undefined,
+			webhookId: webhook?.id,
+			webhookName: webhook?.name ?? undefined,
+			webhookAvatar: webhook?.avatarHash,
+			type,
 			content,
 			flags: 0,
 			guildId: channel.guildId,
 			channel,
+			messageReference,
+			processedEmbeds: embeds,
 			mentionData: {
 				flags: 0,
 				mentionUserIds,
@@ -1021,7 +1070,10 @@ export class MessageSendService {
 				mentionChannelIds: [],
 				mentionEveryone: false,
 			},
-			allowEmbeds: false,
+			allowEmbeds: embeds !== undefined,
+			skipDeferredEmbeds: true,
+			skipAuthorAck: true,
+			threadInsert: channel.isThread(),
 		});
 		await this.deps.mentionService.handleMentionTasks({guildId: channel.guildId, message, authorId: SYSTEM_USER_ID});
 		await dispatchMessageCreateBroadcast({gatewayService: this.deps.gatewayService, channel, message});
@@ -1086,6 +1138,7 @@ export class MessageSendService {
 			userId: createUserID(0n),
 			skipMembershipCheck: true,
 		});
+		await this.assertPollsActive(data, () => webhookPollsActive(webhook.creatorId, guild?.features));
 		const isForwardMessage = this.ensureMessageRequestIsValid({
 			user: null,
 			data,
@@ -1159,6 +1212,15 @@ export class MessageSendService {
 						await this.deps.threadActivity.beforeWebhookSend(thread);
 					}
 					const messageId = await messageIdTask;
+					const poll = data.poll
+						? await this.deps.pollBuilder.build({
+								poll: data.poll,
+								channel,
+								guildFeatures: guild?.features ?? null,
+								author: null,
+								createdAt: snowflakeToDate(messageId),
+							})
+						: undefined;
 					let mentionData: SendMentionData | undefined;
 					const shouldExtractWebhookMentions =
 						channel && !isForwardMessage && (data.content !== undefined || data.message_reference != null);
@@ -1211,6 +1273,7 @@ export class MessageSendService {
 						content: data.content,
 						flags: this.deps.validationService.calculateMessageFlags(data),
 						embeds: data.embeds,
+						poll,
 						attachments: this.attachmentsToProcess(data.attachments),
 						attachmentUploadUserId,
 						uploadChannelId: thread ? (webhook.channelId ?? undefined) : undefined,
@@ -1343,6 +1406,7 @@ export class MessageSendService {
 		requestCache: RequestCache;
 	}): Promise<Message> {
 		const {channel} = authChannel;
+		if (data.poll) throw new CannotSendPollInPersonalNotesError();
 		const isForwardMessage = this.ensureMessageRequestIsValid({user, data, guildFeatures: null});
 		this.deps.embedAttachmentResolver.validateAttachmentReferences({
 			embeds: data.embeds,

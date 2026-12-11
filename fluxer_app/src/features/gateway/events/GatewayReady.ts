@@ -29,6 +29,7 @@ import GuildVerification from '@app/features/guild/state/GuildVerification';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import MemberSearch from '@app/features/member/state/MemberSearch';
 import MemberSidebar from '@app/features/member/state/MemberSidebar';
+import MessagePollVotes from '@app/features/messaging/state/MessagePollVotes';
 import MessageReactions from '@app/features/messaging/state/MessageReactions';
 import Messages from '@app/features/messaging/state/MessagingMessages';
 import SavedMessages from '@app/features/messaging/state/SavedMessages';
@@ -175,6 +176,7 @@ function handleReadyInternal(data: ReadyPayload, context: GatewayHandlerContext,
 	AuthSession.handleGatewayReady(data.auth_session_id_hash ?? null);
 	if (!Initialization.isStale) {
 		MessageReactions.handleGatewayReady();
+		MessagePollVotes.handleGatewayReady();
 	}
 	Sticker.handleGatewayReady(guilds);
 	Emoji.handleGatewayReady({guilds});

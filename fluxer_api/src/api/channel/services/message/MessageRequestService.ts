@@ -238,6 +238,34 @@ export class MessageRequestService {
 		return shaped ?? response;
 	}
 
+	async endPoll(params: {
+		userId: UserID;
+		viewer: ThreadViewer;
+		channelId: ChannelID;
+		messageId: MessageID;
+		requestCache: RequestCache;
+	}): Promise<MessageResponse> {
+		const {message, authChannel} = await this.channelService.messages.polls.endPoll(params);
+		const retrieval = this.channelService.messages.retrieval;
+		const access = await retrieval.getResponseAccessContext({
+			viewer: params.viewer,
+			userId: params.userId,
+			channelId: params.channelId,
+			messageId: message.id,
+			authChannel,
+		});
+		const response = await this.responseDataService.buildMessage({userId: params.userId, message, access});
+		const [visible] = await retrieval.threadResponses.shape({
+			viewer: params.viewer,
+			userId: params.userId,
+			authChannel,
+			access,
+			responses: [response],
+			requestCache: params.requestCache,
+		});
+		return visible ?? response;
+	}
+
 	async validateForumStarter(params: {
 		user: User;
 		parentAuth: AuthenticatedChannel;

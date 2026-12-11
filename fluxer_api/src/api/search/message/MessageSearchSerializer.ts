@@ -230,7 +230,7 @@ function buildSearchableMessage(
 		mentionEveryone: message.mentionEveryone,
 		hasLink: acc.hasLink,
 		hasEmbed: acc.hasEmbed,
-		hasPoll: false,
+		hasPoll: message.poll !== null,
 		hasFile: acc.hasFile,
 		hasVideo: acc.hasVideo,
 		hasImage: acc.hasImage,

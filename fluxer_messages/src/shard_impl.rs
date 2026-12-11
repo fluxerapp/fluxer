@@ -3,18 +3,20 @@
 use crate::mention_extractor::{
     MessageMentions, extend_mentions_from_markdown, extract_mentions_from_markdown,
 };
-use crate::reaction_count_store::CountStore;
-use crate::reaction_counts::{ReactionCountConfig, ReactionCountMode, ReactionCounts};
+use crate::reaction_count_store::{CountFamily, CountStore};
+use crate::reaction_counts::{PollTally, ReactionCountConfig, ReactionCountMode, ReactionCounts};
 use crate::types::{
     ApiChannelMentionResponse, ApiEmbedAuthorResponse, ApiEmbedFieldResponse,
     ApiEmbedFooterResponse, ApiEmbedMediaResponse, ApiEmbedProviderResponse,
     ApiMessageAttachmentResponse, ApiMessageCallResponse, ApiMessageEmbedChildResponse,
-    ApiMessageEmbedResponse, ApiMessageReactionResponse, ApiMessageReferenceResponse,
-    ApiMessageResponse, ApiMessageSnapshotResponse, ApiMessageStickerResponse,
-    ApiReactionEmojiResponse, ApiUserPartial, Message, MessageAttachment, MessageCall,
-    MessageEmbed, MessageEmbedAuthor, MessageEmbedChild, MessageEmbedField, MessageEmbedFooter,
-    MessageEmbedMedia, MessageEmbedProvider, MessageReference, MessageRequest, MessageResponse,
-    MessageSnapshot, MessageStickerItem,
+    ApiMessageEmbedResponse, ApiMessagePoll, ApiMessageReactionResponse,
+    ApiMessageReferenceResponse, ApiMessageResponse, ApiMessageSnapshotResponse,
+    ApiMessageStickerResponse, ApiPollAnswer, ApiPollAnswerCount, ApiPollEmoji, ApiPollMedia,
+    ApiPollQuestion, ApiPollResults, ApiReactionEmojiResponse, ApiUserPartial, Message,
+    MessageAttachment, MessageCall, MessageEmbed, MessageEmbedAuthor, MessageEmbedChild,
+    MessageEmbedField, MessageEmbedFooter, MessageEmbedMedia, MessageEmbedProvider, MessagePoll,
+    MessagePollAnswer, MessagePollEmoji, MessagePollMedia, MessageReference, MessageRequest,
+    MessageResponse, MessageSnapshot, MessageStickerItem,
 };
 use crate::udt;
 use base64::prelude::{BASE64_STANDARD, Engine};
@@ -135,7 +137,7 @@ const MESSAGE_COLUMNS: &str = "\
     content, edited_timestamp, pinned_timestamp, flags, mention_everyone, \
     mention_users, mention_roles, mention_channels, \
     has_reaction, version, \
-    attachments, embeds, sticker_items, message_reference, call, message_snapshots";
+    attachments, embeds, poll, sticker_items, message_reference, call, message_snapshots";
 
 pub struct MessagesShard<T> {
     storage: MessagesStorage,
@@ -158,6 +160,7 @@ enum MessagesStorage {
 struct PostgresMessagesStorage {
     kv: postgres::KvClient,
     reaction_counts: Option<Arc<ReactionCounts>>,
+    poll_counts: Arc<ReactionCounts>,
 }
 
 #[cfg(feature = "scylla")]
@@ -179,6 +182,7 @@ struct ScyllaMessagesStorage {
     stmt_get_attachment_decay_many: PreparedStatement,
     stmt_delete_message: PreparedStatement,
     reaction_counts: Option<Arc<ReactionCounts>>,
+    poll_counts: Arc<ReactionCounts>,
 }
 
 #[cfg_attr(feature = "scylla", derive(DeserializeRow))]
@@ -204,6 +208,7 @@ struct MessageDbRow {
     version: Option<i32>,
     attachments: Option<Vec<udt::AttachmentUdt>>,
     embeds: Option<Vec<udt::EmbedUdt>>,
+    poll: Option<udt::PollUdt>,
     sticker_items: Option<Vec<udt::StickerItemUdt>>,
     message_reference: Option<udt::MessageReferenceUdt>,
     call: Option<udt::MessageCallUdt>,
@@ -424,11 +429,14 @@ impl ResponseBuildOptions {
 struct ResponseContext {
     users: HashMap<i64, ApiUserPartial>,
     reactions: HashMap<i64, Vec<ApiMessageReactionResponse>>,
+    polls: HashMap<i64, PollTally>,
     referenced_messages: HashMap<(i64, i64), Message>,
     attachment_decay: HashMap<i64, DateTime<Utc>>,
     channel_mentions: HashMap<String, ApiChannelMentionResponse>,
     mention_context: HashMap<i64, MessageMentionContext>,
 }
+
+type PollAnswers = (i64, Vec<i32>);
 
 #[derive(Debug, Default)]
 struct MessageMentionContext {
@@ -443,10 +451,14 @@ impl<T: Transport> MessagesShard<T> {
         transport: T,
         reaction_count_config: ReactionCountConfig,
     ) -> anyhow::Result<Self> {
+        let poll_counts = ReactionCounts::new(
+            CountStore::postgres(kv.clone(), CountFamily::PollVotes),
+            reaction_count_config.for_polls(),
+        );
         let reaction_counts = match reaction_count_config.mode {
             ReactionCountMode::Off => None,
             ReactionCountMode::Recount | ReactionCountMode::Serve => Some(ReactionCounts::new(
-                CountStore::postgres(kv.clone()),
+                CountStore::postgres(kv.clone(), CountFamily::Reactions),
                 reaction_count_config,
             )),
         };
@@ -454,6 +466,7 @@ impl<T: Transport> MessagesShard<T> {
             storage: MessagesStorage::Postgres(PostgresMessagesStorage {
                 kv,
                 reaction_counts,
+                poll_counts,
             }),
             transport,
         })
@@ -533,10 +546,14 @@ impl<T: Transport> MessagesShard<T> {
         let stmt_delete_message = db
             .prepare("DELETE FROM messages WHERE channel_id = ? AND bucket = ? AND message_id = ?")
             .await?;
+        let poll_counts = ReactionCounts::new(
+            CountStore::scylla(Arc::clone(&db), CountFamily::PollVotes).await?,
+            reaction_count_config.for_polls(),
+        );
         let reaction_counts = match reaction_count_config.mode {
             ReactionCountMode::Off => None,
             ReactionCountMode::Recount | ReactionCountMode::Serve => Some(ReactionCounts::new(
-                CountStore::scylla(Arc::clone(&db)).await?,
+                CountStore::scylla(Arc::clone(&db), CountFamily::Reactions).await?,
                 reaction_count_config,
             )),
         };
@@ -559,6 +576,7 @@ impl<T: Transport> MessagesShard<T> {
                 stmt_get_attachment_decay_many,
                 stmt_delete_message,
                 reaction_counts,
+                poll_counts,
             })),
             transport,
         })
@@ -1135,11 +1153,13 @@ impl<T: Transport> MessagesShard<T> {
         let channel_ids = collect_channel_mention_ids(&all_messages, &mention_context);
         let user_ids = collect_user_ids(&all_messages, &mention_context);
         let reactions_future = self.fetch_reactions_for_messages(messages, options);
+        let polls_future = self.fetch_poll_results_for_messages(messages, options);
         let attachment_decay_future = self.fetch_attachment_decay(attachment_ids);
         let channel_mentions_future = self.resolve_channel_mentions(channel_ids, options);
         let users_future = self.load_user_partials(user_ids, &options.instance_name, &mut users);
-        let (reactions, attachment_decay, channel_mentions, ()) = tokio::join!(
+        let (reactions, polls, attachment_decay, channel_mentions, ()) = tokio::join!(
             reactions_future,
+            polls_future,
             attachment_decay_future,
             channel_mentions_future,
             users_future
@@ -1157,6 +1177,7 @@ impl<T: Transport> MessagesShard<T> {
         Ok(ResponseContext {
             users,
             reactions,
+            polls,
             referenced_messages,
             attachment_decay,
             channel_mentions,
@@ -1237,6 +1258,63 @@ impl<T: Transport> MessagesShard<T> {
                     budget,
                 )
                 .await
+            })
+            .buffer_unordered(ENRICHMENT_QUERY_CONCURRENCY)
+            .collect::<Vec<_>>()
+            .await
+            .into_iter()
+            .flatten()
+            .collect()
+    }
+
+    async fn fetch_poll_results_for_messages(
+        &self,
+        messages: &[Message],
+        options: &ResponseBuildOptions,
+    ) -> HashMap<i64, PollTally> {
+        let Some(poll_counts) = self.storage.poll_counts() else {
+            return HashMap::new();
+        };
+        let viewer_user_id = (options.include_reactions && options.viewer_user_id > 0)
+            .then_some(options.viewer_user_id);
+        let mut groups: HashMap<(i64, i32), Vec<PollAnswers>> = HashMap::new();
+        let mut seen = HashSet::new();
+        for message in messages {
+            let Some(poll) = &message.poll else {
+                continue;
+            };
+            if !seen.insert((message.channel_id, message.message_id)) {
+                continue;
+            }
+            let answer_ids = poll
+                .answers
+                .iter()
+                .flatten()
+                .filter_map(|answer| answer.answer_id)
+                .collect();
+            groups
+                .entry((message.channel_id, snowflake_to_bucket(message.message_id)))
+                .or_default()
+                .push((message.message_id, answer_ids));
+        }
+        let mut batches = Vec::new();
+        for ((channel_id, bucket), polls) in groups {
+            for chunk in polls.chunks(REACTION_MESSAGE_BATCH_SIZE) {
+                batches.push((channel_id, bucket, chunk.to_vec()));
+            }
+        }
+        stream::iter(batches)
+            .map(|(channel_id, bucket, polls)| async move {
+                match poll_counts
+                    .read_polls(channel_id, bucket, &polls, viewer_user_id)
+                    .await
+                {
+                    Ok(tallies) => tallies,
+                    Err(error) => {
+                        tracing::warn!(%error, channel_id, bucket, "poll result read failed");
+                        HashMap::new()
+                    }
+                }
             })
             .buffer_unordered(ENRICHMENT_QUERY_CONCURRENCY)
             .collect::<Vec<_>>()
@@ -1517,6 +1595,10 @@ impl<T: Transport> MessagesShard<T> {
             mention_channels: (!mention_channels.is_empty()).then_some(mention_channels),
             users: (!users.is_empty()).then_some(users),
             embeds,
+            poll: message
+                .poll
+                .as_ref()
+                .map(|poll| map_poll_response(poll, context.polls.get(&message.message_id))),
             attachments,
             stickers,
             reactions: context.reactions.get(&message.message_id).cloned(),
@@ -1865,6 +1947,16 @@ impl<T: Transport> MessagesShard<T> {
 }
 
 impl MessagesStorage {
+    fn poll_counts(&self) -> Option<&Arc<ReactionCounts>> {
+        match self {
+            MessagesStorage::Postgres(storage) => Some(&storage.poll_counts),
+            #[cfg(feature = "scylla")]
+            MessagesStorage::Scylla(storage) => Some(&storage.poll_counts),
+            #[cfg(test)]
+            MessagesStorage::Deletions(_) => None,
+        }
+    }
+
     async fn get_by_id(
         &self,
         channel_id: i64,
@@ -3009,7 +3101,7 @@ fn parse_i64(value: &str, field_name: &str) -> anyhow::Result<i64> {
         .map_err(|error| anyhow::anyhow!("invalid {field_name}: {error}"))
 }
 
-fn snowflake_to_epoch_millis(snowflake: i64) -> i64 {
+pub(crate) fn snowflake_to_epoch_millis(snowflake: i64) -> i64 {
     (snowflake >> 22) + FLUXER_EPOCH_MS
 }
 
@@ -3814,6 +3906,92 @@ fn convert_embed(e: udt::EmbedUdt) -> MessageEmbed {
     }
 }
 
+fn map_poll_emoji(emoji: &MessagePollEmoji) -> Option<ApiPollEmoji> {
+    let name = emoji.name.clone().filter(|name| !name.is_empty())?;
+    Some(ApiPollEmoji {
+        id: emoji.id.map(|id| id.to_string()),
+        name,
+        animated: emoji.id.map(|_| emoji.animated.unwrap_or(false)),
+    })
+}
+
+fn map_poll_response(poll: &MessagePoll, tally: Option<&PollTally>) -> ApiMessagePoll {
+    ApiMessagePoll {
+        question: ApiPollQuestion {
+            text: poll
+                .question
+                .as_ref()
+                .and_then(|question| question.text.clone())
+                .unwrap_or_default(),
+        },
+        answers: poll
+            .answers
+            .iter()
+            .flatten()
+            .filter_map(|answer| {
+                let media = answer.poll_media.as_ref();
+                Some(ApiPollAnswer {
+                    answer_id: answer.answer_id?,
+                    poll_media: ApiPollMedia {
+                        text: media
+                            .and_then(|media| media.text.clone())
+                            .unwrap_or_default(),
+                        emoji: media
+                            .and_then(|media| media.emoji.as_ref())
+                            .and_then(map_poll_emoji),
+                    },
+                })
+            })
+            .collect(),
+        expiry: epoch_millis_to_iso(poll.expiry.unwrap_or_default()),
+        allow_multiselect: poll.allow_multiselect.unwrap_or(false),
+        anonymous_voting: poll.anonymous_voting.unwrap_or(false),
+        layout_type: poll.layout_type.unwrap_or(1),
+        results: tally.map(|tally| ApiPollResults {
+            is_finalized: tally.finalized,
+            answer_counts: tally
+                .answers
+                .iter()
+                .map(|(id, count, me_voted)| ApiPollAnswerCount {
+                    id: *id,
+                    count: *count,
+                    me_voted: *me_voted,
+                })
+                .collect(),
+        }),
+    }
+}
+
+fn convert_poll_media(media: udt::PollMediaUdt) -> MessagePollMedia {
+    MessagePollMedia {
+        text: media.text,
+        emoji: media.emoji.map(|emoji| MessagePollEmoji {
+            id: emoji.id,
+            name: emoji.name,
+            animated: emoji.animated,
+        }),
+    }
+}
+
+fn convert_poll(poll: udt::PollUdt) -> MessagePoll {
+    MessagePoll {
+        question: poll.question.map(convert_poll_media),
+        answers: poll.answers.map(|answers| {
+            answers
+                .into_iter()
+                .map(|answer| MessagePollAnswer {
+                    answer_id: answer.answer_id,
+                    poll_media: answer.poll_media.map(convert_poll_media),
+                })
+                .collect()
+        }),
+        expiry: poll.expiry.as_ref().map(dt_to_epoch_millis),
+        allow_multiselect: poll.allow_multiselect,
+        layout_type: poll.layout_type,
+        anonymous_voting: poll.anonymous_voting,
+    }
+}
+
 fn convert_sticker_item(s: udt::StickerItemUdt) -> MessageStickerItem {
     MessageStickerItem {
         sticker_id: s.sticker_id,
@@ -3913,6 +4091,7 @@ impl From<MessageDbRow> for Message {
             embeds: row
                 .embeds
                 .map(|v| v.into_iter().map(convert_embed).collect()),
+            poll: row.poll.map(convert_poll),
             sticker_items: row
                 .sticker_items
                 .map(|v| v.into_iter().map(convert_sticker_item).collect()),

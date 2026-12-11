@@ -9,12 +9,14 @@ import {CloudUpload} from '@app/features/messaging/upload/CloudUpload';
 import {normalizeMessageContent} from '@app/features/messaging/utils/MessageRequestUtils';
 import type {User} from '@app/features/user/models/User';
 import {MessageStates, MessageTypes} from '@fluxer/constants/src/ChannelConstants';
+import {POLL_DEFAULT_DURATION_HOURS, PollLayoutTypes} from '@fluxer/constants/src/PollConstants';
 import type {
 	AllowedMentions,
 	MessageAttachment,
 	MessageReference,
 	MessageStickerItem,
 } from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
+import type {MessageCreatePoll, MessagePollResponse} from '@fluxer/schema/src/domains/message/PollSchemas';
 
 interface MessageSubmitData {
 	content: string;
@@ -25,6 +27,37 @@ interface MessageSubmitData {
 	replyMentioning?: boolean;
 	stickers?: Array<MessageStickerItem>;
 	favoriteMemeId?: string;
+	poll?: MessageCreatePoll;
+}
+
+const HOUR_MS = 3_600_000;
+
+function buildOptimisticPoll(request: MessageCreatePoll): MessagePollResponse {
+	return {
+		question: {text: request.question.text},
+		answers: request.answers.map((answer, index) => {
+			const emoji = answer.poll_media.emoji;
+			return {
+				answer_id: index + 1,
+				poll_media: {
+					text: answer.poll_media.text,
+					...(emoji?.name
+						? {
+								emoji: {
+									id: emoji.id == null ? null : String(emoji.id),
+									name: emoji.name,
+									animated: emoji.animated ?? false,
+								},
+							}
+						: {}),
+				},
+			};
+		}),
+		expiry: new Date(Date.now() + (request.duration ?? POLL_DEFAULT_DURATION_HOURS) * HOUR_MS).toISOString(),
+		allow_multiselect: request.allow_multiselect ?? false,
+		anonymous_voting: request.anonymous_voting ?? false,
+		layout_type: request.layout_type ?? PollLayoutTypes.DEFAULT,
+	};
 }
 
 export function createUploadingAttachments(
@@ -60,7 +93,9 @@ export function createOptimisticMessage(data: MessageSubmitData, attachments: Ar
 		state: MessageStates.SENDING,
 		nonce: data.nonce,
 		attachments,
+		poll: data.poll ? buildOptimisticPoll(data.poll) : undefined,
 		_allowedMentions: data.referencedMessage ? {replied_user: data.replyMentioning ?? true} : undefined,
+		_pollRequest: data.poll,
 	});
 }
 

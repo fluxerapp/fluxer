@@ -21,6 +21,7 @@ import {
 	COPY_MESSAGE_LINK_DESCRIPTOR,
 	DELETE_MESSAGE_DESCRIPTOR,
 	EDIT_MESSAGE_DESCRIPTOR,
+	END_POLL_NOW_DESCRIPTOR,
 	MARK_AS_UNREAD_DESCRIPTOR,
 	PIN_MESSAGE_DESCRIPTOR,
 	REMOVE_BOOKMARK_DESCRIPTOR,
@@ -49,6 +50,7 @@ import {
 	DebugMessageIcon,
 	DeleteIcon,
 	EditMessageIcon,
+	EndPollIcon,
 	ForwardIcon,
 	MarkAsUnreadIcon,
 	PinIcon,
@@ -134,6 +136,7 @@ export const messageActionMenuItemIds = {
 	crosspost: 'message_crosspost',
 	createThread: 'create_thread',
 	edit: 'edit',
+	endPoll: 'end_poll',
 	pinMessage: 'message_pin',
 	bookmarkMessage: 'message_bookmark',
 	suppressEmbeds: 'suppress_embeds',
@@ -327,13 +330,27 @@ export const useMessageActionMenuData = (
 					onClick: () => openCreateThread(permissions.channel, message.id),
 				});
 			}
-			if (message.isCurrentUserAuthor() && message.isUserMessage() && !message.messageSnapshots) {
+			if (message.isCurrentUserAuthor() && message.isUserMessage() && !message.messageSnapshots && !message.poll) {
 				interactionActions.push({
 					id: messageActionMenuItemIds.edit,
 					icon: <EditMessageIcon size={20} data-flx="channel.message-action-menu.groups.edit-message-icon" />,
 					label: i18n._(EDIT_MESSAGE_DESCRIPTOR),
 					onClick: handlers.handleEditMessage,
 					shortcut: <KeybindHint action="message_edit" data-flx="channel.message-action-menu.groups.keybind-hint--5" />,
+				});
+			}
+			if (
+				message.isCurrentUserAuthor() &&
+				message.poll &&
+				!message.pollFinalized &&
+				message.state === MessageStates.SENT &&
+				Date.parse(message.poll.expiry) > Date.now()
+			) {
+				interactionActions.push({
+					id: messageActionMenuItemIds.endPoll,
+					icon: <EndPollIcon size={20} data-flx="channel.message-action-menu.groups.end-poll-icon" />,
+					label: i18n._(END_POLL_NOW_DESCRIPTOR),
+					onClick: handlers.handleEndPoll,
 				});
 			}
 			if (message.isUserMessage() && permissions?.canPinMessage) {

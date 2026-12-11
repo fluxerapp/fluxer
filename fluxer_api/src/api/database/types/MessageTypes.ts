@@ -117,6 +117,31 @@ export interface MessageSnapshot {
 	flags: number;
 }
 
+export interface MessagePollEmoji {
+	id: EmojiID | null;
+	name: string | null;
+	animated: boolean | null;
+}
+
+interface MessagePollMedia {
+	text: string | null;
+	emoji: MessagePollEmoji | null;
+}
+
+interface MessagePollAnswer {
+	answer_id: number;
+	poll_media: MessagePollMedia | null;
+}
+
+export interface MessagePoll {
+	question: MessagePollMedia | null;
+	answers: Array<MessagePollAnswer> | null;
+	expiry: Date | null;
+	allow_multiselect: boolean | null;
+	anonymous_voting: boolean | null;
+	layout_type: number | null;
+}
+
 export interface MessageCall {
 	participant_ids: Set<UserID> | null;
 	ended_timestamp: Date | null;
@@ -141,6 +166,7 @@ export interface MessageRow {
 	mention_channels: Set<ChannelID> | null;
 	attachments: Array<MessageAttachment> | null;
 	embeds: Array<MessageEmbed> | null;
+	poll: MessagePoll | null;
 	sticker_items: Array<MessageStickerItem> | null;
 	message_reference: MessageReference | null;
 	message_snapshots: Array<MessageSnapshot> | null;
@@ -168,6 +194,7 @@ export const MESSAGE_COLUMNS = [
 	'mention_channels',
 	'attachments',
 	'embeds',
+	'poll',
 	'sticker_items',
 	'message_reference',
 	'message_snapshots',
@@ -281,6 +308,84 @@ export const MESSAGE_REACTION_EMOJI_COLUMNS = [
 	'emoji_animated',
 	'first_reacted_at',
 ] as const satisfies ReadonlyArray<keyof MessageReactionEmojiRow>;
+
+export interface MessagePollVoteRow {
+	channel_id: ChannelID;
+	bucket: number;
+	message_id: MessageID;
+	answer_id: number;
+	user_id: UserID;
+	created_at: Date | null;
+}
+
+export const MESSAGE_POLL_VOTE_COLUMNS = [
+	'channel_id',
+	'bucket',
+	'message_id',
+	'answer_id',
+	'user_id',
+	'created_at',
+] as const satisfies ReadonlyArray<keyof MessagePollVoteRow>;
+
+export interface MessagePollVoteCountRow {
+	channel_id: ChannelID;
+	bucket: number;
+	message_id: MessageID;
+	cutoff: Date;
+	answer_id: number;
+	delta: bigint;
+}
+
+export const MESSAGE_POLL_VOTE_COUNT_COLUMNS = [
+	'channel_id',
+	'bucket',
+	'message_id',
+	'cutoff',
+	'answer_id',
+	'delta',
+] as const satisfies ReadonlyArray<keyof MessagePollVoteCountRow>;
+
+export interface MessagePollStateRow {
+	channel_id: ChannelID;
+	bucket: number;
+	message_id: MessageID;
+	cutoff: Date;
+	backfilled: boolean;
+	base: Map<string, number> | null;
+	removed: Set<string> | null;
+	removed_version: number;
+	finalized: boolean | null;
+	final_counts: Map<number, number> | null;
+	result_message_id: MessageID | null;
+}
+
+export const MESSAGE_POLL_STATE_COLUMNS = [
+	'channel_id',
+	'bucket',
+	'message_id',
+	'cutoff',
+	'backfilled',
+	'base',
+	'removed',
+	'removed_version',
+	'finalized',
+	'final_counts',
+	'result_message_id',
+] as const satisfies ReadonlyArray<keyof MessagePollStateRow>;
+
+export interface PollExpiryRow {
+	minute_bucket: number;
+	expires_at: Date;
+	message_id: MessageID;
+	channel_id: ChannelID;
+}
+
+export const POLL_EXPIRY_COLUMNS = [
+	'minute_bucket',
+	'expires_at',
+	'message_id',
+	'channel_id',
+] as const satisfies ReadonlyArray<keyof PollExpiryRow>;
 
 export interface MessageByAuthorRow {
 	author_id: UserID;

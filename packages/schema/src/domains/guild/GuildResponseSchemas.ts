@@ -148,6 +148,11 @@ export const GuildFeatureSchema = withOpenApiType(
 				'SELF_ASSIGNABLE_ROLES_ENABLED',
 				'Members can add and remove the roles in self_assignable_role_sections on themselves',
 			],
+			[
+				GuildFeatures.POLLS,
+				'POLLS',
+				'Everyone who can send polls in the guild can create them while the polls experiment is on',
+			],
 		],
 		'A guild feature flag',
 	),

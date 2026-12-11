@@ -1,0 +1,161 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: 1.25rem;
+}
+
+.answers {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.sectionLabel {
+	color: var(--text-primary);
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+
+.answerRow {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.emojiSlot {
+	position: relative;
+	display: flex;
+}
+
+.emojiButton {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 2rem;
+	block-size: 2rem;
+	padding: 0;
+	border: none;
+	border-radius: var(--radius-md);
+	background: transparent;
+	color: var(--text-tertiary);
+	font-size: 1.25rem;
+	cursor: pointer;
+	transition:
+		background-color 0.1s ease,
+		color 0.1s ease;
+}
+
+.emojiButton svg {
+	inline-size: 1.375rem;
+	block-size: 1.375rem;
+}
+
+.emojiButton:hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-primary);
+}
+
+.clearEmojiButton {
+	position: absolute;
+	inset-block-start: -0.25rem;
+	inset-inline-end: -0.25rem;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 1rem;
+	block-size: 1rem;
+	padding: 0;
+	border: none;
+	border-radius: var(--radius-full);
+	background: var(--background-tertiary);
+	color: var(--text-secondary);
+	font-size: 0.5625rem;
+	cursor: pointer;
+	opacity: 0;
+	transition: opacity 0.1s ease;
+}
+
+.clearEmojiButton svg {
+	inline-size: 0.625rem;
+	block-size: 0.625rem;
+}
+
+.clearEmojiButton:hover {
+	color: var(--text-primary);
+}
+
+.emojiSlot:hover .clearEmojiButton,
+.clearEmojiButton:focus-visible {
+	opacity: 1;
+}
+
+.answerInput {
+	flex: 1 1 auto;
+	min-inline-size: 0;
+}
+
+.counter {
+	color: var(--text-tertiary);
+	font-family: ui-monospace, monospace;
+	font-size: 0.75rem;
+	line-height: 1rem;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	opacity: 0;
+	transition: opacity 0.1s ease;
+}
+
+.answerRow:focus-within .counter {
+	opacity: 1;
+}
+
+:global(.theme-light) .counter {
+	color: var(--text-primary-muted);
+}
+
+.removeButton {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	inline-size: 2rem;
+	block-size: 2rem;
+	padding: 0;
+	border: none;
+	border-radius: var(--radius-md);
+	background: transparent;
+	color: var(--text-tertiary);
+	font-size: 1.125rem;
+	cursor: pointer;
+	transition:
+		background-color 0.1s ease,
+		color 0.1s ease;
+}
+
+.removeButton svg {
+	inline-size: 1.125rem;
+	block-size: 1.125rem;
+}
+
+.removeButton:hover {
+	background: var(--background-modifier-hover);
+	color: var(--status-danger);
+}
+
+.addAnswer {
+	display: flex;
+}
+
+.error {
+	color: color-mix(in srgb, var(--status-danger) 78%, var(--text-primary) 22%);
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+}
+
+@media (hover: none) {
+	.clearEmojiButton {
+		opacity: 1;
+	}
+}

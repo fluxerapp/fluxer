@@ -85,6 +85,11 @@ export const Endpoints = {
 		`/channels/${channelId}/messages/${messageId}/reactions/${emoji}`,
 	CHANNEL_MESSAGE_REACTION_USERS: (channelId: string, messageId: string, emoji: string) =>
 		`/channels/${channelId}/messages/${messageId}/reactions/${emoji}/users`,
+	CHANNEL_POLL_MY_ANSWERS: (channelId: string, messageId: string) =>
+		`/channels/${channelId}/polls/${messageId}/answers/@me`,
+	CHANNEL_POLL_ANSWER_VOTERS: (channelId: string, messageId: string, answerId: number) =>
+		`/channels/${channelId}/polls/${messageId}/answers/${answerId}`,
+	CHANNEL_POLL_EXPIRE: (channelId: string, messageId: string) => `/channels/${channelId}/polls/${messageId}/expire`,
 	CHANNEL_MESSAGE_REACTION_QUERY: (channelId: string, messageId: string, emoji: string, query = ME) =>
 		`/channels/${channelId}/messages/${messageId}/reactions/${emoji}/${query}`,
 	CHANNEL_MESSAGE_REACTIONS: (channelId: string, messageId: string) =>

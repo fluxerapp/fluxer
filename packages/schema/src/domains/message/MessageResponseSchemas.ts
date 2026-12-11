@@ -10,6 +10,7 @@ import {ChannelResponse, ThreadChannelResponse} from '@fluxer/schema/src/domains
 import {ThreadMemberResponse} from '@fluxer/schema/src/domains/channel/ThreadSchemas';
 import type {GuildMemberData} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
 import {type MessageEmbed, MessageEmbedResponse} from '@fluxer/schema/src/domains/message/EmbedSchemas';
+import {type MessageCreatePoll, MessagePollResponse} from '@fluxer/schema/src/domains/message/PollSchemas';
 import {type UserPartial, UserPartialResponse} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
 import {MessageReferenceTypeSchema, MessageTypeSchema} from '@fluxer/schema/src/primitives/MessageValidators';
 import {
@@ -150,6 +151,7 @@ const MessageBaseResponseSchema = z.object({
 			'Users referenced from non-notifying content, embed, and snapshot text, included for client-side resolution',
 		),
 	embeds: z.array(MessageEmbedResponse).nullish().describe('The embeds attached to the message'),
+	poll: MessagePollResponse.nullish().describe('The poll attached to the message'),
 	attachments: z.array(MessageAttachmentResponse).nullish().describe('The files attached to the message'),
 	stickers: z.array(MessageStickerResponse).nullish().describe('The stickers sent with the message'),
 	reactions: z.array(MessageReactionResponse).nullish().describe('The reactions on the message'),
@@ -196,6 +198,12 @@ export type ChannelPinsResponse = z.infer<typeof ChannelPinsResponse>;
 export const ReactionUsersListResponse = z.array(z.lazy(() => UserPartialResponse));
 
 export type ReactionUsersListResponse = z.infer<typeof ReactionUsersListResponse>;
+
+export const PollAnswerVotersResponse = z.object({
+	users: z.array(z.lazy(() => UserPartialResponse)).describe('Users who voted for the answer, ordered by user ID'),
+});
+
+export type PollAnswerVotersResponse = z.infer<typeof PollAnswerVotersResponse>;
 
 export const ReactionUsersPageResponse = z.object({
 	items: z.array(z.lazy(() => UserPartialResponse)).describe('Users who reacted with the requested emoji'),
@@ -349,6 +357,7 @@ export interface Message {
 	readonly mention_channels?: ReadonlyArray<ChannelMention>;
 	readonly users?: ReadonlyArray<UserPartial>;
 	readonly embeds?: ReadonlyArray<MessageEmbed>;
+	readonly poll?: MessagePollResponse | null;
 	readonly attachments?: ReadonlyArray<MessageAttachment>;
 	readonly stickers?: ReadonlyArray<MessageStickerItem>;
 	readonly reactions?: ReadonlyArray<MessageReaction>;
@@ -361,6 +370,7 @@ export interface Message {
 	readonly nonce?: string;
 	readonly _allowedMentions?: AllowedMentions;
 	readonly _favoriteMemeId?: string;
+	readonly _pollRequest?: MessageCreatePoll;
 }
 
 export const MessagePurgeResponse = z.object({deleted_count: z.number().int().nonnegative()});

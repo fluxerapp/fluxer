@@ -243,6 +243,7 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		accountsConfig,
 		guildVisitsConfig,
 		selfAssignableRolesConfig,
+		pollsConfig,
 		stageChannelsConfig,
 	] = await Promise.all([
 		instanceConfigRepository.getSsoConfig(),
@@ -258,6 +259,7 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		instanceConfigRepository.getAccountsConfig(),
 		instanceConfigRepository.getGuildVisitsConfig(),
 		instanceConfigRepository.getSelfAssignableRolesConfig(),
+		instanceConfigRepository.getPollsConfig(),
 		instanceConfigRepository.getStageChannelsConfig(),
 	]);
 	const [
@@ -317,6 +319,7 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		accounts: accountsConfig,
 		guild_visits: guildVisitsConfig,
 		self_assignable_roles: selfAssignableRolesConfig,
+		polls: pollsConfig,
 		stage_channels: stageChannelsConfig,
 		experiment_delivery: experimentDelivery,
 		registration: {
@@ -752,6 +755,12 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 		({data}) => data.self_assignable_roles,
 		async (selfAssignableRoles, {instanceConfigRepository}) => {
 			await instanceConfigRepository.updateSelfAssignableRolesConfig(selfAssignableRoles);
+		},
+	),
+	polls: createInstanceConfigSectionApplier(
+		({data}) => data.polls,
+		async (polls, {instanceConfigRepository}) => {
+			await instanceConfigRepository.updatePollsConfig(polls);
 		},
 	),
 	stage_channels: createInstanceConfigSectionApplier(

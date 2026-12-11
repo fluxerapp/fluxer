@@ -24,6 +24,7 @@ import gleam/erlang/process.{type Subject}
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
+import gleam/result
 import gleam/set
 
 const default_interval_ms = 650
@@ -334,7 +335,31 @@ fn send_all(
 }
 
 fn originals(guild: GuildId, items: List(Item)) -> List(SessionInbox) {
-  list.map(items, original(guild, _))
+  list.map(net_votes(items), original(guild, _))
+}
+
+fn net_votes(items: List(Item)) -> List(Item) {
+  let #(_, dropped) =
+    list.fold(items, #(dict.new(), set.new()), fn(acc, item) {
+      let #(open, dropped) = acc
+      case item.held.answer {
+        None -> acc
+        Some(answer) -> {
+          let key = #(item.held.reaction.user, answer)
+          case dict.get(open, key) {
+            Ok(#(seq, name)) if name != item.held.name -> #(
+              dict.delete(open, key),
+              set.insert(set.insert(dropped, seq), item.seq),
+            )
+            _ -> #(dict.insert(open, key, #(item.seq, item.held.name)), dropped)
+          }
+        }
+      }
+    })
+  case set.is_empty(dropped) {
+    True -> items
+    False -> list.filter(items, fn(item) { !set.contains(dropped, item.seq) })
+  }
 }
 
 fn original(guild: GuildId, item: Item) -> SessionInbox {
@@ -347,8 +372,12 @@ fn original(guild: GuildId, item: Item) -> SessionInbox {
 }
 
 fn batched(guild: GuildId, items: List(Item), pack: Int) -> List(SessionInbox) {
+  let #(votes, reactions) =
+    list.partition(net_votes(items), fn(item) {
+      option.is_some(item.held.answer)
+    })
   let #(removes, adds) =
-    list.fold(items, #([], []), fn(acc, item) {
+    list.fold(reactions, #([], []), fn(acc, item) {
       let #(removes, adds) = acc
       case item.held.name {
         "MESSAGE_REACTION_ADD" -> #(removes, [item, ..adds])
@@ -359,12 +388,44 @@ fn batched(guild: GuildId, items: List(Item), pack: Int) -> List(SessionInbox) {
           }
       }
     })
-  list.append(
-    originals(guild, list.reverse(removes)),
+  list.flatten([
+    list.map(list.reverse(removes), original(guild, _)),
+    vote_frames(guild, votes, "MESSAGE_POLL_VOTE_REMOVE", pack),
+    vote_frames(guild, votes, "MESSAGE_POLL_VOTE_ADD", pack),
     list.reverse(adds)
       |> list.sized_chunk(max_batch)
       |> list.map(add_frame(guild, _, pack)),
-  )
+  ])
+}
+
+fn vote_frames(
+  guild: GuildId,
+  votes: List(Item),
+  name: String,
+  pack: Int,
+) -> List(SessionInbox) {
+  list.filter(votes, fn(item) { item.held.name == name })
+  |> list.sized_chunk(max_batch)
+  |> list.map(fn(chunk) {
+    case chunk {
+      [single] -> original(guild, single)
+      _ ->
+        session.GuildDispatch(
+          guild:,
+          event: name <> "_MANY",
+          payload: raw_json.pack(
+            reactions.vote_batch(
+              list.filter_map(chunk, fn(item) {
+                option.to_result(item.held.answer, Nil)
+                |> result.map(fn(answer) { #(item.held.reaction, answer) })
+              }),
+            ),
+            pack,
+          ),
+          facts: plain(guild),
+        )
+    }
+  })
 }
 
 fn cancel(
