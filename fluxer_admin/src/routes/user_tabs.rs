@@ -30,6 +30,7 @@ pub struct TabQuery {
     pub message: Option<String>,
     pub badge_query: Option<String>,
     pub badge_picks: Vec<String>,
+    pub refund_check: bool,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -57,7 +58,7 @@ pub async fn render(
             } else {
                 None
             };
-            let (limit_config, custom_badges) = tokio::join!(
+            let (limit_config, custom_badges, refund_check) = tokio::join!(
                 async {
                     client
                         .get_limit_config()
@@ -78,6 +79,26 @@ pub async fn render(
                     } else {
                         None
                     }
+                },
+                async {
+                    if config.self_hosted {
+                        None
+                    } else if query.refund_check {
+                        Some(
+                            match client
+                                .get_premium_refund_eligibility(user_id)
+                                .await
+                                .log_error("load refund eligibility for user overview")
+                            {
+                                Some(eligibility) => {
+                                    tabs::overview::RefundCheck::Loaded(eligibility)
+                                }
+                                None => tabs::overview::RefundCheck::Failed,
+                            },
+                        )
+                    } else {
+                        Some(tabs::overview::RefundCheck::NotChecked)
+                    }
                 }
             );
             Some(tabs::overview::overview_tab_with_sources(
@@ -89,6 +110,7 @@ pub async fn render(
                     change_log: change_log.as_ref(),
                     limit_config: limit_config.as_ref(),
                     custom_badges: custom_badges.as_ref(),
+                    refund_check: refund_check.as_ref(),
                 },
                 account_identity.mode.is_username(),
             ))
