@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {ChannelID, MessageID, UserID} from '@app/api/BrandedTypes';
+import type {ChannelID, GuildID, MessageID, UserID} from '@app/api/BrandedTypes';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import type {AuthenticatedChannel} from '@app/api/channel/services/AuthenticatedChannel';
 import {MessageInteractionAuthService} from '@app/api/channel/services/interaction/MessageInteractionAuthService';
@@ -280,7 +280,11 @@ export class MessageInteractionService {
 		after?: UserID;
 	}): Promise<UserPage> {
 		const authChannel = await this.authService.getChannelAuthenticated({userId, channelId, viewer});
-		return this.pollVoteService.getVoters({authChannel, messageId, answerId, limit, after});
+		return this.pollVoteService.getVoters({authChannel, userId, messageId, answerId, limit, after});
+	}
+
+	removeOpenPollVotes(userId: UserID, guildId: GuildID | null): Promise<number> {
+		return this.pollVoteService.removeOpenVotes(userId, guildId);
 	}
 
 	private async startsNewConversation(channel: Channel, userId: UserID): Promise<boolean> {

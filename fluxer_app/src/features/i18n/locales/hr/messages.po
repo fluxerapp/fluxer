@@ -2823,6 +2823,11 @@ msgstr "{resultCount, plural, one {Dostupan je # rezultat} few {Dostupna su # re
 msgid "{resultCount, plural, one {# result} other {# results}}"
 msgstr "{resultCount, plural, one {# rezultat} few {# rezultata} other {# rezultata}}"
 
+#. Summary next to More options when creating a poll that allows more than one answer. {results} is a summary such as "Results shown when the poll ends".
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "{results}, multiple answers allowed"
+msgstr "{results}, dopušteno više odgovora"
+
 #. Note at the top of the self-assignable role section editor's role picker when no role can be added. {roleName} is the lowest role in the community's role list that can moderate members.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRolePicker.tsx
 msgid "{roleName} can moderate members, and roles ranked above it can't be self-assignable. Move {roleName} higher in the role list to unlock them."
@@ -3198,8 +3203,8 @@ msgid "<0/> started a call."
 msgstr "<0/> je započeo/la poziv."
 
 #: src/features/channel/components/PollResultMessage.tsx
-msgid "<0/>'s poll <1>{question}</1> has closed."
-msgstr "Anketa <1>{question}</1> korisnika <0/> je završila."
+msgid "<0/>'s poll <1><2><3/></2></1> has closed."
+msgstr "Anketa <1><2><3/></2></1> korisnika <0/> je završila."
 
 #. One row in the list of people who can't be added to a group DM. {name} is their display name and {reasonText} is the already translated reason. Keep the punctuation your language uses between a label and its explanation.
 #: src/features/channel/components/modals/UnaddableRecipientsConfirmModal.tsx
@@ -4530,6 +4535,11 @@ msgstr "Dodaj e-poštu i lozinku"
 msgid "Add emoji"
 msgstr "Dodaj emoji"
 
+#. Button next to the poll question field that inserts an emoji into the question.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Add emoji to question"
+msgstr "Dodaj emoji u pitanje"
+
 #. Modal or page title for the add-favorite-channels flow.
 #: src/features/expressions/components/modals/AddFavoriteChannelModal.tsx
 msgid "Add favorite channels"
@@ -4950,6 +4960,11 @@ msgstr "Nakon 14 dana vaš će račun biti trajno izbrisan"
 #: src/features/guild/components/modals/guild_tabs/GuildMembersDateRangeModal.tsx
 msgid "After date"
 msgstr "Nakon datuma"
+
+#. Option when creating a poll. Each person sees the vote counts once they have voted.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "After voting"
+msgstr "Nakon glasanja"
 
 #. Shown above the single sign-on button when confirming it's you. Signing in can leave the page, and the person repeats the action afterwards.
 #: src/features/auth/components/modals/SudoSsoReauth.tsx
@@ -5490,7 +5505,9 @@ msgstr "Alternativno"
 msgid "Alternative marker positioning."
 msgstr "Alternativno pozicioniranje oznake."
 
+#. Option when creating a poll. The vote counts are shown at any time.
 #. Short label in the display tab. Keep it concise.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
 #: src/features/user/components/modals/tabs/chat_settings_tab/DisplayTab.tsx
 msgid "Always"
 msgstr "Uvijek"
@@ -5828,10 +5845,25 @@ msgstr "Objave"
 msgid "Annual"
 msgstr "Godišnje"
 
-#. Switch that makes a poll anonymous. In a community only members with the permission to see votes on anonymous polls can see who voted. In a group chat nobody can.
+#. Option when creating a poll. Other members only see the vote counts, not who voted for which answer.
 #: src/features/messaging/components/modals/poll/PollForm.tsx
-msgid "Anonymous voting"
-msgstr "Anonimno glasanje"
+msgid "Anonymous"
+msgstr "Anonimna"
+
+#. Line on a poll, and in the poll composer, for an anonymous poll in a community channel where moderators with the See votes on anonymous polls permission can see who voted. Other members only see the counts.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Anonymous poll. Moderators can see how you vote, other members can't."
+msgstr "Anonimna anketa. Moderatori vide kako glasate, ostali članovi ne."
+
+#. Line on a poll, and in the poll composer, for an anonymous poll in a community channel. Other members, moderators and the author of the poll only see the counts.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Anonymous poll. Other members and moderators can't see how you vote."
+msgstr "Anonimna anketa. Ostali članovi i moderatori ne vide kako glasate."
+
+#. Line on a poll, and in the poll composer, for an anonymous poll in a group direct message. The other people in the group, the author of the poll included, only see the counts.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Anonymous poll. Other people in this group can't see how you vote."
+msgstr "Anonimna anketa. Ostali u ovoj grupi ne vide kako glasate."
 
 #: src/features/user/components/modals/tabs/component_gallery_tab/SelectionsTab.tsx
 msgid "Another checkbox"
@@ -12706,6 +12738,11 @@ msgstr "Država u kojoj se nalazite"
 msgid "Country: {country}"
 msgstr "Država: {country}"
 
+#. Hint under the When the poll ends option of Show results when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Counts stay hidden until the poll ends."
+msgstr "Broj glasova ostaje skriven dok anketa ne završi."
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/MyProfileIndex.ts
 msgid "Cover"
@@ -17108,6 +17145,11 @@ msgstr "Svi"
 msgid "Everyone can listen once it is live."
 msgstr "Svi mogu slušati kad krene uživo."
 
+#. Hint under the Always option of Show results when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Everyone can see the counts while the poll is open."
+msgstr "Svi vide broj glasova dok je anketa otvorena."
+
 #. Shown under the required roles of a self-assignable role section in the editor when none are set.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
 msgid "Everyone can see this section."
@@ -21175,6 +21217,11 @@ msgstr "U pregledniku „Pritisni za govor” radi samo dok je kartica {PRODUCT_
 msgid "In a call"
 msgstr "U pozivu"
 
+#. Tooltip on the anonymous poll icon in a small group, when the vote counts are shown while the poll is open. Others could work out how you voted from which count went up.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "In a small group, the count changing can give your vote away."
+msgstr "U maloj grupi promjena broja glasova može otkriti kako ste glasali."
+
 #: src/features/user/components/profile/VoiceActivityCard.tsx
 msgid "In a stage"
 msgstr ""
@@ -24353,6 +24400,11 @@ msgstr "Članovi s dopuštenjem „{pinMessagesPermissionLabel}” mogu prikvač
 msgid "Members with the \"{mentionEveryonePermissionLabel}\" permission can always mention roles, regardless of this setting."
 msgstr "Članovi s dopuštenjem „{mentionEveryonePermissionLabel}” uvijek mogu spominjati uloge, bez obzira na ovu postavku."
 
+#. Description under the Moderators can see anonymous votes switch in channel settings. "See votes on anonymous polls" is the name of a permission and must match its translation.
+#: src/features/channel/components/modals/channel_tabs/channel_overview_tab/AnonymousVotesSwitch.tsx
+msgid "Members with the See votes on anonymous polls permission can see who voted on anonymous polls in this channel. Polls keep the setting they had when they were posted."
+msgstr "Članovi s dopuštenjem „Vidjeti glasove u anonimnim anketama” vide tko je glasao u anonimnim anketama u ovom kanalu. Ankete zadržavaju postavku koju su imale kad su objavljene."
+
 #. Description text in the message history threshold content. Preserve {readMessageHistoryPermissionLabel}; it is inserted by code. Keep the tone plain and specific.
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/MessageHistoryThresholdContent.tsx
 msgid "Members without the {readMessageHistoryPermissionLabel} permission can view messages sent after this date."
@@ -25048,6 +25100,11 @@ msgstr "Radnje moderiranja u zajednici {communityName} zahtijevaju dvostruku pro
 msgid "Moderator"
 msgstr "Moderator"
 
+#. Switch in channel settings. When on, members with the See votes on anonymous polls permission can see who voted on anonymous polls posted in this channel.
+#: src/features/channel/components/modals/channel_tabs/channel_overview_tab/AnonymousVotesSwitch.tsx
+msgid "Moderators can see anonymous votes"
+msgstr "Moderatori vide anonimne glasove"
+
 #. Short label in the authentication date of birth field. Keep the tone plain and specific.
 #: src/features/auth/flow/DateOfBirthField.tsx
 msgid "Month"
@@ -25125,7 +25182,9 @@ msgid "More media actions"
 msgstr "Više radnji s medijima"
 
 #. Generic overflow-menu trigger aria-label / tooltip ("…" or kebab menu).
+#. Title of the collapsed section with the less common poll settings, such as when results are shown.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
+#: src/features/messaging/components/modals/poll/PollForm.tsx
 msgid "More options"
 msgstr "Više opcija"
 
@@ -29238,6 +29297,11 @@ msgstr "Ljudi u vašim zajednicama moraju vam biti prijatelji prije nego što va
 msgid "People need to be your friend before they can message you. They can still send you a friend request."
 msgstr "Ljudi vam moraju biti prijatelji prije nego što vam mogu poslati poruku. I dalje vam mogu poslati zahtjev za prijateljstvo."
 
+#. Hint under the After voting option of Show results when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "People see the counts once they vote."
+msgstr "Svatko vidi broj glasova nakon što glasa."
+
 #. Text under the title of the start stage dialog. Explains where the stage topic shows up.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "People see the topic in the channel list and on the stage."
@@ -29852,8 +29916,8 @@ msgstr "Anketa je završila"
 msgid "Poll closed: {question}"
 msgstr "Anketa je završila: {question}"
 
-#. Notification body shown for a message that is a poll. {question} is the poll question.
-#: src/features/notification/utils/MessageNotificationPreview.ts
+#. One-line summary of a message that is a poll, in notifications, reply previews and the direct message list. {question} is the poll question.
+#: src/features/messaging/utils/PollUtils.ts
 msgid "Poll: {question}"
 msgstr "Anketa: {question}"
 
@@ -30549,6 +30613,11 @@ msgstr "Unesite ID korisnika ili korisničko ime osobe koju prijavljujete."
 msgid "PTT"
 msgstr "PTT"
 
+#. Option when creating a poll. Everyone who can see the poll can see who voted for each answer.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Public"
+msgstr "Javna"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Public bot"
@@ -30558,6 +30627,11 @@ msgstr "Javni bot"
 #: src/features/discovery/components/modals/DiscoveryGuildPreviewModal.tsx
 msgid "Public community"
 msgstr "Javna zajednica"
+
+#. Line on a poll, and in the poll composer, saying that everyone who can see the poll in this channel can see who voted for what.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Public poll. Everyone in this channel can see how you vote."
+msgstr "Javna anketa. Svi u ovom kanalu vide kako glasate."
 
 #. Confirm button on the alert shown before publishing a message from an announcement channel.
 #. Link-style button in the prompt under a new announcement channel message. Publishes the message to the communities that follow the channel.
@@ -32941,6 +33015,31 @@ msgstr "Vraćanje {done, number} od {total, number}"
 msgid "Resubscribe"
 msgstr "Ponovno se pretplati"
 
+#. Summary next to More options when creating a poll. The vote counts are shown at any time.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Results always shown"
+msgstr "Rezultati uvijek vidljivi"
+
+#. Line on a poll whose vote counts are shown to each person once they have voted.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Results show after you vote."
+msgstr "Rezultati se prikazuju nakon što glasate."
+
+#. Line on a poll whose vote counts are shown to everyone once the poll has ended.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Results show when the poll ends."
+msgstr "Rezultati se prikazuju kad anketa završi."
+
+#. Summary next to More options when creating a poll. Each person sees the vote counts once they have voted.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Results shown after voting"
+msgstr "Rezultati vidljivi nakon glasanja"
+
+#. Summary next to More options when creating a poll. The vote counts are shown once the poll has ended.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Results shown when the poll ends"
+msgstr "Rezultati vidljivi kad anketa završi"
+
 #. Button that resumes copying favorites to this computer.
 #: src/features/favorites/components/FavoritesSettings.tsx
 msgid "Resume"
@@ -34348,15 +34447,15 @@ msgstr "Vidi ovaj kanal. Odbijanje ovog dopuštenja za {everyoneMention} čini k
 msgid "See votes on anonymous polls"
 msgstr "Vidjeti glasove u anonimnim anketama"
 
-#. Permission description in the channel-scoped permissions editor for the See votes on anonymous polls permission. The quoted name "Manage messages" is a permission name. Reuse its translation.
+#. Permission description in the channel-scoped permissions editor for the See votes on anonymous polls permission. The quoted name "Moderators can see anonymous votes" is a channel setting. Reuse its translation.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
-msgid "See who voted for each answer on anonymous polls in this channel. Members with \"Manage messages\" can always see this."
-msgstr "Vidjeti tko je glasao za koji odgovor u anonimnim anketama u ovom kanalu. Članovi s dopuštenjem „Upravljanje porukama” to uvijek vide."
+msgid "See who voted for each answer on anonymous polls in this channel, if \"Moderators can see anonymous votes\" is on."
+msgstr "Vidjeti tko je glasao za koji odgovor u anonimnim anketama u ovom kanalu, ako je uključeno „Moderatori vide anonimne glasove”."
 
-#. Permission description in the role/permission editor for the See votes on anonymous polls permission at community scope. The quoted name "Manage messages" is a permission name. Reuse its translation.
+#. Permission description in the role/permission editor for the See votes on anonymous polls permission at community scope. The quoted name "Moderators can see anonymous votes" is a channel setting. Reuse its translation.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
-msgid "See who voted for each answer on anonymous polls. Members with \"Manage messages\" can always see this."
-msgstr "Vidjeti tko je glasao za koji odgovor u anonimnim anketama. Članovi s dopuštenjem „Upravljanje porukama” to uvijek vide."
+msgid "See who voted for each answer on anonymous polls, in channels where \"Moderators can see anonymous votes\" is on."
+msgstr "Vidjeti tko je glasao za koji odgovor u anonimnim anketama, u kanalima u kojima je uključeno „Moderatori vide anonimne glasove”."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
@@ -36201,7 +36300,9 @@ msgid "Show requests"
 msgstr ""
 
 #. Button that shows the poll results before you vote.
+#. Label of the choice of when the vote counts of a poll are shown, when creating a poll.
 #: src/features/channel/components/Poll.tsx
+#: src/features/messaging/components/modals/poll/PollForm.tsx
 msgid "Show results"
 msgstr "Prikaži rezultate"
 
@@ -40986,21 +41087,6 @@ msgstr "Ovaj plan nije dostupan. Obratite se administratorima ove instance."
 msgid "This poll has ended."
 msgstr "Ova je anketa završila."
 
-#. Note on an anonymous poll in a community, shown to members who can see who voted because they have the permission for it.
-#: src/features/channel/components/Poll.tsx
-msgid "This poll is anonymous, but you can see who voted."
-msgstr "Ova anketa je anonimna, ali vi vidite tko je glasao."
-
-#. Note on an anonymous poll in a direct message or group chat. Nobody can see who voted, only the vote counts.
-#: src/features/channel/components/Poll.tsx
-msgid "This poll is anonymous."
-msgstr "Ova anketa je anonimna."
-
-#. Note on an anonymous poll in a community, shown to members who cannot see who voted. Members with the permission to see votes on anonymous polls can.
-#: src/features/channel/components/Poll.tsx
-msgid "This poll is anonymous. Moderators can still see who voted."
-msgstr "Ova anketa je anonimna. Moderatori ipak vide tko je glasao."
-
 #. Toast shown when someone picks more than one answer on a poll that allows one.
 #: src/features/messaging/commands/PollCommands.tsx
 msgid "This poll only allows one answer."
@@ -45211,6 +45297,11 @@ msgstr "Povećaj glasnoću"
 msgid "Vote"
 msgstr "Glasaj"
 
+#. Label of the choice between public and anonymous votes when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Votes"
+msgstr "Glasovi"
+
 #. Body of the dialog that asks the poll author to confirm ending their poll early.
 #: src/features/messaging/commands/PollCommands.tsx
 msgid "Voting stops right away and everyone sees the final results."
@@ -46010,6 +46101,11 @@ msgstr "Kada su uključeni pregledi, {productName} povremeno prenosi JPEG slike 
 msgid "When streaming privacy is on"
 msgstr "Kada je privatnost prijenosa uključena"
 
+#. Option when creating a poll. The vote counts are shown once the poll has ended.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "When the poll ends"
+msgstr "Kad anketa završi"
+
 #. Empty state body in the friends list Online tab.
 #: src/features/channel/components/friends/views/FriendsList.tsx
 msgid "When they come online, they'll appear right here."
@@ -46786,6 +46882,11 @@ msgstr "Ne možete priložiti datoteke u ovom kanalu."
 #: src/features/user/components/modals/UserProfileModal.tsx
 msgid "You can't befriend yourself"
 msgstr "Ne možete se sprijateljiti sami sa sobom"
+
+#. Small note at the bottom of the poll creation form. The poll settings are fixed once the poll is posted.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "You can't change these after posting."
+msgstr "To ne možete promijeniti nakon objave."
 
 #. Note under a setup wizard choice that becomes permanent once the first account exists.
 #: src/features/app/components/setup/SetupIdentitySteps.tsx

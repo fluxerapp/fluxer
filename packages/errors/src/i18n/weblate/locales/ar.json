@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "المستخدم ليس في القناة.",
 	"permissions.user_not_in_voice": "المستخدم ليس في قناة صوتية.",
 	"permissions.user_owns_guilds": "المستخدم يمتلك مجتمعات.",
+	"polls.anonymous_poll_in_dm_not_allowed": "لا يمكن أن يكون الاستطلاع مجهول الهوية في رسالة مباشرة مع شخص واحد.",
 	"polls.bots_cannot_vote": "لا يمكن للبوتات التصويت في الاستطلاعات.",
 	"polls.cannot_edit_poll_message": "لا يمكنك تعديل رسالة تحتوي على استطلاع.",
 	"polls.cannot_end_other_users_poll": "لا يمكن إنهاء هذا الاستطلاع إلا من قِبل الشخص الذي أرسله.",

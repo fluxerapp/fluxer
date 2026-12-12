@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Tento uživatel není v kanálu.",
 	"permissions.user_not_in_voice": "Tento uživatel není v hlasovém hovoru.",
 	"permissions.user_owns_guilds": "Tento uživatel vlastní komunity.",
+	"polls.anonymous_poll_in_dm_not_allowed": "Anketa v přímé zprávě s jedním člověkem nemůže být anonymní.",
 	"polls.bots_cannot_vote": "Boti nemohou hlasovat v anketách.",
 	"polls.cannot_edit_poll_message": "Zprávu s anketou nemůžete upravit.",
 	"polls.cannot_end_other_users_poll": "Tuto anketu může ukončit jen ten, kdo ji poslal.",

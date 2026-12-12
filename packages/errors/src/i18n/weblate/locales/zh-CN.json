@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "此用户不在频道中。",
 	"permissions.user_not_in_voice": "此用户不在语音频道中。",
 	"permissions.user_owns_guilds": "此用户拥有社区。",
+	"polls.anonymous_poll_in_dm_not_allowed": "与一个人的私信中的投票不能是匿名的。",
 	"polls.bots_cannot_vote": "机器人不能参与投票。",
 	"polls.cannot_edit_poll_message": "你不能编辑包含投票的消息。",
 	"polls.cannot_end_other_users_poll": "只有发起这个投票的人才能结束它。",

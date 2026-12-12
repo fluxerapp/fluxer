@@ -21097,6 +21097,22 @@
 					},
 					"allow_multiselect": {"type": "boolean", "description": "Whether a voter can pick more than one answer"},
 					"anonymous_voting": {"type": "boolean", "description": "Whether the votes are anonymous on this poll"},
+					"moderators_see_votes": {
+						"type": "boolean",
+						"description": "Whether members with SEE_VOTES_ON_ANONYMOUS_POLLS can see who voted on this anonymous poll. Copied from the channel when the poll is posted"
+					},
+					"results_visibility": {
+						"description": "When the vote counts are shown",
+						"type": "integer",
+						"enum": [0, 1, 2],
+						"format": "int32",
+						"x-enumNames": ["ALWAYS", "AFTER_VOTING", "AFTER_END"],
+						"x-enumDescriptions": [
+							"Everyone sees the vote counts at any time",
+							"A user sees the vote counts once they have voted or the poll has ended",
+							"Everyone sees the vote counts once the poll has ended"
+						]
+					},
 					"layout_type": {
 						"description": "The layout of the poll",
 						"allOf": [{"$ref": "#/components/schemas/Int32Type"}]
@@ -21109,7 +21125,12 @@
 								"type": "boolean",
 								"description": "Whether the counts are final because the poll has ended"
 							},
+							"total_votes": {
+								"description": "The number of votes on all answers together",
+								"allOf": [{"$ref": "#/components/schemas/Int32Type"}]
+							},
 							"answer_counts": {
+								"description": "The counts of the answers that have votes. Answers without votes are left out. The whole list is left out while results_visibility hides the counts from you",
 								"type": "array",
 								"items": {
 									"type": "object",
@@ -21129,15 +21150,28 @@
 									},
 									"required": ["id", "count"],
 									"additionalProperties": false
-								},
-								"description": "The counts of the answers that have votes. Answers without votes are left out"
+								}
+							},
+							"me_answer_ids": {
+								"description": "The answers you voted for. Sent only to you, and only while answer_counts is left out",
+								"type": "array",
+								"items": {"$ref": "#/components/schemas/Int32Type"}
 							}
 						},
-						"required": ["is_finalized", "answer_counts"],
+						"required": ["is_finalized", "total_votes"],
 						"additionalProperties": false
 					}
 				},
-				"required": ["question", "answers", "expiry", "allow_multiselect", "anonymous_voting", "layout_type"],
+				"required": [
+					"question",
+					"answers",
+					"expiry",
+					"allow_multiselect",
+					"anonymous_voting",
+					"moderators_see_votes",
+					"results_visibility",
+					"layout_type"
+				],
 				"additionalProperties": false
 			},
 			"MessageEmbedResponse": {
@@ -21536,6 +21570,10 @@
 					},
 					"rtc_p2p": {
 						"description": "Whether calls in the voice channel connect participants directly instead of through a voice server",
+						"type": "boolean"
+					},
+					"moderators_see_anonymous_votes": {
+						"description": "Whether members with SEE_VOTES_ON_ANONYMOUS_POLLS can see who voted on anonymous polls posted in this channel from now on",
 						"type": "boolean"
 					},
 					"last_message_id": {

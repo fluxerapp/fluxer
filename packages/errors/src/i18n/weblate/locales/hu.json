@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Ez a felhasználó nincs a csatornán.",
 	"permissions.user_not_in_voice": "Ez a felhasználó nincs hangcsatornán.",
 	"permissions.user_owns_guilds": "Ez a felhasználó közösségek tulajdonosa.",
+	"polls.anonymous_poll_in_dm_not_allowed": "Egy személlyel folytatott közvetlen üzenetben a szavazás nem lehet névtelen.",
 	"polls.bots_cannot_vote": "A botok nem szavazhatnak.",
 	"polls.cannot_edit_poll_message": "Nem szerkesztheted azt az üzenetet, amelyben szavazás van.",
 	"polls.cannot_end_other_users_poll": "Ezt a szavazást csak az zárhatja le, aki elküldte.",

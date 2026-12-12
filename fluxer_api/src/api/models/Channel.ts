@@ -33,6 +33,7 @@ export class Channel {
 	readonly voiceConnectionLimit: number | null;
 	readonly rtcRegion: string | null;
 	readonly rtcP2p: boolean;
+	readonly moderatorsSeeAnonymousVotes: boolean;
 	readonly lastMessageId: MessageID | null;
 	readonly lastPinTimestamp: Date | null;
 	readonly permissionOverwrites: Map<RoleID | UserID, ChannelPermissionOverwrite>;
@@ -63,6 +64,7 @@ export class Channel {
 		this.voiceConnectionLimit = row.voice_connection_limit ?? voiceLikeChannelConnectionLimit(this.type, null);
 		this.rtcRegion = row.rtc_region ?? null;
 		this.rtcP2p = row.rtc_p2p ?? false;
+		this.moderatorsSeeAnonymousVotes = row.moderators_see_anonymous_votes ?? false;
 		this.lastMessageId = row.last_message_id ?? null;
 		this.lastPinTimestamp = row.last_pin_timestamp ?? null;
 		this.permissionOverwrites = new Map();
@@ -120,6 +122,7 @@ export class Channel {
 			voice_connection_limit: this.voiceConnectionLimit,
 			rtc_region: this.rtcRegion,
 			rtc_p2p: this.rtcP2p,
+			moderators_see_anonymous_votes: this.moderatorsSeeAnonymousVotes,
 			last_message_id: this.lastMessageId,
 			last_pin_timestamp: this.lastPinTimestamp,
 			permission_overwrites: permOverwritesMap,

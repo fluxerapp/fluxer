@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "L'utente non è nel canale.",
 	"permissions.user_not_in_voice": "Questo utente non è in un canale vocale.",
 	"permissions.user_owns_guilds": "Questo utente è proprietario di community.",
+	"polls.anonymous_poll_in_dm_not_allowed": "Un sondaggio in un messaggio diretto con una sola persona non può essere anonimo.",
 	"polls.bots_cannot_vote": "I bot non possono votare nei sondaggi.",
 	"polls.cannot_edit_poll_message": "Non puoi modificare un messaggio che contiene un sondaggio.",
 	"polls.cannot_end_other_users_poll": "Solo la persona che ha inviato questo sondaggio può terminarlo.",

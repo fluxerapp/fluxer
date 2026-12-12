@@ -31,6 +31,7 @@ Every channel has `id` and `type`, and the other fields are present only on the 
 | voice_connection_limit? | ?integer | The most voice connections one user can have at once (voice channels) |
 | rtc_region? | ?string | The ID of the [RTC region](#rtc-region-object), null for automatic (voice and stage channels) |
 | rtc_p2p? | boolean | Whether calls use [peer-to-peer voice](/gateway/events/#peer-to-peer-voice) (voice channels) |
+| moderators_see_anonymous_votes? | boolean | Whether members with `SEE_VOTES_ON_ANONYMOUS_POLLS` can see who voted on [anonymous polls](/http-api/polls/#anonymous-polls) sent here (text, announcement, voice, forum and media channels) |
 | last_message_id? | ?snowflake | The ID of the most recent message |
 | last_pin_timestamp? | ?ISO8601 timestamp | When a message was last pinned |
 | permission_overwrites? | array[[permission overwrite](#permission-overwrite-object) object] | The permission overwrites (guild channels other than threads) |
@@ -267,6 +268,7 @@ Every field is optional, and a field the channel type doesn't use is ignored.
 | rate_limit_per_user? | ?integer | The slowmode interval in seconds (0-21,600) |
 | rtc_region? | ?string | The ID of an [RTC region](#list-rtc-regions), null for automatic. A [hidden region](/admin-api/voice/#hidden-regions) is accepted only when the channel already uses it |
 | rtc_p2p?<sup>2</sup> | boolean | Whether calls in a voice channel use [peer-to-peer voice](/gateway/events/#peer-to-peer-voice) |
+| moderators_see_anonymous_votes? | boolean | Whether members with `SEE_VOTES_ON_ANONYMOUS_POLLS` can see who voted on [anonymous polls](/http-api/polls/#anonymous-polls) sent from now on, in text, announcement, voice, forum and media channels |
 
 <sup>1</sup> Values over the guild's maximum are lowered to it. The maximum is 96,000 unless the guild has an [audio bitrate feature](/http-api/guilds/#guild-features).
 

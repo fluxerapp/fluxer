@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Aquest usuari no és al canal.",
 	"permissions.user_not_in_voice": "Aquest usuari no és en un canal de veu.",
 	"permissions.user_owns_guilds": "Aquest usuari és propietari de comunitats.",
+	"polls.anonymous_poll_in_dm_not_allowed": "Una enquesta en un missatge directe amb una sola persona no pot ser anònima.",
 	"polls.bots_cannot_vote": "Els bots no poden votar en enquestes.",
 	"polls.cannot_edit_poll_message": "No pots editar un missatge que té una enquesta.",
 	"polls.cannot_end_other_users_poll": "Només la persona que ha enviat aquesta enquesta la pot acabar.",

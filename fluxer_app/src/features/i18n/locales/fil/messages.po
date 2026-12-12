@@ -2817,6 +2817,11 @@ msgstr "{resultCount, plural, one {# resulta ang available} other {# resulta ang
 msgid "{resultCount, plural, one {# result} other {# results}}"
 msgstr "{resultCount, plural, one {# resulta} other {# resulta}}"
 
+#. Summary next to More options when creating a poll that allows more than one answer. {results} is a summary such as "Results shown when the poll ends".
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "{results}, multiple answers allowed"
+msgstr "{results}, puwedeng pumili ng maraming sagot"
+
 #. Note at the top of the self-assignable role section editor's role picker when no role can be added. {roleName} is the lowest role in the community's role list that can moderate members.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRolePicker.tsx
 msgid "{roleName} can moderate members, and roles ranked above it can't be self-assignable. Move {roleName} higher in the role list to unlock them."
@@ -3192,8 +3197,8 @@ msgid "<0/> started a call."
 msgstr "Nagsimula si <0/> ng call."
 
 #: src/features/channel/components/PollResultMessage.tsx
-msgid "<0/>'s poll <1>{question}</1> has closed."
-msgstr "Sarado na ang poll ni <0/> na <1>{question}</1>."
+msgid "<0/>'s poll <1><2><3/></2></1> has closed."
+msgstr "Sarado na ang poll ni <0/> na <1><2><3/></2></1>."
 
 #. One row in the list of people who can't be added to a group DM. {name} is their display name and {reasonText} is the already translated reason. Keep the punctuation your language uses between a label and its explanation.
 #: src/features/channel/components/modals/UnaddableRecipientsConfirmModal.tsx
@@ -4524,6 +4529,11 @@ msgstr "Magdagdag ng email at password"
 msgid "Add emoji"
 msgstr "Magdagdag ng emoji"
 
+#. Button next to the poll question field that inserts an emoji into the question.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Add emoji to question"
+msgstr "Magdagdag ng emoji sa tanong"
+
 #. Modal or page title for the add-favorite-channels flow.
 #: src/features/expressions/components/modals/AddFavoriteChannelModal.tsx
 msgid "Add favorite channels"
@@ -4944,6 +4954,11 @@ msgstr "Pagkalipas ng 14 na araw, permanenteng ide-delete ang account mo"
 #: src/features/guild/components/modals/guild_tabs/GuildMembersDateRangeModal.tsx
 msgid "After date"
 msgstr "Pagkatapos ng petsa"
+
+#. Option when creating a poll. Each person sees the vote counts once they have voted.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "After voting"
+msgstr "Pagkatapos bumoto"
 
 #. Shown above the single sign-on button when confirming it's you. Signing in can leave the page, and the person repeats the action afterwards.
 #: src/features/auth/components/modals/SudoSsoReauth.tsx
@@ -5484,7 +5499,9 @@ msgstr "Alternatibo"
 msgid "Alternative marker positioning."
 msgstr "Alternatibong puwesto ng marker."
 
+#. Option when creating a poll. The vote counts are shown at any time.
 #. Short label in the display tab. Keep it concise.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
 #: src/features/user/components/modals/tabs/chat_settings_tab/DisplayTab.tsx
 msgid "Always"
 msgstr "Palagi"
@@ -5822,10 +5839,25 @@ msgstr "Mga anunsyo"
 msgid "Annual"
 msgstr "Taunan"
 
-#. Switch that makes a poll anonymous. In a community only members with the permission to see votes on anonymous polls can see who voted. In a group chat nobody can.
+#. Option when creating a poll. Other members only see the vote counts, not who voted for which answer.
 #: src/features/messaging/components/modals/poll/PollForm.tsx
-msgid "Anonymous voting"
-msgstr "Anonymous na pagboto"
+msgid "Anonymous"
+msgstr "Anonymous"
+
+#. Line on a poll, and in the poll composer, for an anonymous poll in a community channel where moderators with the See votes on anonymous polls permission can see who voted. Other members only see the counts.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Anonymous poll. Moderators can see how you vote, other members can't."
+msgstr "Anonymous na poll. Nakikita ng mga moderator kung paano ka bumoboto, pero hindi ng ibang miyembro."
+
+#. Line on a poll, and in the poll composer, for an anonymous poll in a community channel. Other members, moderators and the author of the poll only see the counts.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Anonymous poll. Other members and moderators can't see how you vote."
+msgstr "Anonymous na poll. Hindi nakikita ng ibang miyembro at ng mga moderator kung paano ka bumoboto."
+
+#. Line on a poll, and in the poll composer, for an anonymous poll in a group direct message. The other people in the group, the author of the poll included, only see the counts.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Anonymous poll. Other people in this group can't see how you vote."
+msgstr "Anonymous na poll. Hindi nakikita ng ibang tao sa grupong ito kung paano ka bumoboto."
 
 #: src/features/user/components/modals/tabs/component_gallery_tab/SelectionsTab.tsx
 msgid "Another checkbox"
@@ -12700,6 +12732,11 @@ msgstr "Bansang kinaroroonan mo"
 msgid "Country: {country}"
 msgstr "Bansa: {country}"
 
+#. Hint under the When the poll ends option of Show results when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Counts stay hidden until the poll ends."
+msgstr "Nakatago ang bilang ng boto hanggang matapos ang poll."
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/MyProfileIndex.ts
 msgid "Cover"
@@ -17102,6 +17139,11 @@ msgstr "Lahat"
 msgid "Everyone can listen once it is live."
 msgstr "Makakapakinig ang lahat kapag live na."
 
+#. Hint under the Always option of Show results when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Everyone can see the counts while the poll is open."
+msgstr "Nakikita ng lahat ang bilang ng boto habang bukas ang poll."
+
 #. Shown under the required roles of a self-assignable role section in the editor when none are set.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
 msgid "Everyone can see this section."
@@ -21169,6 +21211,11 @@ msgstr "Sa browser, gumagana lang ang push-to-talk habang naka-focus ang tab ng 
 msgid "In a call"
 msgstr "Nasa call"
 
+#. Tooltip on the anonymous poll icon in a small group, when the vote counts are shown while the poll is open. Others could work out how you voted from which count went up.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "In a small group, the count changing can give your vote away."
+msgstr "Sa maliit na grupo, puwedeng mabunyag ang boto mo sa pagbabago ng bilang."
+
 #: src/features/user/components/profile/VoiceActivityCard.tsx
 msgid "In a stage"
 msgstr ""
@@ -24347,6 +24394,11 @@ msgstr "Puwedeng mag-pin ng mga mensahe para sa lahat ang mga miyembrong may \"{
 msgid "Members with the \"{mentionEveryonePermissionLabel}\" permission can always mention roles, regardless of this setting."
 msgstr "Puwedeng mag-mention ng mga role anumang oras ang mga miyembrong may pahintulot na \"{mentionEveryonePermissionLabel}\", anuman ang setting na ito."
 
+#. Description under the Moderators can see anonymous votes switch in channel settings. "See votes on anonymous polls" is the name of a permission and must match its translation.
+#: src/features/channel/components/modals/channel_tabs/channel_overview_tab/AnonymousVotesSwitch.tsx
+msgid "Members with the See votes on anonymous polls permission can see who voted on anonymous polls in this channel. Polls keep the setting they had when they were posted."
+msgstr "Nakikita ng mga miyembrong may pahintulot na “Makita ang mga boto sa mga anonymous na poll” kung sino ang bumoto sa mga anonymous na poll sa channel na ito. Mananatili sa mga poll ang setting na mayroon sila noong na-post."
+
 #. Description text in the message history threshold content. Preserve {readMessageHistoryPermissionLabel}; it is inserted by code. Keep the tone plain and specific.
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/MessageHistoryThresholdContent.tsx
 msgid "Members without the {readMessageHistoryPermissionLabel} permission can view messages sent after this date."
@@ -25042,6 +25094,11 @@ msgstr "Kailangan ng two-factor authentication para sa mga aksyon sa moderation 
 msgid "Moderator"
 msgstr "Moderator"
 
+#. Switch in channel settings. When on, members with the See votes on anonymous polls permission can see who voted on anonymous polls posted in this channel.
+#: src/features/channel/components/modals/channel_tabs/channel_overview_tab/AnonymousVotesSwitch.tsx
+msgid "Moderators can see anonymous votes"
+msgstr "Nakikita ng mga moderator ang mga anonymous na boto"
+
 #. Short label in the authentication date of birth field. Keep the tone plain and specific.
 #: src/features/auth/flow/DateOfBirthField.tsx
 msgid "Month"
@@ -25119,7 +25176,9 @@ msgid "More media actions"
 msgstr "Iba pang aksyon sa media"
 
 #. Generic overflow-menu trigger aria-label / tooltip ("…" or kebab menu).
+#. Title of the collapsed section with the less common poll settings, such as when results are shown.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
+#: src/features/messaging/components/modals/poll/PollForm.tsx
 msgid "More options"
 msgstr "Iba pang opsyon"
 
@@ -29232,6 +29291,11 @@ msgstr "Kailangang kaibigan mo muna ang mga tao sa mga komunidad mo bago ka nila
 msgid "People need to be your friend before they can message you. They can still send you a friend request."
 msgstr "Kailangang kaibigan mo muna ang mga tao bago ka nila ma-message. Puwede ka pa rin nilang padalhan ng friend request."
 
+#. Hint under the After voting option of Show results when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "People see the counts once they vote."
+msgstr "Makikita ng bawat isa ang bilang ng boto kapag nakaboto na sila."
+
 #. Text under the title of the start stage dialog. Explains where the stage topic shows up.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "People see the topic in the channel list and on the stage."
@@ -29846,8 +29910,8 @@ msgstr "Sarado na ang poll"
 msgid "Poll closed: {question}"
 msgstr "Sarado na ang poll: {question}"
 
-#. Notification body shown for a message that is a poll. {question} is the poll question.
-#: src/features/notification/utils/MessageNotificationPreview.ts
+#. One-line summary of a message that is a poll, in notifications, reply previews and the direct message list. {question} is the poll question.
+#: src/features/messaging/utils/PollUtils.ts
 msgid "Poll: {question}"
 msgstr "Poll: {question}"
 
@@ -30543,6 +30607,11 @@ msgstr "Maglagay ng user ID o username ng taong iniuulat mo."
 msgid "PTT"
 msgstr "PTT"
 
+#. Option when creating a poll. Everyone who can see the poll can see who voted for each answer.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Public"
+msgstr "Pampubliko"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Public bot"
@@ -30552,6 +30621,11 @@ msgstr "Pampublikong bot"
 #: src/features/discovery/components/modals/DiscoveryGuildPreviewModal.tsx
 msgid "Public community"
 msgstr "Pampublikong komunidad"
+
+#. Line on a poll, and in the poll composer, saying that everyone who can see the poll in this channel can see who voted for what.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Public poll. Everyone in this channel can see how you vote."
+msgstr "Pampublikong poll. Nakikita ng lahat sa channel na ito kung paano ka bumoboto."
 
 #. Confirm button on the alert shown before publishing a message from an announcement channel.
 #. Link-style button in the prompt under a new announcement channel message. Publishes the message to the communities that follow the channel.
@@ -32935,6 +33009,31 @@ msgstr "Nire-restore ang {done, number} sa {total, number}"
 msgid "Resubscribe"
 msgstr "Mag-subscribe ulit"
 
+#. Summary next to More options when creating a poll. The vote counts are shown at any time.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Results always shown"
+msgstr "Laging nakikita ang resulta"
+
+#. Line on a poll whose vote counts are shown to each person once they have voted.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Results show after you vote."
+msgstr "Lalabas ang resulta pagkatapos mong bumoto."
+
+#. Line on a poll whose vote counts are shown to everyone once the poll has ended.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Results show when the poll ends."
+msgstr "Lalabas ang resulta kapag natapos ang poll."
+
+#. Summary next to More options when creating a poll. Each person sees the vote counts once they have voted.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Results shown after voting"
+msgstr "Nakikita ang resulta pagkatapos bumoto"
+
+#. Summary next to More options when creating a poll. The vote counts are shown once the poll has ended.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Results shown when the poll ends"
+msgstr "Nakikita ang resulta kapag natapos ang poll"
+
 #. Button that resumes copying favorites to this computer.
 #: src/features/favorites/components/FavoritesSettings.tsx
 msgid "Resume"
@@ -34342,15 +34441,15 @@ msgstr "Makita ang channel na ito. Kapag tinanggihan ito para sa {everyoneMentio
 msgid "See votes on anonymous polls"
 msgstr "Makita ang mga boto sa mga anonymous na poll"
 
-#. Permission description in the channel-scoped permissions editor for the See votes on anonymous polls permission. The quoted name "Manage messages" is a permission name. Reuse its translation.
+#. Permission description in the channel-scoped permissions editor for the See votes on anonymous polls permission. The quoted name "Moderators can see anonymous votes" is a channel setting. Reuse its translation.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
-msgid "See who voted for each answer on anonymous polls in this channel. Members with \"Manage messages\" can always see this."
-msgstr "Makita kung sino ang bumoto sa bawat sagot sa mga anonymous na poll sa channel na ito. Laging nakikita ito ng mga member na may \"Pamahalaan ang mga mensahe\"."
+msgid "See who voted for each answer on anonymous polls in this channel, if \"Moderators can see anonymous votes\" is on."
+msgstr "Makita kung sino ang bumoto sa bawat sagot sa mga anonymous na poll sa channel na ito, kung naka-on ang “Nakikita ng mga moderator ang mga anonymous na boto”."
 
-#. Permission description in the role/permission editor for the See votes on anonymous polls permission at community scope. The quoted name "Manage messages" is a permission name. Reuse its translation.
+#. Permission description in the role/permission editor for the See votes on anonymous polls permission at community scope. The quoted name "Moderators can see anonymous votes" is a channel setting. Reuse its translation.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
-msgid "See who voted for each answer on anonymous polls. Members with \"Manage messages\" can always see this."
-msgstr "Makita kung sino ang bumoto sa bawat sagot sa mga anonymous na poll. Laging nakikita ito ng mga member na may \"Pamahalaan ang mga mensahe\"."
+msgid "See who voted for each answer on anonymous polls, in channels where \"Moderators can see anonymous votes\" is on."
+msgstr "Makita kung sino ang bumoto sa bawat sagot sa mga anonymous na poll, sa mga channel kung saan naka-on ang “Nakikita ng mga moderator ang mga anonymous na boto”."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
@@ -36195,7 +36294,9 @@ msgid "Show requests"
 msgstr ""
 
 #. Button that shows the poll results before you vote.
+#. Label of the choice of when the vote counts of a poll are shown, when creating a poll.
 #: src/features/channel/components/Poll.tsx
+#: src/features/messaging/components/modals/poll/PollForm.tsx
 msgid "Show results"
 msgstr "Ipakita ang resulta"
 
@@ -40980,21 +41081,6 @@ msgstr "Hindi available ang plan na ito. Kontakin ang mga administrator ng insta
 msgid "This poll has ended."
 msgstr "Tapos na ang poll na ito."
 
-#. Note on an anonymous poll in a community, shown to members who can see who voted because they have the permission for it.
-#: src/features/channel/components/Poll.tsx
-msgid "This poll is anonymous, but you can see who voted."
-msgstr "Anonymous ang poll na ito, pero nakikita mo kung sino ang bumoto."
-
-#. Note on an anonymous poll in a direct message or group chat. Nobody can see who voted, only the vote counts.
-#: src/features/channel/components/Poll.tsx
-msgid "This poll is anonymous."
-msgstr "Anonymous ang poll na ito."
-
-#. Note on an anonymous poll in a community, shown to members who cannot see who voted. Members with the permission to see votes on anonymous polls can.
-#: src/features/channel/components/Poll.tsx
-msgid "This poll is anonymous. Moderators can still see who voted."
-msgstr "Anonymous ang poll na ito. Nakikita pa rin ng mga moderator kung sino ang bumoto."
-
 #. Toast shown when someone picks more than one answer on a poll that allows one.
 #: src/features/messaging/commands/PollCommands.tsx
 msgid "This poll only allows one answer."
@@ -45205,6 +45291,11 @@ msgstr "Volume Up"
 msgid "Vote"
 msgstr "Bumoto"
 
+#. Label of the choice between public and anonymous votes when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Votes"
+msgstr "Mga boto"
+
 #. Body of the dialog that asks the poll author to confirm ending their poll early.
 #: src/features/messaging/commands/PollCommands.tsx
 msgid "Voting stops right away and everyone sees the final results."
@@ -46004,6 +46095,11 @@ msgstr "Kapag naka-enable ang mga preview, paminsan-minsang nag-a-upload ang {pr
 msgid "When streaming privacy is on"
 msgstr "Kapag naka-on ang streaming privacy"
 
+#. Option when creating a poll. The vote counts are shown once the poll has ended.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "When the poll ends"
+msgstr "Kapag natapos ang poll"
+
 #. Empty state body in the friends list Online tab.
 #: src/features/channel/components/friends/views/FriendsList.tsx
 msgid "When they come online, they'll appear right here."
@@ -46780,6 +46876,11 @@ msgstr "Hindi ka puwedeng mag-attach ng file sa channel na ito."
 #: src/features/user/components/modals/UserProfileModal.tsx
 msgid "You can't befriend yourself"
 msgstr "Hindi mo puwedeng kaibiganin ang sarili mo"
+
+#. Small note at the bottom of the poll creation form. The poll settings are fixed once the poll is posted.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "You can't change these after posting."
+msgstr "Hindi mo na ito mababago pagkatapos i-post."
 
 #. Note under a setup wizard choice that becomes permanent once the first account exists.
 #: src/features/app/components/setup/SetupIdentitySteps.tsx

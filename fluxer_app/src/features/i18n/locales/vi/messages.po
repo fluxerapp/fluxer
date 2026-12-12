@@ -2823,6 +2823,11 @@ msgstr "{resultCount, plural, other {Có # kết quả}}"
 msgid "{resultCount, plural, one {# result} other {# results}}"
 msgstr "{resultCount, plural, other {# kết quả}}"
 
+#. Summary next to More options when creating a poll that allows more than one answer. {results} is a summary such as "Results shown when the poll ends".
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "{results}, multiple answers allowed"
+msgstr "{results}, cho phép chọn nhiều câu trả lời"
+
 #. Note at the top of the self-assignable role section editor's role picker when no role can be added. {roleName} is the lowest role in the community's role list that can moderate members.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRolePicker.tsx
 msgid "{roleName} can moderate members, and roles ranked above it can't be self-assignable. Move {roleName} higher in the role list to unlock them."
@@ -3198,8 +3203,8 @@ msgid "<0/> started a call."
 msgstr "<0/> đã bắt đầu một cuộc gọi."
 
 #: src/features/channel/components/PollResultMessage.tsx
-msgid "<0/>'s poll <1>{question}</1> has closed."
-msgstr "Cuộc thăm dò <1>{question}</1> của <0/> đã kết thúc."
+msgid "<0/>'s poll <1><2><3/></2></1> has closed."
+msgstr "Cuộc thăm dò <1><2><3/></2></1> của <0/> đã kết thúc."
 
 #. One row in the list of people who can't be added to a group DM. {name} is their display name and {reasonText} is the already translated reason. Keep the punctuation your language uses between a label and its explanation.
 #: src/features/channel/components/modals/UnaddableRecipientsConfirmModal.tsx
@@ -4530,6 +4535,11 @@ msgstr "Thêm email và mật khẩu"
 msgid "Add emoji"
 msgstr "Thêm biểu tượng cảm xúc"
 
+#. Button next to the poll question field that inserts an emoji into the question.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Add emoji to question"
+msgstr "Thêm biểu tượng cảm xúc vào câu hỏi"
+
 #. Modal or page title for the add-favorite-channels flow.
 #: src/features/expressions/components/modals/AddFavoriteChannelModal.tsx
 msgid "Add favorite channels"
@@ -4950,6 +4960,11 @@ msgstr "Sau 14 ngày, tài khoản của bạn sẽ bị xóa vĩnh viễn"
 #: src/features/guild/components/modals/guild_tabs/GuildMembersDateRangeModal.tsx
 msgid "After date"
 msgstr "Sau ngày"
+
+#. Option when creating a poll. Each person sees the vote counts once they have voted.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "After voting"
+msgstr "Sau khi bình chọn"
 
 #. Shown above the single sign-on button when confirming it's you. Signing in can leave the page, and the person repeats the action afterwards.
 #: src/features/auth/components/modals/SudoSsoReauth.tsx
@@ -5490,7 +5505,9 @@ msgstr "Cách khác"
 msgid "Alternative marker positioning."
 msgstr "Cách đặt điểm đánh dấu khác."
 
+#. Option when creating a poll. The vote counts are shown at any time.
 #. Short label in the display tab. Keep it concise.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
 #: src/features/user/components/modals/tabs/chat_settings_tab/DisplayTab.tsx
 msgid "Always"
 msgstr "Luôn luôn"
@@ -5828,10 +5845,25 @@ msgstr "Thông báo"
 msgid "Annual"
 msgstr "Hằng năm"
 
-#. Switch that makes a poll anonymous. In a community only members with the permission to see votes on anonymous polls can see who voted. In a group chat nobody can.
+#. Option when creating a poll. Other members only see the vote counts, not who voted for which answer.
 #: src/features/messaging/components/modals/poll/PollForm.tsx
-msgid "Anonymous voting"
-msgstr "Bình chọn ẩn danh"
+msgid "Anonymous"
+msgstr "Ẩn danh"
+
+#. Line on a poll, and in the poll composer, for an anonymous poll in a community channel where moderators with the See votes on anonymous polls permission can see who voted. Other members only see the counts.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Anonymous poll. Moderators can see how you vote, other members can't."
+msgstr "Cuộc thăm dò ẩn danh. Người kiểm duyệt có thể thấy bạn bình chọn gì, các thành viên khác thì không."
+
+#. Line on a poll, and in the poll composer, for an anonymous poll in a community channel. Other members, moderators and the author of the poll only see the counts.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Anonymous poll. Other members and moderators can't see how you vote."
+msgstr "Cuộc thăm dò ẩn danh. Các thành viên khác và người kiểm duyệt không thấy bạn bình chọn gì."
+
+#. Line on a poll, and in the poll composer, for an anonymous poll in a group direct message. The other people in the group, the author of the poll included, only see the counts.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Anonymous poll. Other people in this group can't see how you vote."
+msgstr "Cuộc thăm dò ẩn danh. Những người khác trong nhóm này không thấy bạn bình chọn gì."
 
 #: src/features/user/components/modals/tabs/component_gallery_tab/SelectionsTab.tsx
 msgid "Another checkbox"
@@ -12706,6 +12738,11 @@ msgstr "Quốc gia bạn đang ở"
 msgid "Country: {country}"
 msgstr "Quốc gia: {country}"
 
+#. Hint under the When the poll ends option of Show results when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Counts stay hidden until the poll ends."
+msgstr "Số phiếu được ẩn cho đến khi cuộc thăm dò kết thúc."
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/MyProfileIndex.ts
 msgid "Cover"
@@ -17108,6 +17145,11 @@ msgstr "Mọi người"
 msgid "Everyone can listen once it is live."
 msgstr "Mọi người có thể nghe khi bắt đầu phát trực tiếp."
 
+#. Hint under the Always option of Show results when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Everyone can see the counts while the poll is open."
+msgstr "Mọi người đều thấy số phiếu trong khi cuộc thăm dò còn mở."
+
 #. Shown under the required roles of a self-assignable role section in the editor when none are set.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
 msgid "Everyone can see this section."
@@ -21175,6 +21217,11 @@ msgstr "Trong trình duyệt, tính năng nhấn để nói chỉ hoạt động
 msgid "In a call"
 msgstr "Trong cuộc gọi"
 
+#. Tooltip on the anonymous poll icon in a small group, when the vote counts are shown while the poll is open. Others could work out how you voted from which count went up.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "In a small group, the count changing can give your vote away."
+msgstr "Trong nhóm nhỏ, việc số phiếu thay đổi có thể làm lộ lựa chọn của bạn."
+
 #: src/features/user/components/profile/VoiceActivityCard.tsx
 msgid "In a stage"
 msgstr ""
@@ -24353,6 +24400,11 @@ msgstr "Thành viên có quyền \"{pinMessagesPermissionLabel}\" có thể ghim
 msgid "Members with the \"{mentionEveryonePermissionLabel}\" permission can always mention roles, regardless of this setting."
 msgstr "Thành viên có quyền \"{mentionEveryonePermissionLabel}\" luôn có thể nhắc đến các vai trò, bất kể cài đặt này."
 
+#. Description under the Moderators can see anonymous votes switch in channel settings. "See votes on anonymous polls" is the name of a permission and must match its translation.
+#: src/features/channel/components/modals/channel_tabs/channel_overview_tab/AnonymousVotesSwitch.tsx
+msgid "Members with the See votes on anonymous polls permission can see who voted on anonymous polls in this channel. Polls keep the setting they had when they were posted."
+msgstr "Thành viên có quyền “Xem phiếu trong cuộc thăm dò ẩn danh” có thể thấy ai đã bình chọn trong các cuộc thăm dò ẩn danh ở kênh này. Cuộc thăm dò giữ cài đặt đang áp dụng khi được đăng."
+
 #. Description text in the message history threshold content. Preserve {readMessageHistoryPermissionLabel}; it is inserted by code. Keep the tone plain and specific.
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/MessageHistoryThresholdContent.tsx
 msgid "Members without the {readMessageHistoryPermissionLabel} permission can view messages sent after this date."
@@ -25048,6 +25100,11 @@ msgstr "Các hành động kiểm duyệt trong {communityName} yêu cầu xác 
 msgid "Moderator"
 msgstr "Người kiểm duyệt"
 
+#. Switch in channel settings. When on, members with the See votes on anonymous polls permission can see who voted on anonymous polls posted in this channel.
+#: src/features/channel/components/modals/channel_tabs/channel_overview_tab/AnonymousVotesSwitch.tsx
+msgid "Moderators can see anonymous votes"
+msgstr "Người kiểm duyệt có thể thấy phiếu ẩn danh"
+
 #. Short label in the authentication date of birth field. Keep the tone plain and specific.
 #: src/features/auth/flow/DateOfBirthField.tsx
 msgid "Month"
@@ -25125,7 +25182,9 @@ msgid "More media actions"
 msgstr "Thao tác khác với phương tiện"
 
 #. Generic overflow-menu trigger aria-label / tooltip ("…" or kebab menu).
+#. Title of the collapsed section with the less common poll settings, such as when results are shown.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
+#: src/features/messaging/components/modals/poll/PollForm.tsx
 msgid "More options"
 msgstr "Tùy chọn khác"
 
@@ -29238,6 +29297,11 @@ msgstr "Những người trong cộng đồng của bạn cần kết bạn trư
 msgid "People need to be your friend before they can message you. They can still send you a friend request."
 msgstr "Mọi người cần là bạn bè của bạn trước khi họ có thể nhắn tin cho bạn. Họ vẫn có thể gửi cho bạn lời mời kết bạn."
 
+#. Hint under the After voting option of Show results when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "People see the counts once they vote."
+msgstr "Mỗi người thấy số phiếu sau khi đã bình chọn."
+
 #. Text under the title of the start stage dialog. Explains where the stage topic shows up.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "People see the topic in the channel list and on the stage."
@@ -29852,8 +29916,8 @@ msgstr "Cuộc thăm dò đã kết thúc"
 msgid "Poll closed: {question}"
 msgstr "Cuộc thăm dò đã kết thúc: {question}"
 
-#. Notification body shown for a message that is a poll. {question} is the poll question.
-#: src/features/notification/utils/MessageNotificationPreview.ts
+#. One-line summary of a message that is a poll, in notifications, reply previews and the direct message list. {question} is the poll question.
+#: src/features/messaging/utils/PollUtils.ts
 msgid "Poll: {question}"
 msgstr "Cuộc thăm dò: {question}"
 
@@ -30549,6 +30613,11 @@ msgstr "Cung cấp ID người dùng hoặc tên người dùng của người b
 msgid "PTT"
 msgstr "PTT"
 
+#. Option when creating a poll. Everyone who can see the poll can see who voted for each answer.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Public"
+msgstr "Công khai"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Public bot"
@@ -30558,6 +30627,11 @@ msgstr "Bot công khai"
 #: src/features/discovery/components/modals/DiscoveryGuildPreviewModal.tsx
 msgid "Public community"
 msgstr "Cộng đồng công khai"
+
+#. Line on a poll, and in the poll composer, saying that everyone who can see the poll in this channel can see who voted for what.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Public poll. Everyone in this channel can see how you vote."
+msgstr "Cuộc thăm dò công khai. Mọi người trong kênh này đều thấy bạn bình chọn gì."
 
 #. Confirm button on the alert shown before publishing a message from an announcement channel.
 #. Link-style button in the prompt under a new announcement channel message. Publishes the message to the communities that follow the channel.
@@ -32941,6 +33015,31 @@ msgstr "Đang khôi phục {done, number}/{total, number}"
 msgid "Resubscribe"
 msgstr "Đăng ký lại"
 
+#. Summary next to More options when creating a poll. The vote counts are shown at any time.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Results always shown"
+msgstr "Luôn hiện kết quả"
+
+#. Line on a poll whose vote counts are shown to each person once they have voted.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Results show after you vote."
+msgstr "Kết quả hiện sau khi bạn bình chọn."
+
+#. Line on a poll whose vote counts are shown to everyone once the poll has ended.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Results show when the poll ends."
+msgstr "Kết quả hiện khi cuộc thăm dò kết thúc."
+
+#. Summary next to More options when creating a poll. Each person sees the vote counts once they have voted.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Results shown after voting"
+msgstr "Hiện kết quả sau khi bình chọn"
+
+#. Summary next to More options when creating a poll. The vote counts are shown once the poll has ended.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Results shown when the poll ends"
+msgstr "Hiện kết quả khi cuộc thăm dò kết thúc"
+
 #. Button that resumes copying favorites to this computer.
 #: src/features/favorites/components/FavoritesSettings.tsx
 msgid "Resume"
@@ -34348,15 +34447,15 @@ msgstr "Xem kênh này. Từ chối quyền này cho {everyoneMention} sẽ khi�
 msgid "See votes on anonymous polls"
 msgstr "Xem phiếu trong cuộc thăm dò ẩn danh"
 
-#. Permission description in the channel-scoped permissions editor for the See votes on anonymous polls permission. The quoted name "Manage messages" is a permission name. Reuse its translation.
+#. Permission description in the channel-scoped permissions editor for the See votes on anonymous polls permission. The quoted name "Moderators can see anonymous votes" is a channel setting. Reuse its translation.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
-msgid "See who voted for each answer on anonymous polls in this channel. Members with \"Manage messages\" can always see this."
-msgstr "Xem ai đã chọn từng câu trả lời trong các cuộc thăm dò ẩn danh ở kênh này. Thành viên có quyền \"Quản lý tin nhắn\" luôn xem được."
+msgid "See who voted for each answer on anonymous polls in this channel, if \"Moderators can see anonymous votes\" is on."
+msgstr "Xem ai đã chọn từng câu trả lời trong các cuộc thăm dò ẩn danh ở kênh này, nếu “Người kiểm duyệt có thể thấy phiếu ẩn danh” đang bật."
 
-#. Permission description in the role/permission editor for the See votes on anonymous polls permission at community scope. The quoted name "Manage messages" is a permission name. Reuse its translation.
+#. Permission description in the role/permission editor for the See votes on anonymous polls permission at community scope. The quoted name "Moderators can see anonymous votes" is a channel setting. Reuse its translation.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
-msgid "See who voted for each answer on anonymous polls. Members with \"Manage messages\" can always see this."
-msgstr "Xem ai đã chọn từng câu trả lời trong các cuộc thăm dò ẩn danh. Thành viên có quyền \"Quản lý tin nhắn\" luôn xem được."
+msgid "See who voted for each answer on anonymous polls, in channels where \"Moderators can see anonymous votes\" is on."
+msgstr "Xem ai đã chọn từng câu trả lời trong các cuộc thăm dò ẩn danh, ở các kênh đang bật “Người kiểm duyệt có thể thấy phiếu ẩn danh”."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
@@ -36201,7 +36300,9 @@ msgid "Show requests"
 msgstr ""
 
 #. Button that shows the poll results before you vote.
+#. Label of the choice of when the vote counts of a poll are shown, when creating a poll.
 #: src/features/channel/components/Poll.tsx
+#: src/features/messaging/components/modals/poll/PollForm.tsx
 msgid "Show results"
 msgstr "Xem kết quả"
 
@@ -40986,21 +41087,6 @@ msgstr "Gói này không khả dụng. Hãy liên hệ quản trị viên của 
 msgid "This poll has ended."
 msgstr "Cuộc thăm dò này đã kết thúc."
 
-#. Note on an anonymous poll in a community, shown to members who can see who voted because they have the permission for it.
-#: src/features/channel/components/Poll.tsx
-msgid "This poll is anonymous, but you can see who voted."
-msgstr "Cuộc thăm dò này ẩn danh, nhưng bạn xem được ai đã bình chọn."
-
-#. Note on an anonymous poll in a direct message or group chat. Nobody can see who voted, only the vote counts.
-#: src/features/channel/components/Poll.tsx
-msgid "This poll is anonymous."
-msgstr "Cuộc thăm dò này ẩn danh."
-
-#. Note on an anonymous poll in a community, shown to members who cannot see who voted. Members with the permission to see votes on anonymous polls can.
-#: src/features/channel/components/Poll.tsx
-msgid "This poll is anonymous. Moderators can still see who voted."
-msgstr "Cuộc thăm dò này ẩn danh. Người kiểm duyệt vẫn xem được ai đã bình chọn."
-
 #. Toast shown when someone picks more than one answer on a poll that allows one.
 #: src/features/messaging/commands/PollCommands.tsx
 msgid "This poll only allows one answer."
@@ -45211,6 +45297,11 @@ msgstr "Tăng âm lượng"
 msgid "Vote"
 msgstr "Bình chọn"
 
+#. Label of the choice between public and anonymous votes when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Votes"
+msgstr "Phiếu bầu"
+
 #. Body of the dialog that asks the poll author to confirm ending their poll early.
 #: src/features/messaging/commands/PollCommands.tsx
 msgid "Voting stops right away and everyone sees the final results."
@@ -46010,6 +46101,11 @@ msgstr "Khi bật tính năng xem trước, {productName} sẽ tải lên địn
 msgid "When streaming privacy is on"
 msgstr "Khi quyền riêng tư phát trực tiếp đang bật"
 
+#. Option when creating a poll. The vote counts are shown once the poll has ended.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "When the poll ends"
+msgstr "Khi cuộc thăm dò kết thúc"
+
 #. Empty state body in the friends list Online tab.
 #: src/features/channel/components/friends/views/FriendsList.tsx
 msgid "When they come online, they'll appear right here."
@@ -46786,6 +46882,11 @@ msgstr "Bạn không thể đính kèm tệp trong kênh này."
 #: src/features/user/components/modals/UserProfileModal.tsx
 msgid "You can't befriend yourself"
 msgstr "Bạn không thể kết bạn với chính mình"
+
+#. Small note at the bottom of the poll creation form. The poll settings are fixed once the poll is posted.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "You can't change these after posting."
+msgstr "Bạn không thể thay đổi các mục này sau khi đăng."
 
 #. Note under a setup wizard choice that becomes permanent once the first account exists.
 #: src/features/app/components/setup/SetupIdentitySteps.tsx

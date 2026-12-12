@@ -11,7 +11,7 @@ import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import {parseMarkdownContent} from '@app/features/messaging/utils/markdown/MarkdownParseCache';
 import {type PlaintextRenderOptions, renderAstToPlaintext} from '@app/features/messaging/utils/markdown/Plaintext';
 import type {Node, TableCellNode, TableRowNode} from '@app/features/messaging/utils/markdown/parser/Nodes';
-import {readPollResult} from '@app/features/messaging/utils/PollUtils';
+import {getPollSummary, pollTextToPlaintext, readPollResult} from '@app/features/messaging/utils/PollUtils';
 import {SystemMessageUtils} from '@app/features/messaging/utils/SystemMessageUtils';
 import {formatNameForStreamerMode} from '@app/features/user/utils/NicknameUtils';
 import {MessageTypes} from '@fluxer/constants/src/ChannelConstants';
@@ -46,10 +46,6 @@ const STICKERS_NOTIFICATION_BODY_DESCRIPTOR = msg({
 		'Notification body shown when a message has no text but includes multiple stickers. stickerNames is a localized list of sticker names.',
 });
 
-const POLL_NOTIFICATION_BODY_DESCRIPTOR = msg({
-	message: 'Poll: {question}',
-	comment: 'Notification body shown for a message that is a poll. {question} is the poll question.',
-});
 const POLL_CLOSED_NOTIFICATION_BODY_DESCRIPTOR = msg({
 	message: 'Poll closed: {question}',
 	comment: 'Notification body shown when a poll ends. {question} is the poll question.',
@@ -179,9 +175,11 @@ function buildStickerNotificationPreview(
 }
 
 function buildPollNotificationPreview(content: MessagePreviewContent, i18n: I18n): string {
-	if (content.poll) return i18n._(POLL_NOTIFICATION_BODY_DESCRIPTOR, {question: content.poll.question.text});
+	if (content.poll) return getPollSummary(i18n, content.poll);
 	const result = readPollResult(content.embeds);
-	return result ? i18n._(POLL_CLOSED_NOTIFICATION_BODY_DESCRIPTOR, {question: result.question}) : '';
+	return result
+		? i18n._(POLL_CLOSED_NOTIFICATION_BODY_DESCRIPTOR, {question: pollTextToPlaintext(i18n, result.question)})
+		: '';
 }
 
 function buildMessageContentFallbackPreview(content: MessagePreviewContent, i18n: I18n): string {

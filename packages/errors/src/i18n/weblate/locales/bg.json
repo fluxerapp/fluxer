@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Този потребител не е в канала.",
 	"permissions.user_not_in_voice": "Този потребител не е в гласов канал.",
 	"permissions.user_owns_guilds": "Този потребител притежава общности.",
+	"polls.anonymous_poll_in_dm_not_allowed": "Анкета в лично съобщение с един човек не може да е анонимна.",
 	"polls.bots_cannot_vote": "Ботовете не могат да гласуват в анкети.",
 	"polls.cannot_edit_poll_message": "Не можеш да редактираш съобщение с анкета.",
 	"polls.cannot_end_other_users_poll": "Само човекът, който е изпратил тази анкета, може да я приключи.",

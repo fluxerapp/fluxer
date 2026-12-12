@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Bu kullanıcı kanalda değil.",
 	"permissions.user_not_in_voice": "Bu kullanıcı sesli kanalda değil.",
 	"permissions.user_owns_guilds": "Bu kullanıcının sahip olduğu topluluklar var.",
+	"polls.anonymous_poll_in_dm_not_allowed": "Tek bir kişiyle olan direkt mesajda anket anonim olamaz.",
 	"polls.bots_cannot_vote": "Botlar anketlerde oy veremez.",
 	"polls.cannot_edit_poll_message": "Anket içeren bir mesajı düzenleyemezsin.",
 	"polls.cannot_end_other_users_poll": "Bu anketi yalnızca gönderen kişi bitirebilir.",

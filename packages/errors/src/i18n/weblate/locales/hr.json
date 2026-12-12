@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Ovaj korisnik nije u kanalu.",
 	"permissions.user_not_in_voice": "Ovaj korisnik nije u glasovnom kanalu.",
 	"permissions.user_owns_guilds": "Ovaj korisnik je vlasnik zajednica.",
+	"polls.anonymous_poll_in_dm_not_allowed": "Anketa u izravnoj poruci s jednom osobom ne može biti anonimna.",
 	"polls.bots_cannot_vote": "Botovi ne mogu glasati u anketama.",
 	"polls.cannot_edit_poll_message": "Ne možete urediti poruku koja ima anketu.",
 	"polls.cannot_end_other_users_poll": "Samo osoba koja je poslala ovu anketu može je završiti.",

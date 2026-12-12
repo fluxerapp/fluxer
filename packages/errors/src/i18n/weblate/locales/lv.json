@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Šis lietotājs nav kanālā.",
 	"permissions.user_not_in_voice": "Šis lietotājs nav balss kanālā.",
 	"permissions.user_owns_guilds": "Šim lietotājam pieder kopienas.",
+	"polls.anonymous_poll_in_dm_not_allowed": "Aptauja tiešajā ziņā ar vienu cilvēku nevar būt anonīma.",
 	"polls.bots_cannot_vote": "Boti nevar balsot aptaujās.",
 	"polls.cannot_edit_poll_message": "Tu nevari rediģēt ziņu, kurā ir aptauja.",
 	"polls.cannot_end_other_users_poll": "Šo aptauju var beigt tikai tā persona, kas to nosūtīja.",

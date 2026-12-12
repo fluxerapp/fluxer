@@ -139,6 +139,8 @@ export interface MessagePoll {
 	expiry: Date | null;
 	allow_multiselect: boolean | null;
 	anonymous_voting: boolean | null;
+	moderators_see_votes: boolean | null;
+	results_visibility: number | null;
 	layout_type: number | null;
 }
 
@@ -326,6 +328,20 @@ export const MESSAGE_POLL_VOTE_COLUMNS = [
 	'user_id',
 	'created_at',
 ] as const satisfies ReadonlyArray<keyof MessagePollVoteRow>;
+
+export interface PollVoteByUserRow {
+	user_id: UserID;
+	channel_id: ChannelID;
+	message_id: MessageID;
+	guild_id: GuildID | null;
+}
+
+export const POLL_VOTE_BY_USER_COLUMNS = [
+	'user_id',
+	'channel_id',
+	'message_id',
+	'guild_id',
+] as const satisfies ReadonlyArray<keyof PollVoteByUserRow>;
 
 export interface MessagePollVoteCountRow {
 	channel_id: ChannelID;

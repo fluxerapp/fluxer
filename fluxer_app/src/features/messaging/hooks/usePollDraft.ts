@@ -2,7 +2,7 @@
 
 import {Limits} from '@app/features/app/utils/UserLimits';
 import type {ReactionEmoji} from '@app/features/messaging/utils/ReactionUtils';
-import {POLL_DEFAULT_DURATION_HOURS, PollLayoutTypes} from '@fluxer/constants/src/PollConstants';
+import {POLL_DEFAULT_DURATION_HOURS, PollLayoutTypes, PollResultsVisibility} from '@fluxer/constants/src/PollConstants';
 import type {MessageCreatePoll} from '@fluxer/schema/src/domains/message/PollSchemas';
 import {useCallback, useMemo, useRef, useState} from 'react';
 
@@ -24,7 +24,7 @@ function toRequestEmoji(
 	return {name: emoji.name};
 }
 
-export function usePollDraft() {
+export function usePollDraft(canBeAnonymous: boolean) {
 	const limits = useMemo(() => Limits.getPollLimits(), []);
 	const nextKey = useRef(INITIAL_ANSWER_COUNT);
 	const createAnswers = useCallback((): Array<PollDraftAnswer> => {
@@ -48,6 +48,7 @@ export function usePollDraft() {
 	const [duration, setDuration] = useState(defaultDuration);
 	const [allowMultiselect, setAllowMultiselect] = useState(false);
 	const [anonymousVoting, setAnonymousVoting] = useState(false);
+	const [resultsVisibilityChoice, setResultsVisibilityChoice] = useState<PollResultsVisibility | null>(null);
 	const [errors, setErrors] = useState<ReadonlySet<PollDraftError>>(new Set());
 
 	const clearError = useCallback((error: PollDraftError) => {
@@ -65,6 +66,9 @@ export function usePollDraft() {
 		},
 		[clearError],
 	);
+	const effectiveAnonymous = canBeAnonymous && anonymousVoting;
+	const resultsVisibility =
+		resultsVisibilityChoice ?? (effectiveAnonymous ? PollResultsVisibility.AFTER_END : PollResultsVisibility.ALWAYS);
 	const updateAnswer = useCallback(
 		(key: number, patch: Partial<Omit<PollDraftAnswer, 'key'>>) => {
 			setAnswers((current) => current.map((answer) => (answer.key === key ? {...answer, ...patch} : answer)));
@@ -89,6 +93,7 @@ export function usePollDraft() {
 		setDuration(defaultDuration);
 		setAllowMultiselect(false);
 		setAnonymousVoting(false);
+		setResultsVisibilityChoice(null);
 		setErrors(new Set());
 	}, [createAnswers, defaultDuration]);
 	const buildRequest = useCallback((): MessageCreatePoll | null => {
@@ -108,10 +113,11 @@ export function usePollDraft() {
 			})),
 			duration,
 			allow_multiselect: allowMultiselect,
-			anonymous_voting: anonymousVoting,
+			anonymous_voting: effectiveAnonymous,
+			results_visibility: resultsVisibility,
 			layout_type: PollLayoutTypes.DEFAULT,
 		};
-	}, [allowMultiselect, anonymousVoting, answers, duration, question]);
+	}, [allowMultiselect, answers, duration, effectiveAnonymous, question, resultsVisibility]);
 
 	return {
 		limits,
@@ -126,8 +132,11 @@ export function usePollDraft() {
 		setDuration,
 		allowMultiselect,
 		setAllowMultiselect,
-		anonymousVoting,
+		canBeAnonymous,
+		anonymousVoting: effectiveAnonymous,
 		setAnonymousVoting,
+		resultsVisibility,
+		setResultsVisibility: setResultsVisibilityChoice,
 		errors,
 		buildRequest,
 		reset,

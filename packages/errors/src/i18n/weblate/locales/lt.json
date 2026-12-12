@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Šio naudotojo nėra kanale.",
 	"permissions.user_not_in_voice": "Šis naudotojas nėra balso kanale.",
 	"permissions.user_owns_guilds": "Šis naudotojas yra bendruomenių savininkas.",
+	"polls.anonymous_poll_in_dm_not_allowed": "Apklausa tiesioginėje žinutėje su vienu žmogumi negali būti anoniminė.",
 	"polls.bots_cannot_vote": "Botai negali balsuoti apklausose.",
 	"polls.cannot_edit_poll_message": "Negalite redaguoti žinutės su apklausa.",
 	"polls.cannot_end_other_users_poll": "Šią apklausą gali užbaigti tik ją išsiuntęs asmuo.",

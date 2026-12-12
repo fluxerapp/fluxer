@@ -469,6 +469,7 @@ export const ErrorCodeToI18nKey = {
 	[ValidationErrorCodes.DUPLICATE_POLL_ANSWER_IDS_NOT_ALLOWED]: 'polls.duplicate_answer_ids_not_allowed',
 	[ValidationErrorCodes.TOO_MANY_POLL_ANSWERS]: 'polls.too_many_poll_answers',
 	[ValidationErrorCodes.POLL_DURATION_OUT_OF_RANGE]: 'polls.poll_duration_out_of_range',
+	[ValidationErrorCodes.ANONYMOUS_POLL_IN_DM_NOT_ALLOWED]: 'polls.anonymous_poll_in_dm_not_allowed',
 	[ValidationErrorCodes.POLL_LAYOUT_TYPE_INVALID]: 'polls.poll_layout_type_invalid',
 	[ValidationErrorCodes.POLL_QUESTION_TOO_LONG]: 'polls.poll_question_too_long',
 	[ValidationErrorCodes.POLL_ANSWER_TOO_LONG]: 'polls.poll_answer_too_long',

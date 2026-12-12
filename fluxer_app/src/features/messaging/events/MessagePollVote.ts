@@ -2,14 +2,14 @@
 
 import ChannelPins from '@app/features/channel/state/ChannelPins';
 import type {GatewayHandlerContext} from '@app/features/gateway/events/EventRouter';
-import MessagePollVotes from '@app/features/messaging/state/MessagePollVotes';
+import MessagePollVotes, {type PollVoteChange} from '@app/features/messaging/state/MessagePollVotes';
 import Messages from '@app/features/messaging/state/MessagingMessages';
 import SavedMessages from '@app/features/messaging/state/SavedMessages';
 import MentionFeed from '@app/features/notification/state/MentionFeed';
 
 interface PollVote {
 	user_id?: string;
-	answer_id: number;
+	answer_id?: number;
 }
 
 interface MessagePollVotePayload extends PollVote {
@@ -32,13 +32,21 @@ interface MessagePollOwnVotesPayload {
 	answer_ids: Array<number>;
 }
 
-type VoteChange = 'add' | 'remove';
-
-function applyVotes(change: VoteChange, channelId: string, messageId: string, votes: ReadonlyArray<PollVote>): void {
+function applyVotes(
+	change: PollVoteChange,
+	channelId: string,
+	messageId: string,
+	votes: ReadonlyArray<PollVote>,
+): void {
 	MessagePollVotes.batch(() => {
 		for (const vote of votes) {
-			if (change === 'add') MessagePollVotes.handleAdd(messageId, vote.user_id ?? null, vote.answer_id);
-			else MessagePollVotes.handleRemove(messageId, vote.user_id ?? null, vote.answer_id);
+			if (vote.answer_id === undefined) {
+				MessagePollVotes.handleAnswerlessVote(messageId, change);
+				continue;
+			}
+			const userId = vote.user_id ?? null;
+			if (change === 'add') MessagePollVotes.handleAdd(messageId, userId, vote.answer_id);
+			else MessagePollVotes.handleRemove(messageId, userId, vote.answer_id);
 		}
 	});
 	SavedMessages.handleMessageReactionChange(messageId);

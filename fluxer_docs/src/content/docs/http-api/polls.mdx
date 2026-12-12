@@ -23,6 +23,8 @@ You send a poll with the `poll` field of [Create Message](/http-api/messages/#cr
 | expiry | ISO8601 timestamp | When voting ends |
 | allow_multiselect | boolean | Whether a voter can pick more than one answer |
 | anonymous_voting | boolean | Whether the poll is [anonymous](#anonymous-polls) |
+| moderators_see_votes | boolean | Whether members with `SEE_VOTES_ON_ANONYMOUS_POLLS` can see who voted on this anonymous poll |
+| results_visibility | integer | When the counts show, as a [results visibility](#results-visibility) value |
 | layout_type | integer | The [layout type](#layout-types) |
 | results? | [poll results](#poll-results-object) object | The vote counts |
 
@@ -40,9 +42,12 @@ You can't set `expiry` when you send a poll. Send `duration` in hours in the [po
   "expiry": "2026-12-11T12:00:00.000Z",
   "allow_multiselect": false,
   "anonymous_voting": false,
+  "moderators_see_votes": false,
+  "results_visibility": 0,
   "layout_type": 1,
   "results": {
     "is_finalized": false,
+    "total_votes": 3,
     "answer_counts": [{"id": 1, "count": 3, "me_voted": true}]
   }
 }
@@ -83,9 +88,11 @@ A question takes text only. A request that sets `emoji` on the question fails wi
 | Field | Type | Description |
 | --- | --- | --- |
 | is_finalized | boolean | Whether the counts are final because the poll has ended |
-| answer_counts | array[[poll answer count](#poll-answer-count-object) object] | The counts of the answers that have votes |
+| total_votes | integer | The votes for all answers together |
+| answer_counts? | array[[poll answer count](#poll-answer-count-object) object] | The counts of the answers that have votes |
+| me_answer_ids? | array[integer] | The answers you voted for, only while `answer_counts` is left out |
 
-Answers without votes are left out of `answer_counts`. The counts in an expired poll can still change for a few seconds, until `is_finalized` is true.
+Answers without votes are left out of `answer_counts`. The whole field is left out while the [results visibility](#results-visibility) hides the counts from you. A response made for you then has `me_answer_ids`, empty when you haven't voted, and a [Message Create](/gateway/events/#message-create) or [Message Update](/gateway/events/#message-update) event has neither field. The counts in an expired poll can still change for a few seconds, until `is_finalized` is true.
 
 ## Poll answer count object
 
@@ -94,6 +101,16 @@ Answers without votes are left out of `answer_counts`. The counts in an expired 
 | id | integer | The ID of the answer |
 | count | integer | The number of votes for the answer |
 | me_voted? | boolean | Whether you voted for the answer. Absent from [Message Create](/gateway/events/#message-create) and [Message Update](/gateway/events/#message-update) events, where the value you already have stays correct |
+
+## Results visibility
+
+| Value | Name | Description |
+| --- | --- | --- |
+| 0 | ALWAYS | Everyone sees the counts at any time |
+| 1 | AFTER_VOTING | You see the counts once you have voted or the poll has ended |
+| 2 | AFTER_END | Everyone sees the counts once the poll has ended |
+
+The rule applies to the poll's author too, who can end the poll to see the results early. `total_votes` always shows. Fluxer checks the rule on the server, and [Get Answer Voters](#get-answer-voters) follows it as well.
 
 ## Layout types
 
@@ -109,8 +126,11 @@ Answers without votes are left out of `answer_counts`. The counts in an expired 
 | answers | array[[poll answer create](#poll-answer-create-object) object] | The answers, 1 to 10 by default |
 | duration? | integer | How many hours the poll stays open, from 1 to 768 (32 days), 24 by default |
 | allow_multiselect? | boolean | Whether a voter can pick more than one answer, false by default |
-| anonymous_voting? | boolean | Whether the poll is [anonymous](#anonymous-polls), false by default. You can't change it after you send the poll |
+| anonymous_voting? | boolean | Whether the poll is [anonymous](#anonymous-polls), false by default |
+| results_visibility? | integer | When the counts show, as a [results visibility](#results-visibility) value. `2` by default on an anonymous poll and `0` otherwise |
 | layout_type? | integer | The [layout type](#layout-types), 1 by default |
+
+You can't change `anonymous_voting` or `results_visibility` after you send the poll.
 
 Fluxer trims the question and answer text. The [limits](/http-api/instance/#limit-keys) `max_poll_question_length`, `max_poll_answers`, `max_poll_answer_length` and `max_poll_duration_hours` can change the defaults above.
 
@@ -125,9 +145,17 @@ A custom emoji follows the same rules as a reaction. It must exist, and an emoji
 
 ## Anonymous polls
 
-On an anonymous poll everyone still sees the vote counts, but not who voted. In a guild, [Get Answer Voters](#get-answer-voters) needs `MANAGE_MESSAGES` or `SEE_VOTES_ON_ANONYMOUS_POLLS` in the channel. In a direct or group direct message nobody can see who voted.
+On an anonymous poll members see the vote counts, following the [results visibility](#results-visibility), but not who voted. The poll's author can't see who voted either.
 
-[Vote events](/gateway/events/#message-poll-vote-add) for an anonymous poll leave out `user_id` and `session_id` and only change the counts. The voter's own sessions also get a [Message Poll Own Votes Update](/gateway/events/#message-poll-own-votes-update) with the answers they voted for. The counts can still give a vote away in a small channel, and always do in a direct message with one other person.
+A guild channel has `moderators_see_anonymous_votes` on the [channel object](/http-api/channels/#channel-object), off by default, which members with `MANAGE_CHANNELS` can change. A poll copies it into `moderators_see_votes` when it's sent, and later changes to the channel don't change polls already sent. A poll in a thread copies the setting of the thread's parent channel. When `moderators_see_votes` is true, members with `SEE_VOTES_ON_ANONYMOUS_POLLS` in the channel can use [Get Answer Voters](#get-answer-voters), and Fluxer keeps the votes after the poll ends. In a direct or group direct message it's always false.
+
+When `moderators_see_votes` is false, members and moderators can't see who voted, and neither can the poll's author. When the poll ends, Fluxer keeps the final counts and deletes the records of who voted for what, and you no longer see which answer you picked.
+
+[Vote events](/gateway/events/#message-poll-vote-add) for an anonymous poll leave out `user_id` and `session_id` and only change the counts. The voter's own sessions also get a [Message Poll Own Votes Update](/gateway/events/#message-poll-own-votes-update) with the answers they voted for. The counts can still give a vote away in a small channel. A poll in a direct message with one other person can't be anonymous, and sending one fails with `ANONYMOUS_POLL_IN_DM_NOT_ALLOWED`.
+
+## Removed votes
+
+When a member is banned from a guild, Fluxer removes their votes from every poll in that guild that is still open and sends a [Message Poll Vote Remove](/gateway/events/#message-poll-vote-remove) for each one, as for any removed vote. When instance staff flag an account as a spammer or close it for spam, Fluxer removes its votes from every open poll. This runs in the background and can take a little while. Leaving or being kicked from a guild keeps the votes, and polls that have ended never change.
 
 ## Poll result messages
 
@@ -150,13 +178,13 @@ The `victor_answer_*` fields are only there when one answer has more votes than 
 
 <RouteHeader method="PUT" path="/v1/channels/{channel_id}/polls/{message_id}/answers/@me" />
 
-Replaces your votes with `answer_ids` and returns 204. An empty list removes your votes, and sending the same answers again changes nothing. Fluxer sends [Message Poll Vote Remove](/gateway/events/#message-poll-vote-remove) and then [Message Poll Vote Add](/gateway/events/#message-poll-vote-add) for each answer that changed. On an [anonymous poll](#anonymous-polls) every session gets those events, and your sessions then get a [Message Poll Own Votes Update](/gateway/events/#message-poll-own-votes-update). Each changed answer counts once toward the vote rate limit for the channel. Bots can't vote. Outside personal notes, your account needs a verified email.
+Replaces your votes with `answer_ids` and returns 204. An empty list removes your votes, and sending the same answers again changes nothing. Fluxer sends [Message Poll Vote Remove](/gateway/events/#message-poll-vote-remove) and then [Message Poll Vote Add](/gateway/events/#message-poll-vote-add) for each answer that changed. On an [anonymous poll](#anonymous-polls), or one whose [results visibility](#results-visibility) isn't `ALWAYS`, every session gets those events, and your sessions then get a [Message Poll Own Votes Update](/gateway/events/#message-poll-own-votes-update). Each changed answer counts once toward the vote rate limit for the channel. Bots can't vote. Outside personal notes, your account needs a verified email.
 
 ### Query parameters
 
 | Field | Type | Description |
 | --- | --- | --- |
-| session_id? | string | Your Gateway session ID. That session doesn't get the vote events back. Ignored on an anonymous poll |
+| session_id? | string | Your Gateway session ID. That session doesn't get the vote events back. Ignored on an anonymous poll and when the results visibility isn't `ALWAYS` |
 
 ### JSON body
 
@@ -199,7 +227,7 @@ Returns the users who voted for an answer, ordered by user ID.
 | --- | --- | --- |
 | users | array[[partial user](/http-api/users/#partial-user-object) object] | The voters |
 
-On an [anonymous poll](#anonymous-polls) you get 403 `MISSING_PERMISSIONS` when you can't see its voters.
+You get 403 `MISSING_PERMISSIONS` while the [results visibility](#results-visibility) hides the counts from you, and on an [anonymous poll](#anonymous-polls) unless its `moderators_see_votes` is true and you have `SEE_VOTES_ON_ANONYMOUS_POLLS` in the channel.
 
 ## End poll
 

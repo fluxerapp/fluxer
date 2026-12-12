@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {MAX_POLL_DURATION_HOURS} from '@fluxer/constants/src/LimitConstants';
-import {POLL_DEFAULT_DURATION_HOURS, PollLayoutTypes} from '@fluxer/constants/src/PollConstants';
+import {POLL_DEFAULT_DURATION_HOURS, PollLayoutTypes, PollResultsVisibility} from '@fluxer/constants/src/PollConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {
 	coerceNumberFromString,
+	createInt32EnumType,
 	createStringType,
 	Int32Type,
 	SnowflakeStringType,
@@ -19,6 +20,20 @@ const POLL_ANSWERS_HARD_MAX = 100;
 const PollLayoutType = withSchemaMetadata(
 	z.literal(PollLayoutTypes.DEFAULT, ValidationErrorCodes.POLL_LAYOUT_TYPE_INVALID),
 	{enumEntries: [{name: 'DEFAULT', value: PollLayoutTypes.DEFAULT, description: 'The default poll layout'}]},
+);
+
+const PollResultsVisibilityType = createInt32EnumType(
+	[
+		[PollResultsVisibility.ALWAYS, 'ALWAYS', 'Everyone sees the vote counts at any time'],
+		[
+			PollResultsVisibility.AFTER_VOTING,
+			'AFTER_VOTING',
+			'A user sees the vote counts once they have voted or the poll has ended',
+		],
+		[PollResultsVisibility.AFTER_END, 'AFTER_END', 'Everyone sees the vote counts once the poll has ended'],
+	],
+	'When the vote counts of a poll are shown',
+	'PollResultsVisibility',
 );
 
 const PollEmojiRequest = z.object({
@@ -57,8 +72,11 @@ export const PollCreateRequest = z.object({
 		.boolean()
 		.default(false)
 		.describe(
-			'Whether the votes are anonymous on this poll. In a guild only members with MANAGE_MESSAGES or SEE_VOTES_ON_ANONYMOUS_POLLS can see who voted. In a DM nobody can',
+			'Whether the votes are anonymous on this poll. Members never see who voted, the author of the poll included. If the channel has moderators_see_anonymous_votes on when the poll is posted, members with SEE_VOTES_ON_ANONYMOUS_POLLS can see who voted. Otherwise members and moderators cannot see who voted, and when the poll ends the records of who voted for what are deleted and only the counts stay',
 		),
+	results_visibility: PollResultsVisibilityType.optional().describe(
+		'When the vote counts are shown. Defaults to AFTER_END on an anonymous poll and ALWAYS otherwise',
+	),
 	layout_type: PollLayoutType.default(PollLayoutTypes.DEFAULT).describe('The layout of the poll'),
 });
 
@@ -101,9 +119,17 @@ const PollAnswerCountResponse = z.object({
 
 const PollResultsResponse = z.object({
 	is_finalized: z.boolean().describe('Whether the counts are final because the poll has ended'),
+	total_votes: Int32Type.describe('The number of votes on all answers together'),
 	answer_counts: z
 		.array(PollAnswerCountResponse)
-		.describe('The counts of the answers that have votes. Answers without votes are left out'),
+		.optional()
+		.describe(
+			'The counts of the answers that have votes. Answers without votes are left out. The whole list is left out while results_visibility hides the counts from you',
+		),
+	me_answer_ids: z
+		.array(Int32Type)
+		.optional()
+		.describe('The answers you voted for. Sent only to you, and only while answer_counts is left out'),
 });
 
 export const MessagePollResponse = z.object({
@@ -112,6 +138,12 @@ export const MessagePollResponse = z.object({
 	expiry: z.iso.datetime().describe('When the poll ends'),
 	allow_multiselect: z.boolean().describe('Whether a voter can pick more than one answer'),
 	anonymous_voting: z.boolean().describe('Whether the votes are anonymous on this poll'),
+	moderators_see_votes: z
+		.boolean()
+		.describe(
+			'Whether members with SEE_VOTES_ON_ANONYMOUS_POLLS can see who voted on this anonymous poll. Copied from the channel when the poll is posted',
+		),
+	results_visibility: PollResultsVisibilityType.describe('When the vote counts are shown'),
 	layout_type: Int32Type.describe('The layout of the poll'),
 	results: PollResultsResponse.optional().describe('The vote counts of the poll'),
 });

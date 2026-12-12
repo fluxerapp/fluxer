@@ -23,6 +23,7 @@ import GuildMembers from '@app/features/member/state/GuildMembers';
 import {SafeMarkdown} from '@app/features/messaging/components/markdown';
 import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
 import Messages from '@app/features/messaging/state/MessagingMessages';
+import {getPollSummary} from '@app/features/messaging/utils/PollUtils';
 import {SystemMessageUtils} from '@app/features/messaging/utils/SystemMessageUtils';
 import ReadStates from '@app/features/read_state/state/ReadStates';
 import Relationships from '@app/features/relationship/state/Relationships';
@@ -278,6 +279,19 @@ const ResolvedDMListItem = observer(function ResolvedDMListItem({
 							}}
 							data-flx="channel.direct-message.dm-list-item.get-message-preview.safe-markdown"
 						/>
+					</span>
+				</>
+			);
+		}
+		if (lastMessage.poll) {
+			return (
+				<>
+					{authorPrefix}
+					<span
+						className={styles.dmItemSubtextItalic}
+						data-flx="channel.direct-message.dm-list-item.get-message-preview.dm-item-subtext-italic--poll"
+					>
+						{getPollSummary(i18n, lastMessage.poll, channel.id)}
 					</span>
 				</>
 			);

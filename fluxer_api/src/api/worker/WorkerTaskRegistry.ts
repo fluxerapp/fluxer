@@ -54,7 +54,7 @@ import mentionFanoutSnapshot from '@app/api/worker/tasks/MentionFanoutSnapshot';
 import mentionGuildRunner from '@app/api/worker/tasks/MentionGuildRunner';
 import messageShred from '@app/api/worker/tasks/MessageShred';
 import notifyRegistrationApprovers from '@app/api/worker/tasks/NotifyRegistrationApprovers';
-import {finalizePoll, scanPollExpiries} from '@app/api/worker/tasks/PollTasks';
+import {finalizePoll, removeOpenPollVotes, scanPollExpiries} from '@app/api/worker/tasks/PollTasks';
 import processAssetDeletionQueue from '@app/api/worker/tasks/ProcessAssetDeletionQueue';
 import processCachePurgeQueue from '@app/api/worker/tasks/ProcessCachePurgeQueue';
 import processExpiredPremiumSweep from '@app/api/worker/tasks/ProcessExpiredPremiumSweep';
@@ -128,6 +128,7 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	endUnassignedGuildVisits: endUnassignedGuildVisitsTask,
 	expireAttachments,
 	finalizePoll,
+	removeOpenPollVotes,
 	scanPollExpiries,
 	expireReportSnapshots,
 	expireStaleJobs,

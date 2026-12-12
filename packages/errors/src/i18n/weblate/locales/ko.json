@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "이 사용자는 채널에 없습니다.",
 	"permissions.user_not_in_voice": "이 사용자는 음성 채널에 없습니다.",
 	"permissions.user_owns_guilds": "이 사용자는 커뮤니티를 소유하고 있습니다.",
+	"polls.anonymous_poll_in_dm_not_allowed": "한 사람과의 DM에서는 익명 투표를 만들 수 없어요.",
 	"polls.bots_cannot_vote": "봇은 투표에 참여할 수 없어요.",
 	"polls.cannot_edit_poll_message": "투표가 있는 메시지는 수정할 수 없어요.",
 	"polls.cannot_end_other_users_poll": "이 투표를 보낸 사람만 투표를 종료할 수 있어요.",

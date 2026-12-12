@@ -119,6 +119,11 @@ function createComposerReplacementPlan(
 	};
 }
 
+export function getEmojiWireText(emoji: FlatEmoji): string {
+	if (emoji.id) return Emoji.getEmojiMarkdown(emoji);
+	return getSkinTonedSurrogate(emoji);
+}
+
 export function createComposerEmojiPayload(emoji: FlatEmoji): ComposerInsertPayload {
 	const wire = Emoji.getEmojiMarkdown(emoji);
 	if (emoji.id) {

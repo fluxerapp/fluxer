@@ -7,7 +7,7 @@ import {PollVoterFilters} from '@app/features/messaging/components/modals/PollVo
 import styles from '@app/features/messaging/components/modals/PollVotersModal.module.css';
 import {usePollVotersState} from '@app/features/messaging/hooks/usePollVotersState';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
-import {POLL_NO_VOTES_YET_DESCRIPTOR} from '@app/features/messaging/utils/PollUtils';
+import {POLL_NO_VOTES_YET_DESCRIPTOR, pollTextToPlaintext} from '@app/features/messaging/utils/PollUtils';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -45,7 +45,10 @@ export const PollVotersModal = observer(({channelId, messageId, message, openToA
 			onClose={() => ModalCommands.pop()}
 			data-flx="messaging.poll-voters-modal.modal-root"
 		>
-			<Modal.Header title={state.poll.question.text} data-flx="messaging.poll-voters-modal.modal-header" />
+			<Modal.Header
+				title={pollTextToPlaintext(i18n, state.poll.question.text, channelId)}
+				data-flx="messaging.poll-voters-modal.modal-header"
+			/>
 			<Modal.Content
 				className={styles.modalContent}
 				padding="none"

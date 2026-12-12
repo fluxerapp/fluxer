@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Den här användaren är inte med i kanalen.",
 	"permissions.user_not_in_voice": "Den här användaren deltar inte i något röstsamtal.",
 	"permissions.user_owns_guilds": "Den här användaren äger communities.",
+	"polls.anonymous_poll_in_dm_not_allowed": "En omröstning i ett direktmeddelande med en person kan inte vara anonym.",
 	"polls.bots_cannot_vote": "Bottar kan inte rösta i omröstningar.",
 	"polls.cannot_edit_poll_message": "Du kan inte redigera ett meddelande som har en omröstning.",
 	"polls.cannot_end_other_users_poll": "Bara den som skickade omröstningen kan avsluta den.",

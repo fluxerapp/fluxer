@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Denne brukeren er ikke i kanalen.",
 	"permissions.user_not_in_voice": "Denne brukeren er ikke tilkoblet tale.",
 	"permissions.user_owns_guilds": "Denne brukeren eier fellesskap.",
+	"polls.anonymous_poll_in_dm_not_allowed": "En avstemning i en direktemelding med én person kan ikke være anonym.",
 	"polls.bots_cannot_vote": "Boter kan ikke stemme i avstemninger.",
 	"polls.cannot_edit_poll_message": "Du kan ikke redigere en melding som har en avstemning.",
 	"polls.cannot_end_other_users_poll": "Bare personen som sendte avstemningen, kan avslutte den.",

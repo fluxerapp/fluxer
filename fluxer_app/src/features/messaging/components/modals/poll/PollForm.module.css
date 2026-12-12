@@ -12,6 +12,34 @@
 	gap: 0.5rem;
 }
 
+.settings {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+}
+
+.settingsNote {
+	color: var(--text-tertiary);
+	font-size: 0.75rem;
+	line-height: 1rem;
+}
+
+.form .moreOptions {
+	padding-top: 1rem;
+	padding-bottom: 0;
+}
+
+.form .privacyLine {
+	font-size: 0.75rem;
+	line-height: 1rem;
+}
+
+.form .privacyLine svg {
+	inline-size: 0.875rem;
+	block-size: 0.875rem;
+	margin-block-start: 0.0625rem;
+}
+
 .sectionLabel {
 	color: var(--text-primary);
 	font-size: 0.875rem;

@@ -106,6 +106,7 @@ pub type MessageData {
     attachments: List(Option(Media)),
     embeds: List(Option(Embed)),
     stickers: List(Option(String)),
+    poll_question: Option(String),
     snapshots: List(Option(Snapshot)),
     mention_channels: List(MentionChannel),
     nicks: Dict(Int, String),
@@ -280,6 +281,7 @@ pub fn empty_data() -> MessageData {
     attachments: [],
     embeds: [],
     stickers: [],
+    poll_question: None,
     snapshots: [],
     mention_channels: [],
     nicks: dict.new(),
@@ -320,6 +322,11 @@ fn data_decoder() -> Decoder(MessageData) {
   use attachments <- decode.then(entries_field("attachments", media_decoder()))
   use embeds <- decode.then(entries_field("embeds", embed_decoder()))
   use stickers <- decode.then(stickers_field())
+  use poll_question <- decode.then(lenient(
+    "poll",
+    poll_question_decoder(),
+    None,
+  ))
   use snapshots <- decode.then(entries_field(
     "message_snapshots",
     snapshot_decoder(),
@@ -360,6 +367,7 @@ fn data_decoder() -> Decoder(MessageData) {
     attachments:,
     embeds:,
     stickers:,
+    poll_question:,
     snapshots:,
     mention_channels:,
     nicks: nested_nicks |> dict.merge(channel_nicks) |> dict.merge(nicks),
@@ -459,6 +467,10 @@ fn embed_field_decoder() -> Decoder(EmbedField) {
   use name <- decode.then(text_field("name"))
   use value <- decode.then(text_field("value"))
   decode.success(EmbedField(name:, value:))
+}
+
+fn poll_question_decoder() -> Decoder(Option(String)) {
+  decode.at(["question", "text"], decode.string) |> decode.map(Some)
 }
 
 fn stickers_field() -> Decoder(List(Option(String))) {

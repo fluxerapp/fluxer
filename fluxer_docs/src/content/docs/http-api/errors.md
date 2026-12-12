@@ -470,6 +470,7 @@ These are the values of `code` inside `errors`.
 | `ALL_CHANNELS_MUST_BELONG_TO_GUILD` | All channels must belong to this community |
 | `ANIMATED_AVATARS_REQUIRE_PREMIUM` | Animated avatars require Premium |
 | `ANIMATED_GUILD_BANNER_REQUIRES_FEATURE` | Animated community banner requires ANIMATED_BANNER feature |
+| `ANONYMOUS_POLL_IN_DM_NOT_ALLOWED` | A poll in a direct message with one person can't be anonymous |
 | `ATTACHMENTS_NOT_ALLOWED_FOR_MESSAGE` | Attachments aren't allowed for this message |
 | `ATTACHMENT_ID_NOT_FOUND_IN_MESSAGE` | Attachment with ID {attachmentId} wasn't found in the message |
 | `ATTACHMENT_MUST_BE_IMAGE` | Attachment "{filename}" must be an image file (png, jpg, jpeg, webp, or gif) |

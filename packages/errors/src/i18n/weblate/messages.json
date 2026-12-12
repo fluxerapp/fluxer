@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "This user isn't in the channel.",
 	"permissions.user_not_in_voice": "This user isn't in voice.",
 	"permissions.user_owns_guilds": "This user owns communities.",
+	"polls.anonymous_poll_in_dm_not_allowed": "A poll in a direct message with one person can't be anonymous.",
 	"polls.bots_cannot_vote": "Bots can't vote in polls.",
 	"polls.cannot_edit_poll_message": "You can't edit a message that has a poll.",
 	"polls.cannot_end_other_users_poll": "Only the person who sent this poll can end it.",

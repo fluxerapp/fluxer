@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Este utilizador não está no canal.",
 	"permissions.user_not_in_voice": "Este utilizador não está num canal de voz.",
 	"permissions.user_owns_guilds": "Este utilizador é proprietário de comunidades.",
+	"polls.anonymous_poll_in_dm_not_allowed": "Uma sondagem numa mensagem direta com uma só pessoa não pode ser anónima.",
 	"polls.bots_cannot_vote": "Os bots não podem votar em sondagens.",
 	"polls.cannot_edit_poll_message": "Não podes editar uma mensagem que tem uma sondagem.",
 	"polls.cannot_end_other_users_poll": "Só a pessoa que enviou esta sondagem a pode terminar.",

@@ -4053,7 +4053,12 @@ fn map_poll_emoji(emoji: &MessagePollEmoji) -> Option<ApiPollEmoji> {
     })
 }
 
+const POLL_RESULTS_ALWAYS: i32 = 0;
+const POLL_RESULTS_AFTER_VOTING: i32 = 1;
+
 fn map_poll_response(poll: &MessagePoll, tally: Option<&PollTally>) -> ApiMessagePoll {
+    let results_visibility = poll.results_visibility.unwrap_or(POLL_RESULTS_ALWAYS);
+    let expiry = poll.expiry.unwrap_or_default();
     ApiMessagePoll {
         question: ApiPollQuestion {
             text: poll
@@ -4081,13 +4086,46 @@ fn map_poll_response(poll: &MessagePoll, tally: Option<&PollTally>) -> ApiMessag
                 })
             })
             .collect(),
-        expiry: epoch_millis_to_iso(poll.expiry.unwrap_or_default()),
+        expiry: epoch_millis_to_iso(expiry),
         allow_multiselect: poll.allow_multiselect.unwrap_or(false),
         anonymous_voting: poll.anonymous_voting.unwrap_or(false),
+        moderators_see_votes: poll.moderators_see_votes.unwrap_or(false),
+        results_visibility,
         layout_type: poll.layout_type.unwrap_or(1),
-        results: tally.map(|tally| ApiPollResults {
+        results: tally.map(|tally| map_poll_results(tally, results_visibility, expiry)),
+    }
+}
+
+fn map_poll_results(tally: &PollTally, results_visibility: i32, expiry: i64) -> ApiPollResults {
+    let total_votes = tally
+        .answers
+        .iter()
+        .fold(0i32, |total, (_, count, _)| total.saturating_add(*count));
+    let me_answer_ids: Vec<i32> = tally
+        .answers
+        .iter()
+        .filter(|(_, _, me_voted)| *me_voted == Some(true))
+        .map(|(id, _, _)| *id)
+        .collect();
+    let ended = tally.finalized || expiry <= unix_millis();
+    let visible = match results_visibility {
+        POLL_RESULTS_ALWAYS => true,
+        POLL_RESULTS_AFTER_VOTING => ended || !me_answer_ids.is_empty(),
+        _ => ended,
+    };
+    if !visible {
+        return ApiPollResults {
             is_finalized: tally.finalized,
-            answer_counts: tally
+            total_votes,
+            answer_counts: None,
+            me_answer_ids: tally.viewer.then_some(me_answer_ids),
+        };
+    }
+    ApiPollResults {
+        is_finalized: tally.finalized,
+        total_votes,
+        answer_counts: Some(
+            tally
                 .answers
                 .iter()
                 .map(|(id, count, me_voted)| ApiPollAnswerCount {
@@ -4096,7 +4134,8 @@ fn map_poll_response(poll: &MessagePoll, tally: Option<&PollTally>) -> ApiMessag
                     me_voted: *me_voted,
                 })
                 .collect(),
-        }),
+        ),
+        me_answer_ids: None,
     }
 }
 
@@ -4127,6 +4166,8 @@ fn convert_poll(poll: udt::PollUdt) -> MessagePoll {
         allow_multiselect: poll.allow_multiselect,
         layout_type: poll.layout_type,
         anonymous_voting: poll.anonymous_voting,
+        results_visibility: poll.results_visibility,
+        moderators_see_votes: poll.moderators_see_votes,
     }
 }
 

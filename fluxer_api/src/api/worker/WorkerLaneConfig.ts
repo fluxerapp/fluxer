@@ -132,6 +132,7 @@ const LANE_CONFIG = {
 			'mentionGuildRunner',
 			'mentionFanoutReaper',
 			'finalizePoll',
+			'removeOpenPollVotes',
 			'scanPollExpiries',
 			'favoritesBackfillSweep',
 			'favoritesReindexUser',

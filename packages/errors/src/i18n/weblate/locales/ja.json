@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "このユーザーはチャンネルにいません。",
 	"permissions.user_not_in_voice": "このユーザーはボイスチャンネルにいません。",
 	"permissions.user_owns_guilds": "このユーザーはコミュニティを所有しています。",
+	"polls.anonymous_poll_in_dm_not_allowed": "1人とのダイレクトメッセージでは匿名の投票は作成できません。",
 	"polls.bots_cannot_vote": "ボットは投票に参加できません。",
 	"polls.cannot_edit_poll_message": "投票を含むメッセージは編集できません。",
 	"polls.cannot_end_other_users_poll": "この投票を終了できるのは、投票を送信した人だけです。",

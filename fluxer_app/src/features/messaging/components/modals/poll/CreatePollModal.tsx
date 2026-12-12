@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import * as Modal from '@app/features/app/components/dialogs/Modal';
+import Channels from '@app/features/channel/state/Channels';
 import {CANCEL_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {PollForm} from '@app/features/messaging/components/modals/poll/PollForm';
 import {usePollDraft} from '@app/features/messaging/hooks/usePollDraft';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
+import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import type {MessageCreatePoll} from '@fluxer/schema/src/domains/message/PollSchemas';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -28,7 +30,7 @@ interface CreatePollModalProps {
 
 export const CreatePollModal = observer(({channelId, onSubmit}: CreatePollModalProps) => {
 	const {i18n} = useLingui();
-	const draft = usePollDraft();
+	const draft = usePollDraft(Channels.getChannel(channelId)?.type !== ChannelTypes.DM);
 	const questionRef = useRef<HTMLTextAreaElement>(null);
 	const handleSubmit = useCallback(() => {
 		const request = draft.buildRequest();

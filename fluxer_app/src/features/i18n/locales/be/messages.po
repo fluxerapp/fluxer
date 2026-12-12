@@ -2821,6 +2821,11 @@ msgstr "{resultCount, plural, one {Даступны # вынік} few {Даст�
 msgid "{resultCount, plural, one {# result} other {# results}}"
 msgstr "{resultCount, plural, one {# вынік} few {# вынікі} many {# вынікаў} other {# выніку}}"
 
+#. Summary next to More options when creating a poll that allows more than one answer. {results} is a summary such as "Results shown when the poll ends".
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "{results}, multiple answers allowed"
+msgstr "{results}, можна выбраць некалькі адказаў"
+
 #. Note at the top of the self-assignable role section editor's role picker when no role can be added. {roleName} is the lowest role in the community's role list that can moderate members.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRolePicker.tsx
 msgid "{roleName} can moderate members, and roles ranked above it can't be self-assignable. Move {roleName} higher in the role list to unlock them."
@@ -3196,8 +3201,8 @@ msgid "<0/> started a call."
 msgstr "<0/> пачынае званок."
 
 #: src/features/channel/components/PollResultMessage.tsx
-msgid "<0/>'s poll <1>{question}</1> has closed."
-msgstr "Апытанне <1>{question}</1> ад <0/> завершана."
+msgid "<0/>'s poll <1><2><3/></2></1> has closed."
+msgstr "Апытанне <1><2><3/></2></1> ад <0/> завершана."
 
 #. One row in the list of people who can't be added to a group DM. {name} is their display name and {reasonText} is the already translated reason. Keep the punctuation your language uses between a label and its explanation.
 #: src/features/channel/components/modals/UnaddableRecipientsConfirmModal.tsx
@@ -4528,6 +4533,11 @@ msgstr "Дадаць электронную пошту і пароль"
 msgid "Add emoji"
 msgstr "Дадаць эмодзі"
 
+#. Button next to the poll question field that inserts an emoji into the question.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Add emoji to question"
+msgstr "Дадаць эмодзі ў пытанне"
+
 #. Modal or page title for the add-favorite-channels flow.
 #: src/features/expressions/components/modals/AddFavoriteChannelModal.tsx
 msgid "Add favorite channels"
@@ -4948,6 +4958,11 @@ msgstr "Праз 14 дзён ваш уліковы запіс будзе выд�
 #: src/features/guild/components/modals/guild_tabs/GuildMembersDateRangeModal.tsx
 msgid "After date"
 msgstr "Пасля даты"
+
+#. Option when creating a poll. Each person sees the vote counts once they have voted.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "After voting"
+msgstr "Пасля галасавання"
 
 #. Shown above the single sign-on button when confirming it's you. Signing in can leave the page, and the person repeats the action afterwards.
 #: src/features/auth/components/modals/SudoSsoReauth.tsx
@@ -5488,7 +5503,9 @@ msgstr "Альтэрнатыва"
 msgid "Alternative marker positioning."
 msgstr "Альтэрнатыўнае размяшчэнне маркера."
 
+#. Option when creating a poll. The vote counts are shown at any time.
 #. Short label in the display tab. Keep it concise.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
 #: src/features/user/components/modals/tabs/chat_settings_tab/DisplayTab.tsx
 msgid "Always"
 msgstr "Заўсёды"
@@ -5826,10 +5843,25 @@ msgstr "Аб’явы"
 msgid "Annual"
 msgstr "Штогадовая"
 
-#. Switch that makes a poll anonymous. In a community only members with the permission to see votes on anonymous polls can see who voted. In a group chat nobody can.
+#. Option when creating a poll. Other members only see the vote counts, not who voted for which answer.
 #: src/features/messaging/components/modals/poll/PollForm.tsx
-msgid "Anonymous voting"
-msgstr "Ананімнае галасаванне"
+msgid "Anonymous"
+msgstr "Ананімнае"
+
+#. Line on a poll, and in the poll composer, for an anonymous poll in a community channel where moderators with the See votes on anonymous polls permission can see who voted. Other members only see the counts.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Anonymous poll. Moderators can see how you vote, other members can't."
+msgstr "Ананімнае апытанне. Мадэратары бачаць, як вы галасуеце, іншыя ўдзельнікі не."
+
+#. Line on a poll, and in the poll composer, for an anonymous poll in a community channel. Other members, moderators and the author of the poll only see the counts.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Anonymous poll. Other members and moderators can't see how you vote."
+msgstr "Ананімнае апытанне. Іншыя ўдзельнікі і мадэратары не бачаць, як вы галасуеце."
+
+#. Line on a poll, and in the poll composer, for an anonymous poll in a group direct message. The other people in the group, the author of the poll included, only see the counts.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Anonymous poll. Other people in this group can't see how you vote."
+msgstr "Ананімнае апытанне. Іншыя людзі ў гэтай групе не бачаць, як вы галасуеце."
 
 #: src/features/user/components/modals/tabs/component_gallery_tab/SelectionsTab.tsx
 msgid "Another checkbox"
@@ -12704,6 +12736,11 @@ msgstr "Краіна, дзе вы знаходзіцеся"
 msgid "Country: {country}"
 msgstr "Краіна: {country}"
 
+#. Hint under the When the poll ends option of Show results when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Counts stay hidden until the poll ends."
+msgstr "Колькасць галасоў схавана, пакуль апытанне не скончыцца."
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/MyProfileIndex.ts
 msgid "Cover"
@@ -17106,6 +17143,11 @@ msgstr "Усе"
 msgid "Everyone can listen once it is live."
 msgstr "Слухаць змогуць усе, калі пачнецца эфір."
 
+#. Hint under the Always option of Show results when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Everyone can see the counts while the poll is open."
+msgstr "Усе бачаць колькасць галасоў, пакуль апытанне адкрытае."
+
 #. Shown under the required roles of a self-assignable role section in the editor when none are set.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
 msgid "Everyone can see this section."
@@ -21173,6 +21215,11 @@ msgstr "У браўзеры рэжым рацыі працуе, толькі к�
 msgid "In a call"
 msgstr "У званку"
 
+#. Tooltip on the anonymous poll icon in a small group, when the vote counts are shown while the poll is open. Others could work out how you voted from which count went up.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "In a small group, the count changing can give your vote away."
+msgstr "У невялікай групе змена колькасці галасоў можа выдаць ваш голас."
+
 #: src/features/user/components/profile/VoiceActivityCard.tsx
 msgid "In a stage"
 msgstr ""
@@ -24351,6 +24398,11 @@ msgstr "Удзельнікі з дазволам «{pinMessagesPermissionLabel}�
 msgid "Members with the \"{mentionEveryonePermissionLabel}\" permission can always mention roles, regardless of this setting."
 msgstr "Удзельнікі з дазволам «{mentionEveryonePermissionLabel}» заўсёды могуць упамінаць ролі незалежна ад гэтай налады."
 
+#. Description under the Moderators can see anonymous votes switch in channel settings. "See votes on anonymous polls" is the name of a permission and must match its translation.
+#: src/features/channel/components/modals/channel_tabs/channel_overview_tab/AnonymousVotesSwitch.tsx
+msgid "Members with the See votes on anonymous polls permission can see who voted on anonymous polls in this channel. Polls keep the setting they had when they were posted."
+msgstr "Удзельнікі з дазволам «Бачыць галасы ў ананімных апытаннях» бачаць, хто галасаваў у ананімных апытаннях гэтага канала. Апытанні захоўваюць наладу, якая дзейнічала пры публікацыі."
+
 #. Description text in the message history threshold content. Preserve {readMessageHistoryPermissionLabel}; it is inserted by code. Keep the tone plain and specific.
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/MessageHistoryThresholdContent.tsx
 msgid "Members without the {readMessageHistoryPermissionLabel} permission can view messages sent after this date."
@@ -25046,6 +25098,11 @@ msgstr "Мадэрацыя ў {communityName} патрабуе двухфакт�
 msgid "Moderator"
 msgstr "Мадэратар"
 
+#. Switch in channel settings. When on, members with the See votes on anonymous polls permission can see who voted on anonymous polls posted in this channel.
+#: src/features/channel/components/modals/channel_tabs/channel_overview_tab/AnonymousVotesSwitch.tsx
+msgid "Moderators can see anonymous votes"
+msgstr "Мадэратары бачаць ананімныя галасы"
+
 #. Short label in the authentication date of birth field. Keep the tone plain and specific.
 #: src/features/auth/flow/DateOfBirthField.tsx
 msgid "Month"
@@ -25123,7 +25180,9 @@ msgid "More media actions"
 msgstr "Іншыя дзеянні з медыя"
 
 #. Generic overflow-menu trigger aria-label / tooltip ("…" or kebab menu).
+#. Title of the collapsed section with the less common poll settings, such as when results are shown.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
+#: src/features/messaging/components/modals/poll/PollForm.tsx
 msgid "More options"
 msgstr "Іншыя параметры"
 
@@ -29236,6 +29295,11 @@ msgstr "Удзельнікі вашых суполак мусяць быць в�
 msgid "People need to be your friend before they can message you. They can still send you a friend request."
 msgstr "Пісаць вам могуць толькі сябры. Іншыя па-ранейшаму могуць адправіць вам запыт у сябры."
 
+#. Hint under the After voting option of Show results when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "People see the counts once they vote."
+msgstr "Кожны бачыць колькасць галасоў пасля таго, як прагаласуе."
+
 #. Text under the title of the start stage dialog. Explains where the stage topic shows up.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "People see the topic in the channel list and on the stage."
@@ -29850,8 +29914,8 @@ msgstr "Апытанне завершана"
 msgid "Poll closed: {question}"
 msgstr "Апытанне завершана: {question}"
 
-#. Notification body shown for a message that is a poll. {question} is the poll question.
-#: src/features/notification/utils/MessageNotificationPreview.ts
+#. One-line summary of a message that is a poll, in notifications, reply previews and the direct message list. {question} is the poll question.
+#: src/features/messaging/utils/PollUtils.ts
 msgid "Poll: {question}"
 msgstr "Апытанне: {question}"
 
@@ -30547,6 +30611,11 @@ msgstr "Укажыце ID або імя карыстальніка чалаве�
 msgid "PTT"
 msgstr "PTT"
 
+#. Option when creating a poll. Everyone who can see the poll can see who voted for each answer.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Public"
+msgstr "Адкрытае"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Public bot"
@@ -30556,6 +30625,11 @@ msgstr "Публічны бот"
 #: src/features/discovery/components/modals/DiscoveryGuildPreviewModal.tsx
 msgid "Public community"
 msgstr "Публічная суполка"
+
+#. Line on a poll, and in the poll composer, saying that everyone who can see the poll in this channel can see who voted for what.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Public poll. Everyone in this channel can see how you vote."
+msgstr "Адкрытае апытанне. Усе ў гэтым канале бачаць, як вы галасуеце."
 
 #. Confirm button on the alert shown before publishing a message from an announcement channel.
 #. Link-style button in the prompt under a new announcement channel message. Publishes the message to the communities that follow the channel.
@@ -32939,6 +33013,31 @@ msgstr "Аднаўленне: {done, number} з {total, number}"
 msgid "Resubscribe"
 msgstr "Аднавіць падпіску"
 
+#. Summary next to More options when creating a poll. The vote counts are shown at any time.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Results always shown"
+msgstr "Вынікі паказваюцца заўсёды"
+
+#. Line on a poll whose vote counts are shown to each person once they have voted.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Results show after you vote."
+msgstr "Вынікі з'явяцца пасля таго, як вы прагаласуеце."
+
+#. Line on a poll whose vote counts are shown to everyone once the poll has ended.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Results show when the poll ends."
+msgstr "Вынікі з'явяцца, калі апытанне скончыцца."
+
+#. Summary next to More options when creating a poll. Each person sees the vote counts once they have voted.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Results shown after voting"
+msgstr "Вынікі паказваюцца пасля галасавання"
+
+#. Summary next to More options when creating a poll. The vote counts are shown once the poll has ended.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Results shown when the poll ends"
+msgstr "Вынікі паказваюцца, калі апытанне скончыцца"
+
 #. Button that resumes copying favorites to this computer.
 #: src/features/favorites/components/FavoritesSettings.tsx
 msgid "Resume"
@@ -34346,15 +34445,15 @@ msgstr "Бачыць гэты канал. Калі забараніць гэта
 msgid "See votes on anonymous polls"
 msgstr "Бачыць галасы ў ананімных апытаннях"
 
-#. Permission description in the channel-scoped permissions editor for the See votes on anonymous polls permission. The quoted name "Manage messages" is a permission name. Reuse its translation.
+#. Permission description in the channel-scoped permissions editor for the See votes on anonymous polls permission. The quoted name "Moderators can see anonymous votes" is a channel setting. Reuse its translation.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
-msgid "See who voted for each answer on anonymous polls in this channel. Members with \"Manage messages\" can always see this."
-msgstr "Бачыць, хто за які адказ прагаласаваў у ананімных апытаннях у гэтым канале. Удзельнікі з дазволам «Кіраваць паведамленнямі» бачаць гэта заўсёды."
+msgid "See who voted for each answer on anonymous polls in this channel, if \"Moderators can see anonymous votes\" is on."
+msgstr "Бачыць, хто за які адказ прагаласаваў у ананімных апытаннях гэтага канала, калі ўключана «Мадэратары бачаць ананімныя галасы»."
 
-#. Permission description in the role/permission editor for the See votes on anonymous polls permission at community scope. The quoted name "Manage messages" is a permission name. Reuse its translation.
+#. Permission description in the role/permission editor for the See votes on anonymous polls permission at community scope. The quoted name "Moderators can see anonymous votes" is a channel setting. Reuse its translation.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
-msgid "See who voted for each answer on anonymous polls. Members with \"Manage messages\" can always see this."
-msgstr "Бачыць, хто за які адказ прагаласаваў у ананімных апытаннях. Удзельнікі з дазволам «Кіраваць паведамленнямі» бачаць гэта заўсёды."
+msgid "See who voted for each answer on anonymous polls, in channels where \"Moderators can see anonymous votes\" is on."
+msgstr "Бачыць, хто за які адказ прагаласаваў у ананімных апытаннях, у каналах, дзе ўключана «Мадэратары бачаць ананімныя галасы»."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
@@ -36199,7 +36298,9 @@ msgid "Show requests"
 msgstr ""
 
 #. Button that shows the poll results before you vote.
+#. Label of the choice of when the vote counts of a poll are shown, when creating a poll.
 #: src/features/channel/components/Poll.tsx
+#: src/features/messaging/components/modals/poll/PollForm.tsx
 msgid "Show results"
 msgstr "Паказаць вынікі"
 
@@ -40984,21 +41085,6 @@ msgstr "Гэты план недаступны. Звярніцеся да адм
 msgid "This poll has ended."
 msgstr "Гэта апытанне завершана."
 
-#. Note on an anonymous poll in a community, shown to members who can see who voted because they have the permission for it.
-#: src/features/channel/components/Poll.tsx
-msgid "This poll is anonymous, but you can see who voted."
-msgstr "Гэта ананімнае апытанне, але вы бачыце, хто прагаласаваў."
-
-#. Note on an anonymous poll in a direct message or group chat. Nobody can see who voted, only the vote counts.
-#: src/features/channel/components/Poll.tsx
-msgid "This poll is anonymous."
-msgstr "Гэта ананімнае апытанне."
-
-#. Note on an anonymous poll in a community, shown to members who cannot see who voted. Members with the permission to see votes on anonymous polls can.
-#: src/features/channel/components/Poll.tsx
-msgid "This poll is anonymous. Moderators can still see who voted."
-msgstr "Гэта ананімнае апытанне. Мадэратары ўсё роўна бачаць, хто прагаласаваў."
-
 #. Toast shown when someone picks more than one answer on a poll that allows one.
 #: src/features/messaging/commands/PollCommands.tsx
 msgid "This poll only allows one answer."
@@ -45209,6 +45295,11 @@ msgstr "Гучней"
 msgid "Vote"
 msgstr "Прагаласаваць"
 
+#. Label of the choice between public and anonymous votes when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Votes"
+msgstr "Галасы"
+
 #. Body of the dialog that asks the poll author to confirm ending their poll early.
 #: src/features/messaging/commands/PollCommands.tsx
 msgid "Voting stops right away and everyone sees the final results."
@@ -46008,6 +46099,11 @@ msgstr "Калі папярэдні прагляд уключаны, {productNam
 msgid "When streaming privacy is on"
 msgstr "Калі ўключана прыватнасць трансляцыі"
 
+#. Option when creating a poll. The vote counts are shown once the poll has ended.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "When the poll ends"
+msgstr "Калі апытанне скончыцца"
+
 #. Empty state body in the friends list Online tab.
 #: src/features/channel/components/friends/views/FriendsList.tsx
 msgid "When they come online, they'll appear right here."
@@ -46784,6 +46880,11 @@ msgstr "У гэтым канале нельга далучаць файлы."
 #: src/features/user/components/modals/UserProfileModal.tsx
 msgid "You can't befriend yourself"
 msgstr "Нельга дадаць у сябры самога сябе"
+
+#. Small note at the bottom of the poll creation form. The poll settings are fixed once the poll is posted.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "You can't change these after posting."
+msgstr "Пасля публікацыі гэта нельга змяніць."
 
 #. Note under a setup wizard choice that becomes permanent once the first account exists.
 #: src/features/app/components/setup/SetupIdentitySteps.tsx

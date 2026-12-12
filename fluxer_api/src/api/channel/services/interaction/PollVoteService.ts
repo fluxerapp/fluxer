@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {MessageID, UserID} from '@app/api/BrandedTypes';
+import type {ChannelID, GuildID, MessageID, UserID} from '@app/api/BrandedTypes';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import type {AuthenticatedChannel} from '@app/api/channel/services/AuthenticatedChannel';
 import {dispatchChannelEvent} from '@app/api/channel/services/ChannelGatewayDispatch';
@@ -22,6 +22,7 @@ import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {GuildOperations} from '@fluxer/constants/src/GuildConstants';
 import {MAX_POLL_VOTES_PER_ANSWER} from '@fluxer/constants/src/LimitConstants';
+import {PollResultsVisibility, pollResultsVisible} from '@fluxer/constants/src/PollConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {BotsCannotVoteError} from '@fluxer/errors/src/domains/channel/BotsCannotVoteError';
 import {CannotSelectMultipleAnswersError} from '@fluxer/errors/src/domains/channel/CannotSelectMultipleAnswersError';
@@ -35,6 +36,27 @@ import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPe
 import type {ICacheService} from '@pkgs/cache/src/ICacheService';
 
 const DEFAULT_VOTERS_LIMIT = 25;
+const PURGE_BACKSTOP_SECONDS = 86_400;
+
+type VoteEventKind = 'public' | 'anonymous' | 'hidden';
+
+function voteEventKind(poll: MessagePoll): VoteEventKind {
+	if ((poll.results_visibility ?? PollResultsVisibility.ALWAYS) !== PollResultsVisibility.ALWAYS) return 'hidden';
+	return poll.anonymous_voting ? 'anonymous' : 'public';
+}
+
+export function purgesVotesAtEnd(poll: MessagePoll): boolean {
+	return poll.anonymous_voting === true && poll.moderators_see_votes !== true;
+}
+
+function secondsUntilPurgeBackstop(poll: MessagePoll): number {
+	const expiry = poll.expiry?.getTime() ?? Date.now();
+	return Math.max(0, Math.ceil((expiry - Date.now()) / 1000)) + PURGE_BACKSTOP_SECONDS;
+}
+
+function voteRowTtlSeconds(poll: MessagePoll): number | undefined {
+	return purgesVotesAtEnd(poll) ? secondsUntilPurgeBackstop(poll) : undefined;
+}
 
 interface VoteChange {
 	event: Extract<GatewayDispatchEvent, 'MESSAGE_POLL_VOTE_ADD' | 'MESSAGE_POLL_VOTE_REMOVE'>;
@@ -116,41 +138,123 @@ export class PollVoteService {
 				}
 				await Promise.all([
 					...removed.map((vote) => polls.removeVote(channel.id, messageId, user.id, vote)),
-					...added.map((answerId) => polls.addVote(channel.id, messageId, user.id, answerId)),
+					...added.map((answerId) => polls.addVote(channel.id, messageId, user.id, answerId, voteRowTtlSeconds(fresh))),
 				]);
+				if (requested.size === 0) {
+					await polls.unindexVoter(channel.id, messageId, user.id);
+				} else if (added.length > 0) {
+					await polls.indexVoter(channel.id, messageId, user.id, channel.guildId, secondsUntilPurgeBackstop(fresh));
+				}
 				return [
 					...removed.map((vote): VoteChange => ({event: 'MESSAGE_POLL_VOTE_REMOVE', answerId: vote.answerId})),
 					...added.map((answerId): VoteChange => ({event: 'MESSAGE_POLL_VOTE_ADD', answerId})),
 				];
 			},
 		});
-		if (!poll.anonymous_voting) {
+		await this.dispatchChanges({
+			channel,
+			messageId,
+			userId: user.id,
+			poll,
+			changes,
+			sessionId,
+			answerIds: [...requested],
+		});
+	}
+
+	async removeOpenVotes(userId: UserID, guildId: GuildID | null): Promise<number> {
+		const indexed = await this.channelRepository.polls.listIndexedVotes(userId);
+		let removed = 0;
+		for (const entry of indexed) {
+			if (guildId !== null && entry.guild_id !== guildId) continue;
+			removed += await this.removeVotesOnPoll(entry.channel_id, entry.message_id, userId);
+		}
+		return removed;
+	}
+
+	private async removeVotesOnPoll(channelId: ChannelID, messageId: MessageID, userId: UserID): Promise<number> {
+		const polls = this.channelRepository.polls;
+		const channel = await this.channelRepository.channelData.findUnique(channelId);
+		const poll = channel
+			? ((await this.channelRepository.messages.getMessage(channelId, messageId))?.poll ?? null)
+			: null;
+		if (!channel || !poll || !(await this.isPollOpen(channel, messageId, poll))) {
+			await polls.unindexVoter(channelId, messageId, userId);
+			return 0;
+		}
+		const answerIds = (poll.answers ?? []).map((answer) => answer.answer_id);
+		const changes = await withReactionWriteLock({
+			cacheService: this.cacheService,
+			lockKey: `poll-vote:${messageId}:${userId}`,
+			recountKey: polls.recountKey(channelId, messageId),
+			markForRecount: () => polls.markForRecount(channelId, messageId),
+			run: async (): Promise<Array<VoteChange>> => {
+				const current = await polls.getUserVotes(channelId, messageId, userId, answerIds);
+				await Promise.all(current.map((vote) => polls.removeVote(channelId, messageId, userId, vote)));
+				await polls.unindexVoter(channelId, messageId, userId);
+				return current.map((vote): VoteChange => ({event: 'MESSAGE_POLL_VOTE_REMOVE', answerId: vote.answerId}));
+			},
+		});
+		await this.dispatchChanges({channel, messageId, userId, poll, changes, answerIds: []});
+		return changes.length;
+	}
+
+	private async dispatchChanges({
+		channel,
+		messageId,
+		userId,
+		poll,
+		changes,
+		sessionId,
+		answerIds,
+	}: {
+		channel: Channel;
+		messageId: MessageID;
+		userId: UserID;
+		poll: MessagePoll;
+		changes: ReadonlyArray<VoteChange>;
+		sessionId?: string;
+		answerIds: ReadonlyArray<number>;
+	}): Promise<void> {
+		const kind = voteEventKind(poll);
+		if (kind === 'public') {
 			await Promise.all(
-				changes.map((change) => this.dispatchVoteChange({channel, messageId, userId: user.id, change, sessionId})),
+				changes.map((change) => this.dispatchVoteChange({channel, messageId, userId, change, sessionId})),
 			);
 			return;
 		}
-		await Promise.all(changes.map((change) => this.dispatchAnonymousVoteChange({channel, messageId, change})));
-		if (changes.length > 0) {
-			await this.dispatchOwnVotes({channel, messageId, userId: user.id, answerIds: [...requested]});
-		}
+		await Promise.all(
+			changes.map((change) =>
+				this.dispatchAnonymousVoteChange({
+					channel,
+					messageId,
+					event: change.event,
+					answerId: kind === 'anonymous' ? change.answerId : null,
+				}),
+			),
+		);
+		if (changes.length > 0) await this.dispatchOwnVotes({channel, messageId, userId, answerIds});
+	}
+
+	private async isPollOpen(channel: Channel, messageId: MessageID, poll: MessagePoll): Promise<boolean> {
+		if (!poll.expiry || poll.expiry.getTime() <= Date.now()) return false;
+		return !(await this.channelRepository.polls.getFinalState(channel.id, messageId)).finalized;
 	}
 
 	private async assertPollOpen(channel: Channel, messageId: MessageID, poll: MessagePoll): Promise<void> {
-		if (!poll.expiry || poll.expiry.getTime() <= Date.now()) throw new PollExpiredError();
-		if ((await this.channelRepository.polls.getFinalState(channel.id, messageId)).finalized) {
-			throw new PollExpiredError();
-		}
+		if (!(await this.isPollOpen(channel, messageId, poll))) throw new PollExpiredError();
 	}
 
 	async getVoters({
 		authChannel,
+		userId,
 		messageId,
 		answerId,
 		limit,
 		after,
 	}: {
 		authChannel: AuthenticatedChannel;
+		userId: UserID;
 		messageId: MessageID;
 		answerId: number;
 		limit?: number;
@@ -161,9 +265,10 @@ export class PollVoteService {
 		await assertMessageHistoryAccess(authChannel, messageId);
 		const poll = await this.loadPoll(channel, messageId);
 		if (!(poll.answers ?? []).some((answer) => answer.answer_id === answerId)) throw new UnknownPollAnswerError();
-		if (poll.anonymous_voting && !(await this.canSeeAnonymousVotes(guild, hasPermission))) {
+		if (poll.anonymous_voting && !(await this.canSeeAnonymousVotes(poll, guild, hasPermission))) {
 			throw new MissingPermissionsError();
 		}
+		if (!(await this.resultsVisibleTo(channel, messageId, poll, userId))) throw new MissingPermissionsError();
 		const pageLimit = limit ?? DEFAULT_VOTERS_LIMIT;
 		const voterIds = await this.channelRepository.polls.listVoters(
 			channel.id,
@@ -176,12 +281,33 @@ export class PollVoteService {
 	}
 
 	private async canSeeAnonymousVotes(
+		poll: MessagePoll,
 		guild: AuthenticatedChannel['guild'],
 		hasPermission: AuthenticatedChannel['hasPermission'],
 	): Promise<boolean> {
-		if (!guild) return false;
-		if (await hasPermission(Permissions.MANAGE_MESSAGES)) return true;
+		if (!guild || poll.moderators_see_votes !== true) return false;
 		return hasPermission(Permissions.SEE_VOTES_ON_ANONYMOUS_POLLS);
+	}
+
+	private async resultsVisibleTo(
+		channel: Channel,
+		messageId: MessageID,
+		poll: MessagePoll,
+		userId: UserID,
+	): Promise<boolean> {
+		const visibility = poll.results_visibility ?? PollResultsVisibility.ALWAYS;
+		if (visibility === PollResultsVisibility.ALWAYS) return true;
+		const polls = this.channelRepository.polls;
+		const ended =
+			!poll.expiry ||
+			poll.expiry.getTime() <= Date.now() ||
+			(await polls.getFinalState(channel.id, messageId)).finalized;
+		const answerIds = (poll.answers ?? []).map((answer) => answer.answer_id);
+		const voted =
+			!ended &&
+			visibility === PollResultsVisibility.AFTER_VOTING &&
+			(await polls.getUserVotes(channel.id, messageId, userId, answerIds)).length > 0;
+		return pollResultsVisible(visibility, ended, voted);
 	}
 
 	private async dispatchVoteChange({
@@ -215,21 +341,23 @@ export class PollVoteService {
 	private async dispatchAnonymousVoteChange({
 		channel,
 		messageId,
-		change,
+		event,
+		answerId,
 	}: {
 		channel: Channel;
 		messageId: MessageID;
-		change: VoteChange;
+		event: VoteChange['event'];
+		answerId: number | null;
 	}): Promise<void> {
 		await dispatchChannelEvent({
 			gatewayService: this.gatewayService,
 			channel,
-			event: change.event,
+			event,
 			data: {
 				channel_id: channel.id.toString(),
 				message_id: messageId.toString(),
 				...(channel.guildId ? {guild_id: channel.guildId.toString()} : {}),
-				answer_id: change.answerId,
+				...(answerId !== null ? {answer_id: answerId} : {}),
 			},
 		});
 	}

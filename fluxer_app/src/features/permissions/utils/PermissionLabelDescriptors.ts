@@ -519,15 +519,16 @@ const SEE_VOTES_ON_ANONYMOUS_POLLS_DESCRIPTOR = msg({
 	comment: 'Permission name: allows seeing who voted for each answer on anonymous polls.',
 });
 const SEE_VOTES_ON_ANONYMOUS_POLLS_PERMISSION_DESCRIPTION_DESCRIPTOR = msg({
-	message: 'See who voted for each answer on anonymous polls. Members with "Manage messages" can always see this.',
+	message:
+		'See who voted for each answer on anonymous polls, in channels where "Moderators can see anonymous votes" is on.',
 	comment:
-		'Permission description in the role/permission editor for the See votes on anonymous polls permission at community scope. The quoted name "Manage messages" is a permission name. Reuse its translation.',
+		'Permission description in the role/permission editor for the See votes on anonymous polls permission at community scope. The quoted name "Moderators can see anonymous votes" is a channel setting. Reuse its translation.',
 });
 const SEE_VOTES_ON_ANONYMOUS_POLLS_CHANNEL_PERMISSION_DESCRIPTION_DESCRIPTOR = msg({
 	message:
-		'See who voted for each answer on anonymous polls in this channel. Members with "Manage messages" can always see this.',
+		'See who voted for each answer on anonymous polls in this channel, if "Moderators can see anonymous votes" is on.',
 	comment:
-		'Permission description in the channel-scoped permissions editor for the See votes on anonymous polls permission. The quoted name "Manage messages" is a permission name. Reuse its translation.',
+		'Permission description in the channel-scoped permissions editor for the See votes on anonymous polls permission. The quoted name "Moderators can see anonymous votes" is a channel setting. Reuse its translation.',
 });
 const MODERATE_STAGE_DESCRIPTOR = msg({
 	message: 'Moderate stage',

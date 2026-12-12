@@ -233,6 +233,9 @@ export class ChannelDataService {
 		if (guildChannelData.rtc_p2p !== undefined) {
 			channelUpdateData.rtc_p2p = guildChannelData.rtc_p2p;
 		}
+		if (guildChannelData.moderators_see_anonymous_votes !== undefined) {
+			channelUpdateData.moderators_see_anonymous_votes = guildChannelData.moderators_see_anonymous_votes;
+		}
 		if (guildChannelData.icon !== undefined) {
 			channelUpdateData.icon = guildChannelData.icon ?? null;
 		}

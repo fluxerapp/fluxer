@@ -148,6 +148,12 @@ const ChannelUpdateCommon = ChannelCommonBase.extend({
 		.boolean()
 		.optional()
 		.describe('Whether calls in the voice channel connect participants directly instead of through a voice server'),
+	moderators_see_anonymous_votes: z
+		.boolean()
+		.optional()
+		.describe(
+			'Whether members with SEE_VOTES_ON_ANONYMOUS_POLLS can see who voted on anonymous polls posted in this channel from now on. Polls already posted keep their setting',
+		),
 });
 const ChannelCreateTextRequest = ChannelCreateCommon.extend({
 	type: createNamedLiteral(ChannelTypes.GUILD_TEXT, 'GUILD_TEXT', 'Channel type (text channel)'),

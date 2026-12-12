@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "এই ব্যবহারকারী চ্যানেলে নেই।",
 	"permissions.user_not_in_voice": "এই ব্যবহারকারী ভয়েসে নেই।",
 	"permissions.user_owns_guilds": "এই ব্যবহারকারী কমিউনিটির মালিক।",
+	"polls.anonymous_poll_in_dm_not_allowed": "একজনের সাথে সরাসরি বার্তায় পোল বেনামী হতে পারে না।",
 	"polls.bots_cannot_vote": "বট পোলে ভোট দিতে পারে না।",
 	"polls.cannot_edit_poll_message": "পোল আছে এমন মেসেজ আপনি এডিট করতে পারবেন না।",
 	"polls.cannot_end_other_users_poll": "যিনি এই পোল পাঠিয়েছেন শুধু তিনিই এটি শেষ করতে পারবেন।",

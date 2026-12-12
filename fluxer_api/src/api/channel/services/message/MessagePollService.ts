@@ -4,6 +4,7 @@ import {type ChannelID, createMessageID, type MessageID, type UserID} from '@app
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import type {AuthenticatedChannel} from '@app/api/channel/services/AuthenticatedChannel';
 import {assertMessageHistoryAccess} from '@app/api/channel/services/interaction/MessageInteractionGuards';
+import {purgesVotesAtEnd} from '@app/api/channel/services/interaction/PollVoteService';
 import type {MessageChannelAuthService} from '@app/api/channel/services/message/MessageChannelAuthService';
 import {dispatchMessageUpdateBroadcast} from '@app/api/channel/services/message/MessageGatewayDispatch';
 import type {MessageSendService} from '@app/api/channel/services/message/MessageSendService';
@@ -215,6 +216,7 @@ export class MessagePollService {
 				});
 			}
 		}
+		if (purgesVotesAtEnd(poll)) await polls.deleteVoterRecords(channelId, messageId);
 		await polls.deleteExpiry(channelId, messageId, expiresAt);
 		if (outcome === 'finalized') {
 			Logger.debug({channelId: channelId.toString(), messageId: messageId.toString()}, 'Poll finalized');

@@ -185,6 +185,8 @@ pub struct PollUdt {
     pub allow_multiselect: Option<bool>,
     pub layout_type: Option<i32>,
     pub anonymous_voting: Option<bool>,
+    pub results_visibility: Option<i32>,
+    pub moderators_see_votes: Option<bool>,
 }
 
 #[cfg_attr(

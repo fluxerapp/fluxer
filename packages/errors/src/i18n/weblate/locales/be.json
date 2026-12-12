@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Гэтага карыстальніка няма ў канале.",
 	"permissions.user_not_in_voice": "Гэтага карыстальніка няма ў галасавым канале.",
 	"permissions.user_owns_guilds": "Гэты карыстальнік валодае суполкамі.",
+	"polls.anonymous_poll_in_dm_not_allowed": "Апытанне ў асабістым паведамленні з адным чалавекам не можа быць ананімным.",
 	"polls.bots_cannot_vote": "Боты не могуць галасаваць у апытаннях.",
 	"polls.cannot_edit_poll_message": "Нельга рэдагаваць паведамленне з апытаннем.",
 	"polls.cannot_end_other_users_poll": "Завяршыць гэта апытанне можа толькі той, хто яго адправіў.",
