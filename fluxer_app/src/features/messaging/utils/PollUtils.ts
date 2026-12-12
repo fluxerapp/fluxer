@@ -151,10 +151,6 @@ export function getPollState(poll: MessagePoll, counts: ReadonlyArray<PollAnswer
 	return {answers, total, hasVoted: answers.some((answer) => answer.me)};
 }
 
-export function getPollRemainingMs(poll: MessagePoll, now: number): number {
-	return Date.parse(poll.expiry) - now;
-}
-
 export function formatPollTimeLeft(i18n: I18n, remainingMs: number): string {
 	if (remainingMs < MINUTE_MS) return i18n._(LESS_THAN_A_MINUTE_LEFT_DESCRIPTOR);
 	if (remainingMs < HOUR_MS) return i18n._(MINUTES_LEFT_DESCRIPTOR, {count: Math.floor(remainingMs / MINUTE_MS)});

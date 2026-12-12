@@ -4,6 +4,7 @@ import ChannelPins from '@app/features/channel/state/ChannelPins';
 import ForumPosts from '@app/features/forum/state/ForumPosts';
 import type {GatewayHandlerContext} from '@app/features/gateway/events/EventRouter';
 import GuildMembers from '@app/features/member/state/GuildMembers';
+import MessagePollVotes from '@app/features/messaging/state/MessagePollVotes';
 import MessageReferences from '@app/features/messaging/state/MessageReferences';
 import Messages from '@app/features/messaging/state/MessagingMessages';
 import SavedMessages from '@app/features/messaging/state/SavedMessages';
@@ -39,6 +40,7 @@ export function handleMessageUpdate(data: MessageUpdatePayload, _context: Gatewa
 	if (message.thread !== undefined) {
 		ChannelThreads.ingestMessageThreads([message]);
 	}
+	MessagePollVotes.handlePollMessage(message);
 	SavedMessages.handleMessageUpdate(message);
 	ForumPosts.handleMessageUpdate(message);
 	ChannelPins.handleMessageUpdate(message);

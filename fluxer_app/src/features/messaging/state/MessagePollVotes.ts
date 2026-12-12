@@ -11,6 +11,16 @@ const UNKNOWN_ANSWER_ID = 0;
 
 export type PollVoteChange = 'add' | 'remove';
 
+export interface PollStatus {
+	expiresAt: number;
+	finalized: boolean;
+}
+
+interface PollMessage {
+	id: string;
+	poll?: MessagePollResponse | null;
+}
+
 interface ExpectedOwnVotes {
 	add: number;
 	remove: number;
@@ -21,6 +31,8 @@ class MessagePollVotesManager extends CountedSetManager<number, PollAnswerCount>
 	private readonly deferredOwnVotes = new Map<string, ReadonlyArray<number>>();
 	private readonly countsHidden = new Set<string>();
 	private readonly expectedOwnVotes = new Map<string, ExpectedOwnVotes>();
+	private readonly statuses = new Map<string, PollStatus>();
+	private readonly hydrated = new Set<string>();
 
 	constructor() {
 		super({
@@ -31,8 +43,52 @@ class MessagePollVotesManager extends CountedSetManager<number, PollAnswerCount>
 		});
 	}
 
-	hydrateResults(messageId: string, results: MessagePollResponse['results'] | null | undefined): void {
+	handlePollMessage(message: PollMessage): void {
+		if (!message.poll) return;
+		this.notePoll(message.id, message.poll);
+		this.hydrateResults(message.id, message.poll.results);
+	}
+
+	seedResults(messageId: string, results: MessagePollResponse['results'] | null | undefined): void {
+		if (this.hydrated.has(messageId)) return;
+		this.hydrateResults(messageId, results);
+	}
+
+	notePoll(messageId: string, poll: MessagePollResponse): void {
+		const current = this.statuses.get(messageId);
+		const expiresAt = Date.parse(poll.expiry);
+		const finalized = poll.results?.is_finalized === true;
+		this.writeStatus(messageId, {
+			expiresAt: current ? Math.min(current.expiresAt, expiresAt) : expiresAt,
+			finalized: current?.finalized === true || finalized,
+		});
+	}
+
+	expire(messageId: string, now: number): void {
+		const current = this.statuses.get(messageId);
+		if (!current) return;
+		this.writeStatus(messageId, {expiresAt: Math.min(current.expiresAt, now), finalized: current.finalized});
+	}
+
+	getStatus(messageId: string): PollStatus | undefined {
+		return this.statuses.get(messageId);
+	}
+
+	isOpen(messageId: string, now: number): boolean {
+		const status = this.statuses.get(messageId);
+		return status !== undefined && !status.finalized && status.expiresAt > now;
+	}
+
+	private writeStatus(messageId: string, next: PollStatus): void {
+		const current = this.statuses.get(messageId);
+		if (current && current.expiresAt === next.expiresAt && current.finalized === next.finalized) return;
+		this.statuses.set(messageId, Object.freeze(next));
+		this.queueMessageNotify(messageId);
+	}
+
+	private hydrateResults(messageId: string, results: MessagePollResponse['results'] | null | undefined): void {
 		if (!results) return;
+		this.hydrated.add(messageId);
 		if (results.answer_counts) {
 			this.countsHidden.delete(messageId);
 			this.hydrate(
@@ -55,7 +111,8 @@ class MessagePollVotesManager extends CountedSetManager<number, PollAnswerCount>
 		return this.countsHidden.has(messageId);
 	}
 
-	toResults(messageId: string, isFinalized: boolean): PollResults {
+	toResults(messageId: string): PollResults {
+		const isFinalized = this.statuses.get(messageId)?.finalized === true;
 		const items = this.getItems(messageId);
 		const totalVotes = items.reduce((sum, answer) => sum + answer.count, 0);
 		if (this.countsHidden.has(messageId)) {
@@ -118,12 +175,20 @@ class MessagePollVotesManager extends CountedSetManager<number, PollAnswerCount>
 		this.deferredOwnVotes.clear();
 		this.countsHidden.clear();
 		this.expectedOwnVotes.clear();
+		this.hydrated.clear();
 		super.handleGatewayReady();
+	}
+
+	reset(): void {
+		this.statuses.clear();
+		this.handleGatewayReady();
 	}
 
 	override handleMessageDelete(messageId: string): void {
 		this.countsHidden.delete(messageId);
 		this.expectedOwnVotes.delete(messageId);
+		this.hydrated.delete(messageId);
+		if (this.statuses.delete(messageId)) this.queueMessageNotify(messageId);
 		super.handleMessageDelete(messageId);
 	}
 
@@ -135,5 +200,5 @@ class MessagePollVotesManager extends CountedSetManager<number, PollAnswerCount>
 }
 
 const messagePollVotes = new MessagePollVotesManager();
-ResettableStates.register(messagePollVotes, () => messagePollVotes.handleGatewayReady());
+ResettableStates.register(messagePollVotes, () => messagePollVotes.reset());
 export default messagePollVotes;
