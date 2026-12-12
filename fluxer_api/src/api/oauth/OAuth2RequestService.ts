@@ -3,7 +3,14 @@
 import type {ApiContext} from '@app/api/ApiContext';
 import type {SudoVerificationBody} from '@app/api/auth/services/SudoVerificationService';
 import {requireSudoMode} from '@app/api/auth/services/SudoVerificationService';
-import {createApplicationID, createChannelID, createGuildID, createRoleID, type UserID} from '@app/api/BrandedTypes';
+import {
+	createApplicationID,
+	createChannelID,
+	createGuildID,
+	createRoleID,
+	type GuildID,
+	type UserID,
+} from '@app/api/BrandedTypes';
 import type {ChannelService} from '@app/api/channel/services/ChannelService';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
 import type {GuildService} from '@app/api/guild/services/GuildService';
@@ -29,7 +36,7 @@ import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
 import {isSignInRefused} from '@app/api/user/UserHelpers';
 import {mapUserToOAuthResponse, mapUserToPartialResponse} from '@app/api/user/UserMappers';
 import {canAuthorizeBotInvite, normalizeBotInvitePermissions} from '@fluxer/constants/src/BotPermissionUtils';
-import {ALL_PERMISSIONS} from '@fluxer/constants/src/ChannelConstants';
+import {ALL_PERMISSIONS, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {JoinSourceTypes} from '@fluxer/constants/src/GuildConstants';
 import {THREAD_AWARE_ALL_PERMISSIONS, withImplicitThreadBits} from '@fluxer/constants/src/ThreadPermissionUtils';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
@@ -37,6 +44,7 @@ import {InvalidPermissionsIntegerError} from '@fluxer/errors/src/domains/core/In
 import {InvalidPermissionsNegativeError} from '@fluxer/errors/src/domains/core/InvalidPermissionsNegativeError';
 import {InvalidTokenError} from '@fluxer/errors/src/domains/core/InvalidTokenError';
 import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPermissionsError';
+import {BannedFromGuildError} from '@fluxer/errors/src/domains/guild/BannedFromGuildError';
 import {UnknownGuildMemberError} from '@fluxer/errors/src/domains/guild/UnknownGuildMemberError';
 import {BotAlreadyInGuildError} from '@fluxer/errors/src/domains/oauth/BotAlreadyInGuildError';
 import {BotUserNotFoundError} from '@fluxer/errors/src/domains/oauth/BotUserNotFoundError';
@@ -65,6 +73,7 @@ import type {
 import type {Context} from 'hono';
 
 const COMPAT_VERIFY_KEY_PLACEHOLDER = '0'.repeat(64);
+const BOT_REINVITE_UNBAN_REASON = 'Re-added through bot authorization';
 
 export class OAuth2RequestService {
 	constructor(
@@ -292,11 +301,11 @@ export class OAuth2RequestService {
 							throw err;
 						}
 					}
+					await this.liftBotBanForInviter({guildId, botUserId, inviterId: params.userId, userPermissions});
 					await this.guildService.members.addUserToGuild({
 						userId: botUserId,
 						guildId,
 						skipGuildLimitCheck: true,
-						skipBanCheck: true,
 						skipAccountLimitCheck: true,
 						joinSourceType: JoinSourceTypes.BOT_INVITE,
 						inviterId: params.userId,
@@ -344,6 +353,23 @@ export class OAuth2RequestService {
 			'OAuth2 consent: returning redirect URL',
 		);
 		return {redirect_to: redirectTo};
+	}
+
+	private async liftBotBanForInviter(params: {
+		guildId: GuildID;
+		botUserId: UserID;
+		inviterId: UserID;
+		userPermissions: bigint;
+	}): Promise<void> {
+		const {guildId, botUserId, inviterId, userPermissions} = params;
+		if (!(await this.guildService.moderation.isUserBanned({guildId, userId: botUserId}))) return;
+		if ((userPermissions & (Permissions.ADMINISTRATOR | Permissions.BAN_MEMBERS)) === 0n) {
+			throw new BannedFromGuildError();
+		}
+		await this.guildService.moderation.unbanMember(
+			{userId: inviterId, targetId: botUserId, guildId},
+			BOT_REINVITE_UNBAN_REASON,
+		);
 	}
 
 	async getMe(authorizationHeader: string | undefined): Promise<OAuth2MeResponse> {

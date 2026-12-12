@@ -16,7 +16,7 @@ import {http} from '@app/features/platform/transport/RestTransport';
 import {failureMessage} from '@app/features/platform/utils/ResponseInspection';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 import {canAuthorizeBotInvite} from '@fluxer/constants/src/BotPermissionUtils';
-import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import type {ChannelResponse} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -74,6 +74,7 @@ function mapBotGuilds(
 				userPermissions: permissionsValue,
 				requestedPermissions,
 			}),
+			canBanMembers: (permissionsValue & (Permissions.ADMINISTRATOR | Permissions.BAN_MEMBERS)) !== 0n,
 			threadsActive: guild.threads_active === true,
 		};
 	});

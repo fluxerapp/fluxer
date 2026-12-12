@@ -40082,6 +40082,11 @@ msgstr "이 작업은 되돌릴 수 없습니다. 봇 사용자를 포함한 모
 msgid "This animation is too long or too large to crop. Try a shorter or smaller file."
 msgstr "이 애니메이션은 너무 길거나 커서 자를 수 없습니다. 더 짧거나 작은 파일을 사용해 보세요."
 
+#. OAuth bot invite notice shown under the destination selector when the chosen community has banned this bot and the user can lift bans. Authorizing removes the ban.
+#: src/features/auth/components/pages/oauth_authorize_page/OAuthCommunityStep.tsx
+msgid "This app is banned from this community. Adding it again removes the ban."
+msgstr "이 앱은 이 커뮤니티에서 차단되어 있습니다. 다시 추가하면 차단이 해제됩니다."
+
 #. Short label in the authentication authorize flow. Keep the tone plain and specific.
 #: src/features/auth/components/pages/oauth_authorize_page/state/useAuthorizeFlow.ts
 msgid "This application"

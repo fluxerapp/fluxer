@@ -40082,6 +40082,11 @@ msgstr "Diese Aktion kann nicht rückgängig gemacht werden. Alle zugehörigen D
 msgid "This animation is too long or too large to crop. Try a shorter or smaller file."
 msgstr "Diese Animation ist zu lang oder zu groß zum Zuschneiden. Versuche es mit einer kürzeren oder kleineren Datei."
 
+#. OAuth bot invite notice shown under the destination selector when the chosen community has banned this bot and the user can lift bans. Authorizing removes the ban.
+#: src/features/auth/components/pages/oauth_authorize_page/OAuthCommunityStep.tsx
+msgid "This app is banned from this community. Adding it again removes the ban."
+msgstr "Diese App ist in dieser Community gebannt. Wenn du sie erneut hinzufügst, wird der Bann aufgehoben."
+
 #. Short label in the authentication authorize flow. Keep the tone plain and specific.
 #: src/features/auth/components/pages/oauth_authorize_page/state/useAuthorizeFlow.ts
 msgid "This application"
