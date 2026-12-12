@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {FavoriteItemID, UserID} from '@app/api/BrandedTypes';
+import {createAttachmentID, type FavoriteItemID, type UserID} from '@app/api/BrandedTypes';
+import {attachmentIdFromStorageKey} from '@app/api/favorites/FavoritesKeys';
 import {Logger} from '@app/api/Logger';
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
 import type {WorkerJobOptions} from '@pkgs/worker/src/contracts/WorkerTypes';
 
 const GIF_MIRROR_DEBOUNCE_MS = 1000;
+const SOURCE_CHECK_INTERVAL_SECONDS = 6 * 60 * 60;
 
 async function workerService() {
 	const {getWorkerService} = await import('@app/api/middleware/ServiceRegistry');
@@ -80,4 +82,43 @@ export function enqueueFavoritesResolve(userId: UserID, itemId: FavoriteItemID):
 		{userId: userId.toString(), itemId: itemId.toString()},
 		{jobKey: `favorites-resolve-${itemId}`, skipLedger: true},
 	);
+}
+
+export function enqueueFavoritesSourceCheck(userId: UserID): void {
+	import('@app/api/middleware/ServiceRegistry')
+		.then(({getKVClient}) =>
+			getKVClient().setnx(`favorites:source-check:${userId}`, '1', SOURCE_CHECK_INTERVAL_SECONDS),
+		)
+		.then((claimed) =>
+			claimed
+				? enqueue(
+						'favoritesCheckSources',
+						{userId: userId.toString()},
+						{jobKey: `favorites-source-check-${userId}`, skipLedger: true},
+					)
+				: undefined,
+		)
+		.catch((error) => Logger.warn({error}, 'Failed to enqueue a favorites source check'));
+}
+
+export async function noteFavoriteSourcesGone(storageKeys: Iterable<string>): Promise<void> {
+	const attachmentIds = new Set<bigint>();
+	for (const key of storageKeys) {
+		const attachmentId = attachmentIdFromStorageKey(key);
+		if (attachmentId !== null) attachmentIds.add(attachmentId);
+	}
+	if (attachmentIds.size === 0) return;
+	try {
+		const {FavoritesRepository} = await import('@app/api/favorites/FavoritesRepository');
+		const repository = new FavoritesRepository();
+		const referenced = await Promise.all(
+			[...attachmentIds].map(async (attachmentId) =>
+				(await repository.sourceRefs(createAttachmentID(attachmentId))).length > 0 ? attachmentId.toString() : null,
+			),
+		);
+		const ids = referenced.filter((id): id is string => id !== null);
+		if (ids.length > 0) await enqueue('favoritesSourcesGone', {attachmentIds: ids}, {skipLedger: true});
+	} catch (error) {
+		Logger.warn({error}, 'Failed to mark favorites whose source was deleted');
+	}
 }

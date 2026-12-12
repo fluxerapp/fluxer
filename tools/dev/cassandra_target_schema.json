@@ -6285,6 +6285,25 @@
 			"options": "CLUSTERING ORDER BY (bucket DESC)"
 		},
 		{
+			"name": "favorites_sources",
+			"columns": [
+				{
+					"name": "attachment_id",
+					"type": "bigint"
+				},
+				{
+					"name": "user_id",
+					"type": "bigint"
+				},
+				{
+					"name": "item_id",
+					"type": "bigint"
+				}
+			],
+			"primary_key": "((attachment_id), user_id, item_id)",
+			"options": ""
+		},
+		{
 			"name": "favorites_files",
 			"columns": [
 				{

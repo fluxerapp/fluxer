@@ -12,6 +12,7 @@ import type {
 	MessageEmbed,
 	MessageEmbedMedia,
 } from '@app/api/database/types/MessageTypes';
+import {noteFavoriteSourcesGone} from '@app/api/favorites/FavoritesJobs';
 import type {IPurgeQueue} from '@app/api/infrastructure/CachePurgeQueue';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
 import {type IStorageService, isStorageObjectMissing} from '@app/api/infrastructure/IStorageService';
@@ -458,6 +459,7 @@ export async function purgeMessageAttachments(
 	if (cdnUrls.length > 0) {
 		await purgeQueue.addUrls(cdnUrls);
 	}
+	await noteFavoriteSourcesGone(cdnKeys);
 }
 
 export function isOperationDisabled(guild: GuildResponse | null, operation: number): boolean {

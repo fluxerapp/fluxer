@@ -44,10 +44,17 @@ export function normalizeMediaUrl(url: string): string {
 
 function attachmentIdFromOwnUrl(url: string): bigint | null {
 	const key = attachmentStorageKeyFromUrl(url, Config.endpoints.media);
-	if (key === null) return null;
+	return key === null ? null : attachmentIdFromStorageKey(key);
+}
+
+export function attachmentIdFromStorageKey(key: string): bigint | null {
 	const segments = key.split('/');
 	if (segments.length !== 4 || segments[0] !== 'attachments' || !/^\d{1,20}$/.test(segments[2]!)) return null;
 	return BigInt(segments[2]!);
+}
+
+export function sourceAttachmentId(row: {source_url: string | null}): bigint | null {
+	return row.source_url ? attachmentIdFromOwnUrl(row.source_url) : null;
 }
 
 export function keysForSource(input: {

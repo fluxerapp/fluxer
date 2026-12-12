@@ -75,7 +75,9 @@ const LANE_CONFIG = {
 			'endUnassignedGuildVisits',
 			'favoritesApplyGifSync',
 			'favoritesBackfillUser',
+			'favoritesCheckSources',
 			'favoritesGifMirror',
+			'favoritesSourcesGone',
 			'savedMessageIndex',
 		] as const,
 		retiredTasks: [

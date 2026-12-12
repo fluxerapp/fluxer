@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {AttachmentID, FavoriteItemID, UserID} from '@app/api/BrandedTypes';
+import {type AttachmentID, createAttachmentID, type FavoriteItemID, type UserID} from '@app/api/BrandedTypes';
 import {
 	BatchBuilder,
 	deleteOneOrMany,
@@ -15,15 +15,18 @@ import type {
 	FavoriteItemRow,
 	FavoritesFileRow,
 	FavoritesKeyRow,
+	FavoritesSourceRow,
 	FavoritesStateRow,
 } from '@app/api/database/types/FavoritesTypes';
 import type {UserSettingsRow} from '@app/api/database/types/UserTypes';
-import {bucketForItemId, compareBigInt} from '@app/api/favorites/FavoritesKeys';
+import {referencedAttachmentId} from '@app/api/favorites/FavoriteItem';
+import {bucketForItemId, compareBigInt, sourceAttachmentId} from '@app/api/favorites/FavoritesKeys';
 import {
 	FavoriteItems,
 	FavoritesBuckets,
 	FavoritesFiles,
 	FavoritesKeys,
+	FavoritesSources,
 	FavoritesState,
 	UserSettings,
 } from '@app/api/Tables';
@@ -56,6 +59,7 @@ const GET_FILE = FavoritesFiles.selectCql({
 	where: [FavoritesFiles.where.eq('user_id'), FavoritesFiles.where.eq('attachment_id')],
 	limit: 1,
 });
+const LIST_SOURCE_REFS = FavoritesSources.select({where: FavoritesSources.where.eq('attachment_id')});
 const STATE_USERS_FIRST = FavoritesState.select({columns: ['user_id'], limit: 500});
 const STATE_USERS_AFTER = FavoritesState.select({
 	columns: ['user_id'],
@@ -159,6 +163,13 @@ export class FavoritesRepository {
 					: FavoritesKeys.upsertAllAt(keyRow, writtenAtMicros, 0),
 			);
 		}
+		for (const ref of sourceRefsOf([row])) {
+			queries.push(
+				writtenAtMicros === undefined
+					? FavoritesSources.upsertAll(ref)
+					: FavoritesSources.upsertAllAt(ref, writtenAtMicros, 0),
+			);
+		}
 		return queries;
 	}
 
@@ -194,7 +205,26 @@ export class FavoritesRepository {
 		if (row.stored_attachment_id !== null) {
 			batch.addPrepared(FavoritesFiles.deleteByPk({user_id: row.user_id, attachment_id: row.stored_attachment_id}));
 		}
+		for (const ref of sourceRefsOf([row], {includeStored: true})) batch.addPrepared(FavoritesSources.deleteByPk(ref));
 		await batch.execute();
+	}
+
+	async sourceRefs(attachmentId: AttachmentID): Promise<Array<FavoritesSourceRow>> {
+		return fetchMany<FavoritesSourceRow>(LIST_SOURCE_REFS.bind({attachment_id: attachmentId}));
+	}
+
+	async writeSourceRefs(rows: ReadonlyArray<FavoriteItemRow>): Promise<void> {
+		await executeEach(
+			sourceRefsOf(rows).map((ref) => FavoritesSources.upsertAll(ref)),
+			WRITE_CONCURRENCY,
+		);
+	}
+
+	async deleteSourceRefs(refs: ReadonlyArray<FavoritesSourceRow>): Promise<void> {
+		await executeEach(
+			refs.map((ref) => FavoritesSources.deleteByPk(ref)),
+			WRITE_CONCURRENCY,
+		);
 	}
 
 	async deleteItemRow(row: FavoriteItemRow): Promise<void> {
@@ -317,6 +347,7 @@ export class FavoritesRepository {
 					),
 					WRITE_CONCURRENCY,
 				);
+				await this.deleteSourceRefs(sourceRefsOf(rows, {includeStored: true}));
 				if (rows.length < 500) break;
 				before = rows.reduce((min, row) => (compareBigInt(row.item_id, min) < 0 ? row.item_id : min), rows[0]!.item_id);
 			}
@@ -329,4 +360,17 @@ export class FavoritesRepository {
 		await deleteOneOrMany(FavoritesBuckets.deletePartition({user_id: userId}));
 		return stored;
 	}
+}
+
+function sourceRefsOf(
+	rows: ReadonlyArray<FavoriteItemRow>,
+	options: {includeStored?: boolean} = {},
+): Array<FavoritesSourceRow> {
+	const refs: Array<FavoritesSourceRow> = [];
+	for (const row of rows) {
+		const attachmentId = options.includeStored ? sourceAttachmentId(row) : referencedAttachmentId(row);
+		if (attachmentId === null) continue;
+		refs.push({attachment_id: createAttachmentID(attachmentId), user_id: row.user_id, item_id: row.item_id});
+	}
+	return refs;
 }

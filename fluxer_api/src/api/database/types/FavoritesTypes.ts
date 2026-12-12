@@ -119,6 +119,16 @@ export const FAVORITES_FILE_COLUMNS = [
 	'filename',
 ] as const satisfies ReadonlyArray<keyof FavoritesFileRow>;
 
+export interface FavoritesSourceRow {
+	attachment_id: AttachmentID;
+	user_id: UserID;
+	item_id: FavoriteItemID;
+}
+
+export const FAVORITES_SOURCE_COLUMNS = ['attachment_id', 'user_id', 'item_id'] as const satisfies ReadonlyArray<
+	keyof FavoritesSourceRow
+>;
+
 export interface FavoritesStateRow {
 	user_id: UserID;
 	state_epoch: bigint;
