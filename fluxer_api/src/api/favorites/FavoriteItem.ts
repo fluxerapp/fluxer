@@ -4,6 +4,7 @@ import {makePublicAttachmentUrl, publicAttachmentUrl} from '@app/api/attachment/
 import {type AttachmentID, createAttachmentID, userIdToChannelId} from '@app/api/BrandedTypes';
 import {makeAttachmentCdnKey} from '@app/api/channel/services/message/MessageHelpers';
 import type {FavoriteItemRow} from '@app/api/database/types/FavoritesTypes';
+import {sourceAttachmentId} from '@app/api/favorites/FavoritesKeys';
 import type {
 	FavoriteItemResponse,
 	FavoriteItemStatus,
@@ -61,6 +62,12 @@ export function parseMediaFormats(raw: string | null | undefined): Record<string
 
 export function hasStoredFile(row: Pick<FavoriteItemRow, 'stored_attachment_id' | 'stored_filename'>): boolean {
 	return row.stored_attachment_id !== null && !!row.stored_filename;
+}
+
+export function referencedAttachmentId(row: FavoriteItemRow): AttachmentID | null {
+	if (row.kind === 'link' || hasStoredFile(row)) return null;
+	const attachmentId = sourceAttachmentId(row);
+	return attachmentId === null ? null : createAttachmentID(attachmentId);
 }
 
 export function storedFileKey(row: FavoriteItemRow): string | null {

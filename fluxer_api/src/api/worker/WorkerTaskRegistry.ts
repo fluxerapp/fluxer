@@ -30,9 +30,11 @@ import {
 	favoritesApplyGifSync,
 	favoritesBackfillSweep,
 	favoritesBackfillUser,
+	favoritesCheckSources,
 	favoritesGifMirror,
 	favoritesReindexUser,
 	favoritesResolveItem,
+	favoritesSourcesGone,
 } from '@app/api/worker/tasks/FavoritesTasks';
 import flushUserActivityBuffer from '@app/api/worker/tasks/FlushUserActivityBuffer';
 import guildProcessDeletion from '@app/api/worker/tasks/GuildProcessDeletion';
@@ -170,9 +172,11 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	favoritesApplyGifSync,
 	favoritesBackfillSweep,
 	favoritesBackfillUser,
+	favoritesCheckSources,
 	favoritesGifMirror,
 	favoritesReindexUser,
 	favoritesResolveItem,
+	favoritesSourcesGone,
 	savedMessageIndex,
 	savedMessagesBackfillSweep,
 	sendEmail,

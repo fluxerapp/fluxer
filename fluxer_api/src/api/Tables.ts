@@ -164,11 +164,13 @@ import {
 	FAVORITES_BUCKET_COLUMNS,
 	FAVORITES_FILE_COLUMNS,
 	FAVORITES_KEY_COLUMNS,
+	FAVORITES_SOURCE_COLUMNS,
 	FAVORITES_STATE_COLUMNS,
 	type FavoriteItemRow,
 	type FavoritesBucketRow,
 	type FavoritesFileRow,
 	type FavoritesKeyRow,
+	type FavoritesSourceRow,
 	type FavoritesStateRow,
 } from '@app/api/database/types/FavoritesTypes';
 import {
@@ -1433,6 +1435,16 @@ export const FavoritesFiles = defineTable<FavoritesFileRow, 'user_id' | 'attachm
 	name: 'favorites_files',
 	columns: FAVORITES_FILE_COLUMNS,
 	primaryKey: ['user_id', 'attachment_id'],
+});
+export const FavoritesSources = defineTable<
+	FavoritesSourceRow,
+	'attachment_id' | 'user_id' | 'item_id',
+	'attachment_id'
+>({
+	name: 'favorites_sources',
+	columns: FAVORITES_SOURCE_COLUMNS,
+	primaryKey: ['attachment_id', 'user_id', 'item_id'],
+	partitionKey: ['attachment_id'],
 });
 export const FavoritesState = defineTable<FavoritesStateRow, 'user_id'>({
 	name: 'favorites_state',

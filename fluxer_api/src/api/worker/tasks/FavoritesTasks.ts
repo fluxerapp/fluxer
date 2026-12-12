@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {createFavoriteItemID, createUserID, type UserID} from '@app/api/BrandedTypes';
+import {createAttachmentID, createFavoriteItemID, createUserID, type UserID} from '@app/api/BrandedTypes';
 import {fetchMany, hasDatabaseQueryExecutor} from '@app/api/database/CassandraQueryExecution';
 import {Db} from '@app/api/database/CassandraTypes';
 import {favoritesIsTruth, favoritesIsWritten, getFavoritesConfig} from '@app/api/favorites/FavoritesConfig';
@@ -21,6 +21,7 @@ const UserPayload = z.object({userId: SnowflakeString});
 const ItemPayload = z.object({userId: SnowflakeString, itemId: SnowflakeString});
 const GifSyncPayload = z.object({userId: SnowflakeString, allowRemovals: z.boolean()});
 const SweepPayload = z.object({cursor: z.string().max(64).optional()});
+const SourcesGonePayload = z.object({attachmentIds: z.array(SnowflakeString).min(1).max(1000)});
 
 const LEASE_RETRY_MS = 2000;
 const SWEEP_PAGE = 200;
@@ -169,4 +170,14 @@ export const favoritesReindexUser: WorkerTaskHandler = async (payload) => {
 		await search.bulkIndexDocuments(rows.map(favoritesSearchDocument));
 	}
 	await module.service.stateStore.update(userId, () => ({search_dirty: Db.set(false)}));
+};
+
+export const favoritesCheckSources: WorkerTaskHandler = async (payload) => {
+	const userId = createUserID(BigInt(UserPayload.parse(payload).userId));
+	await favorites().service.checkSources(userId);
+};
+
+export const favoritesSourcesGone: WorkerTaskHandler = async (payload) => {
+	const {attachmentIds} = SourcesGonePayload.parse(payload);
+	await favorites().service.markSourcesGone(attachmentIds.map((id) => createAttachmentID(BigInt(id))));
 };

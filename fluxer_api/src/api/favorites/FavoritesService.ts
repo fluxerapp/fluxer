@@ -2,6 +2,7 @@
 
 import type {Readable} from 'node:stream';
 import {
+	type AttachmentID,
 	createAttachmentID,
 	createChannelID,
 	createFavoriteItemID,
@@ -14,7 +15,7 @@ import {Config} from '@app/api/Config';
 import type {ChannelService} from '@app/api/channel/services/ChannelService';
 import {makeAttachmentCdnKey} from '@app/api/channel/services/message/MessageHelpers';
 import {Db} from '@app/api/database/CassandraTypes';
-import type {FavoriteItemRow, FavoritesStateRow} from '@app/api/database/types/FavoritesTypes';
+import type {FavoriteItemRow, FavoritesSourceRow, FavoritesStateRow} from '@app/api/database/types/FavoritesTypes';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
 import {
 	FavoritesSurface,
@@ -23,6 +24,7 @@ import {
 	kindFor,
 	mapFavoriteItemToFavoriteMeme,
 	mapFavoriteItemToResponse,
+	referencedAttachmentId,
 	storedFileKey,
 } from '@app/api/favorites/FavoriteItem';
 import {favoritesIsTruth, getFavoritesConfig} from '@app/api/favorites/FavoritesConfig';
@@ -30,6 +32,7 @@ import {
 	enqueueFavoritesGifMirror,
 	enqueueFavoritesReindex,
 	enqueueFavoritesResolve,
+	enqueueFavoritesSourceCheck,
 } from '@app/api/favorites/FavoritesJobs';
 import {
 	bucketForItemId,
@@ -57,6 +60,7 @@ import {fileShaCache} from '@app/api/middleware/FileShaCache';
 import {getChannelRepository} from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
 import {getFavoritesSearchService} from '@app/api/SearchFactory';
+import {mapWithConcurrency} from '@app/api/utils/ConcurrencyUtils';
 import {MAX_FAVORITE_TAGS} from '@fluxer/constants/src/LimitConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {UnknownMessageError} from '@fluxer/errors/src/domains/channel/UnknownMessageError';
@@ -87,6 +91,7 @@ const EVENT_BATCH = 100;
 const RESYNC_THRESHOLD = 200;
 const LIST_SCAN_LIMIT = 5000;
 const BOOT_PAGE = 500;
+const SOURCE_CHECK_CONCURRENCY = 8;
 
 interface FavoritesPreview {
 	width?: number | null;
@@ -222,6 +227,7 @@ export class FavoritesService {
 
 	async getState(user: User): Promise<FavoritesStateResponse> {
 		const state = await this.deps.ensureReady(user.id);
+		enqueueFavoritesSourceCheck(user.id);
 		return stateToResponse(state);
 	}
 
@@ -761,13 +767,60 @@ export class FavoritesService {
 
 	async markUnavailable(row: FavoriteItemRow): Promise<void> {
 		if (row.status === 'unavailable') return;
-		await this.deps.repository.patchItem(row.user_id, row.item_id, {status: Db.set('unavailable')});
-		const next = {...row, status: 'unavailable'};
-		const state = await this.deps.state.touchCollection(row.user_id);
-		await this.dispatch(row.user_id, 'FAVORITE_ITEM_UPDATE', {
-			item: mapFavoriteItemToResponse(next),
-			version: state.collection_version!.toString(),
-		});
+		await this.markManyUnavailable(row.user_id, [row]);
+	}
+
+	private async markManyUnavailable(userId: UserID, rows: ReadonlyArray<FavoriteItemRow>): Promise<void> {
+		if (rows.length === 0) return;
+		const updatedAt = new Date();
+		await this.deps.repository.writeMany(
+			rows.map((row) =>
+				this.deps.repository.patchItemQuery(userId, row.item_id, {
+					status: Db.set('unavailable'),
+					updated_at: Db.set(updatedAt),
+				}),
+			),
+		);
+		const next = rows.map((row) => ({...row, status: 'unavailable', updated_at: updatedAt}));
+		const state = await this.deps.state.touchCollection(userId);
+		await this.dispatchItemsChanged(userId, next, state);
+	}
+
+	private async sourceGone(row: FavoriteItemRow): Promise<boolean> {
+		const key = sourceStorageKey(row);
+		if (key === null) return false;
+		return (await this.deps.storage.getObjectMetadata(Config.s3.buckets.cdn, key)) === null;
+	}
+
+	async markSourcesGone(attachmentIds: ReadonlyArray<AttachmentID>): Promise<void> {
+		const gone = new Map<UserID, Array<FavoriteItemRow>>();
+		for (const attachmentId of attachmentIds) {
+			const settled: Array<FavoritesSourceRow> = [];
+			for (const ref of await this.deps.repository.sourceRefs(attachmentId)) {
+				const row = await this.deps.repository.getItem(ref.user_id, ref.item_id);
+				if (row === null || referencedAttachmentId(row) !== attachmentId) {
+					settled.push(ref);
+					continue;
+				}
+				if (!(await this.sourceGone(row))) continue;
+				settled.push(ref);
+				if (row.status !== 'unavailable') gone.set(row.user_id, [...(gone.get(row.user_id) ?? []), row]);
+			}
+			await this.deps.repository.deleteSourceRefs(settled);
+		}
+		for (const [userId, rows] of gone) await this.markManyUnavailable(userId, rows);
+	}
+
+	async checkSources(userId: UserID): Promise<number> {
+		const missing: Array<FavoriteItemRow> = [];
+		for await (const page of this.deps.repository.walkItems(userId)) {
+			const referenced = page.filter((row) => row.status !== 'unavailable' && referencedAttachmentId(row) !== null);
+			const gone = await mapWithConcurrency(referenced, SOURCE_CHECK_CONCURRENCY, (row) => this.sourceGone(row));
+			await this.deps.repository.writeSourceRefs(referenced.filter((_, index) => !gone[index]));
+			missing.push(...referenced.filter((_, index) => gone[index]));
+		}
+		await this.markManyUnavailable(userId, missing);
+		return missing.length;
 	}
 
 	async list(userId: UserID, query: ListFavoritesQuery): Promise<FavoriteItemListResponse> {
