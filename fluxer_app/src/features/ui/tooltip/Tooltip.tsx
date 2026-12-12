@@ -85,6 +85,7 @@ const getTooltipPortalRoot = (ownerDocument: Document): HTMLElement => {
 	const root = ownerDocument.createElement('div');
 	root.className = styles.tooltips;
 	root.setAttribute('data-tooltip-portal-root', 'true');
+	root.setAttribute('data-non-dismissing-layer', '');
 	ownerDocument.body.appendChild(root);
 	tooltipPortalRoots.set(ownerDocument, root);
 	return root;

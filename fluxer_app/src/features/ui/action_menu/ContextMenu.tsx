@@ -12,7 +12,7 @@ import LayerManager from '@app/features/ui/state/LayerManager';
 import {isMobileExperienceEnabled} from '@app/features/ui/utils/MobileExperience';
 import {isScrollbarDragActive} from '@app/features/ui/utils/ScrollbarDragState';
 import {canUseWindowFocusedHoverControls} from '@app/features/ui/utils/WindowFocusInteractionGuard';
-import {wasPointerDownInside} from '@app/lib/overlay/DismissGuard';
+import {isInsideNonDismissingLayer, wasPointerDownInside} from '@app/lib/overlay/DismissGuard';
 import {ContextMenu as BaseContextMenu} from '@base-ui/react/context-menu';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -151,9 +151,13 @@ const RootContextMenuInner: React.FC<RootContextMenuProps> = observer(({contextM
 	}, [contextMenu.id]);
 
 	const handleOpenChange = useCallback(
-		(open: boolean) => {
+		(open: boolean, eventDetails: BaseContextMenu.Root.ChangeEventDetails) => {
 			if (open) {
 				setIsOpen(true);
+				return;
+			}
+			if (isInsideNonDismissingLayer(eventDetails.event?.target ?? null)) {
+				eventDetails.cancel();
 				return;
 			}
 			close();

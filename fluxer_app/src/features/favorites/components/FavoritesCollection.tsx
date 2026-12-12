@@ -100,6 +100,7 @@ import {MenuBottomSheet, type MenuGroupType} from '@app/features/ui/menu_bottom_
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {openFavoritesSettings} from '@app/features/user/commands/UserSettingsModalCommands';
+import {isInsideNonDismissingLayer} from '@app/lib/overlay/DismissGuard';
 import type {I18n} from '@lingui/core';
 import {useLingui} from '@lingui/react/macro';
 import {
@@ -180,6 +181,7 @@ const TagsEditor = ({
 	useEffect(() => {
 		inputRef.current?.focus();
 		const onPointer = (event: PointerEvent) => {
+			if (isInsideNonDismissingLayer(event.target)) return;
 			if (!rootRef.current?.contains(event.target as Node | null)) finish(true);
 		};
 		window.addEventListener('pointerdown', onPointer, true);

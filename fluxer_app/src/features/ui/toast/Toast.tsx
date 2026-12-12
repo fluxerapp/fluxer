@@ -9,7 +9,7 @@ import {getReducedMotionProps} from '@app/features/ui/utils/ReducedMotionAnimati
 import {CheckIcon, XIcon} from '@phosphor-icons/react';
 import {motion} from 'framer-motion';
 import {observer} from 'mobx-react-lite';
-import {useCallback, useEffect} from 'react';
+import {useCallback, useEffect, useRef} from 'react';
 
 const MINIMUM_TIMEOUT = 1500;
 export const Toast = observer(
@@ -39,21 +39,38 @@ export const Toast = observer(
 				if (onClose) onClose();
 			};
 		}, [onClose]);
-		const handleClick = useCallback(
-			(event: React.MouseEvent) => {
+		const previousFocusRef = useRef<HTMLElement | null>(null);
+		const handleFocus = useCallback((event: React.FocusEvent<HTMLDivElement>) => {
+			const ownerWindow = event.currentTarget.ownerDocument.defaultView;
+			const previous = event.relatedTarget;
+			if (ownerWindow == null || !(previous instanceof ownerWindow.HTMLElement)) return;
+			if (event.currentTarget.contains(previous)) return;
+			previousFocusRef.current = previous;
+		}, []);
+		const handleMouseDown = useCallback((event: React.MouseEvent) => {
+			event.preventDefault();
+		}, []);
+		const activate = useCallback(
+			(event: React.MouseEvent<HTMLDivElement> | React.KeyboardEvent<HTMLDivElement>) => {
+				const toastElement = event.currentTarget;
 				if (onClick) onClick(event);
 				else closeToast(id);
+				const previous = previousFocusRef.current;
+				previousFocusRef.current = null;
+				const activeElement = toastElement.ownerDocument.activeElement;
+				if (!toastElement.contains(activeElement)) return;
+				if (previous?.isConnected) previous.focus({preventScroll: true});
+				else toastElement.blur();
 			},
 			[onClick, closeToast, id],
 		);
 		const handleKeyDown = useCallback(
-			(event: React.KeyboardEvent) => {
+			(event: React.KeyboardEvent<HTMLDivElement>) => {
 				if (!isKeyboardActivationKey(event.key)) return;
 				event.preventDefault();
-				if (onClick) onClick(event);
-				else closeToast(id);
+				activate(event);
 			},
-			[onClick, closeToast, id],
+			[activate],
 		);
 		const toastMotion = getReducedMotionProps(
 			{
@@ -66,8 +83,10 @@ export const Toast = observer(
 		);
 		return (
 			<motion.div
-				onClick={handleClick}
+				onClick={activate}
 				onKeyDown={handleKeyDown}
+				onMouseDown={handleMouseDown}
+				onFocus={handleFocus}
 				className={`${styles.toast} ${isMobileExperience ? styles.toastMobile : styles.toastDesktop}`}
 				role={type === 'error' ? 'alert' : 'status'}
 				aria-live={type === 'error' ? 'assertive' : 'polite'}
