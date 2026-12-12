@@ -37,7 +37,6 @@ import FavoritesCopies from '@app/features/favorites/state/FavoritesCopies';
 import QuickSwitcher from '@app/features/search/state/QuickSwitcher';
 import {Button} from '@app/features/ui/button/Button';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
-import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {usePrefersReducedMotion} from '@app/features/ui/hooks/usePrefersReducedMotion';
 import {KeybindHint} from '@app/features/ui/keybind_hint/KeybindHint';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
@@ -360,91 +359,85 @@ const FavoriteTile = observer(
 			else onActivate(item, event.shiftKey);
 		};
 		return (
-			<FocusRing offset={-2} data-flx="favorites.favorites-grid.tile.focus-ring">
-				<div
-					ref={tileRef}
-					role="button"
-					tabIndex={0}
-					className={clsx(styles.tile, focused && styles.tileFocused, item.optimistic && styles.tileOptimistic)}
-					style={{position, top, left, right, width, height}}
-					data-grid-item={itemKey}
-					data-favorite-id={item.id}
-					aria-label={label}
-					aria-describedby={describedBy}
-					onClick={(event) => {
-						if (pressedRef.current) {
-							pressedRef.current = false;
-							return;
-						}
-						if (!renaming) onActivate(item, event.shiftKey);
-					}}
-					onKeyDown={handleKeyDown}
-					onFocus={() => onHover(item)}
-					onContextMenu={(event) => {
-						clearPress();
-						onMenu(item, event);
-					}}
-					onPointerDown={(event) => {
-						if (event.pointerType !== 'touch') return;
-						clearPress();
+			<div
+				ref={tileRef}
+				role="button"
+				tabIndex={0}
+				className={clsx(styles.tile, focused && styles.tileFocused, item.optimistic && styles.tileOptimistic)}
+				style={{position, top, left, right, width, height}}
+				data-grid-item={itemKey}
+				data-favorite-id={item.id}
+				aria-label={label}
+				aria-describedby={describedBy}
+				onClick={(event) => {
+					if (pressedRef.current) {
 						pressedRef.current = false;
-						const target = event.currentTarget;
-						pressTimer.current = window.setTimeout(() => {
-							pressTimer.current = null;
-							pressedRef.current = true;
-							target.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true}));
-						}, LONG_PRESS_MS);
-					}}
-					onPointerUp={clearPress}
-					onPointerCancel={clearPress}
-					onPointerEnter={(event) => {
-						onHover(item);
-						if (event.pointerType !== 'mouse') return;
-						hoverTimer.current = window.setTimeout(() => setHovering(true), VIDEO_HOVER_PREVIEW_DELAY_MS);
-					}}
-					onPointerLeave={() => {
-						clearPress();
-						if (hoverTimer.current !== null) window.clearTimeout(hoverTimer.current);
-						hoverTimer.current = null;
-						setHovering(false);
-					}}
-					data-flx="favorites.favorites-grid.tile"
-				>
-					<div className={styles.tileFrame} data-flx="favorites.favorites-grid.tile.frame">
-						<TileMedia
-							item={item}
-							hovering={hovering}
-							width={width}
-							data-flx="favorites.favorites-grid.tile.tile-media"
-						/>
-						<FavoriteBadge
-							item={item}
-							showGif={showGifBadge && hovering}
-							data-flx="favorites.favorites-grid.tile.badge"
-						/>
-						{canRestore && (
-							<span
-								className={styles.restoreButton}
-								aria-hidden="true"
-								data-flx="favorites.favorites-grid.tile.restore"
-							>
-								<span className={styles.restoreLabel} data-flx="favorites.favorites-grid.tile.restore.label">
-									<ArrowCounterClockwiseIcon
-										weight="bold"
-										size={16}
-										data-flx="favorites.favorites-grid.tile.restore.icon"
-									/>
-								</span>
+						return;
+					}
+					if (!renaming) onActivate(item, event.shiftKey);
+				}}
+				onKeyDown={handleKeyDown}
+				onFocus={() => onHover(item)}
+				onContextMenu={(event) => {
+					clearPress();
+					onMenu(item, event);
+				}}
+				onPointerDown={(event) => {
+					if (event.pointerType !== 'touch') return;
+					clearPress();
+					pressedRef.current = false;
+					const target = event.currentTarget;
+					pressTimer.current = window.setTimeout(() => {
+						pressTimer.current = null;
+						pressedRef.current = true;
+						target.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true}));
+					}, LONG_PRESS_MS);
+				}}
+				onPointerUp={clearPress}
+				onPointerCancel={clearPress}
+				onPointerEnter={(event) => {
+					onHover(item);
+					if (event.pointerType !== 'mouse') return;
+					hoverTimer.current = window.setTimeout(() => setHovering(true), VIDEO_HOVER_PREVIEW_DELAY_MS);
+				}}
+				onPointerLeave={() => {
+					clearPress();
+					if (hoverTimer.current !== null) window.clearTimeout(hoverTimer.current);
+					hoverTimer.current = null;
+					setHovering(false);
+				}}
+				data-flx="favorites.favorites-grid.tile"
+			>
+				<div className={styles.tileFrame} data-flx="favorites.favorites-grid.tile.frame">
+					<TileMedia
+						item={item}
+						hovering={hovering}
+						width={width}
+						data-flx="favorites.favorites-grid.tile.tile-media"
+					/>
+					<FavoriteBadge
+						item={item}
+						showGif={showGifBadge && hovering}
+						data-flx="favorites.favorites-grid.tile.badge"
+					/>
+					{canRestore && (
+						<span className={styles.restoreButton} aria-hidden="true" data-flx="favorites.favorites-grid.tile.restore">
+							<span className={styles.restoreLabel} data-flx="favorites.favorites-grid.tile.restore.label">
+								<ArrowCounterClockwiseIcon
+									weight="bold"
+									size={16}
+									data-flx="favorites.favorites-grid.tile.restore.icon"
+								/>
 							</span>
-						)}
-						{renaming && (
-							<div className={styles.nameInputOverlay} data-flx="favorites.favorites-grid.tile.rename-overlay">
-								<RenameInput item={item} onDone={onRenameDone} data-flx="favorites.favorites-grid.tile.rename-input" />
-							</div>
-						)}
-					</div>
+						</span>
+					)}
+					{renaming && (
+						<div className={styles.nameInputOverlay} data-flx="favorites.favorites-grid.tile.rename-overlay">
+							<RenameInput item={item} onDone={onRenameDone} data-flx="favorites.favorites-grid.tile.rename-input" />
+						</div>
+					)}
 				</div>
-			</FocusRing>
+			</div>
 		);
 	},
 );

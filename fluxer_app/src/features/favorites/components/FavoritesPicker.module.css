@@ -157,7 +157,29 @@
 	display: flex;
 	flex: 1 1 auto;
 	min-height: 0;
-	transition: transform var(--transition-fast);
+	padding: var(--spacing-1);
+	border-radius: 0.5rem;
+	background: transparent;
+	transition:
+		transform var(--transition-fast),
+		border-radius 0.2s,
+		background-color 0.2s,
+		box-shadow 0.2s;
+}
+
+.tileFocused .tileFrame,
+.tile:focus-visible .tileFrame {
+	border-radius: 1rem;
+	background-color: var(--background-header-secondary);
+	box-shadow: 0 0 0 0.0625rem var(--background-modifier-hover);
+}
+
+@media (hover: hover) {
+	.tile:hover .tileFrame {
+		border-radius: 1rem;
+		background-color: var(--background-header-secondary);
+		box-shadow: 0 0 0 0.0625rem var(--background-modifier-hover);
+	}
 }
 
 .tile:active:not(:has(input, button:active)) .tileFrame {
@@ -172,17 +194,6 @@
 	border-radius: var(--radius-md);
 	background-color: var(--background-secondary);
 	transition: opacity var(--transition-normal);
-}
-
-.tileMedia::after {
-	content: '';
-	position: absolute;
-	inset: 0;
-	z-index: 2;
-	border-radius: inherit;
-	box-shadow: inset 0 0 0 0 transparent;
-	transition: box-shadow var(--transition-fast);
-	pointer-events: none;
 }
 
 .tileMedia img,
@@ -201,24 +212,6 @@
 .videoLayer {
 	position: absolute;
 	inset: 0;
-}
-
-.tileFocused .tileMedia::after {
-	box-shadow: inset 0 0 0 0.125rem var(--brand-primary-light);
-}
-
-:global(.theme-light) .tileFocused .tileMedia::after {
-	box-shadow: inset 0 0 0 0.125rem var(--brand-primary-foreground);
-}
-
-@media (hover: hover) {
-	.tile:hover:not(.tileFocused) .tileMedia::after {
-		box-shadow: inset 0 0 0 0.125rem var(--brand-primary-light);
-	}
-
-	:global(.theme-light) .tile:hover:not(.tileFocused) .tileMedia::after {
-		box-shadow: inset 0 0 0 0.125rem var(--brand-primary-foreground);
-	}
 }
 
 @keyframes favoritesTileIn {

@@ -287,10 +287,12 @@
 	width: 100%;
 	aspect-ratio: 1;
 	max-width: 3rem;
-	border-radius: 0.375rem;
+	border-radius: 0.5rem;
 	cursor: pointer;
 	transition:
+		border-radius 0.2s,
 		background-color 0.2s,
+		box-shadow 0.2s,
 		color 0.2s;
 	background: none;
 	border: none;
@@ -300,7 +302,9 @@
 
 .emojiRenderer:hover,
 .emojiRenderer.selectedEmojiRenderer {
-	background-color: var(--background-modifier-selected) !important;
+	border-radius: 1rem;
+	background-color: var(--background-header-secondary) !important;
+	box-shadow: 0 0 0 0.0625rem var(--background-modifier-hover);
 }
 
 .emojiImage {
