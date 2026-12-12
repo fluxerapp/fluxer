@@ -16,7 +16,6 @@
 	border-radius: var(--radius-md);
 	color: var(--text-primary);
 	cursor: pointer;
-	transition: background-color 0.1s ease-out;
 	flex-shrink: 0;
 }
 
@@ -46,7 +45,6 @@
 	border-radius: var(--radius-sm);
 	color: var(--text-primary-muted);
 	cursor: pointer;
-	transition: color 0.1s ease-out;
 }
 
 .clearButton:hover {

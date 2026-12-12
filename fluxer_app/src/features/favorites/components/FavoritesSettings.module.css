@@ -160,7 +160,6 @@
 .rowLine {
 	display: flex;
 	align-items: center;
-	transition: background-color var(--transition-fast);
 }
 
 .rowMain {
@@ -203,7 +202,9 @@
 }
 
 .thumb img,
-.gridThumb img {
+.thumb video,
+.gridThumb img,
+.gridThumb video {
 	position: absolute;
 	inset: 0;
 	width: 100%;
@@ -298,9 +299,6 @@
 	font-size: 0.875rem;
 	font-weight: 600;
 	cursor: pointer;
-	transition:
-		background-color 0.12s ease-in-out,
-		color 0.12s ease-in-out;
 }
 
 .viewToggleButton:not(:last-child) {
@@ -323,10 +321,6 @@
 	border-radius: var(--radius-md);
 	color: var(--text-primary-muted);
 	opacity: 0;
-	transition:
-		opacity var(--transition-fast),
-		background-color var(--transition-fast),
-		color var(--transition-fast);
 }
 
 .row:hover .moreButton,
@@ -347,15 +341,7 @@
 	}
 }
 
-@keyframes favoritesEditorIn {
-	from {
-		opacity: 0;
-		transform: translateY(-0.25rem);
-	}
-}
-
 .editor {
-	animation: favoritesEditorIn 0.16s ease-out;
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	padding: var(--spacing-3) var(--spacing-3) var(--spacing-4) calc(var(--spacing-3) + 2.5rem + var(--spacing-3));
@@ -423,7 +409,6 @@
 	text-align: start;
 	cursor: pointer;
 	outline: none;
-	transition: background-color var(--transition-fast);
 }
 
 .gridTile:hover,
@@ -441,7 +426,7 @@
 	aspect-ratio: 1;
 	overflow: hidden;
 	border-radius: var(--radius-md);
-	background-color: var(--background-secondary);
+	background-color: var(--background-tertiary);
 }
 
 .gridThumb {
@@ -482,15 +467,7 @@
 	flex-shrink: 0;
 }
 
-@keyframes favoritesBarIn {
-	from {
-		opacity: 0;
-		transform: translateY(0.5rem);
-	}
-}
-
 .selectBar {
-	animation: favoritesBarIn 0.16s ease-out;
 	position: sticky;
 	bottom: 0;
 	z-index: 5;
@@ -609,17 +586,6 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: var(--spacing-2) var(--spacing-3);
-}
-
-@keyframes favoritesRowIn {
-	from {
-		opacity: 0;
-		transform: translateY(-0.25rem);
-	}
-}
-
-.rowOptimistic {
-	animation: favoritesRowIn 0.16s ease-out;
 }
 
 .progressTrack {

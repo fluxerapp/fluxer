@@ -58,9 +58,6 @@
 	border-radius: var(--radius-md);
 	color: var(--text-primary-muted);
 	cursor: pointer;
-	transition:
-		background-color var(--transition-fast),
-		color var(--transition-fast);
 }
 
 .railButton:hover {
@@ -134,11 +131,6 @@
 	padding: var(--spacing-1);
 	border-radius: 0.5rem;
 	background: transparent;
-	transition:
-		transform var(--transition-fast),
-		border-radius 0.2s,
-		background-color 0.2s,
-		box-shadow 0.2s;
 }
 
 .tileFocused .tileFrame,
@@ -167,7 +159,6 @@
 	overflow: hidden;
 	border-radius: var(--radius-md);
 	background-color: var(--background-secondary);
-	transition: opacity var(--transition-normal);
 }
 
 .tileMedia img,
@@ -197,16 +188,8 @@
 	min-height: 0;
 }
 
-@keyframes favoritesTileIn {
-	from {
-		opacity: 0;
-		transform: scale(0.92);
-	}
-}
-
 .tileOptimistic .tileMedia {
 	opacity: 0.72;
-	animation: favoritesTileIn 0.18s ease-out;
 }
 
 .badge {
@@ -319,7 +302,6 @@
 	font-size: 0.75rem;
 	font-weight: 600;
 	line-height: 1rem;
-	transition: background-color var(--transition-fast);
 }
 
 :global(.theme-light) .restoreLabel {
@@ -341,7 +323,7 @@
 	justify-content: center;
 	gap: var(--spacing-2);
 	padding: var(--spacing-2);
-	background-color: var(--background-secondary);
+	background-color: var(--background-tertiary);
 	color: var(--text-primary-muted);
 }
 

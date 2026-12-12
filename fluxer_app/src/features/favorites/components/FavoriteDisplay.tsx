@@ -162,15 +162,32 @@ export function favoriteThumbUrl(item: FavoriteItem, cssPx = SETTINGS_THUMB_PX):
 export const FavoriteThumb = observer(({item, className}: {item: FavoriteItem; className: string}) => {
 	const local = useLocalCopyPreview(item);
 	const [failed, setFailed] = useState<string | null>(null);
+	const [frameFailed, setFrameFailed] = useState<string | null>(null);
 	const src = local ?? favoriteThumbUrl(item);
+	const hasImage = Boolean(src) && failed !== src;
+	const frameSrc =
+		!hasImage && !item.isUnavailable && item.kind !== 'audio' && previewOf(item).isVideo
+			? freshUrl(previewOf(item).src)
+			: null;
 	return (
 		<span
 			className={clsx(className, item.isUnavailable && settingsStyles.thumbMissing)}
 			data-flx="favorites.settings.thumb"
 		>
 			<KindGlyph item={item} className={settingsStyles.thumbGlyph} data-flx="favorites.settings.thumb.glyph" />
-			{src && failed !== src && (
+			{hasImage && src && (
 				<img src={src} alt="" loading="lazy" onError={() => setFailed(src)} data-flx="favorites.settings.thumb.image" />
+			)}
+			{frameSrc && frameFailed !== frameSrc && (
+				<video
+					src={`${frameSrc}#t=0.1`}
+					preload="metadata"
+					muted
+					playsInline
+					tabIndex={-1}
+					onError={() => setFrameFailed(frameSrc)}
+					data-flx="favorites.settings.thumb.first-frame"
+				/>
 			)}
 		</span>
 	);

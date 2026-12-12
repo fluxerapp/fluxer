@@ -293,7 +293,6 @@ const ItemRow = observer(
 					open && styles.rowOpen,
 					menuOpen && styles.rowMenuOpen,
 					checked && styles.rowSelected,
-					item.optimistic && styles.rowOptimistic,
 				)}
 				data-flx="favorites.settings.row"
 			>
@@ -389,7 +388,6 @@ const GridTile = observer(
 						styles.gridTile,
 						(open || menuOpen) && styles.gridTileOpen,
 						checked && styles.gridTileSelected,
-						item.optimistic && styles.rowOptimistic,
 					)}
 					onClick={(event) => onClick(item, event)}
 					onKeyDown={(event) => onKeyDown(item, event)}
