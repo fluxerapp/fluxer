@@ -1,11 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {X509Certificate} from 'node:crypto';
 import {getLaunchInstanceEndpointOverride} from '@electron/common/DesktopConfig';
 import {errorMessage} from '@electron/common/ErrorMessage';
 import {createChildLogger} from '@electron/common/Logger';
+import {
+	isCertificateCurrentlyValid,
+	isCertificateFailure,
+	UNTRUSTED_CERTIFICATE_CODES,
+} from '@electron/common/PinnedCertificate';
 import {getDesktopAppStorage} from '@electron/main/DesktopAppStorage';
+import {classifyInstanceCertificate, getDesktopInstanceCertificates} from '@electron/main/DesktopInstanceCertificates';
 import {
 	DesktopAddressRequirement,
+	type DesktopPeerCertificate,
 	getDesktopOutboundHTTP,
 	isDesktopHostResolutionFailure,
 	requireDesktopHTTPOrigin,
@@ -30,11 +38,13 @@ import {
 	requireDiscoveryDeclaresItsOwnOrigin,
 } from '@fluxer/instance_bootstrap/src/Discovery';
 import {InstanceEndpointKind, normalizeInstanceEndpoint} from '@fluxer/instance_bootstrap/src/EndpointNormalization';
+import {selfSignedRootCertificateURL} from '@fluxer/instance_bootstrap/src/NetworkOrigin';
 import {officialClientApiEndpointForAlias} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 
 const log = createChildLogger('DesktopRuntimeDiscovery');
 
 const DISCOVERY_TIMEOUT_MS = 15_000;
+const ROOT_CERTIFICATE_TIMEOUT_MS = 10_000;
 const LAST_SERVED_DISCOVERY_MARKER_PREFIX = 'runtime_discovery.v1:';
 
 interface ResolveDesktopRuntimeConfigInput {
@@ -150,6 +160,84 @@ function requireDesktopRuntimeAPIEndpoint(input: string): string {
 		throw new DesktopRuntimeEndpointInputError(input);
 	}
 	return officialClientApiEndpointForAlias(normalized) ?? normalized;
+}
+
+export function desktopRuntimeAnchorOrigin(input: string): string {
+	return requireDesktopHTTPOrigin(new URL(requireDesktopRuntimeAPIEndpoint(input)).origin);
+}
+
+async function fetchInstanceRootCertificate(origin: string): Promise<X509Certificate | null> {
+	const url = selfSignedRootCertificateURL(origin);
+	if (url === null) {
+		return null;
+	}
+	try {
+		const response = await getDesktopSelectedInstanceClient().fetch({
+			expectedOrigin: new URL(url).origin,
+			method: 'GET',
+			timeoutMs: ROOT_CERTIFICATE_TIMEOUT_MS,
+			url,
+		});
+		if (!response.ok || response.body === null) {
+			return null;
+		}
+		const root = new X509Certificate(response.body);
+		const selfSigned = root.checkIssued(root) && root.verify(root.publicKey);
+		return root.ca && selfSigned && isCertificateCurrentlyValid(root, Date.now()) ? root : null;
+	} catch (error) {
+		log.info('The instance does not serve a usable root certificate', {origin, error});
+		return null;
+	}
+}
+
+async function instanceCertificateAnchor(origin: string, peer: DesktopPeerCertificate): Promise<X509Certificate> {
+	const leaf = peer.certificate;
+	if (peer.authorizationError === null || !UNTRUSTED_CERTIFICATE_CODES.has(peer.authorizationError)) {
+		return leaf;
+	}
+	const root = await fetchInstanceRootCertificate(origin);
+	if (root === null || root.fingerprint256 === leaf.fingerprint256) {
+		return leaf;
+	}
+	const viaRoot = await getDesktopOutboundHTTP().inspectCertificate(origin, root.toString());
+	return viaRoot?.authorizationError === null && viaRoot.certificate.fingerprint256 === leaf.fingerprint256
+		? root
+		: leaf;
+}
+
+async function recordCertificateProblem(origin: string): Promise<boolean> {
+	let peer: DesktopPeerCertificate | null;
+	let anchor: X509Certificate;
+	try {
+		peer = await getDesktopOutboundHTTP().inspectCertificate(origin);
+		if (peer === null) {
+			return false;
+		}
+		anchor = await instanceCertificateAnchor(origin, peer);
+	} catch (error) {
+		log.warn('Could not inspect the instance certificate', {origin, error});
+		return false;
+	}
+	const certificates = getDesktopInstanceCertificates();
+	const finding = classifyInstanceCertificate({
+		origin,
+		certificate: peer.certificate,
+		anchor,
+		authorizationError: peer.authorizationError,
+		trusted: certificates.trustedFor(origin),
+		now: Date.now(),
+	});
+	if (finding === null) {
+		return false;
+	}
+	log.warn('Instance discovery stopped at a certificate this device does not trust', {
+		origin,
+		kind: finding.problem.kind,
+		fingerprint256: finding.problem.certificate.fingerprint256,
+		authority: finding.authority,
+	});
+	certificates.recordFinding(finding);
+	return true;
 }
 
 const backgroundRefreshes = new Map<string, Promise<void>>();
@@ -282,6 +370,10 @@ async function fetchRuntimePlan(
 		try {
 			document = await fetchDiscoveryDocument(url, anchorOrigin, signal);
 		} catch (error) {
+			if (signal?.aborted !== true && isCertificateFailure(error) && (await recordCertificateProblem(anchorOrigin))) {
+				attempts.push({url, reason: errorMessage(error), failure: DesktopRuntimeDiscoveryFailure.CERTIFICATE});
+				throw new DesktopRuntimeDiscoveryFailedError(apiEndpoint, attempts, DesktopRuntimeDiscoveryFailure.CERTIFICATE);
+			}
 			const failure = fetchFailure(error);
 			instanceUnreachable &&= signal?.aborted !== true && isUnreachableDesktopRuntimeDiscoveryFailure(failure);
 			attempts.push({url, reason: errorMessage(error), failure});

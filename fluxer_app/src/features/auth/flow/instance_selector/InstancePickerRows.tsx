@@ -23,7 +23,7 @@ import FluxerLogoAsset from '@app/media/images/fluxer-logo-color.svg?react';
 import {OFFICIAL_INSTANCE_DISPLAY_HOST, OFFICIAL_INSTANCE_NAME} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
-import {PlusIcon, TrashIcon} from '@phosphor-icons/react';
+import {PlusIcon, ShieldSlashIcon, TrashIcon} from '@phosphor-icons/react';
 import {type MouseEvent, type ReactNode, useCallback} from 'react';
 
 const USE_OFFICIAL_INSTANCE_DESCRIPTOR = msg({
@@ -44,6 +44,20 @@ const REMOVE_FROM_RECENT_INSTANCES_DESCRIPTOR = msg({
 	comment: 'Context menu item that removes a self-hosted instance from the authentication instance picker history.',
 });
 
+const FORGET_TRUSTED_CERTIFICATE_DESCRIPTOR = msg({
+	message: 'Forget trusted certificate',
+	comment:
+		'Context menu item that stops trusting the certificate the person trusted for a self-hosted instance. Fluxer asks again the next time it connects.',
+});
+
+export function instanceKeyOrigin(instanceKey: string): string | null {
+	try {
+		return new URL(instanceKey).origin;
+	} catch {
+		return null;
+	}
+}
+
 interface InstancePickerRowsProps {
 	readonly disabled: boolean;
 	readonly discoveryStatus: InstanceDiscoveryStatus;
@@ -51,6 +65,8 @@ interface InstancePickerRowsProps {
 	readonly pinnedInstance: InstanceInfo | null;
 	readonly onAddInstance: () => void;
 	readonly onRemoveInstance: (instance: InstanceInfo) => void;
+	readonly trustedCertificateOrigins: ReadonlySet<string>;
+	readonly onForgetCertificate: (instance: InstanceInfo) => void;
 	readonly onSelectOfficial: () => void;
 	readonly onSelectInstance: (instance: InstanceInfo) => void;
 }
@@ -62,6 +78,8 @@ export function InstancePickerRows({
 	pinnedInstance,
 	onAddInstance,
 	onRemoveInstance,
+	trustedCertificateOrigins,
+	onForgetCertificate,
 	onSelectOfficial,
 	onSelectInstance,
 }: InstancePickerRowsProps) {
@@ -72,23 +90,41 @@ export function InstancePickerRows({
 			if (disabled || isDiscovering) {
 				return;
 			}
+			const trustsCertificate = trustedCertificateOrigins.has(instanceKeyOrigin(instance.instanceKey) ?? '');
 			ContextMenuCommands.openFromEvent(event, () => (
-				<MenuItem
-					danger
-					icon={
-						<TrashIcon
-							size={20}
-							data-flx="auth.flow.instance-selector.instance-picker-rows.handle-known-instance-context-menu.trash-icon"
-						/>
-					}
-					onClick={() => onRemoveInstance(instance)}
-					data-flx="auth.flow.instance-selector.instance-picker-rows.menu-item.remove"
-				>
-					{i18n._(REMOVE_FROM_RECENT_INSTANCES_DESCRIPTOR)}
-				</MenuItem>
+				<>
+					{trustsCertificate ? (
+						<MenuItem
+							icon={
+								<ShieldSlashIcon
+									size={20}
+									weight="fill"
+									data-flx="auth.flow.instance-selector.instance-picker-rows.handle-known-instance-context-menu.shield-slash-icon"
+								/>
+							}
+							onClick={() => onForgetCertificate(instance)}
+							data-flx="auth.flow.instance-selector.instance-picker-rows.handle-known-instance-context-menu.menu-item.forget-certificate"
+						>
+							{i18n._(FORGET_TRUSTED_CERTIFICATE_DESCRIPTOR)}
+						</MenuItem>
+					) : null}
+					<MenuItem
+						danger
+						icon={
+							<TrashIcon
+								size={20}
+								data-flx="auth.flow.instance-selector.instance-picker-rows.handle-known-instance-context-menu.trash-icon"
+							/>
+						}
+						onClick={() => onRemoveInstance(instance)}
+						data-flx="auth.flow.instance-selector.instance-picker-rows.menu-item.remove"
+					>
+						{i18n._(REMOVE_FROM_RECENT_INSTANCES_DESCRIPTOR)}
+					</MenuItem>
+				</>
 			));
 		},
-		[disabled, i18n, isDiscovering, onRemoveInstance],
+		[disabled, i18n, isDiscovering, onForgetCertificate, onRemoveInstance, trustedCertificateOrigins],
 	);
 	const renderKnownInstance = (instance: InstanceInfo, removable: boolean): ReactNode => {
 		const snapshot = findInstanceSnapshot(instance.instanceKey);

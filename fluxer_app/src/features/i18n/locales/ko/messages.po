@@ -1907,6 +1907,11 @@ msgstr "{domain}에서 요청을 리디렉션했습니다. Fluxer는 /.well-know
 msgid "{domain} runs a newer version of Fluxer than this app. Update Fluxer, then try again."
 msgstr "{domain}에서 더 최신 버전의 Fluxer를 사용 중입니다. Fluxer를 업데이트한 후 다시 시도하세요."
 
+#. Instance selector message shown when the instance presents a certificate that no authority on this device vouches for, usually one the instance signed itself. The fingerprint and a button to trust the certificate follow. Domain is interpolated.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "{domain} uses a certificate this device doesn't trust, such as one the instance signed itself. Before you trust it, check that the SHA-256 fingerprint below matches the one the instance's admin gives you."
+msgstr "{domain}에서 이 기기가 신뢰하지 않는 인증서를 사용하고 있습니다. 인스턴스의 자체 서명 인증서 등이 이에 해당합니다. 신뢰하기 전에 아래 SHA-256 지문이 인스턴스 관리자가 알려 준 지문과 일치하는지 확인하세요."
+
 #. Profile timezone difference text. duration is a localized hours/minutes phrase for how far ahead the target user's local time is.
 #: src/features/user/components/popouts/UserProfileShared.tsx
 msgid "{duration} ahead of you"
@@ -3101,6 +3106,11 @@ msgstr "{username}님이 스테이지를 시작했습니다."
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "{username}'s poll {question} has closed."
 msgstr "{username}님의 투표 {question}이(가) 종료되었어요."
+
+#. Validity period of an instance certificate. Both values are formatted dates.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "{validFrom} to {validTo}"
+msgstr "{validFrom} ~ {validTo}"
 
 #. Download speed in kilobytes per second in the desktop update window. {value} is an already formatted number. Use the local abbreviation.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -12240,6 +12250,11 @@ msgstr "유예 기간을 종료할 수 없습니다"
 msgid "Couldn't export your favorites. Try again."
 msgstr "즐겨찾기를 내보내지 못했습니다. 다시 시도해 주세요."
 
+#. Status message shown when forgetting a trusted instance certificate from the instance selector fails.
+#: src/features/auth/flow/InstanceSelector.tsx
+msgid "Couldn't forget the trusted certificate. Try again."
+msgstr "신뢰한 인증서를 삭제할 수 없습니다. 다시 시도하세요."
+
 #. Body of the error modal shown when generating a group DM invite link fails.
 #: src/features/channel/components/alerts/GroupDmRecipientErrorModalUtils.tsx
 msgid "Couldn't generate an invite link. Please try again."
@@ -12634,6 +12649,11 @@ msgstr "계정을 전환할 수 없습니다. 다시 시도해 주세요."
 #: src/features/premium/components/operator_pass/OperatorPassHoldingsSection.tsx
 msgid "Couldn't take back the offer. It may have moved already."
 msgstr "제안을 철회할 수 없습니다. 패스가 이미 옮겨졌을 수 있습니다."
+
+#. Status message shown when trusting an instance certificate from the instance selector fails.
+#: src/features/auth/flow/InstanceSelector.tsx
+msgid "Couldn't trust the certificate. Try again."
+msgstr "인증서를 신뢰하도록 설정할 수 없습니다. 다시 시도하세요."
 
 #. Toast when turning on the Operator Pass that comes with Visionary failed.
 #: src/features/premium/components/operator_pass/OperatorPassVisionaryModal.tsx
@@ -18397,6 +18417,11 @@ msgstr "Fluxer가 {instanceName}에 연결하지 못해 브라우저에서 이 �
 msgid "Fluxer couldn't find a security key on this computer. Connect your security key and try again, or open Fluxer in your web browser and use your passkey there."
 msgstr "Fluxer가 이 컴퓨터에서 보안 키를 찾지 못했습니다. 보안 키를 연결한 후 다시 시도하거나, 웹 브라우저에서 Fluxer를 열고 그곳에서 패스키를 사용하세요."
 
+#. Instance selector error shown when the instance certificate failed verification and no details about it are available. Domain is interpolated.
+#: src/features/auth/flow/instance_selector/InstanceDiscoveryFailure.ts
+msgid "Fluxer couldn't verify the certificate for {domain}. Check the address and try again."
+msgstr "Fluxer에서 {domain}의 인증서를 확인할 수 없습니다. 주소를 확인하고 다시 시도하세요."
+
 #. Quote from the founder of Fluxer on the Plutonium page, shown above his photo and name. Keep Fluxer Platform AB unchanged. Only shown on fluxer.com.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Fluxer is made by Fluxer Platform AB, a small independent company in Sweden. We have no venture capital, and we won't take any. Fluxer is paid for by the people who use it and choose to support it."
@@ -18421,6 +18446,11 @@ msgstr "Fluxer는 모든 즐겨찾기를 선택한 폴더에 파일로 저장하
 #: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx
 msgid "Fluxer stopped checking whether the browser approved this sign-in. It didn't lose your code."
 msgstr "Fluxer가 브라우저에서 이 로그인을 승인했는지 확인하는 작업을 중단했습니다. 코드는 그대로 유지됩니다."
+
+#. Instance selector message shown after the person trusted a replacement certificate that parts of the app already refused. Domain is interpolated.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "Fluxer trusts the new certificate now. Restart Fluxer to finish connecting to {domain}."
+msgstr "이제 Fluxer가 새 인증서를 신뢰합니다. {domain}에 연결을 마치려면 Fluxer를 다시 시작하세요."
 
 #. Shown in the modal that applies a shared theme when the theme points at files the app will not load.
 #: src/features/theme/components/modals/ThemeAcceptModal.tsx
@@ -18770,6 +18800,11 @@ msgstr "승인된 IP 지우기"
 #: src/features/user/components/modals/tabs/notifications_tab/Notifications.tsx
 msgid "Forget subscriptions"
 msgstr "푸시 구독 삭제"
+
+#. Context menu item that stops trusting the certificate the person trusted for a self-hosted instance. Fluxer asks again the next time it connects.
+#: src/features/auth/flow/instance_selector/InstancePickerRows.tsx
+msgid "Forget trusted certificate"
+msgstr "신뢰한 인증서 삭제"
 
 #. Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.
 #: src/features/channel/components/channel_header_components/developer_tools/ToolsMenu.tsx
@@ -22093,6 +22128,16 @@ msgstr "이 인스턴스는 하나의 커뮤니티용인가요, 여러 커뮤니
 #: src/features/user/components/settings_utils/search_index/LanguageIndex.ts
 msgid "ISO 8601"
 msgstr "ISO 8601"
+
+#. Label for the issuer of an instance certificate, the name of whoever signed it.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "Issued by"
+msgstr "발급자"
+
+#. Label for the subject of an instance certificate, the name the certificate was issued to.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "Issued to"
+msgstr "발급 대상"
 
 #. Body of the confirmation before the buyer redeems one of their own gifts. duration is the gift length such as "1 month of Plutonium".
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
@@ -30412,6 +30457,11 @@ msgstr "최근 채널"
 msgid "Previous hour"
 msgstr "지난 1시간"
 
+#. Label for the SHA-256 fingerprint of the instance certificate the person trusted before it changed.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "Previously trusted fingerprint"
+msgstr "이전에 신뢰한 지문"
+
 #. Settings search entry label. Also used as a search synonym in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/PlutoniumIndex.ts
 msgid "Pricing"
@@ -33013,8 +33063,10 @@ msgstr "Linux 데스크톱에서는 런타임에 트레이 아이콘을 안정�
 msgid "Restart {productName}?"
 msgstr "{productName}을(를) 다시 시작할까요?"
 
+#. Button in the instance selector that restarts the desktop app after trusting a replacement certificate.
 #. Confirm button that restarts the desktop app.
 #. Short label in the desktop settings tab. Keep it concise.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
 #: src/features/theme_settings/components/DesktopWindowSection.tsx
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Restart now"
@@ -35702,6 +35754,11 @@ msgstr "이 인스턴스의 구성에서 설정이 완료된 것으로 표시되
 #: src/features/typing/utils/TypingTierText.ts
 msgid "Several people are typing..."
 msgstr "여러 명이 입력 중..."
+
+#. Label for the SHA-256 fingerprint of an instance certificate. Keep SHA-256 as written.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "SHA-256 fingerprint"
+msgstr "SHA-256 지문"
 
 #: src/features/theme_settings/components/QuickCssFiles.tsx
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabButtonsTab.tsx
@@ -39527,6 +39584,26 @@ msgstr "봇이 추가되었습니다."
 msgid "The camera preview is still stopping. Try streaming again in a moment."
 msgstr "카메라 미리보기가 아직 중지 중입니다. 잠시 후 다시 스트리밍해 보세요."
 
+#. Instance selector message shown when the instance certificate fails a check that cannot be overridden, such as a weak key. Domain is interpolated.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "The certificate for {domain} can't be trusted. Ask the instance's admin to check it."
+msgstr "{domain}의 인증서는 신뢰할 수 없습니다. 인스턴스 관리자에게 확인을 요청하세요."
+
+#. Instance selector message shown when an instance whose certificate the person trusted now presents a different certificate. The new fingerprint and a button to trust it follow. Domain is interpolated.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "The certificate for {domain} changed since you trusted it, so Fluxer stopped connecting. If the instance's admin replaced it, check the new SHA-256 fingerprint with them before you trust it. If they didn't, someone may be intercepting the connection."
+msgstr "{domain}의 인증서가 신뢰한 이후에 변경되어 Fluxer가 연결을 중단했습니다. 인스턴스 관리자가 인증서를 교체했다면 신뢰하기 전에 새 SHA-256 지문을 관리자와 함께 확인하세요. 교체하지 않았다면 누군가 연결을 가로채고 있을 수 있습니다."
+
+#. Instance selector message shown when the instance certificate is outside its validity period. There is no way to trust it. Domain is interpolated.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "The certificate for {domain} has expired or isn't valid yet, so Fluxer can't trust it. Check the date and time on this device, or ask the instance's admin to renew the certificate."
+msgstr "{domain}의 인증서가 만료되었거나 아직 유효하지 않아 Fluxer에서 신뢰할 수 없습니다. 이 기기의 날짜와 시간을 확인하거나 인스턴스 관리자에게 인증서 갱신을 요청하세요."
+
+#. Instance selector message shown when the instance certificate does not list the address the person entered. There is no way to trust it. Domain is interpolated twice.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "The certificate for {domain} was issued for a different address, so Fluxer can't trust it. Ask the instance's admin for a certificate that covers {domain}."
+msgstr "{domain}의 인증서가 다른 주소용으로 발급되어 Fluxer에서 신뢰할 수 없습니다. 인스턴스 관리자에게 {domain} 주소가 포함된 인증서를 요청하세요."
+
 #: src/features/channel/components/ChannelLayout.tsx
 msgid "The channel you're looking for may have been deleted or you may not have access to it."
 msgstr "찾으시는 채널이 삭제되었거나 접근 권한이 없을 수 있습니다."
@@ -42141,6 +42218,16 @@ msgstr "모든 링크 신뢰"
 msgid "Trust domain"
 msgstr "신뢰 도메인"
 
+#. Button in the instance selector that trusts the replacement certificate shown above it, after the instance certificate changed.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "Trust the new certificate"
+msgstr "새 인증서 신뢰"
+
+#. Button in the instance selector that trusts the certificate shown above it for this instance only.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "Trust this certificate"
+msgstr "이 인증서 신뢰"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Trusted domains"
@@ -42155,6 +42242,11 @@ msgstr "신뢰하는 도메인이 삭제되었습니다."
 #: src/features/theme_settings/components/TrustedSitesSettings.tsx
 msgid "Trusted sites"
 msgstr "신뢰하는 사이트"
+
+#. Note above the button that trusts an instance certificate, explaining what trusting it does. The certificate can be the instance certificate itself or the root certificate that signs it. Domain is interpolated.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "Trusting it lets Fluxer connect to {domain} with this certificate. Fluxer won't trust it for any other address and tells you if it changes."
+msgstr "신뢰하면 Fluxer가 이 인증서로 {domain}에 연결할 수 있습니다. 다른 주소에서는 이 인증서를 신뢰하지 않으며, 인증서가 바뀌면 알려 드립니다."
 
 #. Hint under the empty search state in the thread browser.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -44518,6 +44610,11 @@ msgstr "실제 상태 사용 중"
 #: src/features/devtools/components/NagbarControls.ts
 msgid "Using actual verification state"
 msgstr "실제 인증 상태 사용 중"
+
+#. Label for the validity period of an instance certificate. The value is a date range.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "Valid"
+msgstr "유효 기간"
 
 #. Short label in the connection add connection modal.
 #: src/features/connection/components/modals/AddConnectionModal.tsx

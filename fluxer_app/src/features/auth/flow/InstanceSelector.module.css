@@ -236,3 +236,108 @@
 		grid-template-columns: 2.25rem minmax(0, 1fr) auto;
 	}
 }
+
+.pickStep {
+	display: flex;
+	flex-direction: column;
+	gap: 0.625rem;
+	width: 100%;
+}
+
+.certificateNotice {
+	display: flex;
+	flex-direction: column;
+	gap: 0.625rem;
+	width: 100%;
+	margin-top: 0.125rem;
+}
+
+.certificateMessage {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.5rem;
+	color: var(--text-secondary);
+	font-size: 0.8125rem;
+	line-height: 1.125rem;
+}
+
+.certificateMessageIcon {
+	flex: 0 0 auto;
+	width: 1rem;
+	height: 1rem;
+	margin-top: 0.0625rem;
+	color: var(--text-warning);
+}
+
+.certificateMessageText {
+	min-width: 0;
+}
+
+.certificateMessageRefused {
+	color: var(--status-danger);
+}
+
+.certificateMessageRefused .certificateMessageIcon {
+	color: var(--status-danger);
+}
+
+.certificateDetails {
+	display: grid;
+	grid-template-columns: 8.5rem minmax(0, 1fr);
+	gap: 0.5rem 0.75rem;
+	margin: 0;
+	padding: 0.75rem;
+	border: 0.0625rem solid color-mix(in srgb, var(--background-modifier-accent) 78%, transparent);
+	border-radius: 0.5rem;
+	background: color-mix(in srgb, var(--background-secondary) 84%, transparent);
+	font-size: 0.8125rem;
+	line-height: 1.125rem;
+}
+
+.certificateLabel {
+	min-width: 0;
+	color: var(--text-tertiary);
+	overflow-wrap: break-word;
+}
+
+.certificateValue {
+	min-width: 0;
+	margin: 0;
+	color: var(--text-primary);
+	overflow-wrap: anywhere;
+}
+
+.certificateFingerprint {
+	min-width: 0;
+	margin: 0;
+	color: var(--text-primary);
+	font-family: var(--font-mono, ui-monospace, monospace);
+	font-size: 0.75rem;
+	overflow-wrap: anywhere;
+	user-select: text;
+}
+
+.certificateActions {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.625rem;
+}
+
+.certificateNote {
+	margin: 0;
+	color: var(--text-secondary);
+	font-size: 0.8125rem;
+	line-height: 1.125rem;
+}
+
+@media (max-width: 30rem) {
+	.certificateDetails {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.125rem;
+	}
+
+	.certificateDetails dd + dt {
+		margin-top: 0.375rem;
+	}
+}

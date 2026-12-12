@@ -19,6 +19,7 @@ export const DesktopRuntimeDiscoveryFailure = Object.freeze({
 	NOT_FOUND: 'DesktopRuntimeDiscoveryNotFoundError',
 	API_ELSEWHERE: 'DesktopRuntimeDiscoveryAPIElsewhereError',
 	NEEDS_NEWER_CLIENT: 'DesktopRuntimeDiscoveryNeedsNewerClientError',
+	CERTIFICATE: 'DesktopRuntimeDiscoveryCertificateError',
 	FAILED: 'DesktopRuntimeDiscoveryFailedError',
 } as const);
 
