@@ -245,6 +245,7 @@ export class MessageOperationsHelpers {
 		}
 		const needsAnimationProbe =
 			!favoriteMeme.isGifv &&
+			favoriteMeme.gifProvider === null &&
 			favoriteMeme.contentType !== 'image/gif' &&
 			favoriteMeme.contentType !== 'image/apng' &&
 			ANIMATION_PROBE_CONTENT_TYPES.has(favoriteMeme.contentType);
@@ -386,7 +387,7 @@ export class MessageOperationsHelpers {
 	}
 
 	private isFavoriteMemeAnimated(favoriteMeme: FavoriteMeme, metadata: {animated?: boolean | null} | null): boolean {
-		if (favoriteMeme.isGifv) return true;
+		if (favoriteMeme.isGifv || favoriteMeme.gifProvider !== null) return true;
 		if (favoriteMeme.contentType === 'image/gif' || favoriteMeme.contentType === 'image/apng') return true;
 		if (!ANIMATION_PROBE_CONTENT_TYPES.has(favoriteMeme.contentType)) return false;
 		return metadata?.animated === true;

@@ -17,6 +17,7 @@ import {
 	FavoritesSurface,
 	hasStoredFile,
 	hasSurface,
+	isGifvItem,
 	mapFavoriteItemToFavoriteMeme,
 	parseMediaFormats,
 } from '@app/api/favorites/FavoriteItem';
@@ -213,7 +214,7 @@ export class FavoritesLegacyBridge {
 			width: row.width,
 			height: row.height,
 			duration: row.duration,
-			is_gifv: row.is_gifv === true,
+			is_gifv: isGifvItem(row),
 			gif_slug: row.provider_slug,
 			gif_provider: row.provider,
 			media_formats: parseMediaFormats(row.media_formats),
