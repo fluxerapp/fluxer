@@ -90,6 +90,7 @@ function itemUrl(row: FavoriteItemRow): string {
 
 function sendAs(row: FavoriteItemRow): 'attachment' | 'link' {
 	if (row.kind === 'link' || row.kind === 'sticker') return 'link';
+	if (row.provider && row.provider_slug) return 'link';
 	if (hasStoredFile(row)) return 'attachment';
 	return row.source_type === 'attachment' ? 'attachment' : 'link';
 }
