@@ -239,7 +239,7 @@ export class FavoritesBackfillRunner {
 					...emptyItemRow(userId, itemId, snowflakeToDate(BigInt(itemId))),
 					...gifEntryToRowFields(entry),
 					surfaces: FavoritesSurface.GIFS,
-					status: slug ? 'ready' : 'resolving',
+					status: slug || entry.contentType ? 'ready' : 'resolving',
 					source_type: slug ? 'provider' : 'url',
 					provider: slug ? this.deps.gifService.meta.name : null,
 					provider_slug: slug,
