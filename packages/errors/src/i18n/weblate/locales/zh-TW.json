@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "此使用者不在頻道中。",
 	"permissions.user_not_in_voice": "此使用者不在語音頻道中。",
 	"permissions.user_owns_guilds": "此使用者擁有社群。",
+	"polls.anonymous_poll_in_dm_not_allowed": "與一個人的私訊中的投票不能是匿名的。",
 	"polls.bots_cannot_vote": "機器人不能參與投票。",
 	"polls.cannot_edit_poll_message": "您無法編輯包含投票的訊息。",
 	"polls.cannot_end_other_users_poll": "只有發起這個投票的人才能結束它。",

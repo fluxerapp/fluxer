@@ -139,7 +139,7 @@ export class MessageService {
 			limitConfigService,
 			messageWriteLock: this.writeLock,
 			crosspostPropagation: this.crosspostPropagation,
-			pollBuilder: new MessagePollBuilder(userRepository, guildRepository, limitConfigService),
+			pollBuilder: new MessagePollBuilder(channelRepository, userRepository, guildRepository, limitConfigService),
 		});
 		this.polls = new MessagePollService({
 			channelRepository,

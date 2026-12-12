@@ -34,6 +34,7 @@ import type {StickerItem} from '@app/api/models/StickerItem';
 import {mapUserToPartialResponse} from '@app/api/user/UserMappers';
 import {assertSafeByteSize} from '@app/api/utils/ByteSizeUtils';
 import {MessageFlags} from '@fluxer/constants/src/ChannelConstants';
+import {PollResultsVisibility, pollResultsVisible} from '@fluxer/constants/src/PollConstants';
 import {
 	DELETED_USER_DISCRIMINATOR,
 	DELETED_USER_GLOBAL_NAME,
@@ -636,6 +637,23 @@ export class RepositoryBackedMessageResponseDataService extends MessageResponseD
 					(await polls.getUserVotes(message.channelId, message.id, viewerId, answerIds)).map((vote) => vote.answerId),
 				)
 			: null;
+		const visibility = (poll.results_visibility ?? PollResultsVisibility.ALWAYS) as PollResultsVisibility;
+		const ended = state.finalized || (poll.expiry?.getTime() ?? 0) <= Date.now();
+		const visible = pollResultsVisible(visibility, ended, (mine?.size ?? 0) > 0);
+		const pollResults = () => {
+			const answerCounts = answerIds.flatMap((answerId) => {
+				const count = counts?.get(answerId) ?? 0;
+				if (count <= 0) return [];
+				return [{id: answerId, count, ...(mine ? {me_voted: mine.has(answerId)} : {})}];
+			});
+			const totalVotes = answerCounts.reduce((sum, answer) => sum + answer.count, 0);
+			if (visible) return {is_finalized: state.finalized, total_votes: totalVotes, answer_counts: answerCounts};
+			return {
+				is_finalized: state.finalized,
+				total_votes: totalVotes,
+				...(mine ? {me_answer_ids: answerIds.filter((answerId) => mine.has(answerId))} : {}),
+			};
+		};
 		return {
 			question: {text: poll.question?.text ?? ''},
 			answers: (poll.answers ?? []).map((answer) => {
@@ -659,19 +677,10 @@ export class RepositoryBackedMessageResponseDataService extends MessageResponseD
 			expiry: (poll.expiry ?? new Date(0)).toISOString(),
 			allow_multiselect: poll.allow_multiselect ?? false,
 			anonymous_voting: poll.anonymous_voting ?? false,
+			moderators_see_votes: poll.moderators_see_votes ?? false,
+			results_visibility: visibility,
 			layout_type: poll.layout_type ?? 1,
-			...(counts
-				? {
-						results: {
-							is_finalized: state.finalized,
-							answer_counts: answerIds.flatMap((answerId) => {
-								const count = counts.get(answerId) ?? 0;
-								if (count <= 0) return [];
-								return [{id: answerId, count, ...(mine ? {me_voted: mine.has(answerId)} : {})}];
-							}),
-						},
-					}
-				: {}),
+			...(counts ? {results: pollResults()} : {}),
 		};
 	}
 

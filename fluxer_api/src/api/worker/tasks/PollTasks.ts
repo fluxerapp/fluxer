@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {createChannelID, createMessageID} from '@app/api/BrandedTypes';
+import {createChannelID, createGuildID, createMessageID, createUserID} from '@app/api/BrandedTypes';
 import {type PollExpiryCursor, pollExpiryMinuteBucket} from '@app/api/channel/repositories/MessagePollRepository';
 import {buildBroadcastMessageData} from '@app/api/channel/services/message/MessageGatewayDispatch';
 import {finalizePollJobKey} from '@app/api/channel/services/message/MessagePollService';
@@ -36,6 +36,21 @@ interface ScanCursor {
 	bucket: number;
 	after: PollExpiryCursor | null;
 }
+
+const RemoveOpenPollVotesPayload = z.object({
+	userId: z.string().regex(/^\d+$/),
+	guildId: z.string().regex(/^\d+$/).nullable(),
+});
+
+export const removeOpenPollVotes: WorkerTaskHandler = async (payload) => {
+	const {userId, guildId} = RemoveOpenPollVotesPayload.parse(payload);
+	const {channelService} = getWorkerDependencies();
+	const removed = await channelService.interactions.removeOpenPollVotes(
+		createUserID(BigInt(userId)),
+		guildId === null ? null : createGuildID(BigInt(guildId)),
+	);
+	if (removed > 0) Logger.info({userId, guildId, removed}, 'Removed open poll votes');
+};
 
 const FinalizePollPayload = z.object({
 	channelId: z.string(),

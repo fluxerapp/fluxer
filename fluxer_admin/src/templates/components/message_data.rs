@@ -42,6 +42,7 @@ pub struct PollAnswerCount {
 #[derive(Default, Debug, PartialEq)]
 pub struct PollResults {
     pub answer_counts: Option<Vec<PollAnswerCount>>,
+    pub total_votes: Option<i32>,
     pub is_finalized: Option<bool>,
 }
 
@@ -52,6 +53,8 @@ pub struct Poll {
     pub expiry: Option<String>,
     pub allow_multiselect: Option<bool>,
     pub anonymous_voting: Option<bool>,
+    pub moderators_see_votes: Option<bool>,
+    pub results_visibility: Option<i32>,
     pub results: Option<PollResults>,
 }
 
@@ -212,6 +215,11 @@ fn poll_from_value(value: &Value) -> Poll {
             .map(ToOwned::to_owned),
         allow_multiselect: value.get("allow_multiselect").and_then(Value::as_bool),
         anonymous_voting: value.get("anonymous_voting").and_then(Value::as_bool),
+        moderators_see_votes: value.get("moderators_see_votes").and_then(Value::as_bool),
+        results_visibility: value
+            .get("results_visibility")
+            .and_then(Value::as_i64)
+            .and_then(|visibility| i32::try_from(visibility).ok()),
         results: value.get("results").map(poll_results_from_value),
     }
 }
@@ -245,6 +253,10 @@ fn poll_results_from_value(value: &Value) -> PollResults {
                     .map(poll_answer_count_from_value)
                     .collect()
             }),
+        total_votes: value
+            .get("total_votes")
+            .and_then(Value::as_i64)
+            .and_then(|total| i32::try_from(total).ok()),
         is_finalized: value.get("is_finalized").and_then(Value::as_bool),
     }
 }

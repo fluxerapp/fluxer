@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Diese Person ist nicht im Kanal.",
 	"permissions.user_not_in_voice": "Diese Person ist in keinem Sprachkanal.",
 	"permissions.user_owns_guilds": "Diese Person ist Eigentümer von Communitys.",
+	"polls.anonymous_poll_in_dm_not_allowed": "Eine Umfrage in einer Direktnachricht mit einer Person kann nicht anonym sein.",
 	"polls.bots_cannot_vote": "Bots können nicht an Umfragen teilnehmen.",
 	"polls.cannot_edit_poll_message": "Du kannst keine Nachricht mit einer Umfrage bearbeiten.",
 	"polls.cannot_end_other_users_poll": "Nur die Person, die die Umfrage gesendet hat, kann sie beenden.",

@@ -293,6 +293,15 @@ fn render_poll(poll: &Poll) -> Markup {
         answers.insert(answer.answer_id.unwrap_or_default(), (text, 0_i32));
     }
     let results = poll.results.as_ref();
+    let counts_hidden = results.is_some_and(|results| results.answer_counts.is_none());
+    let total_votes = results
+        .and_then(|results| results.total_votes)
+        .unwrap_or_default();
+    let results_label = match poll.results_visibility.unwrap_or_default() {
+        1 => "Results show after voting",
+        2 => "Results show when the poll ends",
+        _ => "Results always show",
+    };
     for answer_count in results
         .and_then(|results| results.answer_counts.as_ref())
         .into_iter()
@@ -316,8 +325,10 @@ fn render_poll(poll: &Poll) -> Markup {
             @for (text, count) in answers.values() {
                 div class="flex flex-row items-center gap-2 rounded-lg border border-neutral-300 bg-neutral-100 p-2" {
                     p class="text-sm w-full" { (text) }
-                    p class="text-xs whitespace-nowrap" {
-                        (count) @if *count == 1 { " vote" } @else { " votes" }
+                    @if !counts_hidden {
+                        p class="text-xs whitespace-nowrap" {
+                            (count) @if *count == 1 { " vote" } @else { " votes" }
+                        }
                     }
                 }
             }
@@ -327,6 +338,15 @@ fn render_poll(poll: &Poll) -> Markup {
                 " \u{00b7} "
                 @if poll.allow_multiselect.unwrap_or_default() { "Multiple answers" } @else { "One answer" }
                 @if poll.anonymous_voting.unwrap_or_default() { " \u{00b7} Anonymous" }
+            }
+            @if poll.anonymous_voting.unwrap_or_default() && poll.moderators_see_votes.unwrap_or_default() {
+                p class="text-xs text-neutral-600" { "Moderators can see votes" }
+            }
+            p class="text-xs text-neutral-600" {
+                (results_label)
+                @if counts_hidden {
+                    ", " (total_votes) @if total_votes == 1 { " vote so far" } @else { " votes so far" }
+                }
             }
         }
     }

@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "ผู้ใช้รายนี้ไม่ได้อยู่ในช่อง",
 	"permissions.user_not_in_voice": "ผู้ใช้รายนี้ไม่ได้อยู่ในช่องเสียง",
 	"permissions.user_owns_guilds": "ผู้ใช้รายนี้เป็นเจ้าของคอมมูนิตี้",
+	"polls.anonymous_poll_in_dm_not_allowed": "โพลในข้อความส่วนตัวกับคนคนเดียวไม่สามารถเป็นแบบไม่ระบุตัวตนได้",
 	"polls.bots_cannot_vote": "บอทลงคะแนนในโพลไม่ได้",
 	"polls.cannot_edit_poll_message": "คุณแก้ไขข้อความที่มีโพลไม่ได้",
 	"polls.cannot_end_other_users_poll": "เฉพาะคนที่ส่งโพลนี้เท่านั้นที่ปิดโพลได้",

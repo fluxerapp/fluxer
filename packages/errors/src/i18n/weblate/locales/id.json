@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Pengguna ini tidak ada di saluran.",
 	"permissions.user_not_in_voice": "Pengguna ini tidak sedang di saluran suara.",
 	"permissions.user_owns_guilds": "Pengguna ini memiliki komunitas.",
+	"polls.anonymous_poll_in_dm_not_allowed": "Polling di pesan langsung dengan satu orang tidak bisa anonim.",
 	"polls.bots_cannot_vote": "Bot tidak bisa memberi suara di polling.",
 	"polls.cannot_edit_poll_message": "Kamu tidak bisa mengedit pesan yang berisi polling.",
 	"polls.cannot_end_other_users_poll": "Hanya orang yang mengirim polling ini yang bisa mengakhirinya.",

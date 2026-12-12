@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Цього користувача немає в каналі.",
 	"permissions.user_not_in_voice": "Цього користувача немає в голосовому каналі.",
 	"permissions.user_owns_guilds": "Цей користувач є власником спільнот.",
+	"polls.anonymous_poll_in_dm_not_allowed": "Опитування в особистих повідомленнях з однією людиною не може бути анонімним.",
 	"polls.bots_cannot_vote": "Боти не можуть голосувати в опитуваннях.",
 	"polls.cannot_edit_poll_message": "Не можна редагувати повідомлення з опитуванням.",
 	"polls.cannot_end_other_users_poll": "Завершити це опитування може лише той, хто його надіслав.",

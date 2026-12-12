@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Este usuário não está no canal.",
 	"permissions.user_not_in_voice": "Este usuário não está em um canal de voz.",
 	"permissions.user_owns_guilds": "Este usuário é proprietário de comunidades.",
+	"polls.anonymous_poll_in_dm_not_allowed": "Uma enquete em uma mensagem direta com uma só pessoa não pode ser anônima.",
 	"polls.bots_cannot_vote": "Bots não podem votar em enquetes.",
 	"polls.cannot_edit_poll_message": "Você não pode editar uma mensagem que tem uma enquete.",
 	"polls.cannot_end_other_users_poll": "Só quem enviou a enquete pode encerrá-la.",

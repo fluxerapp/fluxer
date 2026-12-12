@@ -4,19 +4,21 @@ import {ReactionEmojiIcon} from '@app/features/app/components/shared/MessageReac
 import styles from '@app/features/channel/components/PollResultMessage.module.css';
 import {SystemMessage} from '@app/features/channel/components/SystemMessage';
 import {SystemMessageUsername} from '@app/features/channel/components/SystemMessageUsername';
+import {PollText} from '@app/features/messaging/components/poll/PollText';
 import {useSystemMessageData} from '@app/features/messaging/hooks/useSystemMessageData';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
 import {readPollResult} from '@app/features/messaging/utils/PollUtils';
 import messageStyles from '@app/features/theme/styles/Message.module.css';
 import {Button} from '@app/features/ui/button/Button';
+import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {formatRoundedPercentage} from '@app/features/ui/utils/PercentageFormatting';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
 import {ChartBarHorizontalIcon, TrophyIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
-import {useCallback} from 'react';
+import {type ReactNode, useCallback} from 'react';
 
 const WINNING_ANSWER_DESCRIPTOR = msg({
 	message: 'Winning answer',
@@ -63,12 +65,11 @@ export const PollResultMessage = observer(({message}: PollResultMessageProps) =>
 	if (!channel) {
 		return null;
 	}
-	const question = result?.question ?? '';
 	const victor = result?.victor ?? null;
 	const total = result?.total ?? 0;
-	let title: string;
+	let title: ReactNode;
 	if (victor) {
-		title = victor.text;
+		title = <PollText text={victor.text} channelId={pollChannelId} data-flx="channel.poll-result-message.poll-text" />;
 	} else if (total > 0) {
 		title = i18n._(RESULTS_TIED_DESCRIPTOR);
 	} else {
@@ -91,13 +92,21 @@ export const PollResultMessage = observer(({message}: PollResultMessageProps) =>
 						data-flx="channel.poll-result-message.system-message-username"
 					/>
 					's poll{' '}
-					<span
-						key={`poll-${message.id}`}
-						className={messageStyles.systemMessageLink}
-						data-flx="channel.poll-result-message.question"
-					>
-						{question}
-					</span>{' '}
+					<FocusRing key={`poll-${message.id}`} offset={-2} data-flx="channel.poll-result-message.question-focus-ring">
+						<button
+							type="button"
+							className={messageStyles.systemMessageLink}
+							onClick={jumpToPoll}
+							disabled={!pollMessageId}
+							data-flx="channel.poll-result-message.question.jump-to-poll"
+						>
+							<PollText
+								text={result?.question ?? ''}
+								channelId={pollChannelId}
+								data-flx="channel.poll-result-message.poll-text--2"
+							/>
+						</button>
+					</FocusRing>{' '}
 					has closed.
 				</Trans>
 			}

@@ -89,6 +89,7 @@ function serializeGuildTextChannel(channel: Channel, ctx: ContentWarningCtx): Ch
 		...serializePositionableGuildChannelFields(channel),
 		topic: channel.topic,
 		...serializeContentWarningFields(channel, ctx),
+		moderators_see_anonymous_votes: channel.moderatorsSeeAnonymousVotes,
 		rate_limit_per_user: channel.rateLimitPerUser,
 	};
 }
@@ -100,6 +101,7 @@ function serializeThreadOnlyChannel(channel: Channel, ctx: ContentWarningCtx): C
 		...serializePositionableGuildChannelFields(channel),
 		topic: channel.topic,
 		...serializeContentWarningFields(channel, ctx),
+		moderators_see_anonymous_votes: channel.moderatorsSeeAnonymousVotes,
 		rate_limit_per_user: channel.rateLimitPerUser,
 	};
 }
@@ -116,6 +118,7 @@ function serializeGuildVoiceChannel(channel: Channel, ctx: ContentWarningCtx): C
 		rtc_region: channel.rtcRegion,
 		rtc_p2p: channel.rtcP2p,
 		...serializeContentWarningFields(channel, ctx),
+		moderators_see_anonymous_votes: channel.moderatorsSeeAnonymousVotes,
 		rate_limit_per_user: channel.rateLimitPerUser,
 	};
 }

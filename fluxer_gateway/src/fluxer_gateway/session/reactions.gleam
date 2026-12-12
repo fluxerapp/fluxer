@@ -161,7 +161,7 @@ pub fn batch(entries: List(ReactionFacts), member_once: Bool) -> RawJson {
   }
 }
 
-pub fn vote_batch(entries: List(#(ReactionFacts, Int))) -> RawJson {
+pub fn vote_batch(entries: List(#(ReactionFacts, Option(Int)))) -> RawJson {
   case entries {
     [] -> raw_json.null()
     [#(first, _), ..] ->
@@ -169,10 +169,19 @@ pub fn vote_batch(entries: List(#(ReactionFacts, Int))) -> RawJson {
         first,
         "votes",
         list.map(entries, fn(entry) {
-          json.object([
-            #("user_id", raw_or_null({ entry.0 }.user_raw)),
-            #("answer_id", json.int(entry.1)),
-          ])
+          let #(facts, answer) = entry
+          json.object(
+            list.flatten([
+              case facts.user_raw {
+                Some(user) -> [#("user_id", raw_json.to_json(user))]
+                None -> []
+              },
+              case answer {
+                Some(answer) -> [#("answer_id", json.int(answer))]
+                None -> []
+              },
+            ]),
+          )
         }),
       )
   }

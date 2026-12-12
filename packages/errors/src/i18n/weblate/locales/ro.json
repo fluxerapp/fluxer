@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Acest utilizator nu este în canal.",
 	"permissions.user_not_in_voice": "Acest utilizator nu este într-un canal vocal.",
 	"permissions.user_owns_guilds": "Acest utilizator deține comunități.",
+	"polls.anonymous_poll_in_dm_not_allowed": "Un sondaj într-un mesaj direct cu o singură persoană nu poate fi anonim.",
 	"polls.bots_cannot_vote": "Boții nu pot vota în sondaje.",
 	"polls.cannot_edit_poll_message": "Nu poți edita un mesaj care are un sondaj.",
 	"polls.cannot_end_other_users_poll": "Doar persoana care a trimis acest sondaj îl poate încheia.",

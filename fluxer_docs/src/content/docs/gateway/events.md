@@ -870,12 +870,14 @@ A user voted for a [poll](/http-api/polls/) answer. Fluxer sends one event for e
 
 | Field | Type | Description |
 | --- | --- | --- |
-| user_id? | snowflake | User that voted, left out on an [anonymous poll](/http-api/polls/#anonymous-polls) |
+| user_id? | snowflake | User that voted, left out on an [anonymous poll](/http-api/polls/#anonymous-polls) and while the counts are hidden |
 | channel_id | snowflake | Channel the message is in |
 | message_id | snowflake | Message with the poll |
-| answer_id | integer | The answer voted for |
+| answer_id? | integer | The answer voted for, left out while the counts are hidden |
 | guild_id? | snowflake | Guild the channel belongs to |
-| session_id? | string | The session that made the request, in a private channel. Left out on an anonymous poll |
+| session_id? | string | The session that made the request, in a private channel. Left out on an anonymous poll and while the counts are hidden |
+
+On a poll whose [results visibility](/http-api/polls/#results-visibility) isn't `ALWAYS`, the event has only `channel_id`, `message_id` and `guild_id` and adds one vote to `total_votes`.
 
 ### <span id="message-poll-vote-remove"></span>MESSAGE_POLL_VOTE_REMOVE
 
@@ -896,8 +898,8 @@ Votes held together in a large guild, for a session with the `DEBOUNCE_MESSAGE_R
 
 | Field | Type | Description |
 | --- | --- | --- |
-| user_id | ?snowflake | User that voted, null on an [anonymous poll](/http-api/polls/#anonymous-polls) |
-| answer_id | integer | The answer |
+| user_id? | snowflake | User that voted, left out on an [anonymous poll](/http-api/polls/#anonymous-polls) and while the counts are hidden |
+| answer_id? | integer | The answer, left out while the counts are hidden |
 
 ### <span id="message-poll-vote-remove-many"></span>MESSAGE_POLL_VOTE_REMOVE_MANY
 
@@ -905,7 +907,7 @@ Removed votes held together in the same way. The fields are the same as [Message
 
 ### <span id="message-poll-own-votes-update"></span>MESSAGE_POLL_OWN_VOTES_UPDATE
 
-Your votes on an [anonymous poll](/http-api/polls/#anonymous-polls) changed. Every session of the voter gets it alongside the vote events, in either order, and it doesn't change any counts.
+Your votes on an [anonymous poll](/http-api/polls/#anonymous-polls), or on a poll whose [results visibility](/http-api/polls/#results-visibility) isn't `ALWAYS`, changed. Every session of the voter gets it alongside the vote events, in either order, and it doesn't change any counts.
 
 | Field | Type | Description |
 | --- | --- | --- |

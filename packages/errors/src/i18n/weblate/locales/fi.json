@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Tämä käyttäjä ei ole kanavassa.",
 	"permissions.user_not_in_voice": "Tämä käyttäjä ei ole äänikanavalla.",
 	"permissions.user_owns_guilds": "Tämä käyttäjä omistaa yhteisöjä.",
+	"polls.anonymous_poll_in_dm_not_allowed": "Kysely yksityisviestissä yhden henkilön kanssa ei voi olla anonyymi.",
 	"polls.bots_cannot_vote": "Botit eivät voi äänestää kyselyissä.",
 	"polls.cannot_edit_poll_message": "Et voi muokata viestiä, jossa on kysely.",
 	"polls.cannot_end_other_users_poll": "Vain kyselyn lähettäjä voi päättää sen.",

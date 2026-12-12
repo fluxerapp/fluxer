@@ -329,7 +329,7 @@ export class Message {
 
 	private pollJSON(): MessagePollResponse | undefined {
 		if (!this.poll) return undefined;
-		return {...this.poll, results: {is_finalized: this.pollFinalized, answer_counts: [...this.pollAnswerCounts]}};
+		return {...this.poll, results: MessagePollVotes.toResults(this.id, this.pollFinalized)};
 	}
 
 	withUpdates(updates: Partial<WireMessage>): Message {

@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Deze gebruiker is niet in het kanaal.",
 	"permissions.user_not_in_voice": "Deze gebruiker zit niet in een spraakkanaal.",
 	"permissions.user_owns_guilds": "Deze gebruiker is eigenaar van communities.",
+	"polls.anonymous_poll_in_dm_not_allowed": "Een poll in een direct bericht met één persoon kan niet anoniem zijn.",
 	"polls.bots_cannot_vote": "Bots kunnen niet stemmen in polls.",
 	"polls.cannot_edit_poll_message": "Je kunt een bericht met een poll niet bewerken.",
 	"polls.cannot_end_other_users_poll": "Alleen de persoon die deze poll heeft gestuurd, kan hem beëindigen.",

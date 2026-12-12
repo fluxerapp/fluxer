@@ -5769,7 +5769,7 @@
 					}
 				},
 				"summary": "List voters for a poll answer",
-				"description": "Returns the users who voted for a poll answer. On an anonymous poll this needs MANAGE_MESSAGES or SEE_VOTES_ON_ANONYMOUS_POLLS in a guild channel and fails with MISSING_PERMISSIONS otherwise. In a DM nobody can see who voted on an anonymous poll.",
+				"description": "Returns the users who voted for a poll answer. It fails with MISSING_PERMISSIONS while results_visibility hides the counts from you. On an anonymous poll it works only when moderators_see_votes is true and you have SEE_VOTES_ON_ANONYMOUS_POLLS in the channel, and fails with MISSING_PERMISSIONS for everyone else.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -34557,6 +34557,10 @@
 						"description": "Whether calls in the voice channel connect participants directly instead of through a voice server",
 						"type": "boolean"
 					},
+					"moderators_see_anonymous_votes": {
+						"description": "Whether members with SEE_VOTES_ON_ANONYMOUS_POLLS can see who voted on anonymous polls posted in this channel from now on",
+						"type": "boolean"
+					},
 					"last_message_id": {
 						"description": "The ID of the last message sent in this channel",
 						"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}]
@@ -39267,6 +39271,10 @@
 						"description": "Whether calls in the voice channel connect participants directly instead of through a voice server",
 						"type": "boolean"
 					},
+					"moderators_see_anonymous_votes": {
+						"description": "Whether members with SEE_VOTES_ON_ANONYMOUS_POLLS can see who voted on anonymous polls posted in this channel from now on",
+						"type": "boolean"
+					},
 					"last_message_id": {
 						"description": "The ID of the last message sent in this channel",
 						"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}]
@@ -39643,6 +39651,10 @@
 					"rtc_region": {"description": "The voice region ID for the voice channel", "type": ["string", "null"]},
 					"rtc_p2p": {
 						"description": "Whether calls in the voice channel connect participants directly instead of through a voice server",
+						"type": "boolean"
+					},
+					"moderators_see_anonymous_votes": {
+						"description": "Whether members with SEE_VOTES_ON_ANONYMOUS_POLLS can see who voted on anonymous polls posted in this channel from now on",
 						"type": "boolean"
 					},
 					"last_message_id": {
@@ -40270,101 +40282,8 @@
 								"description": "Whether calls in the voice channel connect participants directly instead of through a voice server",
 								"type": "boolean"
 							},
-							"name": {"description": "The name of the channel", "type": ["string", "null"]},
-							"type": {
-								"description": "Convert between text (0) and announcement (5). Other conversions are rejected.",
-								"anyOf": [{"type": "number", "const": 0}, {"type": "number", "const": 5}]
-							}
-						}
-					},
-					{
-						"type": "object",
-						"properties": {
-							"topic": {"description": "The channel topic (1-1024 characters)", "type": ["string", "null"]},
-							"url": {"description": "External URL for link channels", "type": ["string", "null"]},
-							"parent_id": {
-								"description": "ID of the parent category for this channel",
-								"anyOf": [{"$ref": "#/components/schemas/SnowflakeType"}, {"type": "null"}]
-							},
-							"bitrate": {
-								"description": "Voice channel bitrate in bits per second (8000-384000), clamped to 96000 unless the guild holds an AUDIO_BITRATE feature",
-								"anyOf": [{"type": "integer", "minimum": 8000, "maximum": 384000}, {"type": "null"}]
-							},
-							"user_limit": {
-								"description": "Maximum users allowed in voice channel (0-99, 0 means unlimited)",
-								"anyOf": [{"type": "integer", "minimum": 0, "maximum": 99}, {"type": "null"}]
-							},
-							"voice_connection_limit": {
-								"description": "Maximum active voice connections allowed per user in a voice channel (1-100)",
-								"anyOf": [{"type": "integer", "minimum": 1, "maximum": 100}, {"type": "null"}]
-							},
-							"permission_overwrites": {
-								"description": "Permission overwrites for roles and members",
-								"maxItems": 10000,
-								"type": "array",
-								"items": {
-									"type": "object",
-									"properties": {
-										"id": {
-											"description": "The ID of the role or user to overwrite permissions for",
-											"$ref": "#/components/schemas/SnowflakeType"
-										},
-										"type": {
-											"description": "The type of overwrite (0 = role, 1 = member)",
-											"x-enumNames": ["ROLE", "MEMBER"],
-											"enum": [0, 1],
-											"type": "integer"
-										},
-										"allow": {
-											"description": "Bitwise value of allowed permissions",
-											"$ref": "#/components/schemas/UnsignedInt64Type"
-										},
-										"deny": {
-											"description": "Bitwise value of denied permissions",
-											"$ref": "#/components/schemas/UnsignedInt64Type"
-										}
-									},
-									"required": ["id", "type"]
-								}
-							},
-							"rate_limit_per_user": {
-								"description": "Slowmode delay in seconds (0-21600)",
-								"anyOf": [{"type": "integer", "minimum": 0, "maximum": 21600}, {"type": "null"}]
-							},
-							"nsfw": {
-								"description": "Legacy: setting true maps to nsfw_override=true; setting false maps to nsfw_override=null (inherit). Prefer nsfw_override.",
-								"type": ["boolean", "null"]
-							},
-							"nsfw_override": {
-								"description": "Per-channel adult-content override (true=on, false=off, null=inherit from category then guild). Takes precedence over the legacy `nsfw` field if both are present.",
-								"type": ["boolean", "null"]
-							},
-							"content_warning_level": {
-								"description": "Channel-level content warning override (0=inherit, 1=force-warn)",
-								"$ref": "#/components/schemas/ContentWarningLevelInput"
-							},
-							"content_warning_text": {
-								"description": "Custom channel content warning text (max 200 characters); null inherits from parent or guild",
-								"anyOf": [{"type": "string", "maxLength": 200}, {"type": "null"}]
-							},
-							"icon": {
-								"description": "Base64-encoded icon image for group DM channels",
-								"anyOf": [{"$ref": "#/components/schemas/Base64ImageType"}, {"type": "null"}]
-							},
-							"owner_id": {
-								"description": "ID of the new owner for group DM channels",
-								"anyOf": [{"$ref": "#/components/schemas/SnowflakeType"}, {"type": "null"}]
-							},
-							"nicks": {
-								"description": "Custom nicknames for users in this channel",
-								"$ref": "#/components/schemas/ChannelNicknameOverrides"
-							},
-							"rtc_region": {
-								"description": "Voice region ID for the voice channel (1-64 characters)",
-								"type": ["string", "null"]
-							},
-							"rtc_p2p": {
-								"description": "Whether calls in the voice channel connect participants directly instead of through a voice server",
+							"moderators_see_anonymous_votes": {
+								"description": "Whether members with SEE_VOTES_ON_ANONYMOUS_POLLS can see who voted on anonymous polls posted in this channel from now on. Polls already posted keep their setting",
 								"type": "boolean"
 							},
 							"name": {"description": "The name of the channel", "type": ["string", "null"]},
@@ -40462,6 +40381,111 @@
 							},
 							"rtc_p2p": {
 								"description": "Whether calls in the voice channel connect participants directly instead of through a voice server",
+								"type": "boolean"
+							},
+							"moderators_see_anonymous_votes": {
+								"description": "Whether members with SEE_VOTES_ON_ANONYMOUS_POLLS can see who voted on anonymous polls posted in this channel from now on. Polls already posted keep their setting",
+								"type": "boolean"
+							},
+							"name": {"description": "The name of the channel", "type": ["string", "null"]},
+							"type": {
+								"description": "Convert between text (0) and announcement (5). Other conversions are rejected.",
+								"anyOf": [{"type": "number", "const": 0}, {"type": "number", "const": 5}]
+							}
+						}
+					},
+					{
+						"type": "object",
+						"properties": {
+							"topic": {"description": "The channel topic (1-1024 characters)", "type": ["string", "null"]},
+							"url": {"description": "External URL for link channels", "type": ["string", "null"]},
+							"parent_id": {
+								"description": "ID of the parent category for this channel",
+								"anyOf": [{"$ref": "#/components/schemas/SnowflakeType"}, {"type": "null"}]
+							},
+							"bitrate": {
+								"description": "Voice channel bitrate in bits per second (8000-384000), clamped to 96000 unless the guild holds an AUDIO_BITRATE feature",
+								"anyOf": [{"type": "integer", "minimum": 8000, "maximum": 384000}, {"type": "null"}]
+							},
+							"user_limit": {
+								"description": "Maximum users allowed in voice channel (0-99, 0 means unlimited)",
+								"anyOf": [{"type": "integer", "minimum": 0, "maximum": 99}, {"type": "null"}]
+							},
+							"voice_connection_limit": {
+								"description": "Maximum active voice connections allowed per user in a voice channel (1-100)",
+								"anyOf": [{"type": "integer", "minimum": 1, "maximum": 100}, {"type": "null"}]
+							},
+							"permission_overwrites": {
+								"description": "Permission overwrites for roles and members",
+								"maxItems": 10000,
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"id": {
+											"description": "The ID of the role or user to overwrite permissions for",
+											"$ref": "#/components/schemas/SnowflakeType"
+										},
+										"type": {
+											"description": "The type of overwrite (0 = role, 1 = member)",
+											"x-enumNames": ["ROLE", "MEMBER"],
+											"enum": [0, 1],
+											"type": "integer"
+										},
+										"allow": {
+											"description": "Bitwise value of allowed permissions",
+											"$ref": "#/components/schemas/UnsignedInt64Type"
+										},
+										"deny": {
+											"description": "Bitwise value of denied permissions",
+											"$ref": "#/components/schemas/UnsignedInt64Type"
+										}
+									},
+									"required": ["id", "type"]
+								}
+							},
+							"rate_limit_per_user": {
+								"description": "Slowmode delay in seconds (0-21600)",
+								"anyOf": [{"type": "integer", "minimum": 0, "maximum": 21600}, {"type": "null"}]
+							},
+							"nsfw": {
+								"description": "Legacy: setting true maps to nsfw_override=true; setting false maps to nsfw_override=null (inherit). Prefer nsfw_override.",
+								"type": ["boolean", "null"]
+							},
+							"nsfw_override": {
+								"description": "Per-channel adult-content override (true=on, false=off, null=inherit from category then guild). Takes precedence over the legacy `nsfw` field if both are present.",
+								"type": ["boolean", "null"]
+							},
+							"content_warning_level": {
+								"description": "Channel-level content warning override (0=inherit, 1=force-warn)",
+								"$ref": "#/components/schemas/ContentWarningLevelInput"
+							},
+							"content_warning_text": {
+								"description": "Custom channel content warning text (max 200 characters); null inherits from parent or guild",
+								"anyOf": [{"type": "string", "maxLength": 200}, {"type": "null"}]
+							},
+							"icon": {
+								"description": "Base64-encoded icon image for group DM channels",
+								"anyOf": [{"$ref": "#/components/schemas/Base64ImageType"}, {"type": "null"}]
+							},
+							"owner_id": {
+								"description": "ID of the new owner for group DM channels",
+								"anyOf": [{"$ref": "#/components/schemas/SnowflakeType"}, {"type": "null"}]
+							},
+							"nicks": {
+								"description": "Custom nicknames for users in this channel",
+								"$ref": "#/components/schemas/ChannelNicknameOverrides"
+							},
+							"rtc_region": {
+								"description": "Voice region ID for the voice channel (1-64 characters)",
+								"type": ["string", "null"]
+							},
+							"rtc_p2p": {
+								"description": "Whether calls in the voice channel connect participants directly instead of through a voice server",
+								"type": "boolean"
+							},
+							"moderators_see_anonymous_votes": {
+								"description": "Whether members with SEE_VOTES_ON_ANONYMOUS_POLLS can see who voted on anonymous polls posted in this channel from now on. Polls already posted keep their setting",
 								"type": "boolean"
 							},
 							"name": {"description": "The name of the channel", "type": ["string", "null"]}
@@ -40557,6 +40581,10 @@
 								"description": "Whether calls in the voice channel connect participants directly instead of through a voice server",
 								"type": "boolean"
 							},
+							"moderators_see_anonymous_votes": {
+								"description": "Whether members with SEE_VOTES_ON_ANONYMOUS_POLLS can see who voted on anonymous polls posted in this channel from now on. Polls already posted keep their setting",
+								"type": "boolean"
+							},
 							"name": {"description": "The name of the channel", "type": ["string", "null"]}
 						}
 					},
@@ -40650,6 +40678,10 @@
 								"description": "Whether calls in the voice channel connect participants directly instead of through a voice server",
 								"type": "boolean"
 							},
+							"moderators_see_anonymous_votes": {
+								"description": "Whether members with SEE_VOTES_ON_ANONYMOUS_POLLS can see who voted on anonymous polls posted in this channel from now on. Polls already posted keep their setting",
+								"type": "boolean"
+							},
 							"name": {"description": "The name of the category", "type": ["string", "null"]}
 						}
 					},
@@ -40741,6 +40773,10 @@
 							},
 							"rtc_p2p": {
 								"description": "Whether calls in the voice channel connect participants directly instead of through a voice server",
+								"type": "boolean"
+							},
+							"moderators_see_anonymous_votes": {
+								"description": "Whether members with SEE_VOTES_ON_ANONYMOUS_POLLS can see who voted on anonymous polls posted in this channel from now on. Polls already posted keep their setting",
 								"type": "boolean"
 							},
 							"name": {"description": "The name of the channel", "type": ["string", "null"]}
@@ -43216,6 +43252,10 @@
 						"description": "Whether calls in the voice channel connect participants directly instead of through a voice server",
 						"type": "boolean"
 					},
+					"moderators_see_anonymous_votes": {
+						"description": "Whether members with SEE_VOTES_ON_ANONYMOUS_POLLS can see who voted on anonymous polls posted in this channel from now on. Polls already posted keep their setting",
+						"type": "boolean"
+					},
 					"name": {"description": "The name of the channel", "type": ["string", "null"]},
 					"default_auto_archive_duration": {
 						"description": "Default auto archive duration in minutes for new threads",
@@ -43329,6 +43369,10 @@
 					},
 					"rtc_p2p": {
 						"description": "Whether calls in the voice channel connect participants directly instead of through a voice server",
+						"type": "boolean"
+					},
+					"moderators_see_anonymous_votes": {
+						"description": "Whether members with SEE_VOTES_ON_ANONYMOUS_POLLS can see who voted on anonymous polls posted in this channel from now on. Polls already posted keep their setting",
 						"type": "boolean"
 					},
 					"name": {"description": "The name of the channel", "type": ["string", "null"]},
@@ -44300,8 +44344,12 @@
 					},
 					"anonymous_voting": {
 						"default": false,
-						"description": "Whether the votes are anonymous on this poll. In a guild only members with MANAGE_MESSAGES or SEE_VOTES_ON_ANONYMOUS_POLLS can see who voted. In a DM nobody can",
+						"description": "Whether the votes are anonymous on this poll. Members never see who voted, the author of the poll included. If the channel has moderators_see_anonymous_votes on when the poll is posted, members with SEE_VOTES_ON_ANONYMOUS_POLLS can see who voted. Otherwise members and moderators cannot see who voted, and when the poll ends the records of who voted for what are deleted and only the counts stay",
 						"type": "boolean"
+					},
+					"results_visibility": {
+						"description": "When the vote counts are shown. Defaults to AFTER_END on an anonymous poll and ALWAYS otherwise",
+						"$ref": "#/components/schemas/PollResultsVisibilityInput"
 					},
 					"layout_type": {
 						"default": 1,
@@ -44425,6 +44473,20 @@
 				]
 			},
 			"ColorType": {"type": "integer", "minimum": 0, "maximum": 16777215},
+			"PollResultsVisibilityInput": {
+				"description": "When the vote counts of a poll are shown",
+				"type": "integer",
+				"minimum": 0,
+				"maximum": 2147483647,
+				"format": "int32",
+				"x-enumNames": ["ALWAYS", "AFTER_VOTING", "AFTER_END"],
+				"x-enumDescriptions": [
+					"Everyone sees the vote counts at any time",
+					"A user sees the vote counts once they have voted or the poll has ended",
+					"Everyone sees the vote counts once the poll has ended"
+				],
+				"enum": [0, 1, 2]
+			},
 			"MessageAttachmentFlags": {
 				"type": "integer",
 				"minimum": 0,
@@ -44833,6 +44895,14 @@
 					},
 					"allow_multiselect": {"type": "boolean", "description": "Whether a voter can pick more than one answer"},
 					"anonymous_voting": {"type": "boolean", "description": "Whether the votes are anonymous on this poll"},
+					"moderators_see_votes": {
+						"type": "boolean",
+						"description": "Whether members with SEE_VOTES_ON_ANONYMOUS_POLLS can see who voted on this anonymous poll. Copied from the channel when the poll is posted"
+					},
+					"results_visibility": {
+						"description": "When the vote counts are shown",
+						"$ref": "#/components/schemas/PollResultsVisibility"
+					},
 					"layout_type": {"description": "The layout of the poll", "$ref": "#/components/schemas/Int32Type"},
 					"results": {
 						"description": "The vote counts of the poll",
@@ -44842,7 +44912,12 @@
 								"type": "boolean",
 								"description": "Whether the counts are final because the poll has ended"
 							},
+							"total_votes": {
+								"description": "The number of votes on all answers together",
+								"$ref": "#/components/schemas/Int32Type"
+							},
 							"answer_counts": {
+								"description": "The counts of the answers that have votes. Answers without votes are left out. The whole list is left out while results_visibility hides the counts from you",
 								"type": "array",
 								"items": {
 									"type": "object",
@@ -44859,15 +44934,28 @@
 									},
 									"required": ["id", "count"],
 									"additionalProperties": false
-								},
-								"description": "The counts of the answers that have votes. Answers without votes are left out"
+								}
+							},
+							"me_answer_ids": {
+								"description": "The answers you voted for. Sent only to you, and only while answer_counts is left out",
+								"type": "array",
+								"items": {"$ref": "#/components/schemas/Int32Type"}
 							}
 						},
-						"required": ["is_finalized", "answer_counts"],
+						"required": ["is_finalized", "total_votes"],
 						"additionalProperties": false
 					}
 				},
-				"required": ["question", "answers", "expiry", "allow_multiselect", "anonymous_voting", "layout_type"],
+				"required": [
+					"question",
+					"answers",
+					"expiry",
+					"allow_multiselect",
+					"anonymous_voting",
+					"moderators_see_votes",
+					"results_visibility",
+					"layout_type"
+				],
 				"additionalProperties": false
 			},
 			"MessageEmbedResponse": {
@@ -45186,6 +45274,18 @@
 				"x-bitflagValues": [
 					{"name": "CONTAINS_EXPLICIT_MEDIA", "value": "16", "description": "Embed media contains explicit content"},
 					{"name": "IS_ANIMATED", "value": "32", "description": "Embed media is animated"}
+				]
+			},
+			"PollResultsVisibility": {
+				"description": "When the vote counts of a poll are shown",
+				"type": "integer",
+				"enum": [0, 1, 2],
+				"format": "int32",
+				"x-enumNames": ["ALWAYS", "AFTER_VOTING", "AFTER_END"],
+				"x-enumDescriptions": [
+					"Everyone sees the vote counts at any time",
+					"A user sees the vote counts once they have voted or the poll has ended",
+					"Everyone sees the vote counts once the poll has ended"
 				]
 			},
 			"ClientAttachmentReferenceRequest": {

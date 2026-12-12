@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Wala sa channel ang user na ito.",
 	"permissions.user_not_in_voice": "Wala sa voice ang user na ito.",
 	"permissions.user_owns_guilds": "May-ari ng mga komunidad ang user na ito.",
+	"polls.anonymous_poll_in_dm_not_allowed": "Hindi puwedeng anonymous ang poll sa direct message kasama ang isang tao.",
 	"polls.bots_cannot_vote": "Hindi puwedeng bumoto ang mga bot sa mga poll.",
 	"polls.cannot_edit_poll_message": "Hindi mo puwedeng i-edit ang mensaheng may poll.",
 	"polls.cannot_end_other_users_poll": "Ang taong nagpadala lang ng poll na ito ang puwedeng tumapos dito.",

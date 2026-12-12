@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "यह यूज़र चैनल में नहीं है।",
 	"permissions.user_not_in_voice": "यह यूज़र वॉइस में नहीं है।",
 	"permissions.user_owns_guilds": "यह यूज़र कम्युनिटी का मालिक है।",
+	"polls.anonymous_poll_in_dm_not_allowed": "एक व्यक्ति के साथ डायरेक्ट मैसेज में पोल गुमनाम नहीं हो सकता।",
 	"polls.bots_cannot_vote": "बॉट पोल में वोट नहीं कर सकते।",
 	"polls.cannot_edit_poll_message": "आप ऐसा मैसेज एडिट नहीं कर सकते जिसमें पोल हो।",
 	"polls.cannot_end_other_users_poll": "इस पोल को सिर्फ़ वही व्यक्ति खत्म कर सकता है जिसने इसे भेजा है।",

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {ChannelID, MessageID, UserID} from '@app/api/BrandedTypes';
+import type {ChannelID, GuildID, MessageID, UserID} from '@app/api/BrandedTypes';
 import {
 	type CountedMessageKey,
 	type CountedSetFamily,
@@ -15,8 +15,19 @@ import {
 	upsertOne,
 } from '@app/api/database/CassandraQueryExecution';
 import {Db, type PreparedQuery} from '@app/api/database/CassandraTypes';
-import type {MessagePollStateRow, MessagePollVoteRow, PollExpiryRow} from '@app/api/database/types/MessageTypes';
-import {MessagePollState, MessagePollVoteCounts, MessagePollVotes, PollExpiries} from '@app/api/Tables';
+import type {
+	MessagePollStateRow,
+	MessagePollVoteRow,
+	PollExpiryRow,
+	PollVoteByUserRow,
+} from '@app/api/database/types/MessageTypes';
+import {
+	MessagePollState,
+	MessagePollVoteCounts,
+	MessagePollVotes,
+	PollExpiries,
+	PollVotesByUser,
+} from '@app/api/Tables';
 import {snowflakeToDate} from '@fluxer/snowflake/src/Snowflake';
 import * as BucketUtils from '@fluxer/snowflake/src/SnowflakeBuckets';
 
@@ -99,6 +110,18 @@ const createFetchVotersQuery = (limit: number, hasAfter: boolean) =>
 		],
 		limit,
 	});
+const FETCH_MESSAGE_VOTERS = MessagePollVotes.selectCql({
+	columns: ['user_id'],
+	where: [
+		MessagePollVotes.where.eq('channel_id'),
+		MessagePollVotes.where.eq('bucket'),
+		MessagePollVotes.where.eq('message_id'),
+	],
+});
+const FETCH_USER_POLL_VOTES = PollVotesByUser.selectCql({
+	columns: ['user_id', 'channel_id', 'message_id', 'guild_id'],
+	where: [PollVotesByUser.where.eq('user_id')],
+});
 const createFetchExpiriesQuery = (limit: number) =>
 	PollExpiries.select({
 		where: [PollExpiries.where.eq('minute_bucket'), PollExpiries.where.lte('expires_at', 'due_at')],
@@ -222,11 +245,58 @@ export class MessagePollRepository {
 		return rows.flatMap((row) => (row ? [{answerId: row.answer_id, createdAt: row.created_at ?? null}] : []));
 	}
 
-	async addVote(channelId: ChannelID, messageId: MessageID, userId: UserID, answerId: number): Promise<void> {
+	async addVote(
+		channelId: ChannelID,
+		messageId: MessageID,
+		userId: UserID,
+		answerId: number,
+		ttlSeconds?: number,
+	): Promise<void> {
 		const key = pollMessageKey(channelId, messageId);
-		await pollVoteCounts.writeCounted(key, {group: answerId, userId}, (createdAt) =>
-			upsertOne(MessagePollVotes.upsertAll({...key, answer_id: answerId, user_id: userId, created_at: createdAt})),
+		await pollVoteCounts.writeCounted(key, {group: answerId, userId}, (createdAt) => {
+			const row = {...key, answer_id: answerId, user_id: userId, created_at: createdAt};
+			return upsertOne(
+				ttlSeconds === undefined ? MessagePollVotes.upsertAll(row) : MessagePollVotes.upsertAllWithTtl(row, ttlSeconds),
+			);
+		});
+	}
+
+	async indexVoter(
+		channelId: ChannelID,
+		messageId: MessageID,
+		userId: UserID,
+		guildId: GuildID | null,
+		ttlSeconds: number,
+	): Promise<void> {
+		await upsertOne(
+			PollVotesByUser.upsertAllWithTtl(
+				{user_id: userId, channel_id: channelId, message_id: messageId, guild_id: guildId},
+				ttlSeconds,
+			),
 		);
+	}
+
+	async unindexVoter(channelId: ChannelID, messageId: MessageID, userId: UserID): Promise<void> {
+		await deleteOneOrMany(PollVotesByUser.deleteByPk({user_id: userId, channel_id: channelId, message_id: messageId}));
+	}
+
+	listIndexedVotes(userId: UserID): Promise<Array<PollVoteByUserRow>> {
+		return fetchMany<PollVoteByUserRow>(FETCH_USER_POLL_VOTES, {user_id: userId});
+	}
+
+	async deleteVoterRecords(channelId: ChannelID, messageId: MessageID): Promise<void> {
+		const key = pollMessageKey(channelId, messageId);
+		const voters = await fetchMany<Pick<MessagePollVoteRow, 'user_id'>>(FETCH_MESSAGE_VOTERS, key);
+		await Promise.all(
+			[...new Set(voters.map((voter) => voter.user_id))].map((userId) =>
+				this.unindexVoter(channelId, messageId, userId),
+			),
+		);
+		await deleteOneOrMany(DELETE_MESSAGE_VOTES.bind({...key}));
+		const state = await fetchOne<MessagePollStateRow>(FETCH_POLL_STATE, key);
+		if (state && (state.removed?.size ?? 0) > 0) {
+			await upsertOne(MessagePollState.patchByPk(key, {removed: Db.clear()}));
+		}
 	}
 
 	async removeVote(channelId: ChannelID, messageId: MessageID, userId: UserID, vote: PollVote): Promise<void> {

@@ -17,13 +17,13 @@
 	--poll-row: var(--background-tertiary);
 	--poll-row-hover: color-mix(in srgb, var(--text-primary) 5%, var(--poll-row));
 	--poll-row-pressed: color-mix(in srgb, var(--text-primary) 8%, var(--poll-row));
-	--poll-bar: color-mix(in srgb, var(--text-primary) 7%, var(--poll-row));
-	--poll-winner-bar: color-mix(in srgb, var(--text-primary) 13%, var(--poll-row));
+	--poll-bar: color-mix(in srgb, var(--text-primary) 26%, var(--poll-row));
+	--poll-winner-bar: color-mix(in srgb, var(--text-primary) 32%, var(--poll-row));
 	--poll-accent: var(--brand-primary-light);
 	--poll-selected-bg: color-mix(in srgb, var(--poll-accent) 10%, var(--poll-row));
 	--poll-selected-bg-hover: color-mix(in srgb, var(--poll-accent) 13%, var(--poll-row));
 	--poll-mine-bg: color-mix(in srgb, var(--poll-accent) 10%, var(--poll-row));
-	--poll-mine-bar: color-mix(in srgb, var(--poll-accent) 20%, var(--poll-row));
+	--poll-mine-bar: color-mix(in srgb, var(--poll-accent) 42%, var(--poll-row));
 	--poll-selected-border: color-mix(in srgb, var(--poll-accent) 55%, var(--poll-row));
 	--poll-mark-bg: var(--poll-accent);
 	--poll-mark-fg: var(--poll-card);
@@ -40,13 +40,13 @@
 	--poll-row: var(--background-primary);
 	--poll-row-hover: color-mix(in srgb, var(--text-primary) 4%, var(--poll-row));
 	--poll-row-pressed: color-mix(in srgb, var(--text-primary) 7%, var(--poll-row));
-	--poll-bar: color-mix(in srgb, var(--text-primary) 6%, var(--poll-row));
-	--poll-winner-bar: color-mix(in srgb, var(--text-primary) 12%, var(--poll-row));
+	--poll-bar: color-mix(in srgb, var(--text-primary) 30%, var(--poll-row));
+	--poll-winner-bar: color-mix(in srgb, var(--text-primary) 36%, var(--poll-row));
 	--poll-accent: var(--brand-primary);
 	--poll-selected-bg: color-mix(in srgb, var(--poll-accent) 6%, var(--poll-row));
 	--poll-selected-bg-hover: color-mix(in srgb, var(--poll-accent) 8%, var(--poll-row));
 	--poll-mine-bg: color-mix(in srgb, var(--poll-accent) 6%, var(--poll-row));
-	--poll-mine-bar: color-mix(in srgb, var(--poll-accent) 18%, var(--poll-row));
+	--poll-mine-bar: color-mix(in srgb, var(--poll-accent) 38%, var(--poll-row));
 	--poll-selected-border: color-mix(in srgb, var(--poll-accent) 55%, var(--poll-row));
 	--poll-mark-bg: color-mix(in srgb, var(--poll-accent) 80%, var(--poll-row));
 	--poll-mark-fg: var(--text-on-brand-primary);
@@ -57,6 +57,20 @@
 
 :global(.theme-coal) .poll {
 	--poll-row: color-mix(in srgb, var(--text-primary) 5%, var(--background-secondary-alt));
+}
+
+@media (prefers-contrast: more) {
+	.poll {
+		--poll-bar: color-mix(in srgb, var(--text-primary) 34%, var(--poll-row));
+		--poll-winner-bar: color-mix(in srgb, var(--text-primary) 40%, var(--poll-row));
+		--poll-mine-bar: color-mix(in srgb, var(--poll-accent) 50%, var(--poll-row));
+	}
+
+	:global(.theme-light) .poll {
+		--poll-bar: color-mix(in srgb, var(--text-primary) 50%, var(--poll-row));
+		--poll-winner-bar: color-mix(in srgb, var(--text-primary) 56%, var(--poll-row));
+		--poll-mine-bar: color-mix(in srgb, var(--poll-accent) 62%, var(--poll-row));
+	}
 }
 
 .header {
@@ -72,6 +86,23 @@
 	font-weight: 600;
 	line-height: 1.375;
 	overflow-wrap: anywhere;
+}
+
+.header .privacyLine {
+	color: var(--poll-meta);
+	font-size: 0.75rem;
+	line-height: 1.25;
+}
+
+.header .privacyLine svg {
+	inline-size: 0.875rem;
+	block-size: 0.875rem;
+	margin-block-start: 0;
+}
+
+.footer .resultsLine {
+	flex-basis: 100%;
+	color: var(--poll-meta);
 }
 
 .hint {
@@ -204,6 +235,8 @@
 
 .answerText {
 	flex: 1 1 auto;
+	user-select: text;
+	-webkit-user-select: text;
 	unicode-bidi: plaintext;
 	text-align: match-parent;
 	min-inline-size: 0;

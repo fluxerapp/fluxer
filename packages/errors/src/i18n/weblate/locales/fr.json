@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Cet utilisateur n’est pas présent dans le salon.",
 	"permissions.user_not_in_voice": "Cet utilisateur n’est pas dans un salon vocal.",
 	"permissions.user_owns_guilds": "Cet utilisateur est propriétaire de communautés.",
+	"polls.anonymous_poll_in_dm_not_allowed": "Un sondage dans un message privé avec une seule personne ne peut pas être anonyme.",
 	"polls.bots_cannot_vote": "Les bots ne peuvent pas voter aux sondages.",
 	"polls.cannot_edit_poll_message": "Vous ne pouvez pas modifier un message qui contient un sondage.",
 	"polls.cannot_end_other_users_poll": "Seule la personne qui a envoyé ce sondage peut le terminer.",

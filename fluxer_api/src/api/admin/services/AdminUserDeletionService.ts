@@ -11,6 +11,7 @@ import {revokeAllAuthSessions} from '@app/api/auth/AuthSessionRevocation';
 import {createReportID, type UserID} from '@app/api/BrandedTypes';
 import type {BillingRepository} from '@app/api/billing/repositories/BillingRepository';
 import {Config} from '@app/api/Config';
+import {enqueueOpenPollVoteRemoval} from '@app/api/channel/services/interaction/PollVoteRemoval';
 import type {EnforcementDecisionRow} from '@app/api/database/types/EnforcementTypes';
 import {cancelClosure} from '@app/api/enforcement/ClosureState';
 import type {EnforcementActor} from '@app/api/enforcement/EnforcementActor';
@@ -252,6 +253,9 @@ export class AdminUserDeletionService {
 		if (decision) await this.banIdentifiers(user, decision, actor);
 		if (decision && reportResolvingDeletionReasons.has(decision.reason_code)) {
 			await this.resolvePendingReportsAgainstUser({user, adminUserId: actor.adminUserId});
+		}
+		if (decision?.reason_code === DeletionReasons.SPAM) {
+			await enqueueOpenPollVoteRemoval(this.deps.apiContext.services.worker, userId, null);
 		}
 		emitAdminAction(actor.adminUserId, userId, 'schedule_deletion', {reasonCode: closed.deletionReasonCode});
 		await propagateUserUpdate(this.deps.userUpdateDeps, user, closed);

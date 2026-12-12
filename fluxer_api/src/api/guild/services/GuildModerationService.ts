@@ -2,6 +2,7 @@
 
 import type {GuildID, UserID} from '@app/api/BrandedTypes';
 import {isIpBanExempt} from '@app/api/ban/IpBanExemptions';
+import {enqueueOpenPollVoteRemoval} from '@app/api/channel/services/interaction/PollVoteRemoval';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import type {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
 import {hashGuildBanEmail, hashGuildBanIp} from '@app/api/guild/GuildBanHashes';
@@ -150,6 +151,7 @@ export class GuildModerationService {
 				seconds: effectiveDeleteMessageSeconds,
 			});
 		}
+		await enqueueOpenPollVoteRemoval(this.workerService, targetId, guildId);
 		const targetIp = isIpBanExempt(targetUser.moderationIp) ? null : targetUser.moderationIp || null;
 		const targetEmail = targetUser.email?.trim() || null;
 		let expiresAt: Date | null = null;

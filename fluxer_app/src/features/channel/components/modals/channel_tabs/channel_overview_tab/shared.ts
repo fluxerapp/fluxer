@@ -21,6 +21,7 @@ export interface FormInputs {
 	default_auto_archive_duration?: number;
 	default_thread_rate_limit_per_user?: number;
 	rtc_p2p: boolean;
+	moderators_see_anonymous_votes: boolean;
 }
 
 export const CHANNEL_OVERVIEW_TAB_ID = 'overview';

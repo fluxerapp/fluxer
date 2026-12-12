@@ -47,6 +47,7 @@ type ChannelUpdateParams = Partial<
 		| 'owner_id'
 		| 'rtc_region'
 		| 'rtc_p2p'
+		| 'moderators_see_anonymous_votes'
 	>
 >;
 

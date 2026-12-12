@@ -174,7 +174,7 @@ function hydrateMap<K>(
 	const next = new Map<string, CountedRecord<K>>();
 	for (const entry of wire) {
 		const wireCount = Math.max(0, Math.floor(entry.count ?? 0));
-		if (wireCount === 0) continue;
+		if (wireCount === 0 && entry.me !== true) continue;
 		const key = family.keyOf(entry.item);
 		const wireMe = entry.me === true;
 		const prev = map.get(key);

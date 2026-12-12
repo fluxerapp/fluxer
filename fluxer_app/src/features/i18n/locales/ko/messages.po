@@ -2823,6 +2823,11 @@ msgstr "{resultCount, plural, other {결과 #개}}"
 msgid "{resultCount, plural, one {# result} other {# results}}"
 msgstr "{resultCount, plural, other {결과 #개}}"
 
+#. Summary next to More options when creating a poll that allows more than one answer. {results} is a summary such as "Results shown when the poll ends".
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "{results}, multiple answers allowed"
+msgstr "{results}, 여러 답변 허용"
+
 #. Note at the top of the self-assignable role section editor's role picker when no role can be added. {roleName} is the lowest role in the community's role list that can moderate members.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRolePicker.tsx
 msgid "{roleName} can moderate members, and roles ranked above it can't be self-assignable. Move {roleName} higher in the role list to unlock them."
@@ -3198,8 +3203,8 @@ msgid "<0/> started a call."
 msgstr "<0/>님이 통화를 시작했습니다."
 
 #: src/features/channel/components/PollResultMessage.tsx
-msgid "<0/>'s poll <1>{question}</1> has closed."
-msgstr "<0/>님의 투표 <1>{question}</1>이(가) 종료되었어요."
+msgid "<0/>'s poll <1><2><3/></2></1> has closed."
+msgstr "<0/>님의 투표 <1><2><3/></2></1>이(가) 종료되었어요."
 
 #. One row in the list of people who can't be added to a group DM. {name} is their display name and {reasonText} is the already translated reason. Keep the punctuation your language uses between a label and its explanation.
 #: src/features/channel/components/modals/UnaddableRecipientsConfirmModal.tsx
@@ -4530,6 +4535,11 @@ msgstr "이메일 및 비밀번호 추가"
 msgid "Add emoji"
 msgstr "이모지 추가"
 
+#. Button next to the poll question field that inserts an emoji into the question.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Add emoji to question"
+msgstr "질문에 이모지 추가"
+
 #. Modal or page title for the add-favorite-channels flow.
 #: src/features/expressions/components/modals/AddFavoriteChannelModal.tsx
 msgid "Add favorite channels"
@@ -4950,6 +4960,11 @@ msgstr "14일 후 계정이 영구적으로 삭제됩니다"
 #: src/features/guild/components/modals/guild_tabs/GuildMembersDateRangeModal.tsx
 msgid "After date"
 msgstr "날짜 이후"
+
+#. Option when creating a poll. Each person sees the vote counts once they have voted.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "After voting"
+msgstr "투표 후"
 
 #. Shown above the single sign-on button when confirming it's you. Signing in can leave the page, and the person repeats the action afterwards.
 #: src/features/auth/components/modals/SudoSsoReauth.tsx
@@ -5490,7 +5505,9 @@ msgstr "대체"
 msgid "Alternative marker positioning."
 msgstr "다른 마커 위치 지정."
 
+#. Option when creating a poll. The vote counts are shown at any time.
 #. Short label in the display tab. Keep it concise.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
 #: src/features/user/components/modals/tabs/chat_settings_tab/DisplayTab.tsx
 msgid "Always"
 msgstr "항상"
@@ -5828,10 +5845,25 @@ msgstr "음성 안내"
 msgid "Annual"
 msgstr "연간"
 
-#. Switch that makes a poll anonymous. In a community only members with the permission to see votes on anonymous polls can see who voted. In a group chat nobody can.
+#. Option when creating a poll. Other members only see the vote counts, not who voted for which answer.
 #: src/features/messaging/components/modals/poll/PollForm.tsx
-msgid "Anonymous voting"
-msgstr "익명 투표"
+msgid "Anonymous"
+msgstr "익명"
+
+#. Line on a poll, and in the poll composer, for an anonymous poll in a community channel where moderators with the See votes on anonymous polls permission can see who voted. Other members only see the counts.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Anonymous poll. Moderators can see how you vote, other members can't."
+msgstr "익명 투표예요. 모더레이터는 내가 어디에 투표했는지 볼 수 있지만 다른 멤버는 볼 수 없어요."
+
+#. Line on a poll, and in the poll composer, for an anonymous poll in a community channel. Other members, moderators and the author of the poll only see the counts.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Anonymous poll. Other members and moderators can't see how you vote."
+msgstr "익명 투표예요. 다른 멤버와 모더레이터는 내가 어디에 투표했는지 볼 수 없어요."
+
+#. Line on a poll, and in the poll composer, for an anonymous poll in a group direct message. The other people in the group, the author of the poll included, only see the counts.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Anonymous poll. Other people in this group can't see how you vote."
+msgstr "익명 투표예요. 이 그룹의 다른 사람은 내가 어디에 투표했는지 볼 수 없어요."
 
 #: src/features/user/components/modals/tabs/component_gallery_tab/SelectionsTab.tsx
 msgid "Another checkbox"
@@ -12706,6 +12738,11 @@ msgstr "현재 계신 국가"
 msgid "Country: {country}"
 msgstr "국가: {country}"
 
+#. Hint under the When the poll ends option of Show results when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Counts stay hidden until the poll ends."
+msgstr "투표가 끝날 때까지 득표수는 숨겨져요."
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/MyProfileIndex.ts
 msgid "Cover"
@@ -17108,6 +17145,11 @@ msgstr "모든 사람"
 msgid "Everyone can listen once it is live."
 msgstr "라이브가 시작되면 누구나 들을 수 있습니다."
 
+#. Hint under the Always option of Show results when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Everyone can see the counts while the poll is open."
+msgstr "투표가 진행되는 동안 누구나 득표수를 볼 수 있어요."
+
 #. Shown under the required roles of a self-assignable role section in the editor when none are set.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
 msgid "Everyone can see this section."
@@ -21175,6 +21217,11 @@ msgstr "브라우저에서는 {PRODUCT_NAME} 탭이 활성화된 경우에만 �
 msgid "In a call"
 msgstr "통화 중"
 
+#. Tooltip on the anonymous poll icon in a small group, when the vote counts are shown while the poll is open. Others could work out how you voted from which count went up.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "In a small group, the count changing can give your vote away."
+msgstr "작은 그룹에서는 득표수가 바뀌는 것만으로 내 투표가 드러날 수 있어요."
+
 #: src/features/user/components/profile/VoiceActivityCard.tsx
 msgid "In a stage"
 msgstr ""
@@ -24353,6 +24400,11 @@ msgstr "\"{pinMessagesPermissionLabel}\" 권한이 있는 멤버는 모두가 �
 msgid "Members with the \"{mentionEveryonePermissionLabel}\" permission can always mention roles, regardless of this setting."
 msgstr "\"{mentionEveryonePermissionLabel}\" 권한이 있는 멤버는 이 설정과 관계없이 항상 역할을 멘션할 수 있습니다."
 
+#. Description under the Moderators can see anonymous votes switch in channel settings. "See votes on anonymous polls" is the name of a permission and must match its translation.
+#: src/features/channel/components/modals/channel_tabs/channel_overview_tab/AnonymousVotesSwitch.tsx
+msgid "Members with the See votes on anonymous polls permission can see who voted on anonymous polls in this channel. Polls keep the setting they had when they were posted."
+msgstr "'익명 투표의 투표자 보기' 권한이 있는 멤버는 이 채널의 익명 투표에서 누가 투표했는지 볼 수 있어요. 투표에는 게시할 때의 설정이 그대로 유지돼요."
+
 #. Description text in the message history threshold content. Preserve {readMessageHistoryPermissionLabel}; it is inserted by code. Keep the tone plain and specific.
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/MessageHistoryThresholdContent.tsx
 msgid "Members without the {readMessageHistoryPermissionLabel} permission can view messages sent after this date."
@@ -25048,6 +25100,11 @@ msgstr "{communityName}에서 모더레이션 작업을 하려면 2단계 인증
 msgid "Moderator"
 msgstr "모더레이터"
 
+#. Switch in channel settings. When on, members with the See votes on anonymous polls permission can see who voted on anonymous polls posted in this channel.
+#: src/features/channel/components/modals/channel_tabs/channel_overview_tab/AnonymousVotesSwitch.tsx
+msgid "Moderators can see anonymous votes"
+msgstr "모더레이터가 익명 투표를 볼 수 있음"
+
 #. Short label in the authentication date of birth field. Keep the tone plain and specific.
 #: src/features/auth/flow/DateOfBirthField.tsx
 msgid "Month"
@@ -25125,7 +25182,9 @@ msgid "More media actions"
 msgstr "기타 미디어 작업"
 
 #. Generic overflow-menu trigger aria-label / tooltip ("…" or kebab menu).
+#. Title of the collapsed section with the less common poll settings, such as when results are shown.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
+#: src/features/messaging/components/modals/poll/PollForm.tsx
 msgid "More options"
 msgstr "더 보기"
 
@@ -29238,6 +29297,11 @@ msgstr "커뮤니티의 멤버가 메시지를 보내려면 먼저 친구여야 
 msgid "People need to be your friend before they can message you. They can still send you a friend request."
 msgstr "친구가 된 사람만 메시지를 보낼 수 있습니다. 친구 요청은 여전히 보낼 수 있습니다."
 
+#. Hint under the After voting option of Show results when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "People see the counts once they vote."
+msgstr "투표한 사람부터 득표수를 볼 수 있어요."
+
 #. Text under the title of the start stage dialog. Explains where the stage topic shows up.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "People see the topic in the channel list and on the stage."
@@ -29852,8 +29916,8 @@ msgstr "투표 종료됨"
 msgid "Poll closed: {question}"
 msgstr "투표 종료됨: {question}"
 
-#. Notification body shown for a message that is a poll. {question} is the poll question.
-#: src/features/notification/utils/MessageNotificationPreview.ts
+#. One-line summary of a message that is a poll, in notifications, reply previews and the direct message list. {question} is the poll question.
+#: src/features/messaging/utils/PollUtils.ts
 msgid "Poll: {question}"
 msgstr "투표: {question}"
 
@@ -30549,6 +30613,11 @@ msgstr "신고하려는 사람의 사용자 ID 또는 사용자 이름을 입력
 msgid "PTT"
 msgstr "PTT"
 
+#. Option when creating a poll. Everyone who can see the poll can see who voted for each answer.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Public"
+msgstr "공개"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Public bot"
@@ -30558,6 +30627,11 @@ msgstr "공개 봇"
 #: src/features/discovery/components/modals/DiscoveryGuildPreviewModal.tsx
 msgid "Public community"
 msgstr "공개 커뮤니티"
+
+#. Line on a poll, and in the poll composer, saying that everyone who can see the poll in this channel can see who voted for what.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Public poll. Everyone in this channel can see how you vote."
+msgstr "공개 투표예요. 이 채널의 모든 사람이 내가 어디에 투표했는지 볼 수 있어요."
 
 #. Confirm button on the alert shown before publishing a message from an announcement channel.
 #. Link-style button in the prompt under a new announcement channel message. Publishes the message to the communities that follow the channel.
@@ -32941,6 +33015,31 @@ msgstr "{total, number}개 중 {done, number}개 복원 중"
 msgid "Resubscribe"
 msgstr "재구독"
 
+#. Summary next to More options when creating a poll. The vote counts are shown at any time.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Results always shown"
+msgstr "결과 항상 표시"
+
+#. Line on a poll whose vote counts are shown to each person once they have voted.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Results show after you vote."
+msgstr "투표하면 결과가 표시돼요."
+
+#. Line on a poll whose vote counts are shown to everyone once the poll has ended.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Results show when the poll ends."
+msgstr "투표가 끝나면 결과가 표시돼요."
+
+#. Summary next to More options when creating a poll. Each person sees the vote counts once they have voted.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Results shown after voting"
+msgstr "투표 후 결과 표시"
+
+#. Summary next to More options when creating a poll. The vote counts are shown once the poll has ended.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Results shown when the poll ends"
+msgstr "투표가 끝나면 결과 표시"
+
 #. Button that resumes copying favorites to this computer.
 #: src/features/favorites/components/FavoritesSettings.tsx
 msgid "Resume"
@@ -34348,15 +34447,15 @@ msgstr "이 채널을 볼 수 있습니다. {everyoneMention}에 대해 이 권�
 msgid "See votes on anonymous polls"
 msgstr "익명 투표의 투표자 보기"
 
-#. Permission description in the channel-scoped permissions editor for the See votes on anonymous polls permission. The quoted name "Manage messages" is a permission name. Reuse its translation.
+#. Permission description in the channel-scoped permissions editor for the See votes on anonymous polls permission. The quoted name "Moderators can see anonymous votes" is a channel setting. Reuse its translation.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
-msgid "See who voted for each answer on anonymous polls in this channel. Members with \"Manage messages\" can always see this."
-msgstr "이 채널의 익명 투표에서 각 답변에 누가 투표했는지 볼 수 있어요. \"메시지 관리\" 권한이 있는 멤버는 항상 볼 수 있어요."
+msgid "See who voted for each answer on anonymous polls in this channel, if \"Moderators can see anonymous votes\" is on."
+msgstr "'모더레이터가 익명 투표를 볼 수 있음'이 켜져 있으면 이 채널의 익명 투표에서 누가 어떤 답변에 투표했는지 봐요."
 
-#. Permission description in the role/permission editor for the See votes on anonymous polls permission at community scope. The quoted name "Manage messages" is a permission name. Reuse its translation.
+#. Permission description in the role/permission editor for the See votes on anonymous polls permission at community scope. The quoted name "Moderators can see anonymous votes" is a channel setting. Reuse its translation.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
-msgid "See who voted for each answer on anonymous polls. Members with \"Manage messages\" can always see this."
-msgstr "익명 투표에서 각 답변에 누가 투표했는지 볼 수 있어요. \"메시지 관리\" 권한이 있는 멤버는 항상 볼 수 있어요."
+msgid "See who voted for each answer on anonymous polls, in channels where \"Moderators can see anonymous votes\" is on."
+msgstr "'모더레이터가 익명 투표를 볼 수 있음'이 켜진 채널에서 익명 투표의 각 답변에 누가 투표했는지 봐요."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
@@ -36201,7 +36300,9 @@ msgid "Show requests"
 msgstr ""
 
 #. Button that shows the poll results before you vote.
+#. Label of the choice of when the vote counts of a poll are shown, when creating a poll.
 #: src/features/channel/components/Poll.tsx
+#: src/features/messaging/components/modals/poll/PollForm.tsx
 msgid "Show results"
 msgstr "결과 보기"
 
@@ -40986,21 +41087,6 @@ msgstr "이용할 수 없는 플랜입니다. 이 인스턴스의 관리자에�
 msgid "This poll has ended."
 msgstr "이 투표는 종료되었어요."
 
-#. Note on an anonymous poll in a community, shown to members who can see who voted because they have the permission for it.
-#: src/features/channel/components/Poll.tsx
-msgid "This poll is anonymous, but you can see who voted."
-msgstr "익명 투표지만, 회원님은 누가 투표했는지 볼 수 있어요."
-
-#. Note on an anonymous poll in a direct message or group chat. Nobody can see who voted, only the vote counts.
-#: src/features/channel/components/Poll.tsx
-msgid "This poll is anonymous."
-msgstr "익명 투표예요."
-
-#. Note on an anonymous poll in a community, shown to members who cannot see who voted. Members with the permission to see votes on anonymous polls can.
-#: src/features/channel/components/Poll.tsx
-msgid "This poll is anonymous. Moderators can still see who voted."
-msgstr "익명 투표예요. 다만 모더레이터는 누가 투표했는지 볼 수 있어요."
-
 #. Toast shown when someone picks more than one answer on a poll that allows one.
 #: src/features/messaging/commands/PollCommands.tsx
 msgid "This poll only allows one answer."
@@ -45211,6 +45297,11 @@ msgstr "볼륨 높이기"
 msgid "Vote"
 msgstr "투표하기"
 
+#. Label of the choice between public and anonymous votes when creating a poll.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "Votes"
+msgstr "투표 공개"
+
 #. Body of the dialog that asks the poll author to confirm ending their poll early.
 #: src/features/messaging/commands/PollCommands.tsx
 msgid "Voting stops right away and everyone sees the final results."
@@ -46010,6 +46101,11 @@ msgstr "미리보기를 켜면 {productName}에서 화면 공유 중 JPEG 프레
 msgid "When streaming privacy is on"
 msgstr "스트리밍 개인 정보 보호 기능이 켜져 있을 때"
 
+#. Option when creating a poll. The vote counts are shown once the poll has ended.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "When the poll ends"
+msgstr "투표가 끝날 때"
+
 #. Empty state body in the friends list Online tab.
 #: src/features/channel/components/friends/views/FriendsList.tsx
 msgid "When they come online, they'll appear right here."
@@ -46786,6 +46882,11 @@ msgstr "이 채널에서는 파일을 첨부할 수 없습니다."
 #: src/features/user/components/modals/UserProfileModal.tsx
 msgid "You can't befriend yourself"
 msgstr "자신을 친구로 추가할 수 없습니다"
+
+#. Small note at the bottom of the poll creation form. The poll settings are fixed once the poll is posted.
+#: src/features/messaging/components/modals/poll/PollForm.tsx
+msgid "You can't change these after posting."
+msgstr "게시한 후에는 바꿀 수 없어요."
 
 #. Note under a setup wizard choice that becomes permanent once the first account exists.
 #: src/features/app/components/setup/SetupIdentitySteps.tsx

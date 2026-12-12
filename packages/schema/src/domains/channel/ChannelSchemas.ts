@@ -76,6 +76,12 @@ export const ChannelResponse = z.object({
 		.boolean()
 		.optional()
 		.describe('Whether calls in the voice channel connect participants directly instead of through a voice server'),
+	moderators_see_anonymous_votes: z
+		.boolean()
+		.optional()
+		.describe(
+			'Whether members with SEE_VOTES_ON_ANONYMOUS_POLLS can see who voted on anonymous polls posted in this channel from now on',
+		),
 	last_message_id: SnowflakeStringType.nullish().describe('The ID of the last message sent in this channel'),
 	last_pin_timestamp: z.iso
 		.datetime()
@@ -172,6 +178,7 @@ export interface Channel {
 	readonly voice_connection_limit?: number | null;
 	readonly rtc_region?: string | null;
 	readonly rtc_p2p?: boolean;
+	readonly moderators_see_anonymous_votes?: boolean;
 	readonly last_message_id?: string | null;
 	readonly last_pin_timestamp?: string | null;
 	readonly permission_overwrites?: ReadonlyArray<ChannelOverwrite>;

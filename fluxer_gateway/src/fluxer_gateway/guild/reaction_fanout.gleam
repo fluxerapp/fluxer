@@ -9,6 +9,7 @@ import fluxer_gateway/core/member
 import fluxer_gateway/core/raw_json
 import fluxer_gateway/core/session.{type SessionInbox}
 import fluxer_gateway/guild/dispatch.{type HeldReaction}
+import fluxer_gateway/guild/dispatch/event
 import fluxer_gateway/guild/dispatch/send
 import fluxer_gateway/guild/sessions as table
 import fluxer_gateway/guild/sessions/entry.{type Entry}
@@ -24,7 +25,6 @@ import gleam/erlang/process.{type Subject}
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
-import gleam/result
 import gleam/set
 
 const default_interval_ms = 650
@@ -342,9 +342,9 @@ fn net_votes(items: List(Item)) -> List(Item) {
   let #(_, dropped) =
     list.fold(items, #(dict.new(), set.new()), fn(acc, item) {
       let #(open, dropped) = acc
-      case item.held.answer {
-        None -> acc
-        Some(answer) -> {
+      case item.held.reaction.user, item.held.answer {
+        None, _ | _, None -> acc
+        Some(_), Some(answer) -> {
           let key = #(item.held.reaction.user, answer)
           case dict.get(open, key) {
             Ok(#(seq, name)) if name != item.held.name -> #(
@@ -374,7 +374,7 @@ fn original(guild: GuildId, item: Item) -> SessionInbox {
 fn batched(guild: GuildId, items: List(Item), pack: Int) -> List(SessionInbox) {
   let #(votes, reactions) =
     list.partition(net_votes(items), fn(item) {
-      option.is_some(item.held.answer)
+      event.is_poll_vote(item.held.name)
     })
   let #(removes, adds) =
     list.fold(reactions, #([], []), fn(acc, item) {
@@ -415,9 +415,8 @@ fn vote_frames(
           event: name <> "_MANY",
           payload: raw_json.pack(
             reactions.vote_batch(
-              list.filter_map(chunk, fn(item) {
-                option.to_result(item.held.answer, Nil)
-                |> result.map(fn(answer) { #(item.held.reaction, answer) })
+              list.map(chunk, fn(item) {
+                #(item.held.reaction, item.held.answer)
               }),
             ),
             pack,

@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Ky përdorues nuk është në kanal.",
 	"permissions.user_not_in_voice": "Ky përdorues nuk është në kanal zanor.",
 	"permissions.user_owns_guilds": "Ky përdorues është pronar komunitetesh.",
+	"polls.anonymous_poll_in_dm_not_allowed": "Një sondazh në një mesazh të drejtpërdrejtë me një person nuk mund të jetë anonim.",
 	"polls.bots_cannot_vote": "Robotët nuk mund të votojnë në sondazhe.",
 	"polls.cannot_edit_poll_message": "Nuk mund ta modifikosh një mesazh që ka sondazh.",
 	"polls.cannot_end_other_users_poll": "Vetëm personi që e dërgoi këtë sondazh mund ta mbyllë.",

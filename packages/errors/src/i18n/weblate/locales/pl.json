@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Użytkownika nie ma na kanale.",
 	"permissions.user_not_in_voice": "Ten użytkownik nie uczestniczy w rozmowie głosowej.",
 	"permissions.user_owns_guilds": "Ten użytkownik jest właścicielem społeczności.",
+	"polls.anonymous_poll_in_dm_not_allowed": "Ankieta w wiadomości prywatnej z jedną osobą nie może być anonimowa.",
 	"polls.bots_cannot_vote": "Boty nie mogą głosować w ankietach.",
 	"polls.cannot_edit_poll_message": "Nie możesz edytować wiadomości z ankietą.",
 	"polls.cannot_end_other_users_poll": "Tylko osoba, która wysłała tę ankietę, może ją zakończyć.",

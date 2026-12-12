@@ -6,7 +6,11 @@ import {
 	ReactionEmojiIcon,
 } from '@app/features/app/components/shared/MessageReactionsContent';
 import type {PollVoterAnswer} from '@app/features/messaging/hooks/usePollVotersState';
-import {POLL_ANSWER_FILTER_DESCRIPTOR, POLL_VOTE_COUNT_DESCRIPTOR} from '@app/features/messaging/utils/PollUtils';
+import {
+	POLL_ANSWER_FILTER_DESCRIPTOR,
+	POLL_VOTE_COUNT_DESCRIPTOR,
+	pollTextToPlaintext,
+} from '@app/features/messaging/utils/PollUtils';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 
@@ -25,9 +29,9 @@ export const PollVoterFilters = observer(
 			return {
 				key: String(answerId),
 				count,
-				label: answer.poll_media.text,
+				label: pollTextToPlaintext(i18n, answer.poll_media.text),
 				ariaLabel: i18n._(POLL_ANSWER_FILTER_DESCRIPTOR, {
-					answer: answer.poll_media.text,
+					answer: pollTextToPlaintext(i18n, answer.poll_media.text),
 					votes: i18n._(POLL_VOTE_COUNT_DESCRIPTOR, {count}),
 				}),
 				animated: emoji?.animated === true,

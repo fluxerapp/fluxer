@@ -560,6 +560,14 @@
 				{
 					"name": "anonymous_voting",
 					"type": "boolean"
+				},
+				{
+					"name": "results_visibility",
+					"type": "int"
+				},
+				{
+					"name": "moderators_see_votes",
+					"type": "boolean"
 				}
 			]
 		},
@@ -3327,6 +3335,10 @@
 				},
 				{
 					"name": "rtc_p2p",
+					"type": "boolean"
+				},
+				{
+					"name": "moderators_see_anonymous_votes",
 					"type": "boolean"
 				}
 			],
@@ -7172,6 +7184,29 @@
 				}
 			],
 			"primary_key": "((minute_bucket), expires_at, message_id)",
+			"options": ""
+		},
+		{
+			"name": "poll_votes_by_user",
+			"columns": [
+				{
+					"name": "user_id",
+					"type": "bigint"
+				},
+				{
+					"name": "channel_id",
+					"type": "bigint"
+				},
+				{
+					"name": "message_id",
+					"type": "bigint"
+				},
+				{
+					"name": "guild_id",
+					"type": "bigint"
+				}
+			],
+			"primary_key": "((user_id), channel_id, message_id)",
 			"options": ""
 		},
 		{

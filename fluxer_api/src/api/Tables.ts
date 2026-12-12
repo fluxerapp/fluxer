@@ -249,7 +249,9 @@ import {
 	type MessageReactionRow,
 	type MessageRow,
 	POLL_EXPIRY_COLUMNS,
+	POLL_VOTE_BY_USER_COLUMNS,
 	type PollExpiryRow,
+	type PollVoteByUserRow,
 	REPLY_BY_REFERENCED_MESSAGE_COLUMNS,
 	type ReplyByReferencedMessageRow,
 } from '@app/api/database/types/MessageTypes';
@@ -871,6 +873,12 @@ export const MessagePollState = defineTable<
 	columns: MESSAGE_POLL_STATE_COLUMNS,
 	primaryKey: ['channel_id', 'bucket', 'message_id'],
 	partitionKey: ['channel_id', 'bucket'],
+});
+export const PollVotesByUser = defineTable<PollVoteByUserRow, 'user_id' | 'channel_id' | 'message_id', 'user_id'>({
+	name: 'poll_votes_by_user',
+	columns: POLL_VOTE_BY_USER_COLUMNS,
+	primaryKey: ['user_id', 'channel_id', 'message_id'],
+	partitionKey: ['user_id'],
 });
 export const PollExpiries = defineTable<PollExpiryRow, 'minute_bucket' | 'expires_at' | 'message_id', 'minute_bucket'>({
 	name: 'poll_expiries',

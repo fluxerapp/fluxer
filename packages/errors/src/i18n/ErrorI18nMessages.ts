@@ -637,6 +637,7 @@ export const ERROR_I18N_MESSAGES = {
 	'polls.cannot_edit_poll_message': "You can't edit a message that has a poll.",
 	'polls.cannot_end_other_users_poll': 'Only the person who sent this poll can end it.',
 	'polls.cannot_forward_poll': "You can't forward a poll.",
+	'polls.anonymous_poll_in_dm_not_allowed': "A poll in a direct message with one person can't be anonymous.",
 	'polls.cannot_select_multiple_answers': 'This poll only allows one answer.',
 	'polls.cannot_send_poll_in_channel': "You can't send a poll in this channel.",
 	'polls.cannot_send_poll_in_personal_notes': "You can't send a poll in your personal notes.",

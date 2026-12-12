@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Người dùng này không ở trong kênh.",
 	"permissions.user_not_in_voice": "Người dùng này không ở trong kênh thoại.",
 	"permissions.user_owns_guilds": "Người dùng này sở hữu các cộng đồng.",
+	"polls.anonymous_poll_in_dm_not_allowed": "Cuộc thăm dò trong tin nhắn trực tiếp với một người không thể ẩn danh.",
 	"polls.bots_cannot_vote": "Bot không thể bình chọn trong cuộc thăm dò.",
 	"polls.cannot_edit_poll_message": "Bạn không thể chỉnh sửa tin nhắn có cuộc thăm dò.",
 	"polls.cannot_end_other_users_poll": "Chỉ người gửi cuộc thăm dò này mới có thể kết thúc nó.",

@@ -11,6 +11,7 @@ import {visibleWebAuthnCredentials} from '@app/api/auth/services/PasskeyRelyingP
 import {RecoveryKitRepository} from '@app/api/auth/services/RecoveryKitRepository';
 import {createPasswordResetToken, createUserID, type UserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
+import {enqueueOpenPollVoteRemoval} from '@app/api/channel/services/interaction/PollVoteRemoval';
 import {
 	FEATURE_LIMIT_PREMIUM_FLAGS,
 	FEATURE_LIMIT_USER_FLAGS,
@@ -259,6 +260,9 @@ export class AdminUserSecurityService {
 		}
 		const oldUser = new User({...updatedUser.toRow(), flags: previousFlags});
 		await propagateUserUpdate(userUpdateDeps, oldUser, updatedUser);
+		if ((newFlags & UserFlags.SPAMMER) !== 0n && (previousFlags & UserFlags.SPAMMER) === 0n) {
+			await enqueueOpenPollVoteRemoval(this.deps.apiContext.services.worker, userId, null);
+		}
 		await auditService.createAuditLog({
 			adminUserId,
 			targetType: 'user',

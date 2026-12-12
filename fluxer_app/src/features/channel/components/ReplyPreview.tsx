@@ -9,6 +9,7 @@ import {MarkdownContext} from '@app/features/messaging/components/markdown/rende
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import MessageReferences, {MessageReferenceState} from '@app/features/messaging/state/MessageReferences';
 import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
+import {getPollSummary} from '@app/features/messaging/utils/PollUtils';
 import LocalUserSpamOverride from '@app/features/moderation/state/LocalUserSpamOverride';
 import markupStyles from '@app/features/theme/styles/Markup.module.css';
 import styles from '@app/features/theme/styles/Message.module.css';
@@ -130,6 +131,7 @@ export const ReplyPreview = observer(
 		const isCollapsedReferenceRevealed = isMessageRevealed(referencedMessage);
 		const forwardedSnapshot = referencedMessage.content ? undefined : referencedMessage.messageSnapshots?.[0];
 		const previewContent = forwardedSnapshot?.content ?? referencedMessage.content;
+		const replyPoll = forwardedSnapshot ? null : referencedMessage.poll;
 		const previewMentionChannels = forwardedSnapshot
 			? (forwardedSnapshot.mention_channels ?? [])
 			: referencedMessage.mentionChannels;
@@ -275,7 +277,9 @@ export const ReplyPreview = observer(
 								className={clsx(styles.repliedTextContent, styles.repliedItalic)}
 								data-flx="channel.reply-preview.replied-text-content--3"
 							>
-								{i18n._(MESSAGE_CONTAINS_ATTACHED_MEDIA_DESCRIPTOR)}
+								{replyPoll
+									? getPollSummary(i18n, replyPoll, referencedMessage.channelId)
+									: i18n._(MESSAGE_CONTAINS_ATTACHED_MEDIA_DESCRIPTOR)}
 							</span>
 						)}
 					</button>

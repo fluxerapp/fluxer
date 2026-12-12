@@ -82,13 +82,23 @@ fn message_preview(data: MessageData, context: PreviewContext) -> Preview {
     "" ->
       Preview(
         body: truncate_preview(fallback_preview(data, context)),
-        fields: fallback_fields(data),
+        fields: fallback_fields(data, context),
       )
     rendered -> Preview(body: truncate_preview(rendered), fields: [])
   }
 }
 
-fn fallback_fields(data: MessageData) -> List(#(String, Json)) {
+fn fallback_fields(
+  data: MessageData,
+  context: PreviewContext,
+) -> List(#(String, Json)) {
+  case data.poll_question {
+    Some(question) -> with_arg("poll", markdown.preview(question, context))
+    None -> media_fields(data)
+  }
+}
+
+fn media_fields(data: MessageData) -> List(#(String, Json)) {
   case data.stickers, data.attachments {
     [Some(sticker)], _ -> with_arg("sticker", sticker)
     [_, _, ..], _ ->
@@ -117,6 +127,7 @@ fn sticker_names(stickers: List(Option(String))) -> List(String) {
 
 fn fallback_preview(data: MessageData, context: PreviewContext) -> String {
   first_nonempty([
+    poll_preview(data.poll_question, context),
     sticker_preview(data.stickers),
     attachment_preview(data.attachments),
     embed_preview(data.embeds, context),
@@ -137,6 +148,13 @@ fn snapshot_preview(
         embed_preview(snapshot.embeds, context),
       ])
     _ -> ""
+  }
+}
+
+fn poll_preview(question: Option(String), context: PreviewContext) -> String {
+  case question {
+    Some(question) -> "Poll: " <> markdown.preview(question, context)
+    None -> ""
   }
 }
 

@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "משתמש זה לא נמצא בערוץ.",
 	"permissions.user_not_in_voice": "משתמש זה לא נמצא בערוץ קולי.",
 	"permissions.user_owns_guilds": "משתמש זה הוא הבעלים של קהילות.",
+	"polls.anonymous_poll_in_dm_not_allowed": "סקר בהודעה ישירה עם אדם אחד לא יכול להיות אנונימי.",
 	"polls.bots_cannot_vote": "בוטים לא יכולים להצביע בסקרים.",
 	"polls.cannot_edit_poll_message": "אי אפשר לערוך הודעה שיש בה סקר.",
 	"polls.cannot_end_other_users_poll": "רק מי ששלח את הסקר יכול לסיים אותו.",

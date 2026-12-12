@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "",
 	"permissions.user_not_in_voice": "",
 	"permissions.user_owns_guilds": "",
+	"polls.anonymous_poll_in_dm_not_allowed": "",
 	"polls.bots_cannot_vote": "",
 	"polls.cannot_edit_poll_message": "",
 	"polls.cannot_end_other_users_poll": "",

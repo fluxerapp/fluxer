@@ -517,6 +517,7 @@
 	"permissions.user_not_in_channel": "Αυτός ο χρήστης δεν βρίσκεται στο κανάλι.",
 	"permissions.user_not_in_voice": "Αυτός ο χρήστης δεν είναι σε φωνητικό κανάλι.",
 	"permissions.user_owns_guilds": "Αυτός ο χρήστης είναι ιδιοκτήτης κοινοτήτων.",
+	"polls.anonymous_poll_in_dm_not_allowed": "Μια δημοσκόπηση σε άμεσο μήνυμα με ένα άτομο δεν μπορεί να είναι ανώνυμη.",
 	"polls.bots_cannot_vote": "Τα bot δεν μπορούν να ψηφίζουν σε δημοσκοπήσεις.",
 	"polls.cannot_edit_poll_message": "Δεν μπορείτε να επεξεργαστείτε μήνυμα που έχει δημοσκόπηση.",
 	"polls.cannot_end_other_users_poll": "Μόνο το άτομο που έστειλε αυτή τη δημοσκόπηση μπορεί να την τερματίσει.",

@@ -103,6 +103,7 @@ pub struct CountedReactions {
 #[derive(Debug)]
 pub struct PollTally {
     pub finalized: bool,
+    pub viewer: bool,
     pub answers: Vec<(i32, i32, Option<bool>)>,
 }
 
@@ -523,6 +524,7 @@ impl ReactionCounts {
                 *message_id,
                 PollTally {
                     finalized: finalized_ids.contains(message_id),
+                    viewer: viewer.is_some(),
                     answers,
                 },
             );

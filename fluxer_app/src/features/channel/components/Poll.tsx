@@ -3,9 +3,14 @@
 import {ReactionEmojiIcon} from '@app/features/app/components/shared/MessageReactionsContent';
 import styles from '@app/features/channel/components/Poll.module.css';
 import {PollVotersSheet} from '@app/features/channel/components/PollVotersSheet';
-import Channels from '@app/features/channel/state/Channels';
 import * as PollCommands from '@app/features/messaging/commands/PollCommands';
 import {PollVotersModal} from '@app/features/messaging/components/modals/PollVotersModal';
+import {
+	getPollPrivacy,
+	PollPrivacyLine,
+	PollResultsLine,
+} from '@app/features/messaging/components/poll/PollPrivacyLine';
+import {PollText} from '@app/features/messaging/components/poll/PollText';
 import {useCountedSetItems} from '@app/features/messaging/hooks/useCountedSetStore';
 import type {Message, MessagePoll} from '@app/features/messaging/models/MessagingMessage';
 import MessagePollVotes from '@app/features/messaging/state/MessagePollVotes';
@@ -14,8 +19,11 @@ import {
 	getPollRemainingMs,
 	getPollState,
 	getPollTimerDelay,
+	isGroupDmChannel,
+	isSmallGroupChannel,
 	POLL_VOTE_COUNT_DESCRIPTOR,
 	type PollAnswerState,
+	pollTextToPlaintext,
 } from '@app/features/messaging/utils/PollUtils';
 import Permission from '@app/features/permissions/state/Permission';
 import {Button} from '@app/features/ui/button/Button';
@@ -26,12 +34,24 @@ import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {formatRoundedPercentage} from '@app/features/ui/utils/PercentageFormatting';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {PollResultsVisibility, pollResultsVisible} from '@fluxer/constants/src/PollConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {CheckIcon, TrophyIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
-import {type KeyboardEvent, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState} from 'react';
+import {
+	type KeyboardEvent,
+	type MouseEvent,
+	type PointerEvent,
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useId,
+	useMemo,
+	useRef,
+	useState,
+} from 'react';
 
 const SELECT_ONE_ANSWER_DESCRIPTOR = msg({
 	message: 'Select one answer',
@@ -79,21 +99,22 @@ const TIED_FOR_MOST_VOTES_DESCRIPTOR = msg({
 	comment: 'Accessible label for an answer that shares the most votes with another answer when the poll closed.',
 });
 
-const THIS_POLL_IS_ANONYMOUS_DESCRIPTOR = msg({
-	message: 'This poll is anonymous.',
-	comment:
-		'Note on an anonymous poll in a direct message or group chat. Nobody can see who voted, only the vote counts.',
-});
-const THIS_POLL_IS_ANONYMOUS_MODERATORS_DESCRIPTOR = msg({
-	message: 'This poll is anonymous. Moderators can still see who voted.',
-	comment:
-		'Note on an anonymous poll in a community, shown to members who cannot see who voted. Members with the permission to see votes on anonymous polls can.',
-});
-const THIS_POLL_IS_ANONYMOUS_BUT_YOU_CAN_SEE_VOTES_DESCRIPTOR = msg({
-	message: 'This poll is anonymous, but you can see who voted.',
-	comment:
-		'Note on an anonymous poll in a community, shown to members who can see who voted because they have the permission for it.',
-});
+const RESULTS_REFRESH_INTERVAL_MS = 10_000;
+
+const TEXT_SELECT_DRAG_PX = 4;
+const TOGGLE_KEYS = new Set([' ', 'Enter']);
+
+function targetsInnerControl(row: HTMLElement, target: EventTarget): boolean {
+	if (!(target instanceof Element)) return false;
+	const control = target.closest('[role="button"], button, a');
+	return control !== null && control !== row && row.contains(control);
+}
+
+function selectsTextIn(row: HTMLElement): boolean {
+	const selection = window.getSelection();
+	if (!selection || selection.isCollapsed || selection.rangeCount === 0) return false;
+	return row.contains(selection.getRangeAt(0).commonAncestorContainer);
+}
 
 const ARROW_STEPS: Readonly<Record<string, number>> = {
 	ArrowDown: 1,
@@ -144,52 +165,92 @@ export const Poll = observer(({message, poll}: PollProps) => {
 	const [dirty, setDirty] = useState(false);
 	const [viewingResults, setViewingResults] = useState(false);
 	const [votersAnswerId, setVotersAnswerId] = useState<number | null>(null);
-	const rowRefs = useRef<Array<HTMLButtonElement | null>>([]);
+	const rowRefs = useRef<Array<HTMLDivElement | null>>([]);
+	const pointerStart = useRef<{x: number; y: number} | null>(null);
 	useEffect(() => {
 		if (!dirty) setSelection(myVotes);
 	}, [dirty, myVotes]);
 	const pending = message.isSending || message.hasFailed;
-	const showResults = closed || hasVoted || viewingResults;
+	const countsHidden = MessagePollVotes.areCountsHidden(message.id);
+	const countsVisible = pollResultsVisible(poll.results_visibility, closed, hasVoted) && !countsHidden;
+	const canPreviewResults = poll.results_visibility === PollResultsVisibility.ALWAYS;
+	const showResults = countsVisible && (closed || hasVoted || viewingResults);
 	const canVote = !closed && !pending;
+	const canChoose = canVote && !hasVoted;
 	const locale = getFormattingLocale();
 	const isMobile = MobileLayout.isMobileLayout();
-	const inGuild = Channels.getChannel(message.channelId)?.guildId != null;
-	const canSeeAnonymousVotes =
-		inGuild &&
-		(Permission.can(Permissions.MANAGE_MESSAGES, {channelId: message.channelId}) ||
-			Permission.can(Permissions.SEE_VOTES_ON_ANONYMOUS_POLLS, {channelId: message.channelId}));
-	const canSeeVoters = !poll.anonymous_voting || canSeeAnonymousVotes;
-	let anonymousNotice: string | null = null;
-	if (poll.anonymous_voting) {
-		if (canSeeAnonymousVotes) anonymousNotice = i18n._(THIS_POLL_IS_ANONYMOUS_BUT_YOU_CAN_SEE_VOTES_DESCRIPTOR);
-		else if (inGuild) anonymousNotice = i18n._(THIS_POLL_IS_ANONYMOUS_MODERATORS_DESCRIPTOR);
-		else anonymousNotice = i18n._(THIS_POLL_IS_ANONYMOUS_DESCRIPTOR);
-	}
+	const privacy = getPollPrivacy(poll.anonymous_voting, poll.moderators_see_votes);
+	const canSeeVoters =
+		countsVisible &&
+		(privacy === 'public' ||
+			(privacy === 'moderators' &&
+				Permission.can(Permissions.SEE_VOTES_ON_ANONYMOUS_POLLS, {channelId: message.channelId})));
+	const smallGroupWarning =
+		privacy === 'anonymous' && canPreviewResults && !closed && isSmallGroupChannel(message.channelId);
+	const waitingForEnd = !countsVisible && !closed && poll.results_visibility === PollResultsVisibility.AFTER_END;
+	const waitingForVote =
+		!countsVisible && !closed && poll.results_visibility === PollResultsVisibility.AFTER_VOTING && !hasVoted;
+	const refreshesResults =
+		!pending &&
+		((poll.results_visibility === PollResultsVisibility.AFTER_VOTING && hasVoted && !closed) ||
+			(closed && countsHidden));
+	useEffect(() => {
+		if (!refreshesResults) return;
+		const timer = window.setInterval(
+			() => PollCommands.refreshResults(message.channelId, message.id),
+			RESULTS_REFRESH_INTERVAL_MS,
+		);
+		return () => window.clearInterval(timer);
+	}, [refreshesResults, message.channelId, message.id]);
 
 	const toggleAnswer = useCallback(
 		(answerId: number) => {
-			if (!canVote) return;
+			if (!canChoose) return;
 			setDirty(true);
 			setSelection((current) => {
-				if (!poll.allow_multiselect) return [answerId];
-				return current.includes(answerId) ? current.filter((id) => id !== answerId) : [...current, answerId];
+				if (current.includes(answerId)) return current.filter((id) => id !== answerId);
+				return poll.allow_multiselect ? [...current, answerId] : [answerId];
 			});
 		},
-		[canVote, poll.allow_multiselect],
+		[canChoose, poll.allow_multiselect],
+	);
+	const selectAnswer = useCallback(
+		(answerId: number) => {
+			if (!canChoose) return;
+			setDirty(true);
+			setSelection([answerId]);
+		},
+		[canChoose],
+	);
+	const handleRowPointerDown = useCallback((event: PointerEvent<HTMLDivElement>) => {
+		pointerStart.current = {x: event.clientX, y: event.clientY};
+	}, []);
+	const handleRowClick = useCallback(
+		(event: MouseEvent<HTMLDivElement>, answerId: number) => {
+			const start = pointerStart.current;
+			pointerStart.current = null;
+			const dragged =
+				start !== null && Math.hypot(event.clientX - start.x, event.clientY - start.y) > TEXT_SELECT_DRAG_PX;
+			if (dragged || targetsInnerControl(event.currentTarget, event.target) || selectsTextIn(event.currentTarget)) {
+				return;
+			}
+			toggleAnswer(answerId);
+		},
+		[toggleAnswer],
 	);
 	const submitVote = useCallback(() => {
-		if (!canVote || selection.length === 0) return;
-		PollCommands.setVotes(i18n, message.channelId, message.id, selection, poll.anonymous_voting);
+		if (!canChoose || selection.length === 0) return;
+		PollCommands.setVotes(i18n, message.channelId, message.id, selection, poll);
 		setDirty(false);
 		setViewingResults(false);
-	}, [canVote, i18n, message.channelId, message.id, poll.anonymous_voting, selection]);
+	}, [canChoose, i18n, message.channelId, message.id, poll, selection]);
 	const removeVote = useCallback(() => {
 		if (!canVote) return;
-		PollCommands.setVotes(i18n, message.channelId, message.id, [], poll.anonymous_voting);
+		PollCommands.setVotes(i18n, message.channelId, message.id, [], poll);
 		setSelection([]);
 		setDirty(false);
 		setViewingResults(false);
-	}, [canVote, i18n, message.channelId, message.id, poll.anonymous_voting]);
+	}, [canVote, i18n, message.channelId, message.id, poll]);
 	const openVoters = useCallback(
 		(answerId: number) => {
 			if (!canSeeVoters) return;
@@ -212,15 +273,22 @@ export const Poll = observer(({message, poll}: PollProps) => {
 		[canSeeVoters, isMobile, message],
 	);
 	const handleRowKeyDown = useCallback(
-		(event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+		(event: KeyboardEvent<HTMLDivElement>, index: number) => {
+			if (event.target !== event.currentTarget) return;
+			if (TOGGLE_KEYS.has(event.key)) {
+				event.preventDefault();
+				toggleAnswer(answers[index].answerId);
+				return;
+			}
+			if (poll.allow_multiselect) return;
 			const step = ARROW_STEPS[event.key] ?? 0;
 			if (step === 0) return;
 			event.preventDefault();
 			const next = (index + step + answers.length) % answers.length;
 			rowRefs.current[next]?.focus();
-			if (!poll.allow_multiselect) toggleAnswer(answers[next].answerId);
+			selectAnswer(answers[next].answerId);
 		},
-		[answers, poll.allow_multiselect, toggleAnswer],
+		[answers, poll.allow_multiselect, selectAnswer, toggleAnswer],
 	);
 
 	const focusableIndex = Math.max(
@@ -234,19 +302,25 @@ export const Poll = observer(({message, poll}: PollProps) => {
 	const choiceRows = answers.map((answer, index) => {
 		const selected = selection.includes(answer.answerId);
 		const rowProps = {
-			ref: (element: HTMLButtonElement | null) => {
+			ref: (element: HTMLDivElement | null) => {
 				rowRefs.current[index] = element;
 			},
-			type: 'button' as const,
-			'aria-disabled': !canVote,
+			'aria-disabled': !canChoose,
 			className: clsx(styles.choiceRow, selected && styles.choiceRowSelected),
-			onClick: () => toggleAnswer(answer.answerId),
+			onPointerDown: handleRowPointerDown,
+			onClick: (event: MouseEvent<HTMLDivElement>) => handleRowClick(event, answer.answerId),
+			onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => handleRowKeyDown(event, index),
 		};
 		const content = (
 			<>
 				<PollAnswerEmoji answer={answer} data-flx="channel.poll.choice-emoji" />
 				<span className={styles.answerText} data-flx="channel.poll.choice-text">
-					{answer.text}
+					<PollText
+						text={answer.text}
+						channelId={message.channelId}
+						messageId={message.id}
+						data-flx="channel.poll.choice-rows.poll-text"
+					/>
 				</span>
 				<span
 					className={clsx(
@@ -264,26 +338,25 @@ export const Poll = observer(({message, poll}: PollProps) => {
 		return (
 			<FocusRing key={answer.answerId} offset={-2} data-flx="channel.poll.choice-focus-ring">
 				{poll.allow_multiselect ? (
-					<button
+					<div
 						{...rowProps}
 						role="checkbox"
 						aria-checked={selected}
-						tabIndex={canVote ? 0 : -1}
+						tabIndex={canChoose ? 0 : -1}
 						data-flx="channel.poll.choice-checkbox.toggle-answer"
 					>
 						{content}
-					</button>
+					</div>
 				) : (
-					<button
+					<div
 						{...rowProps}
 						role="radio"
 						aria-checked={selected}
-						tabIndex={canVote && index === focusableIndex ? 0 : -1}
-						onKeyDown={(event) => handleRowKeyDown(event, index)}
+						tabIndex={canChoose && index === focusableIndex ? 0 : -1}
 						data-flx="channel.poll.choice-radio.toggle-answer"
 					>
 						{content}
-					</button>
+					</div>
 				)}
 			</FocusRing>
 		);
@@ -316,7 +389,12 @@ export const Poll = observer(({message, poll}: PollProps) => {
 							<PollAnswerEmoji answer={answer} data-flx="channel.poll.result-emoji" />
 							<div className={styles.resultMain} data-flx="channel.poll.result-main">
 								<span className={styles.answerText} data-flx="channel.poll.result-text">
-									{answer.text}
+									<PollText
+										text={answer.text}
+										channelId={message.channelId}
+										messageId={message.id}
+										data-flx="channel.poll.poll-text"
+									/>
 								</span>
 								<div className={styles.resultStats} data-flx="channel.poll.result-stats">
 									{answer.winner && (
@@ -333,7 +411,7 @@ export const Poll = observer(({message, poll}: PollProps) => {
 												type="button"
 												className={styles.votesButton}
 												onClick={() => openVoters(answer.answerId)}
-												aria-label={`${i18n._(SHOW_VOTERS_DESCRIPTOR, {answer: answer.text})}, ${votes}`}
+												aria-label={`${i18n._(SHOW_VOTERS_DESCRIPTOR, {answer: pollTextToPlaintext(i18n, answer.text, message.channelId)})}, ${votes}`}
 												data-flx="channel.poll.votes-button.open-voters"
 											>
 												{votes}
@@ -395,22 +473,37 @@ export const Poll = observer(({message, poll}: PollProps) => {
 			data-flx="channel.poll.container"
 		>
 			<div className={styles.header} data-flx="channel.poll.header">
+				<PollPrivacyLine
+					privacy={privacy}
+					groupDm={isGroupDmChannel(message.channelId)}
+					smallGroupWarning={smallGroupWarning}
+					className={styles.privacyLine}
+					data-flx="channel.poll.privacy-line"
+				/>
 				<div id={questionId} className={styles.question} data-flx="channel.poll.question">
-					{poll.question.text}
+					<PollText
+						text={poll.question.text}
+						channelId={message.channelId}
+						messageId={message.id}
+						interactive
+						data-flx="channel.poll.poll-text--2"
+					/>
 				</div>
 				{!closed && (
 					<div className={styles.hint} data-flx="channel.poll.hint">
 						{i18n._(poll.allow_multiselect ? SELECT_ONE_OR_MORE_ANSWERS_DESCRIPTOR : SELECT_ONE_ANSWER_DESCRIPTOR)}
 					</div>
 				)}
-				{anonymousNotice && (
-					<div className={styles.hint} data-flx="channel.poll.anonymous-notice">
-						{anonymousNotice}
-					</div>
-				)}
 			</div>
 			{answersBlock}
 			<div className={styles.footer} data-flx="channel.poll.footer">
+				{(waitingForEnd || waitingForVote) && (
+					<PollResultsLine
+						afterEnd={waitingForEnd}
+						className={styles.resultsLine}
+						data-flx="channel.poll.results-line"
+					/>
+				)}
 				<div className={styles.footerMeta} data-flx="channel.poll.footer-meta">
 					{firstVotedAnswer ? (
 						<FocusRing offset={-2} data-flx="channel.poll.total-focus-ring">
@@ -444,14 +537,16 @@ export const Poll = observer(({message, poll}: PollProps) => {
 							</Button>
 						) : (
 							<>
-								<Button
-									variant="secondary"
-									small
-									onClick={() => setViewingResults((current) => !current)}
-									data-flx="channel.poll.results-button.toggle-results"
-								>
-									{i18n._(viewingResults ? GO_BACK_DESCRIPTOR : SHOW_RESULTS_DESCRIPTOR)}
-								</Button>
+								{canPreviewResults && (
+									<Button
+										variant="secondary"
+										small
+										onClick={() => setViewingResults((current) => !current)}
+										data-flx="channel.poll.results-button.toggle-results"
+									>
+										{i18n._(viewingResults ? GO_BACK_DESCRIPTOR : SHOW_RESULTS_DESCRIPTOR)}
+									</Button>
+								)}
 								{!viewingResults && (
 									<Button
 										variant="primary"

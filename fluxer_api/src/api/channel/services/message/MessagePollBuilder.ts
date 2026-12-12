@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createEmojiID, type UserID} from '@app/api/BrandedTypes';
+import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import {resolveExpressionEmoji} from '@app/api/channel/services/interaction/ExpressionEmojiValidation';
 import type {MessagePoll, MessagePollEmoji} from '@app/api/database/types/MessageTypes';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
@@ -10,6 +11,7 @@ import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder'
 import type {Channel} from '@app/api/models/Channel';
 import type {User} from '@app/api/models/User';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
+import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import type {LimitKey} from '@fluxer/constants/src/LimitConfigMetadata';
 import {
 	MAX_POLL_ANSWER_LENGTH,
@@ -17,7 +19,7 @@ import {
 	MAX_POLL_DURATION_HOURS,
 	MAX_POLL_QUESTION_LENGTH,
 } from '@fluxer/constants/src/LimitConstants';
-import {POLL_CHANNEL_TYPES} from '@fluxer/constants/src/PollConstants';
+import {POLL_CHANNEL_TYPES, PollResultsVisibility} from '@fluxer/constants/src/PollConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {CannotSendPollInChannelError} from '@fluxer/errors/src/domains/channel/CannotSendPollInChannelError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
@@ -27,6 +29,7 @@ const HOUR_MS = 3_600_000;
 
 export class MessagePollBuilder {
 	constructor(
+		private readonly channelRepository: ChannelRepository,
 		private readonly userRepository: UserRepository,
 		private readonly guildRepository: GuildRepository,
 		private readonly limitConfigService: LimitConfigService,
@@ -73,6 +76,12 @@ export class MessagePollBuilder {
 				maxHours: maxDurationHours,
 			});
 		}
+		if (poll.anonymous_voting && channel.type === ChannelTypes.DM) {
+			throw InputValidationError.fromCode(
+				'poll.anonymous_voting',
+				ValidationErrorCodes.ANONYMOUS_POLL_IN_DM_NOT_ALLOWED,
+			);
+		}
 		const answers = await Promise.all(
 			poll.answers.map(async (answer, index) => {
 				if (answer.poll_media.text.length > maxAnswerLength) {
@@ -103,8 +112,19 @@ export class MessagePollBuilder {
 			expiry: new Date(createdAt.getTime() + poll.duration * HOUR_MS),
 			allow_multiselect: poll.allow_multiselect,
 			anonymous_voting: poll.anonymous_voting,
+			moderators_see_votes: await this.moderatorsSeeVotes(channel, poll.anonymous_voting),
+			results_visibility:
+				poll.results_visibility ??
+				(poll.anonymous_voting ? PollResultsVisibility.AFTER_END : PollResultsVisibility.ALWAYS),
 			layout_type: poll.layout_type,
 		};
+	}
+
+	private async moderatorsSeeVotes(channel: Channel, anonymous: boolean): Promise<boolean> {
+		if (!anonymous || channel.guildId === null) return false;
+		if (!channel.isThread() || channel.parentId === null) return channel.moderatorsSeeAnonymousVotes;
+		const parent = await this.channelRepository.channelData.findUnique(channel.parentId);
+		return parent?.moderatorsSeeAnonymousVotes ?? false;
 	}
 
 	private async resolveEmoji({

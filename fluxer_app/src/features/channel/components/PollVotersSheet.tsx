@@ -5,9 +5,14 @@ import Authentication from '@app/features/auth/state/Authentication';
 import styles from '@app/features/channel/components/MessageReactionsSheet.module.css';
 import {PollVoterFilters} from '@app/features/messaging/components/modals/PollVoterFilters';
 import {LOADING_VOTES_DESCRIPTOR} from '@app/features/messaging/components/modals/PollVotersModal';
+import {PollText} from '@app/features/messaging/components/poll/PollText';
 import {usePollVotersState} from '@app/features/messaging/hooks/usePollVotersState';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
-import {POLL_NO_VOTES_YET_DESCRIPTOR, POLL_VOTE_COUNT_DESCRIPTOR} from '@app/features/messaging/utils/PollUtils';
+import {
+	POLL_NO_VOTES_YET_DESCRIPTOR,
+	POLL_VOTE_COUNT_DESCRIPTOR,
+	pollTextToPlaintext,
+} from '@app/features/messaging/utils/PollUtils';
 import {BottomSheet} from '@app/features/ui/bottom_sheet/BottomSheet';
 import {useLingui} from '@lingui/react/macro';
 import {clsx} from 'clsx';
@@ -40,7 +45,7 @@ export const PollVotersSheet = observer(
 			<BottomSheet
 				isOpen={isOpen}
 				onClose={onClose}
-				title={state.poll.question.text}
+				title={pollTextToPlaintext(i18n, state.poll.question.text, channelId)}
 				initialSnap={2}
 				snapPoints={[0, 0.4, 0.75, 1]}
 				data-flx="channel.poll-voters-sheet.bottom-sheet"
@@ -59,7 +64,14 @@ export const PollVotersSheet = observer(
 						/>
 					</div>
 					<div className={styles.listHeader} data-flx="channel.poll-voters-sheet.list-header">
-						<span data-flx="channel.poll-voters-sheet.span">{state.selectedAnswer.answer.poll_media.text}</span>
+						<span data-flx="channel.poll-voters-sheet.span">
+							<PollText
+								text={state.selectedAnswer.answer.poll_media.text}
+								channelId={channelId}
+								messageId={messageId}
+								data-flx="channel.poll-voters-sheet.poll-text"
+							/>
+						</span>
 						<span className={styles.countBadge} data-flx="channel.poll-voters-sheet.count-badge">
 							{i18n._(POLL_VOTE_COUNT_DESCRIPTOR, {count: state.selectedAnswer.count})}
 						</span>
