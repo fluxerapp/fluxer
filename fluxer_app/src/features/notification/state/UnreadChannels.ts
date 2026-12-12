@@ -8,6 +8,7 @@ import {makeAutoObservable} from 'mobx';
 
 class UnreadChannels {
 	collapsedChannelIds: Array<string> = [];
+	localCollapsedChannelIds: Array<string> = [];
 
 	constructor() {
 		makeAutoObservable(this, {}, {autoBind: true});
@@ -27,18 +28,22 @@ class UnreadChannels {
 	}
 
 	isCollapsed(channelId: string): boolean {
-		return this.collapsedChannelIds.includes(channelId);
+		return this.collapsedChannelIds.includes(channelId) || this.localCollapsedChannelIds.includes(channelId);
 	}
 
 	setCollapsed(channelId: string, collapsed: boolean): void {
-		if (isSyncExcludedChannelId(channelId)) return;
-		const next = new Set(this.collapsedChannelIds);
+		const local = isSyncExcludedChannelId(channelId);
+		const next = new Set(local ? this.localCollapsedChannelIds : this.collapsedChannelIds);
 		if (collapsed) {
 			next.add(channelId);
 		} else {
 			next.delete(channelId);
 		}
-		this.collapsedChannelIds = Array.from(next);
+		if (local) {
+			this.localCollapsedChannelIds = Array.from(next);
+		} else {
+			this.collapsedChannelIds = Array.from(next);
+		}
 	}
 
 	toggleCollapsed(channelId: string): void {

@@ -38,7 +38,8 @@
 }
 
 :global(:where(html.window-focused, html.unfocused-fully-interactive):not(.window-focus-activation-guard))
-	.reactionButton:hover {
+	.reactionButton:hover,
+.reactionButton[data-context-menu-open] {
 	background-color: var(--background-modifier-hover);
 	border-color: var(--background-modifier-accent);
 }
@@ -51,7 +52,8 @@
 
 :global(:where(html.window-focused, html.unfocused-fully-interactive):not(.window-focus-activation-guard))
 	.reactionMe
-	.reactionButton:hover {
+	.reactionButton:hover,
+.reactionMe .reactionButton[data-context-menu-open] {
 	background-color: var(--brand-tint-hover);
 	border-color: var(--brand-tint-border);
 }
@@ -98,7 +100,8 @@
 }
 
 :global(.theme-light:where(.window-focused, .unfocused-fully-interactive):not(.window-focus-activation-guard))
-	.reactionButton:hover {
+	.reactionButton:hover,
+:global(.theme-light) .reactionButton[data-context-menu-open] {
 	background-color: color-mix(in srgb, var(--brand-primary-light) 8%, var(--background-secondary) 92%);
 	border-color: color-mix(in srgb, var(--brand-primary) 12%, var(--background-secondary) 88%);
 }
@@ -111,7 +114,8 @@
 
 :global(.theme-light:where(.window-focused, .unfocused-fully-interactive):not(.window-focus-activation-guard))
 	.reactionMe
-	.reactionButton:hover {
+	.reactionButton:hover,
+:global(.theme-light) .reactionMe .reactionButton[data-context-menu-open] {
 	background-color: var(--brand-tint-hover);
 	border-color: var(--brand-primary-foreground);
 }

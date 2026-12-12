@@ -8,7 +8,7 @@ interface FavoriteGifLookup {
 	url: string;
 }
 
-type FavoriteAwareGif = Gif & {
+export type FavoriteAwareGif = Gif & {
 	favoriteGifLookup?: FavoriteGifLookup;
 	contentType?: string;
 };

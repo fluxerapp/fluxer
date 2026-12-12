@@ -4,6 +4,15 @@ import type {FavoriteKindFilter, FavoriteSort} from '@app/features/favorites/sta
 import type {MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 
+export const ADD_FROM_LINK_DESCRIPTOR = msg({
+	message: 'Add from link',
+	comment: 'Menu item, button and dialog title for adding a web link to Favorites.',
+});
+export const OPEN_FAVORITE_PREVIEW_DESCRIPTOR = msg({
+	message: 'Open {title}',
+	comment:
+		'Accessible label for a favorite thumbnail in the Favorites library that opens the media viewer. Preserve {title}; it is inserted by code.',
+});
 export const ADD_TO_FAVORITES_DESCRIPTOR = msg({
 	message: 'Add to Favorites',
 	comment: 'Menu item and button that adds an image, GIF, video, sticker or link to Favorites.',

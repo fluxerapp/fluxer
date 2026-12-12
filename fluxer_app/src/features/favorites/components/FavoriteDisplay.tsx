@@ -25,6 +25,7 @@ import {
 	snapMediaProxyImageSize,
 } from '@app/features/messaging/utils/MediaProxyUtils';
 import {Button} from '@app/features/ui/button/Button';
+import type {MediaViewerItem} from '@app/features/ui/state/MediaViewer';
 import {WarningAlert} from '@app/features/ui/warning_alert/WarningAlert';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import type {FavoriteKind} from '@fluxer/schema/src/domains/favorites/FavoritesSchemas';
@@ -159,19 +160,85 @@ export function favoriteThumbUrl(item: FavoriteItem, cssPx = SETTINGS_THUMB_PX):
 	return favoriteTileSrc(item, cssPx, false) || null;
 }
 
-export const FavoriteThumb = observer(({item, className}: {item: FavoriteItem; className: string}) => {
+export function favoriteViewerItem(item: FavoriteItem): MediaViewerItem | null {
+	if (item.isUnavailable || item.kind === 'audio' || item.kind === 'link') return null;
+	const preview = previewOf(item);
+	const originalSrc = freshUrl(item.url);
+	const src = freshUrl(item.kind === 'gif' ? preview.src : (item.proxyUrl ?? item.url));
+	if (!src) return null;
+	let type: MediaViewerItem['type'] = 'image';
+	if (item.kind === 'video') type = 'video';
+	else if (item.kind === 'gif') type = item.contentType.startsWith('video/') || preview.isVideo ? 'gifv' : 'gif';
+	return {
+		src,
+		originalSrc: originalSrc || src,
+		naturalWidth: item.width ?? 0,
+		naturalHeight: item.height ?? 0,
+		type,
+		filename: item.name,
+		contentType: item.contentType || undefined,
+		duration: item.duration ?? undefined,
+		animated: item.kind === 'gif',
+	};
+}
+
+interface FavoriteThumbProps {
+	item: FavoriteItem;
+	className: string;
+	previewLabel?: string;
+	onPreview?: (event: React.SyntheticEvent) => void;
+}
+
+export const FavoriteThumb = observer(({item, className, previewLabel, onPreview}: FavoriteThumbProps) => {
 	const local = useLocalCopyPreview(item);
 	const [failed, setFailed] = useState<string | null>(null);
+	const [frameFailed, setFrameFailed] = useState<string | null>(null);
 	const src = local ?? favoriteThumbUrl(item);
-	return (
-		<span
-			className={clsx(className, item.isUnavailable && settingsStyles.thumbMissing)}
-			data-flx="favorites.settings.thumb"
-		>
+	const hasImage = Boolean(src) && failed !== src;
+	const frameSrc =
+		!hasImage && !item.isUnavailable && item.kind !== 'audio' && previewOf(item).isVideo
+			? freshUrl(previewOf(item).src)
+			: null;
+	const content = (
+		<>
 			<KindGlyph item={item} className={settingsStyles.thumbGlyph} data-flx="favorites.settings.thumb.glyph" />
-			{src && failed !== src && (
+			{hasImage && src && (
 				<img src={src} alt="" loading="lazy" onError={() => setFailed(src)} data-flx="favorites.settings.thumb.image" />
 			)}
+			{frameSrc && frameFailed !== frameSrc && (
+				<video
+					src={`${frameSrc}#t=0.1`}
+					preload="metadata"
+					muted
+					playsInline
+					tabIndex={-1}
+					onError={() => setFrameFailed(frameSrc)}
+					data-flx="favorites.settings.thumb.first-frame"
+				/>
+			)}
+		</>
+	);
+	const thumbClassName = clsx(className, item.isUnavailable && settingsStyles.thumbMissing);
+	if (onPreview) {
+		return (
+			<span
+				role="button"
+				tabIndex={0}
+				className={clsx(thumbClassName, settingsStyles.previewThumb)}
+				aria-label={previewLabel}
+				onClick={onPreview}
+				onKeyDown={(event) => {
+					if (event.key === 'Enter' || event.key === ' ') onPreview(event);
+				}}
+				data-flx="favorites.settings.thumb.preview"
+			>
+				{content}
+			</span>
+		);
+	}
+	return (
+		<span className={thumbClassName} data-flx="favorites.settings.thumb">
+			{content}
 		</span>
 	);
 });

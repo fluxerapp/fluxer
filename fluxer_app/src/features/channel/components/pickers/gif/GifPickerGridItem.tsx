@@ -105,8 +105,6 @@ export const GifPickerGridItem = observer(function GifPickerGridItem({
 	const {i18n} = useLingui();
 	const [isFavoritePending, setIsFavoritePending] = useState(false);
 	const [isHovering, setIsHovering] = useState(false);
-	const videoPool = useGifVideoPool();
-	const videoContainerRef = useRef<HTMLDivElement>(null);
 	const isSkeleton = item.type === 'skeleton';
 	const proxySrc = (() => {
 		if (item.type === 'gif') return item.gif.proxy_src;
@@ -118,35 +116,6 @@ export const GifPickerGridItem = observer(function GifPickerGridItem({
 		if (item.type === 'category') return item.previewUrl;
 		return null;
 	})();
-	const mediaContentType = (() => {
-		if (item.type === 'gif') return item.gif.contentType ?? '';
-		if (item.type === 'category') return item.previewContentType ?? '';
-		return '';
-	})();
-	const thumbnailPlaceholder = (() => {
-		if (item.type !== 'gif') return null;
-		if (item.gif.placeholder) return item.gif.placeholder;
-		const lookupUrl = item.gif.favoriteGifLookup?.url ?? item.gif.url;
-		return FavoriteGif.findByUrl(lookupUrl)?.placeholder ?? null;
-	})();
-	const usesVideoElement =
-		!isSkeleton &&
-		proxySrc !== null &&
-		proxySrc.length > 0 &&
-		resolvesToVideo(mediaContentType, proxySrc, mediaSourceUrl);
-	const videoThumbHashURL = decodeThumbHashDataURL(usesVideoElement ? thumbnailPlaceholder : null);
-	const hasThumbnailContent = (proxySrc !== null && proxySrc.length > 0) || thumbnailPlaceholder !== null;
-	const shouldAnimate = Accessibility.animateGifPicker || isHovering || isFocused;
-	const stillSrc = !Accessibility.animateGifPicker && proxySrc ? buildStaticGifPreviewURL(proxySrc) : null;
-	const thumbnailSrc = (shouldAnimate ? proxySrc : stillSrc) ?? '';
-	usePooledVideo({
-		src: usesVideoElement ? proxySrc : null,
-		containerRef: videoContainerRef,
-		videoPool,
-		autoPlay: true,
-		enabled: usesVideoElement && isInViewport && shouldAnimate,
-		wholeFile: true,
-	});
 	const handlePointerEnter = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
 		if (event.pointerType === 'mouse') setIsHovering(true);
 	}, []);
@@ -275,36 +244,17 @@ export const GifPickerGridItem = observer(function GifPickerGridItem({
 				data-flx="channel.pickers.gif.gif-picker-grid-item.grid-item.click"
 			>
 				{hasPreview && (
-					<div
-						className={styles.gifMediaContainer}
-						data-flx="channel.pickers.gif.gif-picker-grid-item.gif-media-container--2"
-					>
-						{usesVideoElement ? (
-							<div
-								ref={videoContainerRef}
-								className={styles.gifVideoContainer}
-								data-flx="channel.pickers.gif.gif-picker-grid-item.gif-video-container--2"
-							>
-								{stillSrc !== null && (
-									<PickerThumbnail
-										src={stillSrc}
-										alt=""
-										className={styles.gif}
-										placeholder={thumbnailPlaceholder}
-										data-flx="channel.pickers.gif.gif-picker-grid-item.gif--3"
-									/>
-								)}
-							</div>
-						) : (
-							<PickerThumbnail
-								src={thumbnailSrc}
-								alt=""
-								className={styles.gif}
-								placeholder={thumbnailPlaceholder}
-								data-flx="channel.pickers.gif.gif-picker-grid-item.gif"
-							/>
-						)}
-					</div>
+					<GifTileMedia
+						proxySrc={proxySrc}
+						mediaSourceUrl={mediaSourceUrl}
+						contentType={item.previewContentType ?? ''}
+						placeholder={null}
+						alt=""
+						isHovering={isHovering}
+						isFocused={isFocused}
+						isInViewport={isInViewport}
+						data-flx="channel.pickers.gif.gif-picker-grid-item.category-media"
+					/>
 				)}
 				<div
 					className={styles.gridItemBackdrop}
@@ -450,47 +400,17 @@ export const GifPickerGridItem = observer(function GifPickerGridItem({
 				}
 				data-flx="channel.pickers.gif.gif-picker-grid-item.grid-item.click--2"
 			>
-				<div
-					className={clsx(styles.gifMediaContainer, styles.gifMediaContainerPlaceholder)}
-					data-flx="channel.pickers.gif.gif-picker-grid-item.gif-media-container--3"
-				>
-					{usesVideoElement ? (
-						<div
-							ref={videoContainerRef}
-							className={styles.gifVideoContainer}
-							data-flx="channel.pickers.gif.gif-picker-grid-item.gif-video-container--3"
-						>
-							{stillSrc !== null ? (
-								<PickerThumbnail
-									src={stillSrc}
-									alt=""
-									className={styles.gif}
-									placeholder={thumbnailPlaceholder}
-									data-flx="channel.pickers.gif.gif-picker-grid-item.gif--4"
-								/>
-							) : (
-								videoThumbHashURL != null && (
-									<img
-										src={videoThumbHashURL}
-										alt=""
-										aria-hidden
-										data-flx="channel.pickers.gif.gif-picker-grid-item.img--2"
-									/>
-								)
-							)}
-						</div>
-					) : (
-						hasThumbnailContent && (
-							<PickerThumbnail
-								src={thumbnailSrc}
-								alt={gif.title || ''}
-								className={styles.gif}
-								placeholder={thumbnailPlaceholder}
-								data-flx="channel.pickers.gif.gif-picker-grid-item.gif--2"
-							/>
-						)
-					)}
-				</div>
+				<GifTileMedia
+					proxySrc={gif.proxy_src}
+					mediaSourceUrl={gif.src}
+					contentType={gif.contentType ?? ''}
+					placeholder={gif.placeholder ?? FavoriteGif.findByUrl(favoriteGifUrl)?.placeholder ?? null}
+					alt={gif.title || ''}
+					isHovering={isHovering}
+					isFocused={isFocused}
+					isInViewport={isInViewport}
+					data-flx="channel.pickers.gif.gif-picker-grid-item.gif-media"
+				/>
 				<div
 					className={styles.gridItemBackdrop}
 					data-flx="channel.pickers.gif.gif-picker-grid-item.grid-item-backdrop--2"
@@ -542,5 +462,86 @@ export const GifPickerGridItem = observer(function GifPickerGridItem({
 				)}
 			</div>
 		</FocusRing>
+	);
+});
+
+export const GifTileMedia = observer(function GifTileMedia({
+	proxySrc,
+	mediaSourceUrl,
+	contentType,
+	placeholder,
+	alt,
+	isHovering,
+	isFocused,
+	isInViewport,
+}: {
+	proxySrc: string | null;
+	mediaSourceUrl: string | null;
+	contentType: string;
+	placeholder: string | null;
+	alt: string;
+	isHovering: boolean;
+	isFocused: boolean;
+	isInViewport: boolean;
+}) {
+	const videoPool = useGifVideoPool();
+	const videoContainerRef = useRef<HTMLDivElement>(null);
+	const hasProxySrc = proxySrc !== null && proxySrc.length > 0;
+	const usesVideoElement = hasProxySrc && resolvesToVideo(contentType, proxySrc, mediaSourceUrl);
+	const videoThumbHashURL = decodeThumbHashDataURL(usesVideoElement ? placeholder : null);
+	const hasThumbnailContent = hasProxySrc || placeholder !== null;
+	const shouldAnimate = Accessibility.animateGifPicker || isHovering || isFocused;
+	const stillSrc = !Accessibility.animateGifPicker && proxySrc ? buildStaticGifPreviewURL(proxySrc) : null;
+	const thumbnailSrc = (shouldAnimate ? proxySrc : stillSrc) ?? '';
+	usePooledVideo({
+		src: usesVideoElement ? proxySrc : null,
+		containerRef: videoContainerRef,
+		videoPool,
+		autoPlay: true,
+		enabled: usesVideoElement && isInViewport && shouldAnimate,
+		wholeFile: true,
+	});
+	return (
+		<div
+			className={clsx(styles.gifMediaContainer, styles.gifMediaContainerPlaceholder)}
+			data-flx="channel.pickers.gif.gif-tile-media.gif-media-container"
+		>
+			{usesVideoElement ? (
+				<div
+					ref={videoContainerRef}
+					className={styles.gifVideoContainer}
+					data-flx="channel.pickers.gif.gif-tile-media.gif-video-container"
+				>
+					{stillSrc !== null ? (
+						<PickerThumbnail
+							src={stillSrc}
+							alt=""
+							className={styles.gif}
+							placeholder={placeholder}
+							data-flx="channel.pickers.gif.gif-tile-media.still"
+						/>
+					) : (
+						videoThumbHashURL != null && (
+							<img
+								src={videoThumbHashURL}
+								alt=""
+								aria-hidden
+								data-flx="channel.pickers.gif.gif-tile-media.thumb-hash"
+							/>
+						)
+					)}
+				</div>
+			) : (
+				hasThumbnailContent && (
+					<PickerThumbnail
+						src={thumbnailSrc}
+						alt={alt}
+						className={styles.gif}
+						placeholder={placeholder}
+						data-flx="channel.pickers.gif.gif-tile-media.thumbnail"
+					/>
+				)
+			)}
+		</div>
 	);
 });

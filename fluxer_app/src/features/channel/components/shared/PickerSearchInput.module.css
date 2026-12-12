@@ -16,7 +16,6 @@
 	border-radius: var(--radius-md);
 	color: var(--text-primary);
 	cursor: pointer;
-	transition: background-color 0.1s ease-out;
 	flex-shrink: 0;
 }
 
@@ -46,10 +45,35 @@
 	border-radius: var(--radius-sm);
 	color: var(--text-primary-muted);
 	cursor: pointer;
-	transition: color 0.1s ease-out;
 }
 
 .clearButton:hover {
+	color: var(--text-primary);
+}
+
+.searchInputWithAddon {
+	padding-inline-end: 4.25rem;
+}
+
+.addonButton {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.75rem;
+	height: 1.75rem;
+	border-radius: var(--radius-sm);
+	color: var(--text-primary-muted);
+	background-color: transparent;
+	cursor: pointer;
+}
+
+.addonButton:hover {
+	color: var(--text-primary);
+}
+
+.addonButtonActive,
+.addonButtonActive:hover {
+	background-color: var(--background-modifier-selected);
 	color: var(--text-primary);
 }
 

@@ -4053,8 +4053,10 @@ msgstr "Actual size"
 #. Action label for adding the current selection.
 #. Button label in the sticker or favorite media editor that adds the typed tag to the tag list.
 #. Button or menu action label in the add custom search engine modal. Keep it concise.
+#. Submit button in the dialog that adds a link to Favorites.
 #: src/features/expressions/components/modals/AddFavoriteChannelModal.tsx
 #: src/features/expressions/components/modals/TagListField.tsx
+#: src/features/favorites/components/AddFavoriteLinkModal.tsx
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 #: src/features/relationship/components/modals/AddFriendsToGroupModal.tsx
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
@@ -4561,6 +4563,11 @@ msgstr "Add friends"
 #: src/features/channel/components/direct_message/GroupDMWelcomeSection.tsx
 msgid "Add friends to group"
 msgstr "Add friends to group"
+
+#. Menu item, button and dialog title for adding a web link to Favorites.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Add from link"
+msgstr "Add from link"
 
 #. Accessible label of the attach button in the new post composer.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -16704,6 +16711,11 @@ msgstr "Enter a code in the format ABCD-1234."
 msgid "Enter a community name between 1 and 100 characters."
 msgstr "Enter a community name between 1 and 100 characters."
 
+#. Error under the link field when the text is not a web address.
+#: src/features/favorites/components/AddFavoriteLinkModal.tsx
+msgid "Enter a link that starts with http:// or https://."
+msgstr "Enter a link that starts with http:// or https://."
+
 #. Placeholder of the message composer in the new forum post composer.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "Enter a message"
@@ -23111,10 +23123,12 @@ msgstr "link"
 #. Channel type option in the create channel modal.
 #. Column heading in the downloaded spreadsheet of gift links. The gift link.
 #. Fallback name of a new favorite link.
+#. Form field label for the address of a link to add to Favorites.
 #. Label for the has:link option in the mobile content-type filter sheet.
 #. Type of a favorite, shown in its details line.
 #: src/features/channel/utils/ChannelCreateModalUtils.ts
 #: src/features/channel/utils/ChannelUtils.tsx
+#: src/features/favorites/components/AddFavoriteLinkModal.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/favorites/utils/FavoriteAutofill.ts
 #: src/features/gift/utils/GiftLinkExport.ts
@@ -27902,8 +27916,10 @@ msgstr "Open {productName}"
 msgid "Open {productName} in your browser"
 msgstr "Open {productName} in your browser"
 
+#. Accessible label for a favorite thumbnail in the Favorites library that opens the media viewer. Preserve {title}; it is inserted by code.
 #. Button or menu action label in the channel and chat gif picker grid item. Keep it concise. Preserve {title}; it is inserted by code.
 #: src/features/channel/components/pickers/gif/GifPickerGridItem.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 msgid "Open {title}"
 msgstr "Open {title}"
 

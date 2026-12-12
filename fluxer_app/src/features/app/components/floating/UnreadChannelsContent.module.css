@@ -141,10 +141,6 @@
 	background-color: transparent;
 	color: var(--text-primary-muted);
 	cursor: pointer;
-	transition:
-		color 0.15s ease,
-		background-color 0.15s ease,
-		transform 0.18s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 :global(:where(html.window-focused, html.unfocused-fully-interactive):not(.window-focus-activation-guard))

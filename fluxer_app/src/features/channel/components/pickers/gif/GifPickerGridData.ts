@@ -5,7 +5,10 @@ import {
 	inferFormatContentType,
 	pickBestPreviewFormat,
 } from '@app/features/channel/components/pickers/gif/FavoriteGifTypes';
-import type {GifPickerGridItemData} from '@app/features/channel/components/pickers/gif/GifPickerTypes';
+import type {
+	FavoriteAwareGif,
+	GifPickerGridItemData,
+} from '@app/features/channel/components/pickers/gif/GifPickerTypes';
 import type {Gif, GifFeatured} from '@app/features/expressions/commands/GifCommands';
 import * as GifSlugUtils from '@app/features/expressions/utils/GifSlugUtils';
 import AttachmentUrlRefresher from '@app/features/messaging/state/AttachmentUrlRefresher';
@@ -72,33 +75,31 @@ function buildFavoriteGifItems(
 	const items: Array<GifPickerGridItemData> = [];
 	for (let index = favoriteGifs.length - 1; index >= 0; index -= 1) {
 		const entry = favoriteGifs[index];
-		const best = pickBestPreviewFormat(entry.media);
-		const fallbackSrc = GifSlugUtils.isUsableMediaSource(entry.proxy_url) ? freshStoredUrl(entry.proxy_url) : '';
-		const previewSrc = best ? freshStoredUrl(best.format.src) : fallbackSrc;
-		const previewProxySrc = best ? freshStoredUrl(best.format.proxy_src) : fallbackSrc;
-		const previewWidth = best?.format.width ?? entry.width;
-		const previewHeight = best?.format.height ?? entry.height;
-		const previewContentType = best ? inferFormatContentType(best.key) : entry.content_type;
-		items.push({
-			type: 'gif',
-			key: entry.url,
-			gif: {
-				id: entry.url,
-				slug: '',
-				provider,
-				title: 'GIF',
-				url: entry.url,
-				src: previewSrc,
-				proxy_src: previewProxySrc,
-				width: previewWidth > 0 ? previewWidth : DEFAULT_GIF_SIZE,
-				height: previewHeight > 0 ? previewHeight : DEFAULT_GIF_SIZE,
-				media: entry.media,
-				contentType: previewContentType,
-				favoriteGifLookup: {url: entry.url},
-			},
-		});
+		items.push({type: 'gif', key: entry.url, gif: favoriteGifEntryToGif(provider, entry)});
 	}
 	return items;
+}
+
+export function favoriteGifEntryToGif(provider: string, entry: FavoriteGifEntry): FavoriteAwareGif {
+	const best = pickBestPreviewFormat(entry.media);
+	const fallbackSrc = GifSlugUtils.isUsableMediaSource(entry.proxy_url) ? freshStoredUrl(entry.proxy_url) : '';
+	const previewWidth = best?.format.width ?? entry.width;
+	const previewHeight = best?.format.height ?? entry.height;
+	return {
+		id: entry.url,
+		slug: '',
+		provider,
+		title: 'GIF',
+		url: entry.url,
+		src: best ? freshStoredUrl(best.format.src) : fallbackSrc,
+		proxy_src: best ? freshStoredUrl(best.format.proxy_src) : fallbackSrc,
+		width: previewWidth > 0 ? previewWidth : DEFAULT_GIF_SIZE,
+		height: previewHeight > 0 ? previewHeight : DEFAULT_GIF_SIZE,
+		media: entry.media,
+		contentType: best ? inferFormatContentType(best.key) : entry.content_type,
+		placeholder: entry.placeholder ?? null,
+		favoriteGifLookup: {url: entry.url},
+	};
 }
 
 function buildFeaturedItems(input: BuildGifPickerGridDataInput): Array<GifPickerGridItemData> {

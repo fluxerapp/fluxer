@@ -2,7 +2,6 @@
 
 import styles from '@app/features/channel/components/GifPicker.module.css';
 import {buildGifPickerLoadingSkeletonLayout} from '@app/features/channel/components/pickers/gif/GifPickerLoadingSkeletonGridLayout';
-import {motion, useReducedMotion} from 'framer-motion';
 import {useLayoutEffect, useMemo, useRef, useState} from 'react';
 
 interface SkeletonViewportSize {
@@ -15,7 +14,6 @@ const EMPTY_SIZE: SkeletonViewportSize = {width: 0, height: 0};
 export function GifPickerLoadingSkeletonGrid() {
 	const containerRef = useRef<HTMLDivElement>(null);
 	const [viewportSize, setViewportSize] = useState<SkeletonViewportSize>(EMPTY_SIZE);
-	const prefersReducedMotion = useReducedMotion();
 	useLayoutEffect(() => {
 		const element = containerRef.current;
 		if (!element) {
@@ -54,20 +52,9 @@ export function GifPickerLoadingSkeletonGrid() {
 			data-flx="channel.pickers.gif.gif-picker-loading-skeleton-grid"
 		>
 			{layout.map((item) => (
-				<motion.div
+				<div
 					key={item.key}
 					className={styles.loadingSkeletonBlob}
-					initial={prefersReducedMotion ? {opacity: 1, y: 0} : {opacity: 0, y: 14}}
-					animate={{opacity: 1, y: 0}}
-					transition={
-						prefersReducedMotion
-							? {duration: 0}
-							: {
-									duration: 0.42,
-									delay: item.delaySeconds,
-									ease: [0.22, 1, 0.36, 1],
-								}
-					}
 					style={{
 						left: item.left,
 						top: item.top,

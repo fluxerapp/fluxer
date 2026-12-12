@@ -3,12 +3,14 @@
 import {SettingsSection} from '@app/features/app/components/dialogs/shared/SettingsSection';
 import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
 import {exportFavorites} from '@app/features/favorites/commands/FavoritesTransferCommands';
+import {openAddFavoriteLink} from '@app/features/favorites/components/AddFavoriteLinkModal';
 import {
 	FavoriteBadge,
 	FavoritesStaleNotice,
 	FavoriteThumb,
 	favoriteItemKeyAction,
 	favoriteMetaLine,
+	favoriteViewerItem,
 	formatAddedDate,
 } from '@app/features/favorites/components/FavoriteDisplay';
 import {type EditorFocus, FavoriteItemEditor} from '@app/features/favorites/components/FavoriteItemEditor';
@@ -18,12 +20,14 @@ import {
 	favoriteItemSheetGroups,
 } from '@app/features/favorites/components/FavoriteItemMenu';
 import {
+	ADD_FROM_LINK_DESCRIPTOR,
 	EMPTY_HINT_DESKTOP_DESCRIPTOR,
 	EMPTY_HINT_TOUCH_DESCRIPTOR,
 	KIND_LABELS,
 	LOAD_FAILED_DESCRIPTOR,
 	NO_FAVORITES_YET_DESCRIPTOR,
 	NO_RESULTS_DESCRIPTOR,
+	OPEN_FAVORITE_PREVIEW_DESCRIPTOR,
 	REMOVE_FROM_FAVORITES_DESCRIPTOR,
 	SEARCH_FAVORITES_DESCRIPTOR,
 	SORT_BY_DESCRIPTOR,
@@ -49,6 +53,7 @@ import {TRY_AGAIN_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescri
 import {Button} from '@app/features/ui/button/Button';
 import {Checkbox} from '@app/features/ui/checkbox/Checkbox';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
+import * as MediaViewerCommands from '@app/features/ui/commands/MediaViewerCommands';
 import {Combobox} from '@app/features/ui/components/form/FormCombobox';
 import {Input} from '@app/features/ui/components/form/FormInput';
 import {Spinner} from '@app/features/ui/components/Spinner';
@@ -249,6 +254,28 @@ interface ItemControlProps extends React.HTMLAttributes<HTMLDivElement> {
 	open: boolean;
 }
 
+const PreviewThumb = observer(
+	({item, selecting, className}: {item: FavoriteItem; selecting: boolean; className: string}) => {
+		const {i18n} = useLingui();
+		const viewerItem = selecting ? null : favoriteViewerItem(item);
+		const openViewer = (event: React.SyntheticEvent) => {
+			if (viewerItem === null) return;
+			event.preventDefault();
+			event.stopPropagation();
+			MediaViewerCommands.openMediaViewer([viewerItem], 0);
+		};
+		return (
+			<FavoriteThumb
+				item={item}
+				className={className}
+				previewLabel={i18n._(OPEN_FAVORITE_PREVIEW_DESCRIPTOR, {title: item.name})}
+				onPreview={viewerItem === null ? undefined : openViewer}
+				data-flx="favorites.settings.preview-thumb"
+			/>
+		);
+	},
+);
+
 const ItemControl = forwardRef<HTMLDivElement, ItemControlProps>(({selecting, checked, open, ...rest}, ref) =>
 	selecting ? (
 		<div
@@ -293,7 +320,6 @@ const ItemRow = observer(
 					open && styles.rowOpen,
 					menuOpen && styles.rowMenuOpen,
 					checked && styles.rowSelected,
-					item.optimistic && styles.rowOptimistic,
 				)}
 				data-flx="favorites.settings.row"
 			>
@@ -315,7 +341,12 @@ const ItemRow = observer(
 									<Checkbox checked={checked} aria-hidden data-flx="favorites.settings.row.checkbox" />
 								</span>
 							)}
-							<FavoriteThumb item={item} className={styles.thumb} data-flx="favorites.settings.row.thumb" />
+							<PreviewThumb
+								item={item}
+								selecting={selecting}
+								className={styles.thumb}
+								data-flx="favorites.settings.row.thumb"
+							/>
 							<span className={styles.rowText} data-flx="favorites.settings.row.text">
 								<span className={styles.rowName} data-flx="favorites.settings.row.name">
 									{item.name}
@@ -389,7 +420,6 @@ const GridTile = observer(
 						styles.gridTile,
 						(open || menuOpen) && styles.gridTileOpen,
 						checked && styles.gridTileSelected,
-						item.optimistic && styles.rowOptimistic,
 					)}
 					onClick={(event) => onClick(item, event)}
 					onKeyDown={(event) => onKeyDown(item, event)}
@@ -402,7 +432,12 @@ const GridTile = observer(
 								<Checkbox checked={checked} aria-hidden data-flx="favorites.settings.grid-tile.checkbox" />
 							</span>
 						)}
-						<FavoriteThumb item={item} className={styles.gridThumb} data-flx="favorites.settings.grid-tile.thumb" />
+						<PreviewThumb
+							item={item}
+							selecting={selecting}
+							className={styles.gridThumb}
+							data-flx="favorites.settings.grid-tile.thumb"
+						/>
 						{!selecting && <FavoriteBadge item={item} data-flx="favorites.settings.grid-tile.badge" />}
 					</span>
 					<span className={styles.gridName} data-flx="favorites.settings.grid-tile.name">
@@ -498,6 +533,9 @@ const LibraryToolbar = ({
 						</button>
 					))}
 				</div>
+				<Button variant="secondary" small onClick={openAddFavoriteLink} data-flx="favorites.settings.toolbar.add-link">
+					{i18n._(ADD_FROM_LINK_DESCRIPTOR)}
+				</Button>
 				<span className={styles.selectSlot} data-flx="favorites.settings.toolbar.select-slot">
 					<Button variant="secondary" small onClick={onToggleSelecting} data-flx="favorites.settings.toolbar.select">
 						{i18n._(selecting ? DONE_DESCRIPTOR : SELECT_DESCRIPTOR)}

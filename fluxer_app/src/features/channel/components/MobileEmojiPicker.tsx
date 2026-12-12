@@ -223,7 +223,6 @@ export const MobileEmojiPicker = observer(
 			listMetrics,
 			leadRows: 0,
 			zoomLevel,
-			renderedCount: renderedEmojis.length,
 		});
 
 		const searchBar = (

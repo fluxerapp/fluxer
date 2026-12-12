@@ -5,13 +5,14 @@ import sharedStyles from '@app/features/channel/components/ExpressionPickerShare
 import {GifVideoPoolProvider} from '@app/features/channel/components/GifVideoPool';
 import {GifPickerLoadingSkeletonGrid} from '@app/features/channel/components/pickers/gif/GifPickerLoadingSkeletonGrid';
 import {PickerThumbnail} from '@app/features/channel/components/pickers/shared/PickerThumbnail';
-import {PickerSearchInput} from '@app/features/channel/components/shared/PickerSearchInput';
+import {PickerSearchAddonButton, PickerSearchInput} from '@app/features/channel/components/shared/PickerSearchInput';
 import {
 	ExpressionPickerHeaderPortal,
 	useExpressionPickerHeaderPortal,
 } from '@app/features/expressions/components/popouts/ExpressionPickerPopout';
 import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
 import {exportFavorites, pickAndImportFavorites} from '@app/features/favorites/commands/FavoritesTransferCommands';
+import {openAddFavoriteLink} from '@app/features/favorites/components/AddFavoriteLinkModal';
 import {
 	FavoritesStaleNotice,
 	favoritePickerMetaLine,
@@ -36,6 +37,7 @@ import {
 	popoverFallback,
 } from '@app/features/favorites/components/FavoritesGrid';
 import {
+	ADD_FROM_LINK_DESCRIPTOR,
 	CHECK_CONNECTION_DESCRIPTOR,
 	EDIT_TAGS_DESCRIPTOR,
 	EMPTY_HINT_DESKTOP_DESCRIPTOR,
@@ -98,10 +100,11 @@ import type {I18n} from '@lingui/core';
 import {useLingui} from '@lingui/react/macro';
 import {
 	ClockCounterClockwiseIcon,
-	DotsThreeIcon,
 	GearSixIcon,
 	type ImageIcon,
+	LinkIcon,
 	MagnifyingGlassIcon,
+	SlidersHorizontalIcon,
 	StarIcon,
 	TrayArrowDownIcon,
 	TrayArrowUpIcon,
@@ -117,8 +120,6 @@ const TAG_EDITOR_GAP_PX = 6;
 
 interface FavoritesCollectionProps {
 	onClose?: () => void;
-	fixedKind?: FavoriteKindFilter;
-	header?: 'auto' | 'none';
 }
 
 function readSort(): FavoriteSort {
@@ -275,6 +276,18 @@ const DesktopPickerMenu = observer(
 						data-flx="favorites.favorites-collection.menu.sort"
 					/>
 				</MenuGroup>
+				<MenuGroup data-flx="favorites.favorites-collection.menu.add-group">
+					<MenuItem
+						icon={<LinkIcon weight="bold" size={20} data-flx="favorites.favorites-collection.menu.add-link-icon" />}
+						onClick={() => {
+							onClose();
+							openAddFavoriteLink();
+						}}
+						data-flx="favorites.favorites-collection.menu.add-link"
+					>
+						{i18n._(ADD_FROM_LINK_DESCRIPTOR)}
+					</MenuItem>
+				</MenuGroup>
 				<MenuGroup data-flx="favorites.favorites-collection.menu.transfer-group">
 					<MenuItem
 						icon={
@@ -372,6 +385,15 @@ function touchMenuGroups(
 						selected: view === option,
 						onSelect: () => onView(option),
 					})),
+				},
+			],
+		},
+		{
+			items: [
+				{
+					icon: <LinkIcon weight="bold" size={20} data-flx="favorites.favorites-collection.sheet.add-link-icon" />,
+					label: i18n._(ADD_FROM_LINK_DESCRIPTOR),
+					onClick: close(openAddFavoriteLink),
 				},
 			],
 		},
@@ -512,7 +534,7 @@ const LoadFailed = () => {
 	);
 };
 
-const FavoritesPicker = observer(({onClose, fixedKind, header = 'auto'}: FavoritesCollectionProps) => {
+const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 	const {i18n} = useLingui();
 	const touch = MobileLayout.enabled;
 	const headerPortal = useExpressionPickerHeaderPortal();
@@ -532,8 +554,7 @@ const FavoritesPicker = observer(({onClose, fixedKind, header = 'auto'}: Favorit
 		...(FavoriteItems.hasUsed ? (['recent'] as const) : []),
 		...FavoriteItems.presentKinds,
 	];
-	const pickedView: PickerView = views.includes(chosenView) ? chosenView : 'all';
-	const view: PickerView = fixedKind && fixedKind !== 'all' ? fixedKind : pickedView;
+	const view: PickerView = views.includes(chosenView) ? chosenView : 'all';
 	const inputRef = useRef<HTMLInputElement>(null);
 	const mainRef = useRef<HTMLDivElement>(null);
 	useSearchInputAutofocus(inputRef);
@@ -562,7 +583,7 @@ const FavoritesPicker = observer(({onClose, fixedKind, header = 'auto'}: Favorit
 
 	const intro = FavoritesIntro.pendingItemId;
 	useEffect(() => {
-		if (fixedKind || intro === null || FavoriteItems.status !== 'loaded') return;
+		if (intro === null || FavoriteItems.status !== 'loaded') return;
 		const claimed = FavoritesIntro.claimForPicker();
 		if (claimed === null) return;
 		setQuery('');
@@ -570,7 +591,7 @@ const FavoritesPicker = observer(({onClose, fixedKind, header = 'auto'}: Favorit
 		setSort('added');
 		setActiveKey(FavoriteItems.get(claimed)?.renderKey ?? claimed);
 		setHintId(claimed);
-	}, [fixedKind, intro, FavoriteItems.status, setSort]);
+	}, [intro, FavoriteItems.status, setSort]);
 	useEffect(() => {
 		if (hintId !== null && FavoriteItems.get(hintId) === null) setHintId(null);
 	}, [hintId, allItems]);
@@ -700,7 +721,7 @@ const FavoritesPicker = observer(({onClose, fixedKind, header = 'auto'}: Favorit
 	const failed = FavoriteItems.loadFailed && FavoriteItems.status !== 'loaded';
 	const loading = !failed && (FavoriteItems.status !== 'loaded' || FavoriteItems.state?.ready === false);
 	const totalEmpty = !loading && allItems.length === 0 && remote.items.length === 0 && query.length === 0;
-	const showRail = !touch && !fixedKind;
+	const showRail = !touch;
 
 	const headerRow = (
 		<div className={styles.header} data-flx="favorites.favorites-collection.header">
@@ -709,43 +730,32 @@ const FavoritesPicker = observer(({onClose, fixedKind, header = 'auto'}: Favorit
 				onChange={setQuery}
 				placeholder={i18n._(SEARCH_FAVORITES_DESCRIPTOR)}
 				inputRef={inputRef}
-				data-flx="favorites.favorites-collection.header.search-input"
-			/>
-			<Tooltip
-				text={i18n._(FAVORITES_OPTIONS_DESCRIPTOR)}
-				position="top"
-				data-flx="favorites.favorites-collection.header.tooltip"
-			>
-				<FocusRing offset={-2} data-flx="favorites.favorites-collection.header.focus-ring">
-					<button
-						type="button"
-						className={clsx(styles.menuButton, menuOpen && styles.menuButtonOpen)}
-						aria-label={i18n._(FAVORITES_OPTIONS_DESCRIPTOR)}
-						aria-haspopup="menu"
+				trailingAddon={
+					<PickerSearchAddonButton
+						icon={SlidersHorizontalIcon}
+						label={i18n._(FAVORITES_OPTIONS_DESCRIPTOR)}
+						active={menuOpen}
+						hasPopup="menu"
 						onClick={openMenu}
 						data-flx="favorites.favorites-collection.header.menu-button"
-					>
-						<DotsThreeIcon weight="bold" size={20} data-flx="favorites.favorites-collection.header.menu-icon" />
-					</button>
-				</FocusRing>
-			</Tooltip>
+					/>
+				}
+				data-flx="favorites.favorites-collection.header.search-input"
+			/>
 		</div>
 	);
-	let headerElement: React.ReactNode = null;
-	if (header === 'auto') {
-		headerElement = hasHeaderPortal ? (
-			<ExpressionPickerHeaderPortal data-flx="favorites.favorites-collection.header-portal">
-				{headerRow}
-			</ExpressionPickerHeaderPortal>
-		) : (
-			<div className={styles.headerInline} data-flx="favorites.favorites-collection.header-wrap">
-				{headerRow}
-			</div>
-		);
-	}
+	const headerElement = hasHeaderPortal ? (
+		<ExpressionPickerHeaderPortal data-flx="favorites.favorites-collection.header-portal">
+			{headerRow}
+		</ExpressionPickerHeaderPortal>
+	) : (
+		<div className={styles.headerInline} data-flx="favorites.favorites-collection.header-wrap">
+			{headerRow}
+		</div>
+	);
 
 	let sectionHead: React.ReactNode = null;
-	if (!fixedKind && !loading && !failed && !totalEmpty && items.length > 0 && searching) {
+	if (!loading && !failed && !totalEmpty && items.length > 0 && searching) {
 		sectionHead = (
 			<div className={styles.sectionHead} data-flx="favorites.favorites-collection.section-head">
 				<span className={styles.sectionHeadText} data-flx="favorites.favorites-collection.section-title">
@@ -819,7 +829,6 @@ const FavoritesPicker = observer(({onClose, fixedKind, header = 'auto'}: Favorit
 				suspended={renamingKey !== null || tagEditor !== null}
 				canLoadMore={!remote.exhausted}
 				partialCount={remote.partial ? remote.scanned : null}
-				gifColumns={fixedKind === 'gif'}
 				onLoadMore={remote.loadMore}
 				onDismissHint={dismissHint}
 				onActivate={activate}
