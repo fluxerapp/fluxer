@@ -5,7 +5,7 @@ package instance
 var envSecretVars = []string{
 	"FLUXER_SETUP_TOKEN", "POSTGRES_PASSWORD", "MEILI_MASTER_KEY", "FLUXER_S3_SECRET_KEY", "LIVEKIT_API_SECRET",
 	"FLUXER_SUDO_MODE_SECRET", "FLUXER_CONNECTION_INITIATION_SECRET", "FLUXER_PROFILE_PSEUDONYM_SECRET", "FLUXER_ADDRESS_HASH_SECRET", "FLUXER_VAPID_PRIVATE_KEY",
-	"FLUXER_GATEWAY_RPC_AUTH_TOKEN", "FLUXER_MEDIA_PROXY_SECRET_KEY", "FLUXER_MEDIA_PROXY_UPLOAD_RELAY_SECRET_BASE64",
+	"FLUXER_GATEWAY_RPC_AUTH_TOKEN", "FLUXER_MEDIA_PROXY_SECRET_KEY", "FLUXER_MEDIA_PROXY_INTERNAL_KEYS", "FLUXER_MEDIA_PROXY_URL_SIGNING_KEYS", "FLUXER_MEDIA_PROXY_UPLOAD_RELAY_SECRET_BASE64",
 	"FLUXER_ADMIN_SECRET_KEY_BASE", "FLUXER_ADMIN_OAUTH_CLIENT_SECRET", "FLUXER_ADMIN_SSO_CLIENT_SECRET", "FLUXER_SSO_CLIENT_SECRET", "FLUXER_ERLANG_COOKIE", "FLUXER_ACTIVITYPUB_SIGNING_KEY_BASE64",
 	"FLUXER_API_TRUSTED_CALLERS", "FLUXER_CACHE_PURGE_HTTP_TOKEN", "FLUXER_CACHE_PURGE_CONTROLLER_TOKEN",
 	"FLUXER_NATS_AUTH_TOKEN", "FLUXER_SEARCH_PASSWORD", "FLUXER_SEARCH_API_KEY", "FLUXER_AUTH_BLUESKY_KEYS", "FLUXER_EMAIL_WEBHOOK_SECRET",
@@ -33,6 +33,8 @@ var envVars = []envVar{
 	{"FLUXER_VAPID_PRIVATE_KEY", "secrets", "The private half of the VAPID key pair for browser push notifications, as unpadded base64url of the 32-byte P-256 private key. The value is 43 characters long. It must match FLUXER_VAPID_PUBLIC_KEY."},
 	{"FLUXER_GATEWAY_RPC_AUTH_TOKEN", "secrets", "The token the api, worker, gateway and push services use to authenticate internal calls to each other."},
 	{"FLUXER_MEDIA_PROXY_SECRET_KEY", "secrets", "The key that signs the `/external/` URLs for third-party media, such as link preview images and GIF results. The API also uses it to call the media proxy's internal endpoints. It doesn't sign uploaded attachments, which use FLUXER_MEDIA_PROXY_ATTACHMENT_URL_SECRETS_BASE64. Changing it doesn't affect anything stored, but proxy URLs that were already handed out stop working, such as link preview images in clients that are open, until they reload. Keep the value secret."},
+	{"FLUXER_MEDIA_PROXY_INTERNAL_KEYS", "secrets", "Keys the API and workers use to call the media proxy's internal endpoints, as id:secret pairs separated by commas, newest first. The media proxy accepts every key in the list and callers use the first, so you can add a new key, roll, then remove the old one without downtime. When it's empty, Fluxer uses FLUXER_MEDIA_PROXY_SECRET_KEY. Keep the value secret."},
+	{"FLUXER_MEDIA_PROXY_URL_SIGNING_KEYS", "secrets", "Keys that sign the `/external/` media URLs, as id:secret pairs separated by commas, newest first. New URLs use the first key and the media proxy accepts every key in the list, so URLs signed with an older key keep working until you remove it. Saved favorites store signed URLs, so keep old keys listed. When it's empty, Fluxer uses FLUXER_MEDIA_PROXY_SECRET_KEY. Keep the value secret."},
 	{"FLUXER_MEDIA_PROXY_UPLOAD_RELAY_SECRET_BASE64", "secrets", "The key that signs upload relay tokens, as standard base64 that decodes to at least 32 bytes."},
 	{"FLUXER_ADMIN_SECRET_KEY_BASE", "secrets", "The key the admin panel signs its sessions, CSRF tokens and OAuth state with. Changing it signs everyone out of the admin panel."},
 	{"FLUXER_ADMIN_OAUTH_CLIENT_SECRET", "secrets", "The OAuth2 client secret the admin panel uses to sign in through the API."},

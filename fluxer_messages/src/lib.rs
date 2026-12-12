@@ -13,12 +13,13 @@ use fluxer_common::config::EnvMap;
 use fluxer_svc::config::{DatabaseBackend, Mode, ServiceConfig};
 use fluxer_svc::transport::NatsTransport;
 use router_impl::MessagesRouter;
-use shard_impl::MessagesShard;
+use shard_impl::{MediaSigning, MessagesShard};
 use tokio_util::sync::CancellationToken;
 
 pub struct Config {
     service: ServiceConfig,
     reaction_counts: reaction_counts::ReactionCountConfig,
+    media_signing: Option<MediaSigning>,
 }
 
 impl Config {
@@ -31,9 +32,14 @@ impl Config {
         let mut reaction_counts =
             reaction_counts::ReactionCountConfig::from_env(env, default_mode)?;
         reaction_counts.fleet_pods = service.shard_count;
+        let media_signing = match service.mode {
+            Mode::Router => None,
+            Mode::Shard | Mode::Combined => Some(MediaSigning::from_env(env)?),
+        };
         Ok(Self {
             reaction_counts,
             service,
+            media_signing,
         })
     }
 }
@@ -75,20 +81,34 @@ async fn build_shard(
     transport: &NatsTransport,
 ) -> anyhow::Result<MessagesShard<NatsTransport>> {
     let config = &settings.service;
+    let media_signing = settings
+        .media_signing
+        .clone()
+        .ok_or_else(|| anyhow::anyhow!("a messages shard needs its media signing keys"))?;
     match config.database_backend {
         DatabaseBackend::Postgres => {
             let postgres_config = fluxer_svc::postgres::PostgresConfig::from_service_config(config);
             let pool = fluxer_svc::postgres::connect(&postgres_config).await?;
             let kv = fluxer_svc::postgres::KvClient::new(pool, &postgres_config)?;
-            MessagesShard::new_postgres(kv, transport.clone(), settings.reaction_counts.clone())
+            MessagesShard::new_postgres(
+                kv,
+                transport.clone(),
+                settings.reaction_counts.clone(),
+                media_signing,
+            )
         }
         DatabaseBackend::Cassandra => {
             #[cfg(feature = "scylla")]
             {
                 let scylla_config = fluxer_svc::scylla::ScyllaConfig::from_service_config(config);
                 let db = fluxer_svc::scylla::connect(&scylla_config).await?;
-                MessagesShard::new_scylla(db, transport.clone(), settings.reaction_counts.clone())
-                    .await
+                MessagesShard::new_scylla(
+                    db,
+                    transport.clone(),
+                    settings.reaction_counts.clone(),
+                    media_signing,
+                )
+                .await
             }
             #[cfg(not(feature = "scylla"))]
             {

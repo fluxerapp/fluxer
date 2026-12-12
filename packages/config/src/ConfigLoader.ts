@@ -166,6 +166,8 @@ function defaultConfig(): MasterConfig {
 			},
 			media_proxy: {
 				secret_key: '',
+				internal_keys: [],
+				url_signing_keys: [],
 				upload_relay: {
 					endpoint: 'http://localhost:8088/media',
 					secret_base64: '',
@@ -499,6 +501,65 @@ function validateUploadRelaySecret(value: string): void {
 	if (Buffer.from(trimmed, 'base64').length < 32) {
 		throw new Error('FLUXER_MEDIA_PROXY_UPLOAD_RELAY_SECRET_BASE64 must decode to at least 32 bytes');
 	}
+}
+
+interface MediaProxyKey {
+	id: string;
+	secret: string;
+}
+
+type MediaProxyKeyRing = [MediaProxyKey, ...Array<MediaProxyKey>];
+
+const MEDIA_PROXY_KEY_ID = /^[A-Za-z0-9._-]{1,32}$/u;
+const MEDIA_PROXY_KEY_MIN_LENGTH = 32;
+
+function resolveMediaProxyKeyRing(entries: Array<string>, legacySecret: string, envName: string): MediaProxyKeyRing {
+	const keys: Array<MediaProxyKey> = [];
+	for (const raw of entries) {
+		const entry = raw.trim();
+		if (entry.length === 0) {
+			continue;
+		}
+		const separator = entry.indexOf(':');
+		if (separator < 0) {
+			throw new Error(`${envName} entries must look like id:secret`);
+		}
+		const id = entry.slice(0, separator).trim();
+		const secret = entry.slice(separator + 1).trim();
+		if (!MEDIA_PROXY_KEY_ID.test(id)) {
+			throw new Error(`${envName} key ids must be 1 to 32 letters, digits, dots, dashes or underscores`);
+		}
+		if (secret.length < MEDIA_PROXY_KEY_MIN_LENGTH && !(id === 'legacy' && secret.length > 0)) {
+			throw new Error(`${envName} key ${id} must be at least ${MEDIA_PROXY_KEY_MIN_LENGTH} characters`);
+		}
+		if (keys.some((key) => key.id === id)) {
+			throw new Error(`${envName} has key ${id} twice`);
+		}
+		keys.push({id, secret});
+	}
+	const [first, ...rest] = keys;
+	if (first) {
+		return [first, ...rest];
+	}
+	const legacy = legacySecret.trim();
+	if (legacy.length === 0) {
+		throw missingSetting(`${envName} or FLUXER_MEDIA_PROXY_SECRET_KEY`);
+	}
+	return [{id: 'legacy', secret: legacy}];
+}
+
+export function resolveMediaProxyInternalKeys(config: MasterConfig): MediaProxyKeyRing {
+	const mediaProxy = config.services.media_proxy;
+	return resolveMediaProxyKeyRing(mediaProxy.internal_keys, mediaProxy.secret_key, 'FLUXER_MEDIA_PROXY_INTERNAL_KEYS');
+}
+
+export function resolveMediaProxyUrlSigningKeys(config: MasterConfig): MediaProxyKeyRing {
+	const mediaProxy = config.services.media_proxy;
+	return resolveMediaProxyKeyRing(
+		mediaProxy.url_signing_keys,
+		mediaProxy.secret_key,
+		'FLUXER_MEDIA_PROXY_URL_SIGNING_KEYS',
+	);
 }
 
 function isCanonicalStandardBase64(value: string): boolean {
@@ -939,7 +1000,8 @@ function normalizeConfig(config: MasterConfig): MasterConfig {
 	applyProfilePseudonymSecret(config);
 	applyAddressHashSecret(config);
 	validateVapidConfig(config);
-	requireString(config.services.media_proxy.secret_key, 'FLUXER_MEDIA_PROXY_SECRET_KEY');
+	resolveMediaProxyInternalKeys(config);
+	resolveMediaProxyUrlSigningKeys(config);
 	validateUploadRelaySecret(config.services.media_proxy.upload_relay.secret_base64);
 	validateAttachmentUrlSecrets(config.services.media_proxy.attachment_urls.secrets_base64);
 	requireString(config.services.admin.secret_key_base, 'FLUXER_ADMIN_SECRET_KEY_BASE');

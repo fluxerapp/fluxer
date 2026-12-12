@@ -31,8 +31,16 @@ fn debug_output_never_reveals_a_secret() {
     let rendered = format!("{cfg:?}");
     assert!(!rendered.contains("signing-secret-material"));
     assert!(!rendered.contains("relay-secret-material"));
-    assert_eq!(2, rendered.matches("[REDACTED]").count());
-    assert_eq!("signing-secret-material", cfg.secret_key.expose());
+    assert_eq!(1, rendered.matches("[REDACTED]").count());
+    assert_eq!(2, rendered.matches("[\"legacy\"]").count());
+    assert_eq!(
+        "signing-secret-material",
+        cfg.internal_keys.signing_secret()
+    );
+    assert_eq!(
+        b"signing-secret-material",
+        cfg.url_signing_keys.signing_key()
+    );
 }
 
 #[test]

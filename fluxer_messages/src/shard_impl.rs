@@ -21,6 +21,8 @@ use crate::types::{
 use crate::udt;
 use base64::prelude::{BASE64_STANDARD, Engine};
 use chrono::{DateTime, Utc};
+use fluxer_common::config::EnvMap;
+use fluxer_common::media_keys::KeyRing;
 use fluxer_common::time::{unix_millis, unix_seconds};
 use fluxer_common::user_partial::{FLUXER_SYSTEM_USER_ID, UserPartialFields, fluxer_system_user};
 use fluxer_svc::shard::ShardService;
@@ -143,9 +145,38 @@ const MESSAGE_COLUMNS: &str = "\
     has_reaction, version, \
     attachments, embeds, poll, sticker_items, message_reference, call, message_snapshots";
 
+const ATTACHMENT_URL_SECRETS_VAR: &str = "FLUXER_MEDIA_PROXY_ATTACHMENT_URL_SECRETS_BASE64";
+
 pub struct MessagesShard<T> {
     storage: MessagesStorage,
     transport: T,
+    media_signing: MediaSigning,
+}
+
+#[derive(Clone, Default)]
+pub struct MediaSigning {
+    url_signing_key: Vec<u8>,
+    attachment_url_secret: Vec<u8>,
+}
+
+impl MediaSigning {
+    pub fn from_env(env: &EnvMap) -> anyhow::Result<Self> {
+        let url_signing = KeyRing::url_signing(env)?;
+        let attachment_url_secret = match env.get(ATTACHMENT_URL_SECRETS_VAR).and_then(|list| {
+            list.split(',')
+                .map(str::trim)
+                .find(|entry| !entry.is_empty())
+        }) {
+            Some(encoded) => BASE64_STANDARD.decode(encoded).map_err(|_| {
+                anyhow::anyhow!("{ATTACHMENT_URL_SECRETS_VAR} entries must be standard base64")
+            })?,
+            None => Vec::new(),
+        };
+        Ok(Self {
+            url_signing_key: url_signing.signing_key().to_vec(),
+            attachment_url_secret,
+        })
+    }
 }
 
 #[cfg(test)]
@@ -375,7 +406,7 @@ struct ResponseBuildOptions {
     message_history_cutoff_ms: Option<i64>,
     can_read_message_history: bool,
     media_endpoint: String,
-    media_proxy_secret_key: String,
+    url_signing_key: Vec<u8>,
     attachment_url_secret: Vec<u8>,
     include_reactions: bool,
     nonce: Option<String>,
@@ -462,6 +493,7 @@ impl<T: Transport> MessagesShard<T> {
         kv: postgres::KvClient,
         transport: T,
         reaction_count_config: ReactionCountConfig,
+        media_signing: MediaSigning,
     ) -> anyhow::Result<Self> {
         let poll_counts = ReactionCounts::new(
             CountStore::postgres(kv.clone(), CountFamily::PollVotes),
@@ -481,6 +513,7 @@ impl<T: Transport> MessagesShard<T> {
                 poll_counts,
             }),
             transport,
+            media_signing,
         })
     }
 
@@ -489,6 +522,7 @@ impl<T: Transport> MessagesShard<T> {
         db: Arc<Session>,
         transport: T,
         reaction_count_config: ReactionCountConfig,
+        media_signing: MediaSigning,
     ) -> anyhow::Result<Self> {
         let stmt_get_by_id = db
             .prepare(format!(
@@ -596,6 +630,7 @@ impl<T: Transport> MessagesShard<T> {
                 poll_counts,
             })),
             transport,
+            media_signing,
         })
     }
 
@@ -2818,8 +2853,6 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                 message_history_cutoff_ms,
                 can_read_message_history,
                 media_endpoint,
-                media_proxy_secret_key,
-                attachment_url_secret_base64,
                 include_reactions,
                 attachment_decay,
                 nonce,
@@ -2847,10 +2880,8 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                             message_history_cutoff_ms,
                             can_read_message_history,
                             media_endpoint,
-                            media_proxy_secret_key,
-                            attachment_url_secret: decode_attachment_url_secret(
-                                attachment_url_secret_base64.as_deref(),
-                            ),
+                            url_signing_key: self.media_signing.url_signing_key.clone(),
+                            attachment_url_secret: self.media_signing.attachment_url_secret.clone(),
                             include_reactions: include_reactions.unwrap_or(true),
                             attachment_decay: attachment_decay.unwrap_or(true),
                             nonce,
@@ -2876,8 +2907,6 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                 message_history_cutoff_ms,
                 can_read_message_history,
                 media_endpoint,
-                media_proxy_secret_key,
-                attachment_url_secret_base64,
                 include_reactions,
                 attachment_decay,
                 nonce,
@@ -2901,10 +2930,8 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                             message_history_cutoff_ms,
                             can_read_message_history,
                             media_endpoint,
-                            media_proxy_secret_key,
-                            attachment_url_secret: decode_attachment_url_secret(
-                                attachment_url_secret_base64.as_deref(),
-                            ),
+                            url_signing_key: self.media_signing.url_signing_key.clone(),
+                            attachment_url_secret: self.media_signing.attachment_url_secret.clone(),
                             include_reactions: include_reactions.unwrap_or(true),
                             attachment_decay: attachment_decay.unwrap_or(true),
                             nonce,
@@ -2930,8 +2957,6 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                 message_history_cutoff_ms,
                 can_read_message_history,
                 media_endpoint,
-                media_proxy_secret_key,
-                attachment_url_secret_base64,
                 include_reactions,
                 attachment_decay,
                 include_hidden,
@@ -2954,10 +2979,8 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                             message_history_cutoff_ms,
                             can_read_message_history,
                             media_endpoint,
-                            media_proxy_secret_key,
-                            attachment_url_secret: decode_attachment_url_secret(
-                                attachment_url_secret_base64.as_deref(),
-                            ),
+                            url_signing_key: self.media_signing.url_signing_key.clone(),
+                            attachment_url_secret: self.media_signing.attachment_url_secret.clone(),
                             include_reactions: include_reactions.unwrap_or(true),
                             attachment_decay: attachment_decay.unwrap_or(true),
                             nonce: None,
@@ -2984,8 +3007,6 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                 message_history_cutoff_ms,
                 can_read_message_history,
                 media_endpoint,
-                media_proxy_secret_key,
-                attachment_url_secret_base64,
                 include_reactions,
                 attachment_decay,
                 include_hidden,
@@ -3029,10 +3050,8 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                             message_history_cutoff_ms,
                             can_read_message_history,
                             media_endpoint,
-                            media_proxy_secret_key,
-                            attachment_url_secret: decode_attachment_url_secret(
-                                attachment_url_secret_base64.as_deref(),
-                            ),
+                            url_signing_key: self.media_signing.url_signing_key.clone(),
+                            attachment_url_secret: self.media_signing.attachment_url_secret.clone(),
                             include_reactions: include_reactions.unwrap_or(true),
                             attachment_decay: attachment_decay.unwrap_or(true),
                             nonce: None,
@@ -3591,19 +3610,6 @@ fn make_attachment_cdn_url(
     )
 }
 
-fn decode_attachment_url_secret(encoded: Option<&str>) -> Vec<u8> {
-    let Some(encoded) = encoded.filter(|value| !value.is_empty()) else {
-        return Vec::new();
-    };
-    match BASE64_STANDARD.decode(encoded) {
-        Ok(secret) => secret,
-        Err(error) => {
-            tracing::warn!(%error, "attachment url secret is not standard base64");
-            Vec::new()
-        }
-    }
-}
-
 fn attachment_anchor_secs(attachment_id: i64) -> u64 {
     snowflake_to_epoch_millis(attachment_id).max(0) as u64 / 1_000
 }
@@ -3912,13 +3918,13 @@ fn media_proxy_url_at(input_url: &str, options: &ResponseBuildOptions, now_secs:
             &options.attachment_url_secret,
         );
     }
-    if options.media_proxy_secret_key.is_empty() {
+    if options.url_signing_key.is_empty() {
         return input_url.to_owned();
     }
     fluxer_common::external_media_path::build_external_media_proxy_url(
         media_endpoint,
         parsed_url.as_str(),
-        options.media_proxy_secret_key.as_bytes(),
+        &options.url_signing_key,
     )
     .unwrap_or_else(|| input_url.to_owned())
 }
@@ -4317,7 +4323,8 @@ mod tests {
             "message_history_cutoff_ms": null,
             "can_read_message_history": true,
             "media_endpoint": "https://media.example",
-            "media_proxy_secret_key": "secret",
+            "media_proxy_secret_key": "sent-by-an-older-api",
+            "attachment_url_secret_base64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
             "include_reactions": true
         }))
         .unwrap();
@@ -4370,6 +4377,7 @@ mod tests {
         MessagesShard {
             storage: MessagesStorage::Deletions(deleted.clone()),
             transport: InMemoryTransport::new(),
+            media_signing: MediaSigning::default(),
         }
     }
 
@@ -4388,6 +4396,41 @@ mod tests {
         assert_eq!(deleted.lock().unwrap().len(), 1);
     }
 
+    #[test]
+    fn media_signing_comes_from_the_shard_env_and_never_from_the_request() {
+        let legacy = MediaSigning::from_env(&EnvMap::from_pairs([
+            ("FLUXER_MEDIA_PROXY_SECRET_KEY", "legacy-secret"),
+            (
+                ATTACHMENT_URL_SECRETS_VAR,
+                " AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=, AQEB",
+            ),
+        ]))
+        .unwrap();
+        assert_eq!(b"legacy-secret".to_vec(), legacy.url_signing_key);
+        assert_eq!((0u8..32).collect::<Vec<_>>(), legacy.attachment_url_secret);
+        let split = MediaSigning::from_env(&EnvMap::from_pairs([
+            ("FLUXER_MEDIA_PROXY_SECRET_KEY", "legacy-secret"),
+            (
+                "FLUXER_MEDIA_PROXY_URL_SIGNING_KEYS",
+                "k2:newest-url-signing-key-0123456789abcdef,legacy:legacy-secret-0123456789abcdef0123",
+            ),
+        ]))
+        .unwrap();
+        assert_eq!(
+            b"newest-url-signing-key-0123456789abcdef".to_vec(),
+            split.url_signing_key
+        );
+        assert!(split.attachment_url_secret.is_empty());
+        assert!(MediaSigning::from_env(&EnvMap::default()).is_err());
+        assert!(
+            MediaSigning::from_env(&EnvMap::from_pairs([
+                ("FLUXER_MEDIA_PROXY_SECRET_KEY", "legacy-secret"),
+                (ATTACHMENT_URL_SECRETS_VAR, "not base64!"),
+            ]))
+            .is_err()
+        );
+    }
+
     fn build_options() -> ResponseBuildOptions {
         ResponseBuildOptions {
             viewer_user_id: 1,
@@ -4395,7 +4438,7 @@ mod tests {
             message_history_cutoff_ms: None,
             can_read_message_history: true,
             media_endpoint: "https://media.example.com".to_owned(),
-            media_proxy_secret_key: "secret".to_owned(),
+            url_signing_key: b"secret".to_vec(),
             attachment_url_secret: Vec::new(),
             include_reactions: false,
             nonce: None,

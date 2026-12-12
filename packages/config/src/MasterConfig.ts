@@ -198,6 +198,8 @@ export interface MasterConfig {
 		};
 		media_proxy: {
 			secret_key: string;
+			internal_keys: Array<string>;
+			url_signing_keys: Array<string>;
 			upload_relay: {
 				endpoint: string;
 				secret_base64: string;

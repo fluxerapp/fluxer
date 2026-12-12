@@ -125,7 +125,6 @@ mod tests {
             "message_history_cutoff_ms": null,
             "can_read_message_history": true,
             "media_endpoint": "https://media.test",
-            "media_proxy_secret_key": "",
             "include_reactions": null,
             "attachment_decay": null,
         });

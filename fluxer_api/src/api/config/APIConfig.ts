@@ -131,7 +131,8 @@ export interface APIConfig {
 	mediaProxy: {
 		host: string;
 		port: number;
-		secretKey: string;
+		internalKey: string;
+		urlSigningKey: string;
 		uploadRelay: {
 			endpoint: string;
 			relaySecretBase64: string;

@@ -5,7 +5,11 @@ import type {AgePolicyConfig, APIConfig, BlueskyOAuthConfig, TrustedCallerConfig
 import {parseIpBanEntry} from '@app/api/utils/IpRangeUtils';
 import {trimTrailingSlash} from '@app/api/utils/UrlUtils';
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
-import {parseUploadsTtlMs} from '@fluxer/config/src/ConfigLoader';
+import {
+	parseUploadsTtlMs,
+	resolveMediaProxyInternalKeys,
+	resolveMediaProxyUrlSigningKeys,
+} from '@fluxer/config/src/ConfigLoader';
 import type {MasterConfig} from '@fluxer/config/src/MasterConfig';
 import {EmailDeliveryModes} from '@fluxer/constants/src/AccountConfigConstants';
 import {smtpTlsModeFromSecure} from '@fluxer/constants/src/SmtpConstants';
@@ -327,7 +331,8 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 			port: new URL(master.internal.media_proxy).port
 				? Number.parseInt(new URL(master.internal.media_proxy).port, 10)
 				: 80,
-			secretKey: master.services.media_proxy.secret_key,
+			internalKey: resolveMediaProxyInternalKeys(master)[0].secret,
+			urlSigningKey: resolveMediaProxyUrlSigningKeys(master)[0].secret,
 			uploadRelay: {
 				endpoint: trimTrailingSlash(uploadRelayConfig.endpoint),
 				relaySecretBase64: uploadRelaySecretBase64,

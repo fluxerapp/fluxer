@@ -354,7 +354,7 @@ export class MediaService extends IMediaService {
 				body: JSON.stringify(body),
 				headers: {
 					'Content-Type': 'application/json',
-					Authorization: `Bearer ${Config.mediaProxy.secretKey}`,
+					Authorization: `Bearer ${Config.mediaProxy.internalKey}`,
 				},
 				signal: AbortSignal.timeout(timeoutMs),
 			});
@@ -412,7 +412,7 @@ export class MediaService extends IMediaService {
 		return MediaProxyUtils.getExternalMediaProxyURL({
 			inputURL: url,
 			mediaProxyEndpoint: Config.endpoints.media,
-			mediaProxySecretKey: Config.mediaProxy.secretKey,
+			signingKey: Config.mediaProxy.urlSigningKey,
 		});
 	}
 }

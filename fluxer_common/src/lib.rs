@@ -23,3 +23,4 @@ pub mod public_ip;
 pub mod metrics;
 
 pub mod klipy;
+pub mod media_keys;

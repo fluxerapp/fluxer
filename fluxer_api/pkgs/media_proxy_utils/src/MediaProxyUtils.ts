@@ -6,14 +6,14 @@ import {buildExternalMediaProxyPath} from '@pkgs/media_proxy_utils/src/ExternalM
 export interface ExternalMediaProxyURLOptions {
 	inputURL: string;
 	mediaProxyEndpoint: string;
-	mediaProxySecretKey: string;
+	signingKey: string;
 }
 
 export function getExternalMediaProxyURL(options: ExternalMediaProxyURLOptions): string {
 	const endpoint = options.mediaProxyEndpoint.replace(/\/+$/u, '');
 	const proxyUrlPath = buildExternalMediaProxyPath(options.inputURL);
 	const signature = crypto
-		.createHmac('sha256', options.mediaProxySecretKey)
+		.createHmac('sha256', options.signingKey)
 		.update(proxyUrlPath)
 		.digest('base64url')
 		.replace(/=*$/, '');

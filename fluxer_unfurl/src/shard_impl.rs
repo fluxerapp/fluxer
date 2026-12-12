@@ -12,6 +12,7 @@ use crate::resolvers::{self, ResolveContext, ResolverResult};
 use crate::types::{NsfwMode, UnfurlRequest, UnfurlResponse, UnfurlResult};
 use anyhow::{Context, anyhow};
 use fluxer_common::config::EnvMap;
+use fluxer_common::media_keys::KeyRing;
 use fluxer_svc::shard::ShardService;
 use moka::future::Cache;
 use ring::signature::RsaKeyPair;
@@ -39,7 +40,8 @@ pub struct UnfurlShard {
 
 pub struct ShardConfig {
     media_proxy_endpoint: String,
-    media_proxy_secret: String,
+    media_proxy_internal_key: String,
+    media_proxy_url_signing_key: String,
     media_proxy_public_endpoint: Option<String>,
     self_hosted: bool,
     hosted_media_base: Option<String>,
@@ -52,21 +54,11 @@ pub struct ShardConfig {
 
 impl ShardConfig {
     pub fn from_env(env: &EnvMap) -> anyhow::Result<Self> {
-        let (media_proxy_endpoint, media_proxy_secret) = match (
-            env.value("FLUXER_MEDIA_PROXY_ENDPOINT"),
-            env.value("FLUXER_MEDIA_PROXY_SECRET_KEY"),
-        ) {
-            (Some(endpoint), Some(secret_key)) => (endpoint, secret_key),
-            (Some(endpoint), None) => anyhow::bail!(
-                "media proxy endpoint configured without FLUXER_MEDIA_PROXY_SECRET_KEY: {endpoint}"
-            ),
-            (None, Some(_)) => anyhow::bail!(
-                "FLUXER_MEDIA_PROXY_SECRET_KEY configured without FLUXER_MEDIA_PROXY_ENDPOINT"
-            ),
-            (None, None) => anyhow::bail!(
-                "unfurl shard requires FLUXER_MEDIA_PROXY_ENDPOINT and FLUXER_MEDIA_PROXY_SECRET_KEY"
-            ),
+        let Some(media_proxy_endpoint) = env.value("FLUXER_MEDIA_PROXY_ENDPOINT") else {
+            anyhow::bail!("unfurl shard requires FLUXER_MEDIA_PROXY_ENDPOINT");
         };
+        let media_proxy_internal_key = KeyRing::internal(env)?.signing_secret().to_owned();
+        let media_proxy_url_signing_key = KeyRing::url_signing(env)?.signing_secret().to_owned();
         let media_proxy_public_endpoint = env
             .get("FLUXER_MEDIA_PROXY_PUBLIC_ENDPOINT")
             .map(|endpoint| env.normalize_public_endpoint(endpoint))
@@ -95,7 +87,8 @@ impl ShardConfig {
         };
         Ok(Self {
             media_proxy_endpoint,
-            media_proxy_secret,
+            media_proxy_internal_key,
+            media_proxy_url_signing_key,
             media_proxy_public_endpoint,
             self_hosted: env.read_bool("FLUXER_SELF_HOSTED", false),
             hosted_media_base: env
@@ -138,7 +131,8 @@ impl UnfurlShard {
         );
         let media_proxy = MediaProxyClient::new_with_public_endpoint(
             &config.media_proxy_endpoint,
-            &config.media_proxy_secret,
+            &config.media_proxy_internal_key,
+            &config.media_proxy_url_signing_key,
             config.media_proxy_public_endpoint.as_deref(),
             media_proxy_http_client,
         );
