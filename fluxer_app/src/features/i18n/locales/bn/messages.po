@@ -1866,6 +1866,26 @@ msgstr "{displayName} এখন আপনার বন্ধু!"
 msgid "{displayName} sent you a friend request"
 msgstr "{displayName} আপনাকে বন্ধুত্বের অনুরোধ পাঠিয়েছেন"
 
+#. Instance selector error shown when the address responded to the discovery request with something other than JSON, such as a web page. Domain is interpolated. Keep /.well-known/fluxer and JSON as written.
+#: src/features/auth/flow/instance_selector/InstanceDiscoveryFailure.ts
+msgid "{domain} didn't return JSON for /.well-known/fluxer. Check that the address points to a Fluxer instance."
+msgstr "{domain} /.well-known/fluxer-এর জন্য JSON ফেরত দেয়নি। ঠিকানাটি কোনো Fluxer ইনস্ট্যান্সের দিকে নির্দেশ করে কি না দেখুন।"
+
+#. Instance selector error shown when the address responded to the discovery request with an HTTP error such as 404. Domain is interpolated. Keep /.well-known/fluxer as written.
+#: src/features/auth/flow/instance_selector/InstanceDiscoveryFailure.ts
+msgid "{domain} doesn't serve /.well-known/fluxer. Check that the address points to a Fluxer instance."
+msgstr "{domain} /.well-known/fluxer প্রদান করে না। ঠিকানাটি কোনো Fluxer ইনস্ট্যান্সের দিকে নির্দেশ করে কি না দেখুন।"
+
+#. Instance selector error shown when the discovery document at the address declares an API on a different address that does not point back to it. Domain is interpolated.
+#: src/features/auth/flow/instance_selector/InstanceDiscoveryFailure.ts
+msgid "{domain} points to an API at another address that doesn't point back. Check the instance's public origin setting."
+msgstr "{domain} অন্য একটি ঠিকানার API-এর দিকে নির্দেশ করে, কিন্তু সেই ঠিকানা আবার এটির দিকে নির্দেশ করে না। ইনস্ট্যান্সের পাবলিক ঠিকানার সেটিং দেখুন।"
+
+#. Instance selector error shown when the address responded to the discovery request with a redirect, which Fluxer never follows. Domain is interpolated. Keep /.well-known/fluxer as written.
+#: src/features/auth/flow/instance_selector/InstanceDiscoveryFailure.ts
+msgid "{domain} redirected the request. Fluxer needs /.well-known/fluxer to respond directly."
+msgstr "{domain} অনুরোধটি অন্য ঠিকানায় পাঠিয়েছে। Fluxer-এর জন্য /.well-known/fluxer-কে সরাসরি সাড়া দিতে হবে।"
+
 #. Instance selector error shown when the instance speaks a protocol generation this client does not know. Domain is interpolated.
 #: src/features/auth/flow/instance_selector/InstanceDiscoveryFailure.ts
 msgid "{domain} runs a newer version of Fluxer than this app. Update Fluxer, then try again."

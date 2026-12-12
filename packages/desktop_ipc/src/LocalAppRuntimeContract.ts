@@ -12,7 +12,35 @@ export const DESKTOP_RUNTIME_CONFIG_CHANNELS = Object.freeze({
 	deactivate: 'desktop-runtime-config:deactivate',
 } as const);
 
-export const DESKTOP_RUNTIME_DISCOVERY_UNREACHABLE_ERROR_NAME = 'DesktopRuntimeDiscoveryUnreachableError';
+export const DesktopRuntimeDiscoveryFailure = Object.freeze({
+	UNREACHABLE: 'DesktopRuntimeDiscoveryUnreachableError',
+	REDIRECTED: 'DesktopRuntimeDiscoveryRedirectedError',
+	NOT_JSON: 'DesktopRuntimeDiscoveryNotJSONError',
+	NOT_FOUND: 'DesktopRuntimeDiscoveryNotFoundError',
+	API_ELSEWHERE: 'DesktopRuntimeDiscoveryAPIElsewhereError',
+	NEEDS_NEWER_CLIENT: 'DesktopRuntimeDiscoveryNeedsNewerClientError',
+	FAILED: 'DesktopRuntimeDiscoveryFailedError',
+} as const);
+
+export type DesktopRuntimeDiscoveryFailure =
+	(typeof DesktopRuntimeDiscoveryFailure)[keyof typeof DesktopRuntimeDiscoveryFailure];
+
+const UNREACHABLE_DESKTOP_RUNTIME_DISCOVERY_FAILURES: ReadonlySet<DesktopRuntimeDiscoveryFailure> = new Set([
+	DesktopRuntimeDiscoveryFailure.UNREACHABLE,
+	DesktopRuntimeDiscoveryFailure.REDIRECTED,
+	DesktopRuntimeDiscoveryFailure.NOT_JSON,
+]);
+
+export function isUnreachableDesktopRuntimeDiscoveryFailure(failure: DesktopRuntimeDiscoveryFailure | null): boolean {
+	return failure !== null && UNREACHABLE_DESKTOP_RUNTIME_DISCOVERY_FAILURES.has(failure);
+}
+
+export function readDesktopRuntimeDiscoveryFailure(error: unknown): DesktopRuntimeDiscoveryFailure | null {
+	if (!(error instanceof Error)) {
+		return null;
+	}
+	return Object.values(DesktopRuntimeDiscoveryFailure).find((failure) => error.message.includes(failure)) ?? null;
+}
 
 export interface DesktopRuntimePlan {
 	readonly instanceKey: string;

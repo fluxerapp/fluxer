@@ -1872,6 +1872,26 @@ msgstr "{displayName} 已成为你的好友！"
 msgid "{displayName} sent you a friend request"
 msgstr "{displayName} 向你发送了好友请求"
 
+#. Instance selector error shown when the address responded to the discovery request with something other than JSON, such as a web page. Domain is interpolated. Keep /.well-known/fluxer and JSON as written.
+#: src/features/auth/flow/instance_selector/InstanceDiscoveryFailure.ts
+msgid "{domain} didn't return JSON for /.well-known/fluxer. Check that the address points to a Fluxer instance."
+msgstr "{domain} 没有为 /.well-known/fluxer 返回 JSON。请检查该地址是否指向 Fluxer 实例。"
+
+#. Instance selector error shown when the address responded to the discovery request with an HTTP error such as 404. Domain is interpolated. Keep /.well-known/fluxer as written.
+#: src/features/auth/flow/instance_selector/InstanceDiscoveryFailure.ts
+msgid "{domain} doesn't serve /.well-known/fluxer. Check that the address points to a Fluxer instance."
+msgstr "{domain} 未提供 /.well-known/fluxer。请检查该地址是否指向 Fluxer 实例。"
+
+#. Instance selector error shown when the discovery document at the address declares an API on a different address that does not point back to it. Domain is interpolated.
+#: src/features/auth/flow/instance_selector/InstanceDiscoveryFailure.ts
+msgid "{domain} points to an API at another address that doesn't point back. Check the instance's public origin setting."
+msgstr "{domain} 指向另一个地址上的 API，但该地址没有指回。请检查实例的公开地址设置。"
+
+#. Instance selector error shown when the address responded to the discovery request with a redirect, which Fluxer never follows. Domain is interpolated. Keep /.well-known/fluxer as written.
+#: src/features/auth/flow/instance_selector/InstanceDiscoveryFailure.ts
+msgid "{domain} redirected the request. Fluxer needs /.well-known/fluxer to respond directly."
+msgstr "{domain} 重定向了该请求。Fluxer 需要 /.well-known/fluxer 直接响应。"
+
 #. Instance selector error shown when the instance speaks a protocol generation this client does not know. Domain is interpolated.
 #: src/features/auth/flow/instance_selector/InstanceDiscoveryFailure.ts
 msgid "{domain} runs a newer version of Fluxer than this app. Update Fluxer, then try again."

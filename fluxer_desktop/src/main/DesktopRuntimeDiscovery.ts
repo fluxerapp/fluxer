@@ -15,13 +15,17 @@ import {
 	localAppRuntimePlanFromDiscovery,
 	runtimePlanTrustedHTTPOrigins,
 } from '@electron/main/LocalAppRuntimePlans';
-import {getDesktopSelectedInstanceClient} from '@electron/main/SelectedInstanceFetch';
+import {getDesktopSelectedInstanceClient, InstanceRedirectRefusedError} from '@electron/main/SelectedInstanceFetch';
 import {Headers as HttpHeader} from '@fluxer/constants/src/Headers';
 import {HttpStatus, MimeType} from '@fluxer/constants/src/HttpConstants';
-import {DESKTOP_RUNTIME_DISCOVERY_UNREACHABLE_ERROR_NAME} from '@fluxer/desktop_ipc/src/LocalAppRuntimeContract';
+import {
+	DesktopRuntimeDiscoveryFailure,
+	isUnreachableDesktopRuntimeDiscoveryFailure,
+} from '@fluxer/desktop_ipc/src/LocalAppRuntimeContract';
 import {
 	buildInstanceDiscoveryCandidates,
 	InstanceDiscoveryOriginMismatchError,
+	InstanceRequiresNewerClientError,
 	parseInstanceDiscoveryDocument,
 	requireDiscoveryDeclaresItsOwnOrigin,
 } from '@fluxer/instance_bootstrap/src/Discovery';
@@ -41,6 +45,7 @@ interface ResolveDesktopRuntimeConfigInput {
 interface DiscoveryAttempt {
 	readonly url: string;
 	readonly reason: string;
+	readonly failure: DesktopRuntimeDiscoveryFailure;
 }
 
 interface LastServedDiscovery {
@@ -56,12 +61,25 @@ interface ResolvedRuntimePlan {
 	readonly attempts: ReadonlyArray<DiscoveryAttempt>;
 }
 
-class InstanceAnsweredWithoutDiscoveryError extends Error {
-	public constructor(reason: string) {
+class DiscoveryDocumentFetchError extends Error {
+	public readonly failure: DesktopRuntimeDiscoveryFailure;
+
+	public constructor(reason: string, failure: DesktopRuntimeDiscoveryFailure) {
 		super(reason);
-		this.name = 'InstanceAnsweredWithoutDiscoveryError';
+		this.name = 'DiscoveryDocumentFetchError';
+		this.failure = failure;
 	}
 }
+
+const FAILURE_PRIORITY: ReadonlyArray<DesktopRuntimeDiscoveryFailure> = [
+	DesktopRuntimeDiscoveryFailure.NEEDS_NEWER_CLIENT,
+	DesktopRuntimeDiscoveryFailure.API_ELSEWHERE,
+	DesktopRuntimeDiscoveryFailure.FAILED,
+	DesktopRuntimeDiscoveryFailure.NOT_FOUND,
+	DesktopRuntimeDiscoveryFailure.REDIRECTED,
+	DesktopRuntimeDiscoveryFailure.NOT_JSON,
+	DesktopRuntimeDiscoveryFailure.UNREACHABLE,
+];
 
 class DesktopRuntimeEndpointInputError extends TypeError {
 	public constructor(input: string) {
@@ -74,10 +92,14 @@ class DesktopRuntimeDiscoveryFailedError extends Error {
 	public readonly apiEndpoint: string;
 	public readonly attempts: ReadonlyArray<DiscoveryAttempt>;
 
-	public constructor(apiEndpoint: string, attempts: ReadonlyArray<DiscoveryAttempt>) {
+	public constructor(
+		apiEndpoint: string,
+		attempts: ReadonlyArray<DiscoveryAttempt>,
+		failure: DesktopRuntimeDiscoveryFailure,
+	) {
 		const described = attempts.map((attempt) => `${attempt.url} (${attempt.reason})`).join('; ');
 		super(`No usable instance discovery document was served for ${apiEndpoint}: ${described}`);
-		this.name = 'DesktopRuntimeDiscoveryFailedError';
+		this.name = failure;
 		this.apiEndpoint = apiEndpoint;
 		this.attempts = attempts;
 	}
@@ -87,16 +109,39 @@ class DesktopRuntimeDiscoveryDeclaredElsewhereError extends DesktopRuntimeDiscov
 	public readonly declaredApiEndpoint: string;
 
 	public constructor(apiEndpoint: string, attempts: ReadonlyArray<DiscoveryAttempt>, declaredApiEndpoint: string) {
-		super(apiEndpoint, attempts);
+		super(apiEndpoint, attempts, DesktopRuntimeDiscoveryFailure.API_ELSEWHERE);
 		this.declaredApiEndpoint = declaredApiEndpoint;
 	}
 }
 
-class DesktopRuntimeDiscoveryUnreachableError extends DesktopRuntimeDiscoveryFailedError {
-	public constructor(apiEndpoint: string, attempts: ReadonlyArray<DiscoveryAttempt>) {
-		super(apiEndpoint, attempts);
-		this.name = DESKTOP_RUNTIME_DISCOVERY_UNREACHABLE_ERROR_NAME;
+function fetchFailure(error: unknown): DesktopRuntimeDiscoveryFailure {
+	if (error instanceof DiscoveryDocumentFetchError) {
+		return error.failure;
 	}
+	return error instanceof InstanceRedirectRefusedError
+		? DesktopRuntimeDiscoveryFailure.REDIRECTED
+		: DesktopRuntimeDiscoveryFailure.UNREACHABLE;
+}
+
+function documentFailure(error: unknown): DesktopRuntimeDiscoveryFailure {
+	if (error instanceof InstanceRequiresNewerClientError) {
+		return DesktopRuntimeDiscoveryFailure.NEEDS_NEWER_CLIENT;
+	}
+	return error instanceof InstanceDiscoveryOriginMismatchError
+		? DesktopRuntimeDiscoveryFailure.API_ELSEWHERE
+		: DesktopRuntimeDiscoveryFailure.FAILED;
+}
+
+function mostSpecificFailure(
+	attempts: ReadonlyArray<DiscoveryAttempt>,
+	unreachable: boolean,
+): DesktopRuntimeDiscoveryFailure {
+	const found = FAILURE_PRIORITY.find(
+		(failure) =>
+			isUnreachableDesktopRuntimeDiscoveryFailure(failure) === unreachable &&
+			attempts.some((attempt) => attempt.failure === failure),
+	);
+	return found ?? (unreachable ? DesktopRuntimeDiscoveryFailure.UNREACHABLE : DesktopRuntimeDiscoveryFailure.FAILED);
 }
 
 function requireDesktopRuntimeAPIEndpoint(input: string): string {
@@ -176,7 +221,11 @@ async function resolveDesktopRuntimePlanAt(
 		});
 	} catch (error) {
 		if (resolved.served === null && isDesktopHostResolutionFailure(error)) {
-			throw new DesktopRuntimeDiscoveryUnreachableError(apiEndpoint, resolved.attempts);
+			throw new DesktopRuntimeDiscoveryFailedError(
+				apiEndpoint,
+				resolved.attempts,
+				DesktopRuntimeDiscoveryFailure.UNREACHABLE,
+			);
 		}
 		throw error;
 	}
@@ -233,8 +282,9 @@ async function fetchRuntimePlan(
 		try {
 			document = await fetchDiscoveryDocument(url, anchorOrigin, signal);
 		} catch (error) {
-			instanceUnreachable &&= signal?.aborted !== true && !(error instanceof InstanceAnsweredWithoutDiscoveryError);
-			attempts.push({url, reason: errorMessage(error)});
+			const failure = fetchFailure(error);
+			instanceUnreachable &&= signal?.aborted !== true && isUnreachableDesktopRuntimeDiscoveryFailure(failure);
+			attempts.push({url, reason: errorMessage(error), failure});
 			continue;
 		}
 		try {
@@ -245,18 +295,18 @@ async function fetchRuntimePlan(
 			if (error instanceof InstanceDiscoveryOriginMismatchError) {
 				declaredApiEndpoint ??= error.declared;
 			}
-			attempts.push({url, reason: errorMessage(error)});
+			attempts.push({url, reason: errorMessage(error), failure: documentFailure(error)});
 		}
 	}
 	if (!instanceUnreachable) {
 		if (declaredApiEndpoint !== null && !followed) {
 			throw new DesktopRuntimeDiscoveryDeclaredElsewhereError(apiEndpoint, attempts, declaredApiEndpoint);
 		}
-		throw new DesktopRuntimeDiscoveryFailedError(apiEndpoint, attempts);
+		throw new DesktopRuntimeDiscoveryFailedError(apiEndpoint, attempts, mostSpecificFailure(attempts, false));
 	}
 	const lastServed = await readLastServedDiscovery(apiEndpoint);
 	if (lastServed === null) {
-		throw new DesktopRuntimeDiscoveryUnreachableError(apiEndpoint, attempts);
+		throw new DesktopRuntimeDiscoveryFailedError(apiEndpoint, attempts, mostSpecificFailure(attempts, true));
 	}
 	log.warn('Instance discovery is unreachable, using the last served discovery document', {apiEndpoint, attempts});
 	return {
@@ -331,21 +381,29 @@ async function fetchDiscoveryDocument(
 		url,
 	});
 	if (!response.ok) {
-		const reason = `responded HTTP ${response.status.toString()}`;
-		throw response.status >= HttpStatus.INTERNAL_SERVER_ERROR
-			? new Error(reason)
-			: new InstanceAnsweredWithoutDiscoveryError(reason);
+		throw new DiscoveryDocumentFetchError(
+			`responded HTTP ${response.status.toString()}`,
+			response.status >= HttpStatus.INTERNAL_SERVER_ERROR
+				? DesktopRuntimeDiscoveryFailure.UNREACHABLE
+				: DesktopRuntimeDiscoveryFailure.NOT_FOUND,
+		);
 	}
 	if (!isJSONContentType(response.headers['content-type'])) {
-		throw new Error('responded without a JSON content type');
+		throw new DiscoveryDocumentFetchError(
+			'responded without a JSON content type',
+			DesktopRuntimeDiscoveryFailure.NOT_JSON,
+		);
 	}
 	if (response.body == null) {
-		throw new Error('responded without a body');
+		throw new DiscoveryDocumentFetchError('responded without a body', DesktopRuntimeDiscoveryFailure.NOT_JSON);
 	}
 	try {
 		return JSON.parse(response.body.toString('utf8'));
 	} catch {
-		throw new InstanceAnsweredWithoutDiscoveryError('responded with a malformed JSON body');
+		throw new DiscoveryDocumentFetchError(
+			'responded with a malformed JSON body',
+			DesktopRuntimeDiscoveryFailure.FAILED,
+		);
 	}
 }
 

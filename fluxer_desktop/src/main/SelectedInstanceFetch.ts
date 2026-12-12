@@ -36,7 +36,7 @@ interface DesktopInstanceResponse {
 	readonly statusText: string;
 }
 
-class InstanceRedirectRefusedError extends Error {
+export class InstanceRedirectRefusedError extends Error {
 	public readonly status: number;
 
 	public constructor(url: string, status: number) {
