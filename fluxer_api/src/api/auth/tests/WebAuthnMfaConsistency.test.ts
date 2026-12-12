@@ -96,7 +96,7 @@ describe('WebAuthn MFA Consistency Tests', () => {
 			.post('/users/@me/sudo/webauthn/authentication-options')
 			.body(null)
 			.execute();
-		expect(sudoOptions.userVerification).toBe('discouraged');
+		expect(sudoOptions.userVerification).toBe('required');
 		expect(sudoOptions.allowCredentials?.length).toBeGreaterThan(0);
 		expect(device.credentialId.length).toBeGreaterThan(0);
 	});
