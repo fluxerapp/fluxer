@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {useContextMenuHoverState} from '@app/features/app/hooks/useContextMenuHoverState';
+import {isElementHoverable, subscribeHoverResync} from '@app/features/app/hooks/useHover';
 import {useShouldAnimate} from '@app/features/app/hooks/useShouldAnimate';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import gifStyles from '@app/features/channel/components/GifPicker.module.css';
@@ -377,6 +378,13 @@ const FavoriteTile = observer(
 		const [hovering, setHovering] = useState(false);
 		const tileRef = useRef<HTMLDivElement>(null);
 		const contextMenuOpen = useContextMenuHoverState(tileRef);
+		useEffect(
+			() =>
+				subscribeHoverResync(() => {
+					if (!isElementHoverable(tileRef.current)) setHovering(false);
+				}),
+			[],
+		);
 		const pressTimer = useRef<number | null>(null);
 		const pressedRef = useRef(false);
 		const clearPress = useCallback(() => {
