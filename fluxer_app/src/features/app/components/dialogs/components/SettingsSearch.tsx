@@ -50,7 +50,7 @@ export const SettingsSearch: React.FC<SettingsSearchProps> = observer(
 		}, [query]);
 		useEffect(() => {
 			const handleKeyDown = (event: KeyboardEvent) => {
-				if (isPrimaryModifierPressed(event) && event.key.toLowerCase() === 'f') {
+				if (isPrimaryModifierPressed(event) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'f') {
 					event.preventDefault();
 					event.stopPropagation();
 					searchInputRef.current?.focus();

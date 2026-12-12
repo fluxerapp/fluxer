@@ -3,6 +3,7 @@
 import {focusJumpSectionIfFocusLost} from '@app/features/accessibility/utils/JumpSections';
 import {organizeChannels} from '@app/features/app/components/layout/utils/ChannelOrganization';
 import {
+	isLinuxUnicodeEntryEvent,
 	isTextEditingShortcutEvent,
 	keyboardEventCanRecoverStaleMacMetaPress,
 	keyboardEventMatchesCombo,
@@ -92,7 +93,7 @@ import ThreadGuilds from '@app/features/threads/state/ThreadGuilds';
 import * as PopoutCommands from '@app/features/ui/commands/PopoutCommands';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import {isWebReservedZoomShortcut} from '@app/features/ui/utils/AppZoomKeybindUtils';
-import {getElectronAPI, isNativeMacOS} from '@app/features/ui/utils/NativeUtils';
+import {getElectronAPI, isNativeLinux, isNativeMacOS} from '@app/features/ui/utils/NativeUtils';
 import * as CallCommands from '@app/features/voice/commands/CallCommands';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import CallState from '@app/features/voice/state/CallState';
@@ -1166,8 +1167,7 @@ class KeybindManager {
 		if (Keybind.isActionMuted(action) || !this.isActionAvailableForLocalShortcut(action)) return false;
 		if (entry.requiresMessageFocus && !MessageFocus.getFocusedMessage()) return false;
 		if (entry.requiresKeyboardMode && !KeyboardMode.keyboardModeEnabled) return false;
-		if (shouldSuppressShortcutForFullscreenMedia(event)) return false;
-		return !(isEditableElement(event.target ?? null) && isTextEditingShortcutEvent(event));
+		return !this.shouldIgnoreLocalShortcutEvent(entry, event);
 	}
 
 	private localKeyEventMatchesBinding(binding: HoldBindingRuntime, event: KeyboardEvent): boolean {
@@ -1989,7 +1989,8 @@ class KeybindManager {
 				const priorityDiff =
 					(LOCAL_SHORTCUT_ACTION_PRIORITY[right.entry.action] ?? 0) -
 					(LOCAL_SHORTCUT_ACTION_PRIORITY[left.entry.action] ?? 0);
-				return priorityDiff || left.index - right.index;
+				const customDiff = Number(right.entry.id !== null) - Number(left.entry.id !== null);
+				return priorityDiff || customDiff || left.index - right.index;
 			})
 			.map(({entry}) => entry);
 	}
@@ -2004,6 +2005,7 @@ class KeybindManager {
 		if (!isEditableElement(target)) return false;
 		if (EDITABLE_ALWAYS_ALLOWED_ACTIONS.has(entry.action)) return false;
 		if (isTextEditingShortcutEvent(event)) return true;
+		if (isNativeLinux() && isLinuxUnicodeEntryEvent(event)) return true;
 		if (this.shouldAllowLocalShortcutFromEditable(entry, target)) {
 			return false;
 		}
