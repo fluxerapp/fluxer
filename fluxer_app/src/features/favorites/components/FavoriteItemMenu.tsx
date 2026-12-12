@@ -53,12 +53,6 @@ const DOWNLOAD_FAILED_DESCRIPTOR = msg({
 	comment: 'Toast shown when downloading the file of a favorite failed.',
 });
 
-const SOURCE_UNAVAILABLE_DESCRIPTOR = msg({
-	message: "You can't see this channel anymore",
-	comment:
-		'Shown under Jump to message in the menu of a favorite when the channel it came from is not available to the person.',
-});
-
 const logger = new Logger('FavoriteItemMenu');
 
 export interface FavoriteItemActions {
@@ -75,8 +69,6 @@ interface FavoriteMenuEntry {
 	onClick: () => void;
 	shortcut?: string;
 	danger?: boolean;
-	disabled?: boolean;
-	hint?: string;
 }
 
 function canOpenChannel(channelId: string): boolean {
@@ -132,16 +124,13 @@ function entriesFor(i18n: I18n, item: FavoriteItem, actions: FavoriteItemActions
 		});
 	}
 	const origin = item.sourceMessageLink;
-	if (origin) {
-		const reachable = canOpenChannel(origin.channelId);
+	if (origin && canOpenChannel(origin.channelId)) {
 		entries.push({
 			key: 'jump',
 			group: 2,
 			label: i18n._(JUMP_TO_MESSAGE_DESCRIPTOR),
 			icon: <ChatTextIcon weight="fill" size={20} data-flx="favorites.favorite-item-menu.chat-icon" />,
 			onClick: () => goToMessage(origin.channelId, origin.messageId),
-			disabled: !reachable,
-			hint: reachable ? undefined : i18n._(SOURCE_UNAVAILABLE_DESCRIPTOR),
 		});
 	}
 	if (hasLocal) {
@@ -223,8 +212,6 @@ export const FavoriteItemMenuContent = observer(
 								icon={entry.icon}
 								shortcut={entry.shortcut}
 								danger={entry.danger}
-								disabled={entry.disabled}
-								hint={entry.hint}
 								onClick={() => {
 									onClose();
 									entry.onClick();
@@ -252,8 +239,6 @@ export function favoriteItemSheetGroups(
 			icon: entry.icon,
 			label: entry.label,
 			danger: entry.danger,
-			disabled: entry.disabled,
-			subtext: entry.hint,
 			onClick: () => {
 				onClose();
 				entry.onClick();

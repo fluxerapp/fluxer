@@ -47002,11 +47002,6 @@ msgstr "Toto oprávnenie nemôžeš odobrať, pretože by si ho tým odobral aj 
 msgid "You can't rename this emoji"
 msgstr "Toto emoji nemôžeš premenovať"
 
-#. Shown under Jump to message in the menu of a favorite when the channel it came from is not available to the person.
-#: src/features/favorites/components/FavoriteItemMenu.tsx
-msgid "You can't see this channel anymore"
-msgstr "Tento kanál už nevidíš"
-
 #. Body of the friend-request error modal when the target is the current user.
 #. Error toast when sending a friend request fails because the target is the current user.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx

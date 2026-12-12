@@ -47002,11 +47002,6 @@ msgstr "Hindi mo puwedeng alisin ang pahintulot na ito dahil maaalis din ito sa 
 msgid "You can't rename this emoji"
 msgstr "Hindi mo puwedeng palitan ang pangalan ng emoji na ito"
 
-#. Shown under Jump to message in the menu of a favorite when the channel it came from is not available to the person.
-#: src/features/favorites/components/FavoriteItemMenu.tsx
-msgid "You can't see this channel anymore"
-msgstr "Hindi mo na makikita ang channel na ito"
-
 #. Body of the friend-request error modal when the target is the current user.
 #. Error toast when sending a friend request fails because the target is the current user.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx

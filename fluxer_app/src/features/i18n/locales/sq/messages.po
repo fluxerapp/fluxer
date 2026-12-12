@@ -47002,11 +47002,6 @@ msgstr "Nuk mund ta heqësh këtë leje, sepse do ta humbisje edhe vetë."
 msgid "You can't rename this emoji"
 msgstr "Nuk mund ta riemërtosh këtë emoji"
 
-#. Shown under Jump to message in the menu of a favorite when the channel it came from is not available to the person.
-#: src/features/favorites/components/FavoriteItemMenu.tsx
-msgid "You can't see this channel anymore"
-msgstr "Nuk e sheh më këtë kanal"
-
 #. Body of the friend-request error modal when the target is the current user.
 #. Error toast when sending a friend request fails because the target is the current user.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx

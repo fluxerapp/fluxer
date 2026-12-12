@@ -47008,11 +47008,6 @@ msgstr "Você não pode remover esta permissão porque ela seria removida de voc
 msgid "You can't rename this emoji"
 msgstr "Você não pode renomear este emoji"
 
-#. Shown under Jump to message in the menu of a favorite when the channel it came from is not available to the person.
-#: src/features/favorites/components/FavoriteItemMenu.tsx
-msgid "You can't see this channel anymore"
-msgstr "Você não pode mais ver este canal"
-
 #. Body of the friend-request error modal when the target is the current user.
 #. Error toast when sending a friend request fails because the target is the current user.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
