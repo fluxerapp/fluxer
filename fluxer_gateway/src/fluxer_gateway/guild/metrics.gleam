@@ -39,6 +39,10 @@ pub const dispatch_ms = "fluxer_gateway_guild_dispatch_ms"
 
 pub const member_list_ops = "fluxer_gateway_guild_member_list_ops_total"
 
+pub const member_lookups = "fluxer_gateway_guild_member_lookups_total"
+
+pub const member_lookup_results = ["restored", "not_member", "error", "limited"]
+
 pub const member_list_ranges = "fluxer_gateway_guild_member_list_ranges_total"
 
 pub const member_list_ms = "fluxer_gateway_guild_member_list_ms"

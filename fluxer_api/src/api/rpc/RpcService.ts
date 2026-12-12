@@ -359,6 +359,17 @@ export class RpcService {
 						limit: request.limit,
 					}),
 				};
+			case 'guild_member':
+				return {
+					type: 'guild_member',
+					data: {
+						member: await this.findRpcGuildMember({
+							guildId: createGuildID(request.guild_id),
+							userId: createUserID(request.user_id),
+							requestCache,
+						}),
+					},
+				};
 			case 'voice_state_upsert':
 				await this.persistGuildVoiceState({
 					guildId: createGuildID(request.guild_id),
@@ -1332,6 +1343,26 @@ export class RpcService {
 			_timings: timings.finalize(),
 			...responsePayload,
 		};
+	}
+
+	private async findRpcGuildMember({
+		guildId,
+		userId,
+		requestCache,
+	}: {
+		guildId: GuildID;
+		userId: UserID;
+		requestCache: RequestCache;
+	}): Promise<GuildMemberResponse | null> {
+		const member = await this.guildRepository.getMember(guildId, userId);
+		if (!member) return null;
+		const [ban, metadata] = await Promise.all([
+			this.guildRepository.getBan(guildId, userId),
+			this.guildRepository.getMembershipMetadata(guildId, userId),
+		]);
+		if (ban) return null;
+		if (metadata?.last_left_at && metadata.last_left_at.getTime() > member.joinedAt.getTime()) return null;
+		return await mapGuildMemberToResponse(member, this.userCacheService, requestCache);
 	}
 
 	private async handleGuildCollectionRequest({

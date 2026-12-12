@@ -438,6 +438,10 @@ export class GuildMemberService {
 		return this.operationsService.addUserToGuild(params, this.eventService);
 	}
 
+	async restoreGatewayMember(params: {userId: UserID; guildId: GuildID; requestCache: RequestCache}): Promise<boolean> {
+		return this.operationsService.restoreGatewayMember(params, this.eventService);
+	}
+
 	async leaveGuild(
 		params: {
 			userId: UserID;
