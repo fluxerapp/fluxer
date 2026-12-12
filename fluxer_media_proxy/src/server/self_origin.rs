@@ -50,10 +50,10 @@ pub(in crate::server) fn resolve(app: &AppState, url: &str) -> Option<SelfOrigin
     }
     if let Some(rest) = path.strip_prefix("/external/") {
         let (signature, proxy_path) = rest.split_once('/')?;
-        let target = fluxer_common::external_media_path::verify_signed_proxy_path(
+        let target = fluxer_common::external_media_path::verify_signed_proxy_path_with_ring(
             proxy_path,
             signature,
-            app.cfg.secret_key.as_bytes(),
+            &app.cfg.url_signing_keys,
         )
         .ok()?;
         if own_path(endpoint, &target).is_some() {

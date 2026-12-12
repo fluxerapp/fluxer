@@ -123,6 +123,10 @@ describe('MessageResponseDataService', () => {
 
 		expect(batchSizes(connectionManager)).toEqual([1, 2]);
 		expect(responses.map((response) => response.id)).toEqual(messages.map((message) => message.id.toString()));
+		for (const {body} of connectionManager.requests) {
+			expect(Object.keys(body as object).filter((key) => /secret|key/u.test(key))).toEqual([]);
+			expect(JSON.stringify(body)).not.toContain('test-media-secret');
+		}
 	});
 
 	it('drops a message the service leaves out instead of shifting later responses', async () => {

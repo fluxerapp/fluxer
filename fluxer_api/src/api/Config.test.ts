@@ -46,6 +46,44 @@ function withStripeLegacyPrices(
 	};
 }
 
+describe('buildAPIConfigFromMaster media proxy keys', () => {
+	let master: MasterConfig;
+	beforeAll(async () => {
+		master = await loadConfig();
+	});
+
+	function withMediaProxyKeys(internalKeys: Array<string>, urlSigningKeys: Array<string>): MasterConfig {
+		return {
+			...master,
+			services: {
+				...master.services,
+				media_proxy: {
+					...master.services.media_proxy,
+					secret_key: 'legacy-media-secret',
+					internal_keys: internalKeys,
+					url_signing_keys: urlSigningKeys,
+				},
+			},
+		};
+	}
+
+	it('uses the single key for both jobs until the key rings are set', () => {
+		const config = buildAPIConfigFromMaster(withMediaProxyKeys([], []));
+		expect(config.mediaProxy.internalKey).toBe('legacy-media-secret');
+		expect(config.mediaProxy.urlSigningKey).toBe('legacy-media-secret');
+	});
+
+	it('calls with the newest internal key and signs with the newest URL key', () => {
+		const internal = 'i'.repeat(32);
+		const url = 'u'.repeat(32);
+		const config = buildAPIConfigFromMaster(
+			withMediaProxyKeys([`k2:${internal}`, `legacy:${'l'.repeat(32)}`], [`u2:${url}`]),
+		);
+		expect(config.mediaProxy.internalKey).toBe(internal);
+		expect(config.mediaProxy.urlSigningKey).toBe(url);
+	});
+});
+
 describe('buildAPIConfigFromMaster upload relay secret', () => {
 	let master: MasterConfig;
 	beforeAll(async () => {

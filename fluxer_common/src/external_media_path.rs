@@ -290,9 +290,99 @@ pub fn verify_signed_proxy_path(
         .ok_or(ExternalPathError::InvalidSignature)
 }
 
+pub fn verify_signed_proxy_path_with_ring(
+    proxy_path: &str,
+    signature: &str,
+    ring: &crate::media_keys::KeyRing,
+) -> Result<String, ExternalPathError> {
+    ring.find_map(
+        |secret| match verify_signed_proxy_path(proxy_path, signature, secret) {
+            Err(ExternalPathError::InvalidSignature) => None,
+            verified => Some(verified),
+        },
+    )
+    .unwrap_or(Err(ExternalPathError::InvalidSignature))
+}
+
 #[cfg(test)]
 mod signature_tests {
     use super::*;
+    use crate::media_keys::KeyRing;
+
+    const NEW_KEY: &str = "new-url-signing-key-0123456789abcdef";
+    const OLD_KEY: &str = "old-url-signing-key-0123456789abcdef";
+
+    fn signed_with(url: &str, secret: &str) -> (String, String) {
+        let path = build_external_media_proxy_path(url).unwrap();
+        let signature = create_signature(&path, secret.as_bytes());
+        (path, signature)
+    }
+
+    #[test]
+    fn a_ring_verifies_urls_signed_by_any_of_its_keys() {
+        let ring = KeyRing::parse("KEYS", &format!("new:{NEW_KEY}, old:{OLD_KEY}")).unwrap();
+        assert_eq!("new", ring.signing_id());
+        assert_eq!(NEW_KEY.as_bytes(), ring.signing_key());
+        for secret in [NEW_KEY, OLD_KEY] {
+            let (path, signature) = signed_with("https://example.com/a.png", secret);
+            assert_eq!(
+                Ok("https://example.com/a.png".to_owned()),
+                verify_signed_proxy_path_with_ring(&path, &signature, &ring)
+            );
+        }
+        let (path, signature) = signed_with("https://example.com/a.png", "retired-key");
+        assert_eq!(
+            Err(ExternalPathError::InvalidSignature),
+            verify_signed_proxy_path_with_ring(&path, &signature, &ring)
+        );
+        let mut rendered = String::new();
+        ring.render_matches(&mut rendered, "m", "url").unwrap();
+        assert_eq!(
+            "m{use=\"url\",key=\"new\"} 1\nm{use=\"url\",key=\"old\"} 1\n",
+            rendered
+        );
+    }
+
+    #[test]
+    fn a_ring_falls_back_to_the_legacy_key_and_rejects_bad_lists() {
+        let legacy = crate::config::EnvMap::from_pairs([("FLUXER_MEDIA_PROXY_SECRET_KEY", "dev")]);
+        let ring = KeyRing::url_signing(&legacy).unwrap();
+        assert_eq!("legacy", ring.signing_id());
+        assert_eq!("dev", ring.signing_secret());
+        let split = crate::config::EnvMap::from_pairs([
+            ("FLUXER_MEDIA_PROXY_SECRET_KEY", "dev".to_owned()),
+            (
+                "FLUXER_MEDIA_PROXY_URL_SIGNING_KEYS",
+                format!("k2:{NEW_KEY}"),
+            ),
+        ]);
+        assert_eq!("k2", KeyRing::url_signing(&split).unwrap().signing_id());
+        assert_eq!("legacy", KeyRing::internal(&split).unwrap().signing_id());
+        assert!(KeyRing::internal(&crate::config::EnvMap::default()).is_err());
+        for bad in [
+            String::new(),
+            NEW_KEY.to_owned(),
+            "k1:short".to_owned(),
+            format!("bad id:{NEW_KEY}"),
+            format!("k1:{NEW_KEY},k1:{OLD_KEY}"),
+        ] {
+            assert!(KeyRing::parse("KEYS", &bad).is_err(), "{bad}");
+        }
+        assert_eq!(
+            "legacy",
+            KeyRing::parse("KEYS", &format!("k2:{NEW_KEY},legacy:short"))
+                .unwrap()
+                .ids()
+                .nth(1)
+                .unwrap()
+        );
+        let ring = KeyRing::parse("KEYS", &format!("new:{NEW_KEY},old:{OLD_KEY}")).unwrap();
+        assert!(ring.accepts_bearer(&format!("Bearer {OLD_KEY}")));
+        assert!(ring.accepts_bearer(&format!("Bearer {NEW_KEY}")));
+        assert!(!ring.accepts_bearer(NEW_KEY));
+        assert!(!ring.accepts_bearer("Bearer retired"));
+        assert_eq!("[\"new\", \"old\"]", format!("{ring:?}"));
+    }
     #[test]
     fn signature_matches_node_hmac_base64url_behavior() {
         let sig = create_signature("v2/aHR0cHM6Ly9leGFtcGxlLmNvbS8", b"secret");

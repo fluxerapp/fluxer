@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {generateKeyPairSync} from 'node:crypto';
-import {loadConfig, resetConfig} from '@fluxer/config/src/ConfigLoader';
+import {
+	loadConfig,
+	resetConfig,
+	resolveMediaProxyInternalKeys,
+	resolveMediaProxyUrlSigningKeys,
+} from '@fluxer/config/src/ConfigLoader';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 const MINIMAL_ENV: Record<string, string> = {
@@ -228,6 +233,45 @@ describe('ConfigLoader', () => {
 		});
 		await expect(loadConfig()).rejects.toThrow(
 			'FLUXER_CACHE_PURGE_CONTROLLER_ENDPOINT must be an absolute https URL without credentials',
+		);
+	});
+
+	test('falls back to the single media proxy key for both key rings', async () => {
+		stubMinimalEnv();
+		const config = await loadConfig();
+		expect(resolveMediaProxyInternalKeys(config)).toEqual([{id: 'legacy', secret: 'test-media-secret'}]);
+		expect(resolveMediaProxyUrlSigningKeys(config)).toEqual([{id: 'legacy', secret: 'test-media-secret'}]);
+	});
+
+	test('reads split media proxy key rings newest first', async () => {
+		const internalNew = 'i'.repeat(32);
+		const urlNew = 'u'.repeat(40);
+		stubMinimalEnv({
+			FLUXER_MEDIA_PROXY_INTERNAL_KEYS: `k2:${internalNew},legacy:short-old-key`,
+			FLUXER_MEDIA_PROXY_URL_SIGNING_KEYS: ` u2:${urlNew}, legacy:${'l'.repeat(32)} `,
+		});
+		const config = await loadConfig();
+		expect(resolveMediaProxyInternalKeys(config)).toEqual([
+			{id: 'k2', secret: internalNew},
+			{id: 'legacy', secret: 'short-old-key'},
+		]);
+		expect(resolveMediaProxyUrlSigningKeys(config).map((key) => key.id)).toEqual(['u2', 'legacy']);
+	});
+
+	test.each([
+		['k1', 'entries must look like id:secret'],
+		['k1:short', 'key k1 must be at least 32 characters'],
+		[`bad id:${'x'.repeat(32)}`, 'key ids must be 1 to 32'],
+		[`k1:${'x'.repeat(32)},k1:${'y'.repeat(32)}`, 'has key k1 twice'],
+	])('rejects the media proxy key list %j', async (value, message) => {
+		stubMinimalEnv({FLUXER_MEDIA_PROXY_URL_SIGNING_KEYS: value});
+		await expect(loadConfig()).rejects.toThrow(`FLUXER_MEDIA_PROXY_URL_SIGNING_KEYS ${message}`);
+	});
+
+	test('requires a media proxy key when no key ring is set', async () => {
+		stubMinimalEnv({FLUXER_MEDIA_PROXY_SECRET_KEY: ''});
+		await expect(loadConfig()).rejects.toThrow(
+			'FLUXER_MEDIA_PROXY_INTERNAL_KEYS or FLUXER_MEDIA_PROXY_SECRET_KEY is required',
 		);
 	});
 

@@ -5,7 +5,8 @@ mod parse;
 mod tests;
 
 use crate::constants;
-use fluxer_common::secret::{SecretBytes, SecretString};
+use fluxer_common::media_keys::KeyRing;
+use fluxer_common::secret::SecretBytes;
 use http::HeaderValue;
 use parse::{
     EnvMap, decode_upload_relay_secret, default_native_transform_concurrency,
@@ -147,7 +148,8 @@ pub struct Config {
     pub bind_host: String,
     pub port: u16,
     pub metrics_port: Option<u16>,
-    pub(crate) secret_key: SecretString,
+    pub(crate) internal_keys: KeyRing,
+    pub(crate) url_signing_keys: KeyRing,
     pub public_endpoint: Option<String>,
     pub mode: DeploymentMode,
     pub read_only: bool,
@@ -171,15 +173,8 @@ impl Config {
 
         let mode =
             parse_mode_env(env.get("FLUXER_MEDIA_PROXY_MODE"))?.unwrap_or(DeploymentMode::Mp);
-        let secret_key = SecretString::new(
-            env.get("FLUXER_MEDIA_PROXY_SECRET_KEY")
-                .unwrap_or_default()
-                .to_owned(),
-        );
-        anyhow::ensure!(
-            !secret_key.is_empty(),
-            "FLUXER_MEDIA_PROXY_SECRET_KEY is required"
-        );
+        let internal_keys = KeyRing::internal(&env)?;
+        let url_signing_keys = KeyRing::url_signing(&env)?;
         let (public_base_domain, public_port) =
             fluxer_common::config::resolve_public_domain_and_port(|name| {
                 env.get(name).map(ToOwned::to_owned)
@@ -205,7 +200,8 @@ impl Config {
                 .to_owned(),
             port,
             metrics_port,
-            secret_key,
+            internal_keys,
+            url_signing_keys,
             public_endpoint: env
                 .get("FLUXER_MEDIA_PROXY_PUBLIC_ENDPOINT")
                 .map(str::trim)

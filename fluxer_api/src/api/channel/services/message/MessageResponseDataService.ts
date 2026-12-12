@@ -167,8 +167,6 @@ export class MessageResponseDataService {
 			include_hidden: access.includeHidden ?? false,
 			...(access.includeSaved === true ? {include_saved: true} : {}),
 			media_endpoint: Config.endpoints.media,
-			media_proxy_secret_key: Config.mediaProxy.secretKey,
-			attachment_url_secret_base64: Config.mediaProxy.attachmentUrls.secretsBase64[0],
 			attachment_decay: await attachmentDecayEnabled(),
 			instance_name: getInstanceProductName(),
 			...(isApiProxiedAttachments() && access.includeHidden !== true
