@@ -5,6 +5,7 @@ import {Config} from '@app/api/Config';
 import type {UserSettingsRow} from '@app/api/database/types/UserTypes';
 import {UserCustomStatus} from '@app/api/models/UserCustomStatus';
 import {UserGuildFolder} from '@app/api/models/UserGuildFolder';
+import {create} from '@bufbuild/protobuf';
 import type {LocaleCode} from '@fluxer/constants/src/Locales';
 import {
 	DEFAULT_GUILD_FOLDER_ICON,
@@ -26,7 +27,12 @@ import {
 	UNCATEGORIZED_FOLDER_ID,
 	UserExplicitContentFilterTypes,
 } from '@fluxer/constants/src/UserConstants';
-import {decodeSyncedPreferences} from '@fluxer/schema/src/domains/user/SyncedPreferencesCodec';
+import {
+	decodeSyncedPreferences,
+	encodeSyncedPreferences,
+	type SyncedPreferences,
+} from '@fluxer/schema/src/domains/user/SyncedPreferencesCodec';
+import {NagbarDismissalsSchema} from '@fluxer/schema/src/gen/fluxer/user/preferences/v1/preferences_pb';
 
 export class UserSettings {
 	readonly userId: UserID;
@@ -251,11 +257,18 @@ export class UserSettings {
 }
 
 function normalizeStoredSyncedPreferences(raw: string | null | undefined): string {
-	if (!raw) return '';
+	let preferences: SyncedPreferences;
 	try {
-		decodeSyncedPreferences(raw);
+		preferences = decodeSyncedPreferences(raw);
 	} catch {
-		return raw;
+		return raw ?? '';
 	}
-	return raw;
+	if (raw && preferences.nagbars?.guildMembershipCta) return raw;
+	return encodeSyncedPreferences(withRetiredNagbarsDismissed(preferences));
+}
+
+export function withRetiredNagbarsDismissed(preferences: SyncedPreferences): SyncedPreferences {
+	preferences.nagbars = preferences.nagbars ?? create(NagbarDismissalsSchema);
+	preferences.nagbars.guildMembershipCta = true;
+	return preferences;
 }

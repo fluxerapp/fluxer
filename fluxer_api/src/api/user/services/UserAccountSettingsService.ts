@@ -26,7 +26,7 @@ import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {GuildChannelOverride} from '@app/api/models/GuildChannelOverride';
 import type {User} from '@app/api/models/User';
 import type {UserGuildSettings} from '@app/api/models/UserGuildSettings';
-import type {UserSettings} from '@app/api/models/UserSettings';
+import {type UserSettings, withRetiredNagbarsDismissed} from '@app/api/models/UserSettings';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {CustomStatusValidator} from '@app/api/user/services/CustomStatusValidator';
 import type {UserAccountUpdatePropagator} from '@app/api/user/services/UserAccountUpdatePropagator';
@@ -635,6 +635,5 @@ function normalizeSyncedPreferencesSnapshot(value: string | null | undefined): s
 			error instanceof Error ? error.message : 'invalid synced_preferences encoding',
 		);
 	}
-	const canonical = encodeSyncedPreferences(decoded);
-	return canonical === '' ? null : canonical;
+	return encodeSyncedPreferences(withRetiredNagbarsDismissed(decoded));
 }
