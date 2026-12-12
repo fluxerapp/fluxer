@@ -212,6 +212,10 @@
 	object-fit: cover;
 }
 
+.previewThumb {
+	cursor: zoom-in;
+}
+
 .thumbGlyph {
 	width: 1.25rem;
 	height: 1.25rem;

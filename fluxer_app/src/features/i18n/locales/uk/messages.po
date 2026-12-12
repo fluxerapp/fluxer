@@ -27902,8 +27902,10 @@ msgstr "Відкрити {productName}"
 msgid "Open {productName} in your browser"
 msgstr "Відкрити {productName} у браузері"
 
+#. Accessible label for a favorite thumbnail in the Favorites library that opens the media viewer. Preserve {title}; it is inserted by code.
 #. Button or menu action label in the channel and chat gif picker grid item. Keep it concise. Preserve {title}; it is inserted by code.
 #: src/features/channel/components/pickers/gif/GifPickerGridItem.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 msgid "Open {title}"
 msgstr "Відкрити {title}"
 
