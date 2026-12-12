@@ -9198,7 +9198,9 @@ msgstr "Patikrinti dar kartą"
 msgid "Check and pay"
 msgstr "Patikrinkite ir sumokėkite"
 
+#. Button in Favorites settings in an older desktop app that looks for a desktop app update.
 #. Tray menu item. Triggers the auto-updater to look for a new desktop build.
+#: src/features/favorites/components/FavoritesSettings.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Check for updates"
 msgstr "Tikrinti, ar yra naujinimų"
@@ -43553,6 +43555,11 @@ msgstr "Norint tęsti, reikia atnaujinti"
 #: src/features/app/components/dialogs/components/MobileSettingsView.tsx
 msgid "Update service worker"
 msgstr "Atnaujinti „service worker“"
+
+#. Note in Favorites settings in an older desktop app that cannot keep copies of favorites yet, under the heading Copies on this computer.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Update the desktop app to keep a copy of every favorite in a folder you choose."
+msgstr "Atnaujinkite darbalaukio programą, kad ji laikytų kiekvieno mėgstamo elemento kopiją jūsų pasirinktame aplanke."
 
 #. Short label in the timeout member sheet. Keep it concise.
 #: src/features/moderation/components/modals/TimeoutMemberSheet.tsx

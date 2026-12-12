@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import Channels from '@app/features/channel/state/Channels';
 import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
 import {
 	ADD_TO_FAVORITES_DESCRIPTOR,
@@ -20,6 +21,7 @@ import {fetchableFileUrl} from '@app/features/favorites/utils/FavoritesFiles';
 import {type FavoriteTarget, favoriteItemLink} from '@app/features/favorites/utils/FavoriteTargets';
 import {createDownloadHandler} from '@app/features/messaging/utils/FileDownloadUtils';
 import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
+import Permission from '@app/features/permissions/state/Permission';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {isApplePlatform} from '@app/features/platform/utils/PlatformHelpers';
 import {copyMediaLinkToClipboard} from '@app/features/ui/action_menu/items/MediaMenuData';
@@ -28,6 +30,7 @@ import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {formatKeyHintText} from '@app/features/ui/keybind_hint/KeybindHint';
 import type {MenuGroupType} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
+import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -66,6 +69,12 @@ interface FavoriteMenuEntry {
 	onClick: () => void;
 	shortcut?: string;
 	danger?: boolean;
+}
+
+function canOpenChannel(channelId: string): boolean {
+	const channel = Channels.getChannel(channelId);
+	if (!channel) return false;
+	return !channel.guildId || Permission.can(Permissions.VIEW_CHANNEL, channel);
 }
 
 function downloadType(item: FavoriteItem): 'image' | 'gif' | 'video' | 'audio' | 'file' {
@@ -115,7 +124,7 @@ function entriesFor(i18n: I18n, item: FavoriteItem, actions: FavoriteItemActions
 		});
 	}
 	const origin = item.sourceMessageLink;
-	if (origin) {
+	if (origin && canOpenChannel(origin.channelId)) {
 		entries.push({
 			key: 'jump',
 			group: 2,
