@@ -162,6 +162,7 @@ export interface MasterConfig {
 				session_tokens: AdminAccessMode;
 				api_key_max_days: number;
 				service_api_key_ids: Array<string>;
+				operator_socket_enabled: boolean;
 			};
 			worker?: {
 				mode?: 'all_lanes' | 'single_lane' | 'single_task';

@@ -2966,6 +2966,13 @@
     ]
   },
   {
+    "name": "FLUXER_OPERATOR_SOCKET_ENABLED",
+    "default": "true",
+    "readers": [
+      "api"
+    ]
+  },
+  {
     "name": "FLUXER_PASSKEY_ADDITIONAL_ALLOWED_ORIGINS",
     "default": "${FLUXER_PUBLIC_ORIGIN:-${FLUXER_PUBLIC_SCHEME:-https}://${FLUXER_DOMAIN:-}}",
     "readers": [

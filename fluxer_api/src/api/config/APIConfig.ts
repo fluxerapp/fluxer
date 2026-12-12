@@ -283,6 +283,7 @@ export interface APIConfig {
 		sessionTokens: AdminAccessMode;
 		apiKeyMaxDays: number;
 		serviceApiKeyIds: ReadonlySet<string>;
+		operatorSocketEnabled: boolean;
 	};
 	admin: {
 		oauthClientSecret?: string;

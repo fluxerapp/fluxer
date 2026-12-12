@@ -351,6 +351,7 @@ var childEnv = map[string]map[string]string{
 		"FLUXER_API_EMBEDDED_WORKER":                       "${FLUXER_API_EMBEDDED_WORKER:-false}",
 		"FLUXER_MEDIA_PROXY_ATTACHMENT_URL_SECRETS_BASE64": "${FLUXER_MEDIA_PROXY_ATTACHMENT_URL_SECRETS_BASE64:-}",
 		"FLUXER_UNFURL_ENABLED":                            "${FLUXER_UNFURL_ENABLED:-true}",
+		"FLUXER_OPERATOR_SOCKET_ENABLED":                   "${FLUXER_OPERATOR_SOCKET_ENABLED:-true}",
 	}),
 
 	spec.Gateway: with(fluxerEnv, map[string]string{
