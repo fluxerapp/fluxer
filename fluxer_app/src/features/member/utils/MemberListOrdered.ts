@@ -669,6 +669,198 @@ export function deriveStepGroups<Item extends OrderedItem>(
 	return isWindowConsistent(ranges, entries, groups) ? groups : null;
 }
 
+interface PrefixWindow<Item extends OrderedItem> {
+	end: number;
+	members: Map<string, Array<string>>;
+	groupOf: Map<string, string>;
+	items: Map<string, Item>;
+	hidden: Map<string, number>;
+}
+
+function readPrefixWindow<Item extends OrderedItem>(window: OrderedWindow<Item>): PrefixWindow<Item> | null {
+	const range = window.ranges[0];
+	if (window.ranges.length !== 1 || range === undefined || range[0] !== 0) {
+		return null;
+	}
+	const last = Math.min(range[1], getMemberListRowCount(window.groups) - 1);
+	if (window.entries.length !== last + 1) {
+		return null;
+	}
+	const members = new Map<string, Array<string>>(window.groups.map((group) => [group.id, []]));
+	const groupOf = new Map<string, string>();
+	const items = new Map<string, Item>();
+	let groupId: string | null = null;
+	for (const [position, {index, item}] of window.entries.entries()) {
+		if (index !== position || item === null) {
+			return null;
+		}
+		if (item.group != null) {
+			groupId = item.group.id;
+			continue;
+		}
+		const userId = entryUserId(item);
+		const list = groupId === null ? undefined : members.get(groupId);
+		if (userId === null || groupId === null || list === undefined || groupOf.has(userId)) {
+			return null;
+		}
+		list.push(userId);
+		groupOf.set(userId, groupId);
+		items.set(userId, item);
+	}
+	const hidden = new Map<string, number>();
+	for (const group of window.groups) {
+		const count = group.count - members.get(group.id)!.length;
+		if (count < 0) {
+			return null;
+		}
+		hidden.set(group.id, count);
+	}
+	return {end: range[1], members, groupOf, items, hidden};
+}
+
+function insertInFinalOrder(list: Array<string>, userId: string, finalOrder: ReadonlyArray<string>): void {
+	for (let cursor = finalOrder.indexOf(userId) - 1; cursor >= 0; cursor -= 1) {
+		const position = list.indexOf(finalOrder[cursor]!);
+		if (position !== -1) {
+			list.splice(position + 1, 0, userId);
+			return;
+		}
+	}
+	list.unshift(userId);
+}
+
+function longestIncreasingRun(values: ReadonlyArray<number>): Set<number> {
+	const tails: Array<number> = [];
+	const parents: Array<number> = [];
+	for (let index = 0; index < values.length; index += 1) {
+		let low = 0;
+		let high = tails.length;
+		while (low < high) {
+			const middle = (low + high) >>> 1;
+			if (values[tails[middle]!]! < values[index]!) {
+				low = middle + 1;
+			} else {
+				high = middle;
+			}
+		}
+		parents[index] = low > 0 ? tails[low - 1]! : -1;
+		tails[low] = index;
+	}
+	const kept = new Set<number>();
+	for (let index = tails[tails.length - 1] ?? -1; index !== -1; index = parents[index]!) {
+		kept.add(values[index]!);
+	}
+	return kept;
+}
+
+export function buildRevalidationSteps<Item extends OrderedItem>(
+	shown: OrderedWindow<Item>,
+	final: OrderedWindow<Item>,
+	maxChangedRows: number,
+): Array<OrderedStep<Item>> | null {
+	const before = readPrefixWindow(shown);
+	const after = readPrefixWindow(final);
+	if (before === null || after === null || before.end !== after.end) {
+		return null;
+	}
+	const order = mergeGroupOrder([final.groups.map((group) => group.id), shown.groups.map((group) => group.id)]);
+	if (order === null) {
+		return null;
+	}
+	const extendsPastWindow = (groupId: string | undefined) =>
+		groupId !== undefined && (before.hidden.get(groupId) ?? 0) > 0;
+	const removed = Array.from(before.groupOf.keys()).filter(
+		(userId) => !after.groupOf.has(userId) && !extendsPastWindow(before.groupOf.get(userId)),
+	);
+	const arrivals = Array.from(after.groupOf.keys()).filter((userId) => {
+		const from = before.groupOf.get(userId);
+		return from !== after.groupOf.get(userId) && (from !== undefined || !extendsPastWindow(after.groupOf.get(userId)));
+	});
+	let changedRows = removed.length + arrivals.length;
+	if (changedRows > maxChangedRows) {
+		return null;
+	}
+	const members = new Map<string, Array<string>>(order.map((id) => [id, [...(before.members.get(id) ?? [])]]));
+	const hidden = new Map<string, number>(order.map((id) => [id, before.hidden.get(id) ?? 0]));
+	const groupOf = new Map(before.groupOf);
+	const steps: Array<OrderedStep<Item>> = [];
+	const itemFor = (userId: string): Item => after.items.get(userId) ?? before.items.get(userId)!;
+	const recordStep = () => {
+		const placed = new Set(groupOf.keys());
+		const items: Array<Item | null> = [];
+		for (const id of order) {
+			const known = members.get(id)!;
+			const tail = hidden.get(id)!;
+			if (known.length + tail === 0 || items.length > after.end) {
+				continue;
+			}
+			items.push({group: {id, count: known.length + tail}} as Item);
+			for (const userId of known) {
+				items.push(itemFor(userId));
+			}
+			const fill = (after.members.get(id) ?? []).filter((userId) => !placed.has(userId));
+			for (let offset = 0; offset < tail && items.length <= after.end; offset += 1) {
+				const userId = fill[offset];
+				items.push(userId === undefined ? null : itemFor(userId));
+			}
+		}
+		steps.push([{op: 'SYNC', range: [0, after.end], items: items.slice(0, after.end + 1)}]);
+	};
+	const take = (userId: string) => {
+		const from = groupOf.get(userId);
+		if (from !== undefined) {
+			const list = members.get(from)!;
+			list.splice(list.indexOf(userId), 1);
+			groupOf.delete(userId);
+		}
+	};
+	const place = (userId: string, groupId: string) => {
+		insertInFinalOrder(members.get(groupId)!, userId, after.members.get(groupId) ?? []);
+		groupOf.set(userId, groupId);
+	};
+	const finalGroupIds = new Set(final.groups.map((group) => group.id));
+	const leavesGroup = (userId: string) => !finalGroupIds.has(before.groupOf.get(userId) ?? '');
+	const removeAll = (userIds: ReadonlyArray<string>) => {
+		if (userIds.length > 0) {
+			userIds.forEach(take);
+			recordStep();
+		}
+	};
+	const arriveEach = (userIds: ReadonlyArray<string>) => {
+		for (const userId of userIds) {
+			take(userId);
+			place(userId, after.groupOf.get(userId)!);
+			recordStep();
+		}
+	};
+	removeAll(removed.filter((userId) => !leavesGroup(userId)));
+	arriveEach(arrivals.filter((userId) => !leavesGroup(userId)));
+	for (const id of order) {
+		const finalOrder = after.members.get(id) ?? [];
+		const finalPosition = new Map(finalOrder.map((userId, position) => [userId, position]));
+		const positions = members
+			.get(id)!
+			.filter((userId) => finalPosition.has(userId))
+			.map((userId) => finalPosition.get(userId)!);
+		const kept = longestIncreasingRun(positions);
+		for (const position of [...positions].sort((left, right) => left - right)) {
+			if (kept.has(position)) {
+				continue;
+			}
+			changedRows += 1;
+			if (changedRows > maxChangedRows) {
+				return null;
+			}
+			take(finalOrder[position]!);
+			place(finalOrder[position]!, id);
+			recordStep();
+		}
+	}
+	arriveEach(arrivals.filter(leavesGroup));
+	removeAll(removed.filter(leavesGroup));
+	return steps;
+}
+
 export function buildOrderedSyncOps<Item extends OrderedItem>(
 	ranges: ReadonlyArray<OrderedRange>,
 	entries: ReadonlyArray<OrderedEntry<Item>>,

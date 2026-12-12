@@ -20,6 +20,7 @@ import {
 	applyOrderedFrame,
 	applyOrderedStep,
 	buildOrderedSyncOps,
+	buildRevalidationSteps,
 	deriveStepGroups,
 	MEMBER_LIST_OPS_PROTOCOL,
 	type OrderedEntry,
@@ -193,6 +194,7 @@ const ORDERED_PLAYBACK_MAX_MS = 1000;
 const ORDERED_STEP_MIN_MS = 50;
 const ORDERED_STEP_MAX_MS = 300;
 const ORDERED_SCROLL_QUIET_MS = 150;
+const ORDERED_REVALIDATE_MAX_CHANGED_ROWS = 12;
 const STILL_MOTION: Omit<MemberListMotion, 'seq'> = {animate: false, anchor: false};
 const EMPTY_MEMBER_LIST_RANGES = normalizeMemberListRanges([]);
 
@@ -653,35 +655,52 @@ class MemberSidebar {
 		}
 		this.clearPendingListUpdateBatch(guildId, storageKey);
 		const target: OrderedListTarget = {guildId, listId, channelId, memberCount, onlineCount};
-		const {window: final, steps} = result;
-		if (
-			previous === null ||
-			!result.diff ||
-			steps.length === 0 ||
-			!this.lists[guildId]?.[storageKey]?.hasReceivedInitialPayload ||
-			this.shouldApplyOrderedStepsAtOnce(key)
-		) {
+		const {window: final} = result;
+		const shownList = this.lists[guildId]?.[storageKey];
+		const isShown = shownList?.hasReceivedInitialPayload === true;
+		const atOnce = !isShown || this.shouldApplyOrderedStepsAtOnce(key);
+		let from = previous;
+		let steps = atOnce ? null : result.steps;
+		if (!result.diff && !atOnce && shownList !== undefined) {
+			from = this.readShownOrderedWindow(shownList);
+			steps = buildRevalidationSteps(from, final, ORDERED_REVALIDATE_MAX_CHANGED_ROWS);
+		}
+		if (from === null || steps === null || steps.length === 0) {
 			this.publishOrderedRows(demand, target, final.ranges, final.entries, final.groups, {
 				animate: false,
-				anchor: result.diff,
+				anchor: result.diff || isShown,
 			});
 			return;
 		}
-		const firstSteps = Math.max(1, result.lastStepForUser + 1);
+		const firstSteps = result.diff ? Math.max(1, result.lastStepForUser + 1) : 1;
 		const budgetMs = Math.min(ORDERED_PLAYBACK_SHARE * tracker.frameGapMs, ORDERED_PLAYBACK_MAX_MS);
 		const remaining = Math.max(1, steps.length - firstSteps);
 		tracker.playback = {
 			demand,
 			target,
 			ranges: final.ranges,
-			entries: [...previous.entries],
-			groups: previous.groups,
+			entries: [...from.entries],
+			groups: from.groups,
 			steps: [...steps],
 			final,
 			intervalMs: Math.min(ORDERED_STEP_MAX_MS, Math.max(ORDERED_STEP_MIN_MS, budgetMs / remaining)),
 			timeoutId: null,
 		};
 		this.playOrderedSteps(tracker, firstSteps);
+	}
+
+	private readShownOrderedWindow(listState: MemberListState): OrderedWindow<MemberListOperationItem> {
+		const entries: Array<OrderedEntry<MemberListOperationItem>> = [];
+		for (const [index, row] of Array.from(listState.rows).sort(([left], [right]) => left - right)) {
+			if (row.type === 'group' && row.group != null) {
+				entries.push({index, item: {group: row.group}});
+			} else if (row.member != null) {
+				entries.push({index, item: {member: {...row.member, presence: row.presence ?? null}}});
+			} else {
+				entries.push({index, item: null});
+			}
+		}
+		return {version: 0, ranges: listState.requestedRanges, entries, groups: listState.groups};
 	}
 
 	attachMemberListView(guildId: string, channelId: string): () => void {
