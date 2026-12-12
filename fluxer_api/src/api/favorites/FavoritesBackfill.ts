@@ -98,7 +98,7 @@ export function memeToFavoritesRow(meme: FavoriteMeme): FavoriteItemRow {
 		width: meme.width,
 		height: meme.height,
 		duration: meme.duration,
-		is_gifv: meme.isGifv,
+		is_gifv: meme.isGifv || meme.gifProvider !== null,
 		nsfw: meme.nsfw === true,
 		placeholder: meme.placeholder,
 		media_formats: meme.mediaFormats ? JSON.stringify(meme.mediaFormats) : null,

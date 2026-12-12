@@ -94,6 +94,15 @@ function sendAs(row: FavoriteItemRow): 'attachment' | 'link' {
 	return row.source_type === 'attachment' ? 'attachment' : 'link';
 }
 
+export function isGifvItem(row: Pick<FavoriteItemRow, 'is_gifv' | 'kind'>): boolean {
+	return row.is_gifv === true || row.kind === 'gif';
+}
+
+function proxyUrl(row: FavoriteItemRow): string | null {
+	if (row.proxy_url) return publicAttachmentUrl(row.proxy_url);
+	return storedFileUrl(row);
+}
+
 function itemSize(row: FavoriteItemRow): number {
 	const size = row.stored_size ?? row.size ?? 0n;
 	return Number(size > BigInt(Number.MAX_SAFE_INTEGER) ? BigInt(Number.MAX_SAFE_INTEGER) : size);
@@ -107,7 +116,7 @@ export function mapFavoriteItemToResponse(row: FavoriteItemRow): FavoriteItemRes
 		alt_text: row.alt_text ?? null,
 		tags: row.tags ?? [],
 		url: itemUrl(row),
-		proxy_url: row.proxy_url ? publicAttachmentUrl(row.proxy_url) : null,
+		proxy_url: proxyUrl(row),
 		width: row.width ?? null,
 		height: row.height ?? null,
 		duration: row.duration ?? null,
@@ -115,7 +124,7 @@ export function mapFavoriteItemToResponse(row: FavoriteItemRow): FavoriteItemRes
 		content_hash: row.content_hash ?? null,
 		placeholder: row.placeholder ?? null,
 		nsfw: row.nsfw === true,
-		is_gifv: row.is_gifv === true,
+		is_gifv: isGifvItem(row),
 		media: parseMediaFormats(row.media_formats),
 		source: {
 			type: row.source_type as FavoriteSourceType,
@@ -159,7 +168,7 @@ export function mapFavoriteItemToFavoriteMeme(row: FavoriteItemRow): FavoriteMem
 		height: row.height ?? null,
 		duration: row.duration ?? null,
 		url: itemUrl(row),
-		is_gifv: row.is_gifv === true,
+		is_gifv: isGifvItem(row),
 		gif_slug: row.provider_slug ?? null,
 		gif_provider: row.provider ?? null,
 		media: parseMediaFormats(row.media_formats),
