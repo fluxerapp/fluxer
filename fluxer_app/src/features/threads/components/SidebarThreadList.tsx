@@ -71,14 +71,16 @@ const SidebarThreadRow = observer(({thread, isLast, isSelected}: SidebarThreadRo
 					data-flx="threads.sidebar-thread-list.sidebar-thread-row.unread-indicator"
 				/>
 			)}
-			<div className={styles.spine} aria-hidden data-flx="threads.sidebar-thread-list.sidebar-thread-row.spine" />
-			{!isLast && (
-				<div
-					className={styles.spineContinuation}
-					aria-hidden
-					data-flx="threads.sidebar-thread-list.sidebar-thread-row.spine-continuation"
-				/>
-			)}
+			<div
+				className={clsx(styles.spine, isLast && styles.spineLast)}
+				aria-hidden
+				data-flx="threads.sidebar-thread-list.sidebar-thread-row.spine"
+			/>
+			<div
+				className={isLast ? styles.corner : styles.branch}
+				aria-hidden
+				data-flx="threads.sidebar-thread-list.sidebar-thread-row.branch"
+			/>
 			<GenericChannelItem
 				containerClassName={channelItemStyles.container}
 				className={clsx(
