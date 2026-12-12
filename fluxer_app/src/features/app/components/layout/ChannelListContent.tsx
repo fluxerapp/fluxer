@@ -295,6 +295,10 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 			selectedChannelInGuildId = segment;
 		}
 	}
+	const selectedChannel = selectedChannelInGuildId ? Channels.getChannel(selectedChannelInGuildId) : undefined;
+	const selectedThreadParentId = selectedChannel?.isThread() ? selectedChannel.parentId : null;
+	const isSelectedTextChannel = (channelId: string) =>
+		channelId === selectedChannelInGuildId || channelId === selectedThreadParentId;
 	const handleMembersClick = useCallback(() => {
 		RouterUtils.transitionTo(Routes.guildMembers(guild.id));
 	}, [guild.id]);
@@ -454,7 +458,7 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 					shouldShowChannelWhenHidingMutedChannels({
 						isCategoryMuted,
 						isChannelMuted,
-						isSelected: ch.id === selectedChannelInGuildId,
+						isSelected: isSelectedTextChannel(ch.id),
 						isConnected: false,
 						hasVisibleUnread: isMuted && getUnreadStateInChannel(ch.id).hasVisibleUnread,
 					})
@@ -486,7 +490,6 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 		let visibleVoiceChannels: ReadonlyArray<Channel> = filteredVoiceChannels;
 		let connectedChannelInGroup = false;
 		if (isCollapsed) {
-			const showTextSelected = selectedChannelInGuildId;
 			const showSet = new Set<string>();
 			for (const ch of filteredTextChannels) {
 				const unreadState = getUnreadStateInChannel(ch.id);
@@ -494,7 +497,7 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 				if (
 					shouldShowChannelInCollapsedCategory({
 						isCategoryMuted,
-						isSelected: ch.id === showTextSelected,
+						isSelected: isSelectedTextChannel(ch.id),
 						isConnected: false,
 						hasVisibleUnread: unreadState.hasVisibleUnread || threadActivity?.hasActivity === true,
 						hasMentions: unreadState.hasMentions || threadActivity?.hasMentions === true,
