@@ -42,6 +42,7 @@ jobs:
   meta:
     name: resolve metadata
     runs-on: ubuntu-24.04
+    environment: ci-app
     timeout-minutes: 5
     permissions:
       contents: read
@@ -140,6 +141,7 @@ jobs:
     name: merge multi-arch manifest
     needs: [meta, build]
     runs-on: ubuntu-24.04
+    environment: ci-app
     timeout-minutes: 10
     permissions:
       contents: write
