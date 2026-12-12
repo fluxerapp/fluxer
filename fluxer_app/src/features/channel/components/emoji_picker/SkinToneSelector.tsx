@@ -2,10 +2,10 @@
 
 import styles from '@app/features/channel/components/EmojiPicker.module.css';
 import {EMOJI_CLAP} from '@app/features/channel/components/emoji_picker/EmojiPickerConstants';
-
 import Emoji from '@app/features/emoji/state/Emoji';
 import * as EmojiUtils from '@app/features/expressions/utils/EmojiUtils';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
+import {isInsideNonDismissingLayer} from '@app/lib/overlay/DismissGuard';
 import {SKIN_TONE_SURROGATES} from '@fluxer/constants/src/EmojiConstants';
 import type {MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
@@ -97,6 +97,7 @@ export const SkinToneSelector = observer(() => {
 	const selectedEmojiUrl = EmojiUtils.getEmojiURL(selectedEmojiChar);
 	const selectorRef = useRef<HTMLDivElement | null>(null);
 	const handleClickOutside = useCallback((event: MouseEvent) => {
+		if (isInsideNonDismissingLayer(event.target)) return;
 		if (selectorRef.current && !selectorRef.current.contains(event.target as Node)) {
 			setIsOpen(false);
 		}

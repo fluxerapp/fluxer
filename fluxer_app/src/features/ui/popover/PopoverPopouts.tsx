@@ -22,7 +22,7 @@ import PopoutState from '@app/features/ui/state/Popout';
 import {toDocumentPlacement} from '@app/features/ui/utils/DocumentPlacement';
 import {isScrollbarDragActive} from '@app/features/ui/utils/ScrollbarDragState';
 import {canUseWindowFocusedHoverControls} from '@app/features/ui/utils/WindowFocusInteractionGuard';
-import {wasPointerDownInside} from '@app/lib/overlay/DismissGuard';
+import {isInsideNonDismissingLayer, wasPointerDownInside} from '@app/lib/overlay/DismissGuard';
 import {FloatingFocusManager, useFloating, useMergeRefs, type VirtualElement} from '@floating-ui/react';
 import {LinguiContext} from '@lingui/react';
 import {clsx} from 'clsx';
@@ -348,6 +348,9 @@ const PopoutItem: React.FC<PopoutItemProps> = observer(
 					return;
 				}
 				if (wasPointerDownInside(el)) {
+					return;
+				}
+				if (isInsideNonDismissingLayer(event.target)) {
 					return;
 				}
 				const targetElement = event.target;

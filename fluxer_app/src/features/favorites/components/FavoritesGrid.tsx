@@ -47,6 +47,7 @@ import {usePrefersReducedMotion} from '@app/features/ui/hooks/usePrefersReducedM
 import {KeybindHint} from '@app/features/ui/keybind_hint/KeybindHint';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
+import {isInsideNonDismissingLayer} from '@app/lib/overlay/DismissGuard';
 import {FAVORITE_NAME_MAX_LENGTH, type FavoriteKind} from '@fluxer/schema/src/domains/favorites/FavoritesSchemas';
 import {useLingui} from '@lingui/react/macro';
 import {ArrowCounterClockwiseIcon, ImageBrokenIcon, LinkIcon, MusicNoteIcon} from '@phosphor-icons/react';
@@ -510,6 +511,7 @@ const FirstFavoriteHint = ({
 	useEscapeLayer(true, onDismiss);
 	useEffect(() => {
 		const onPointer = (event: PointerEvent) => {
+			if (isInsideNonDismissingLayer(event.target)) return;
 			if (!(event.target as HTMLElement | null)?.closest?.('[data-favorites-hint]')) onDismiss();
 		};
 		window.addEventListener('pointerdown', onPointer, true);

@@ -6,6 +6,7 @@ import {Scroller} from '@app/features/ui/components/Scroller';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
 import LayerManager from '@app/features/ui/state/LayerManager';
+import {isInsideNonDismissingLayer} from '@app/lib/overlay/DismissGuard';
 import {Combobox as BaseCombobox} from '@base-ui/react/combobox';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -281,6 +282,10 @@ export const Combobox = observer(function Combobox<
 	const handleOpenChange = useCallback(
 		(nextOpen: boolean, eventDetails: BaseCombobox.Root.ChangeEventDetails) => {
 			if (!nextOpen && !closeMenuOnSelect && eventDetails.reason === 'item-press') {
+				eventDetails.cancel();
+				return;
+			}
+			if (!nextOpen && isInsideNonDismissingLayer(eventDetails.event?.target ?? null)) {
 				eventDetails.cancel();
 				return;
 			}
