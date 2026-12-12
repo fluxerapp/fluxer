@@ -339,6 +339,10 @@ export async function favorite(
 	}
 }
 
+function canPutBack(item: FavoriteItem): boolean {
+	return item.source.type !== 'upload';
+}
+
 function insertPutBack(item: FavoriteItem): string {
 	const nonce = newNonce();
 	FavoriteItems.insertOptimistic(nonce, {...item.wire, id: nonce});
@@ -379,6 +383,10 @@ export async function unfavorite(i18n: I18n, item: FavoriteItem): Promise<void> 
 		ToastCommands.error(i18n._(COULD_NOT_REMOVE_DESCRIPTOR));
 		return;
 	}
+	if (!canPutBack(item)) {
+		ToastCommands.success(i18n._(REMOVED_DESCRIPTOR));
+		return;
+	}
 	showUndoToast(i18n._(REMOVED_DESCRIPTOR), i18n, () => void putBackMany(i18n, [item]));
 }
 
@@ -408,9 +416,12 @@ export async function unfavoriteMany(i18n: I18n, items: ReadonlyArray<FavoriteIt
 		ToastCommands.error(i18n._(COULD_NOT_REMOVE_MANY_DESCRIPTOR, {count: failed.length}));
 	}
 	const removed = confirmed.filter((item) => !failed.includes(item));
-	if (removed.length > 0) {
+	const restorable = removed.filter(canPutBack);
+	if (removed.length > 0 && restorable.length === 0) {
+		ToastCommands.success(i18n._(REMOVED_MANY_DESCRIPTOR, {count: removed.length}));
+	} else if (removed.length > 0) {
 		showUndoToast(i18n._(REMOVED_MANY_DESCRIPTOR, {count: removed.length}), i18n, () => {
-			void putBackMany(i18n, removed);
+			void putBackMany(i18n, restorable);
 		});
 	}
 	return failed.map((item) => item.id);
@@ -504,6 +515,43 @@ export async function restoreFile(
 	const outcome = await uploadRestore(item, file, options.maxBytes);
 	if (!options.quiet) notifyRestore(i18n, outcome, item.name, options.maxBytes);
 	return outcome;
+}
+
+export type UploadOutcome = 'added' | 'existing' | 'too_large' | 'unsupported' | 'blocked' | 'cancelled' | 'failed';
+
+export async function uploadFile(
+	file: File,
+	options: {maxBytes: number; signal: AbortSignal; onProgress: (loaded: number) => void},
+): Promise<UploadOutcome> {
+	if (file.size > options.maxBytes) return 'too_large';
+	const contentType = file.type || 'application/octet-stream';
+	try {
+		const response = await http.post<FavoriteItemWire>(Endpoints.USER_FAVORITES_UPLOAD(ME), {
+			raw: file,
+			headers: {
+				'Content-Type': contentType,
+				[HttpHeaders.X_FILENAME]: encodeURIComponent(file.name),
+			},
+			signal: options.signal,
+			onProgress: (event) => options.onProgress(event.loaded),
+		});
+		FavoriteItems.upsertItems([response.body], null);
+		scheduleCacheWrite();
+		return response.status === 201 ? 'added' : 'existing';
+	} catch (error) {
+		if (options.signal.aborted) return 'cancelled';
+		logger.error(`Failed to upload ${file.name} to favorites:`, error);
+		switch (errorCodeOf(error)) {
+			case APIErrorCodes.FILE_SIZE_TOO_LARGE:
+				return 'too_large';
+			case APIErrorCodes.MEDIA_METADATA_ERROR:
+				return 'unsupported';
+			case APIErrorCodes.CONTENT_BLOCKED:
+				return 'blocked';
+			default:
+				return 'failed';
+		}
+	}
 }
 
 function errorCodeOf(error: unknown): string | null {

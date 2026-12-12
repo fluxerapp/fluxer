@@ -8,6 +8,14 @@ export const ADD_FROM_LINK_DESCRIPTOR = msg({
 	message: 'Add from link',
 	comment: 'Menu item, button and dialog title for adding a web link to Favorites.',
 });
+export const UPLOAD_FILE_DESCRIPTOR = msg({
+	message: 'Upload file',
+	comment: 'Menu item and button that adds images, GIFs, videos or audio files from this device to Favorites.',
+});
+export const DROP_TO_ADD_DESCRIPTOR = msg({
+	message: 'Drop files to add them to Favorites',
+	comment: 'Shown over Favorites while someone drags files from their device over it.',
+});
 export const OPEN_FAVORITE_PREVIEW_DESCRIPTOR = msg({
 	message: 'Open {title}',
 	comment:

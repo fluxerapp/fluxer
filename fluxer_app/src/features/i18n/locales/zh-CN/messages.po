@@ -1400,6 +1400,11 @@ msgstr "{count, plural, other {# 天}}"
 msgid "{count, plural, one {# error} other {# errors}}"
 msgstr "{count, plural, other {# 个错误}}"
 
+#. Toast after an upload to Favorites where some files were favorites already.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "{count, plural, one {# file was already in your Favorites} other {# files were already in your Favorites}}"
+msgstr "{count, plural, other {# 个文件已在收藏夹中}}"
+
 #. Attachment summary in the forward modal message preview when the message has no images or videos. count is the number of attached files.
 #: src/features/messaging/components/modals/ForwardMessagePreview.tsx
 msgid "{count, plural, one {# file} other {# files}}"
@@ -1645,6 +1650,11 @@ msgstr "{count, plural, other {#年}}"
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "{count, plural, one {+# more badge, show all} other {+# more badges, show all}}"
 msgstr "{count, plural, other {+# 个徽章，显示全部}}"
+
+#. Toast after files were uploaded to Favorites.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "{count, plural, one {Added # file to Favorites} other {Added # files to Favorites}}"
+msgstr "{count, plural, other {已将 # 个文件添加到收藏夹}}"
 
 #. Checkout button in the gift purchase dialog when more than one gift is chosen. count is 2 or more and total is the formatted price of all of them.
 #: src/features/premium/components/modals/GiftPlutoniumModal.tsx
@@ -2308,6 +2318,11 @@ msgstr ""
 msgid "{name} and {count, plural, one {# other} other {# others}} are waiting"
 msgstr "{name} 和其他 {count, plural, other {# 人}}正在等待"
 
+#. Toast when a file chosen for Favorites is not media that Fluxer can show.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "{name} can't be added to Favorites. Choose an image, GIF, video or audio file."
+msgstr "无法将 {name} 添加到收藏夹。请选择图片、GIF、视频或音频文件。"
+
 #. Default name for a role created by duplicating another role in the community roles settings tab. {name} is the source role name; translate the whole label so "copy" can move or inflect as the language needs.
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
 msgid "{name} copy"
@@ -2322,6 +2337,11 @@ msgstr "{name} 在台上。"
 #: src/features/app/components/setup/SetupWizardSteps.tsx
 msgid "{name} is ready"
 msgstr "{name} 已准备就绪"
+
+#. Toast when a file chosen for Favorites is over the upload limit. limit is a size such as 25 MB.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "{name} is too large to add to Favorites. The limit is {limit}."
+msgstr "{name} 太大，无法添加到收藏夹。上限为 {limit}。"
 
 #. Toast shown when the local copy of a favorite is over the upload limit. limit is a size such as 25 MB.
 #: src/features/favorites/commands/FavoriteItemCommands.tsx
@@ -11954,6 +11974,11 @@ msgstr "无法接受好友请求"
 msgid "Couldn't accept the friend request. Try again."
 msgstr "无法接受好友请求。请重试。"
 
+#. Toast when uploading a file to Favorites failed. name is the file name.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "Couldn't add {name} to Favorites. Try again."
+msgstr "无法将 {name} 添加到收藏夹。请重试。"
+
 #. Error modal title shown when a custom Explore tag cannot be added.
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Couldn't add tag"
@@ -15624,6 +15649,11 @@ msgstr "拖动可调整身份组图标位置，滚动鼠标滚轮或双指开合
 #: src/features/user/components/modals/tabs/DesktopSettingsTab.tsx
 msgid "Draw the unread badge on the {productName} taskbar button in dark gray instead of red."
 msgstr "将 {productName} 任务栏按钮上的未读角标显示为深灰色而非红色。"
+
+#. Shown over Favorites while someone drags files from their device over it.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Drop files to add them to Favorites"
+msgstr "松开即可将文件添加到收藏夹"
 
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
@@ -43649,6 +43679,11 @@ msgstr "上传背景"
 msgid "Upload banner"
 msgstr "上传横幅"
 
+#. Toast after someone cancelled an upload of files to Favorites.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "Upload cancelled"
+msgstr "已取消上传"
+
 #. Button or menu action label in the background image gallery modal. Keep it concise.
 #: src/features/theme/components/modals/BackgroundImageGalleryModal.tsx
 msgid "Upload custom background"
@@ -43669,9 +43704,11 @@ msgid "Upload emoji"
 msgstr "上传表情"
 
 #. Button or menu action label in the channel and chat mobile textarea plus bottom sheet. Keep it concise.
+#. Menu item and button that adds images, GIFs, videos or audio files from this device to Favorites.
 #. Plus menu item that opens the system file picker to attach a file.
 #: src/features/channel/components/textarea/MobileTextareaPlusBottomSheet.tsx
 #: src/features/channel/components/textarea/TextareaPlusMenu.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 msgid "Upload file"
 msgstr "上传文件"
 
@@ -43783,9 +43820,24 @@ msgstr "仅限已上传的视频文件"
 msgid "Uploading {count, plural, one {# file} other {# files}}"
 msgstr "正在上传 {count, plural, other {# 个文件}}"
 
+#. Progress toast while several files are uploaded to Favorites. done is the file being sent, percent is how much of all files is sent.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "Uploading {done, number} of {total, number} ({percent, number, percent})"
+msgstr "正在上传第 {done, number} 个，共 {total, number} 个（{percent, number, percent}）"
+
+#. Progress toast while one file is uploaded to Favorites. percent is how much is sent, such as 40%.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "Uploading {name} ({percent, number, percent})"
+msgstr "正在上传 {name}（{percent, number, percent}）"
+
 #: src/features/emoji/components/modals/EmojiUploadModal.tsx
 msgid "Uploading emojis"
 msgstr "正在上传表情"
+
+#. Read out by screen readers when an upload to Favorites starts, in place of the progress that keeps changing.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "Uploading files to Favorites"
+msgstr "正在将文件上传到收藏夹"
 
 #. Channel overview settings tab label, control, or validation message (name, topic, slowmode, voice region, mature content gate).
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.

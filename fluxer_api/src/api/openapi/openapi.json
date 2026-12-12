@@ -21912,6 +21912,59 @@
 				"security": [{"sessionToken": []}]
 			}
 		},
+		"/users/@me/favorites/upload": {
+			"post": {
+				"operationId": "upload_favorite_item",
+				"tags": ["Favorites"],
+				"responses": {
+					"201": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/FavoriteItemResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Favorite an uploaded file",
+				"description": "Favorites a file from your device. The request body is the file itself, with its type in Content-Type and an optional URL-encoded name in X-Filename. The file must be an image, GIF, video or audio file, and the usual attachment size limit applies. Fluxer keeps the file. Uploading a file that is already a favorite returns that favorite with status 200.",
+				"security": [{"sessionToken": []}]
+			}
+		},
 		"/users/@me/favorites/{item_id}": {
 			"get": {
 				"operationId": "get_favorite_item",
@@ -33676,7 +33729,7 @@
 					"source": {
 						"type": "object",
 						"properties": {
-							"type": {"type": "string", "enum": ["attachment", "embed", "provider", "url"]},
+							"type": {"type": "string", "enum": ["attachment", "embed", "provider", "url", "upload"]},
 							"channel_id": {"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}]},
 							"message_id": {"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}]},
 							"attachment_id": {"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}]},

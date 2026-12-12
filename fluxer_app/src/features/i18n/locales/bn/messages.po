@@ -1394,6 +1394,11 @@ msgstr "{count, plural, one {# দিন} other {# দিন}}"
 msgid "{count, plural, one {# error} other {# errors}}"
 msgstr "{count, plural, one {#টি ত্রুটি} other {#টি ত্রুটি}}"
 
+#. Toast after an upload to Favorites where some files were favorites already.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "{count, plural, one {# file was already in your Favorites} other {# files were already in your Favorites}}"
+msgstr "{count, plural, one {#টি ফাইল আগে থেকেই আপনার ফেভারিটে ছিল} other {#টি ফাইল আগে থেকেই আপনার ফেভারিটে ছিল}}"
+
 #. Attachment summary in the forward modal message preview when the message has no images or videos. count is the number of attached files.
 #: src/features/messaging/components/modals/ForwardMessagePreview.tsx
 msgid "{count, plural, one {# file} other {# files}}"
@@ -1639,6 +1644,11 @@ msgstr "{count, plural, one {#ব} other {#ব}}"
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "{count, plural, one {+# more badge, show all} other {+# more badges, show all}}"
 msgstr "{count, plural, one {আরও +#টি ব্যাজ, সব দেখুন} other {আরও +#টি ব্যাজ, সব দেখুন}}"
+
+#. Toast after files were uploaded to Favorites.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "{count, plural, one {Added # file to Favorites} other {Added # files to Favorites}}"
+msgstr "{count, plural, one {#টি ফাইল ফেভারিটে যোগ হয়েছে} other {#টি ফাইল ফেভারিটে যোগ হয়েছে}}"
 
 #. Checkout button in the gift purchase dialog when more than one gift is chosen. count is 2 or more and total is the formatted price of all of them.
 #: src/features/premium/components/modals/GiftPlutoniumModal.tsx
@@ -2302,6 +2312,11 @@ msgstr ""
 msgid "{name} and {count, plural, one {# other} other {# others}} are waiting"
 msgstr "{name} ও আরও {count, plural, one {#জন} other {#জন}} অপেক্ষা করছেন"
 
+#. Toast when a file chosen for Favorites is not media that Fluxer can show.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "{name} can't be added to Favorites. Choose an image, GIF, video or audio file."
+msgstr "{name} ফেভারিটে যোগ করা যাবে না। একটি ছবি, GIF, ভিডিও বা অডিও ফাইল বেছে নিন।"
+
 #. Default name for a role created by duplicating another role in the community roles settings tab. {name} is the source role name; translate the whole label so "copy" can move or inflect as the language needs.
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
 msgid "{name} copy"
@@ -2316,6 +2331,11 @@ msgstr "{name} স্টেজে আছেন।"
 #: src/features/app/components/setup/SetupWizardSteps.tsx
 msgid "{name} is ready"
 msgstr "{name} প্রস্তুত"
+
+#. Toast when a file chosen for Favorites is over the upload limit. limit is a size such as 25 MB.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "{name} is too large to add to Favorites. The limit is {limit}."
+msgstr "{name} ফেভারিটে যোগ করার জন্য খুব বড়। সীমা হলো {limit}।"
 
 #. Toast shown when the local copy of a favorite is over the upload limit. limit is a size such as 25 MB.
 #: src/features/favorites/commands/FavoriteItemCommands.tsx
@@ -11948,6 +11968,11 @@ msgstr "বন্ধুত্বের অনুরোধ গ্রহণ কর
 msgid "Couldn't accept the friend request. Try again."
 msgstr "বন্ধুত্বের অনুরোধ গ্রহণ করা যায়নি। আবার চেষ্টা করুন।"
 
+#. Toast when uploading a file to Favorites failed. name is the file name.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "Couldn't add {name} to Favorites. Try again."
+msgstr "{name} ফেভারিটে যোগ করা যায়নি। আবার চেষ্টা করুন।"
+
 #. Error modal title shown when a custom Explore tag cannot be added.
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Couldn't add tag"
@@ -15618,6 +15643,11 @@ msgstr "আপনার রোলের আইকনের অবস্থান
 #: src/features/user/components/modals/tabs/DesktopSettingsTab.tsx
 msgid "Draw the unread badge on the {productName} taskbar button in dark gray instead of red."
 msgstr "টাস্কবারে {productName} বাটনের অপঠিত ব্যাজ লালের বদলে গাঢ় ধূসর রঙে দেখান।"
+
+#. Shown over Favorites while someone drags files from their device over it.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Drop files to add them to Favorites"
+msgstr "ফেভারিটে যোগ করতে ফাইলগুলো এখানে ছেড়ে দিন"
 
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
@@ -43643,6 +43673,11 @@ msgstr "ব্যাকগ্রাউন্ড আপলোড করুন"
 msgid "Upload banner"
 msgstr "ব্যানার আপলোড করুন"
 
+#. Toast after someone cancelled an upload of files to Favorites.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "Upload cancelled"
+msgstr "আপলোড বাতিল করা হয়েছে"
+
 #. Button or menu action label in the background image gallery modal. Keep it concise.
 #: src/features/theme/components/modals/BackgroundImageGalleryModal.tsx
 msgid "Upload custom background"
@@ -43663,9 +43698,11 @@ msgid "Upload emoji"
 msgstr "ইমোজি আপলোড করুন"
 
 #. Button or menu action label in the channel and chat mobile textarea plus bottom sheet. Keep it concise.
+#. Menu item and button that adds images, GIFs, videos or audio files from this device to Favorites.
 #. Plus menu item that opens the system file picker to attach a file.
 #: src/features/channel/components/textarea/MobileTextareaPlusBottomSheet.tsx
 #: src/features/channel/components/textarea/TextareaPlusMenu.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 msgid "Upload file"
 msgstr "ফাইল আপলোড করুন"
 
@@ -43777,9 +43814,24 @@ msgstr "শুধু আপলোড করা ভিডিও ফাইল"
 msgid "Uploading {count, plural, one {# file} other {# files}}"
 msgstr "{count, plural, one {#টি ফাইল} other {#টি ফাইল}} আপলোড হচ্ছে"
 
+#. Progress toast while several files are uploaded to Favorites. done is the file being sent, percent is how much of all files is sent.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "Uploading {done, number} of {total, number} ({percent, number, percent})"
+msgstr "{total, number} টির মধ্যে {done, number} টি আপলোড হচ্ছে ({percent, number, percent})"
+
+#. Progress toast while one file is uploaded to Favorites. percent is how much is sent, such as 40%.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "Uploading {name} ({percent, number, percent})"
+msgstr "{name} আপলোড হচ্ছে ({percent, number, percent})"
+
 #: src/features/emoji/components/modals/EmojiUploadModal.tsx
 msgid "Uploading emojis"
 msgstr "ইমোজি আপলোড হচ্ছে"
+
+#. Read out by screen readers when an upload to Favorites starts, in place of the progress that keeps changing.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "Uploading files to Favorites"
+msgstr "ফেভারিটে ফাইল আপলোড হচ্ছে"
 
 #. Channel overview settings tab label, control, or validation message (name, topic, slowmode, voice region, mature content gate).
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.

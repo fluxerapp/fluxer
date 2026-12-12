@@ -104,6 +104,10 @@ export const MiscRateLimitConfigs = {
 		bucket: 'favorites:restore',
 		config: {limit: 20, windowMs: ms('1 minute')},
 	} as RouteRateLimitConfig,
+	FAVORITES_UPLOAD: {
+		bucket: 'favorites:upload',
+		config: {limit: 20, windowMs: ms('1 minute')},
+	} as RouteRateLimitConfig,
 	FAVORITE_GIF_RESOLVE: {
 		bucket: 'favorite_gif:resolve',
 		config: {limit: 30, windowMs: ms('1 minute')},

@@ -1398,6 +1398,11 @@ msgstr "{count, plural, one {# dan} two {# dneva} few {# dnevi} other {# dni}}"
 msgid "{count, plural, one {# error} other {# errors}}"
 msgstr "{count, plural, one {# napaka} two {# napaki} few {# napake} other {# napak}}"
 
+#. Toast after an upload to Favorites where some files were favorites already.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "{count, plural, one {# file was already in your Favorites} other {# files were already in your Favorites}}"
+msgstr "{count, plural, one {# datoteka je bila že med priljubljenimi} two {# datoteki sta bili že med priljubljenimi} few {# datoteke so bile že med priljubljenimi} other {# datotek je bilo že med priljubljenimi}}"
+
 #. Attachment summary in the forward modal message preview when the message has no images or videos. count is the number of attached files.
 #: src/features/messaging/components/modals/ForwardMessagePreview.tsx
 msgid "{count, plural, one {# file} other {# files}}"
@@ -1643,6 +1648,11 @@ msgstr "{count, plural, one {# l.} two {# l.} few {# l.} other {# l.}}"
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "{count, plural, one {+# more badge, show all} other {+# more badges, show all}}"
 msgstr "{count, plural, one {+# značka, pokaži vse} two {+# znački, pokaži vse} few {+# značke, pokaži vse} other {+# značk, pokaži vse}}"
+
+#. Toast after files were uploaded to Favorites.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "{count, plural, one {Added # file to Favorites} other {Added # files to Favorites}}"
+msgstr "{count, plural, one {Med priljubljene je dodana # datoteka} two {Med priljubljene sta dodani # datoteki} few {Med priljubljene so dodane # datoteke} other {Med priljubljene je dodanih # datotek}}"
 
 #. Checkout button in the gift purchase dialog when more than one gift is chosen. count is 2 or more and total is the formatted price of all of them.
 #: src/features/premium/components/modals/GiftPlutoniumModal.tsx
@@ -2306,6 +2316,11 @@ msgstr ""
 msgid "{name} and {count, plural, one {# other} other {# others}} are waiting"
 msgstr "{name} in še {count, plural, one {# oseba čakata} two {# osebi čakajo} few {# osebe čakajo} other {# oseb čakajo}}"
 
+#. Toast when a file chosen for Favorites is not media that Fluxer can show.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "{name} can't be added to Favorites. Choose an image, GIF, video or audio file."
+msgstr "Datoteke {name} ni mogoče dodati med priljubljene. Izberi sliko, GIF, video ali zvočno datoteko."
+
 #. Default name for a role created by duplicating another role in the community roles settings tab. {name} is the source role name; translate the whole label so "copy" can move or inflect as the language needs.
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
 msgid "{name} copy"
@@ -2320,6 +2335,11 @@ msgstr "{name} je na odru."
 #: src/features/app/components/setup/SetupWizardSteps.tsx
 msgid "{name} is ready"
 msgstr "Instanca {name} je pripravljena"
+
+#. Toast when a file chosen for Favorites is over the upload limit. limit is a size such as 25 MB.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "{name} is too large to add to Favorites. The limit is {limit}."
+msgstr "Datoteka {name} je prevelika za dodajanje med priljubljene. Omejitev je {limit}."
 
 #. Toast shown when the local copy of a favorite is over the upload limit. limit is a size such as 25 MB.
 #: src/features/favorites/commands/FavoriteItemCommands.tsx
@@ -11952,6 +11972,11 @@ msgstr "Prošnje za prijateljstvo ni bilo mogoče sprejeti"
 msgid "Couldn't accept the friend request. Try again."
 msgstr "Prošnje za prijateljstvo ni bilo mogoče sprejeti. Poskusi znova."
 
+#. Toast when uploading a file to Favorites failed. name is the file name.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "Couldn't add {name} to Favorites. Try again."
+msgstr "Datoteke {name} ni bilo mogoče dodati med priljubljene. Poskusi znova."
+
 #. Error modal title shown when a custom Explore tag cannot be added.
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Couldn't add tag"
@@ -15622,6 +15647,11 @@ msgstr "Povleci, da premakneš ikono vloge, za povečavo pa uporabi kolesce miš
 #: src/features/user/components/modals/tabs/DesktopSettingsTab.tsx
 msgid "Draw the unread badge on the {productName} taskbar button in dark gray instead of red."
 msgstr "Značko neprebranega na gumbu aplikacije {productName} v opravilni vrstici prikaži temno sivo namesto rdeče."
+
+#. Shown over Favorites while someone drags files from their device over it.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Drop files to add them to Favorites"
+msgstr "Spusti datoteke, da jih dodaš med priljubljene"
 
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
@@ -43647,6 +43677,11 @@ msgstr "Naloži ozadje"
 msgid "Upload banner"
 msgstr "Naloži pasico"
 
+#. Toast after someone cancelled an upload of files to Favorites.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "Upload cancelled"
+msgstr "Nalaganje je preklicano"
+
 #. Button or menu action label in the background image gallery modal. Keep it concise.
 #: src/features/theme/components/modals/BackgroundImageGalleryModal.tsx
 msgid "Upload custom background"
@@ -43667,9 +43702,11 @@ msgid "Upload emoji"
 msgstr "Naloži emoji"
 
 #. Button or menu action label in the channel and chat mobile textarea plus bottom sheet. Keep it concise.
+#. Menu item and button that adds images, GIFs, videos or audio files from this device to Favorites.
 #. Plus menu item that opens the system file picker to attach a file.
 #: src/features/channel/components/textarea/MobileTextareaPlusBottomSheet.tsx
 #: src/features/channel/components/textarea/TextareaPlusMenu.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 msgid "Upload file"
 msgstr "Naloži datoteko"
 
@@ -43781,9 +43818,24 @@ msgstr "Samo naložene videodatoteke"
 msgid "Uploading {count, plural, one {# file} other {# files}}"
 msgstr "Nalaganje {count, plural, one {# datoteke} two {# datotek} few {# datotek} other {# datotek}}"
 
+#. Progress toast while several files are uploaded to Favorites. done is the file being sent, percent is how much of all files is sent.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "Uploading {done, number} of {total, number} ({percent, number, percent})"
+msgstr "Nalaganje {done, number} od {total, number} ({percent, number, percent})"
+
+#. Progress toast while one file is uploaded to Favorites. percent is how much is sent, such as 40%.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "Uploading {name} ({percent, number, percent})"
+msgstr "Nalaganje {name} ({percent, number, percent})"
+
 #: src/features/emoji/components/modals/EmojiUploadModal.tsx
 msgid "Uploading emojis"
 msgstr "Nalaganje emojijev"
+
+#. Read out by screen readers when an upload to Favorites starts, in place of the progress that keeps changing.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "Uploading files to Favorites"
+msgstr "Nalaganje datotek med priljubljene"
 
 #. Channel overview settings tab label, control, or validation message (name, topic, slowmode, voice region, mature content gate).
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
