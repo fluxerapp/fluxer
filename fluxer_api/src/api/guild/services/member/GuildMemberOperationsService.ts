@@ -505,7 +505,10 @@ export class GuildMemberOperationsService {
 		const guild = await this.guildRepository.findUnique(guildId);
 		if (!guild) throw new UnknownGuildError();
 		const existingMember = await this.guildRepository.getMember(guildId, userId);
-		if (existingMember) return existingMember;
+		if (existingMember) {
+			await this.ensureGatewayKnowsMember(existingMember, requestCache, eventService);
+			return existingMember;
+		}
 		assertMutableUserId(userId);
 		const user = await this.userRepository.findUnique(userId);
 		if (!user) throw new UnknownGuildError();
@@ -559,13 +562,24 @@ export class GuildMemberOperationsService {
 			mention_flags: null,
 			version: 1,
 		});
-		const syncedGuild = await this.guildRepository.syncMemberCount(guildId);
-		if (visit) {
-			await endGuildVisit({userId, guildId, reason: GuildVisitEndReasons.JOINED, notify: false});
+		try {
+			await eventService.dispatchGuildMemberAdd({member: guildMember, requestCache});
+		} catch (error) {
+			await this.rollBackAddedMember(guildId, userId);
+			throw error;
 		}
-		await this.applyJoinUserSettings({userId, guildId, user, mentionsOnlyNotifications});
-		await eventService.dispatchGuildMemberAdd({member: guildMember, requestCache});
-		await this.gatewayService.joinGuild({userId, guildId});
+		await this.runJoinStep('join_guild', guildMember, () => this.gatewayService.joinGuild({userId, guildId}));
+		const syncedGuild = await this.runJoinStep('sync_member_count', guildMember, () =>
+			this.guildRepository.syncMemberCount(guildId),
+		);
+		if (visit) {
+			await this.runJoinStep('end_guild_visit', guildMember, () =>
+				endGuildVisit({userId, guildId, reason: GuildVisitEndReasons.JOINED, notify: false}),
+			);
+		}
+		await this.runJoinStep('apply_join_user_settings', guildMember, () =>
+			this.applyJoinUserSettings({userId, guildId, user, mentionsOnlyNotifications}),
+		);
 		const includeDefault = guild.membersIndexedAt != null;
 		if (includeDefault) {
 			this.searchIndexService.indexMember(guildMember, user, {includeDefault});
@@ -595,6 +609,67 @@ export class GuildMemberOperationsService {
 			});
 		}
 		return guildMember;
+	}
+
+	async restoreGatewayMember(
+		params: {userId: UserID; guildId: GuildID; requestCache: RequestCache},
+		eventService: GuildMemberEventService,
+	): Promise<boolean> {
+		const member = await this.guildRepository.getMember(params.guildId, params.userId);
+		if (!member) return false;
+		Logger.warn(
+			{guildId: params.guildId.toString(), userId: params.userId.toString()},
+			'Guild member missing from the gateway, sending it again',
+		);
+		await this.publishMemberToGateway(member, params.requestCache, eventService);
+		return true;
+	}
+
+	private async ensureGatewayKnowsMember(
+		member: GuildMember,
+		requestCache: RequestCache,
+		eventService: GuildMemberEventService,
+	): Promise<void> {
+		const ids = {guildId: member.guildId.toString(), userId: member.userId.toString()};
+		try {
+			if (await this.gatewayService.hasGuildMember({guildId: member.guildId, userId: member.userId})) return;
+			Logger.warn(ids, 'Guild member missing from the gateway, sending it again');
+			await this.publishMemberToGateway(member, requestCache, eventService);
+		} catch (error) {
+			Logger.warn({...ids, error}, 'Failed to check the gateway for an existing guild member');
+		}
+	}
+
+	private async publishMemberToGateway(
+		member: GuildMember,
+		requestCache: RequestCache,
+		eventService: GuildMemberEventService,
+	): Promise<void> {
+		await eventService.dispatchGuildMemberAdd({member, requestCache});
+		await this.gatewayService.joinGuild({userId: member.userId, guildId: member.guildId});
+	}
+
+	private async rollBackAddedMember(guildId: GuildID, userId: UserID): Promise<void> {
+		try {
+			await this.guildRepository.deleteMember(guildId, userId);
+		} catch (error) {
+			Logger.error(
+				{error, guildId: guildId.toString(), userId: userId.toString()},
+				'Failed to roll back a guild member after the gateway dispatch failed',
+			);
+		}
+	}
+
+	private async runJoinStep<T>(step: string, member: GuildMember, run: () => Promise<T>): Promise<T | null> {
+		try {
+			return await run();
+		} catch (error) {
+			Logger.error(
+				{error, step, guildId: member.guildId.toString(), userId: member.userId.toString()},
+				'Guild join step failed after the member was added',
+			);
+			return null;
+		}
 	}
 
 	async leaveGuild(params: {userId: UserID; guildId: GuildID}): Promise<void> {

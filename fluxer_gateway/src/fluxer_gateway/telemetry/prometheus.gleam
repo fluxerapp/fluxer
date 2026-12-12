@@ -589,6 +589,12 @@ fn visitor_specs() -> List(Spec) {
 fn guild_specs() -> List(Spec) {
   [
     Spec(
+      guild_metrics.member_lookups,
+      Counter,
+      "Member lookups through the API after a guild member miss by result",
+      Fixed("result", guild_metrics.member_lookup_results),
+    ),
+    Spec(
       guild_metrics.starts,
       Counter,
       "Guild processes started on this node by origin",

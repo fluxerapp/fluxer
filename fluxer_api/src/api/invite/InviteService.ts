@@ -319,6 +319,9 @@ export class InviteService {
 		if (existingMember) {
 			return invite;
 		}
+		if (await this.guildService.members.restoreGatewayMember({guildId: invite.guildId, userId, requestCache})) {
+			return invite;
+		}
 		await this.guildService.moderation.checkUserBanStatus({userId, guildId: invite.guildId, ip});
 		if (invite.temporary) {
 			const hasPresence = await this.apiContext.services.gateway.hasActivePresence(userId);

@@ -138,6 +138,11 @@ export const RpcRequest = z.discriminatedUnion('type', [
 		after_user_id: SnowflakeType.optional().describe('Cursor for member collection pagination'),
 	}),
 	z.object({
+		type: z.literal('guild_member').describe('Request type for fetching one guild member'),
+		guild_id: SnowflakeType.describe('ID of the guild'),
+		user_id: SnowflakeType.describe('ID of the user'),
+	}),
+	z.object({
 		type: z.literal('voice_state_upsert').describe('Request type for persisting a guild voice state snapshot'),
 		guild_id: SnowflakeType.describe('ID of the guild for this voice state'),
 		voice_state: VoiceStateResponse.describe('Voice state payload to persist'),
@@ -557,6 +562,12 @@ export const RpcResponse = z.discriminatedUnion('type', [
 	z.object({
 		type: z.literal('guild_collection').describe('Response type for guild collection chunks'),
 		data: RpcResponseGuildCollectionData.describe('Guild collection chunk data'),
+	}),
+	z.object({
+		type: z.literal('guild_member').describe('Response type for fetching one guild member'),
+		data: z.object({
+			member: GuildMemberResponse.nullable().describe('The guild member or null if the user is not a member'),
+		}),
 	}),
 	z.object({
 		type: z.literal('voice_state_upsert').describe('Response type for voice state persistence upsert'),
