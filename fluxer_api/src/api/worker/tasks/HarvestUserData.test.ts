@@ -367,7 +367,7 @@ describe('harvested user settings', () => {
 			regional_format: 'de-DE',
 			timestamp_format: 1,
 			staff_dm_access_user_ids: ['7000000000000000000'],
-			synced_preferences: {},
+			synced_preferences: {nagbars: {guildMembershipCta: true}},
 			profile_privacy: 2,
 			privacy_setup_version: 3,
 			privacy_setup_completed_at: '2026-10-01T12:00:00.000Z',
