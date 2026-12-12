@@ -307,6 +307,7 @@ const EmbedVideo: FC<EmbedVideoProps> = observer(
 						type="video"
 						contentHash={contentHash}
 						attachmentId={attachmentId}
+						embedIndex={embedIndex}
 						defaultName={defaultName}
 						defaultAltText={alt}
 						snapshotIndex={snapshotIndex}
@@ -322,6 +323,7 @@ const EmbedVideo: FC<EmbedVideoProps> = observer(
 				src,
 				contentHash,
 				attachmentId,
+				embedIndex,
 				defaultName,
 				alt,
 				onDelete,

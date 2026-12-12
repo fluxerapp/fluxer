@@ -9,8 +9,19 @@ export type FavoriteItemWire = FavoriteItemResponse;
 
 const SLUG_ID_SUFFIX = /-[A-Za-z0-9]{5,}$/;
 
-export function favoriteKeys(source: FavoriteKeySource): Array<string> {
-	return favoriteDedupeKeys(source, stripOwnAttachmentSignature);
+interface FavoriteEmbedKey {
+	channelId: string | null;
+	messageId: string | null;
+	index: number | null;
+}
+
+export function favoriteKeys(source: FavoriteKeySource & {embed?: FavoriteEmbedKey | null}): Array<string> {
+	const keys = favoriteDedupeKeys(source, stripOwnAttachmentSignature);
+	const {embed} = source;
+	if (embed?.channelId && embed.messageId && embed.index != null) {
+		keys.unshift(`e:${embed.channelId}:${embed.messageId}:${embed.index}`);
+	}
+	return keys;
 }
 
 function slugWords(slug: string | null | undefined): string {
@@ -86,6 +97,10 @@ export class FavoriteItem {
 			attachmentIds: [wire.source.attachment_id],
 			urls: [wire.source.url],
 			contentHash: wire.content_hash,
+			embed:
+				wire.source.type === 'embed'
+					? {channelId: wire.source.channel_id, messageId: wire.source.message_id, index: wire.source.embed_index}
+					: null,
 		});
 	}
 

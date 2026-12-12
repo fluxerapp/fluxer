@@ -369,7 +369,15 @@ const ImagePreviewHandler: FC<ImagePreviewHandlerProps> = observer(
 );
 type GifEmbedShellProps = Pick<
 	GifvEmbedProps,
-	'embedURL' | 'alt' | 'naturalWidth' | 'naturalHeight' | 'message' | 'attachmentId' | 'contentHash' | 'onDelete'
+	| 'embedURL'
+	| 'alt'
+	| 'naturalWidth'
+	| 'naturalHeight'
+	| 'message'
+	| 'attachmentId'
+	| 'embedIndex'
+	| 'contentHash'
+	| 'onDelete'
 > & {
 	type: 'gif' | 'gifv';
 	proxyURL: string;
@@ -403,6 +411,7 @@ const GifEmbedShell = observer(
 		naturalHeight,
 		message,
 		attachmentId,
+		embedIndex,
 		contentHash,
 		onDelete,
 		isPreview,
@@ -442,6 +451,7 @@ const GifEmbedShell = observer(
 						type={type}
 						contentHash={contentHash}
 						attachmentId={attachmentId}
+						embedIndex={embedIndex}
 						defaultName={effectiveDefaultName}
 						defaultAltText={alt ?? undefined}
 						naturalWidth={naturalWidth}
@@ -460,6 +470,7 @@ const GifEmbedShell = observer(
 				proxyURL,
 				contentHash,
 				attachmentId,
+				embedIndex,
 				effectiveDefaultName,
 				alt,
 				naturalWidth,
@@ -721,6 +732,7 @@ export const EmbedGifv: FC<
 				naturalHeight={naturalHeight}
 				message={message}
 				attachmentId={attachmentId}
+				embedIndex={embedIndex}
 				contentHash={contentHash}
 				onDelete={onDelete}
 				isPreview={isPreview}
@@ -974,6 +986,7 @@ export const EmbedGif: FC<
 				naturalHeight={naturalHeight}
 				message={message}
 				attachmentId={attachmentId}
+				embedIndex={embedIndex}
 				contentHash={contentHash}
 				onDelete={onDelete}
 				isPreview={isPreview}
