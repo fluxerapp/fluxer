@@ -47008,6 +47008,11 @@ msgstr "Et voi poistaa tätä käyttöoikeutta, koska se poistaisi sen myös sin
 msgid "You can't rename this emoji"
 msgstr "Et voi nimetä tätä emojia uudelleen"
 
+#. Shown under Jump to message in the menu of a favorite when the channel it came from is not available to the person.
+#: src/features/favorites/components/FavoriteItemMenu.tsx
+msgid "You can't see this channel anymore"
+msgstr "Et näe tätä kanavaa enää"
+
 #. Body of the friend-request error modal when the target is the current user.
 #. Error toast when sending a friend request fails because the target is the current user.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx

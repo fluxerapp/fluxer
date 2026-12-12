@@ -47008,6 +47008,11 @@ msgstr "你无法移除此权限，因为这会同时移除你自己的该权限
 msgid "You can't rename this emoji"
 msgstr "你无法重命名此表情"
 
+#. Shown under Jump to message in the menu of a favorite when the channel it came from is not available to the person.
+#: src/features/favorites/components/FavoriteItemMenu.tsx
+msgid "You can't see this channel anymore"
+msgstr "你已无法查看此频道"
+
 #. Body of the friend-request error modal when the target is the current user.
 #. Error toast when sending a friend request fails because the target is the current user.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx

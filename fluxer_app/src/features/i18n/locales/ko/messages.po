@@ -47008,6 +47008,11 @@ msgstr "이 권한을 제거하면 회원님에게서도 사라지므로 제거�
 msgid "You can't rename this emoji"
 msgstr "이 이모지의 이름을 변경할 수 없습니다"
 
+#. Shown under Jump to message in the menu of a favorite when the channel it came from is not available to the person.
+#: src/features/favorites/components/FavoriteItemMenu.tsx
+msgid "You can't see this channel anymore"
+msgstr "더 이상 이 채널을 볼 수 없습니다"
+
 #. Body of the friend-request error modal when the target is the current user.
 #. Error toast when sending a friend request fails because the target is the current user.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
