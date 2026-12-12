@@ -259,9 +259,30 @@ export class FavoritesService {
 		const existing = await this.deps.repository.findByKeys(user.id, keys);
 		if (existing) {
 			const addedSurfaces = surfaces & ~existing.surfaces;
-			if (addedSurfaces === 0) return {row: existing, created: false, addedSurfaces: 0};
-			const updated = {...existing, surfaces: existing.surfaces | addedSurfaces};
-			await this.deps.repository.patchItem(user.id, existing.item_id, {surfaces: Db.set(updated.surfaces)});
+			const moved = latestMessageSource(existing, draft);
+			if (addedSurfaces === 0 && moved === null) return {row: existing, created: false, addedSurfaces: 0};
+			const updated: FavoriteItemRow = {...existing, ...moved, surfaces: existing.surfaces | addedSurfaces};
+			await this.deps.repository.patchItem(user.id, existing.item_id, {
+				...(addedSurfaces !== 0 ? {surfaces: Db.set(updated.surfaces)} : {}),
+				...(moved
+					? {
+							source_channel_id: Db.set(moved.source_channel_id),
+							source_message_id: Db.set(moved.source_message_id),
+							source_attachment_id: Db.set(moved.source_attachment_id),
+							source_embed_index: Db.set(moved.source_embed_index),
+							source_embed_media: Db.set(moved.source_embed_media),
+							updated_at: Db.set(moved.updated_at),
+						}
+					: {}),
+			});
+			if (moved) {
+				const state = await this.deps.state.touchCollection(user.id);
+				await this.dispatch(user.id, 'FAVORITE_ITEM_UPDATE', {
+					item: mapFavoriteItemToResponse(updated),
+					version: state.collection_version!.toString(),
+				});
+				await this.afterLegacyMemeUpdate(updated);
+			}
 			await this.onSurfacesAdded(updated, addedSurfaces);
 			return {row: updated, created: false, addedSurfaces};
 		}
@@ -1121,6 +1142,34 @@ export async function streamFavoriteSource(
 		contentType: response.headers.get('content-type') ?? item.content_type ?? undefined,
 		maxBytes,
 	});
+}
+
+function latestMessageSource(
+	existing: FavoriteItemRow,
+	draft: Partial<FavoriteItemRow>,
+): Pick<
+	FavoriteItemRow,
+	| 'source_channel_id'
+	| 'source_message_id'
+	| 'source_attachment_id'
+	| 'source_embed_index'
+	| 'source_embed_media'
+	| 'updated_at'
+> | null {
+	const channelId = draft.source_channel_id ?? null;
+	const messageId = draft.source_message_id ?? null;
+	if (channelId === null || messageId === null || existing.source_message_id === messageId) return null;
+	const located = existing.source_type === 'attachment' || existing.source_type === 'embed';
+	if (located && existing.source_type !== draft.source_type) return null;
+	return {
+		source_channel_id: channelId,
+		source_message_id: messageId,
+		source_attachment_id:
+			existing.source_type === 'attachment' ? (draft.source_attachment_id ?? null) : existing.source_attachment_id,
+		source_embed_index: draft.source_embed_index ?? null,
+		source_embed_media: draft.source_embed_media ?? null,
+		updated_at: new Date(),
+	};
 }
 
 export function sourceStorageKey(row: FavoriteItemRow): string | null {
