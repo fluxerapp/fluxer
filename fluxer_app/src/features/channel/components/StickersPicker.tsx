@@ -135,8 +135,8 @@ export const StickersPicker = observer(
 			}
 			previousGridColumnsRef.current = gridColumns;
 			setHoveredSticker(null);
-			setSelectedRow(-1);
-			setSelectedColumn(-1);
+			setSelectedRow(0);
+			setSelectedColumn(0);
 			setShouldScrollOnSelection(false);
 		}, [gridColumns]);
 		const pickerRows = useVirtualRows(
@@ -211,7 +211,7 @@ export const StickersPicker = observer(
 			listMetrics,
 			leadRows: 2,
 			zoomLevel,
-			renderedCount: renderedStickers.length,
+			defaultSelectionKey: searchTerm,
 		});
 
 		const handleStickerSelect = useCallback(

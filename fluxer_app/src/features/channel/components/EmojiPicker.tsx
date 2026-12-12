@@ -215,7 +215,7 @@ export const EmojiPicker = observer(
 			listMetrics,
 			leadRows: 0,
 			zoomLevel,
-			renderedCount: renderedEmojis.length,
+			defaultSelectionKey: normalizedSearchTerm,
 		});
 
 		const handleEmojiSelect = useCallback(
