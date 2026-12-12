@@ -94,6 +94,7 @@ const EmbedAudio: FC<EmbedAudioProps> = observer(
 						type="audio"
 						contentHash={contentHash}
 						attachmentId={attachmentId}
+						embedIndex={embedIndex}
 						defaultName={defaultName}
 						snapshotIndex={snapshotIndex}
 						onClose={onClose}
@@ -108,6 +109,7 @@ const EmbedAudio: FC<EmbedAudioProps> = observer(
 				src,
 				contentHash,
 				attachmentId,
+				embedIndex,
 				defaultName,
 				onDelete,
 				isPreview,

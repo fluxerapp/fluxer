@@ -68,6 +68,10 @@ export function favoriteTargetKeys(target: FavoriteTarget): Array<string> {
 		attachmentIds: [target.type === 'attachment' ? target.attachmentId : null],
 		urls: [target.url],
 		contentHash: target.contentHash,
+		embed:
+			target.type === 'embed'
+				? {channelId: target.channelId, messageId: target.messageId, index: target.embedIndex}
+				: null,
 	});
 }
 
