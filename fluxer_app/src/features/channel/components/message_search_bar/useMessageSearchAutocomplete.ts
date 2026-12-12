@@ -48,6 +48,7 @@ import {
 } from '@app/features/search/utils/SearchPrivacyUtils';
 import {getSearchableGuildChannels, matchSearchDateWords} from '@app/features/search/utils/SearchQueryParser';
 import type {SearchSegment} from '@app/features/search/utils/SearchSegmentManager';
+import {rankSearchSuggestions} from '@app/features/search/utils/SearchTextMatching';
 import type {MessageSearchScope, SearchFilterOption} from '@app/features/search/utils/SearchUtils';
 import {getSearchFilterOptions} from '@app/features/search/utils/SearchUtils';
 import StreamerMode from '@app/features/streamer_mode/state/StreamerMode';
@@ -550,7 +551,11 @@ export function useMessageSearchAutocomplete({
 					return opt.syntax.toLowerCase().includes(currentWordLower);
 				});
 				const MAX_TYPED_FILTERS = 15;
-				return currentWord ? filtered.slice(0, MAX_TYPED_FILTERS) : filtered;
+				if (!currentWord) return filtered;
+				const ranked = currentWord.startsWith('-')
+					? filtered
+					: rankSearchSuggestions(filtered, currentWord, (opt) => [opt.key, opt.syntax]);
+				return ranked.slice(0, MAX_TYPED_FILTERS);
 			}
 			case 'history': {
 				return [...SearchHistory.search(currentWord, historyKey)].slice(0, SEARCH_HISTORY_DISPLAY_LIMIT);
@@ -568,11 +573,12 @@ export function useMessageSearchAutocomplete({
 			case 'values': {
 				if (!currentFilter?.values) return [];
 				const searchTerm = currentWord.slice(currentFilter.syntax.length);
-				const matches = matchSorter(currentFilter.values, searchTerm, {
-					keys: ['value', 'label', 'description'],
-				});
-				const matchValues = new Set(matches.map((option) => option.value));
-				return currentFilter.values.filter((option) => matchValues.has(option.value));
+				return rankSearchSuggestions(
+					currentFilter.values,
+					searchTerm,
+					(option) => [option.value, option.label],
+					(option) => (option.description ? [option.description] : []),
+				);
 			}
 			case 'date': {
 				const dateTerm = currentFilter == null ? '' : currentWord.slice(currentFilter.syntax.length).trim();
