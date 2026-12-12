@@ -27,6 +27,14 @@ function extractSlugFromUrl(provider: string, url: string): string | null {
 	return getAdapter(provider)?.extractSlugFromUrl(url) ?? null;
 }
 
+export function providerSlugFromUrl(url: string): {provider: string; slug: string} | null {
+	for (const [provider, adapter] of Object.entries(PROVIDER_URL_ADAPTERS)) {
+		const slug = adapter.extractSlugFromUrl(url);
+		if (slug) return {provider, slug};
+	}
+	return null;
+}
+
 export function isProviderPageUrl(url: string): boolean {
 	if (!url) return false;
 	return Object.values(PROVIDER_URL_ADAPTERS).some((adapter) => adapter.extractSlugFromUrl(url) != null);

@@ -82,6 +82,7 @@ export function useMediaFavorite({
 						altText: defaultAltText,
 						provider: gifProvider,
 						slug: gifSlug,
+						contentHash,
 					})
 				: null,
 		[
@@ -102,6 +103,7 @@ export function useMediaFavorite({
 			defaultAltText,
 			gifProvider,
 			gifSlug,
+			contentHash,
 			i18n,
 		],
 	);

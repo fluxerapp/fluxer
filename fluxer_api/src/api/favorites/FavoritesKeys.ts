@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import type {FavoriteItemID, UserID} from '@app/api/BrandedTypes';
 import {createFavoriteItemID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
+import {favoriteDedupeKeys, normalizeFavoriteUrl} from '@fluxer/schema/src/domains/favorites/FavoriteDedupeKeys';
 import {createSnowflakeFromTimestamp, snowflakeToDate, TIMESTAMP_SHIFT} from '@fluxer/snowflake/src/Snowflake';
 import {
 	attachmentStorageKeyFromUrl,
@@ -33,20 +34,12 @@ export function legacyGifItemId(userId: UserID, blobWrittenAtMs: number, index: 
 	return itemIdAt(blobWrittenAtMs - (count - index), `${userId}:${url}`);
 }
 
-export function normalizeMediaUrl(url: string): string {
-	const stripped = isOwnMediaUrl(url) ? stripAttachmentSignature(url) : url;
-	try {
-		const parsed = new URL(stripped);
-		parsed.hash = '';
-		parsed.hostname = parsed.hostname.toLowerCase();
-		return parsed.toString();
-	} catch {
-		return stripped;
-	}
+function stripOwnSignature(url: string): string {
+	return attachmentStorageKeyFromUrl(url, Config.endpoints.media) !== null ? stripAttachmentSignature(url) : url;
 }
 
-function isOwnMediaUrl(url: string): boolean {
-	return attachmentStorageKeyFromUrl(url, Config.endpoints.media) !== null;
+export function normalizeMediaUrl(url: string): string {
+	return normalizeFavoriteUrl(url, stripOwnSignature);
 }
 
 function attachmentIdFromOwnUrl(url: string): bigint | null {
@@ -57,13 +50,6 @@ function attachmentIdFromOwnUrl(url: string): bigint | null {
 	return BigInt(segments[2]!);
 }
 
-const FavoritesKey = {
-	provider: (provider: string, slug: string) => `p:${provider.toLowerCase()}:${slug}`,
-	url: (url: string) => `u:${normalizeMediaUrl(url)}`,
-	attachment: (attachmentId: bigint) => `a:${attachmentId}`,
-	hash: (contentHash: string) => `h:${contentHash.toLowerCase()}`,
-};
-
 export function keysForSource(input: {
 	provider?: string | null;
 	slug?: string | null;
@@ -71,17 +57,17 @@ export function keysForSource(input: {
 	attachmentId?: bigint | null;
 	contentHash?: string | null;
 }): Array<string> {
-	const keys = new Set<string>();
-	if (input.provider && input.slug) keys.add(FavoritesKey.provider(input.provider, input.slug));
-	if (input.attachmentId != null) keys.add(FavoritesKey.attachment(input.attachmentId));
-	for (const url of input.urls ?? []) {
-		if (!url) continue;
-		const ownAttachment = attachmentIdFromOwnUrl(url);
-		if (ownAttachment !== null) keys.add(FavoritesKey.attachment(ownAttachment));
-		keys.add(FavoritesKey.url(url));
-	}
-	if (input.contentHash) keys.add(FavoritesKey.hash(input.contentHash));
-	return [...keys];
+	const urls = (input.urls ?? []).filter((url): url is string => !!url);
+	return favoriteDedupeKeys(
+		{
+			provider: input.provider,
+			slug: input.slug,
+			attachmentIds: [input.attachmentId, ...urls.map(attachmentIdFromOwnUrl)],
+			urls,
+			contentHash: input.contentHash,
+		},
+		stripOwnSignature,
+	);
 }
 
 export function slugWords(slug: string | null | undefined): Array<string> {

@@ -2,35 +2,15 @@
 
 import {stripOwnAttachmentSignature} from '@app/features/channel/components/pickers/gif/FavoriteGifTypes';
 import {filenameFromUrl} from '@app/features/favorites/utils/FavoriteAutofill';
+import {type FavoriteKeySource, favoriteDedupeKeys} from '@fluxer/schema/src/domains/favorites/FavoriteDedupeKeys';
 import type {FavoriteItemResponse, FavoriteKind} from '@fluxer/schema/src/domains/favorites/FavoritesSchemas';
 
 export type FavoriteItemWire = FavoriteItemResponse;
 
 const SLUG_ID_SUFFIX = /-[A-Za-z0-9]{5,}$/;
 
-function providerKey(provider: string, slug: string): string {
-	return `p:${provider.toLowerCase()}:${slug}`;
-}
-
-function urlKey(url: string): string {
-	return `u:${stripOwnAttachmentSignature(url.trim())}`;
-}
-
-export function favoriteKeys({
-	provider,
-	slug,
-	urls,
-}: {
-	provider?: string | null;
-	slug?: string | null;
-	urls: ReadonlyArray<string | null | undefined>;
-}): Array<string> {
-	const keys: Array<string> = [];
-	if (provider && slug) keys.push(providerKey(provider, slug));
-	for (const url of urls) {
-		if (url) keys.push(urlKey(url));
-	}
-	return keys;
+export function favoriteKeys(source: FavoriteKeySource): Array<string> {
+	return favoriteDedupeKeys(source, stripOwnAttachmentSignature);
 }
 
 function slugWords(slug: string | null | undefined): string {
@@ -100,7 +80,13 @@ export class FavoriteItem {
 		this.haystack = [wire.name, ...wire.tags, wire.alt_text ?? '', this.filename, slugWords(wire.source.slug)]
 			.join('\n')
 			.toLocaleLowerCase();
-		this.keys = favoriteKeys({provider: wire.source.provider, slug: wire.source.slug, urls: [wire.source.url]});
+		this.keys = favoriteKeys({
+			provider: wire.source.provider,
+			slug: wire.source.slug,
+			attachmentIds: [wire.source.attachment_id],
+			urls: [wire.source.url],
+			contentHash: wire.content_hash,
+		});
 	}
 
 	get rankAt(): number {
