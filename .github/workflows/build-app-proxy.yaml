@@ -37,6 +37,7 @@ jobs:
     name: resolve metadata
     needs: approve
     runs-on: ubuntu-24.04
+    environment: ci-app
     timeout-minutes: 5
     permissions:
       contents: read
@@ -84,6 +85,7 @@ jobs:
     name: build and publish the canonical asset tree
     needs: meta
     runs-on: ubuntu-24.04
+    environment: static-assets
     timeout-minutes: 60
     permissions:
       actions: read
@@ -238,6 +240,7 @@ jobs:
     name: merge multi-arch manifest
     needs: [meta, build, build-arm64]
     runs-on: ubuntu-24.04
+    environment: ci-app
     timeout-minutes: 20
     permissions:
       contents: write

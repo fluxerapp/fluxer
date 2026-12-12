@@ -19,6 +19,7 @@ jobs:
     name: Dispatch regeneration
     if: github.repository == 'fluxerapp/fluxer'
     runs-on: ubuntu-latest
+    environment: ci-app
     steps:
       - name: Create token
         id: create-token
