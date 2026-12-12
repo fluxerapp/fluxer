@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {DESKTOP_RUNTIME_DISCOVERY_UNREACHABLE_ERROR_NAME} from '@fluxer/desktop_ipc/src/LocalAppRuntimeContract';
+import {
+	isUnreachableDesktopRuntimeDiscoveryFailure,
+	readDesktopRuntimeDiscoveryFailure,
+} from '@fluxer/desktop_ipc/src/LocalAppRuntimeContract';
 import {InstanceDiscoveryUnreachableError} from '@fluxer/instance_bootstrap/src/Discovery';
 
 export const BootstrapErrorKind = Object.freeze({
@@ -18,7 +21,7 @@ function reportsUnreachableInstance(error: unknown, depth: number): boolean {
 	}
 	if (
 		error instanceof InstanceDiscoveryUnreachableError ||
-		error.message.includes(DESKTOP_RUNTIME_DISCOVERY_UNREACHABLE_ERROR_NAME)
+		isUnreachableDesktopRuntimeDiscoveryFailure(readDesktopRuntimeDiscoveryFailure(error))
 	) {
 		return true;
 	}

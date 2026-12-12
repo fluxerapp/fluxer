@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"net/url"
 	"os"
 	"strings"
 
@@ -73,6 +74,9 @@ func Load(opt Options) (*Config, error) {
 			cfg.Env[k] = v
 		}
 	}
+	if err := normalizePublicOrigin(cfg.Env); err != nil {
+		return nil, err
+	}
 	if err := spec.SetLoopback(strings.TrimSpace(cfg.Env[spec.LoopbackEnv])); err != nil {
 		return nil, err
 	}
@@ -81,6 +85,22 @@ func Load(opt Options) (*Config, error) {
 		return nil, err
 	}
 	return cfg, nil
+}
+
+const publicOriginEnv = "FLUXER_PUBLIC_ORIGIN"
+
+func normalizePublicOrigin(env spec.Env) error {
+	raw := strings.TrimSpace(env[publicOriginEnv])
+	if raw == "" {
+		return nil
+	}
+	origin := strings.TrimRight(raw, "/")
+	u, err := url.Parse(origin)
+	if err != nil || u.Scheme != "http" && u.Scheme != "https" || u.Host == "" || u.Opaque != "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
+		return fmt.Errorf("%s %q is not an origin. Set it to a scheme, host and optional port with no path, such as https://chat.example.com:8443", publicOriginEnv, raw)
+	}
+	env[publicOriginEnv] = origin
+	return nil
 }
 
 func resolveFileRefs(layer map[string]string, source string) error {

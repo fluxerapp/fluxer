@@ -155,6 +155,30 @@ With `docker run`, pass `-v /mnt/disk/fluxer:/var/lib/fluxer` in place of `-v fl
 
 Fluxer keeps its data in `/var/lib/fluxer`. Mount the disk there before you create that folder in the [install steps](/operator/linux-manual/). The folder on the disk then belongs to the `fluxer` account.
 
+To use a folder on the disk such as `/srv/fluxer`, set [`FLUXER_DATA_DIR`](/operator/settings/#fluxer_data_dir). Create the folder for the `fluxer` account first. Under systemd, Fluxer can't create it.
+
+```sh
+install -d -o fluxer -g fluxer -m 0750 /srv/fluxer
+```
+
+Run `systemctl edit fluxerd` and add a drop-in that sets the folder and lets Fluxer write to it.
+
+```ini
+[Service]
+Environment=FLUXER_DATA_DIR=/srv/fluxer
+ReadWritePaths=/srv/fluxer
+```
+
+The `fluxerd` commands you run yourself don't read the unit. Run them with `env FLUXER_DATA_DIR=/srv/fluxer` in front, as in the restore below. On an instance that already runs, [make a backup](/operator/backups/) first, then stop Fluxer, restore the backup into the new folder and start Fluxer again.
+
+```sh
+systemctl stop fluxerd
+runuser -u fluxer -- env FLUXER_DATA_DIR=/srv/fluxer /opt/fluxer/current/bin/fluxerd restore /var/lib/fluxer/backups/<file>.tar.zst
+systemctl start fluxerd
+```
+
+Keep `TMPDIR` outside the data folder. Fluxer empties the `tmp` folder in it each time it starts.
+
 </TabItem>
 <TabItem label="With rexctl">
 
