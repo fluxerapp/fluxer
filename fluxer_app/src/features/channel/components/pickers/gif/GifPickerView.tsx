@@ -18,7 +18,7 @@ import {
 	useExpressionPickerHeaderPortal,
 } from '@app/features/expressions/components/popouts/ExpressionPickerPopout';
 import FavoriteGif from '@app/features/expressions/state/FavoriteGif';
-import {FavoritesCollection} from '@app/features/favorites/components/FavoritesCollection';
+import FavoriteItems from '@app/features/favorites/state/FavoriteItems';
 import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {downloadTextFile} from '@app/features/platform/utils/DownloadFile';
 import {modal, push} from '@app/features/ui/commands/ModalCommands';
@@ -185,20 +185,10 @@ export const GifPickerView = observer(({onClose, selectGif}: GifPickerProps = {}
 			</div>
 		);
 	}
-	if (store.isShowingFavorites && favoritesEnabled) {
-		return (
-			<div className={styles.gifPickerContainer} data-flx="channel.pickers.gif.gif-picker-view.gif-picker-container">
-				{headerElement}
-				<FavoritesCollection
-					fixedKind="gif"
-					header="none"
-					onClose={onClose}
-					data-flx="channel.pickers.gif.gif-picker-view.favorites-collection"
-				/>
-			</div>
-		);
-	}
-	if (store.isShowingFavorites && FavoriteGif.totalCount === 0) {
+	const favoriteGifCount = favoritesEnabled
+		? FavoriteItems.items.filter((item) => item.kind === 'gif').length
+		: FavoriteGif.totalCount;
+	if (store.isShowingFavorites && favoriteGifCount === 0) {
 		return (
 			<div className={styles.gifPickerContainer} data-flx="channel.pickers.gif.gif-picker-view.gif-picker-container--3">
 				{headerElement}

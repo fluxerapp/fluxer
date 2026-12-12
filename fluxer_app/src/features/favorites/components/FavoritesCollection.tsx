@@ -117,8 +117,6 @@ const TAG_EDITOR_GAP_PX = 6;
 
 interface FavoritesCollectionProps {
 	onClose?: () => void;
-	fixedKind?: FavoriteKindFilter;
-	header?: 'auto' | 'none';
 }
 
 function readSort(): FavoriteSort {
@@ -512,7 +510,7 @@ const LoadFailed = () => {
 	);
 };
 
-const FavoritesPicker = observer(({onClose, fixedKind, header = 'auto'}: FavoritesCollectionProps) => {
+const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 	const {i18n} = useLingui();
 	const touch = MobileLayout.enabled;
 	const headerPortal = useExpressionPickerHeaderPortal();
@@ -532,8 +530,7 @@ const FavoritesPicker = observer(({onClose, fixedKind, header = 'auto'}: Favorit
 		...(FavoriteItems.hasUsed ? (['recent'] as const) : []),
 		...FavoriteItems.presentKinds,
 	];
-	const pickedView: PickerView = views.includes(chosenView) ? chosenView : 'all';
-	const view: PickerView = fixedKind && fixedKind !== 'all' ? fixedKind : pickedView;
+	const view: PickerView = views.includes(chosenView) ? chosenView : 'all';
 	const inputRef = useRef<HTMLInputElement>(null);
 	const mainRef = useRef<HTMLDivElement>(null);
 	useSearchInputAutofocus(inputRef);
@@ -562,7 +559,7 @@ const FavoritesPicker = observer(({onClose, fixedKind, header = 'auto'}: Favorit
 
 	const intro = FavoritesIntro.pendingItemId;
 	useEffect(() => {
-		if (fixedKind || intro === null || FavoriteItems.status !== 'loaded') return;
+		if (intro === null || FavoriteItems.status !== 'loaded') return;
 		const claimed = FavoritesIntro.claimForPicker();
 		if (claimed === null) return;
 		setQuery('');
@@ -570,7 +567,7 @@ const FavoritesPicker = observer(({onClose, fixedKind, header = 'auto'}: Favorit
 		setSort('added');
 		setActiveKey(FavoriteItems.get(claimed)?.renderKey ?? claimed);
 		setHintId(claimed);
-	}, [fixedKind, intro, FavoriteItems.status, setSort]);
+	}, [intro, FavoriteItems.status, setSort]);
 	useEffect(() => {
 		if (hintId !== null && FavoriteItems.get(hintId) === null) setHintId(null);
 	}, [hintId, allItems]);
@@ -700,7 +697,7 @@ const FavoritesPicker = observer(({onClose, fixedKind, header = 'auto'}: Favorit
 	const failed = FavoriteItems.loadFailed && FavoriteItems.status !== 'loaded';
 	const loading = !failed && (FavoriteItems.status !== 'loaded' || FavoriteItems.state?.ready === false);
 	const totalEmpty = !loading && allItems.length === 0 && remote.items.length === 0 && query.length === 0;
-	const showRail = !touch && !fixedKind;
+	const showRail = !touch;
 
 	const headerRow = (
 		<div className={styles.header} data-flx="favorites.favorites-collection.header">
@@ -731,21 +728,18 @@ const FavoritesPicker = observer(({onClose, fixedKind, header = 'auto'}: Favorit
 			</Tooltip>
 		</div>
 	);
-	let headerElement: React.ReactNode = null;
-	if (header === 'auto') {
-		headerElement = hasHeaderPortal ? (
-			<ExpressionPickerHeaderPortal data-flx="favorites.favorites-collection.header-portal">
-				{headerRow}
-			</ExpressionPickerHeaderPortal>
-		) : (
-			<div className={styles.headerInline} data-flx="favorites.favorites-collection.header-wrap">
-				{headerRow}
-			</div>
-		);
-	}
+	const headerElement = hasHeaderPortal ? (
+		<ExpressionPickerHeaderPortal data-flx="favorites.favorites-collection.header-portal">
+			{headerRow}
+		</ExpressionPickerHeaderPortal>
+	) : (
+		<div className={styles.headerInline} data-flx="favorites.favorites-collection.header-wrap">
+			{headerRow}
+		</div>
+	);
 
 	let sectionHead: React.ReactNode = null;
-	if (!fixedKind && !loading && !failed && !totalEmpty && items.length > 0 && searching) {
+	if (!loading && !failed && !totalEmpty && items.length > 0 && searching) {
 		sectionHead = (
 			<div className={styles.sectionHead} data-flx="favorites.favorites-collection.section-head">
 				<span className={styles.sectionHeadText} data-flx="favorites.favorites-collection.section-title">
@@ -819,7 +813,6 @@ const FavoritesPicker = observer(({onClose, fixedKind, header = 'auto'}: Favorit
 				suspended={renamingKey !== null || tagEditor !== null}
 				canLoadMore={!remote.exhausted}
 				partialCount={remote.partial ? remote.scanned : null}
-				gifColumns={fixedKind === 'gif'}
 				onLoadMore={remote.loadMore}
 				onDismissHint={dismissHint}
 				onActivate={activate}

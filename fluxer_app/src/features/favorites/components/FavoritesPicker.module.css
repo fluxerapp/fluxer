@@ -214,6 +214,15 @@
 	inset: 0;
 }
 
+.animatedLayer {
+	z-index: 1;
+}
+
+.gifTile {
+	flex: 1 1 auto;
+	min-height: 0;
+}
+
 @keyframes favoritesTileIn {
 	from {
 		opacity: 0;
