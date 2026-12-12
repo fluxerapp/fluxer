@@ -59,7 +59,6 @@ export function gifEntryToRowFields(entry: FavoriteGifEntry): Partial<FavoriteIt
 		media_formats: Object.keys(media).length > 0 ? JSON.stringify(media) : null,
 		is_gifv: true,
 		kind: 'gif',
-		status: 'ready',
 	};
 }
 
