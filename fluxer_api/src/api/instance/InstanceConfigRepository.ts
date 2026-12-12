@@ -2660,6 +2660,12 @@ export class InstanceConfigRepository {
 		return config;
 	}
 
+	async refreshFavoritesConfig(): Promise<FavoritesConfig> {
+		const config = parseStoredFavoritesConfig(await this.fetchConfigFromDatabase(FAVORITES_CONFIG_KEY));
+		setCachedFavoritesConfig(config);
+		return config;
+	}
+
 	async updateFavoritesConfig(patch: Partial<FavoritesConfig>): Promise<FavoritesConfig> {
 		const config = await this.updateStoredConfig(FAVORITES_CONFIG_KEY, (raw) =>
 			validateStoredConfig(

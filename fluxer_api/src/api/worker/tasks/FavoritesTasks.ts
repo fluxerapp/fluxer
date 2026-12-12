@@ -99,6 +99,7 @@ async function sweepPage(
 }
 
 export const favoritesBackfillSweep: WorkerTaskHandler = async (payload) => {
+	await getWorkerDependencies().instanceConfigRepository.refreshFavoritesConfig();
 	if (!favoritesIsWritten()) return;
 	const startedAt = Date.now();
 	const [sourceRaw, afterRaw] = (SweepPayload.parse(payload).cursor ?? 'm:').split(':');
