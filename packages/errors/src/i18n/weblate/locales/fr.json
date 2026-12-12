@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Cette communauté a déjà demandé à figurer dans « Explorer ».",
 	"discovery.application_already_reviewed": "Cette demande pour figurer dans « Explorer » a déjà été examinée.",
 	"discovery.application_not_found": "Demande pour figurer dans « Explorer » introuvable.",
+	"discovery.applications_paused": "Les demandes pour « Explorer » sont en pause pour le moment.",
 	"discovery.disabled": "« Explorer » n’est pas disponible sur cette instance.",
 	"discovery.insufficient_members": "Cette communauté n’a pas assez de membres pour figurer dans « Explorer ».",
 	"discovery.not_discoverable": "Cette communauté ne figure pas dans « Explorer ».",

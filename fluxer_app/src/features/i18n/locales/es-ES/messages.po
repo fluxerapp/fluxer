@@ -6137,6 +6137,11 @@ msgstr "Aplicaciones"
 msgid "Applications & bots"
 msgstr "Aplicaciones y bots"
 
+#. Shown in the Explore tab in community settings on a self-hosted instance whose admins paused applications to Explore.
+#: src/features/guild/components/modals/guild_tabs/GuildDiscoveryPausedSlate.tsx
+msgid "Applications to Explore are paused on this instance."
+msgstr "Las solicitudes a Explorar están en pausa en esta instancia."
+
 #. Short label in the entrance sound section. Keep it concise.
 #: src/features/user/components/modals/tabs/components/EntranceSoundSection.tsx
 msgid "Applies to"
@@ -17455,6 +17460,11 @@ msgstr "Explorar"
 msgctxt "community-settings-tab"
 msgid "Explore"
 msgstr "Explorar"
+
+#. Title in the Explore tab in community settings while new applications to Explore are paused on the instance.
+#: src/features/guild/components/modals/guild_tabs/GuildDiscoveryPausedSlate.tsx
+msgid "Explore applications are paused"
+msgstr "Las solicitudes a Explorar están en pausa"
 
 #. Accessible label for the category tabs in the Explore page.
 #: src/features/discovery/discovery/DiscoveryNavbar.tsx
@@ -45830,6 +45840,11 @@ msgstr "Estamos indexando este canal por primera vez. Esto puede tardar un momen
 msgid "We're indexing this channel for the first time. This might take a little while..."
 msgstr "Estamos indexando este canal por primera vez. Esto podría tardar un poco..."
 
+#. Shown in the Explore tab in community settings while applications to Explore are paused. 'Learn more' links to a help article about the new Explore.
+#: src/features/guild/components/modals/guild_tabs/GuildDiscoveryPausedSlate.tsx
+msgid "We're rebuilding Explore so communities can be listed without a manual review. The new Explore will make it easier to get noticed and let our team focus on other work. <0>Learn more</0>"
+msgstr "Estamos rehaciendo Explorar para que las comunidades puedan aparecer sin una revisión manual. El nuevo Explorar hará que sea más fácil darse a conocer y permitirá a nuestro equipo centrarse en otras tareas. <0>Más información</0>"
+
 #. Shown when the privacy policy changed and the person must review it. The tag wraps a link to the privacy policy.
 #: src/features/auth/components/modals/TermsAcceptanceModal.tsx
 msgid "We've made significant changes to our <0>privacy policy</0>. Review it before continuing to use {productName}."
@@ -46497,6 +46512,7 @@ msgstr "Con error"
 msgid "With reduced motion on, stickers only animate on interaction. Choose \"Always animate\" to override."
 msgstr "Con el movimiento reducido activado, las pegatinas solo se animan al interactuar con ellas. Elige \"Animar siempre\" para cambiar este comportamiento."
 
+#: src/features/guild/components/modals/guild_tabs/GuildDiscoveryPausedSlate.tsx
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Withdraw"
 msgstr "Retirar"
@@ -47925,6 +47941,11 @@ msgstr "Tus respuestas"
 msgid "Your application is pending review. You can still update your listing details or withdraw the application."
 msgstr "Tu solicitud está pendiente de revisión. Aún puedes actualizar los datos de tu ficha o retirar la solicitud."
 
+#. Shown in the Explore tab in community settings while applications to Explore are paused, for a community whose application is still waiting for review.
+#: src/features/guild/components/modals/guild_tabs/GuildDiscoveryPausedSlate.tsx
+msgid "Your application is still pending. You can withdraw it, but you can't apply again while applications are paused."
+msgstr "Tu solicitud sigue pendiente. Puedes retirarla, pero no podrás volver a solicitarlo mientras las solicitudes estén en pausa."
+
 #. Sentence in the Operator Pass withdrawal dialogs, shown instead of the usual one when the withdrawal ends the last Operator Pass on the account and you have Visionary. The badge is the Operator badge on the profile and the wall listing is the spot on the Operators' wall. #operators is the channel name in Fluxer Labs and Visionary is a plan name, keep both as is. Visionary keeps access to #operators under section 13 of the Operator Pass terms.
 #: src/features/premium/components/operator_pass/OperatorPassWithdrawModal.tsx
 msgid "Your badge and wall listing go too. You keep #operators through your Visionary."
@@ -48016,6 +48037,11 @@ msgstr "Tu comunidad aparece en Explorar. Puedes actualizar los datos de la fich
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Your community needs at least {minMemberCount, plural, one {# member} other {# members}} before it can be listed in Explore."
 msgstr "Tu comunidad necesita al menos {minMemberCount, plural, one {# miembro} many {# miembros} other {# miembros}} para poder aparecer en Explorar."
+
+#. Shown in the Explore tab in community settings while applications to Explore are paused, for a community that is already listed.
+#: src/features/guild/components/modals/guild_tabs/GuildDiscoveryPausedSlate.tsx
+msgid "Your community stays listed in Explore. You can withdraw it, but you can't apply again while applications are paused."
+msgstr "Tu comunidad sigue apareciendo en Explorar. Puedes retirarla, pero no podrás volver a solicitarlo mientras las solicitudes estén en pausa."
 
 #. Explains the public Operator Pass count. Each valid pass counts once per account, including purchases passed on. The badge is the Operator badge and the wall is the Operators' wall.
 #: src/features/premium/utils/OperatorPassRecognitionMessages.ts

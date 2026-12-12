@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Ši bendruomenė jau pateikė paraišką į skiltį „Naršyti“.",
 	"discovery.application_already_reviewed": "Ši paraiška į skiltį „Naršyti“ jau peržiūrėta.",
 	"discovery.application_not_found": "Paraiška į skiltį „Naršyti“ nerasta.",
+	"discovery.applications_paused": "Paraiškos į skiltį „Naršyti“ šiuo metu sustabdytos.",
 	"discovery.disabled": "Skiltis „Naršyti“ šiame serveryje negalima.",
 	"discovery.insufficient_members": "Ši bendruomenė neturi pakankamai narių, kad būtų įtraukta į skiltį „Naršyti“.",
 	"discovery.not_discoverable": "Ši bendruomenė neįtraukta į skiltį „Naršyti“.",

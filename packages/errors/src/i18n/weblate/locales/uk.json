@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Ця спільнота вже подала заявку до розділу «Огляд».",
 	"discovery.application_already_reviewed": "Цю заявку до розділу «Огляд» уже розглянуто.",
 	"discovery.application_not_found": "Заявку до розділу «Огляд» не знайдено.",
+	"discovery.applications_paused": "Заявки в розділ «Огляд» зараз призупинено.",
 	"discovery.disabled": "Розділ «Огляд» недоступний на цьому сервері.",
 	"discovery.insufficient_members": "У цій спільноті недостатньо учасників, щоб потрапити до розділу «Огляд».",
 	"discovery.not_discoverable": "Цієї спільноти немає в розділі «Огляд».",

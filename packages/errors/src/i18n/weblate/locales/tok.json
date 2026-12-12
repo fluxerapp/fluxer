@@ -310,6 +310,7 @@
 	"discovery.already_applied": "",
 	"discovery.application_already_reviewed": "",
 	"discovery.application_not_found": "",
+	"discovery.applications_paused": "",
 	"discovery.disabled": "",
 	"discovery.insufficient_members": "",
 	"discovery.not_discoverable": "",

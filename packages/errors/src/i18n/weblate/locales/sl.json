@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Ta skupnost je že oddala prošnjo za uvrstitev v razdelek Razišči.",
 	"discovery.application_already_reviewed": "Ta prošnja za razdelek Razišči je že pregledana.",
 	"discovery.application_not_found": "Prošnje za razdelek Razišči ni bilo mogoče najti.",
+	"discovery.applications_paused": "Prijave v razdelek Razišči so trenutno začasno ustavljene.",
 	"discovery.disabled": "Razdelek Razišči na tej instanci ni na voljo.",
 	"discovery.insufficient_members": "Ta skupnost nima dovolj članov za uvrstitev v razdelek Razišči.",
 	"discovery.not_discoverable": "Ta skupnost ni uvrščena v razdelek Razišči.",

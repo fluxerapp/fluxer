@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Esta comunidade já se candidatou ao Explorar.",
 	"discovery.application_already_reviewed": "Esta candidatura ao Explorar já foi analisada.",
 	"discovery.application_not_found": "A candidatura ao Explorar não foi encontrada.",
+	"discovery.applications_paused": "As candidaturas ao Explorar estão em pausa de momento.",
 	"discovery.disabled": "O Explorar não está disponível nesta instância.",
 	"discovery.insufficient_members": "Esta comunidade não tem membros suficientes para ser listada no Explorar.",
 	"discovery.not_discoverable": "Esta comunidade não está listada no Explorar.",

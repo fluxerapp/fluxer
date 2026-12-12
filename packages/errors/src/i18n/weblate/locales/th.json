@@ -310,6 +310,7 @@
 	"discovery.already_applied": "คอมมูนิตี้นี้สมัครเพื่อแสดงในหน้าสำรวจแล้ว",
 	"discovery.application_already_reviewed": "ใบสมัครเพื่อแสดงในหน้าสำรวจนี้ได้รับการพิจารณาแล้ว",
 	"discovery.application_not_found": "ไม่พบใบสมัครเพื่อแสดงในหน้าสำรวจ",
+	"discovery.applications_paused": "ขณะนี้หยุดรับใบสมัครหน้าสำรวจชั่วคราว",
 	"discovery.disabled": "หน้าสำรวจไม่พร้อมใช้งานบนอินสแตนซ์นี้",
 	"discovery.insufficient_members": "คอมมูนิตี้นี้มีสมาชิกไม่พอที่จะแสดงในหน้าสำรวจ",
 	"discovery.not_discoverable": "คอมมูนิตี้นี้ไม่ได้แสดงอยู่ในหน้าสำรวจ",

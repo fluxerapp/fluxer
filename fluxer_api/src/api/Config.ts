@@ -567,6 +567,7 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 		discovery: {
 			enabled: master.discovery.enabled,
 			minMemberCount: master.discovery.min_member_count,
+			applicationsPaused: master.discovery.applications_paused,
 		},
 		paymentDisputes: {
 			closureEffectiveAt: parseOptionalIsoInstant(

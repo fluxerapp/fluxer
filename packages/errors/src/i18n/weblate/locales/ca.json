@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Aquesta comunitat ja ha sol·licitat aparèixer a Explora.",
 	"discovery.application_already_reviewed": "Aquesta sol·licitud per aparèixer a Explora ja s'ha revisat.",
 	"discovery.application_not_found": "No s'ha trobat la sol·licitud per aparèixer a Explora.",
+	"discovery.applications_paused": "Les sol·licituds a Explora estan en pausa ara mateix.",
 	"discovery.disabled": "Explora no està disponible en aquesta instància.",
 	"discovery.insufficient_members": "Aquesta comunitat no té prou membres per aparèixer a Explora.",
 	"discovery.not_discoverable": "Aquesta comunitat no apareix a Explora.",

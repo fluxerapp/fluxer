@@ -822,6 +822,10 @@ class RuntimeConfig {
 		return isDiscoveryAvailable(this);
 	}
 
+	get discoveryApplicationsPaused(): boolean {
+		return this.features.discovery_applications_paused === true;
+	}
+
 	get accountIdentity(): AccountIdentityMode {
 		return accountIdentityOf(this.features);
 	}

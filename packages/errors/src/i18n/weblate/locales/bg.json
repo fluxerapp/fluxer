@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Тази общност вече е кандидатствала за включване в „Разглеждане“.",
 	"discovery.application_already_reviewed": "Това заявление за „Разглеждане“ вече е разгледано.",
 	"discovery.application_not_found": "Заявлението за „Разглеждане“ не е намерено.",
+	"discovery.applications_paused": "Заявленията за „Разглеждане“ са спрени в момента.",
 	"discovery.disabled": "„Разглеждане“ не е достъпно в тази инстанция.",
 	"discovery.insufficient_members": "Тази общност няма достатъчно членове, за да бъде включена в „Разглеждане“.",
 	"discovery.not_discoverable": "Тази общност не е включена в „Разглеждане“.",

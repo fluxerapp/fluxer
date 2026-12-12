@@ -310,6 +310,7 @@
 	"discovery.already_applied": "此社群已申請列入探索。",
 	"discovery.application_already_reviewed": "此列入探索的申請已審核完成。",
 	"discovery.application_not_found": "找不到列入探索的申請。",
+	"discovery.applications_paused": "探索申請目前已暫停。",
 	"discovery.disabled": "此實例未啟用探索功能。",
 	"discovery.insufficient_members": "此社群成員人數不足，無法列入探索。",
 	"discovery.not_discoverable": "此社群未列入探索。",

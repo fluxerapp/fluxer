@@ -411,6 +411,7 @@ export interface MasterConfig {
 	discovery: {
 		enabled: boolean;
 		min_member_count: number;
+		applications_paused: boolean;
 	};
 	attachment_decay_enabled: boolean;
 	deletion_grace_period_hours: number;

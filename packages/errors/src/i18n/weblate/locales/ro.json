@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Această comunitate a cerut deja să fie listată în secțiunea „Explorează”.",
 	"discovery.application_already_reviewed": "Această cerere pentru secțiunea „Explorează” a fost deja analizată.",
 	"discovery.application_not_found": "Cererea pentru secțiunea „Explorează” nu a fost găsită.",
+	"discovery.applications_paused": "Cererile pentru secțiunea „Explorează” sunt suspendate momentan.",
 	"discovery.disabled": "Secțiunea „Explorează” nu este disponibilă pe această instanță.",
 	"discovery.insufficient_members": "Această comunitate nu are suficienți membri pentru a fi listată în secțiunea „Explorează”.",
 	"discovery.not_discoverable": "Această comunitate nu este listată în secțiunea „Explorează”.",

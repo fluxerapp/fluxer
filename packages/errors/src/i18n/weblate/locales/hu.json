@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Ez a közösség már jelentkezett a Felfedezésbe.",
 	"discovery.application_already_reviewed": "Ezt a Felfedezésbe való jelentkezést már elbírálták.",
 	"discovery.application_not_found": "A Felfedezésbe való jelentkezés nem található.",
+	"discovery.applications_paused": "A Felfedezésbe való jelentkezés jelenleg szünetel.",
 	"discovery.disabled": "Ezen a példányon nem érhető el a Felfedezés.",
 	"discovery.insufficient_members": "Ennek a közösségnek nincs elég tagja ahhoz, hogy szerepelhessen a Felfedezésben.",
 	"discovery.not_discoverable": "Ez a közösség nem szerepel a Felfedezésben.",

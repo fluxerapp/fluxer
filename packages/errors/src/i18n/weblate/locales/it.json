@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Questa community ha già inviato una candidatura per Esplora.",
 	"discovery.application_already_reviewed": "Questa candidatura per Esplora è già stata esaminata.",
 	"discovery.application_not_found": "Candidatura per Esplora non trovata.",
+	"discovery.applications_paused": "Le candidature per Esplora sono in pausa al momento.",
 	"discovery.disabled": "Esplora non è disponibile su questa istanza.",
 	"discovery.insufficient_members": "Questa community non ha abbastanza membri per essere elencata in Esplora.",
 	"discovery.not_discoverable": "Questa community non è elencata in Esplora.",

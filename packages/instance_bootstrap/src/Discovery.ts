@@ -78,6 +78,7 @@ const FEATURE_FLAG_KEYS = Object.freeze([
 	'stripe_serviceable',
 	'phone_verification_enabled',
 	'discovery_enabled',
+	'discovery_applications_paused',
 	'desktop_modules_enabled',
 	'identifier_first',
 	'instant_accounts',

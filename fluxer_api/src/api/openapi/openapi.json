@@ -42705,6 +42705,10 @@
 						"description": "Whether the Explore community directory is available. Missing means true",
 						"type": "boolean"
 					},
+					"discovery_applications_paused": {
+						"description": "Whether new applications to Explore and edits to listings are paused. Listed communities stay listed and can still withdraw. Missing means false",
+						"type": "boolean"
+					},
 					"desktop_modules_enabled": {
 						"description": "Whether desktop clients may load downloadable modules",
 						"type": "boolean"
@@ -50442,6 +50446,7 @@
 					"DISCOVERY_ALREADY_APPLIED",
 					"DISCOVERY_APPLICATION_ALREADY_REVIEWED",
 					"DISCOVERY_APPLICATION_NOT_FOUND",
+					"DISCOVERY_APPLICATIONS_PAUSED",
 					"DISCOVERY_DISABLED",
 					"DISCOVERY_INSUFFICIENT_MEMBERS",
 					"DISCOVERY_NOT_DISCOVERABLE",
@@ -50854,6 +50859,7 @@
 					"This community has already applied to be listed in Explore.",
 					"This application to Explore has already been reviewed.",
 					"The application to Explore wasn't found.",
+					"Applications to Explore are paused right now.",
 					"Explore isn't available on this instance.",
 					"This community doesn't have enough members to be listed in Explore.",
 					"This community isn't listed in Explore.",

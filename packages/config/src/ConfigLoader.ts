@@ -321,6 +321,7 @@ function defaultConfig(): MasterConfig {
 		discovery: {
 			enabled: true,
 			min_member_count: 1,
+			applications_paused: false,
 		},
 		attachment_decay_enabled: true,
 		deletion_grace_period_hours: 336,

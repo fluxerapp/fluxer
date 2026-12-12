@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Dette fællesskab har allerede ansøgt om at blive vist i Udforsk.",
 	"discovery.application_already_reviewed": "Denne ansøgning til Udforsk er allerede blevet behandlet.",
 	"discovery.application_not_found": "Ansøgningen til Udforsk blev ikke fundet.",
+	"discovery.applications_paused": "Ansøgninger til Udforsk er sat på pause lige nu.",
 	"discovery.disabled": "Udforsk er ikke tilgængelig på denne instans.",
 	"discovery.insufficient_members": "Dette fællesskab har ikke nok medlemmer til at blive vist i Udforsk.",
 	"discovery.not_discoverable": "Dette fællesskab vises ikke i Udforsk.",

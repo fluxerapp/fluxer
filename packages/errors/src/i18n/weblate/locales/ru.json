@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Это сообщество уже подало заявку в раздел «Обзор».",
 	"discovery.application_already_reviewed": "Эта заявка в раздел «Обзор» уже рассмотрена.",
 	"discovery.application_not_found": "Заявка в раздел «Обзор» не найдена.",
+	"discovery.applications_paused": "Заявки в раздел «Обзор» сейчас приостановлены.",
 	"discovery.disabled": "Раздел «Обзор» недоступен на этом сервере.",
 	"discovery.insufficient_members": "В этом сообществе недостаточно участников для размещения в разделе «Обзор».",
 	"discovery.not_discoverable": "Это сообщество не размещено в разделе «Обзор».",

@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Αυτή η κοινότητα έχει ήδη υποβάλει αίτηση για την Εξερεύνηση.",
 	"discovery.application_already_reviewed": "Αυτή η αίτηση για την Εξερεύνηση έχει ήδη εξεταστεί.",
 	"discovery.application_not_found": "Η αίτηση για την Εξερεύνηση δεν βρέθηκε.",
+	"discovery.applications_paused": "Οι αιτήσεις για την Εξερεύνηση έχουν ανασταλεί προς το παρόν.",
 	"discovery.disabled": "Η Εξερεύνηση δεν είναι διαθέσιμη σε αυτήν την εγκατάσταση.",
 	"discovery.insufficient_members": "Αυτή η κοινότητα δεν έχει αρκετά μέλη για να εμφανίζεται στην Εξερεύνηση.",
 	"discovery.not_discoverable": "Αυτή η κοινότητα δεν εμφανίζεται στην Εξερεύνηση.",

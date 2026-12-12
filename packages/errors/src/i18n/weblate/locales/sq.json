@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Ky komunitet ka aplikuar tashmë për t'u shfaqur në Eksploro.",
 	"discovery.application_already_reviewed": "Ky aplikim për Eksploro është shqyrtuar tashmë.",
 	"discovery.application_not_found": "Aplikimi për Eksploro nuk u gjet.",
+	"discovery.applications_paused": "Aplikimet për Eksploro janë pezulluar për momentin.",
 	"discovery.disabled": "Eksploro nuk është i disponueshëm në këtë instancë.",
 	"discovery.insufficient_members": "Ky komunitet nuk ka mjaftueshëm anëtarë për t'u shfaqur në Eksploro.",
 	"discovery.not_discoverable": "Ky komunitet nuk shfaqet në Eksploro.",

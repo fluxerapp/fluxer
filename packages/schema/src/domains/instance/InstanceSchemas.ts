@@ -283,6 +283,12 @@ export const InstanceFeaturesSchema = z
 			.boolean()
 			.optional()
 			.describe('Whether the Explore community directory is available. Missing means true'),
+		discovery_applications_paused: z
+			.boolean()
+			.optional()
+			.describe(
+				'Whether new applications to Explore and edits to listings are paused. Listed communities stay listed and can still withdraw. Missing means false',
+			),
 		desktop_modules_enabled: z.boolean().optional().describe('Whether desktop clients may load downloadable modules'),
 		account_deletion_grace_period_hours: z
 			.number()
