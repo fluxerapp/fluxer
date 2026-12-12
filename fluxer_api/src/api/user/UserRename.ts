@@ -41,6 +41,10 @@ async function chooseDiscriminator(
 	adminOverride: boolean,
 ): Promise<number> {
 	if (uniqueUsernames) return USERNAME_MODE_DISCRIMINATOR;
+	const keepsTag =
+		username.toLowerCase() === user.username.toLowerCase() &&
+		(discriminator === undefined || discriminator === user.discriminator);
+	if (keepsTag) return user.discriminator;
 	const result = await deps.discriminatorService.generateDiscriminator({
 		username,
 		requestedDiscriminator: discriminator,
