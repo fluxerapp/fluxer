@@ -79,6 +79,7 @@
 .content {
 	position: relative;
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	grid-template-rows: 1fr auto;
 	overflow: hidden;
 	background-color: var(--background-primary);
