@@ -585,6 +585,21 @@ interface DesktopProxiedSend {
 	readonly timeoutMs: number;
 }
 
+interface DesktopPinnedAgent {
+	readonly fingerprint256: string;
+	readonly agent: https.Agent;
+}
+
+function trustOptions(
+	certificates: ReadonlyArray<string>,
+	additionalAnchor: string | null,
+): {readonly ca?: Array<string>} {
+	if (additionalAnchor === null) {
+		return certificates.length > 0 ? {ca: [...certificates]} : {};
+	}
+	return {ca: [...(certificates.length > 0 ? certificates : tls.rootCertificates), additionalAnchor]};
+}
+
 interface DesktopSecureAgents {
 	readonly request: https.Agent;
 	readonly originRequest: https.Agent;
@@ -603,7 +618,7 @@ export class DesktopOutboundHTTP {
 	private readonly originRequestHttpAgent = new HappyEyeballsHttpAgent({keepAlive: true});
 	private readonly trustedCertificates: ReadonlyArray<string> | undefined;
 	private secureAgents: DesktopSecureAgents | null = null;
-	private readonly pinnedAgents = new Map<string, PinnedCertificateHttpsAgent>();
+	private readonly pinnedAgents = new Map<string, DesktopPinnedAgent>();
 	private instanceCertificateStore: DesktopInstanceCertificates | null;
 	private readonly bindings = new Map<string, DesktopOriginAddressBinding>();
 	private readonly pendingBindings = new Map<string, DesktopPendingOriginBinding>();
@@ -633,7 +648,7 @@ export class DesktopOutboundHTTP {
 	}
 
 	private dropPinnedAgents(): void {
-		for (const agent of this.pinnedAgents.values()) {
+		for (const {agent} of this.pinnedAgents.values()) {
 			agent.destroy();
 		}
 		this.pinnedAgents.clear();
@@ -647,24 +662,26 @@ export class DesktopOutboundHTTP {
 		const fingerprint256 = trusted.certificate.fingerprint256;
 		const existing = this.pinnedAgents.get(url.origin);
 		if (existing?.fingerprint256 === fingerprint256) {
-			return existing;
+			return existing.agent;
 		}
 		const certificates = this.trustedCertificates ?? (await resolveDesktopTrustedCertificates());
 		this.requireAdmission();
 		const current = this.pinnedAgents.get(url.origin);
 		if (current?.fingerprint256 === fingerprint256) {
-			return current;
+			return current.agent;
 		}
-		current?.destroy();
-		const agent = new PinnedCertificateHttpsAgent(fingerprint256, {
-			keepAlive: true,
-			...(certificates.length > 0 ? {ca: [...certificates]} : {}),
-		});
-		this.pinnedAgents.set(url.origin, agent);
+		current?.agent.destroy();
+		const agent = trusted.authority
+			? new HappyEyeballsHttpsAgent({keepAlive: true, ...trustOptions(certificates, trusted.pem)})
+			: new PinnedCertificateHttpsAgent(fingerprint256, {keepAlive: true, ...trustOptions(certificates, null)});
+		this.pinnedAgents.set(url.origin, {fingerprint256, agent});
 		return agent;
 	}
 
-	public async inspectCertificate(origin: string): Promise<DesktopPeerCertificate | null> {
+	public async inspectCertificate(
+		origin: string,
+		additionalAnchor: string | null = null,
+	): Promise<DesktopPeerCertificate | null> {
 		this.requireAdmission();
 		const canonical = requireDesktopHTTPOrigin(origin);
 		const url = new URL(canonical);
@@ -685,7 +702,7 @@ export class DesktopOutboundHTTP {
 				...(net.isIP(host) === 0 ? {servername: host} : {}),
 				rejectUnauthorized: false,
 				ALPNProtocols: ['http/1.1'],
-				...(certificates.length > 0 ? {ca: [...certificates]} : {}),
+				...trustOptions(certificates, additionalAnchor),
 			});
 			const timer = setTimeout(() => {
 				socket.destroy();

@@ -42243,10 +42243,10 @@ msgstr "Megbízható domainek törölve."
 msgid "Trusted sites"
 msgstr "Megbízható webhelyek"
 
-#. Note above the button that trusts an instance certificate, explaining what trusting it does. Domain is interpolated.
+#. Note above the button that trusts an instance certificate, explaining what trusting it does. The certificate can be the instance certificate itself or the root certificate that signs it. Domain is interpolated.
 #: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
-msgid "Trusting it lets Fluxer connect to {domain} with this exact certificate. Fluxer won't trust it for any other address and tells you if it changes."
-msgstr "Ha elfogadod, a Fluxer pontosan ezzel a tanúsítvánnyal csatlakozhat ide: {domain}. Más címhez nem fogadja el, és szól, ha a tanúsítvány megváltozik."
+msgid "Trusting it lets Fluxer connect to {domain} with this certificate. Fluxer won't trust it for any other address and tells you if it changes."
+msgstr "Ha elfogadod, a Fluxer ezzel a tanúsítvánnyal csatlakozhat ide: {domain}. Más címhez nem fogadja el, és szól, ha a tanúsítvány megváltozik."
 
 #. Hint under the empty search state in the thread browser.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts

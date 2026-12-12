@@ -12,6 +12,7 @@ import {
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
+import {Fragment} from 'react';
 
 const CERTIFICATE_UNTRUSTED_DESCRIPTOR = msg({
 	message:
@@ -44,9 +45,9 @@ const CERTIFICATE_REJECTED_DESCRIPTOR = msg({
 });
 const CERTIFICATE_TRUST_WARNING_DESCRIPTOR = msg({
 	message:
-		"Trusting it lets Fluxer connect to {domain} with this exact certificate. Fluxer won't trust it for any other address and tells you if it changes.",
+		"Trusting it lets Fluxer connect to {domain} with this certificate. Fluxer won't trust it for any other address and tells you if it changes.",
 	comment:
-		'Note above the button that trusts an instance certificate, explaining what trusting it does. Domain is interpolated.',
+		'Note above the button that trusts an instance certificate, explaining what trusting it does. The certificate can be the instance certificate itself or the root certificate that signs it. Domain is interpolated.',
 });
 const TRUST_CERTIFICATE_DESCRIPTOR = msg({
 	message: 'Trust this certificate',
@@ -110,10 +111,27 @@ export function describeInstanceCertificateProblem(
 	}
 }
 
+function CertificateFingerprint({value}: {readonly value: string}) {
+	const pairs = value.split(':');
+	return pairs.map((pair, index) => {
+		const last = index === pairs.length - 1;
+		return (
+			<Fragment key={`${index.toString()}-${pair}`}>
+				<span data-flx="auth.flow.instance-selector.instance-certificate-notice.certificate-fingerprint.span">
+					{last ? pair : `${pair}:`}
+				</span>
+				{last ? null : (
+					<wbr data-flx="auth.flow.instance-selector.instance-certificate-notice.certificate-fingerprint.wbr" />
+				)}
+			</Fragment>
+		);
+	});
+}
+
 function formatCertificateName(name: string): string {
 	return name
 		.split('\n')
-		.map((part) => part.trim())
+		.map((part) => part.trim().replace(/^CN=/u, ''))
 		.filter((part) => part.length > 0)
 		.join(', ');
 }
@@ -202,6 +220,7 @@ export function InstanceCertificateNotice({
 	const {i18n} = useLingui();
 	const changed = problem.kind === DesktopInstanceCertificateProblemKind.CHANGED;
 	const certificate = problem.certificate;
+	const subject = formatCertificateName(certificate.subject);
 	return (
 		<flx-auth-instance-certificate-notice
 			className={flxElementClassName(styles.certificateNotice)}
@@ -221,7 +240,10 @@ export function InstanceCertificateNotice({
 					className={styles.certificateFingerprint}
 					data-flx="auth.flow.instance-selector.instance-certificate-notice.certificate-fingerprint"
 				>
-					{certificate.fingerprint256}
+					<CertificateFingerprint
+						value={certificate.fingerprint256}
+						data-flx="auth.flow.instance-selector.instance-certificate-notice.certificate-fingerprint"
+					/>
 				</dd>
 				{changed && problem.trustedFingerprint256 != null ? (
 					<>
@@ -235,22 +257,29 @@ export function InstanceCertificateNotice({
 							className={styles.certificateFingerprint}
 							data-flx="auth.flow.instance-selector.instance-certificate-notice.certificate-fingerprint--2"
 						>
-							{problem.trustedFingerprint256}
+							<CertificateFingerprint
+								value={problem.trustedFingerprint256}
+								data-flx="auth.flow.instance-selector.instance-certificate-notice.certificate-fingerprint--2"
+							/>
 						</dd>
 					</>
 				) : null}
-				<dt
-					className={styles.certificateLabel}
-					data-flx="auth.flow.instance-selector.instance-certificate-notice.certificate-label--3"
-				>
-					{i18n._(CERTIFICATE_SUBJECT_DESCRIPTOR)}
-				</dt>
-				<dd
-					className={styles.certificateValue}
-					data-flx="auth.flow.instance-selector.instance-certificate-notice.certificate-value"
-				>
-					{formatCertificateName(certificate.subject)}
-				</dd>
+				{subject.length > 0 ? (
+					<>
+						<dt
+							className={styles.certificateLabel}
+							data-flx="auth.flow.instance-selector.instance-certificate-notice.certificate-label--3"
+						>
+							{i18n._(CERTIFICATE_SUBJECT_DESCRIPTOR)}
+						</dt>
+						<dd
+							className={styles.certificateValue}
+							data-flx="auth.flow.instance-selector.instance-certificate-notice.certificate-value"
+						>
+							{subject}
+						</dd>
+					</>
+				) : null}
 				<dt
 					className={styles.certificateLabel}
 					data-flx="auth.flow.instance-selector.instance-certificate-notice.certificate-label--4"

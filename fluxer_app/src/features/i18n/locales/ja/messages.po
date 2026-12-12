@@ -42243,10 +42243,10 @@ msgstr "信頼済みドメインをクリアしました。"
 msgid "Trusted sites"
 msgstr "信頼済みサイト"
 
-#. Note above the button that trusts an instance certificate, explaining what trusting it does. Domain is interpolated.
+#. Note above the button that trusts an instance certificate, explaining what trusting it does. The certificate can be the instance certificate itself or the root certificate that signs it. Domain is interpolated.
 #: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
-msgid "Trusting it lets Fluxer connect to {domain} with this exact certificate. Fluxer won't trust it for any other address and tells you if it changes."
-msgstr "信頼すると、Fluxerはこの証明書そのものを使って{domain}に接続できるようになります。ほかのアドレスではこの証明書を信頼せず、証明書が変更された場合はお知らせします。"
+msgid "Trusting it lets Fluxer connect to {domain} with this certificate. Fluxer won't trust it for any other address and tells you if it changes."
+msgstr "信頼すると、Fluxerはこの証明書を使って{domain}に接続できるようになります。ほかのアドレスではこの証明書を信頼せず、証明書が変更された場合はお知らせします。"
 
 #. Hint under the empty search state in the thread browser.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts

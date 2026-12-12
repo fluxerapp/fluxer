@@ -3,9 +3,10 @@
 import type {LookupAddress} from 'node:dns';
 import {createRequire} from 'node:module';
 import {isIP, type LookupFunction, type Socket} from 'node:net';
-import type {TLSSocket} from 'node:tls';
+import {rootCertificates, type TLSSocket} from 'node:tls';
 import {errorMessage} from '@electron/common/ErrorMessage';
 import {verifyPinnedPeer} from '@electron/common/PinnedCertificate';
+import type {EngineTrustedCertificate} from '@electron/engine/HostProtocol';
 import {Agent, buildConnector, Client, type Dispatcher, Pool, ProxyAgent, Socks5ProxyAgent, WebSocket} from 'undici';
 
 const GATEWAY_CLOSE_GRACE_MS = 5_000;
@@ -27,7 +28,7 @@ interface GatewayTransportConnectRequest {
 	readonly url: string;
 	readonly address: string | null;
 	readonly proxy: string | null;
-	readonly pinnedCertificate: string | null;
+	readonly pinnedCertificate: EngineTrustedCertificate | null;
 	readonly onEvent: (event: GatewayTransportEvent) => void;
 }
 
@@ -165,7 +166,7 @@ function pinnedCertificateConnector(
 interface GatewayDispatcherOptions {
 	readonly proxy: string | null;
 	readonly address: string | null;
-	readonly pinnedCertificate: string | null;
+	readonly pinnedCertificate: EngineTrustedCertificate | null;
 	readonly trust: {readonly ca?: Array<string>};
 	readonly sockets: Set<Socket>;
 	readonly factory: (origin: string | URL, opts: object) => Dispatcher;
@@ -183,13 +184,16 @@ function gatewayDispatcher({
 		if (proxy !== null) {
 			throw new Error('A gateway whose certificate is trusted only for its instance needs a direct connection');
 		}
-		const connect = buildConnector({
-			...trust,
-			...(address === null ? {} : {lookup: pinnedLookup(address)}),
-			rejectUnauthorized: false,
-			maxCachedSessions: 0,
+		const lookup = address === null ? {} : {lookup: pinnedLookup(address)};
+		const authorityPem = pinnedCertificate.authorityPem;
+		if (authorityPem !== null) {
+			return new Agent({factory, connect: {...lookup, ca: [...(trust.ca ?? rootCertificates), authorityPem]}});
+		}
+		const connect = buildConnector({...trust, ...lookup, rejectUnauthorized: false, maxCachedSessions: 0});
+		return new Agent({
+			factory,
+			connect: pinnedCertificateConnector(pinnedCertificate.fingerprint256, connect),
 		});
-		return new Agent({factory, connect: pinnedCertificateConnector(pinnedCertificate, connect)});
 	}
 	if (proxy === null) {
 		return new Agent({

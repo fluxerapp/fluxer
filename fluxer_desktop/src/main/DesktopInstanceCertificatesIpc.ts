@@ -8,7 +8,6 @@ import {
 	type DesktopInstanceCertificateProblem,
 	type DesktopInstanceCertificateTrustResult,
 	type DesktopTrustedInstanceCertificate,
-	isTrustableDesktopInstanceCertificateProblem,
 } from '@fluxer/desktop_ipc/src/InstanceCertificateContract';
 import {isObjectLike} from '@fluxer/record_utils/src/RecordGuards';
 import {ipcMain} from 'electron';
@@ -19,13 +18,6 @@ class DesktopInstanceCertificateRequestError extends TypeError {
 	public constructor(channel: string) {
 		super(`Malformed ${channel} request`);
 		this.name = 'DesktopInstanceCertificateRequestError';
-	}
-}
-
-class DesktopInstanceCertificateNotOfferedError extends Error {
-	public constructor(origin: string) {
-		super(`No certificate for ${origin} is waiting to be trusted`);
-		this.name = 'DesktopInstanceCertificateNotOfferedError';
 	}
 }
 
@@ -62,15 +54,7 @@ export function registerDesktopInstanceCertificateHandlers(): void {
 			requirePrivilegedRendererDocumentSender(event, DESKTOP_INSTANCE_CERTIFICATE_CHANNELS.trust);
 			const origin = requireString(request, 'origin', DESKTOP_INSTANCE_CERTIFICATE_CHANNELS.trust);
 			const fingerprint256 = requireString(request, 'fingerprint256', DESKTOP_INSTANCE_CERTIFICATE_CHANNELS.trust);
-			const problem = certificates.problemFor(origin);
-			if (
-				problem === null ||
-				!isTrustableDesktopInstanceCertificateProblem(problem) ||
-				problem.certificate.fingerprint256 !== fingerprint256
-			) {
-				throw new DesktopInstanceCertificateNotOfferedError(origin);
-			}
-			return {restartRequired: await certificates.trust(problem)};
+			return {restartRequired: await certificates.trustOffered(origin, fingerprint256)};
 		},
 	);
 	ipcMain.handle(DESKTOP_INSTANCE_CERTIFICATE_CHANNELS.forget, async (event, request: unknown): Promise<void> => {

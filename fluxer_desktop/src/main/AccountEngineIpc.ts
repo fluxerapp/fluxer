@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import path from 'node:path';
-import type {AdmittedGateway, EngineTokenPersistOutcome} from '@electron/engine/HostProtocol';
+import type {AdmittedGateway, EngineTokenPersistOutcome, EngineTrustedCertificate} from '@electron/engine/HostProtocol';
 import {
 	type AccountEngineAccountEntry,
 	parseAccountEngineEntries,
@@ -121,7 +121,7 @@ function engineGatewayProxy(route: string): string | null {
 	throw new Error(`The gateway resolves through a proxy the account engine cannot use: ${route}`);
 }
 
-function enginePinnedCertificate(url: string, proxy: string | null): string | null {
+function enginePinnedCertificate(url: string, proxy: string | null): EngineTrustedCertificate | null {
 	const httpOrigin = websocketHTTPOrigin(url);
 	const trusted = httpOrigin === null ? null : getDesktopInstanceCertificates().trustedFor(httpOrigin);
 	if (trusted === null) {
@@ -130,7 +130,10 @@ function enginePinnedCertificate(url: string, proxy: string | null): string | nu
 	if (proxy !== null) {
 		throw new Error('A gateway whose certificate is trusted only for its instance needs a direct connection');
 	}
-	return trusted.certificate.fingerprint256;
+	return {
+		fingerprint256: trusted.certificate.fingerprint256,
+		authorityPem: trusted.authority ? trusted.pem : null,
+	};
 }
 
 async function admitEngineGateway(entry: AccountEngineAccountEntry, url: string): Promise<AdmittedGateway> {

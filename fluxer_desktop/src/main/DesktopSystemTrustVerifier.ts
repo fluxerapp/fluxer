@@ -8,6 +8,7 @@ import {CHROMIUM_SPKI_BLOCKLIST, CHROMIUM_SPKI_BLOCKLIST_SOURCE} from '@electron
 import {
 	type DesktopInstanceCertificates,
 	getDesktopInstanceCertificates,
+	type TrustedInstanceCertificateRecord,
 } from '@electron/main/DesktopInstanceCertificates';
 import {resolveDesktopPlatformTrustAnchors} from '@electron/main/DesktopTrustedCertificates';
 import type {Certificate, Session} from 'electron';
@@ -439,27 +440,54 @@ function verifyAgainstDesktopSystemTrust(
 	return CHROMIUM_DEFAULT_RESULT;
 }
 
+const instanceAuthorityAnchors = new Map<string, DesktopTrustAnchors>();
+
+function instanceAuthorityAnchorsFor(entry: TrustedInstanceCertificateRecord, now: number): DesktopTrustAnchors {
+	const cached = instanceAuthorityAnchors.get(entry.certificate.fingerprint256);
+	if (cached !== undefined) return cached;
+	const anchors = buildDesktopTrustAnchors([entry.pem], now);
+	instanceAuthorityAnchors.set(entry.certificate.fingerprint256, anchors);
+	return anchors;
+}
+
+function acceptsTrustedInstanceCertificate(
+	entry: TrustedInstanceCertificateRecord,
+	request: DesktopSystemTrustRequest,
+	presented: X509Certificate,
+	now: number,
+): boolean {
+	if (entry.authority) {
+		const anchors = instanceAuthorityAnchorsFor(entry, now);
+		return anchors.size > 0 && chainsToDesktopTrustAnchor(request.certificate, request.hostname, anchors, now);
+	}
+	return (
+		entry.certificate.fingerprint256 === presented.fingerprint256 &&
+		isCertificateCurrentlyValid(presented, now) &&
+		certificateMatchesHost(presented, request.hostname)
+	);
+}
+
 function verifyAgainstTrustedInstanceCertificates(
 	request: DesktopSystemTrustRequest,
 	certificates: DesktopInstanceCertificates,
 ): number | null {
 	if (request.errorCode !== CHROMIUM_CERT_AUTHORITY_INVALID) return null;
-	let presented: X509Certificate;
-	try {
-		presented = new X509Certificate(request.certificate.data);
-	} catch {
-		return null;
-	}
 	const trusted = certificates.trustedForHost(request.hostname);
-	if (!trusted.some((entry) => entry.certificate.fingerprint256 === presented.fingerprint256)) {
-		certificates.recordChromiumRejection(request.hostname, presented.fingerprint256);
-		return null;
+	const now = Date.now();
+	try {
+		const presented = new X509Certificate(request.certificate.data);
+		if (trusted.some((entry) => acceptsTrustedInstanceCertificate(entry, request, presented, now))) {
+			logger.debug('Accepted a certificate trusted for its instance', {hostname: request.hostname});
+			return CHROMIUM_ACCEPT;
+		}
+	} catch (error) {
+		logger.warn('Could not check a certificate against the trusted instance certificates', {
+			hostname: request.hostname,
+			error,
+		});
 	}
-	if (!isCertificateCurrentlyValid(presented, Date.now()) || !certificateMatchesHost(presented, request.hostname)) {
-		return null;
-	}
-	logger.debug('Accepted a certificate trusted for its instance', {hostname: request.hostname});
-	return CHROMIUM_ACCEPT;
+	certificates.recordChromiumRejection(request.hostname);
+	return null;
 }
 
 async function loadDesktopSystemTrustAnchors(): Promise<DesktopTrustAnchors> {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {X509Certificate} from 'node:crypto';
+import {X509Certificate} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type {Duplex} from 'node:stream';
@@ -22,6 +22,7 @@ import {
 	type DesktopInstanceCertificateProblem,
 	DesktopInstanceCertificateProblemKind,
 	type DesktopTrustedInstanceCertificate,
+	isTrustableDesktopInstanceCertificateProblem,
 } from '@fluxer/desktop_ipc/src/InstanceCertificateContract';
 import {isObjectLike} from '@fluxer/record_utils/src/RecordGuards';
 import {app} from 'electron';
@@ -37,9 +38,27 @@ const MAX_CHROMIUM_REJECTIONS = 256;
 const HANDSHAKE_TIMEOUT_MS = 30_000;
 const FINGERPRINT_256 = /^(?:[0-9A-F]{2}:){31}[0-9A-F]{2}$/u;
 
-interface RecordedProblem {
+export interface TrustedInstanceCertificateRecord extends DesktopTrustedInstanceCertificate {
+	readonly pem: string;
+	readonly authority: boolean;
+}
+
+export interface InstanceCertificateFinding {
 	readonly problem: DesktopInstanceCertificateProblem;
+	readonly pem: string;
+	readonly authority: boolean;
+}
+
+interface RecordedProblem {
+	readonly finding: InstanceCertificateFinding;
 	readonly recordedAt: number;
+}
+
+class DesktopInstanceCertificateNotOfferedError extends Error {
+	public constructor(origin: string) {
+		super(`No certificate for ${origin} is waiting to be trusted`);
+		this.name = 'DesktopInstanceCertificateNotOfferedError';
+	}
 }
 
 type ChangeListener = () => void;
@@ -73,8 +92,14 @@ function parseDetails(value: unknown): DesktopInstanceCertificateDetails | null 
 	return {fingerprint256, subject, issuer, validFrom, validTo};
 }
 
-function parseTrusted(value: unknown): DesktopTrustedInstanceCertificate | null {
-	if (!isObjectLike(value) || typeof value.origin !== 'string' || typeof value.trustedAt !== 'number') {
+function parseTrusted(value: unknown): TrustedInstanceCertificateRecord | null {
+	if (
+		!isObjectLike(value) ||
+		typeof value.origin !== 'string' ||
+		typeof value.trustedAt !== 'number' ||
+		typeof value.pem !== 'string' ||
+		typeof value.authority !== 'boolean'
+	) {
 		return null;
 	}
 	let origin: string;
@@ -87,12 +112,23 @@ function parseTrusted(value: unknown): DesktopTrustedInstanceCertificate | null 
 		return null;
 	}
 	const certificate = parseDetails(value.certificate);
-	return certificate === null ? null : {origin, certificate, trustedAt: value.trustedAt};
+	if (certificate === null || pemFingerprint(value.pem) !== certificate.fingerprint256) {
+		return null;
+	}
+	return {origin, certificate, trustedAt: value.trustedAt, pem: value.pem, authority: value.authority};
+}
+
+function pemFingerprint(pem: string): string | null {
+	try {
+		return new X509Certificate(pem).fingerprint256;
+	} catch {
+		return null;
+	}
 }
 
 export class DesktopInstanceCertificates {
 	private readonly file: string;
-	private readonly trusted = new Map<string, DesktopTrustedInstanceCertificate>();
+	private readonly trusted = new Map<string, TrustedInstanceCertificateRecord>();
 	private readonly problems = new Map<string, RecordedProblem>();
 	private readonly chromiumRejections = new Map<string, number>();
 	private readonly listeners = new Set<ChangeListener>();
@@ -138,16 +174,20 @@ export class DesktopInstanceCertificates {
 		return this.trusted.size > 0;
 	}
 
-	public trustedFor(origin: string): DesktopTrustedInstanceCertificate | null {
+	public trustedFor(origin: string): TrustedInstanceCertificateRecord | null {
 		return this.trusted.get(origin) ?? null;
 	}
 
-	public trustedForHost(hostname: string): ReadonlyArray<DesktopTrustedInstanceCertificate> {
+	public trustedForHost(hostname: string): ReadonlyArray<TrustedInstanceCertificateRecord> {
 		const host = normalizeCertificateHost(hostname);
 		return [...this.trusted.values()].filter((entry) => hostOfOrigin(entry.origin) === host);
 	}
 
 	public list(): ReadonlyArray<DesktopTrustedInstanceCertificate> {
+		return this.records().map(({origin, certificate, trustedAt}) => ({origin, certificate, trustedAt}));
+	}
+
+	private records(): ReadonlyArray<TrustedInstanceCertificateRecord> {
 		return [...this.trusted.values()].sort((left, right) => left.origin.localeCompare(right.origin));
 	}
 
@@ -156,11 +196,11 @@ export class DesktopInstanceCertificates {
 		return () => this.listeners.delete(listener);
 	}
 
-	public recordProblem(problem: DesktopInstanceCertificateProblem): void {
-		this.problems.set(problem.origin, {problem, recordedAt: Date.now()});
+	public recordFinding(finding: InstanceCertificateFinding): void {
+		this.problems.set(finding.problem.origin, {finding, recordedAt: Date.now()});
 	}
 
-	public problemFor(origin: string): DesktopInstanceCertificateProblem | null {
+	private findingFor(origin: string): InstanceCertificateFinding | null {
 		const recorded = this.problems.get(origin);
 		if (recorded === undefined) {
 			return null;
@@ -169,11 +209,15 @@ export class DesktopInstanceCertificates {
 			this.problems.delete(origin);
 			return null;
 		}
-		return recorded.problem;
+		return recorded.finding;
 	}
 
-	public recordChromiumRejection(hostname: string, fingerprint256: string): void {
-		const key = `${normalizeCertificateHost(hostname)} ${fingerprint256}`;
+	public problemFor(origin: string): DesktopInstanceCertificateProblem | null {
+		return this.findingFor(origin)?.problem ?? null;
+	}
+
+	public recordChromiumRejection(hostname: string): void {
+		const key = normalizeCertificateHost(hostname);
 		this.chromiumRejections.delete(key);
 		this.chromiumRejections.set(key, Date.now());
 		if (this.chromiumRejections.size > MAX_CHROMIUM_REJECTIONS) {
@@ -184,23 +228,33 @@ export class DesktopInstanceCertificates {
 		}
 	}
 
-	private chromiumRejectedRecently(origin: string, fingerprint256: string): boolean {
-		const rejectedAt = this.chromiumRejections.get(`${hostOfOrigin(origin)} ${fingerprint256}`);
+	private chromiumRejectedRecently(origin: string): boolean {
+		const rejectedAt = this.chromiumRejections.get(hostOfOrigin(origin));
 		return rejectedAt !== undefined && Date.now() - rejectedAt < CHROMIUM_VERIFICATION_CACHE_TTL_MS;
 	}
 
-	public async trust(certificate: DesktopInstanceCertificateProblem): Promise<boolean> {
-		if (!this.trusted.has(certificate.origin) && this.trusted.size >= MAX_TRUSTED_CERTIFICATES) {
+	public async trustOffered(origin: string, fingerprint256: string): Promise<boolean> {
+		const finding = this.findingFor(origin);
+		if (
+			finding === null ||
+			!isTrustableDesktopInstanceCertificateProblem(finding.problem) ||
+			finding.problem.certificate.fingerprint256 !== fingerprint256
+		) {
+			throw new DesktopInstanceCertificateNotOfferedError(origin);
+		}
+		if (!this.trusted.has(origin) && this.trusted.size >= MAX_TRUSTED_CERTIFICATES) {
 			throw new DesktopInstanceCertificateStoreFullError();
 		}
-		this.trusted.set(certificate.origin, {
-			origin: certificate.origin,
-			certificate: certificate.certificate,
+		this.trusted.set(origin, {
+			origin,
+			certificate: finding.problem.certificate,
 			trustedAt: Date.now(),
+			pem: finding.pem,
+			authority: finding.authority,
 		});
-		this.problems.delete(certificate.origin);
+		this.problems.delete(origin);
 		await this.persist();
-		return this.chromiumRejectedRecently(certificate.origin, certificate.certificate.fingerprint256);
+		return this.chromiumRejectedRecently(origin);
 	}
 
 	public async forget(origin: string): Promise<void> {
@@ -212,7 +266,7 @@ export class DesktopInstanceCertificates {
 	}
 
 	private persist(): Promise<void> {
-		const contents = `${JSON.stringify({version: STORE_VERSION, certificates: this.list()})}\n`;
+		const contents = `${JSON.stringify({version: STORE_VERSION, certificates: this.records()})}\n`;
 		this.notify();
 		const write = this.writes.then(() => writeFileAtomically(this.file, contents, 0o600));
 		this.writes = write.catch((error: unknown) => {
@@ -235,14 +289,16 @@ export class DesktopInstanceCertificates {
 interface InstanceCertificateClassification {
 	readonly origin: string;
 	readonly certificate: X509Certificate;
+	readonly anchor: X509Certificate;
 	readonly authorizationError: string | null;
-	readonly trusted: DesktopTrustedInstanceCertificate | null;
+	readonly trusted: TrustedInstanceCertificateRecord | null;
 	readonly now: number;
 }
 
 function problemKind({
 	origin,
 	certificate,
+	anchor,
 	authorizationError,
 	trusted,
 	now,
@@ -262,23 +318,27 @@ function problemKind({
 	if (trusted === null) {
 		return DesktopInstanceCertificateProblemKind.UNTRUSTED;
 	}
-	return trusted.certificate.fingerprint256 === certificate.fingerprint256
+	return trusted.certificate.fingerprint256 === anchor.fingerprint256
 		? null
 		: DesktopInstanceCertificateProblemKind.CHANGED;
 }
 
 export function classifyInstanceCertificate(
 	request: InstanceCertificateClassification,
-): DesktopInstanceCertificateProblem | null {
+): InstanceCertificateFinding | null {
 	const kind = problemKind(request);
 	if (kind === null) {
 		return null;
 	}
 	return {
-		origin: request.origin,
-		kind,
-		certificate: describeCertificate(request.certificate),
-		trustedFingerprint256: request.trusted?.certificate.fingerprint256 ?? null,
+		problem: {
+			origin: request.origin,
+			kind,
+			certificate: describeCertificate(request.anchor),
+			trustedFingerprint256: request.trusted?.certificate.fingerprint256 ?? null,
+		},
+		pem: request.anchor.toString(),
+		authority: request.anchor.fingerprint256 !== request.certificate.fingerprint256,
 	};
 }
 

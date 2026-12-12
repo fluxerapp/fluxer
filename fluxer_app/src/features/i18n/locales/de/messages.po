@@ -42243,10 +42243,10 @@ msgstr "Vertrauenswürdige Domains gelöscht."
 msgid "Trusted sites"
 msgstr "Vertrauenswürdige Websites"
 
-#. Note above the button that trusts an instance certificate, explaining what trusting it does. Domain is interpolated.
+#. Note above the button that trusts an instance certificate, explaining what trusting it does. The certificate can be the instance certificate itself or the root certificate that signs it. Domain is interpolated.
 #: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
-msgid "Trusting it lets Fluxer connect to {domain} with this exact certificate. Fluxer won't trust it for any other address and tells you if it changes."
-msgstr "Wenn du ihm vertraust, kann sich Fluxer mit genau diesem Zertifikat mit {domain} verbinden. Für andere Adressen vertraut Fluxer ihm nicht, und wenn es sich ändert, sagt Fluxer dir Bescheid."
+msgid "Trusting it lets Fluxer connect to {domain} with this certificate. Fluxer won't trust it for any other address and tells you if it changes."
+msgstr "Wenn du ihm vertraust, kann Fluxer mit diesem Zertifikat eine Verbindung zu {domain} herstellen. Für andere Adressen vertraut Fluxer ihm nicht, und wenn es sich ändert, sagt Fluxer dir Bescheid."
 
 #. Hint under the empty search state in the thread browser.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
