@@ -45,6 +45,7 @@ var settingsSections = []settingsSection{
 	{"address", "Public address", "Every address comes from `FLUXER_DOMAIN`. Set these only for a part on another address."},
 	{"edge", "Edge and HTTPS", "By default Fluxer listens on ports 80 and 443 and gets its own certificate for your domain. Behind your own proxy or a tunnel, [turn on proxy mode](/operator/reverse-proxy/#turn-on-proxy-mode)."},
 	{"voice", "Voice and video", "Calls connect to the machine on `FLUXER_LIVEKIT_TCP_PORT` and `FLUXER_LIVEKIT_UDP_PORT`, also when Fluxer is behind your own proxy."},
+	{"folders", "Folders", ""},
 	{"backups", "Backups", "Fluxer backs up its database before every upgrade. These add regular backups, which Fluxer keeps in the `backups` folder of its data folder. [Copy them off the machine](/operator/backups/#copy-backups-off-the-machine), because they are on the same disk as the instance."},
 	{"updates", "Updates", "Fluxer doesn't look for new releases by itself until you turn the check on. Then it checks once a day and shows a newer release in the admin panel, the log and `fluxerd version`. The request [holds no instance ID, domain, version, counts or cookies](/operator/upgrades/#turning-the-check-on)."},
 	{"storage", "File storage", "A new instance keeps uploads as plain files in its data folder. To use an S3-compatible store, set its address, region and buckets, and put its access key and secret key in `FLUXER_S3_ACCESS_KEY` and `FLUXER_S3_SECRET_KEY`."},
@@ -72,6 +73,8 @@ type fluxerdSetting struct {
 }
 
 var fluxerdSettings = []fluxerdSetting{
+	{"FLUXER_DATA_DIR", "folders", "/var/lib/fluxer", "The folder for the database, uploads, search index, passwords and keys. Create it for the account Fluxer runs as before you start Fluxer. `fluxerd health`, `ps`, `logs` and `ctl` read it from the shell and not from `fluxer.env`. See [Keep data on another disk](/operator/configuration/#keep-data-on-another-disk)."},
+	{"RUNTIME_DIRECTORY", "folders", "/run/fluxer", "The folder for Fluxer's sockets. Under systemd, `RuntimeDirectory=` in the unit sets it. Fluxer's sockets go in this folder, and Linux allows at most 107 characters in a socket path. Keep the path at 86 characters or fewer. `fluxerd health`, `ps`, `logs` and `ctl` read it from the shell and not from `fluxer.env`."},
 	{"FLUXER_EDGE_MODE", "edge", "bundled", "How web traffic gets to Fluxer. `bundled` serves HTTPS on ports 80 and 443 with its own certificate. `proxy` and `tunnel` serve plain HTTP on port 8080 for your own reverse proxy or tunnel."},
 	{"FLUXER_LOOPBACK_ADDRESS", "internal", "127.0.0.1", "The loopback address the internal parts listen on, from `127.0.0.1` to `127.255.255.254`. rexctl gives each extra instance on a machine its own."},
 }
