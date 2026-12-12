@@ -231,7 +231,6 @@ const PollEmojiPicker = observer(({channelId, uniqueId, label, onSelect, childre
 			)}
 			position="bottom-start"
 			uniqueId={uniqueId}
-			animationType="none"
 			data-flx="messaging.poll-form.poll-emoji-picker.popout"
 		>
 			{button}

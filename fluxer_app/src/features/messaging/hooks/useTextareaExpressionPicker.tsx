@@ -67,7 +67,6 @@ export const useTextareaExpressionPicker = ({
 						/>
 					),
 					position: 'top-end',
-					animationType: 'none',
 					offsetCrossAxis: 16,
 					onOpen: () => setExpressionPickerOpen(true),
 					onClose: closeExpressionPicker,

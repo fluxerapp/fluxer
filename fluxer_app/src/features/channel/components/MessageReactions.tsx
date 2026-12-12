@@ -365,7 +365,6 @@ export const MessageReactions = observer(
 							uniqueId={`emoji_picker-reactions-${message.id}`}
 							returnFocusRef={reactionPickerReturnFocusRef}
 							shouldAutoUpdate={false}
-							animationType="none"
 							onOpen={handleEmojiPickerOpen}
 							onClose={handleEmojiPickerClose}
 							data-flx="channel.message-reactions.popout"
