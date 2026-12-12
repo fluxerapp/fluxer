@@ -40076,6 +40076,11 @@ msgstr "Hindi na ito mababawi. Permanenteng ide-delete ang lahat ng kaugnay na d
 msgid "This animation is too long or too large to crop. Try a shorter or smaller file."
 msgstr "Masyadong mahaba o malaki ang animation na ito para i-crop. Sumubok ng mas maikli o mas maliit na file."
 
+#. OAuth bot invite notice shown under the destination selector when the chosen community has banned this bot and the user can lift bans. Authorizing removes the ban.
+#: src/features/auth/components/pages/oauth_authorize_page/OAuthCommunityStep.tsx
+msgid "This app is banned from this community. Adding it again removes the ban."
+msgstr "Naka-ban ang app na ito sa komunidad na ito. Kapag idinagdag mo ulit ito, aalisin ang ban."
+
 #. Short label in the authentication authorize flow. Keep the tone plain and specific.
 #: src/features/auth/components/pages/oauth_authorize_page/state/useAuthorizeFlow.ts
 msgid "This application"

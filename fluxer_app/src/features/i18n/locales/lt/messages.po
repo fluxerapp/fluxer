@@ -40082,6 +40082,11 @@ msgstr "Šio veiksmo anuliuoti negalima. Visi susiję duomenys, įskaitant boto 
 msgid "This animation is too long or too large to crop. Try a shorter or smaller file."
 msgstr "Ši animacija yra per ilga arba per didelė, kad ją būtų galima apkarpyti. Pabandykite trumpesnį arba mažesnį failą."
 
+#. OAuth bot invite notice shown under the destination selector when the chosen community has banned this bot and the user can lift bans. Authorizing removes the ban.
+#: src/features/auth/components/pages/oauth_authorize_page/OAuthCommunityStep.tsx
+msgid "This app is banned from this community. Adding it again removes the ban."
+msgstr "Ši programa užblokuota šioje bendruomenėje. Pridėjus ją iš naujo, užblokavimas bus panaikintas."
+
 #. Short label in the authentication authorize flow. Keep the tone plain and specific.
 #: src/features/auth/components/pages/oauth_authorize_page/state/useAuthorizeFlow.ts
 msgid "This application"

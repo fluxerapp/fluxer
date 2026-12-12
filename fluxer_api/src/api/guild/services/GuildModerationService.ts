@@ -288,6 +288,10 @@ export class GuildModerationService {
 		});
 	}
 
+	async isUserBanned(params: {userId: UserID; guildId: GuildID}): Promise<boolean> {
+		return (await this.guildRepository.getBan(params.guildId, params.userId)) !== null;
+	}
+
 	async checkUserBanStatus(params: {userId: UserID; guildId: GuildID; ip?: string | null}): Promise<void> {
 		return assertNotBannedFromGuild(this.guildRepository, this.userRepository, params);
 	}

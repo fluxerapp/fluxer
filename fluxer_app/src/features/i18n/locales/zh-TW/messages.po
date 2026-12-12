@@ -40082,6 +40082,11 @@ msgstr "此動作無法復原。所有相關資料，包括機器人使用者，
 msgid "This animation is too long or too large to crop. Try a shorter or smaller file."
 msgstr "這段動畫太長或太大，無法裁切。請嘗試較短或較小的檔案。"
 
+#. OAuth bot invite notice shown under the destination selector when the chosen community has banned this bot and the user can lift bans. Authorizing removes the ban.
+#: src/features/auth/components/pages/oauth_authorize_page/OAuthCommunityStep.tsx
+msgid "This app is banned from this community. Adding it again removes the ban."
+msgstr "此應用程式已被此社群停權。重新新增將會解除停權。"
+
 #. Short label in the authentication authorize flow. Keep the tone plain and specific.
 #: src/features/auth/components/pages/oauth_authorize_page/state/useAuthorizeFlow.ts
 msgid "This application"

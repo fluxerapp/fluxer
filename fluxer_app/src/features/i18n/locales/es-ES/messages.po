@@ -40082,6 +40082,11 @@ msgstr "Esta acción no se puede deshacer. Todos los datos asociados, incluido e
 msgid "This animation is too long or too large to crop. Try a shorter or smaller file."
 msgstr "Esta animación es demasiado larga o grande para recortarla. Prueba con un archivo más corto o pequeño."
 
+#. OAuth bot invite notice shown under the destination selector when the chosen community has banned this bot and the user can lift bans. Authorizing removes the ban.
+#: src/features/auth/components/pages/oauth_authorize_page/OAuthCommunityStep.tsx
+msgid "This app is banned from this community. Adding it again removes the ban."
+msgstr "Esta aplicación está baneada de esta comunidad. Si la vuelves a añadir, se quitará el baneo."
+
 #. Short label in the authentication authorize flow. Keep the tone plain and specific.
 #: src/features/auth/components/pages/oauth_authorize_page/state/useAuthorizeFlow.ts
 msgid "This application"

@@ -40076,6 +40076,11 @@ msgstr "এটি আর ফেরানো যাবে না। বট ব্
 msgid "This animation is too long or too large to crop. Try a shorter or smaller file."
 msgstr "এই অ্যানিমেশনটি ক্রপ করার জন্য খুব লম্বা বা খুব বড়। ছোট বা কম দৈর্ঘ্যের ফাইল দিয়ে দেখুন।"
 
+#. OAuth bot invite notice shown under the destination selector when the chosen community has banned this bot and the user can lift bans. Authorizing removes the ban.
+#: src/features/auth/components/pages/oauth_authorize_page/OAuthCommunityStep.tsx
+msgid "This app is banned from this community. Adding it again removes the ban."
+msgstr "এই অ্যাপটি এই কমিউনিটি থেকে ব্যান করা আছে। আবার যোগ করলে ব্যান তুলে নেওয়া হবে।"
+
 #. Short label in the authentication authorize flow. Keep the tone plain and specific.
 #: src/features/auth/components/pages/oauth_authorize_page/state/useAuthorizeFlow.ts
 msgid "This application"

@@ -120,6 +120,7 @@ export interface AuthorizeFlow {
 	selectedDestinationKey: string | null;
 	selectedDestination: BotInviteDestinationOption | null;
 	onSelectDestination: (id: string | null) => void;
+	botBannedInDestination: boolean;
 	cannotSubmit: boolean;
 	hasRequestedBotPermissions: boolean;
 	permissionOptions: ReadonlyArray<BotPermissionOption>;
@@ -206,6 +207,27 @@ export function useAuthorizeFlow(options: UseAuthorizeFlowOptions = {}): Authori
 			(ThreadGuilds.isActive(selectedGuildId) ||
 				destinations.guilds.some((guild) => guild.id === selectedGuildId && guild.threadsActive)),
 	);
+	const botUserId = publicAppState.data?.bot?.id ?? null;
+	const canUnbanInSelectedGuild =
+		selectedGuildId != null && destinations.guilds.some((guild) => guild.id === selectedGuildId && guild.canBanMembers);
+	const [bannedBotGuildId, setBannedBotGuildId] = useState<string | null>(null);
+	useEffect(() => {
+		setBannedBotGuildId(null);
+		if (!botUserId || !selectedGuildId || !canUnbanInSelectedGuild) return;
+		let cancelled = false;
+		http
+			.get(Endpoints.GUILD_BAN(selectedGuildId, botUserId))
+			.then(() => {
+				if (!cancelled) setBannedBotGuildId(selectedGuildId);
+			})
+			.catch((err) => {
+				if (err instanceof HttpError && err.status === 404) return;
+				logger.warn('Failed to check whether the bot is banned', err);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [botUserId, selectedGuildId, canUnbanInSelectedGuild]);
 	const initialReviewStep: ReviewStep = includeAccountStep && !startAtConsent ? 'account' : 'scopes';
 	const preFetchValidationError = useMemo(() => {
 		if (!params) return i18n._(MISSING_CLIENT_ID_DESCRIPTOR);
@@ -503,6 +525,7 @@ export function useAuthorizeFlow(options: UseAuthorizeFlowOptions = {}): Authori
 		onSelectDestination: (value) => {
 			setSelectedDestinationKey(parseBotInviteDestinationKey(value) ? value : null);
 		},
+		botBannedInDestination: bannedBotGuildId != null && bannedBotGuildId === selectedGuildId,
 		cannotSubmit,
 		hasRequestedBotPermissions,
 		permissionOptions: permissionSelection.options,

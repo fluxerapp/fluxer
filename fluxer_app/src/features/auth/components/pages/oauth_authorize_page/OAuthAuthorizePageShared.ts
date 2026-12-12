@@ -50,6 +50,7 @@ export interface GuildWithPermissions {
 	name: string;
 	icon: string | null;
 	canAuthorizeBotInvite: boolean;
+	canBanMembers: boolean;
 	threadsActive: boolean;
 }
 
