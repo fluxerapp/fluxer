@@ -163,7 +163,7 @@ export class MessageMediaFinder {
 		channelId: ChannelID,
 		choice?: EmbedMediaChoice | null,
 	): Promise<MessageMedia | null> {
-		const media = choice ? embed[choice] : embed.image || embed.video || embed.thumbnail;
+		const media = (choice ? embed[choice] : null) ?? embed.image ?? embed.video ?? embed.thumbnail;
 		if (!media?.url || (isGuardedAttachmentUrl(media.url) && !isOwnedEmbedAttachment(media))) {
 			return null;
 		}
