@@ -48,6 +48,7 @@ import {Spinner} from '@app/features/ui/components/Spinner';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {SteppedCarousel} from '@app/features/ui/stepped_carousel/SteppedCarousel';
 import {useCopyLinkHandler} from '@app/lib/copy-link';
+import {isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import {MAX_INVITE_AGE_SECONDS, MAX_INVITE_USES} from '@fluxer/constants/src/LimitConstants';
 import type {Invite} from '@fluxer/schema/src/domains/invite/InviteSchemas';
@@ -232,13 +233,18 @@ const InviteModalContent = observer(function InviteModalContent({
 	const [isMaxAgeCustom, setIsMaxAgeCustom] = useState(false);
 	const [isMaxUsesCustom, setIsMaxUsesCustom] = useState(false);
 	const allRecipients = useRecipientItems();
-	const recipients = allRecipients.filter(
-		(item) => item.type === 'group_dm' || GuildMembers.getMember(guild.id, item.user.id) === null,
-	);
-	const friendIdsKey = allRecipients
-		.filter((item) => item.type !== 'group_dm')
-		.map((item) => item.user.id)
-		.join(',');
+	const excludeCommunityMembers = isUsingVanityUrl || !isGuildVoiceLikeChannelType(channel.type);
+	const recipients = excludeCommunityMembers
+		? allRecipients.filter(
+				(item) => item.type === 'group_dm' || GuildMembers.getMember(guild.id, item.user.id) === null,
+			)
+		: allRecipients;
+	const friendIdsKey = excludeCommunityMembers
+		? allRecipients
+				.filter((item) => item.type !== 'group_dm')
+				.map((item) => item.user.id)
+				.join(',')
+		: '';
 	useEffect(() => {
 		if (!friendIdsKey) {
 			return;
@@ -447,7 +453,7 @@ const InviteModalContent = observer(function InviteModalContent({
 								onSearchQueryChange={setSearchQuery}
 								showSearchInput={false}
 								emptyText={
-									allRecipients.length > 0 ? (
+									excludeCommunityMembers && allRecipients.length > 0 ? (
 										<Trans comment="Shown in the invite modal when every friend is already a member of this community.">
 											Your friends are already in this community.
 										</Trans>
