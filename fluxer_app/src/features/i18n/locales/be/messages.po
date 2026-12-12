@@ -1398,6 +1398,11 @@ msgstr "{count, plural, one {# дзень} few {# дні} many {# дзён} othe
 msgid "{count, plural, one {# error} other {# errors}}"
 msgstr "{count, plural, one {# памылка} few {# памылкі} many {# памылак} other {# памылкі}}"
 
+#. Toast after an upload to Favorites where some files were favorites already.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "{count, plural, one {# file was already in your Favorites} other {# files were already in your Favorites}}"
+msgstr "{count, plural, one {# файл ужо быў у абраным} few {# файлы ўжо былі ў абраным} many {# файлаў ужо былі ў абраным} other {# файла ўжо былі ў абраным}}"
+
 #. Attachment summary in the forward modal message preview when the message has no images or videos. count is the number of attached files.
 #: src/features/messaging/components/modals/ForwardMessagePreview.tsx
 msgid "{count, plural, one {# file} other {# files}}"
@@ -1643,6 +1648,11 @@ msgstr "{count, plural, one {#г} few {#г} many {#г} other {#г}}"
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "{count, plural, one {+# more badge, show all} other {+# more badges, show all}}"
 msgstr "{count, plural, one {+# значок, паказаць усе} few {+# значкі, паказаць усе} many {+# значкоў, паказаць усе} other {+# значка, паказаць усе}}"
+
+#. Toast after files were uploaded to Favorites.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "{count, plural, one {Added # file to Favorites} other {Added # files to Favorites}}"
+msgstr "{count, plural, one {Дададзены # файл у абранае} few {Дададзена # файлы ў абранае} many {Дададзена # файлаў у абранае} other {Дададзена # файла ў абранае}}"
 
 #. Checkout button in the gift purchase dialog when more than one gift is chosen. count is 2 or more and total is the formatted price of all of them.
 #: src/features/premium/components/modals/GiftPlutoniumModal.tsx
@@ -2306,6 +2316,11 @@ msgstr ""
 msgid "{name} and {count, plural, one {# other} other {# others}} are waiting"
 msgstr "{name} і яшчэ {count, plural, one {# чалавек} few {# чалавекі} many {# чалавек} other {# чалавека}} чакаюць"
 
+#. Toast when a file chosen for Favorites is not media that Fluxer can show.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "{name} can't be added to Favorites. Choose an image, GIF, video or audio file."
+msgstr "{name} нельга дадаць у абранае. Выберыце відарыс, GIF, відэа або аўдыяфайл."
+
 #. Default name for a role created by duplicating another role in the community roles settings tab. {name} is the source role name; translate the whole label so "copy" can move or inflect as the language needs.
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
 msgid "{name} copy"
@@ -2320,6 +2335,11 @@ msgstr "{name} на сцэне."
 #: src/features/app/components/setup/SetupWizardSteps.tsx
 msgid "{name} is ready"
 msgstr "{name}: гатова"
+
+#. Toast when a file chosen for Favorites is over the upload limit. limit is a size such as 25 MB.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "{name} is too large to add to Favorites. The limit is {limit}."
+msgstr "{name} занадта вялікі, каб дадаць у абранае. Абмежаванне: {limit}."
 
 #. Toast shown when the local copy of a favorite is over the upload limit. limit is a size such as 25 MB.
 #: src/features/favorites/commands/FavoriteItemCommands.tsx
@@ -11952,6 +11972,11 @@ msgstr "Не ўдалося прыняць запыт у сябры"
 msgid "Couldn't accept the friend request. Try again."
 msgstr "Не ўдалося прыняць запыт у сябры. Паспрабуйце яшчэ раз."
 
+#. Toast when uploading a file to Favorites failed. name is the file name.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "Couldn't add {name} to Favorites. Try again."
+msgstr "Не ўдалося дадаць {name} у абранае. Паспрабуйце яшчэ раз."
+
 #. Error modal title shown when a custom Explore tag cannot be added.
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Couldn't add tag"
@@ -15622,6 +15647,11 @@ msgstr "Перацягвайце, каб змяніць размяшчэнне �
 #: src/features/user/components/modals/tabs/DesktopSettingsTab.tsx
 msgid "Draw the unread badge on the {productName} taskbar button in dark gray instead of red."
 msgstr "Паказваць значок непрачытаных на кнопцы {productName} на панэлі задач цёмна-шэрым колерам замест чырвонага."
+
+#. Shown over Favorites while someone drags files from their device over it.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Drop files to add them to Favorites"
+msgstr "Перацягніце файлы сюды, каб дадаць іх у абранае"
 
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
@@ -43647,6 +43677,11 @@ msgstr "Запампаваць фон"
 msgid "Upload banner"
 msgstr "Запампаваць банер"
 
+#. Toast after someone cancelled an upload of files to Favorites.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "Upload cancelled"
+msgstr "Запампоўванне скасавана"
+
 #. Button or menu action label in the background image gallery modal. Keep it concise.
 #: src/features/theme/components/modals/BackgroundImageGalleryModal.tsx
 msgid "Upload custom background"
@@ -43667,9 +43702,11 @@ msgid "Upload emoji"
 msgstr "Запампаваць эмодзі"
 
 #. Button or menu action label in the channel and chat mobile textarea plus bottom sheet. Keep it concise.
+#. Menu item and button that adds images, GIFs, videos or audio files from this device to Favorites.
 #. Plus menu item that opens the system file picker to attach a file.
 #: src/features/channel/components/textarea/MobileTextareaPlusBottomSheet.tsx
 #: src/features/channel/components/textarea/TextareaPlusMenu.tsx
+#: src/features/favorites/components/FavoritesMessages.ts
 msgid "Upload file"
 msgstr "Запампаваць файл"
 
@@ -43781,9 +43818,24 @@ msgstr "Толькі запампаваныя відэафайлы"
 msgid "Uploading {count, plural, one {# file} other {# files}}"
 msgstr "Запампоўваецца {count, plural, one {# файл} few {# файлы} many {# файлаў} other {# файла}}"
 
+#. Progress toast while several files are uploaded to Favorites. done is the file being sent, percent is how much of all files is sent.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "Uploading {done, number} of {total, number} ({percent, number, percent})"
+msgstr "Запампоўваецца {done, number} з {total, number} ({percent, number, percent})"
+
+#. Progress toast while one file is uploaded to Favorites. percent is how much is sent, such as 40%.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "Uploading {name} ({percent, number, percent})"
+msgstr "Запампоўваецца {name} ({percent, number, percent})"
+
 #: src/features/emoji/components/modals/EmojiUploadModal.tsx
 msgid "Uploading emojis"
 msgstr "Запампоўванне эмодзі"
+
+#. Read out by screen readers when an upload to Favorites starts, in place of the progress that keeps changing.
+#: src/features/favorites/commands/FavoritesUploadCommands.tsx
+msgid "Uploading files to Favorites"
+msgstr "Файлы запампоўваюцца ў абранае"
 
 #. Channel overview settings tab label, control, or validation message (name, topic, slowmode, voice region, mature content gate).
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.

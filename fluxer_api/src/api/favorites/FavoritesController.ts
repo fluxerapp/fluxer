@@ -9,7 +9,7 @@ import {viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
 import {mapFavoriteItemToResponse} from '@app/api/favorites/FavoriteItem';
 import {favoritesActiveForUser, favoritesIsTruth, favoritesIsWritten} from '@app/api/favorites/FavoritesConfig';
 import {getFavorites} from '@app/api/favorites/FavoritesModule';
-import {decodeCursor, encodeCursor} from '@app/api/favorites/FavoritesService';
+import {decodeCursor, encodeCursor, type FavoriteUpload} from '@app/api/favorites/FavoritesService';
 import {resolveAttachmentMaxFileSize} from '@app/api/limits/AttachmentFileSizeLimit';
 import {DefaultUserOnly, LoginRequired} from '@app/api/middleware/AuthMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
@@ -302,6 +302,31 @@ export function FavoritesController(app: HonoApp) {
 			return ctx.json(mapFavoriteItemToResponse(result.row), result.created ? 201 : 200);
 		},
 	);
+	app.post(
+		'/users/@me/favorites/upload',
+		RawUploadRoute(),
+		RateLimitMiddleware(RateLimitConfigs.FAVORITES_WRITE),
+		RateLimitMiddleware(RateLimitConfigs.FAVORITES_UPLOAD),
+		LoginRequired,
+		FavoritesUserRequired,
+		DefaultUserOnly,
+		OpenAPI({
+			operationId: 'upload_favorite_item',
+			summary: 'Favorite an uploaded file',
+			responseSchema: FavoriteItemResponse,
+			statusCode: 201,
+			security: [...SECURITY],
+			tags: TAGS,
+			description:
+				'Favorites a file from your device. The request body is the file itself, with its type in Content-Type and an optional URL-encoded name in X-Filename. The file must be an image, GIF, video or audio file, and the usual attachment size limit applies. Fluxer keeps the file. Uploading a file that is already a favorite returns that favorite with status 200.',
+		}),
+		async (ctx) => {
+			const favorites = writableFavoritesFor(ctx);
+			const upload = rawUpload(ctx, () => new MediaMetadataError('file'));
+			const result = await favorites.service.favoriteUpload(ctx.get('user'), upload);
+			return ctx.json(mapFavoriteItemToResponse(result.row), result.created ? 201 : 200);
+		},
+	);
 	app.get(
 		'/users/@me/favorites/:item_id',
 		RateLimitMiddleware(RateLimitConfigs.FAVORITES_READ),
@@ -422,21 +447,29 @@ export function FavoritesController(app: HonoApp) {
 		}),
 		async (ctx) => {
 			const favorites = writableFavoritesFor(ctx);
-			const user = ctx.get('user');
-			const body = ctx.req.raw.body;
-			if (!body) throw new FavoriteFileMismatchError();
-			const maxBytes = resolveAttachmentMaxFileSize(getLimitConfigService().getConfigSnapshot(), {user});
-			const declared = Number(ctx.req.header('content-length') ?? '0');
-			if (declared > maxBytes) throw new FileSizeTooLargeError(maxBytes);
-			const row = await favorites.service.restoreFile(user, createFavoriteItemID(ctx.req.valid('param').item_id), {
-				body: Readable.fromWeb(body as WebReadableStream<Uint8Array>),
-				contentType: ctx.req.header('content-type')?.split(';')[0]?.trim() || null,
-				filename: decodedFilename(ctx.req.header(HttpHeaders.X_FILENAME)),
-				maxBytes,
-			});
+			const upload = rawUpload(ctx, () => new FavoriteFileMismatchError());
+			const row = await favorites.service.restoreFile(
+				ctx.get('user'),
+				createFavoriteItemID(ctx.req.valid('param').item_id),
+				upload,
+			);
 			return ctx.json(mapFavoriteItemToResponse(row));
 		},
 	);
+}
+
+function rawUpload(ctx: Context<HonoEnv>, missingBody: () => Error): FavoriteUpload {
+	const body = ctx.req.raw.body;
+	if (!body) throw missingBody();
+	const maxBytes = resolveAttachmentMaxFileSize(getLimitConfigService().getConfigSnapshot(), {user: ctx.get('user')});
+	const declared = Number(ctx.req.header('content-length') ?? '0');
+	if (declared > maxBytes) throw new FileSizeTooLargeError(maxBytes);
+	return {
+		body: Readable.fromWeb(body as WebReadableStream<Uint8Array>),
+		contentType: ctx.req.header('content-type')?.split(';')[0]?.trim() || null,
+		filename: decodedFilename(ctx.req.header(HttpHeaders.X_FILENAME)),
+		maxBytes,
+	};
 }
 
 function restoredFavoritedAt(value: string | null | undefined): Date | undefined {

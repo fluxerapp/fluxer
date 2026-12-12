@@ -287,6 +287,7 @@ export const Endpoints = {
 	USER_FAVORITES_SEARCH: (query = ME) => `/users/${query}/favorites/search`,
 	USER_FAVORITES_STATE: (query = ME) => `/users/${query}/favorites/state`,
 	USER_FAVORITES_BULK_DELETE: (query = ME) => `/users/${query}/favorites/bulk-delete`,
+	USER_FAVORITES_UPLOAD: (query = ME) => `/users/${query}/favorites/upload`,
 	USER_FAVORITE_ITEM: (query = ME, itemId: string) => `/users/${query}/favorites/${itemId}`,
 	USER_FAVORITE_ITEM_FILE: (query = ME, itemId: string) => `/users/${query}/favorites/${itemId}/file`,
 	CHANNEL_MESSAGE_FAVORITE_MEMES: (channelId: string, messageId: string) =>

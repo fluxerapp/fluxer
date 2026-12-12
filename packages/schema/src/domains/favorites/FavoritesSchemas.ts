@@ -161,7 +161,7 @@ export const FavoriteItemIdParam = z.object({
 });
 
 const FavoriteSourceResponse = z.object({
-	type: z.enum(['attachment', 'embed', 'provider', 'url']),
+	type: z.enum(['attachment', 'embed', 'provider', 'url', 'upload']),
 	channel_id: SnowflakeStringType.nullable(),
 	message_id: SnowflakeStringType.nullable(),
 	attachment_id: SnowflakeStringType.nullable(),

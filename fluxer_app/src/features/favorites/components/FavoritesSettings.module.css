@@ -775,3 +775,39 @@
 		grid-template-columns: minmax(0, 1fr);
 	}
 }
+
+.libraryBody {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-4);
+}
+
+.dropOverlay {
+	position: absolute;
+	inset: 0;
+	z-index: 5;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	border: 0.125rem dashed var(--text-primary-muted);
+	border-radius: 0.5rem;
+	background-color: color-mix(in srgb, var(--background-tertiary) 92%, transparent);
+	color: var(--text-primary);
+	text-align: center;
+	pointer-events: none;
+}
+
+.dropOverlayIcon {
+	width: 2.5rem;
+	height: 2.5rem;
+	color: var(--text-primary-muted);
+}
+
+.dropOverlayText {
+	font-size: 0.875rem;
+	font-weight: 600;
+	line-height: 1.25rem;
+}

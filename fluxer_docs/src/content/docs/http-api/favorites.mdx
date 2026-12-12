@@ -14,7 +14,7 @@ Bookmarked messages are part of Favorites too, as items of kind `message`. See [
 
 ## Limits
 
-There is no limit on how many items you can favorite. Each item takes up to `max_favorite_tags` tags (default 10). A restored file follows the `max_attachment_file_size` limit.
+There is no limit on how many items you can favorite. Each item takes up to `max_favorite_tags` tags (default 10). Uploaded and restored files follow the `max_attachment_file_size` limit.
 
 ## Favorite item object
 
@@ -41,7 +41,7 @@ There is no limit on how many items you can favorite. Each item takes up to `max
 | source | [favorite source](#favorite-source-object) object | Where the item came from |
 | send_as | string | `attachment`: send it with `favorite_item_id` in [Create message](/http-api/messages/#create-message). `link`: put `url` in the message. Stickers and links are always `link` |
 | status | string | `ready`, `resolving` while Fluxer fills in details, or `unavailable` when the original is gone and Fluxer has no copy |
-| stored | boolean | Whether Fluxer keeps the file, for saved media from before Favorites and for restored files |
+| stored | boolean | Whether Fluxer keeps the file, for uploaded files, saved media from before Favorites and restored files |
 | size | integer | The size in bytes, 0 while unknown |
 | favorited_at | ISO8601 timestamp | When the item was favorited |
 | last_used_at | ?ISO8601 timestamp | When the item was last sent |
@@ -50,7 +50,7 @@ There is no limit on how many items you can favorite. Each item takes up to `max
 
 | Field | Type | Description |
 | --- | --- | --- |
-| type | string | `attachment`, `embed`, `provider` or `url` |
+| type | string | `attachment`, `embed`, `provider`, `url`, or `upload` for a file uploaded with [Favorite an uploaded file](#favorite-an-uploaded-file) |
 | channel_id | ?snowflake | The channel of the source message |
 | message_id | ?snowflake | The source message |
 | attachment_id | ?snowflake | The source attachment |
@@ -152,6 +152,23 @@ Favorites something at once. Favoriting something you already favorited returns 
 
 The rate limit is 30 requests per 10 seconds, on the `favorites:write` bucket, as for edit and unfavorite.
 
+## Favorite an uploaded file
+
+<RouteHeader method="POST" path="/v1/users/@me/favorites/upload" />
+
+Favorites a file from your device. The body is the file itself, with its type in `Content-Type` and an optional URL-encoded file name in `X-Filename`. It has to be an image, GIF, video or audio file. Fluxer keeps the file, names the item after the file name and fills in the kind and size from the file. Uploading a file you already favorited returns that item with 200. Sends [Favorite Item Create](/gateway/events/#favorite-item-create).
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 201 | [favorite item](#favorite-item-object) object | The file was favorited |
+| 200 | [favorite item](#favorite-item-object) object | The file was already favorited |
+| 400 | [error response](/http-api/#error-response) | `MEDIA_METADATA_ERROR` when the file isn't media Fluxer can read, or `FILE_SIZE_TOO_LARGE` over the attachment limit |
+| 403 | [error response](/http-api/#error-response) | `CONTENT_BLOCKED` |
+
+The rate limit is 20 requests per minute on the `favorites:upload` bucket, on top of the `favorites:write` bucket.
+
 ## Get a favorite
 
 <RouteHeader method="GET" path="/v1/users/@me/favorites/{item_id}" />
@@ -188,6 +205,7 @@ For a favorite whose original is gone. The body is the file itself, with its typ
 | --- | --- | --- |
 | 200 | [favorite item](#favorite-item-object) object | The file was restored, or the original still works |
 | 400 | [error response](/http-api/#error-response) | `FAVORITE_FILE_MISMATCH` when the file isn't the one the item had, `FILE_SIZE_TOO_LARGE` over the attachment limit, or `FAVORITE_ITEM_UNAVAILABLE` for a link |
+| 403 | [error response](/http-api/#error-response) | `CONTENT_BLOCKED` |
 
 The rate limit is 20 requests per minute, on the `favorites:restore` bucket.
 

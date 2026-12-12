@@ -18,7 +18,7 @@ export const FavoritesSurface = {
 	GIFS: 2,
 } as const;
 
-type FavoriteSourceType = 'attachment' | 'embed' | 'provider' | 'url';
+type FavoriteSourceType = 'attachment' | 'embed' | 'provider' | 'url' | 'upload';
 
 export function hasSurface(row: Pick<FavoriteItemRow, 'surfaces'>, surface: number): boolean {
 	return (row.surfaces & surface) !== 0;

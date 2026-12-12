@@ -48,8 +48,9 @@ import {favoritesSearchDocument, favoritesSearchFallback} from '@app/api/favorit
 import {type FavoritesStateStore, stateToResponse} from '@app/api/favorites/FavoritesStateStore';
 import {MessageMediaFinder} from '@app/api/favorites/MessageMediaFinder';
 import type {NatsGifProvider} from '@app/api/gif/NatsGifProvider';
+import {contentModerationService} from '@app/api/infrastructure/ContentModerationService';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
-import type {IMediaService} from '@app/api/infrastructure/IMediaService';
+import type {IMediaService, MediaProxyMetadataResponse} from '@app/api/infrastructure/IMediaService';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
 import {isApiProxiedAttachments} from '@app/api/instance/AttachmentAccessMode';
@@ -105,7 +106,24 @@ interface FavoritesPreview {
 	media?: Record<string, GifMediaFormat> | null;
 }
 
-export type FavoriteSource = FavoriteSourceRequest | {type: 'message'; channel_id: bigint; message_id: bigint};
+export interface FavoriteUpload {
+	body: Readable;
+	contentType: string | null;
+	filename: string | null;
+	maxBytes: number;
+}
+
+interface StoredUpload {
+	attachmentId: AttachmentID;
+	filename: string;
+	key: string;
+	metadata: MediaProxyMetadataResponse;
+}
+
+export type FavoriteSource =
+	| FavoriteSourceRequest
+	| {type: 'message'; channel_id: bigint; message_id: bigint}
+	| {type: 'upload'; file: StoredUpload};
 
 export interface FavoriteInput {
 	source: FavoriteSource;
@@ -292,6 +310,16 @@ export class FavoritesService {
 				return {row: other, created: false, addedSurfaces: 0};
 			}
 		}
+		if (hasStoredFile(row)) {
+			await this.deps.repository.writeMany(
+				this.deps.repository.storedFileWrites({
+					user_id: user.id,
+					item_id: itemId,
+					attachment_id: row.stored_attachment_id!,
+					filename: row.stored_filename!,
+				}),
+			);
+		}
 		if (input.resolveNow && row.status === 'resolving') {
 			const resolved = await this.resolveItem(user.id, itemId, {silent: true});
 			if (resolved) Object.assign(row, resolved);
@@ -364,6 +392,8 @@ export class FavoritesService {
 					status: 'resolving',
 				};
 			}
+			case 'upload':
+				return draftFromUpload(source.file);
 			case 'url': {
 				const detected = await this.mediaFinder.detectGif(source.url).catch(() => null);
 				const filename = filenameFromUrl(source.url)?.slice(0, 200) ?? null;
@@ -526,7 +556,7 @@ export class FavoritesService {
 				is_gifv: true,
 			};
 		}
-		if (!row.source_url) return {status: 'unavailable'};
+		if (!row.source_url) return {status: hasStoredFile(row) ? 'ready' : 'unavailable'};
 		const ownKey = await this.readableSourceKey(row);
 		const metadata = ownKey
 			? await this.deps.media
@@ -549,11 +579,7 @@ export class FavoritesService {
 		};
 	}
 
-	async restoreFile(
-		user: User,
-		itemId: FavoriteItemID,
-		upload: {body: Readable; contentType: string | null; filename: string | null; maxBytes: number},
-	): Promise<FavoriteItemRow> {
+	async restoreFile(user: User, itemId: FavoriteItemID, upload: FavoriteUpload): Promise<FavoriteItemRow> {
 		let row = await this.getItem(user.id, itemId);
 		if (hasStoredFile(row)) return row;
 		if (row.kind === 'link') throw new FavoriteItemUnavailableError();
@@ -562,27 +588,9 @@ export class FavoritesService {
 			if (patch.status !== 'unavailable') return row;
 			row = {...row, status: 'unavailable'};
 		}
-		const attachmentId = createAttachmentID(await this.deps.snowflake.generate());
-		const filename = storedFilename(row, upload.filename, upload.contentType);
-		const bucket = Config.s3.buckets.cdn;
-		const key = makeAttachmentCdnKey(userIdToChannelId(user.id), attachmentId, filename);
-		await uploadCapped(this.deps.storage, {
-			bucket,
-			key,
-			body: upload.body,
-			contentType: upload.contentType ?? undefined,
-			maxBytes: upload.maxBytes,
-		});
-		const metadata = await this.deps.media.getMetadata({type: 's3', bucket, key, nsfw: 'allow'}).catch(() => null);
-		const rejected =
-			metadata === null ||
-			fileShaCache.isBanned(metadata.content_hash) ||
-			(row.content_hash !== null && metadata.content_hash !== row.content_hash);
-		if (rejected) {
-			await this.deps.storage.deleteObject(bucket, key).catch(() => undefined);
-			throw new FavoriteFileMismatchError();
-		}
-		return this.attachStoredFile(user.id, itemId, {attachmentId, filename, key, metadata});
+		const stored = await this.storeUpload(user, upload, row, row.content_hash);
+		if (stored === null) throw new FavoriteFileMismatchError();
+		return this.attachStoredFile(user.id, itemId, stored);
 	}
 
 	async keepCopy(user: User, row: FavoriteItemRow): Promise<FavoriteItemRow> {
@@ -679,6 +687,66 @@ export class FavoritesService {
 		});
 		await this.afterLegacyMemeUpdate(next);
 		return next;
+	}
+
+	async favoriteUpload(user: User, upload: FavoriteUpload): Promise<FavoriteResult> {
+		await this.deps.ensureReady(user.id);
+		const stored = await this.storeUpload(user, upload, {filename: null, name: ''}, null);
+		if (stored === null) throw new MediaMetadataError('file');
+		const discard = () => this.deps.storage.deleteObject(Config.s3.buckets.cdn, stored.key).catch(() => undefined);
+		try {
+			const result = await this.favorite(user, {
+				source: {type: 'upload', file: stored},
+				surfaces: FavoritesSurface.MEMES,
+			});
+			if (!result.created) await discard();
+			return result;
+		} catch (error) {
+			await discard();
+			throw error;
+		}
+	}
+
+	private async storeUpload(
+		user: User,
+		upload: FavoriteUpload,
+		named: Pick<FavoriteItemRow, 'filename' | 'name'>,
+		expectedHash: string | null,
+	): Promise<StoredUpload | null> {
+		const attachmentId = createAttachmentID(await this.deps.snowflake.generate());
+		const filename = storedFilename(named, upload.filename, upload.contentType);
+		const bucket = Config.s3.buckets.cdn;
+		const key = makeAttachmentCdnKey(userIdToChannelId(user.id), attachmentId, filename);
+		await uploadCapped(this.deps.storage, {
+			bucket,
+			key,
+			body: upload.body,
+			contentType: upload.contentType ?? undefined,
+			maxBytes: upload.maxBytes,
+		});
+		const discard = () => this.deps.storage.deleteObject(bucket, key).catch(() => undefined);
+		const metadata = await this.deps.media.getMetadata({type: 's3', bucket, key, nsfw: 'allow'}).catch(() => null);
+		if (metadata === null) {
+			await discard();
+			return null;
+		}
+		try {
+			contentModerationService.scanSha256(metadata.content_hash, {
+				userId: user.id,
+				guildId: null,
+				channelId: null,
+				messageId: null,
+				surface: 'favorite_file',
+			});
+		} catch (error) {
+			await discard();
+			throw error;
+		}
+		if (expectedHash !== null && metadata.content_hash !== expectedHash) {
+			await discard();
+			return null;
+		}
+		return {attachmentId, filename, key, metadata};
 	}
 
 	async readableSourceKey(row: FavoriteItemRow): Promise<string | null> {
@@ -1128,7 +1196,33 @@ export function sourceStorageKey(row: FavoriteItemRow): string | null {
 	return attachmentStorageKeyFromUrl(row.source_url, Config.endpoints.media);
 }
 
-function storedFilename(row: FavoriteItemRow, uploaded: string | null, contentType: string | null): string {
+function draftFromUpload(file: StoredUpload): Partial<FavoriteItemRow> {
+	const {metadata} = file;
+	return {
+		source_type: 'upload',
+		filename: file.filename,
+		content_type: metadata.content_type,
+		content_hash: metadata.content_hash,
+		size: BigInt(metadata.size),
+		width: metadata.width ?? null,
+		height: metadata.height ?? null,
+		duration: metadata.duration && metadata.duration > 0 ? Math.round(metadata.duration) : null,
+		placeholder: metadata.placeholder ?? null,
+		nsfw: metadata.nsfw,
+		is_gifv: metadata.animated === true,
+		name: nameFromFilename(file.filename) ?? 'Favorite',
+		stored_attachment_id: file.attachmentId,
+		stored_filename: file.filename,
+		stored_size: BigInt(metadata.size),
+		status: 'ready',
+	};
+}
+
+function storedFilename(
+	row: Pick<FavoriteItemRow, 'filename' | 'name'>,
+	uploaded: string | null,
+	contentType: string | null,
+): string {
 	const extension = (contentType && mime.getExtension(contentType)) || null;
 	const base = normalizeFilename(uploaded || row.filename || '') || null;
 	if (base?.includes('.')) return base.slice(-128);
