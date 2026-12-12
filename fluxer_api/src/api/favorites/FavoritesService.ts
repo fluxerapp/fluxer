@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {Readable} from 'node:stream';
+import {Readable} from 'node:stream';
+import type {ReadableStream as WebReadableStream} from 'node:stream/web';
 import {
 	type AttachmentID,
 	createAttachmentID,
@@ -53,6 +54,7 @@ import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService'
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
 import {isApiProxiedAttachments} from '@app/api/instance/AttachmentAccessMode';
 import {Logger} from '@app/api/Logger';
+import {resolveAttachmentMaxFileSize} from '@app/api/limits/AttachmentFileSizeLimit';
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import {resolveLimitSafe} from '@app/api/limits/LimitConfigUtils';
 import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder';
@@ -64,6 +66,7 @@ import {mapWithConcurrency} from '@app/api/utils/ConcurrencyUtils';
 import {MAX_FAVORITE_TAGS} from '@fluxer/constants/src/LimitConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {UnknownMessageError} from '@fluxer/errors/src/domains/channel/UnknownMessageError';
+import {ContentBlockedError} from '@fluxer/errors/src/domains/content/ContentBlockedError';
 import {FileSizeTooLargeError} from '@fluxer/errors/src/domains/core/FileSizeTooLargeError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import {MediaMetadataError} from '@fluxer/errors/src/domains/core/MediaMetadataError';
@@ -579,7 +582,62 @@ export class FavoritesService {
 			await this.deps.storage.deleteObject(bucket, key).catch(() => undefined);
 			throw new FavoriteFileMismatchError();
 		}
-		const current = await this.deps.repository.getItem(user.id, itemId);
+		return this.attachStoredFile(user.id, itemId, {attachmentId, filename, key, metadata});
+	}
+
+	async keepCopy(user: User, row: FavoriteItemRow): Promise<FavoriteItemRow> {
+		if (hasStoredFile(row) || row.kind === 'link' || !row.source_url) return row;
+		const attachmentId = createAttachmentID(await this.deps.snowflake.generate());
+		const filename = storedFilename(row, row.filename, row.content_type);
+		const bucket = Config.s3.buckets.cdn;
+		const key = makeAttachmentCdnKey(userIdToChannelId(user.id), attachmentId, filename);
+		const maxBytes = resolveAttachmentMaxFileSize(this.deps.limitConfigService.getConfigSnapshot(), {user});
+		const sourceKey = await this.readableSourceKey(row);
+		if (sourceKey) {
+			const source = await this.deps.storage.getObjectMetadata(bucket, sourceKey);
+			if (!source) throw new FavoriteItemUnavailableError();
+			if (source.contentLength > maxBytes) throw new FileSizeTooLargeError(maxBytes);
+			await this.deps.storage.copyObject({
+				sourceBucket: bucket,
+				sourceKey,
+				destinationBucket: bucket,
+				destinationKey: key,
+				newContentType: row.content_type ?? undefined,
+			});
+		} else if (sourceStorageKey(row) !== null) {
+			throw new FavoriteItemUnavailableError();
+		} else {
+			await streamFavoriteSource(this.deps.storage, this.deps.media, row, key, maxBytes).catch((error) => {
+				throw error instanceof FavoriteSourceGoneError ? new FavoriteItemUnavailableError() : error;
+			});
+		}
+		const metadata = await this.deps.media.getMetadata({type: 's3', bucket, key, nsfw: 'allow'}).catch(() => null);
+		if (metadata === null || fileShaCache.isBanned(metadata.content_hash)) {
+			await this.deps.storage.deleteObject(bucket, key).catch(() => undefined);
+			throw metadata === null ? new MediaMetadataError('URL') : new ContentBlockedError();
+		}
+		return this.attachStoredFile(user.id, row.item_id, {attachmentId, filename, key, metadata});
+	}
+
+	private async attachStoredFile(
+		userId: UserID,
+		itemId: FavoriteItemID,
+		file: {
+			attachmentId: AttachmentID;
+			filename: string;
+			key: string;
+			metadata: {
+				size: number;
+				content_type: string;
+				content_hash: string;
+				width?: number | null;
+				height?: number | null;
+			};
+		},
+	): Promise<FavoriteItemRow> {
+		const {attachmentId, filename, key, metadata} = file;
+		const bucket = Config.s3.buckets.cdn;
+		const current = await this.deps.repository.getItem(userId, itemId);
 		if (!current || hasStoredFile(current)) {
 			await this.deps.storage.deleteObject(bucket, key).catch(() => undefined);
 			if (!current) throw new UnknownFavoriteItemError();
@@ -599,9 +657,9 @@ export class FavoritesService {
 			updated_at: new Date(),
 		};
 		await this.deps.repository.writeMany(
-			this.deps.repository.storedFileWrites({user_id: user.id, item_id: itemId, attachment_id: attachmentId, filename}),
+			this.deps.repository.storedFileWrites({user_id: userId, item_id: itemId, attachment_id: attachmentId, filename}),
 		);
-		await this.deps.repository.patchItem(user.id, itemId, {
+		await this.deps.repository.patchItem(userId, itemId, {
 			stored_attachment_id: Db.set(attachmentId),
 			stored_filename: Db.set(filename),
 			stored_size: Db.set(next.stored_size),
@@ -614,8 +672,8 @@ export class FavoritesService {
 			updated_at: Db.set(next.updated_at),
 		});
 		this.index(next);
-		const state = await this.deps.state.touchCollection(user.id);
-		await this.dispatch(user.id, 'FAVORITE_ITEM_UPDATE', {
+		const state = await this.deps.state.touchCollection(userId);
+		await this.dispatch(userId, 'FAVORITE_ITEM_UPDATE', {
 			item: mapFavoriteItemToResponse(next),
 			version: state.collection_version!.toString(),
 		});
@@ -1012,7 +1070,7 @@ function pickDisplayFormat(media: Record<string, GifMediaFormat> | null | undefi
 	return Object.values(media).find((format) => format?.src) ?? null;
 }
 
-export async function uploadCapped(
+async function uploadCapped(
 	storage: IStorageService,
 	upload: {bucket: string; key: string; body: Readable; contentType: string | undefined; maxBytes: number},
 ): Promise<void> {
@@ -1033,6 +1091,36 @@ export async function uploadCapped(
 		await storage.deleteObject(upload.bucket, upload.key).catch(() => undefined);
 		throw error instanceof FileSizeTooLargeError ? error : (upload.body.errored ?? error);
 	}
+}
+
+export class FavoriteSourceGoneError extends Error {
+	constructor() {
+		super('The source of the favorite is gone');
+		this.name = 'FavoriteSourceGoneError';
+	}
+}
+
+export async function streamFavoriteSource(
+	storage: IStorageService,
+	media: IMediaService,
+	item: FavoriteItemRow,
+	destKey: string,
+	maxBytes: number,
+): Promise<void> {
+	const url = item.source_url;
+	if (!url) throw new FavoriteSourceGoneError();
+	const response = await fetch(media.getExternalMediaProxyURL(url), {signal: AbortSignal.timeout(60_000)});
+	if (response.status === 404 || response.status === 410 || !response.body) throw new FavoriteSourceGoneError();
+	if (!response.ok) throw new Error(`Media proxy returned ${response.status}`);
+	const declared = Number(response.headers.get('content-length') ?? '0');
+	if (declared > maxBytes) throw new FileSizeTooLargeError(maxBytes);
+	await uploadCapped(storage, {
+		bucket: Config.s3.buckets.cdn,
+		key: destKey,
+		body: Readable.fromWeb(response.body as WebReadableStream<Uint8Array>),
+		contentType: response.headers.get('content-type') ?? item.content_type ?? undefined,
+		maxBytes,
+	});
 }
 
 export function sourceStorageKey(row: FavoriteItemRow): string | null {
