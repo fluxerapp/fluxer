@@ -32,6 +32,7 @@ import type {Message as MessageModel} from '@app/features/messaging/models/Messa
 import type {JumpOptions} from '@app/features/messaging/state/ChannelMessages';
 import MessageEdit from '@app/features/messaging/state/MessageEdit';
 import MessageEditMobile from '@app/features/messaging/state/MessageEditMobile';
+import MessagePollVotes from '@app/features/messaging/state/MessagePollVotes';
 import MessageQueue from '@app/features/messaging/state/MessageQueue';
 import MessageReferences from '@app/features/messaging/state/MessageReferences';
 import MessageReply from '@app/features/messaging/state/MessageReply';
@@ -298,7 +299,9 @@ async function requestChannelMessages(
 		query: {before, after, limit, around, ...SavedMessageState.readQuery},
 		retries: 2,
 	});
-	return SavedMessageState.takeMessages(asOf, response.body ?? []);
+	const messages = SavedMessageState.takeMessages(asOf, response.body ?? []);
+	for (const message of messages) MessagePollVotes.handlePollMessage(message);
+	return messages;
 }
 
 function calculateMessagePageState(

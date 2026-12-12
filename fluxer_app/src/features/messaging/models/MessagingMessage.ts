@@ -165,7 +165,6 @@ export class Message {
 	readonly mentionChannels: ReadonlyArray<ChannelMention>;
 	readonly embeds: ReadonlyArray<MessageEmbed>;
 	readonly poll: MessagePoll | null;
-	readonly pollFinalized: boolean;
 	readonly attachments: ReadonlyArray<MessageAttachment>;
 	readonly stickerItems: ReadonlyArray<MessageStickerItem>;
 	readonly messageReference?: MessageReference;
@@ -224,12 +223,11 @@ export class Message {
 			}),
 		);
 		if (message.poll) {
-			const {results, ...poll} = message.poll;
+			const {results: _results, ...poll} = message.poll;
 			this.poll = Object.freeze(poll);
-			this.pollFinalized = results?.is_finalized ?? false;
+			MessagePollVotes.notePoll(this.id, message.poll);
 		} else {
 			this.poll = null;
-			this.pollFinalized = false;
 		}
 		this.attachments = Object.freeze(message.attachments ?? []);
 		this.stickerItems = Object.freeze(message.stickers ?? []);
@@ -239,7 +237,7 @@ export class Message {
 			} else if (options?.missingReactions !== 'preserve') {
 				MessageReactions.hydrateMessageReactions(this.id, []);
 			}
-			MessagePollVotes.hydrateResults(this.id, message.poll?.results);
+			MessagePollVotes.seedResults(this.id, message.poll?.results);
 		}
 		this.messageReference = message.message_reference;
 		this.referencedMessage = message.referenced_message
@@ -329,7 +327,7 @@ export class Message {
 
 	private pollJSON(): MessagePollResponse | undefined {
 		if (!this.poll) return undefined;
-		return {...this.poll, results: MessagePollVotes.toResults(this.id, this.pollFinalized)};
+		return {...this.poll, results: MessagePollVotes.toResults(this.id)};
 	}
 
 	withUpdates(updates: Partial<WireMessage>): Message {
@@ -417,7 +415,6 @@ export class Message {
 		if (this.mentionChannels.length !== other.mentionChannels.length) return false;
 		if (this.embeds.length !== other.embeds.length) return false;
 		if (this.poll !== other.poll && this.poll?.expiry !== other.poll?.expiry) return false;
-		if (this.pollFinalized !== other.pollFinalized) return false;
 		if (this.attachments.length !== other.attachments.length) return false;
 		if (this.stickerItems.length !== other.stickerItems.length) return false;
 		if (this.reactions.length !== other.reactions.length) return false;

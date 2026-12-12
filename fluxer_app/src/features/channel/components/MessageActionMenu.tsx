@@ -35,6 +35,7 @@ import {
 import * as SavedMessageCommands from '@app/features/messaging/commands/SavedMessageCommands';
 import {useMessageReactions as useMessageReactionsSnapshot} from '@app/features/messaging/hooks/useMessageReactionStore';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
+import MessagePollVotes from '@app/features/messaging/state/MessagePollVotes';
 import SavedMessageState from '@app/features/messaging/state/SavedMessageState';
 import SavedMessages from '@app/features/messaging/state/SavedMessages';
 import {openReportMessageModal} from '@app/features/moderation/utils/ReportActionUtils';
@@ -350,9 +351,8 @@ export const useMessageActionMenuData = (
 			if (
 				message.isCurrentUserAuthor() &&
 				message.poll &&
-				!message.pollFinalized &&
 				message.state === MessageStates.SENT &&
-				Date.parse(message.poll.expiry) > Date.now()
+				MessagePollVotes.isOpen(message.id, Date.now())
 			) {
 				interactionActions.push({
 					id: messageActionMenuItemIds.endPoll,

@@ -406,7 +406,7 @@ export class CountedSetManager<K, W> {
 		};
 	}
 
-	private queueMessageNotify(messageId: string): void {
+	protected queueMessageNotify(messageId: string): void {
 		this.pendingMessages.add(messageId);
 		if (this.transactionDepth === 0) this.flushNotifications();
 	}

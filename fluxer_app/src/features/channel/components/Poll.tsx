@@ -13,10 +13,9 @@ import {
 import {PollText} from '@app/features/messaging/components/poll/PollText';
 import {useCountedSetItems} from '@app/features/messaging/hooks/useCountedSetStore';
 import type {Message, MessagePoll} from '@app/features/messaging/models/MessagingMessage';
-import MessagePollVotes from '@app/features/messaging/state/MessagePollVotes';
+import MessagePollVotes, {type PollStatus} from '@app/features/messaging/state/MessagePollVotes';
 import {
 	formatPollTimeLeft,
-	getPollRemainingMs,
 	getPollState,
 	getPollTimerDelay,
 	isGroupDmChannel,
@@ -51,6 +50,7 @@ import {
 	useMemo,
 	useRef,
 	useState,
+	useSyncExternalStore,
 } from 'react';
 
 const SELECT_ONE_ANSWER_DESCRIPTOR = msg({
@@ -123,15 +123,32 @@ const ARROW_STEPS: Readonly<Record<string, number>> = {
 	ArrowLeft: -1,
 };
 
-function usePollClock(poll: MessagePoll, finalized: boolean): number {
+function usePollStatus(messageId: string): PollStatus | undefined {
+	const subscribe = useCallback(
+		(listener: () => void) => MessagePollVotes.subscribeMessage(messageId, listener),
+		[messageId],
+	);
+	const getSnapshot = useCallback(() => MessagePollVotes.getStatus(messageId), [messageId]);
+	return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
+interface PollClock {
+	closed: boolean;
+	remaining: number;
+	sync: () => void;
+}
+
+function usePollClock(status: PollStatus | undefined): PollClock {
 	const [now, setNow] = useState(() => Date.now());
-	const remaining = getPollRemainingMs(poll, now);
+	const remaining = status ? status.expiresAt - now : 0;
+	const closed = status === undefined || status.finalized || remaining <= 0;
 	useEffect(() => {
-		if (finalized || remaining <= 0) return;
+		if (closed) return;
 		const timer = window.setTimeout(() => setNow(Date.now()), getPollTimerDelay(remaining));
 		return () => window.clearTimeout(timer);
-	}, [finalized, remaining]);
-	return remaining;
+	}, [closed, remaining]);
+	const sync = useCallback(() => setNow(Date.now()), []);
+	return {closed, remaining, sync};
 }
 
 interface PollAnswerEmojiProps {
@@ -157,8 +174,7 @@ export const Poll = observer(({message, poll}: PollProps) => {
 	const {i18n} = useLingui();
 	const questionId = useId();
 	const counts = useCountedSetItems(MessagePollVotes, message.id);
-	const remaining = usePollClock(poll, message.pollFinalized);
-	const closed = message.pollFinalized || remaining <= 0;
+	const {closed, remaining, sync: syncClock} = usePollClock(usePollStatus(message.id));
 	const {answers, total, hasVoted} = useMemo(() => getPollState(poll, counts, closed), [poll, counts, closed]);
 	const myVotes = useMemo(() => answers.filter((answer) => answer.me).map((answer) => answer.answerId), [answers]);
 	const [selection, setSelection] = useState<ReadonlyArray<number>>(myVotes);
@@ -240,17 +256,25 @@ export const Poll = observer(({message, poll}: PollProps) => {
 	);
 	const submitVote = useCallback(() => {
 		if (!canChoose || selection.length === 0) return;
+		if (!MessagePollVotes.isOpen(message.id, Date.now())) {
+			syncClock();
+			return;
+		}
 		PollCommands.setVotes(i18n, message.channelId, message.id, selection, poll);
 		setDirty(false);
 		setViewingResults(false);
-	}, [canChoose, i18n, message.channelId, message.id, poll, selection]);
+	}, [canChoose, i18n, message.channelId, message.id, poll, selection, syncClock]);
 	const removeVote = useCallback(() => {
 		if (!canVote) return;
+		if (!MessagePollVotes.isOpen(message.id, Date.now())) {
+			syncClock();
+			return;
+		}
 		PollCommands.setVotes(i18n, message.channelId, message.id, [], poll);
 		setSelection([]);
 		setDirty(false);
 		setViewingResults(false);
-	}, [canVote, i18n, message.channelId, message.id, poll]);
+	}, [canVote, i18n, message.channelId, message.id, poll, syncClock]);
 	const openVoters = useCallback(
 		(answerId: number) => {
 			if (!canSeeVoters) return;

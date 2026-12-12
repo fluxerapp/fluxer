@@ -76,6 +76,8 @@ const END_POLL_FAILED_DESCRIPTOR = msg({
 	comment: 'Toast shown when ending a poll early fails.',
 });
 
+type VoteOutcome = 'sent' | 'failed' | 'expired';
+
 const voteSerials = new Map<string, number>();
 const voteQueues = new Map<string, Promise<unknown>>();
 
@@ -151,7 +153,7 @@ export function setVotes(
 	poll: MessagePoll,
 ): void {
 	const userId = Authentication.currentUserId;
-	if (!userId) return;
+	if (!userId || !MessagePollVotes.isOpen(messageId, Date.now())) return;
 	if (answerIds.length > 0 && blockIfAccountLimited()) return;
 	const requested = [...new Set(answerIds)];
 	const current = MessagePollVotes.getVotedAnswerIds(messageId);
@@ -177,21 +179,26 @@ export function setVotes(
 	voteQueues.set(messageId, request);
 	request
 		.then(
-			() => true,
-			(error) => {
+			(): VoteOutcome => 'sent',
+			(error): VoteOutcome => {
 				logger.warn(`Vote on poll ${messageId} failed`, error);
 				expectOwnEcho(target, -added.length, -removed.length);
 				if (voteSerials.get(messageId) === serial) applyVotes(target, requested, current);
 				checkPollResponse(i18n, error);
-				return false;
+				if (failureCode(error) !== APIErrorCodes.POLL_EXPIRED) return 'failed';
+				MessagePollVotes.expire(messageId, Date.now());
+				return 'expired';
 			},
 		)
-		.then((succeeded) => {
+		.then((outcome) => {
 			MessagePollVotes.endOwnVote(messageId);
 			if (voteSerials.get(messageId) !== serial) return;
 			voteSerials.delete(messageId);
 			voteQueues.delete(messageId);
-			if (succeeded && poll.results_visibility === PollResultsVisibility.AFTER_VOTING) {
+			if (
+				outcome === 'expired' ||
+				(outcome === 'sent' && poll.results_visibility === PollResultsVisibility.AFTER_VOTING)
+			) {
 				refreshResults(channelId, messageId);
 			}
 		});
@@ -202,6 +209,7 @@ const resultRefreshes = new Map<string, Promise<void>>();
 async function requestResults(channelId: string, messageId: string): Promise<void> {
 	const response = await http.get<WireMessage>(Endpoints.CHANNEL_MESSAGE(channelId, messageId));
 	if (!response.body || voteQueues.has(messageId)) return;
+	MessagePollVotes.handlePollMessage(response.body);
 	Messages.handleMessageUpdate({message: response.body});
 }
 
@@ -264,7 +272,10 @@ export function loadMoreVoters(
 async function endPoll(i18n: I18n, message: Message): Promise<void> {
 	try {
 		const response = await http.post<WireMessage>(Endpoints.CHANNEL_POLL_EXPIRE(message.channelId, message.id));
-		if (response.body) Messages.handleMessageUpdate({message: response.body});
+		if (response.body) {
+			MessagePollVotes.handlePollMessage(response.body);
+			Messages.handleMessageUpdate({message: response.body});
+		}
 	} catch (error) {
 		logger.warn(`Ending poll ${message.id} failed`, error);
 		if (
