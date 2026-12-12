@@ -4,6 +4,10 @@ import type {FavoriteKindFilter, FavoriteSort} from '@app/features/favorites/sta
 import type {MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 
+export const ADD_FROM_LINK_DESCRIPTOR = msg({
+	message: 'Add from link',
+	comment: 'Menu item, button and dialog title for adding a web link to Favorites.',
+});
 export const OPEN_FAVORITE_PREVIEW_DESCRIPTOR = msg({
 	message: 'Open {title}',
 	comment:

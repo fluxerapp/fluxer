@@ -12,6 +12,7 @@ import {
 } from '@app/features/expressions/components/popouts/ExpressionPickerPopout';
 import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
 import {exportFavorites, pickAndImportFavorites} from '@app/features/favorites/commands/FavoritesTransferCommands';
+import {openAddFavoriteLink} from '@app/features/favorites/components/AddFavoriteLinkModal';
 import {
 	FavoritesStaleNotice,
 	favoritePickerMetaLine,
@@ -36,6 +37,7 @@ import {
 	popoverFallback,
 } from '@app/features/favorites/components/FavoritesGrid';
 import {
+	ADD_FROM_LINK_DESCRIPTOR,
 	CHECK_CONNECTION_DESCRIPTOR,
 	EDIT_TAGS_DESCRIPTOR,
 	EMPTY_HINT_DESKTOP_DESCRIPTOR,
@@ -100,6 +102,7 @@ import {
 	ClockCounterClockwiseIcon,
 	GearSixIcon,
 	type ImageIcon,
+	LinkIcon,
 	MagnifyingGlassIcon,
 	SlidersHorizontalIcon,
 	StarIcon,
@@ -273,6 +276,18 @@ const DesktopPickerMenu = observer(
 						data-flx="favorites.favorites-collection.menu.sort"
 					/>
 				</MenuGroup>
+				<MenuGroup data-flx="favorites.favorites-collection.menu.add-group">
+					<MenuItem
+						icon={<LinkIcon weight="bold" size={20} data-flx="favorites.favorites-collection.menu.add-link-icon" />}
+						onClick={() => {
+							onClose();
+							openAddFavoriteLink();
+						}}
+						data-flx="favorites.favorites-collection.menu.add-link"
+					>
+						{i18n._(ADD_FROM_LINK_DESCRIPTOR)}
+					</MenuItem>
+				</MenuGroup>
 				<MenuGroup data-flx="favorites.favorites-collection.menu.transfer-group">
 					<MenuItem
 						icon={
@@ -370,6 +385,15 @@ function touchMenuGroups(
 						selected: view === option,
 						onSelect: () => onView(option),
 					})),
+				},
+			],
+		},
+		{
+			items: [
+				{
+					icon: <LinkIcon weight="bold" size={20} data-flx="favorites.favorites-collection.sheet.add-link-icon" />,
+					label: i18n._(ADD_FROM_LINK_DESCRIPTOR),
+					onClick: close(openAddFavoriteLink),
 				},
 			],
 		},

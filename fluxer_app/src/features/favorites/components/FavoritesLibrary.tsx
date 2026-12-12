@@ -3,6 +3,7 @@
 import {SettingsSection} from '@app/features/app/components/dialogs/shared/SettingsSection';
 import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
 import {exportFavorites} from '@app/features/favorites/commands/FavoritesTransferCommands';
+import {openAddFavoriteLink} from '@app/features/favorites/components/AddFavoriteLinkModal';
 import {
 	FavoriteBadge,
 	FavoritesStaleNotice,
@@ -19,6 +20,7 @@ import {
 	favoriteItemSheetGroups,
 } from '@app/features/favorites/components/FavoriteItemMenu';
 import {
+	ADD_FROM_LINK_DESCRIPTOR,
 	EMPTY_HINT_DESKTOP_DESCRIPTOR,
 	EMPTY_HINT_TOUCH_DESCRIPTOR,
 	KIND_LABELS,
@@ -531,6 +533,9 @@ const LibraryToolbar = ({
 						</button>
 					))}
 				</div>
+				<Button variant="secondary" small onClick={openAddFavoriteLink} data-flx="favorites.settings.toolbar.add-link">
+					{i18n._(ADD_FROM_LINK_DESCRIPTOR)}
+				</Button>
 				<span className={styles.selectSlot} data-flx="favorites.settings.toolbar.select-slot">
 					<Button variant="secondary" small onClick={onToggleSelecting} data-flx="favorites.settings.toolbar.select">
 						{i18n._(selecting ? DONE_DESCRIPTOR : SELECT_DESCRIPTOR)}
