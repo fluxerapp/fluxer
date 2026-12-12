@@ -344,6 +344,7 @@ interface TileProps {
 	describedBy: string | undefined;
 	renaming: boolean;
 	onActivate: (item: FavoriteItem, shiftKey: boolean) => void;
+	onClickActivate: (item: FavoriteItem, shiftKey: boolean) => void;
 	onHover: (item: FavoriteItem | null) => void;
 	onMenu: (item: FavoriteItem, event: React.MouseEvent<HTMLElement>) => void;
 	onRename: (item: FavoriteItem) => void;
@@ -365,6 +366,7 @@ const FavoriteTile = observer(
 		describedBy,
 		renaming,
 		onActivate,
+		onClickActivate,
 		onHover,
 		onMenu,
 		onRename,
@@ -422,7 +424,7 @@ const FavoriteTile = observer(
 						pressedRef.current = false;
 						return;
 					}
-					if (!renaming) onActivate(item, event.shiftKey);
+					if (!renaming) onClickActivate(item, event.shiftKey);
 				}}
 				onKeyDown={handleKeyDown}
 				onFocus={() => onHover(item)}
@@ -607,6 +609,21 @@ export const FavoritesGrid = observer(
 		useLayoutEffect(() => {
 			latest.current = {itemByKey, onActivate, suspended};
 		}, [itemByKey, onActivate, suspended]);
+		const pressStartedWhileEditing = useRef(false);
+		useEffect(() => {
+			const onPointerDown = () => {
+				pressStartedWhileEditing.current = latest.current.suspended;
+			};
+			window.addEventListener('pointerdown', onPointerDown, true);
+			return () => window.removeEventListener('pointerdown', onPointerDown, true);
+		}, []);
+		const activateFromClick = useCallback((item: FavoriteItem, shiftKey: boolean) => {
+			if (pressStartedWhileEditing.current) {
+				pressStartedWhileEditing.current = false;
+				return;
+			}
+			latest.current.onActivate(item, shiftKey);
+		}, []);
 		useEffect(() => {
 			jumpToStartEdge();
 		}, [resetKey, jumpToStartEdge]);
@@ -687,6 +704,7 @@ export const FavoritesGrid = observer(
 									describedBy={hintId === entry.item.id ? hintTextId : undefined}
 									renaming={renamingKey === entry.id}
 									onActivate={onActivate}
+									onClickActivate={activateFromClick}
 									onHover={onHover}
 									onMenu={onMenu}
 									onRename={onRename}
