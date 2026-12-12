@@ -731,7 +731,6 @@ const QuickCssEditor: React.FC<QuickCssEditorProps> = observer(
 							target: swatch.anchor,
 							keepOpenOnTargetUnmount: true,
 							shouldAutoUpdate: false,
-							animationType: 'none',
 							returnFocusOnClose: false,
 							onClose: () => target.focus(),
 							render: ({onClose}) => (
@@ -940,7 +939,6 @@ const QuickCssEditor: React.FC<QuickCssEditorProps> = observer(
 									key: 'quick-css-editor-settings',
 									position: 'bottom-end',
 									target: event.currentTarget,
-									animationType: 'none',
 									render: () => (
 										<div className={styles.popoutSurface} data-flx="theme-settings.quick-css-editor.settings-surface">
 											<QuickCssEditorSettings data-flx="theme-settings.quick-css-editor.quick-css-editor-settings" />

@@ -267,7 +267,7 @@ class Popout {
 	}
 
 	private shouldAnimateClose(popout: PopoutDefinition): boolean {
-		return popout.animationType === 'profile-slide' || popout.animationType === 'profile-slide-inverted';
+		return popout.animationType != null;
 	}
 
 	private getOwnerDocument(popout: PopoutDefinition): Document {

@@ -25,6 +25,7 @@ import {
 	MEDIA_DESCRIPTOR,
 	STICKERS_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
+import type {KeybindCommand} from '@app/features/input/state/InputKeybind';
 import {AppStorageKey} from '@app/features/platform/state/AppStorageKeys';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
@@ -115,6 +116,7 @@ export type ExpressionPickerTabType = 'gifs' | 'memes' | 'stickers' | 'emojis';
 interface ExpressionPickerCategory {
 	type: ExpressionPickerTabType;
 	label: string;
+	keybindAction: KeybindCommand;
 	renderComponent: (props: {
 		channelId?: string;
 		roleIconGuildId?: string;
@@ -127,6 +129,7 @@ interface ExpressionPickerCategory {
 const createAllCategories = (i18n: I18n, favoritesEnabled: boolean): Array<ExpressionPickerCategory> => [
 	{
 		type: 'gifs' as const,
+		keybindAction: 'chat_toggle_gif',
 		label: i18n._(GIFS_DESCRIPTOR),
 		renderComponent: ({onClose}) => (
 			<GifPicker onClose={onClose} data-flx="expressions.expression-picker-popout.render-component.gif-picker" />
@@ -134,6 +137,7 @@ const createAllCategories = (i18n: I18n, favoritesEnabled: boolean): Array<Expre
 	},
 	{
 		type: 'memes' as const,
+		keybindAction: 'chat_toggle_saved_media',
 		label: i18n._(favoritesEnabled ? FAVORITES_DESCRIPTOR : MEDIA_DESCRIPTOR),
 		renderComponent: ({onClose}) =>
 			favoritesEnabled ? (
@@ -147,6 +151,7 @@ const createAllCategories = (i18n: I18n, favoritesEnabled: boolean): Array<Expre
 	},
 	{
 		type: 'stickers' as const,
+		keybindAction: 'chat_toggle_sticker',
 		label: i18n._(STICKERS_DESCRIPTOR),
 		renderComponent: ({channelId, onClose}) => {
 			const handleStickerSelect = (sticker: GuildSticker, shiftKey?: boolean) => {
@@ -172,6 +177,7 @@ const createAllCategories = (i18n: I18n, favoritesEnabled: boolean): Array<Expre
 	},
 	{
 		type: 'emojis' as const,
+		keybindAction: 'chat_toggle_emoji',
 		label: i18n._(EMOJIS_DESCRIPTOR),
 		renderComponent: ({channelId, roleIconGuildId, usageHistory, onSelect}) => (
 			<EmojiPicker
@@ -339,14 +345,13 @@ export const ExpressionPickerPopout = observer(
 												{category.label}
 											</button>
 										);
-										if (category.type !== 'memes' || !favoritesEnabled) return tab;
 										return (
 											<Tooltip
 												key={category.type}
 												text={() => (
 													<TooltipWithKeybind
 														label={category.label}
-														action="chat_toggle_saved_media"
+														action={category.keybindAction}
 														data-flx="expressions.expression-picker-popout.tab.tooltip-keybind"
 													/>
 												)}

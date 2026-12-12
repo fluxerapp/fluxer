@@ -189,7 +189,6 @@ const StatusMenu = observer(({onSelectStatus, onClose}: StatusMenuProps) => {
 						position="right-start"
 						preventInvert
 						offsetMainAxis={8}
-						animationType="none"
 						render={({onClose: closeExpiry}) => (
 							<div className={styles.expiryPopup} data-flx="app.floating.user-area-popout.status-menu.expiry-popup">
 								{statusExpiryOptions.map((option: UserStatusExpiryOption) => (
@@ -528,7 +527,6 @@ export const UserAreaPopout = observer(() => {
 									position="right-start"
 									preventInvert
 									offsetMainAxis={8}
-									animationType="none"
 									render={({onClose}) => (
 										<StatusMenu
 											onSelectStatus={handleStatusChange}
@@ -558,7 +556,6 @@ export const UserAreaPopout = observer(() => {
 									position="right-start"
 									preventInvert
 									offsetMainAxis={8}
-									animationType="none"
 									render={({onClose}) => (
 										<UserAreaAccountSwitchMenu
 											accounts={accountLogic.accounts}

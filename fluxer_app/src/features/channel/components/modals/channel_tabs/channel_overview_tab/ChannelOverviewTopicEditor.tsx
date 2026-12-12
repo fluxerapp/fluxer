@@ -204,7 +204,6 @@ export const ChannelOverviewTopicEditor = observer(
 			) : (
 				<Popout
 					position="bottom-end"
-					animationType="none"
 					offsetMainAxis={8}
 					offsetCrossAxis={-32}
 					onOpen={() => setTopicExpressionPickerOpen(true)}

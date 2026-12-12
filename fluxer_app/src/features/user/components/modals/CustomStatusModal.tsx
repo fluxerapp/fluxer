@@ -229,7 +229,6 @@ export const CustomStatusModal = observer(() => {
 						leftElement={
 							<Popout
 								position="bottom-start"
-								animationType="none"
 								offsetMainAxis={8}
 								offsetCrossAxis={0}
 								onOpen={() => setEmojiPickerOpen(true)}
