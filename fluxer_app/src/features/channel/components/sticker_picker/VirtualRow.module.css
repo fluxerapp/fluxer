@@ -26,6 +26,7 @@
 }
 
 .stickerButton:hover,
+.stickerButton[data-context-menu-open],
 .stickerButton.selected {
 	border-radius: 1rem;
 	background-color: var(--background-header-secondary);

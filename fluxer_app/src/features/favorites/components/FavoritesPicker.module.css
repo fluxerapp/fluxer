@@ -134,7 +134,8 @@
 }
 
 .tileFocused .tileFrame,
-.tile:focus-visible .tileFrame {
+.tile:focus-visible .tileFrame,
+.tile[data-context-menu-open] .tileFrame {
 	border-radius: 1rem;
 	background-color: var(--background-header-secondary);
 	box-shadow: 0 0 0 0.0625rem var(--background-modifier-hover);

@@ -291,6 +291,7 @@
 }
 
 .emojiRenderer:hover,
+.emojiRenderer[data-context-menu-open],
 .emojiRenderer.selectedEmojiRenderer {
 	border-radius: 1rem;
 	background-color: var(--background-header-secondary) !important;
