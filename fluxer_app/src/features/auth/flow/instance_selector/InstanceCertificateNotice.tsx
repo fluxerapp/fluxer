@@ -12,6 +12,7 @@ import {
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
+import {WarningIcon, WarningOctagonIcon} from '@phosphor-icons/react';
 import {Fragment} from 'react';
 
 const CERTIFICATE_UNTRUSTED_DESCRIPTOR = msg({
@@ -92,7 +93,7 @@ const RESTART_NOW_DESCRIPTOR = msg({
 	comment: 'Button in the instance selector that restarts the desktop app after trusting a replacement certificate.',
 });
 
-export function describeInstanceCertificateProblem(
+function describeInstanceCertificateProblem(
 	problem: DesktopInstanceCertificateProblem,
 	domain: string,
 	i18n: I18n,
@@ -219,13 +220,34 @@ export function InstanceCertificateNotice({
 }: InstanceCertificateNoticeProps) {
 	const {i18n} = useLingui();
 	const changed = problem.kind === DesktopInstanceCertificateProblemKind.CHANGED;
+	const trustable = isTrustableDesktopInstanceCertificateProblem(problem);
 	const certificate = problem.certificate;
 	const subject = formatCertificateName(certificate.subject);
+	const MessageIcon = trustable ? WarningIcon : WarningOctagonIcon;
 	return (
 		<flx-auth-instance-certificate-notice
 			className={flxElementClassName(styles.certificateNotice)}
 			data-flx="auth.flow.instance-selector.instance-certificate-notice.certificate-notice"
 		>
+			<flx-auth-instance-certificate-message
+				className={flxElementClassName(styles.certificateMessage, !trustable && styles.certificateMessageRefused)}
+				role={trustable ? 'status' : 'alert'}
+				data-flx="auth.flow.instance-selector.instance-certificate-notice.certificate-message"
+			>
+				<MessageIcon
+					className={styles.certificateMessageIcon}
+					size={16}
+					weight="fill"
+					aria-hidden="true"
+					data-flx="auth.flow.instance-selector.instance-certificate-notice.certificate-message-icon"
+				/>
+				<span
+					className={styles.certificateMessageText}
+					data-flx="auth.flow.instance-selector.instance-certificate-notice.certificate-message-text"
+				>
+					{describeInstanceCertificateProblem(problem, domain, i18n)}
+				</span>
+			</flx-auth-instance-certificate-message>
 			<dl
 				className={styles.certificateDetails}
 				data-flx="auth.flow.instance-selector.instance-certificate-notice.certificate-details"

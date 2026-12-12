@@ -6,10 +6,7 @@ import type {RuntimeConfigSnapshot} from '@app/features/app/state/InstanceSnapsh
 import RuntimeConfig, {describeAPIEndpoint} from '@app/features/app/state/RuntimeConfig';
 import {resolveSnapshotInstanceDomain} from '@app/features/auth/AccountDisplayUtils';
 import styles from '@app/features/auth/flow/InstanceSelector.module.css';
-import {
-	describeInstanceCertificateProblem,
-	InstanceCertificateNotice,
-} from '@app/features/auth/flow/instance_selector/InstanceCertificateNotice';
+import {InstanceCertificateNotice} from '@app/features/auth/flow/instance_selector/InstanceCertificateNotice';
 import {
 	deleteKnownInstance,
 	type InstanceInfo,
@@ -362,7 +359,7 @@ export const InstanceSelector = observer(function InstanceSelector({
 				updateDiscoveryStatus(InstanceDiscoveryStatus.ERROR);
 				if (problem != null) {
 					setCertificatePrompt({problem, domain: displayDomain, instanceUrl: submittedUrl, shouldRecordKnownInstance});
-					setDiscoveryError(describeInstanceCertificateProblem(problem, displayDomain, i18n));
+					setDiscoveryError(null);
 					return;
 				}
 				setDiscoveryError(describeInstanceDiscoveryFailure({error, domain: displayDomain, i18n}));
@@ -595,7 +592,10 @@ export const InstanceSelector = observer(function InstanceSelector({
 	let stepContent: ReactNode;
 	if (step === InstanceSelectorStep.PICK) {
 		stepContent = (
-			<flx-auth-instance-selector-pick-step className="flx-element" data-flx="auth.flow.instance-selector.flx-element">
+			<flx-auth-instance-selector-pick-step
+				className={flxElementClassName(styles.pickStep)}
+				data-flx="auth.flow.instance-selector.flx-element"
+			>
 				<InstancePickerRows
 					disabled={disabled}
 					discoveryStatus={discoveryStatus}
