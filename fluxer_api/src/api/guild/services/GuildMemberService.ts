@@ -55,8 +55,8 @@ export class GuildMemberService {
 			previousSnapshot,
 			this.auditService.serializeMemberForAudit(updatedMember),
 		);
-		if (selfAssignable && changes.length === 0) return;
 		await this.eventService.dispatchGuildMemberUpdate({guildId, member: updatedMember, requestCache});
+		if (selfAssignable && changes.length === 0) return;
 		await this.refreshMemberSearchIndex(updatedMember);
 		await this.guildAuditLogService.record({
 			guildId,

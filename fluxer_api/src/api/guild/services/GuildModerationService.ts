@@ -169,6 +169,19 @@ export class GuildModerationService {
 			},
 			targetIp ? hashGuildBanIp(guildId, targetIp) : null,
 		);
+		if (targetMember) {
+			await this.guildRepository.deleteMember(guildId, targetId);
+			await this.guildRepository.syncMemberCount(guildId);
+			await this.dispatchGuildMemberRemove({guildId, userId: targetId});
+			await this.gatewayService.leaveGuild({userId: targetId, guildId});
+			const guildForSearch = await this.guildRepository.findUnique(guildId);
+			if (guildForSearch) {
+				const includeDefault = guildForSearch.membersIndexedAt != null;
+				if (includeDefault) {
+					this.searchIndexService.deleteMember(guildId, targetId, {includeDefault});
+				}
+			}
+		}
 		const metadata: Record<string, string> | undefined =
 			effectiveDeleteMessageSeconds && effectiveDeleteMessageSeconds > 0
 				? {delete_message_seconds: String(effectiveDeleteMessageSeconds)}
@@ -200,19 +213,6 @@ export class GuildModerationService {
 			},
 		});
 		await onGuildBanAdded({guildId, targetUserId: targetId, targetIp, gateway: this.gatewayService});
-		if (targetMember) {
-			await this.guildRepository.deleteMember(guildId, targetId);
-			await this.guildRepository.syncMemberCount(guildId);
-			await this.dispatchGuildMemberRemove({guildId, userId: targetId});
-			await this.gatewayService.leaveGuild({userId: targetId, guildId});
-			const guildForSearch = await this.guildRepository.findUnique(guildId);
-			if (guildForSearch) {
-				const includeDefault = guildForSearch.membersIndexedAt != null;
-				if (includeDefault) {
-					this.searchIndexService.deleteMember(guildId, targetId, {includeDefault});
-				}
-			}
-		}
 	}
 
 	async listBans(params: {
