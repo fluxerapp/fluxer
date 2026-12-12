@@ -200,8 +200,8 @@ export class User {
 	constructor(user: WireUser, options?: UserRecordOptions) {
 		this.instanceId = options?.instanceId ?? RuntimeConfig.localInstanceDomain;
 		this.id = user.id;
-		this.username = user.username;
-		this.discriminator = user.discriminator;
+		this.username = String(user.username ?? '');
+		this.discriminator = String(user.discriminator ?? '');
 		this.globalName = user.global_name ?? null;
 		this.avatar = user.avatar;
 		this.bot = user.bot ?? false;

@@ -107,17 +107,11 @@ interface DMListItemNameTextProps {
 function DMListItemNameText({displayName, dataFlx}: DMListItemNameTextProps) {
 	const nameRef = useRef<HTMLSpanElement>(null);
 	const isNameOverflowing = useTextOverflow(nameRef, {content: displayName, measureTextRange: true});
-	const content = (
-		<span ref={nameRef} className={styles.dmItemNameText} data-flx={dataFlx}>
-			{displayName}
-		</span>
-	);
-	if (!isNameOverflowing) {
-		return content;
-	}
 	return (
-		<Tooltip text={displayName} data-flx="channel.direct-message.dm-list-item.name-tooltip">
-			{content}
+		<Tooltip text={isNameOverflowing ? displayName : ''} data-flx="channel.direct-message.dm-list-item.name-tooltip">
+			<span ref={nameRef} className={styles.dmItemNameText} data-flx={dataFlx}>
+				{displayName}
+			</span>
 		</Tooltip>
 	);
 }
