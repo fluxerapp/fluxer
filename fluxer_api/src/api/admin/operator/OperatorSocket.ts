@@ -28,9 +28,14 @@ export function createOperatorServer(app: HonoApp): Server {
 
 export async function listenOperatorSocket(
 	app: HonoApp,
-	socketPath: string,
+	options: {enabled: boolean; socketPath: string},
 	logger: LoggerInterface,
 ): Promise<Server | null> {
+	const {enabled, socketPath} = options;
+	if (!enabled) {
+		logger.info('Operator socket is turned off by FLUXER_OPERATOR_SOCKET_ENABLED');
+		return null;
+	}
 	try {
 		await mkdir(path.dirname(socketPath), {recursive: true, mode: 0o700});
 		await rm(socketPath, {force: true});

@@ -153,6 +153,7 @@ function defaultConfig(): MasterConfig {
 					session_tokens: 'allow',
 					api_key_max_days: 0,
 					service_api_key_ids: [],
+					operator_socket_enabled: true,
 				},
 				storage_change_feed: {
 					enabled: false,
@@ -955,6 +956,7 @@ function normalizeConfig(config: MasterConfig): MasterConfig {
 		'FLUXER_API_ADMIN_SESSION_TOKENS',
 	);
 	validateAdminApiKeyLimits(config);
+	assertBoolean(config.services.api.admin_access.operator_socket_enabled, 'FLUXER_OPERATOR_SOCKET_ENABLED');
 	if (config.instance.tag_style !== null) {
 		assertOneOf(config.instance.tag_style, TAG_STYLE_NAMES, 'FLUXER_TAG_STYLE');
 	}

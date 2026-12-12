@@ -4,6 +4,7 @@
 import {request} from 'node:http';
 
 const SOCKET_PATH = process.env.FLUXER_OPERATOR_SOCKET || '/run/fluxer/operator.sock';
+const SOCKET_ENABLED = process.env.FLUXER_OPERATOR_SOCKET_ENABLED?.trim().toLowerCase() !== 'false';
 const HOST_USER_HEADER = 'X-Fluxer-Operator-Host-User';
 const SCHEMA_MAJOR = 1;
 const TIMEOUT_MS = 120_000;
@@ -59,6 +60,9 @@ function send(req) {
 		return Promise.reject(new Error('path must start with /'));
 	if (target === 'operator' && !(req.path === '/admin' || req.path.startsWith('/admin/'))) {
 		return Promise.reject(new Error('the operator target serves /admin paths only'));
+	}
+	if (target === 'operator' && !SOCKET_ENABLED) {
+		return Promise.reject(new Error('the operator socket is turned off by FLUXER_OPERATOR_SOCKET_ENABLED'));
 	}
 	const headers = {...(req.headers ?? {})};
 	if (target === 'operator' && req.host_user) headers[HOST_USER_HEADER] = String(req.host_user);

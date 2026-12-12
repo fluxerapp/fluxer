@@ -30,7 +30,11 @@ async function main(): Promise<void> {
 	});
 	const server = createServer(app, buildAPIServerOptions(Config));
 	Logger.info({port: Config.port}, `Starting Fluxer API on port ${Config.port}`);
-	const operatorServer = await listenOperatorSocket(app, OPERATOR_SOCKET_PATH, Logger);
+	const operatorServer = await listenOperatorSocket(
+		app,
+		{enabled: Config.adminAccess.operatorSocketEnabled, socketPath: OPERATOR_SOCKET_PATH},
+		Logger,
+	);
 	const metricsServer =
 		Config.metricsPort === undefined
 			? null
