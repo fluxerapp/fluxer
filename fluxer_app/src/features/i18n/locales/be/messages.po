@@ -2,15 +2,15 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-11-06 22:43+0100\n"
-"PO-Revision-Date: 2026-12-07 02:16+0000\n"
-"Last-Translator: Hampus <hampus@fluxer.com>\n"
-"Language-Team: Belarusian <https://weblate.fluxer.tools/projects/fluxer/app/be/>\n"
-"Language: be\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
 "X-Generator: Weblate 2026.11.2\n"
+"Language: be\n"
+"PO-Revision-Date: 2026-12-08 02:17+0000\n"
+"Last-Translator: odags <domoradoleg@outlook.com>\n"
+"Language-Team: Belarusian <https://weblate.fluxer.tools/projects/fluxer/app/be/>\n"
+"Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
 
 #. Problem shown in the quick CSS editor on var() of a CSS variable that does not exist. {name} is the variable name without its leading dashes.
 #: src/features/theme_settings/editor/CssLint.ts
@@ -999,7 +999,7 @@ msgstr "{added, plural, one {Імпартаваны # элемент.} few {Ім
 #. Label in the user settings voice activity section. Preserve {additionalCount}; it is inserted by code.
 #: src/features/user/components/profile/VoiceActivitySection.tsx
 msgid "{additionalCount, plural, one {And # other call} other {And # other calls}}"
-msgstr "{additionalCount, plural, one {І яшчэ # званок} few {І яшчэ # званкі} many {І яшчэ # званкоў} other {І яшчэ # званка}}"
+msgstr "{additionalCount, plural, one {І яшчэ # выклік} few {І яшчэ # выклікі} many {І яшчэ # выклікаў} other {І яшчэ # выкліка}}"
 
 #: src/features/expressions/components/modals/sticker_form/StickerPreview.tsx
 msgid "{altText} (dark theme preview)"
@@ -1513,7 +1513,7 @@ msgstr "{count, plural, one {# іншы} few {# іншыя} many {# іншых} 
 
 #: src/features/voice/components/VoiceCallView.tsx
 msgid "{count, plural, one {# participant in call} other {# participants in call}}"
-msgstr "{count, plural, one {# удзельнік званка} few {# удзельнікі званка} many {# удзельнікаў званка} other {# удзельніка званка}}"
+msgstr "{count, plural, one {# удзельнік выкліку} few {# удзельнікі выкліку} many {# удзельнікаў выкліку} other {# удзельніка выкліку}}"
 
 #. Shown under the channel name before joining a live stage when two or more people are on stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -1704,11 +1704,11 @@ msgstr "{count, plural, one {Імпартаваны # элемент} few {Ім�
 
 #: src/features/voice/components/compact_voice_call_view/useConnectionLabel.ts
 msgid "{count, plural, one {In call} other {# in call}}"
-msgstr "{count, plural, =1 {У званку} one {# у званку} few {# у званку} many {# у званку} other {# у званку}}"
+msgstr "{count, plural, =1 {У выкліку} one {# у выкліку} few {# у выкліку} many {# у выкліку} other {# у выкліку}}"
 
 #: src/features/channel/components/channel_header_components/CallButtons.tsx
 msgid "{count, plural, one {Join video call (# participant)} other {Join video call (# participants)}}"
-msgstr "{count, plural, one {Далучыцца да відэазванка (# удзельнік)} few {Далучыцца да відэазванка (# удзельнікі)} many {Далучыцца да відэазванка (# удзельнікаў)} other {Далучыцца да відэазванка (# удзельніка)}}"
+msgstr "{count, plural, one {Далучыцца да відэавыкліку (# удзельнік)} few {Далучыцца да відэавыкліку (# удзельнікі)} many {Далучыцца да відэавыкліку (# удзельнікаў)} other {Далучыцца да відэавыкліку (# удзельніка)}}"
 
 #. Tooltip on the "Add stream" button. count is how many streams the user is already watching.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
@@ -2334,7 +2334,7 @@ msgstr "{name}, на сцэне"
 #. Accessible label of the tile of someone on stage whose mic is off. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{name}, on stage, muted"
-msgstr "{name}, на сцэне, мікрафон выключаны"
+msgstr "{name}, на сцэне, мікрафон адкл."
 
 #. Time window preset label for a single-hour interval. The number is interpolated.
 #: src/features/app/config/TimeWindowPresets.ts
@@ -2522,17 +2522,17 @@ msgstr "{productName} можа зарэгістраваць свае спалу�
 #. Inline notice body on Windows. Explains that desktop audio is disabled because productName cannot exclude its own WebRTC/call playback on this OS build.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "{productName} cannot capture desktop audio here while excluding {productName}'s call audio."
-msgstr "{productName} не можа тут захопліваць гук камп’ютара, выключаючы пры гэтым гук званкоў {productName}."
+msgstr "{productName} не можа тут захопліваць гук камп’ютара, выключаючы пры гэтым гук выклікаў {productName}."
 
 #. Inline notice body on Windows. Explains that app audio is disabled because productName cannot guarantee isolated audio capture on this OS build.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "{productName} cannot capture only one app's audio here without risking unrelated app audio or call audio."
-msgstr "{productName} не можа тут захопліваць гук толькі адной праграмы без рызыкі захапіць гук іншых праграм або званка."
+msgstr "{productName} не можа тут захопліваць гук толькі адной праграмы без рызыкі захапіць гук іншых праграм або выкліку."
 
 #. Inline notice body on Linux when desktop audio capture is unavailable.
 #: src/features/voice/components/modals/screen_share_picker_modal/PerWindowAudioNotice.tsx
 msgid "{productName} cannot start a safe desktop audio route while excluding {productName}'s call audio."
-msgstr "{productName} не можа запусціць бяспечны маршрут гуку камп’ютара, выключаючы пры гэтым гук званкоў {productName}."
+msgstr "{productName} не можа запусціць бяспечны маршрут гуку камп’ютара, выключаючы пры гэтым гук выклікаў {productName}."
 
 #. Inline notice body on Linux when isolated per-app audio capture is unavailable.
 #: src/features/voice/components/modals/screen_share_picker_modal/PerWindowAudioNotice.tsx
@@ -2666,7 +2666,7 @@ msgstr "{productName} перазапусціўся, пакуль вы былі �
 #. Nagbar shown after the app restarts while the user can reconnect to an active DM or group DM call. {productName} is Fluxer and {directCallName} is the DM or group DM display name.
 #: src/features/app/components/layout/app_layout/nagbars/VoiceSessionRestoreNagbar.tsx
 msgid "{productName} restarted while you were connected to the call in {directCallName}."
-msgstr "{productName} перазапусціўся, пакуль вы былі падключаны да званка ў {directCallName}."
+msgstr "{productName} перазапусціўся, пакуль вы былі падлучаны да выкліку ў {directCallName}."
 
 #. Desktop updater modal body after a manual update check finds an update to the desktop app itself. Confirming quits the app, installs the update and opens the app again. productName is the app name.
 #: src/features/updater/commands/UpdaterModalCommands.tsx
@@ -3004,7 +3004,7 @@ msgstr "{username} замацоўвае паведамленне ў гэтым �
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "{username} raised a hand."
-msgstr "{username} падымае руку."
+msgstr "Карыстальнік {username} падняў руку."
 
 #. System message in a group DM when one member removes another. username is the actor, userName is the removed user.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
@@ -3019,7 +3019,7 @@ msgstr "{username} выдаляе кагосьці з групы."
 #. System message shown inline when a user starts a voice or video call in a DM or group DM.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "{username} started a call."
-msgstr "{username} пачынае званок."
+msgstr "Карыстальнік {username} пачаў выклік."
 
 #. Plain text summary of the thread created system message. username is the author, threadName the thread name.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
@@ -3030,25 +3030,25 @@ msgstr "Удзельнік {username} пачаў ланцужок: {threadName}"
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "{username} started the stage {topic} and mentioned everyone."
-msgstr "{username} пачынае сцэну {topic} і згадвае ўсіх."
+msgstr "Карыстальнік {username} пачаў абмеркаванне на тэму «{topic}» і ўпамянуў усіх."
 
 #. Plain text of the system message posted when a stage starts. {topic} is the stage topic.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "{username} started the stage {topic}."
-msgstr "{username} пачынае сцэну {topic}."
+msgstr "Карыстальнік {username} пачаў абмеркаванне на тэму «{topic}»."
 
 #. Plain text of the system message posted when a stage without a topic starts and the person who started it chose to mention everyone in the community.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "{username} started the stage and mentioned everyone."
-msgstr "{username} пачынае сцэну і згадвае ўсіх."
+msgstr "Карыстальнік {username} пачаў абмеркаванне і ўпамянуў усіх."
 
 #. Plain text of the system message posted when a stage starts without a topic.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "{username} started the stage."
-msgstr "{username} пачынае сцэну."
+msgstr "Карыстальнік {username} пачаў абмеркаванне."
 
 #. Plain text of the system message posted when a poll ends. {question} is the poll question.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
@@ -3169,11 +3169,11 @@ msgstr "<0/> выдаляе кагосьці з групы."
 
 #: src/features/channel/components/CallMessage.tsx
 msgid "<0/> started a call that lasted {durationText}."
-msgstr "Званок ад <0/> доўжыўся {durationText}."
+msgstr "Выклік ад <0/> доўжыўся {durationText}."
 
 #: src/features/channel/components/CallMessage.tsx
 msgid "<0/> started a call."
-msgstr "<0/> пачынае званок."
+msgstr "Карыстальнік <0/> пачаў выклік."
 
 #: src/features/channel/components/PollResultMessage.tsx
 msgid "<0/>'s poll <1>{question}</1> has closed."
@@ -3576,7 +3576,7 @@ msgstr "Мадэратар запрашае вас на сцэну"
 #. Desktop notification when a stage moderator asks you to come on stage. {channel} is the stage channel name and {topic} the stage topic.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "A moderator wants you on stage in {channel} to talk about {topic}."
-msgstr "Мадэратар запрашае вас на сцэну ў канале {channel}. Тэма: {topic}."
+msgstr "Мадэратар запрашае вас на сцэну ў канале {channel}, каб абмеркаваць тэму «{topic}»."
 
 #. Desktop notification when a stage moderator asks you to come on stage in a stage that has not started yet. {channel} is the stage channel name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -3657,7 +3657,7 @@ msgstr "Месца на сцяне аператараў"
 #. Second sentence of the peer-to-peer connection failure dialog, shown when the call can be switched to an ordinary call.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "A standard call goes through a server and works for everyone."
-msgstr "Звычайны званок ідзе праз сервер і працуе для ўсіх."
+msgstr "Звычайны выклік ідзе праз сервер і працуе для ўсіх."
 
 #. Description for has:sticker. Sentence case, no trailing punctuation.
 #: src/features/search/utils/SearchUtils.ts
@@ -3942,7 +3942,7 @@ msgstr "Актыўны ўліковы запіс"
 #. Lowercase screen-reader fragment in the sidebar navigation guild list DM item.
 #: src/features/app/components/layout/sidebar_nav/GuildListDMItem.tsx
 msgid "active call"
-msgstr "актыўны званок"
+msgstr "актыўны выклік"
 
 #. Short label in the text to speech. Keep it concise.
 #: src/features/user/components/modals/tabs/notifications_tab/TextToSpeech.tsx
@@ -4275,12 +4275,12 @@ msgstr "Дадайце электронную пошту і пароль, каб
 #. Reason shown on an instance that cannot send email, when someone without an email tries to start or join a call.
 #: src/features/user/utils/AccountGatePresentation.tsx
 msgid "Add an email and a password to start or join calls."
-msgstr "Дадайце электронную пошту і пароль, каб пачынаць званкі або далучацца да іх."
+msgstr "Дадайце электронную пошту і пароль, каб пачынаць выклікі або далучацца да іх."
 
 #. Reason shown on an instance that cannot send email, when someone without an email tries to start or join a call in a group chat.
 #: src/features/user/utils/AccountGatePresentation.tsx
 msgid "Add an email and a password to start or join group calls."
-msgstr "Дадайце электронную пошту і пароль, каб пачынаць групавыя званкі або далучацца да іх."
+msgstr "Дадайце электронную пошту і пароль, каб пачынаць групавыя выклікі або далучацца да іх."
 
 #. Reason shown on an instance that cannot send email, when someone without an email tries to submit a report.
 #: src/features/user/utils/AccountGatePresentation.tsx
@@ -4396,12 +4396,12 @@ msgstr "Дадайце электронную пошту, каб уваходз�
 #. Reason shown when someone without an email tries to start or join a call.
 #: src/features/user/utils/AccountGatePresentation.tsx
 msgid "Add an email to start or join calls."
-msgstr "Дадайце электронную пошту, каб пачынаць званкі або далучацца да іх."
+msgstr "Дадайце электронную пошту, каб пачынаць выклікі або далучацца да іх."
 
 #. Reason shown when someone without an email tries to start or join a call in a group chat.
 #: src/features/user/utils/AccountGatePresentation.tsx
 msgid "Add an email to start or join group calls."
-msgstr "Дадайце электронную пошту, каб пачынаць групавыя званкі або далучацца да іх."
+msgstr "Дадайце электронную пошту, каб пачынаць групавыя выклікі або далучацца да іх."
 
 #. Reason shown when someone without an email tries to submit a report.
 #: src/features/user/utils/AccountGatePresentation.tsx
@@ -5310,7 +5310,7 @@ msgstr "Усім удзельнікам дазволена ўпамінаць г
 
 #: src/features/user/components/modals/tabs/privacy_safety_tab/CommunicationTab.tsx
 msgid "Allowed callers"
-msgstr "Каму дазволена званіць"
+msgstr "Каму дазволена тэлефанаваць"
 
 #. Activity log detail line under a community settings update, shown when the setting that allows flexible text channel names, such as capital letters and spaces, was turned on. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person. Allowed is the past tense verb here, not an adjective.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogGuildMessages.ts
@@ -5827,7 +5827,7 @@ msgstr "Адказ {number}"
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Answer the incoming call"
-msgstr "Адказаць на ўваходны званок"
+msgstr "Адказаць на ўваходны выклік"
 
 #. Label of the answer fields when creating a poll.
 #: src/features/messaging/components/modals/poll/PollForm.tsx
@@ -5881,7 +5881,7 @@ msgstr "Дадаваць вас у групавыя чаты могуць усе
 #. Privacy > Communication: select option allowing anyone to call.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/CommunicationTab.tsx
 msgid "Anyone can call you, including strangers"
-msgstr "Званіць вам могуць усе, у тым ліку незнаёмыя людзі"
+msgstr "Тэлефанаваць вам могуць усе, у тым ліку незнаёмыя людзі"
 
 #. Privacy setup option. People who share a community with the user can send them direct messages.
 #: src/features/user/components/modals/PrivacySetupModal.tsx
@@ -5896,7 +5896,7 @@ msgstr "Зарэгістравацца можа кожны, хто можа ад
 #. Bullet point in the P2P call dialog. Some networks block direct connections. A standard call goes through a server.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Anyone who cannot connect directly cannot take part until someone switches the call to a standard call."
-msgstr "Той, хто не можа падключыцца напрамую, не зможа ўдзельнічаць, пакуль хтосьці не пераключыць званок на звычайны."
+msgstr "Той, хто не можа падлучыцца непасрэдна, не зможа ўдзельнічаць, пакуль хтосьці не пераключыць выклік на звычайны."
 
 #: src/features/user/components/modals/tabs/privacy_safety_tab/ConnectionsTab.tsx
 msgid "Anyone who finds you can send a request. Turn this off to pick groups below."
@@ -6243,7 +6243,7 @@ msgstr "ASCII-смайлікі"
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
 msgid "Ask before starting calls"
-msgstr "Пытаць, перш чым пачынаць званок"
+msgstr "Пытаць, перш чым пачынаць выклік"
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
@@ -6269,12 +6269,12 @@ msgstr "Запрасіць на сцэну"
 #. Permission description in the role/permission editor for the Request to Speak permission at community scope. The quoted names "Moderate stage", "Manage channels", "Mute members" and "Move members" are community-scope permission names. Reuse the translations of those permission names.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Ask to speak in stage channels. Stage moderators decide who becomes a speaker. Members with \"Moderate stage\", or with \"Manage channels\", \"Mute members\" and \"Move members\" together, are stage moderators."
-msgstr "Прасіць слова ў каналах-сцэнах. Мадэратары сцэны вырашаюць, хто выходзіць на сцэну. Мадэратарамі сцэны з’яўляюцца ўдзельнікі з дазволам «Мадэраваць сцэну» або з усімі трыма дазволамі «Кіраваць каналамі», «Выключаць мікрафон удзельнікам» і «Перамяшчаць удзельнікаў»."
+msgstr "Прасіць слова ў каналах-сцэнах. Мадэратары сцэны вырашаюць, хто выходзіць на сцэну. Мадэратары сцэны — удзельнікі з дазволам «Мадэраваць сцэну» або з усімі трыма дазволамі «Кіраваць каналамі», «Адкл. мікрафон удзельнікам» і «Перамяшчаць удзельнікаў»."
 
 #. Permission description in the channel-scoped permissions editor for the Request to Speak permission. The quoted names "Moderate stage", "Manage channel", "Mute members" and "Move members" are channel-scope permission names. Reuse the translations of those permission names.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Ask to speak in this stage. Stage moderators decide who becomes a speaker. Members with \"Moderate stage\", or with \"Manage channel\", \"Mute members\" and \"Move members\" together, are stage moderators."
-msgstr "Прасіць слова на гэтай сцэне. Мадэратары сцэны вырашаюць, хто выходзіць на сцэну. Мадэратарамі сцэны з’яўляюцца ўдзельнікі з дазволам «Мадэраваць сцэну» або з усімі трыма дазволамі «Кіраваць каналам», «Выключаць мікрафон удзельнікам» і «Перамяшчаць удзельнікаў»."
+msgstr "Прасіць слова на гэтай сцэне. Мадэратары сцэны вырашаюць, хто выходзіць на сцэну. Мадэратары сцэны — удзельнікі з дазволам «Мадэраваць сцэну» або з усімі трыма дазволамі «Кіраваць каналам», «Адкл. мікрафон удзельнікам» і «Перамяшчаць удзельнікаў»."
 
 #. Detail next to an uploaded theme asset in the completion list of the quick CSS editor.
 #: src/features/theme_settings/editor/CssCompletions.ts
@@ -6902,7 +6902,7 @@ msgstr "Назад да ўліковых запісаў"
 #. Button label on the PiP overlay. Returns to the full call view.
 #: src/features/voice/components/pip_overlay/PiPHeader.tsx
 msgid "Back to call"
-msgstr "Назад да званка"
+msgstr "Назад да выкліку"
 
 #. Button or menu action label in the channel and chat gif picker header. Keep it concise.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
@@ -7882,39 +7882,39 @@ msgstr "Абыход павольнага рэжыму"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Call"
-msgstr "Званок"
+msgstr "Выклік"
 
 #. Status label in the mobile direct-call lobby bottom sheet. Indicates an ongoing call you can join.
 #. Status text in the DM channel header pill when an ongoing call exists that the user can join.
 #: src/features/channel/components/channel_view/dm_channel_view/shared.ts
 #: src/features/voice/components/bottomsheets/DirectCallLobbyBottomSheet.tsx
 msgid "Call available"
-msgstr "Званок даступны"
+msgstr "Выклік даступны"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Call confirmation"
-msgstr "Пацвярджэнне званка"
+msgstr "Пацвярджэнне выкліку"
 
 #. Overlay text shown in the in-app call area while the call view is in a separate popped-out window.
 #: src/features/voice/components/popout/PoppedOutOverlay.tsx
 msgid "Call is popped out"
-msgstr "Званок адкрыты ў асобным акне"
+msgstr "Выклік адкрыты ў асобным акне"
 
 #. Accessible label for the floating call participants strip shown above the DM message list during an active call.
 #: src/features/channel/components/channel_view/dm_channel_view/shared.ts
 msgid "Call participants"
-msgstr "Удзельнікі званка"
+msgstr "Удзельнікі выкліку"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
 msgid "Call permissions"
-msgstr "Дазволы на званкі"
+msgstr "Дазволы на выклікі"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
 msgid "Call privacy"
-msgstr "Прыватнасць званкоў"
+msgstr "Прыватнасць выклікаў"
 
 #. Toast after the user Shift-clicked a DM call button. The call started but nobody was rung. The others can still join it from the DM.
 #: src/features/voice/utils/CallUtils.tsx
@@ -7924,11 +7924,11 @@ msgstr "Званок пачаты без выкліку"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
 msgid "Calls"
-msgstr "Званкі"
+msgstr "Выклікі"
 
 #: src/features/user/components/modals/tabs/privacy_safety_tab/CommunicationTab.tsx
 msgid "Calls you allow still come through, but they don't ring."
-msgstr "Дазволеныя званкі па-ранейшаму праходзяць, але без гукавога сігналу."
+msgstr "Дазволеныя выклікі па-ранейшаму праходзяць, але без гукавога сігналу."
 
 #. Row in the list of Operator Passes for the pass that comes with Visionary. {date} is the date the account got Visionary, without a time. Visionary is a product name, keep it as is.
 #: src/features/premium/components/operator_pass/OperatorPassHoldingsSection.tsx
@@ -9531,7 +9531,7 @@ msgstr "Выберыце, куды будуць трапляць яго апуб
 #. Settings section description. One-line summary of what the settings section controls.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
 msgid "Choose whether joining a peer-to-peer call asks for confirmation first."
-msgstr "Выберыце, ці пытацца пацвярджэння перад далучэннем да P2P-званка."
+msgstr "Выберыце, ці пытацца пацвярджэння перад далучэннем да P2P-выкліку."
 
 #. Body of the inline alert in Privacy > Friends & direct messages, shown until the user reviews their direct message setting.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/ConnectionsTab.tsx
@@ -9582,7 +9582,7 @@ msgstr "Выберыце, хто можа адпраўляць вам запыт
 
 #: src/features/user/components/modals/tabs/privacy_safety_tab/CommunicationTab.tsx
 msgid "Choose who can start a call with you."
-msgstr "Выберыце, хто можа вам званіць."
+msgstr "Выберыце, хто можа вам тэлефанаваць."
 
 #. Short title in the auth preferences step before login or registration details.
 #: src/features/auth/flow/client_intro/AuthClientPreferencesStep.tsx
@@ -10717,12 +10717,12 @@ msgstr "Пытаць пацвярджэнне перад далучэннем д
 #. Settings search entry label. Names the settings search entry in the settings UI.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Confirm before starting calls"
-msgstr "Пытаць пацвярджэнне перад пачаткам званкоў"
+msgstr "Пытаць пацвярджэнне перад пачаткам выклікаў"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Confirm calls"
-msgstr "Пацвярджэнне званкоў"
+msgstr "Пацвярджэнне выклікаў"
 
 #. Button that opens the step for confirming the email address on the account.
 #. Shared action or page-title label for starting or completing email address confirmation.
@@ -10941,12 +10941,12 @@ msgstr "Пацвердзіце электронную пошту, каб нал�
 #. Reason shown when someone with an unconfirmed email tries to start or join a call.
 #: src/features/user/utils/AccountGatePresentation.tsx
 msgid "Confirm your email to start or join calls."
-msgstr "Пацвердзіце электронную пошту, каб пачынаць званкі або далучацца да іх."
+msgstr "Пацвердзіце электронную пошту, каб пачынаць выклікі або далучацца да іх."
 
 #. Reason shown when someone with an unconfirmed email tries to start or join a call in a group chat.
 #: src/features/user/utils/AccountGatePresentation.tsx
 msgid "Confirm your email to start or join group calls."
-msgstr "Пацвердзіце электронную пошту, каб пачынаць групавыя званкі або далучацца да іх."
+msgstr "Пацвердзіце электронную пошту, каб пачынаць групавыя выклікі або далучацца да іх."
 
 #. Reason shown when someone with an unconfirmed email tries to submit a report.
 #: src/features/user/utils/AccountGatePresentation.tsx
@@ -11034,7 +11034,7 @@ msgstr "падключана"
 #. Section header in the mobile direct-call lobby bottom sheet when connected. Groups in-call controls.
 #: src/features/voice/components/bottomsheets/DirectCallLobbyBottomSheet.tsx
 msgid "Connected to call"
-msgstr "Падключана да званка"
+msgstr "Падлучаны да выкліку"
 
 #. Section header in the mobile voice-channel lobby when connected. Groups in-call controls.
 #: src/features/voice/components/bottomsheets/VoiceLobbyBottomSheet.tsx
@@ -12170,7 +12170,7 @@ msgstr "Не ўдалося далучыцца да суполкі"
 #. Error shown when the server refused to join a peer-to-peer call even though the user agreed to it.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Couldn't join the P2P call. Try again."
-msgstr "Не ўдалося далучыцца да P2P-званка. Паспрабуйце яшчэ раз."
+msgstr "Не ўдалося далучыцца да P2P-выкліку. Паспрабуйце яшчэ раз."
 
 #. Title of the generic fallback error modal shown when joining a community from Explore fails.
 #: src/features/discovery/commands/DiscoveryJoinCommands.tsx
@@ -13732,7 +13732,7 @@ msgstr "Адхіліць"
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Decline the incoming call"
-msgstr "Адхіліць уваходны званок"
+msgstr "Адхіліць уваходны выклік"
 
 #. Short label in the channel and chat personal notes welcome section. Keep it concise.
 #: src/features/channel/components/direct_message/PersonalNotesWelcomeSection.tsx
@@ -14612,7 +14612,7 @@ msgstr "Прыглушаць закрэслены тэкст"
 #. Tooltip on the P2P indicator of a peer-to-peer call. Do not say or suggest that the call is end-to-end encrypted.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Direct connection. Audio and video go directly between the people in the call, who can see each other's IP address."
-msgstr "Прамое злучэнне. Гук і відэа ідуць напрамую паміж удзельнікамі званка, і яны бачаць IP-адрасы адно аднаго."
+msgstr "Непасрэднае злучэнне. Гук і відэа ідуць непасрэдна паміж удзельнікамі выкліку, і яны бачаць IP-адрасы адно аднаго."
 
 #. Voice input processing profile with raw microphone audio.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
@@ -16595,7 +16595,7 @@ msgstr ""
 #. Pre-join indicator shown beneath the Join button on a DM or group DM call where at least one connected participant (typically an outdated bot) does not support E2EE.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "End-to-end encryption is unavailable because an unsupported participant is in this call."
-msgstr "Скразное шыфраванне недаступнае, бо ў гэтым званку ёсць удзельнік, які яго не падтрымлівае."
+msgstr "Скразное шыфраванне недаступнае, бо ў гэтым выкліку ёсць удзельнік, які яго не падтрымлівае."
 
 #. Pre-join indicator shown beneath the Join button on a voice channel where at least one connected participant (typically an outdated bot) does not support E2EE.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
@@ -17109,7 +17109,7 @@ msgstr ""
 #. Body of the confirmation dialog before a moderator ends a live stage, when the moderator cannot disconnect people.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Everyone on stage goes back to listening and nobody is disconnected."
-msgstr "Усе са сцэны вернуцца да слухачоў, і нікога не адключаць."
+msgstr "Усе са сцэны вернуцца да слухачоў, і нікога не адлучаць."
 
 #. Description of the single community option in the setup wizard.
 #: src/features/app/components/setup/SetupPolicySteps.tsx
@@ -17222,7 +17222,7 @@ msgstr "Разгарнуць тэму канала"
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Expand or collapse compact call view"
-msgstr "Разгарнуць або згарнуць кампактны выгляд званка"
+msgstr "Разгарнуць або згарнуць кампактны выгляд выкліку"
 
 #. Short label in the unread channels content. Preserve {channelHeading}; it is inserted by code.
 #: src/features/app/components/floating/UnreadChannelsContent.tsx
@@ -18927,7 +18927,7 @@ msgstr "Сябры бачаць у спісе «Цяпер актыўныя», �
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
 msgid "Friends-only calls"
-msgstr "Званкі толькі ад сяброў"
+msgstr "Выклікі толькі ад сяброў"
 
 #. Filter category label in the mobile channel search sheet for the from: user filter.
 #: src/features/channel/components/bottomsheets/ChannelSearchBottomSheet.tsx
@@ -19915,12 +19915,12 @@ msgstr "H.265 (трэба ўключыць)"
 #. Toast shown right after a stage listener raises their hand while a stage moderator is in the stage.
 #: src/features/voice/commands/StageCommands.ts
 msgid "Hand raised. A stage moderator can invite you to speak."
-msgstr "Руку паднята. Мадэратар сцэны можа запрасіць вас выступіць."
+msgstr "Рука паднятая. Мадэратар сцэны можа запрасіць вас выступіць."
 
 #. Toast shown right after a stage listener raises their hand while nobody who can invite them to speak is in the stage.
 #: src/features/voice/commands/StageCommands.ts
 msgid "Hand raised. No stage moderator is here right now."
-msgstr "Руку паднята. Зараз тут няма мадэратара сцэны."
+msgstr "Рука паднятая. Цяпер тут няма мадэратара сцэны."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short label in the connection add connection modal.
@@ -19946,7 +19946,7 @@ msgstr "Апаратнае паскарэнне"
 
 #: src/features/theme_settings/components/DesktopWindowSection.tsx
 msgid "Hardware acceleration can cause rendering glitches with transparent windows. Try --disable-gpu if you see flicker or smearing."
-msgstr "Апаратнае паскарэнне можа выклікаць збоі адмалёўкі ў празрыстых вокнах. Калі бачыце мігценне або размазванне, паспрабуйце --disable-gpu."
+msgstr "Апаратнае паскарэнне можа выклікаць збоі візуалізацыі ў празрыстых вокнах. Калі бачыце мігценне або размазванне, паспрабуйце --disable-gpu."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/VoiceVideoIndex.ts
@@ -21151,7 +21151,7 @@ msgstr "У браўзеры рэжым рацыі працуе, толькі к�
 
 #: src/features/app/components/floating/UserAreaPopout.tsx
 msgid "In a call"
-msgstr "У званку"
+msgstr "У выкліку"
 
 #: src/features/user/components/profile/VoiceActivityCard.tsx
 msgid "In a stage"
@@ -21162,14 +21162,14 @@ msgstr ""
 #: src/features/channel/components/channel_view/dm_channel_view/shared.ts
 #: src/features/voice/components/bottomsheets/DirectCallLobbyBottomSheet.tsx
 msgid "In call"
-msgstr "У званку"
+msgstr "У выкліку"
 
 #. Status label in the mobile direct-call lobby bottom sheet. The user joined this call from another device.
 #. Status text in the DM channel header pill while the user is in the same call from another device.
 #: src/features/channel/components/channel_view/dm_channel_view/shared.ts
 #: src/features/voice/components/bottomsheets/DirectCallLobbyBottomSheet.tsx
 msgid "In call on another device"
-msgstr "У званку на іншай прыладзе"
+msgstr "У выкліку на іншай прыладзе"
 
 #. Section header in the mobile channel search channel picker. Filters by channel.
 #: src/features/channel/components/bottomsheets/ChannelSearchBottomSheet.tsx
@@ -21210,13 +21210,13 @@ msgstr "Убудаваныя слоўнікі"
 #. Settings section title for options that control how voice and video calls behave.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "In-call behavior"
-msgstr "Паводзіны падчас званка"
+msgstr "Паводзіны ў выкліку"
 
 #. Audio/video settings section for in-call behavior.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
 msgctxt "voice-video-settings-section"
 msgid "In-call behavior"
-msgstr "Паводзіны падчас званка"
+msgstr "Паводзіны ў выкліку"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/NotificationsIndex.ts
@@ -21288,7 +21288,7 @@ msgstr "З падаткам, плата адзін раз."
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/settings_utils/section_registry/NotificationsSections.ts
 msgid "Incoming call"
-msgstr "Уваходны званок"
+msgstr "Уваходны выклік"
 
 #. Screen reader announcement and dialog label when a call starts ringing for you. {name} is the person or group calling.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
@@ -21299,22 +21299,22 @@ msgstr "Уваходны званок ад {name}"
 #: src/features/user/components/modals/tabs/privacy_safety_tab/CommunicationTab.tsx
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
 msgid "Incoming calls"
-msgstr "Уваходныя званкі"
+msgstr "Уваходныя выклікі"
 
 #. Option label for an incoming call privacy setting that allows everyone.
 #: src/features/ui/action_menu/items/BulkSettingsMenuItems.tsx
 msgid "Incoming calls: everyone"
-msgstr "Уваходныя званкі: усе"
+msgstr "Уваходныя выклікі: усе"
 
 #. Option label for an incoming call privacy setting that allows friends only.
 #: src/features/ui/action_menu/items/BulkSettingsMenuItems.tsx
 msgid "Incoming calls: friends only"
-msgstr "Уваходныя званкі: толькі сябры"
+msgstr "Уваходныя выклікі: толькі сябры"
 
 #. Option label for an incoming call privacy setting that allows nobody.
 #: src/features/ui/action_menu/items/BulkSettingsMenuItems.tsx
 msgid "Incoming calls: nobody"
-msgstr "Уваходныя званкі: ніхто"
+msgstr "Уваходныя выклікі: ніхто"
 
 #. Field label in the voice connection status popout. Shows WebRTC estimated available incoming bandwidth.
 #: src/features/voice/components/voice_connection_status/shared.ts
@@ -22079,14 +22079,14 @@ msgstr "Далучыцца да суполкі"
 #. Title of the dialog shown before joining a peer-to-peer call, where audio and video go directly between participants.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Join a P2P call?"
-msgstr "Далучыцца да P2P-званка?"
+msgstr "Далучыцца да P2P-выкліку?"
 
 #. Action label in the DM channel header pill that joins an ongoing call.
 #. Primary CTA button in the mobile direct-call lobby bottom sheet. Joins the active call.
 #: src/features/channel/components/channel_view/dm_channel_view/shared.ts
 #: src/features/voice/components/bottomsheets/DirectCallLobbyBottomSheet.tsx
 msgid "Join call"
-msgstr "Далучыцца да званка"
+msgstr "Далучыцца да выкліку"
 
 #. Generic action label that accepts a community invite / joins a community.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -22122,12 +22122,12 @@ msgstr "Далучыцца з гэтай прылады"
 #. Switch label and settings search entry. When on, joining a peer-to-peer call skips the confirmation dialog.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Join P2P calls without asking"
-msgstr "Далучацца да P2P-званкоў без пацвярджэння"
+msgstr "Далучацца да P2P-выклікаў без пацвярджэння"
 
 #. Call-to-action button label on an in-progress call system message.
 #: src/features/channel/components/CallMessage.tsx
 msgid "Join the call"
-msgstr "Далучыцца да званка"
+msgstr "Далучыцца да выкліку"
 
 #. Confirm dialog body shown before joining a stage channel from a context where confirmation is required.
 #: src/features/voice/hooks/usePendingVoiceConnection.tsx
@@ -22162,7 +22162,7 @@ msgstr "Да {count, plural, one {# суполкі} few {# суполак} many 
 #. Tooltip on the channel header video call button when an ongoing call exists that the user can join with video.
 #: src/features/channel/components/channel_header_components/CallButtons.tsx
 msgid "Join video call"
-msgstr "Далучыцца да відэазванка"
+msgstr "Далучыцца да відэавыкліку"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -22172,7 +22172,7 @@ msgstr "Далучыцца да галасавога канала"
 #. Tooltip on the channel header voice call button when an ongoing voice call exists that the user can join.
 #: src/features/channel/components/channel_header_components/CallButtons.tsx
 msgid "Join voice call"
-msgstr "Далучыцца да галасавога званка"
+msgstr "Далучыцца да галасавога выкліку"
 
 #. Button in the unjoined voice channel call surface. Joins the current voice channel.
 #. Confirm dialog title shown before joining a voice channel from a context where confirmation is required.
@@ -22204,7 +22204,7 @@ msgstr "Дата далучэння да {productName}"
 #. Button on the stage card at the top of the channel list while you are being connected to the stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Joining…"
-msgstr "Падключэнне…"
+msgstr "Далучэнне…"
 
 #. Generic short action label that scrolls/navigates to a specific message.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -22287,7 +22287,7 @@ msgstr "Перайсці да папярэдняга непрачытанага 
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Jump to the current call"
-msgstr "Перайсці да цяперашняга званка"
+msgstr "Перайсці да цяперашняга выкліку"
 
 #. Fallback accessible label for an inline channel mention when the target name is not known.
 #: src/features/messaging/components/markdown/renderers/LinkRenderer.tsx
@@ -22724,7 +22724,7 @@ msgstr "Пакіньце пустым, каб атрымаць выпадков�
 #. Destructive button in the mobile direct-call lobby bottom sheet. Disconnects from the call.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Leave call"
-msgstr "Пакінуць званок"
+msgstr "Пакінуць выклік"
 
 #. Destructive action label that removes the current user from a community.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -22779,7 +22779,7 @@ msgstr "Пакінуць ланцужок"
 #. Tooltip on the channel header voice call button when the current user is already in the DM voice call.
 #: src/features/channel/components/channel_header_components/CallButtons.tsx
 msgid "Leave voice call"
-msgstr "Пакінуць галасавы званок"
+msgstr "Пакінуць галасавы выклік"
 
 #. Card alignment option that aligns content to the left.
 #: src/features/ui/card_alignment_controls/CardAlignmentControls.tsx
@@ -22911,12 +22911,12 @@ msgstr "Дазваляе ўласнаму CSS паказваць празрыс�
 #. Permission description in the role/permission editor for the Moderate stage permission at community scope.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Lets members invite speakers, move speakers back to the audience, change the topic and start or end the stage in stage channels. Does not let them edit or delete channels."
-msgstr "Дазваляе ўдзельнікам запрашаць выступоўцаў на сцэну, вяртаць выступоўцаў да слухачоў, змяняць тэму і пачынаць або завяршаць сцэну ў каналах-сцэнах. Не дазваляе рэдагаваць або выдаляць каналы."
+msgstr "Дазваляе ўдзельнікам запрашаць выступоўцаў на сцэну, вяртаць выступоўцаў да слухачоў, змяняць тэму і пачынаць або завяршаць абмеркаванне ў каналах-сцэнах. Не дазваляе рэдагаваць або выдаляць каналы."
 
 #. Permission description in the channel-scoped permissions editor for the Moderate stage permission.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Lets members invite speakers, move speakers back to the audience, change the topic and start or end this stage. Does not let them edit or delete the channel."
-msgstr "Дазваляе ўдзельнікам запрашаць выступоўцаў на гэту сцэну, вяртаць выступоўцаў да слухачоў, змяняць тэму і пачынаць або завяршаць гэту сцэну. Не дазваляе рэдагаваць або выдаляць канал."
+msgstr "Дазваляе ўдзельнікам запрашаць выступоўцаў на гэтую сцэну, вяртаць выступоўцаў да слухачоў, змяняць тэму і пачынаць або завяршаць гэтае абмеркаванне. Не дазваляе рэдагаваць або выдаляць канал."
 
 #. Description under the Announcement channel switch in channel settings. Turning it on converts a text channel into an announcement channel. Publishing a message sends a copy of it to every channel in other communities that follows this one.
 #: src/features/channel/components/modals/channel_tabs/ChannelOverviewTab.tsx
@@ -22926,7 +22926,7 @@ msgstr "Дазваляе іншым суполкам падпісвацца на
 #. One sentence explaining what the macOS Microphone permission is used for.
 #: src/features/permissions/system/components/MacPermissionPrompt.tsx
 msgid "Lets people hear you in calls."
-msgstr "Дазваляе іншым чуць вас у званках."
+msgstr "Дазваляе іншым чуць вас у выкліках."
 
 #. One sentence explaining what the macOS Camera permission is used for.
 #: src/features/permissions/system/components/MacPermissionPrompt.tsx
@@ -24002,7 +24002,7 @@ msgstr "У гледачоў могуць узнікаць праблемы з с
 
 #: src/features/voice/components/StreamSettingsMenuContent.tsx
 msgid "May include call audio from mixer apps"
-msgstr "Можа ўключаць гук званка з праграм-мікшараў"
+msgstr "Можа ўключаць гук выкліку з праграм-мікшараў"
 
 #. Short label in the max favorite memes modal.
 #: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
@@ -24368,7 +24368,7 @@ msgstr "Значкі ўпамінаў"
 #. Checkbox in the go live dialog. When on, everyone in the community gets a mention when the stage goes live.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Mention everyone in this community"
-msgstr "Згадаць усіх у гэтай суполцы"
+msgstr "Упамянуць усіх у гэтай суполцы"
 
 #. Permission description in the role/permission editor for the Mention Everyone permission. Notes that this overrides the per-role "mentionable" flag.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
@@ -24965,7 +24965,7 @@ msgstr "Імітаваць інвентар падарункаў"
 #. Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.
 #: src/features/channel/components/channel_header_components/developer_tools/MockingMenu.tsx
 msgid "Mock incoming call"
-msgstr "Імітаваць уваходны званок"
+msgstr "Імітаваць уваходны выклік"
 
 #. Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.
 #: src/features/channel/components/channel_header_components/developer_tools/MockingMenu.tsx
@@ -25363,7 +25363,7 @@ msgstr "Музыка"
 #. Tooltip of the stage music button while streamer mode turns off sounds.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Music is off in streamer mode"
-msgstr "Музыка выключана ў рэжыме стрымера"
+msgstr "Музыка выключана ў рэжыме вядоўцы трансляцый"
 
 #. Tooltip of the stage music button while the stage is live. The music only plays while people wait for the stage to start, so the button does nothing until the stage ends.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -25373,7 +25373,7 @@ msgstr "Музыка выключана, пакуль сцэна ў эфіры"
 #. Tooltip of the stage music button while you are deafened. The button does nothing then, and the music comes back as before when you undeafen.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Music is off while you are deafened"
-msgstr "Музыка выключана, пакуль у вас выключаны гук"
+msgstr "Музыка выключана, пакуль у вас адключаны гук"
 
 #. Tooltip of the stage music button while you are on stage with your microphone on, so the other people do not hear the music through your microphone.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -25450,7 +25450,7 @@ msgstr "Выключыць гукавыя эфекты праграмы"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
 msgid "Mute calls"
-msgstr "Выключыць гук званкоў"
+msgstr "Адключыць гук выклікаў"
 
 #. Action label that mutes notifications for a channel category.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -27253,7 +27253,7 @@ msgstr "Апавясціць карыстальнікаў з гэтай роля
 #: src/features/ui/utils/ShortRelativeTimeLabels.ts
 msgctxt "short-relative-time"
 msgid "now"
-msgstr "зараз"
+msgstr "цяпер"
 
 #: src/features/input/utils/KeybindUtils.ts
 msgctxt "keyboard-key-name"
@@ -27921,7 +27921,7 @@ msgstr "Адкрыць выбар браўзера"
 #. Primary CTA button in the mobile direct-call lobby bottom sheet when already in the call. Opens the full call UI.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Open call view"
-msgstr "Адкрыць акно званка"
+msgstr "Адкрыць акно выкліку"
 
 #. Accessible label for the channel header title button in a community channel.
 #: src/features/channel/components/channel_header/shared.ts
@@ -28601,7 +28601,7 @@ msgstr "Іншыя ўдзельнікі могуць бачыць ваш IP-ад
 #. Description under the switch that skips the confirmation dialog before joining a peer-to-peer call.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Other participants in a P2P call can see your IP address."
-msgstr "Іншыя ўдзельнікі P2P-званка могуць бачыць ваш IP-адрас."
+msgstr "Іншыя ўдзельнікі P2P-выкліку могуць бачыць ваш IP-адрас."
 
 #. Privacy note in profile timezone settings. Preserve {timezoneIdentifierExample}; it is inserted by code as an IANA timezone identifier example. productName is the app name. Users should understand that only the UTC offset is shown to other people.
 #: src/features/user/components/modals/tabs/my_profile_tab/TimezoneProfileSettings.tsx
@@ -28740,7 +28740,7 @@ msgstr "P2P-выклікі цяпер недаступныя."
 #. Switch label in voice channel settings. When on, every call in this channel is peer-to-peer, where audio and video go directly between participants.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "P2P calls only"
-msgstr "Толькі P2P-званкі"
+msgstr "Толькі P2P-выклікі"
 
 #. Voice stats field label (mobile voice lobby). Shows packet loss percentage.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
@@ -29848,7 +29848,7 @@ msgstr "Вярнуць у акно праграмы"
 #. Tooltip / aria label on the voice call footer button that opens the call in a separate window.
 #: src/features/voice/components/VoiceCallCornerControls.tsx
 msgid "Pop out call"
-msgstr "Адкрыць званок у асобным акне"
+msgstr "Адкрыць выклік у асобным акне"
 
 #. Voice menu action on desktop that opens the participant screen share in a separate window.
 #: src/features/ui/action_menu/items/voice_participant_menu_data/shared.ts
@@ -30581,7 +30581,7 @@ msgstr "Гісторыя купляў"
 #. Column heading in the downloaded spreadsheet of gift links. The date and time each gift was bought, in UTC.
 #: src/features/gift/utils/GiftLinkExport.ts
 msgid "Purchased"
-msgstr "Дата пакупкі"
+msgstr "Дата куплі"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -31086,7 +31086,7 @@ msgstr "Квітанцыі"
 
 #: src/features/user/components/modals/tabs/privacy_safety_tab/CommunicationTab.tsx
 msgid "Receive calls silently"
-msgstr "Прымаць званкі без гуку"
+msgstr "Прымаць выклікі без гуку"
 
 #. Label in the selections tab.
 #: src/features/user/components/modals/tabs/component_gallery_tab/SelectionsTab.tsx
@@ -32677,7 +32677,7 @@ msgstr "Скід прэміум-стану…"
 #: src/features/channel/components/channel_view/dm_channel_view/shared.ts
 #: src/features/voice/components/compact_voice_call_view/shared.ts
 msgid "Resize call view"
-msgstr "Змяніць памер акна званка"
+msgstr "Змяніць памер акна выкліку"
 
 #. Accessible label for the bottom-left resize handle on the expression picker popout.
 #: src/features/expressions/components/popouts/ExpressionPickerPopout.tsx
@@ -33764,7 +33764,7 @@ msgstr "Не ўдалося пачаць дэманстрацыю экрана"
 #. Body shown when a failed screen share could not be fully stopped. {productName} is the app name.
 #: src/features/voice/components/alerts/ScreenShareRollbackIncompleteModal.tsx
 msgid "Screen sharing failed, but {productName} could not confirm that every capture path stopped. Stop sharing or disconnect from the call before continuing."
-msgstr "Дэманстрацыя экрана не ўдалася, але {productName} не можа пацвердзіць, што ўсе спосабы захопу спынены. Перш чым працягнуць, спыніце дэманстрацыю або адключыцеся ад званка."
+msgstr "Дэманстрацыя экрана не ўдалася, але {productName} не можа пацвердзіць, што ўсе спосабы захопу спынены. Перш чым працягнуць, спыніце дэманстрацыю або адключыцеся ад выкліку."
 
 #. Body of the screen-share-unsupported modal. Mentions specific browsers and OSes; keep all proper nouns intact.
 #: src/features/voice/components/alerts/ScreenShareUnsupportedModal.tsx
@@ -35115,12 +35115,12 @@ msgstr "Задайце пароль, каб уваходзіць з іншых �
 #. Reason shown when someone whose account has no password or passkey yet tries to start or join a call.
 #: src/features/user/utils/AccountGatePresentation.tsx
 msgid "Set a password to start or join calls."
-msgstr "Задайце пароль, каб пачынаць званкі або далучацца да іх."
+msgstr "Задайце пароль, каб пачынаць выклікі або далучацца да іх."
 
 #. Reason shown when someone whose account has no password or passkey yet tries to start or join a call in a group chat.
 #: src/features/user/utils/AccountGatePresentation.tsx
 msgid "Set a password to start or join group calls."
-msgstr "Задайце пароль, каб пачынаць групавыя званкі або далучацца да іх."
+msgstr "Задайце пароль, каб пачынаць групавыя выклікі або далучацца да іх."
 
 #. Reason shown when someone whose account has no password or passkey yet tries to submit a report.
 #: src/features/user/utils/AccountGatePresentation.tsx
@@ -35214,7 +35214,7 @@ msgstr "Ставіцца на адрэдагаваныя паведамленн�
 #. Describes a CSS attribute in the "Reference" tab of the quick CSS editor.
 #: src/features/theme_settings/editor/AppSelectors.ts
 msgid "Set on messages about a call."
-msgstr "Ставіцца на паведамленні пра званок."
+msgstr "Задаецца на паведамленні пра выклік."
 
 #. Describes a CSS attribute in the "Reference" tab of the quick CSS editor.
 #: src/features/theme_settings/editor/AppSelectors.ts
@@ -35806,7 +35806,7 @@ msgstr "Паказваць індыкатар тэрміну дзеяння да
 #. Developer voice status menu option for displaying participant avatars.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusInner.tsx
 msgid "Show call avatars"
-msgstr "Паказваць аватары ў званку"
+msgstr "Паказваць аватары ў выкліку"
 
 #. Action label that reveals a previously hidden remote camera feed.
 #: src/features/voice/components/voice_participant_tile/shared.ts
@@ -36251,7 +36251,7 @@ msgstr "Паказваць каляровы значок {productName} заме�
 
 #: src/features/user/components/modals/tabs/UserVoiceTab.tsx
 msgid "Show the ID of each voice connection next to people in calls and in voice channels. With it off, each device shows its type."
-msgstr "Паказваць ID кожнага галасавога падключэння побач з людзьмі ў званках і галасавых каналах. Калі выключана, кожная прылада паказвае свой тып."
+msgstr "Паказваць ідэнтыфікатар кожнага галасавога падлучэння побач з людзьмі ў выкліках і галасавых каналах. Калі выключана, кожная прылада паказвае свой тып."
 
 #. Switch in the dialog where a Visionary turns on the Operator Pass that comes with Visionary. Off by default. Operator is the badge name, keep it as is.
 #: src/features/premium/components/operator_pass/OperatorPassVisionaryModal.tsx
@@ -36632,12 +36632,12 @@ msgstr "Бязгучна"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
 msgid "Silent call"
-msgstr "Бязгучны званок"
+msgstr "Бязгучны выклік"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
 msgid "Silent calls"
-msgstr "Бязгучныя званкі"
+msgstr "Бязгучныя выклікі"
 
 #: src/features/voice/components/StreamSettingsMenuContent.tsx
 msgid "Silent when the capture device has no audio input of its own"
@@ -37617,12 +37617,12 @@ msgstr "Стварыць групавы чат"
 #. Confirm dialog body before starting a 1:1 video call.
 #: src/features/voice/utils/CallUtils.tsx
 msgid "Start a video call?"
-msgstr "Пачаць відэазванок?"
+msgstr "Пачаць відэавыклік?"
 
 #. Confirm dialog body before starting a 1:1 voice call.
 #: src/features/voice/utils/CallUtils.tsx
 msgid "Start a voice call?"
-msgstr "Пачаць галасавы званок?"
+msgstr "Пачаць галасавы выклік?"
 
 #. Primary button in the Operator Pass checkout dialog after the payment page expired. It goes back to the step with the checkboxes to open a new payment page.
 #: src/features/premium/components/modals/OperatorPassCheckoutModal.tsx
@@ -37632,7 +37632,7 @@ msgstr "Пачаць зноў"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Start call"
-msgstr "Пачаць званок"
+msgstr "Пачаць выклік"
 
 #: src/features/user/components/modals/tabs/UserVideoTab.tsx
 msgid "Start camera test and configure effects"
@@ -37697,7 +37697,7 @@ msgstr "Пачаць спачатку"
 #. Context-menu action on an empty voice channel that starts a peer-to-peer call there, where audio and video go directly between participants.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Start P2P call"
-msgstr "Пачаць P2P-званок"
+msgstr "Пачаць P2P-выклік"
 
 #. Button label shown before recording starts.
 #: src/features/voice/components/VoiceMessageComposerModal.tsx
@@ -37721,7 +37721,7 @@ msgstr "Пачаць агучванне"
 #. Button in the dialog offering to start a call in peer-to-peer mode. Starts an ordinary call that goes through a server instead.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Start standard call"
-msgstr "Пачаць звычайны званок"
+msgstr "Пачаць звычайны выклік"
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
@@ -37731,12 +37731,12 @@ msgstr "Пачынаць запампоўванне далучаных файл�
 #. Action label that initiates a video call (DM or group DM).
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Start video call"
-msgstr "Пачаць відэазванок"
+msgstr "Пачаць відэавыклік"
 
 #. Action label that initiates a voice call (DM or group DM).
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Start voice call"
-msgstr "Пачаць галасавы званок"
+msgstr "Пачаць галасавы выклік"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
@@ -38624,7 +38624,7 @@ msgstr "Перайсці на адзін слупок"
 #. Action that converts the current peer-to-peer call into an ordinary call that goes through a server. Everyone in the call moves over.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Switch to standard call"
-msgstr "Перайсці на звычайны званок"
+msgstr "Перайсці на звычайны выклік"
 
 #. Billing confirmation title for moving an active subscription down to the current price.
 #: src/features/app/components/dialogs/components/plutonium/SubscriptionCard.tsx
@@ -39988,7 +39988,7 @@ msgstr "Усе атрымаюць апавяшчэнне, калі вы пачн
 #. Title of the error modal shown when a voice moderation action targets someone no longer in voice.
 #: src/features/app/components/alerts/VoiceMemberModerationFailedModal.tsx
 msgid "They left the call"
-msgstr "Гэты чалавек пакінуў званок"
+msgstr "Гэты чалавек пакінуў выклік"
 
 #. Body of the error modal shown when a DM cannot be opened (blocked or no shared community).
 #: src/features/app/components/alerts/DmActionErrorModal.tsx
@@ -40149,7 +40149,7 @@ msgstr "Гэты браўзер або аўтэнтыфікатар не мож�
 #. Pre-join indicator shown beneath the Join button on a DM or group DM call where every connected participant supports E2EE.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "This call is end-to-end encrypted."
-msgstr "Гэты званок абаронены скразным шыфраваннем."
+msgstr "Гэты выклік абаронены скразным шыфраваннем."
 
 #. Error in the withdrawal dialog when the purchase or pass changed, for example because the certificate was delivered or the withdrawal period passed. "Withdraw" means using the consumer right of withdrawal on an Operator Pass purchase for a full refund, before the certificate is delivered or, where the law keeps the right after delivery such as in Brazil, within the days it gives. Never a word for taking money out.
 #: src/features/premium/components/operator_pass/OperatorPassWithdrawModal.tsx
@@ -41237,12 +41237,12 @@ msgstr "Гэты галасавы канал больш недаступны."
 #. Error shown when someone tries to join an end-to-end encrypted voice channel from a browser that cannot encrypt calls.
 #: src/features/voice/engine/media_engine_facade/shared.ts
 msgid "This voice channel uses end-to-end encryption, and this browser can't join encrypted calls."
-msgstr "Гэты галасавы канал выкарыстоўвае скразное шыфраванне, а гэты браўзер не можа далучацца да зашыфраваных званкоў."
+msgstr "Гэты галасавы канал выкарыстоўвае скразное шыфраванне, а гэты браўзер не можа далучацца да зашыфраваных выклікаў."
 
 #. Error shown when someone tries to join an end-to-end encrypted voice channel on a self-hosted instance opened over plain HTTP. HTTPS is a technical term, keep it as is.
 #: src/features/voice/engine/media_engine_facade/shared.ts
 msgid "This voice channel uses end-to-end encryption. Browsers only allow encrypted calls on sites that use HTTPS, and this instance doesn't use HTTPS."
-msgstr "Гэты галасавы канал выкарыстоўвае скразное шыфраванне. Браўзеры дазваляюць зашыфраваныя званкі толькі на сайтах з HTTPS, а гэты экзэмпляр не выкарыстоўвае HTTPS."
+msgstr "Гэты галасавы канал выкарыстоўвае скразное шыфраванне. Браўзеры дазваляюць зашыфраваныя выклікі толькі на сайтах з HTTPS, а гэты экзэмпляр не выкарыстоўвае HTTPS."
 
 #. Description text in the channel and chat user message. Preserve {silentMention}; it is inserted by code.
 #: src/features/channel/components/UserMessage.tsx
@@ -41577,7 +41577,7 @@ msgstr "Каб перадаць правы ўладальніка, перайд�
 #. Second sentence of the network blocked screen when the network is on a list of networks the instance does not accept. productName is the app name.
 #: src/features/auth/flow/AccountRestrictionScreen.tsx
 msgid "To use {productName}, connect from another network."
-msgstr "Каб карыстацца {productName}, падключыцеся з іншай сеткі."
+msgstr "Каб карыстацца {productName}, падлучыцеся з іншай сеткі."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/NotificationsSections.ts
@@ -42375,7 +42375,7 @@ msgstr "Калі выключыць вобласці доступу, прагр�
 
 #: src/features/voice/components/modals/HideOwnCameraConfirmModal.tsx
 msgid "Turning this off only hides your camera from your own view. Others in the call can still see your camera feed."
-msgstr "Калі выключыць, ваша камера схаваецца толькі ад вас. Іншыя ўдзельнікі званка па-ранейшаму будуць бачыць ваша відэа."
+msgstr "Калі выключыць, ваша камера схаваецца толькі ад вас. Іншыя ўдзельнікі выкліку па-ранейшаму будуць бачыць ваша відэа."
 
 #. Description under the switch "Show #operators" in the Operator Pass settings. #operators is a channel name, keep it as is. {labsName} is the name of the community, such as Fluxer Labs. Turning it off does not remove the account from the community, the pass or the badge.
 #: src/features/user/components/modals/tabs/operator_pass_tab/OperatorPassLabsGreetingSetting.tsx
@@ -42571,7 +42571,7 @@ msgstr "Не ўдалося адправіць галасавое паведам
 #. Title of the modal shown when a 1:1 call cannot be placed because the target user cannot be rung.
 #: src/features/voice/components/alerts/CallNotRingableModal.tsx
 msgid "Unable to start call"
-msgstr "Не ўдалося пачаць званок"
+msgstr "Не ўдалося пачаць выклік"
 
 #. Error message in the email change modal.
 #: src/features/user/components/modals/EmailChangeModal.tsx
@@ -44526,12 +44526,12 @@ msgstr "Відэа"
 #: src/features/user/components/modals/UserProfileMobileSheet.tsx
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Video call"
-msgstr "Відэазванок"
+msgstr "Відэавыклік"
 
 #. Plutonium page list item for saved video call backgrounds.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Video call backgrounds you can save"
-msgstr "Фоны для відэазванкоў, якія можна захаваць"
+msgstr "Фоны для відэавыклікаў, якія можна захаваць"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/VoiceVideoIndex.ts
@@ -44701,12 +44701,12 @@ msgstr "Паглядзець рэзервовыя коды"
 #. Action label in the DM channel header pill that opens an existing call without joining.
 #: src/features/channel/components/channel_view/dm_channel_view/shared.ts
 msgid "View call"
-msgstr "Адкрыць званок"
+msgstr "Адкрыць выклік"
 
 #. Aria label for the show-controls trigger when the call toolbar is auto-hidden.
 #: src/features/voice/components/VoiceCallView.tsx
 msgid "View call controls"
-msgstr "Паказаць элементы кіравання званком"
+msgstr "Паказаць элементы кіравання выклікам"
 
 #. Permission name: allows seeing a channel.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
@@ -44782,7 +44782,7 @@ msgstr "Паглядзець падрабязнасці інцыдэнту"
 #. Action label in the DM channel header pill that opens the incoming call ringer view.
 #: src/features/channel/components/channel_view/dm_channel_view/shared.ts
 msgid "View incoming call"
-msgstr "Паглядзець уваходны званок"
+msgstr "Паглядзець уваходны выклік"
 
 #. Button on the connection banner when maintenance is ongoing. Opens that maintenance on the status page.
 #: src/features/app/hooks/useConnectionNotice.ts
@@ -44867,7 +44867,7 @@ msgstr "Глядач пакідае трансляцыю"
 #. Button on the stage card at the top of the channel list, shown as unavailable while the stage screen is open, you are not connected to it and there is nothing to do.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Viewing this stage"
-msgstr "Гэта сцэна ўжо адкрыта"
+msgstr "Гэтая сцэна ўжо адкрытая"
 
 #. Color name. Names a suggested theme color in the setup wizard branding step and is read out by screen readers.
 #: src/features/app/components/setup/SetupBrandingFields.tsx
@@ -45011,12 +45011,12 @@ msgstr "Спалучэнні клавіш для гуку і відэа"
 #: src/features/user/components/modals/UserProfileMobileSheet.tsx
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Voice call"
-msgstr "Галасавы званок"
+msgstr "Галасавы выклік"
 
 #. Aria label for the compact / floating voice call tile. {statusText} is one of the connection status strings.
 #: src/features/voice/components/compact_voice_call_view/shared.ts
 msgid "Voice call. {statusText}."
-msgstr "Галасавы званок. {statusText}."
+msgstr "Галасавы выклік. {statusText}."
 
 #. Generic channel-type token used inside a wider delete confirmation string.
 #. Lowercase channel type label used inside channel-list accessible text.
@@ -45241,7 +45241,7 @@ msgstr "Чакаем, пакуль скончыцца павольны рэжы�
 #. Title of the screen shown in a stage channel before a moderator starts the stage. Also the status of the card at the top of the channel list for screen readers, and the line under the stage channel in the channel list, while you are in a stage that has not started.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Waiting for the stage to start"
-msgstr "Чаканне пачатку эфіру"
+msgstr "Чакаецца пачатак эфіру"
 
 #. Shown in the speakers section to listeners who joined a stage that has not started yet.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -47134,11 +47134,11 @@ msgstr "Вы страцілі доступ да гэтага захаванаг�
 
 #: src/features/channel/components/CallMessage.tsx
 msgid "You missed a call from <0/> that lasted {durationText}."
-msgstr "Вы прапусцілі званок ад <0/>, ён доўжыўся {durationText}."
+msgstr "Вы прапусцілі выклік ад <0/>, ён доўжыўся {durationText}."
 
 #: src/features/channel/components/CallMessage.tsx
 msgid "You missed a call from <0/>."
-msgstr "Вы прапусцілі званок ад <0/>."
+msgstr "Вы прапусцілі выклік ад <0/>."
 
 #. Inline error on the details step of the DSA report flow when the user has not completed email verification.
 #: src/features/moderation/components/pages/ReportPage.tsx
@@ -47470,7 +47470,7 @@ msgstr "Вы ў рэжыме папярэдняга прагляду"
 #. Subtitle below the connected-call header confirming the user is connected.
 #: src/features/voice/components/bottomsheets/DirectCallLobbyBottomSheet.tsx
 msgid "You're in the call"
-msgstr "Вы ў званку"
+msgstr "Вы ў выкліку"
 
 #. Body of the error modal shown when the user is already in the maximum number of communities.
 #: src/features/discovery/commands/DiscoveryJoinCommands.tsx

@@ -4,7 +4,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2025-09-12 11:17+0200\n"
-"PO-Revision-Date: 2026-12-07 16:05+0000\n"
+"PO-Revision-Date: 2026-12-09 21:44+0000\n"
 "Last-Translator: vlOd <66838724+vlOd2@users.noreply.github.com>\n"
 "Language-Team: Romanian <https://weblate.fluxer.tools/projects/fluxer/app/ro/>\n"
 "Language: ro\n"
@@ -191,7 +191,7 @@ msgstr "{actor} a modificat suprascrierile de permisiuni pentru canalul media {c
 #. Activity log summary for an older entry that only recorded that the permission overrides of a stage channel were changed, without saying which. A permission override is a channel-level exception to the permissions of a role or member. Use the same word for override as the channel permissions settings, such as Add override. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
 msgid "{actor} changed the permission overrides of the stage channel {channel}"
-msgstr ""
+msgstr "{actor} a modificat suprascrierile de permisiuni ale canalului de tip scenă {channel}"
 
 #. Activity log summary for an older entry that only recorded that the permission overrides of a text channel were changed, without saying which. A permission override is a channel-level exception to the permissions of a role or member. It allows or denies chosen permissions in one channel or category only. Use the same word for override as the channel permissions settings, such as Add override. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
@@ -306,12 +306,12 @@ msgstr "{actor} a creat rolul {role}"
 #. Activity log summary when a stage channel was created. A stage channel is a voice channel where a few speakers talk to a large audience. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the new channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
 msgid "{actor} created the stage channel {channel}"
-msgstr ""
+msgstr "{actor} a creat canalul scenă {channel}"
 
 #. Activity log summary when a stage channel was created inside a category. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the new channel, shown as a channel chip with its name. {category} is the category that holds it, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
 msgid "{actor} created the stage channel {channel} in {category}"
-msgstr ""
+msgstr "{actor} a creat canalul scenă {channel} în {category}"
 
 #. Activity log summary when a text channel was created. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the new channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
@@ -441,7 +441,7 @@ msgstr "{actor} a șters rolul {role}"
 #. Activity log summary when a stage channel was deleted. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the deleted channel, shown as a channel chip with the name it had.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
 msgid "{actor} deleted the stage channel {channel}"
-msgstr ""
+msgstr "{actor} a șters canalul scenă {channel}"
 
 #. Activity log summary for a sticker that was deleted from the community. {actor} is the member who deleted it, shown as a clickable user chip, or the word System. {name} is the name of the deleted sticker, shown in bold. The app adds the bold, so do not add ** or <b>.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogExpressionMessageMessages.ts
@@ -496,7 +496,7 @@ msgstr "{actor} s-a deconectat din canalul vocal"
 #. Activity log summary when a stage was ended. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the stage channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogStagePresentation.ts
 msgid "{actor} ended the stage in {channel}"
-msgstr ""
+msgstr "{actor} a încheiat scena pe {channel}"
 
 #. Activity log summary when a member followed an announcement channel, so messages published there are now copied into a channel of this community. {actor} is the member who followed it, shown as a clickable user chip, or the word System. {channel} is the channel in this community that receives the copies, shown as a channel chip.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogInviteWebhookMessages.ts
@@ -721,7 +721,7 @@ msgstr "{actor} a redenumit rolul {oldName} în {newName}"
 #. Activity log summary when the only change to a stage channel was its name. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {oldName} is the name before the change and {newName} the name after, both shown in bold. The app adds the bold, so do not add ** or <b>.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
 msgid "{actor} renamed the stage channel {oldName} to {newName}"
-msgstr ""
+msgstr "{actor} a redenumit canalul scenă {oldName} în {newName}"
 
 #. Activity log summary for a sticker that got a new name and no other change. Only the name changed. The sticker was not replaced with a different one. {actor} is the member who renamed it, shown as a clickable user chip, or the word System. {oldName} is the previous sticker name and {newName} is the new one, both shown in bold. The app adds the bold, so do not add ** or <b>.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogExpressionMessageMessages.ts
@@ -806,7 +806,7 @@ msgstr "{actor} și-a setat pseudonimul la {nick}"
 #. Activity log summary when a stage was started. A stage is a live event in a stage channel where a few speakers talk to a large audience. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the stage channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogStagePresentation.ts
 msgid "{actor} started the stage in {channel}"
-msgstr ""
+msgstr "{actor} a început scena în {channel}"
 
 #. Activity log summary when a thread was created. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the thread, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogThreadPresentation.ts
@@ -951,12 +951,12 @@ msgstr "{actor} a actualizat rolurile lui {target}"
 #. Activity log summary when settings of a stage channel were changed. The changes are listed as detail rows below it. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
 msgid "{actor} updated the stage channel {channel}"
-msgstr ""
+msgstr "{actor} a actualizat canalul scenă {channel}"
 
 #. Activity log summary when a live stage was changed, for example its topic. The changes are listed as detail rows below it. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the stage channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogStagePresentation.ts
 msgid "{actor} updated the stage in {channel}"
-msgstr ""
+msgstr "{actor} a actualizat scena în {channel}"
 
 #. Activity log summary for a sticker that was edited. The changes are listed as detail lines below it. {actor} is the member who edited it, shown as a clickable user chip, or the word System. {name} is the sticker name, shown in bold. The app adds the bold, so do not add ** or <b>.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogExpressionMessageMessages.ts
@@ -1114,7 +1114,7 @@ msgstr "{appName} va reporni pentru a finaliza actualizarea."
 #. Screen reader announcement when a message in a channel the reader is not looking at mentions them. authorName is who sent it, channelName is the channel name without a hash sign, messageText is a short preview of the message.
 #: src/features/ui/state/Notification.ts
 msgid "{authorName} mentioned you in {channelName}: {messageText}"
-msgstr ""
+msgstr "{authorName} te-a menționat în {channelName}: {messageText}"
 
 #. TTS sentence spoken for a normal message. {authorName} is the author display name, {formatted} is the speakable message body.
 #: src/features/voice/utils/TtsTextFormatter.ts
@@ -1141,7 +1141,7 @@ msgstr "{authorName}:"
 #. Screen reader announcement for one new message in the open channel. authorName is who sent it, messageText is a short preview of the message.
 #: src/features/channel/components/NewMessageAnnouncer.tsx
 msgid "{authorName}: {messageText}"
-msgstr ""
+msgstr "{authorName} a zis: {messageText}"
 
 #. Tooltip line and screen reader text on the reply bar mention toggle. The person you are replying to asked for no @mention on replies and you are warned before turning it on. authorNickname is their display name. The @ character is literal.
 #: src/features/channel/components/ChannelReplyBar.tsx
@@ -1311,7 +1311,7 @@ msgstr "{count, plural, one {{countLabel} an} few {{countLabel} ani} other {{cou
 #. Option in the send dialog for one gift length. duration is the gift length such as "1 month of Plutonium" and count is how many gifts of that length are waiting to be sent.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "{count, plural, one {{duration}, # ready} other {{duration}, # ready}}"
-msgstr ""
+msgstr "{count, plural, one {{duration}, # gata} other {{duration}, # gata}}"
 
 #: src/features/channel/components/channel_header_components/developer_tools/StateSummaryMenu.tsx
 msgid "{count, plural, one {# active override} other {# active overrides}}"
@@ -1329,7 +1329,7 @@ msgstr "{count, plural, one {# atașament} few {# atașamente} other {# de ataș
 #. Screen reader fragment listing the files attached to a message. count is the number of files, fileNames is a comma separated list of their names or descriptions.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "{count, plural, one {# attachment} other {# attachments}}: {fileNames}"
-msgstr ""
+msgstr "{count, plural, one {# atașament} other {# atașamente}}: {fileNames}"
 
 #. Read out by screen readers while typing in the badge filter of the "Badges" profile settings, with the number of badges that match.
 #: src/features/user/components/modals/tabs/my_profile_tab/ProfileBadgeSettings.tsx
@@ -1439,12 +1439,12 @@ msgstr "{count, plural, one {# element nu a putut fi adăugat} few {# elemente n
 #. Screen reader fragment for link previews (embeds) without a title on a message. count is the number.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "{count, plural, one {# link preview} other {# link previews}}"
-msgstr ""
+msgstr "{count, plural, one {# previzualizare de link} other {# previzualizări de linkuri}}"
 
 #. Title of the gift send dialog after several gift links were made at once. The links are listed under it.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "{count, plural, one {# link ready} other {# links ready}}"
-msgstr ""
+msgstr "{count, plural, one {# link pregătit} other {# linkuri pregătite}}"
 
 #. Status under the forum search box once results are in.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -1491,7 +1491,7 @@ msgstr "{count, plural, one {# mesaj nou} few {# mesaje noi} other {# de mesaje 
 #. Screen reader announcement when several new messages arrive in the open channel at once. count is how many, authorName and messageText describe the newest one.
 #: src/features/channel/components/NewMessageAnnouncer.tsx
 msgid "{count, plural, one {# new message} other {# new messages}}, latest from {authorName}: {messageText}"
-msgstr ""
+msgstr "{count, plural, one {# mesaj nou} other {# mesaje noi}}, cel mai recent de la {authorName}: {messageText}"
 
 #. Short label in the footer of a forum post card, meaning "# new messages". count is the number of unread messages. Keep it as short as possible. It shares one line with the message count and the time.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -1544,7 +1544,7 @@ msgstr "{count, plural, one {# persoană} few {# persoane} other {# de persoane}
 #. Line on a gift length in the gift inventory. count is how many gifts of that length are waiting to be sent.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "{count, plural, one {# ready} other {# ready}}"
-msgstr ""
+msgstr "{count, plural, one {# gata} other {# gata}}"
 
 #. Line above Favorites search results. query is what the person typed.
 #: src/features/favorites/components/FavoritesMessages.ts
@@ -1578,7 +1578,7 @@ msgstr "{count, plural, one {# sticker} few {# stickere} other {# de stickere}}"
 #. Screen reader fragment listing the stickers on a message. count is the number of stickers, stickerNames is a comma separated list of their names.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "{count, plural, one {# sticker} other {# stickers}}: {stickerNames}"
-msgstr ""
+msgstr "{count, plural, one {# abțibild} other {# abțibilduri}}: {stickerNames}"
 
 #. Screen-reader live-region announcement listing the number of message search suggestions. Preserve {count}; it is inserted by code.
 #: src/features/channel/components/message_search_bar/MessageSearchBar.tsx
@@ -1649,7 +1649,7 @@ msgstr "{count, plural, one {+# insignă în plus, arată toate} few {+# insigne
 #. Checkout button in the gift purchase dialog when more than one gift is chosen. count is 2 or more and total is the formatted price of all of them.
 #: src/features/premium/components/modals/GiftPlutoniumModal.tsx
 msgid "{count, plural, one {Buy # gift for {total}} other {Buy # gifts for {total}}}"
-msgstr ""
+msgstr "{count, plural, one {Cumpără # cadou pentru {total}} other {Cumpără # cadouri pentru {total}}}"
 
 #. Short muted line under a row of Operator Passes in the Operator Pass settings. {numbers} is the six-digit number of the certificate page of each pass in the row, such as 000123 or 000123, 000124. {count} is how many numbers there are. Use the usual abbreviation for number in your language, as on a certificate.
 #: src/features/premium/components/operator_pass/OperatorPassHoldingsSection.tsx
@@ -1720,7 +1720,7 @@ msgstr "{count, plural, one {Continuă să urmărești # stream și adaugă-l pe
 #. Button in the gift send dialog that makes one link for each of the chosen number of gifts.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "{count, plural, one {Make # link} other {Make # links}}"
-msgstr ""
+msgstr "{count, plural, one {Creează # link} other {Creează # linkuri}}"
 
 #. Toast after an import of favorites where every item in the file was already a favorite.
 #: src/features/favorites/commands/FavoritesTransferCommands.tsx
@@ -1749,12 +1749,12 @@ msgstr "{count, plural, one {Revocă # aplicație} few {Revocă # aplicații} ot
 #. Question in the bar above the message box after buying a gift from a group or community channel. count is how many gifts were bought, length is the gift length like 1 month.
 #: src/features/gift/components/ChatGiftSendBar.tsx
 msgid "{count, plural, one {Send your {length} gift here?} other {Send your # gifts here?}}"
-msgstr ""
+msgstr "{count, plural, one {Să trimiți cadoul tău {length} aici?} other {Să trimiți cele # cadouri ale tale aici?}}"
 
 #. Question in the bar above the message box after buying a gift from a direct message. count is how many gifts were bought, length is the gift length like 1 month, name is the display name of the other person.
 #: src/features/gift/components/ChatGiftSendBar.tsx
 msgid "{count, plural, one {Send your {length} gift to {name}?} other {Send your # gifts to {name}?}}"
-msgstr ""
+msgstr "{count, plural, one {Să trimiți cadoul tău {length} către {name}?} other {Să trimiți cele # cadouri ale tale către {name}?}}"
 
 #: src/features/app/components/layout/GroupedVoiceParticipant.tsx
 msgid "{count, plural, one {Show # device} other {Show # devices}}"
@@ -1799,11 +1799,11 @@ msgstr "{count, plural, one {Ești deja conectat la acest canal vocal de pe înc
 
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "{count, plural, one {You're already in this stage on # other device. What would you like to do?} other {You're already in this stage on # other devices. What would you like to do?}}"
-msgstr ""
+msgstr "{count, plural, one {Te afli deja în această scenă pe un alt dispozitiv. Ce dorești să faci?} other {Te afli deja în această scenă pe alte # dispozitive. Ce dorești să faci?}}"
 
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "{count, plural, one {You're already in this stage on another device. Switch to this device or cancel.} other {You're already using all # allowed connections for this stage. Switch to this device or cancel.}}"
-msgstr ""
+msgstr "{count, plural, one {Te afli deja în această scenă pe un alt dispozitiv. Treci la acest dispozitiv sau anulează.} other {Folosești deja toate cele # conexiuni permise pentru această scenă. Treci la acest dispozitiv sau anulează.}}"
 
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "{count, plural, one {You're already using the one allowed connection for this voice channel. Switch to this device or cancel.} other {You're already using all # allowed connections for this voice channel. Switch to this device or cancel.}}"
@@ -1825,7 +1825,7 @@ msgstr "{count} × {price}, cu taxe incluse, plătit o singură dată."
 #. Character counter next to the stage topic field. {count} is the current length and {max} the limit.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{count}/{max}"
-msgstr ""
+msgstr "{count}/{max}"
 
 #. Custom status clear-time label. dayLabel is a relative day such as "today" or a formatted date; timeString is the localized time.
 #: src/features/user/components/modals/CustomStatusModal.tsx
@@ -1890,7 +1890,7 @@ msgstr "cu {duration} în urma ta"
 #. Short gift length in the gift list, where every gift is Plutonium.
 #: src/features/gift/utils/GiftUtils.ts
 msgid "{durationQuantity, plural, one {# day} other {# days}}"
-msgstr ""
+msgstr "{durationQuantity, plural, one {# o zi} other {# zile}}"
 
 #. Gift duration label. PREMIUM_PRODUCT_NAME is the paid plan name.
 #: src/features/gift/utils/GiftUtils.ts
@@ -1900,7 +1900,7 @@ msgstr "{durationQuantity, plural, one {# zi} few {# zile} other {# de zile}} de
 #. Short gift length in the gift list, where every gift is Plutonium.
 #: src/features/gift/utils/GiftUtils.ts
 msgid "{durationQuantity, plural, one {# month} other {# months}}"
-msgstr ""
+msgstr "{durationQuantity, plural, one {# lună} other {# luni}}"
 
 #. Gift duration label. PREMIUM_PRODUCT_NAME is the paid plan name.
 #: src/features/gift/utils/GiftUtils.ts
@@ -1910,7 +1910,7 @@ msgstr "{durationQuantity, plural, one {# lună} few {# luni} other {# de luni}}
 #. Short gift length in the gift list, where every gift is Plutonium.
 #: src/features/gift/utils/GiftUtils.ts
 msgid "{durationQuantity, plural, one {# week} other {# weeks}}"
-msgstr ""
+msgstr "{durationQuantity, plural, one {# săptămână} other {# săptămâni}}"
 
 #. Gift duration label. PREMIUM_PRODUCT_NAME is the paid plan name.
 #: src/features/gift/utils/GiftUtils.ts
@@ -1920,7 +1920,7 @@ msgstr "{durationQuantity, plural, one {# săptămână} few {# săptămâni} ot
 #. Short gift length in the gift list, where every gift is Plutonium.
 #: src/features/gift/utils/GiftUtils.ts
 msgid "{durationQuantity, plural, one {# year} other {# years}}"
-msgstr ""
+msgstr "{durationQuantity, plural, one {# an} other {# ani}}"
 
 #. Gift duration label. PREMIUM_PRODUCT_NAME is the paid plan name.
 #: src/features/gift/utils/GiftUtils.ts
@@ -1947,7 +1947,7 @@ msgstr "{emojiName} (nu s-a putut încărca)"
 #. Screen reader fragment for one reaction on a message, such as "thumbsup, 2 reactions". emojiName is the emoji name, count is how many people reacted with it.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "{emojiName}, {count, plural, one {# reaction} other {# reactions}}"
-msgstr ""
+msgstr "{emojiName}, {count, plural, one {# reacție} other {# reacți}}"
 
 #. Short label in the shared app message reactions content. Preserve placeholders {emojiName}, {reactionCountText}; they are inserted by code.
 #: src/features/app/components/shared/MessageReactionsContent.tsx
@@ -2181,27 +2181,27 @@ msgstr "{length, plural, one {# spectator} few {# spectatori} other {# de specta
 #. Accessible name of one option in the gift length select, such as "1 year for $49.99". length is the gift length and price is a formatted price.
 #: src/features/premium/components/modals/GiftPlutoniumModal.tsx
 msgid "{length} for {price}"
-msgstr ""
+msgstr "{length} pentru {price}"
 
 #. Title of the action sheet for a sent gift that one person can claim. length is the gift length, like 1 month. userTag is the display name of that person.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "{length} for {userTag}"
-msgstr ""
+msgstr "{length} pentru {userTag}"
 
 #. Title of the action sheet for a sent gift that only members of one community can claim. length is the gift length, like 1 month. communityName is the community name.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "{length} for members of {communityName}"
-msgstr ""
+msgstr "{length} pentru membrii {communityName}"
 
 #. Title of the action sheet for gifts that wait to be sent. length is the gift length, like 1 month. count is how many gifts of that length are waiting to be sent.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "{length}, {count, plural, one {# ready} other {# ready}}"
-msgstr ""
+msgstr "{length}, {count, plural, one {# gata} other {# gata}}"
 
 #. Title of the action sheet for a sent gift that anyone with the link can claim. length is the gift length, like 1 month.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "{length}, anyone with the link"
-msgstr ""
+msgstr "{length}, oricine are linkul"
 
 #. Tooltip of the line and column button in the status bar of the quick CSS editor.
 #: src/features/theme_settings/components/QuickCssStatusBar.tsx
@@ -2281,7 +2281,7 @@ msgstr "{name} ({host})"
 #. Says who is speaking on a live stage, on the live stage card and under the stage in the channel list. The placeholder is the first speaker, the count is how many more people are speaking.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{name} and {count, plural, one {# other} other {# others}}"
-msgstr ""
+msgstr "{name} și {count, plural, one {# altul} other {# alții}}"
 
 #. Line at the bottom of the stage waiting screen when three or more people are in the stage. {name} is one display name, {count} is how many others are there.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -2326,7 +2326,7 @@ msgstr "{name}, fișier lipsă"
 #. Accessible label of a listener in a stage who raised a hand. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{name}, hand raised"
-msgstr ""
+msgstr "{name}, mână ridicată"
 
 #. Accessible label of the tile of someone on stage. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -2763,7 +2763,7 @@ msgstr "{renderedPresenceCount} online"
 #. Shown under the list of new gift links when fewer gifts were ready to send than the number chosen, for example because some were sent from another device.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "{requested, plural, one {You chose # gift, but fewer were ready.} other {You chose # gifts, but fewer were ready.}}"
-msgstr ""
+msgstr "{requested, plural, one {Ai ales # cadou, dar au fost gata mai puține.} other {Ai ales # cadouri, dar au fost gata mai puține.}}"
 
 #: src/features/voice/utils/noise_suppression/NoiseSuppressionLabels.ts
 msgid "{requestedLabel} could not start. Using {effectiveLabel} instead."
@@ -2952,19 +2952,19 @@ msgstr "{username} a schimbat numele canalului."
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "{username} changed the stage topic to {topic}."
-msgstr ""
+msgstr "{username} a schimbat subiectul scenei în {topic}."
 
 #. Plain text of the system message posted when someone ends a stage. {topic} is the stage topic.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "{username} ended the stage {topic}."
-msgstr ""
+msgstr "{username} a încheiat scena {topic}."
 
 #. Plain text of the system message posted when a stage ends.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "{username} ended the stage."
-msgstr ""
+msgstr "{username} a încheiat scena."
 
 #. Plain-text system message used in previews and screen readers when someone makes this channel follow an announcement channel. name is the follower webhook name, usually the source community and channel.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
@@ -3405,7 +3405,7 @@ msgstr "3 luni"
 #. Option in the gift link expiry field. The link stops working after 30 days.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "30 days"
-msgstr ""
+msgstr "30 de zile"
 
 #. Fixed duration label for a 30-minute interval. Used as a standalone label in duration text or option lists.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -3649,7 +3649,7 @@ msgstr "Un semn mic lângă numele instanței tale în comutatorul de cont și �
 #. Option in the send dialog. Only one chosen person can claim the gift.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "A specific person"
-msgstr ""
+msgstr "O persoană specifică"
 
 #. Heading of a slide in the Operator Pass checkout dialog about the Operators' wall. The Operators' wall is a section on the website's homepage that shows Operators, the people who have an Operator Pass, with their avatars and names. Keep the word Operators in English. Never suggest the spot belongs to the buyer or is what the price pays for.
 #: src/features/premium/components/operator_pass/checkout/OperatorPassShowcaseSlides.ts
@@ -5907,14 +5907,14 @@ msgstr "Oricine te găsește îți poate trimite o cerere. Dezactivează aceast�
 #. One-line note in the gift send dialog when anyone with the link can claim the gift. A script is a program some people run to claim gifts automatically.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Anyone who sees the link can claim it, even with a script."
-msgstr ""
+msgstr "Oricine vede linkul îl poate revendica, chiar și cu ajutorul unui script."
 
 #. Line in the gift list that says anyone who has the gift link can claim it.
 #. Option in the send dialog. Anyone who has the gift link can claim the gift.
 #: src/features/gift/components/GiftSendModal.tsx
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Anyone with the link"
-msgstr ""
+msgstr "Oricine are linkul"
 
 #. Warning under the recovery key in the recovery kit modal.
 #: src/features/auth/components/modals/RecoveryKitModal.tsx
@@ -7808,7 +7808,7 @@ msgstr "Cumpără un cadou {premiumProductName} din fila {premiumProductName} pe
 #. Button in the gift send dialog when there are no gifts ready to send. Opens the gift purchase dialog.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Buy a gift"
-msgstr ""
+msgstr "Cumpără un cadou"
 
 #. Checkout button for buying a gift subscription.
 #: src/features/premium/utils/PremiumMessageDescriptors.ts
@@ -7818,7 +7818,7 @@ msgstr "Cumpără cadou"
 #. Button in the gift send dialog that opens the gift purchase dialog with the gift length and count of the last purchase already chosen.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Buy more"
-msgstr ""
+msgstr "Cumpără mai mult"
 
 #: src/features/guild/components/modals/add_guild_modal/GuildCreateShared.tsx
 msgid "By creating a community, you agree to follow and uphold the <0>{PRODUCT_NAME} community guidelines</0>."
@@ -8054,7 +8054,7 @@ msgstr "Poate instanța ta să trimită e-mailuri?"
 #. Line on a sent gift when the only person who can claim it deleted their account.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Can't be claimed right now. Edit it to choose someone else."
-msgstr ""
+msgstr "Nu poate fi revendicat în acest moment. Modifică-l pentru a alege pe altcineva."
 
 #. Title of the native dialog shown when the desktop app has repeatedly failed to load because it cannot reach the servers.
 #: src/features/app/components/BootstrapErrorScreen.tsx
@@ -8165,7 +8165,7 @@ msgstr "Anulează importul"
 #. Action for stage moderators that takes back an open ask to go on stage, so the person keeps listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Cancel invite"
-msgstr ""
+msgstr "Anulează invitația"
 
 #. Billing button that cancels a scheduled move to a lower subscription price.
 #: src/features/app/components/dialogs/components/plutonium/SubscriptionActions.tsx
@@ -8796,7 +8796,7 @@ msgstr "A modificat subiectul de la {oldText} la {newText}"
 #. Activity log detail row under an updated stage whose topic changed. Past tense record, never an instruction. {oldTopic} and {newTopic} are shown as quoted text by the app.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogStagePresentation.ts
 msgid "Changed the topic from {oldTopic} to {newTopic}"
-msgstr ""
+msgstr "Subiectul a fost schimbat din {oldTopic} în {newTopic}"
 
 #. Activity log detail row under an updated voice channel whose maximum number of people who can join at once changed. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person. {oldCount} is the maximum before the change and {newCount} the maximum after, both plain numbers.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
@@ -9320,7 +9320,7 @@ msgstr "Alege o parolă nouă. Primești un kit de recuperare nou, iar acesta nu
 #. Placeholder of the person picker in the gift send dialog.
 #: src/features/gift/components/GiftRecipientField.tsx
 msgid "Choose a person"
-msgstr ""
+msgstr "Alege o persoană"
 
 #. Description text in the accessibility tab.
 #: src/features/user/components/modals/tabs/AccessibilityTab.tsx
@@ -9666,22 +9666,22 @@ msgstr "Revendică-ți cadoul pentru a-ți activa abonamentul {premiumProductNam
 #: src/features/gift/utils/GiftLinkExport.ts
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Claimed"
-msgstr ""
+msgstr "Revendicat"
 
 #. Line on a claimed gift in the gift inventory. userTag is the display name of the person who claimed it.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Claimed by {userTag} on {date}"
-msgstr ""
+msgstr "Revendicat de {userTag} pe {date}"
 
 #. Settings section label for gifts claimed in the last 7 days.
 #: src/features/user/components/settings_utils/section_registry/GeneralSettingsSections.ts
 msgid "Claimed gifts"
-msgstr ""
+msgstr "Cadouri revendicate"
 
 #. Line on a claimed gift in the gift inventory when the person who claimed it is not known.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Claimed on {date}"
-msgstr ""
+msgstr "Revendicat pe {date}"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
@@ -10153,7 +10153,7 @@ msgstr "Restrânge {folderName}"
 #. Accessible label of the stage section heading button while the section is open. The placeholder is the section name, On stage or Listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Collapse {section}"
-msgstr ""
+msgstr "Restrânge {section}"
 
 #. Action label that collapses every channel category.
 #: src/features/ui/action_menu/items/CategoryMenuData.tsx
@@ -10327,7 +10327,7 @@ msgstr "Comunitățile listate în secțiunea „Explorează” au nevoie cel pu
 #. Screen reader label for the vertical list of communities and direct messages on the left edge of the app.
 #: src/features/app/components/layout/GuildsLayout.tsx
 msgid "Communities sidebar"
-msgstr ""
+msgstr "Bara laterală a comunităților"
 
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/DefaultNotificationsSection.tsx
 msgid "Communities with over 250 people are forced onto the \"mentions only\" setting. Your original setting is preserved and will be restored if the community drops below 250 members."
@@ -11676,7 +11676,7 @@ msgstr "Copiază linkul către secțiune"
 #: src/features/gift/components/GiftSendModal.tsx
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Copy links"
-msgstr ""
+msgstr "Copiază linkurile"
 
 #. Generic media context menu action label when the specific type is unknown.
 #: src/features/ui/action_menu/items/MediaMenuData.tsx
@@ -12303,7 +12303,7 @@ msgstr "Nu s-a putut deschide portalul de facturare"
 #. Title of the error shown when posting a gift link in a channel fails. The gift link still works.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Couldn't post the gift"
-msgstr ""
+msgstr "Nu am putut trimite cadoul"
 
 #. Title of the error modal shown when a cropped group icon cannot be processed.
 #: src/features/channel/components/modals/EditGroupModal.tsx
@@ -12587,7 +12587,7 @@ msgstr "Nu s-a putut actualiza clonarea emoji-urilor"
 #. Title of the error shown when changing a gift link or who can claim a gift fails.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Couldn't update gift"
-msgstr ""
+msgstr "Nu s-a putut actualiza cadoul"
 
 #. Title of the error modal shown when the passkey two-factor setting could not be saved.
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
@@ -14636,7 +14636,7 @@ msgstr "Mesaj direct"
 #. Screen reader announcement when a direct message arrives in a conversation the reader is not looking at. authorName is who sent it, messageText is a short preview of the message.
 #: src/features/ui/state/Notification.ts
 msgid "Direct message from {authorName}: {messageText}"
-msgstr ""
+msgstr "Mesaj direct de la {authorName}: {messageText}"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
@@ -14928,7 +14928,7 @@ msgstr "Deconectează toate dispozitivele"
 #. Button in the dialog when the last stage moderator disconnects. Disconnects and ends the stage for everyone.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Disconnect and end"
-msgstr ""
+msgstr "Deconectează și încheie"
 
 #. Voice menu action that disconnects one active device or session from voice chat.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
@@ -14998,7 +14998,7 @@ msgstr "Ignoră mențiunea"
 #. Button that hides the "raised a hand" message in the stage chat for a stage moderator.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Dismiss message"
-msgstr ""
+msgstr "Închide mesajul"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleEditor.tsx
@@ -15168,7 +15168,7 @@ msgstr "Vrei să blochezi și mesajele directe de la membrii comunităților tal
 #. Title of the dialog when the last stage moderator on stage disconnects from a live stage. The moderator can leave and keep the stage live, or leave and end it.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Do you want to also end the stage?"
-msgstr ""
+msgstr "Vrei să închei și scena?"
 
 #. Body of the confirmation shown before joining a community listed in Explore from an expression info card. {communityName} is the community name.
 #: src/features/expressions/components/ExpressionInfoCard.tsx
@@ -15402,7 +15402,7 @@ msgstr "Descarcă programul de instalare"
 #. Accessible label of the button in the heading of the sent gifts section that downloads all sent gift links as a spreadsheet file.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Download links"
-msgstr ""
+msgstr "Linkuri de descărcare"
 
 #. Button or menu action label in the channel and chat media container. Keep it concise.
 #. Generic media context menu download action when the specific type is unknown.
@@ -15783,7 +15783,7 @@ msgstr "Editează detaliile"
 #. Title of the dialog that changes who can claim a gift that was already sent.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Edit gift"
-msgstr ""
+msgstr "Editează cadoul"
 
 #. Permission description in the role/permission editor for the Manage Community permission. Refers to top-level community settings, not per-channel.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
@@ -15977,7 +15977,7 @@ msgstr "Text editabil:"
 #. Screen reader fragment for a message that has been edited. Lowercase because it appears inside a longer sentence.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "edited"
-msgstr ""
+msgstr "editat"
 
 #. Shown on a bookmarked message when the original was edited after the bookmark was made. The bookmark keeps the old text.
 #: src/features/favorites/components/BookmarkMessages.ts
@@ -16582,17 +16582,17 @@ msgstr "Oprește partajarea ecranului"
 #. Button for stage moderators that ends the live stage for everyone.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "End stage"
-msgstr ""
+msgstr "Închide scena"
 
 #. Menu item for stage moderators, in the menu on the disconnect button and in the stage options menu. Ends the live stage for everyone in it.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "End stage for everyone"
-msgstr ""
+msgstr "Închide scena pentru toată lumea"
 
 #. Title of the confirmation dialog before a moderator ends a live stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "End the stage?"
-msgstr ""
+msgstr "Închei scena?"
 
 #. Pre-join indicator shown beneath the Join button on a DM or group DM call where at least one connected participant (typically an outdated bot) does not support E2EE.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
@@ -17106,7 +17106,7 @@ msgstr ""
 #. Body of the confirmation dialog before a moderator ends a live stage, when ending it disconnects everyone.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Everyone in the stage is disconnected."
-msgstr ""
+msgstr "Toată lumea din această scenă este deconectată."
 
 #. Body of the confirmation dialog before a moderator ends a live stage, when the moderator cannot disconnect people.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -17197,7 +17197,7 @@ msgstr "Extinde"
 #. Accessible label of the stage section heading button while the section is collapsed. The placeholder is the section name, On stage or Listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Expand {section}"
-msgstr ""
+msgstr "Extinde {section}"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
@@ -18524,7 +18524,7 @@ msgstr "Timp de {twentyFourHours} de ore"
 #. Line on a gift that says which one person can claim it. userTag is the display name of that person.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "For {userTag}"
-msgstr ""
+msgstr "Pentru {userTag}"
 
 #: src/features/user/components/modals/tabs/LanguageTab.tsx
 msgid "For British eyes only..."
@@ -18533,7 +18533,7 @@ msgstr "Doar pentru ochii britanicilor…"
 #. Line on a gift that says only members of one community can claim it. communityName is the community name.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "For members of {communityName}"
-msgstr ""
+msgstr "Pentru membrii {communityName}"
 
 #. Warning on GNOME when the push-to-mute shortcut uses a key combination. Letting go of a modifier key such as Ctrl before the main key can leave the microphone muted.
 #: src/features/user/components/modals/tabs/components/SystemShortcutsSection.tsx
@@ -19393,17 +19393,17 @@ msgstr "Link cadou"
 #. Title of the gift send dialog after the gift link was copied. The gift link is shown under it.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Gift link copied"
-msgstr ""
+msgstr "Linkul cadoului a fost copiat"
 
 #. Title of the gift send dialog when the gift link was made but posting or copying it failed.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Gift link ready"
-msgstr ""
+msgstr "Linkul cadoului este gata"
 
 #. Accessible label of the field that lists several gift links, one per line.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Gift links"
-msgstr ""
+msgstr "Linkuri pentru cadouri"
 
 #. Title for gift claim or redemption errors when the gift code does not exist or cannot be found.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
@@ -19428,7 +19428,7 @@ msgstr "Cadou valorificat!"
 #. Title of the gift send dialog after the gift was posted in a channel or direct message. The gift link is shown under it.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Gift sent"
-msgstr ""
+msgstr "Cadou trimis"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/PlutoniumIndex.ts
@@ -19438,7 +19438,7 @@ msgstr "Abonament cadou"
 #. Toast after saving changes to who can claim a gift.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Gift updated"
-msgstr ""
+msgstr "Cadou actualizat"
 
 #. Toast after copying a gift link in the gift inventory.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
@@ -19492,12 +19492,12 @@ msgstr "Cadourile nu sunt disponibile momentan."
 #. Description of the gift inventory section with recently claimed gifts.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Gifts claimed in the last 7 days."
-msgstr ""
+msgstr "Cadouri revendicate în ultimele 7 zile."
 
 #. Settings section label for bought gifts that have not been sent yet.
 #: src/features/user/components/settings_utils/section_registry/GeneralSettingsSections.ts
 msgid "Gifts ready to send"
-msgstr ""
+msgstr "Cadouri gata de trimis"
 
 #. Short description of donations on the Plutonium page.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
@@ -19872,7 +19872,7 @@ msgstr "Numele grupului nu poate depăși 100 de caractere"
 
 #: src/features/user/components/modals/tabs/component_gallery_tab/IndicatorsTab.tsx
 msgid "Group online status"
-msgstr "Stare online în grup"
+msgstr "Starea online a grupului"
 
 #. Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).
 #. Short label in the direct message member list item. Keep it concise.
@@ -20300,7 +20300,7 @@ msgstr "Ascunde miniatura de previzualizare"
 #. Tooltip of the stage header button that closes the requests to speak panel for stage moderators.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Hide requests"
-msgstr ""
+msgstr "Ascunde solicitările"
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
@@ -20310,7 +20310,7 @@ msgstr "Ascunde fereastra când este minimizată și redeschide-o din bara de si
 #. Label of the X button on the stage card at the top of the channel list, and of the full width button on that card after the stage ended. Hides the card. It comes back for the next stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Hide this stage"
-msgstr ""
+msgstr "Ascunde această scenă"
 
 #. Short label in the messages tab. Keep it concise.
 #: src/features/user/components/modals/tabs/appearance_tab/MessagesTab.tsx
@@ -20440,7 +20440,7 @@ msgstr "Gazdă"
 #. One-line description of the stage channel type in the create channel modal.
 #: src/features/channel/utils/ChannelCreateModalUtils.ts
 msgid "Host talks and events for a large audience"
-msgstr ""
+msgstr "Organizează prezentări și evenimente pentru un public numeros"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -20499,7 +20499,7 @@ msgstr "Cât timp rămâne persoana în timeout."
 #: src/features/gift/components/GiftQuantityStepper.tsx
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "How many"
-msgstr ""
+msgstr "Câte"
 
 #. Description for the /ban delete_messages option.
 #: src/features/devtools/hooks/useCommands.ts
@@ -21157,7 +21157,7 @@ msgstr "Într-un apel"
 
 #: src/features/user/components/profile/VoiceActivityCard.tsx
 msgid "In a stage"
-msgstr ""
+msgstr "Într-o scenă"
 
 #. Status label in the mobile direct-call lobby bottom sheet when the user is connected.
 #. Status text in the DM channel header pill while the user is actively in the call on this device.
@@ -21831,7 +21831,7 @@ msgstr "Invitație revocată"
 #. Disabled button in the raised hands panel after a moderator asked someone to come on stage, until that person says yes or no.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Invite sent"
-msgstr ""
+msgstr "Invitație trimisă"
 
 #. Toast confirming a community invite was sent to a DM recipient. guildName is the community name.
 #: src/features/ui/action_menu/items/dm_menu_data/shared.ts
@@ -21976,7 +21976,7 @@ msgstr "ISO 8601"
 #. Body of the confirmation before the buyer redeems one of their own gifts. duration is the gift length such as "1 month of Plutonium".
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "It adds {duration} to your account, and you can't send it to anyone afterwards."
-msgstr ""
+msgstr "Adaugă {duration} în contul tău și, ulterior, nu îl mai poți trimite nimănui."
 
 #. Line in the dialog for an Operator Pass someone passed on to you. It is the pass.
 #: src/features/premium/components/operator_pass/OperatorPassOfferModal.tsx
@@ -22134,7 +22134,7 @@ msgstr "Alătură-te apelului"
 #. Confirm dialog body shown before joining a stage channel from a context where confirmation is required.
 #: src/features/voice/hooks/usePendingVoiceConnection.tsx
 msgid "Join this stage as a listener?"
-msgstr ""
+msgstr "Te alături acestei scene ca ascultător?"
 
 #. Notice above the composer when the user is not a member of the thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -22373,7 +22373,7 @@ msgstr "Păstrează copii pe acest computer"
 #. Option in the gift link expiry field when editing a gift. Keeps the link and its current expiry.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Keep current"
-msgstr ""
+msgstr "Păstrează setările actuale"
 
 #. Review value when attachments are kept.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
@@ -22426,7 +22426,7 @@ msgstr "Scrie citatul pe un singur rând."
 #. Error under the stage topic field when the topic is too long. {max} is the largest number of characters allowed.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Keep the topic to {max} characters or fewer."
-msgstr ""
+msgstr "Limitează subiectul la cel mult {max} caractere."
 
 #. Description text in the secrets section.
 #: src/features/user/components/modals/tabs/applications_tab/application_detail/SecretsSection.tsx
@@ -22756,7 +22756,7 @@ msgstr "Părăsește în liniște"
 #. Button for a stage speaker that moves them back to the audience and turns off their camera and screen share. They stay connected and keep listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Leave the stage"
-msgstr ""
+msgstr "Părăsește scena"
 
 #. Note under the SMTP username and password fields in the setup wizard. SMTP relays on a private network often need no sign-in.
 #: src/features/app/components/setup/SetupEmailSteps.tsx
@@ -22830,7 +22830,7 @@ msgstr "Tarif vechi"
 #. Column heading in the downloaded spreadsheet of gift links. The gift length, such as "1 month".
 #: src/features/gift/utils/GiftLinkExport.ts
 msgid "Length"
-msgstr ""
+msgstr "Durată"
 
 #. Time left before a poll closes, when it closes within a minute.
 #: src/features/messaging/utils/PollUtils.ts
@@ -23083,7 +23083,7 @@ msgstr "Link copiat."
 #. Line in the gift list when the gift link has stopped working. The gift itself can still be sent again.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Link expired"
-msgstr ""
+msgstr "Link expirat"
 
 #: src/features/auth/components/pages/VerifyEmailPage.tsx
 msgid "Link expired. Your email was likely already verified."
@@ -23139,7 +23139,7 @@ msgstr "Previzualizare link sau încorporare"
 #. Screen reader fragment for a link preview (embed) on a message. title is the title of the linked page or post.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "link preview: {title}"
-msgstr ""
+msgstr "previzualizare link: {title}"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -23149,19 +23149,19 @@ msgstr "Previzualizări linkuri"
 #. Toast after stopping a gift link.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Link stopped. The gift is ready to send again."
-msgstr ""
+msgstr "Linkul a fost oprit. Cadoul este gata pentru a fi trimis din nou."
 
 #. Column heading in the downloaded spreadsheet of gift links. The date and time the link stops working, or "Never".
 #. Label of the field in the gift send dialog that picks when the gift link stops working. The gift itself never expires.
 #: src/features/gift/components/GiftSendModal.tsx
 #: src/features/gift/utils/GiftLinkExport.ts
 msgid "Link stops working"
-msgstr ""
+msgstr "Linkul nu va mai funcționa"
 
 #. Line in the gift list saying when a gift link stops working. relativeTime is a localised relative time such as "in 3 days" or "in 2 hours".
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Link stops working {relativeTime}"
-msgstr ""
+msgstr "Linkul nu va mai funcționa {relativeTime}"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
@@ -23265,7 +23265,7 @@ msgstr "Listată în secțiunea „Explorează”"
 #. Heading above the people listening in a stage channel. The number of listeners follows it.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Listening"
-msgstr ""
+msgstr "Ascultă"
 
 #. Short label in the markdown tab. Keep it concise.
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
@@ -23290,7 +23290,7 @@ msgstr "Lituaniană"
 #. Lowercase state label used inside channel-list accessible text for a stage channel with a stage running.
 #: src/features/app/components/layout/ChannelItem.tsx
 msgid "live"
-msgstr ""
+msgstr "în direct"
 
 #. Badge label shown on a live or actively-streaming surface.
 #: src/features/ui/components/LiveBadge.tsx
@@ -23677,7 +23677,7 @@ msgstr "Gestionează emoji și stickere"
 #. Button on a gift the viewer sent. Opens the gift list in settings at that gift.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Manage gift"
-msgstr ""
+msgstr "Gestionează cadoul"
 
 #: src/features/channel/components/modals/channel_tabs/ChannelWebhooksTab.tsx
 msgid "Manage incoming webhooks that can post messages into this channel."
@@ -24276,7 +24276,7 @@ msgstr "Membrii nu vor vedea această secțiune până nu are un rol."
 #. Option in the send dialog. Only members of one chosen community can claim the gift.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Members of a community"
-msgstr ""
+msgstr "Membri ai unei comunități"
 
 #. Description of the "Not 18+" choice in channel settings when the community is not 18+.
 #: src/features/channel/components/modals/channel_tabs/channel_overview_tab/AgeRestrictionSection.tsx
@@ -24492,7 +24492,7 @@ msgstr "Bară de acțiuni mesaje"
 #. Screen reader label for the row of buttons (react, reply, more) shown on a focused or hovered message.
 #: src/features/channel/components/MessageActionBar.tsx
 msgid "Message actions"
-msgstr ""
+msgstr "Acțiuni asupra mesajului"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
@@ -24724,7 +24724,7 @@ msgstr "Mesajele de la persoanele pe care le-ai blocat nu apar deloc în canale"
 #. Screen reader label for the list of messages in a community channel or thread. Preserve {channelName}; it is inserted by code.
 #: src/features/channel/components/ChannelMessages.tsx
 msgid "Messages in {channelName}"
-msgstr ""
+msgstr "Mesaje în {channelName}"
 
 #. Label in the sensitive content tab.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
@@ -24754,7 +24754,7 @@ msgstr "Mesaje de până la {count, plural, one {# caracter} few {# caractere} o
 #. Screen reader label for the list of messages in a direct message or group. recipientName is the person or group name.
 #: src/features/channel/components/ChannelMessages.tsx
 msgid "Messages with {recipientName}"
-msgstr ""
+msgstr "Mesaje cu {recipientName}"
 
 #. Plutonium page list item for the bookmark limit.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
@@ -24918,7 +24918,7 @@ msgstr "Cuvinte scrise greșit"
 #. Developer / debug surface — keep terse and technical. Label in the developer Nagbar controls panel for the banner that points to the Fluxer app on the App Store and Google Play.
 #: src/features/devtools/components/NagbarControls.ts
 msgid "Mobile app nagbar"
-msgstr ""
+msgstr "Nagbar a aplicației mobile"
 
 #. Aria label on a participant tile icon that indicates the participant is on mobile.
 #. Name of one of several voice connections of the same person, shown in place of the connection ID when the user hides connection IDs.
@@ -25117,7 +25117,7 @@ msgstr "Mai multe opțiuni pentru {name}"
 #. Accessible label of the menu button in the stage header with Edit topic and End stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "More stage options"
-msgstr ""
+msgstr "Mai multe opțiuni de scenă"
 
 #. Submenu label that contains additional sticker context menu actions.
 #: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
@@ -25201,7 +25201,7 @@ msgstr "Înapoi în istoricul canalelor vizualizate"
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. The sections are the community list, the channel list, your user area, the messages, the message composer and the member list. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Move between sections of the app"
-msgstr ""
+msgstr "Navighează între secțiunile aplicației"
 
 #. Row in the quick CSS editor shortcuts dialog.
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx
@@ -26006,12 +26006,12 @@ msgstr "Grup nou"
 #. Menu action on a sent gift in the gift inventory. Makes a new link and the old link stops working at once.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "New link"
-msgstr ""
+msgstr "Link nou"
 
 #. Toast after making a new gift link.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "New link made. The old link no longer works."
-msgstr ""
+msgstr "A fost creat un link nou. Linkul vechi nu mai funcționează."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Tooltip on the new message button at the top of the DM list.
@@ -26857,7 +26857,7 @@ msgstr "Nu, fiecare nume de utilizator este unic"
 #. Button in the dialog when the last stage moderator disconnects. Disconnects and keeps the stage live.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "No, just disconnect"
-msgstr ""
+msgstr "Nu, doar deconectează-te"
 
 #. Setup wizard option that keeps attachments until someone deletes them.
 #: src/features/app/components/setup/SetupAttachmentsStep.tsx
@@ -26867,7 +26867,7 @@ msgstr "Nu, păstrează tot"
 #. One-line description of the gift inventory section with bought gifts that have not been sent yet.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Nobody can claim these until you send them."
-msgstr ""
+msgstr "Nimeni nu le poate revendica până când nu le trimiți."
 
 #. Description of leaving personal notes off in the setup wizard.
 #: src/features/app/components/setup/SetupPolicySteps.tsx
@@ -27012,7 +27012,7 @@ msgstr "Neatribuit"
 #. Status of a gift in the downloaded spreadsheet of gift links. The link works and nobody has claimed it.
 #: src/features/gift/utils/GiftLinkExport.ts
 msgid "Not claimed yet"
-msgstr ""
+msgstr "Încă nerevendicat"
 
 #. Explanation in the desktop update window when the computer has no free disk space left for the update files.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -27467,12 +27467,12 @@ msgstr "O singură comunitate, {name}"
 #. Accessible label of the button that lowers the number of gifts to buy or send by one.
 #: src/features/gift/components/GiftQuantityStepper.tsx
 msgid "One gift fewer"
-msgstr ""
+msgstr "Un cadou mai puțin"
 
 #. Accessible label of the button that raises the number of gifts to buy or send by one.
 #: src/features/gift/components/GiftQuantityStepper.tsx
 msgid "One gift more"
-msgstr ""
+msgstr "Un cadou mai mult"
 
 #. Error message in the message send failed modal.
 #: src/features/messaging/components/alerts/MessageSendFailedModal.tsx
@@ -27569,12 +27569,12 @@ msgstr "Doar litere, cifre și liniuțe de subliniere"
 #. Shown on a gift and as a claim error when the sender chose that only members of one community can claim it. communityName is the community name.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Only members of {communityName} can claim this gift."
-msgstr ""
+msgstr "Doar membrii {communityName} pot revendica acest cadou."
 
 #. Claim error when only members of one community can claim a gift and the community name is not known.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Only members of the community this gift is for can claim it."
-msgstr ""
+msgstr "Doar membrii comunității căreia îi este destinat acest cadou îl pot revendica."
 
 #. Shown on the Roles page under a self-assignable role section that only members with certain roles can see.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRolesView.tsx
