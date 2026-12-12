@@ -18,6 +18,7 @@ import {
 } from '@electron/main/AccountEngineHost';
 import {getDesktopAppStorage} from '@electron/main/DesktopAppStorage';
 import {getDesktopDistributionPath} from '@electron/main/DesktopDistributionPath';
+import {getDesktopInstanceCertificates} from '@electron/main/DesktopInstanceCertificates';
 import {
 	DesktopOriginTrust,
 	getDesktopOutboundHTTP,
@@ -120,18 +121,30 @@ function engineGatewayProxy(route: string): string | null {
 	throw new Error(`The gateway resolves through a proxy the account engine cannot use: ${route}`);
 }
 
+function enginePinnedCertificate(url: string, proxy: string | null): string | null {
+	const httpOrigin = websocketHTTPOrigin(url);
+	const trusted = httpOrigin === null ? null : getDesktopInstanceCertificates().trustedFor(httpOrigin);
+	if (trusted === null) {
+		return null;
+	}
+	if (proxy !== null) {
+		throw new Error('A gateway whose certificate is trusted only for its instance needs a direct connection');
+	}
+	return trusted.certificate.fingerprint256;
+}
+
 async function admitEngineGateway(entry: AccountEngineAccountEntry, url: string): Promise<AdmittedGateway> {
 	await getGatewayOriginRegistry().admitAnchored({url, anchor: entry.record.apiEndpoint});
 	const proxy = engineGatewayProxy(await session.defaultSession.resolveProxy(url.replace(/^ws/u, 'http')));
 	if (new URL(url).protocol !== 'ws:') {
-		return {url, address: null, proxy};
+		return {url, address: null, proxy, pinnedCertificate: enginePinnedCertificate(url, proxy)};
 	}
 	const httpOrigin = websocketHTTPOrigin(url);
 	if (httpOrigin == null) {
 		throw new Error('The gateway has no HTTP origin');
 	}
 	const address = await getDesktopOutboundHTTP().requireCleartextTransportAddress(httpOrigin);
-	return {url, address: proxy === null ? address : null, proxy};
+	return {url, address: proxy === null ? address : null, proxy, pinnedCertificate: null};
 }
 
 async function engineHttp(

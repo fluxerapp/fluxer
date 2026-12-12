@@ -81,6 +81,7 @@ export interface GatewayClientOptions {
 	readonly gatewayUrl: string;
 	readonly address: string | null;
 	readonly proxy: string | null;
+	readonly pinnedCertificate: string | null;
 	readonly token: string;
 	readonly config: AccountEngineClientConfig;
 	readonly resume: GatewayResumeState | null;
@@ -165,6 +166,7 @@ export class GatewayClient {
 				url,
 				address: this.options.address,
 				proxy: this.options.proxy,
+				pinnedCertificate: this.options.pinnedCertificate,
 				onEvent: (event) => this.handleTransportEvent(event),
 			});
 		} catch (error) {

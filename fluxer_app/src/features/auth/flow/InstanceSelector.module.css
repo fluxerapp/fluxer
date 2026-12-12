@@ -236,3 +236,56 @@
 		grid-template-columns: 2.25rem minmax(0, 1fr) auto;
 	}
 }
+
+.certificateNotice {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	padding: 0.75rem;
+	border: 0.0625rem solid color-mix(in srgb, var(--background-modifier-accent) 78%, transparent);
+	border-radius: 0.5rem;
+	background: color-mix(in srgb, var(--background-secondary) 84%, transparent);
+}
+
+.certificateDetails {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	gap: 0.375rem 0.75rem;
+	margin: 0;
+	font-size: 0.8125rem;
+	line-height: 1.125rem;
+}
+
+.certificateLabel {
+	color: var(--text-tertiary);
+}
+
+.certificateValue {
+	min-width: 0;
+	margin: 0;
+	color: var(--text-primary);
+	overflow-wrap: anywhere;
+}
+
+.certificateFingerprint {
+	min-width: 0;
+	margin: 0;
+	color: var(--text-primary);
+	font-family: var(--font-mono, ui-monospace, monospace);
+	overflow-wrap: anywhere;
+	user-select: text;
+}
+
+.certificateActions {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.625rem;
+}
+
+.certificateNote {
+	margin: 0;
+	color: var(--text-secondary);
+	font-size: 0.8125rem;
+	line-height: 1.125rem;
+}

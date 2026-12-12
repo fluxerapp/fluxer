@@ -1907,6 +1907,11 @@ msgstr "{domain} 重新導向了這個請求。Fluxer 需要 /.well-known/fluxer
 msgid "{domain} runs a newer version of Fluxer than this app. Update Fluxer, then try again."
 msgstr "{domain} 執行了比此應用程式更新版本的 Fluxer。請更新 Fluxer，然後再試一次。"
 
+#. Instance selector message shown when the instance presents a certificate that no authority on this device vouches for, usually one the instance signed itself. The fingerprint and a button to trust the certificate follow. Domain is interpolated.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "{domain} uses a certificate this device doesn't trust, such as one the instance signed itself. Before you trust it, check that the SHA-256 fingerprint below matches the one the instance's admin gives you."
+msgstr "{domain} 使用的憑證不受此裝置信任，例如由實例自行簽署的憑證。信任之前，請確認下方的 SHA-256 指紋與實例管理員提供的一致。"
+
 #. Profile timezone difference text. duration is a localized hours/minutes phrase for how far ahead the target user's local time is.
 #: src/features/user/components/popouts/UserProfileShared.tsx
 msgid "{duration} ahead of you"
@@ -3101,6 +3106,11 @@ msgstr "{username} 已開啟舞台。"
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "{username}'s poll {question} has closed."
 msgstr "{username} 的投票 {question} 已結束。"
+
+#. Validity period of an instance certificate. Both values are formatted dates.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "{validFrom} to {validTo}"
+msgstr "{validFrom} 至 {validTo}"
 
 #. Download speed in kilobytes per second in the desktop update window. {value} is an already formatted number. Use the local abbreviation.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -12240,6 +12250,11 @@ msgstr "無法結束寬限期"
 msgid "Couldn't export your favorites. Try again."
 msgstr "無法匯出你的最愛。請再試一次。"
 
+#. Status message shown when forgetting a trusted instance certificate from the instance selector fails.
+#: src/features/auth/flow/InstanceSelector.tsx
+msgid "Couldn't forget the trusted certificate. Try again."
+msgstr "無法移除受信任的憑證。請再試一次。"
+
 #. Body of the error modal shown when generating a group DM invite link fails.
 #: src/features/channel/components/alerts/GroupDmRecipientErrorModalUtils.tsx
 msgid "Couldn't generate an invite link. Please try again."
@@ -12634,6 +12649,11 @@ msgstr "無法切換帳號。請再試一次。"
 #: src/features/premium/components/operator_pass/OperatorPassHoldingsSection.tsx
 msgid "Couldn't take back the offer. It may have moved already."
 msgstr "無法收回轉交。通行證可能已經轉出。"
+
+#. Status message shown when trusting an instance certificate from the instance selector fails.
+#: src/features/auth/flow/InstanceSelector.tsx
+msgid "Couldn't trust the certificate. Try again."
+msgstr "無法信任此憑證。請再試一次。"
 
 #. Toast when turning on the Operator Pass that comes with Visionary failed.
 #: src/features/premium/components/operator_pass/OperatorPassVisionaryModal.tsx
@@ -18397,6 +18417,11 @@ msgstr "Fluxer 無法連線到 {instanceName} 來檢查瀏覽器是否已核准�
 msgid "Fluxer couldn't find a security key on this computer. Connect your security key and try again, or open Fluxer in your web browser and use your passkey there."
 msgstr "Fluxer 在這台電腦上找不到安全金鑰。請連接您的安全金鑰後再試一次，或在網頁瀏覽器中開啟 Fluxer 並在那裡使用您的通行金鑰。"
 
+#. Instance selector error shown when the instance certificate failed verification and no details about it are available. Domain is interpolated.
+#: src/features/auth/flow/instance_selector/InstanceDiscoveryFailure.ts
+msgid "Fluxer couldn't verify the certificate for {domain}. Check the address and try again."
+msgstr "Fluxer 無法驗證 {domain} 的憑證。請檢查位址，然後再試一次。"
+
 #. Quote from the founder of Fluxer on the Plutonium page, shown above his photo and name. Keep Fluxer Platform AB unchanged. Only shown on fluxer.com.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Fluxer is made by Fluxer Platform AB, a small independent company in Sweden. We have no venture capital, and we won't take any. Fluxer is paid for by the people who use it and choose to support it."
@@ -18421,6 +18446,11 @@ msgstr "Fluxer 會將每個最愛以檔案形式儲存到你選擇的資料夾�
 #: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx
 msgid "Fluxer stopped checking whether the browser approved this sign-in. It didn't lose your code."
 msgstr "Fluxer 已停止檢查瀏覽器是否核准此登入。您的驗證碼並未遺失。"
+
+#. Instance selector message shown after the person trusted a replacement certificate that parts of the app already refused. Domain is interpolated.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "Fluxer trusts the new certificate now. Restart Fluxer to finish connecting to {domain}."
+msgstr "Fluxer 現已信任新憑證。請重新啟動 Fluxer 以完成與 {domain} 的連線。"
 
 #. Shown in the modal that applies a shared theme when the theme points at files the app will not load.
 #: src/features/theme/components/modals/ThemeAcceptModal.tsx
@@ -18770,6 +18800,11 @@ msgstr "清除已授權的 IP"
 #: src/features/user/components/modals/tabs/notifications_tab/Notifications.tsx
 msgid "Forget subscriptions"
 msgstr "清除推播訂閱"
+
+#. Context menu item that stops trusting the certificate the person trusted for a self-hosted instance. Fluxer asks again the next time it connects.
+#: src/features/auth/flow/instance_selector/InstancePickerRows.tsx
+msgid "Forget trusted certificate"
+msgstr "移除受信任的憑證"
 
 #. Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.
 #: src/features/channel/components/channel_header_components/developer_tools/ToolsMenu.tsx
@@ -22093,6 +22128,16 @@ msgstr "這個實例是給一個社群使用，還是給多個社群使用？"
 #: src/features/user/components/settings_utils/search_index/LanguageIndex.ts
 msgid "ISO 8601"
 msgstr "ISO 8601"
+
+#. Label for the issuer of an instance certificate, the name of whoever signed it.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "Issued by"
+msgstr "簽發者"
+
+#. Label for the subject of an instance certificate, the name the certificate was issued to.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "Issued to"
+msgstr "簽發對象"
 
 #. Body of the confirmation before the buyer redeems one of their own gifts. duration is the gift length such as "1 month of Plutonium".
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
@@ -30412,6 +30457,11 @@ msgstr "最近使用的頻道"
 msgid "Previous hour"
 msgstr "過去一小時"
 
+#. Label for the SHA-256 fingerprint of the instance certificate the person trusted before it changed.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "Previously trusted fingerprint"
+msgstr "先前信任的指紋"
+
 #. Settings search entry label. Also used as a search synonym in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/PlutoniumIndex.ts
 msgid "Pricing"
@@ -33013,8 +33063,10 @@ msgstr "請重新啟動 {productName} 以讓此變更生效，因為 Linux 桌�
 msgid "Restart {productName}?"
 msgstr "要重新啟動 {productName} 嗎？"
 
+#. Button in the instance selector that restarts the desktop app after trusting a replacement certificate.
 #. Confirm button that restarts the desktop app.
 #. Short label in the desktop settings tab. Keep it concise.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
 #: src/features/theme_settings/components/DesktopWindowSection.tsx
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Restart now"
@@ -35702,6 +35754,11 @@ msgstr "此實例的設定已將設定流程標示為完成，因此登入方式
 #: src/features/typing/utils/TypingTierText.ts
 msgid "Several people are typing..."
 msgstr "多人正在輸入…"
+
+#. Label for the SHA-256 fingerprint of an instance certificate. Keep SHA-256 as written.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "SHA-256 fingerprint"
+msgstr "SHA-256 指紋"
 
 #: src/features/theme_settings/components/QuickCssFiles.tsx
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabButtonsTab.tsx
@@ -39527,6 +39584,26 @@ msgstr "已新增機器人。"
 msgid "The camera preview is still stopping. Try streaming again in a moment."
 msgstr "相機預覽仍在停止中。請稍後再重新開始直播。"
 
+#. Instance selector message shown when the instance certificate fails a check that cannot be overridden, such as a weak key. Domain is interpolated.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "The certificate for {domain} can't be trusted. Ask the instance's admin to check it."
+msgstr "無法信任 {domain} 的憑證。請要求實例管理員檢查此憑證。"
+
+#. Instance selector message shown when an instance whose certificate the person trusted now presents a different certificate. The new fingerprint and a button to trust it follow. Domain is interpolated.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "The certificate for {domain} changed since you trusted it, so Fluxer stopped connecting. If the instance's admin replaced it, check the new SHA-256 fingerprint with them before you trust it. If they didn't, someone may be intercepting the connection."
+msgstr "{domain} 的憑證在您信任後已變更，因此 Fluxer 已停止連線。如果是實例管理員更換了憑證，請在信任前與對方核對新的 SHA-256 指紋。如果不是，可能有人正在攔截連線。"
+
+#. Instance selector message shown when the instance certificate is outside its validity period. There is no way to trust it. Domain is interpolated.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "The certificate for {domain} has expired or isn't valid yet, so Fluxer can't trust it. Check the date and time on this device, or ask the instance's admin to renew the certificate."
+msgstr "{domain} 的憑證已過期或尚未生效，因此 Fluxer 無法信任。請檢查此裝置的日期和時間，或請實例管理員更新憑證。"
+
+#. Instance selector message shown when the instance certificate does not list the address the person entered. There is no way to trust it. Domain is interpolated twice.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "The certificate for {domain} was issued for a different address, so Fluxer can't trust it. Ask the instance's admin for a certificate that covers {domain}."
+msgstr "{domain} 的憑證是針對其他位址簽發的，因此 Fluxer 無法信任。請向實例管理員索取涵蓋 {domain} 的憑證。"
+
 #: src/features/channel/components/ChannelLayout.tsx
 msgid "The channel you're looking for may have been deleted or you may not have access to it."
 msgstr "您要找的頻道可能已被刪除，或您沒有權限存取。"
@@ -42141,6 +42218,16 @@ msgstr "信任所有連結"
 msgid "Trust domain"
 msgstr "信任網域"
 
+#. Button in the instance selector that trusts the replacement certificate shown above it, after the instance certificate changed.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "Trust the new certificate"
+msgstr "信任新憑證"
+
+#. Button in the instance selector that trusts the certificate shown above it for this instance only.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "Trust this certificate"
+msgstr "信任此憑證"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Trusted domains"
@@ -42155,6 +42242,11 @@ msgstr "已清除信任的網域。"
 #: src/features/theme_settings/components/TrustedSitesSettings.tsx
 msgid "Trusted sites"
 msgstr "受信任的網站"
+
+#. Note above the button that trusts an instance certificate, explaining what trusting it does. Domain is interpolated.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "Trusting it lets Fluxer connect to {domain} with this exact certificate. Fluxer won't trust it for any other address and tells you if it changes."
+msgstr "信任後，Fluxer 會使用這個憑證連線到 {domain}。Fluxer 不會為其他任何位址信任此憑證，並會在憑證變更時通知您。"
 
 #. Hint under the empty search state in the thread browser.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -44518,6 +44610,11 @@ msgstr "使用實際狀態"
 #: src/features/devtools/components/NagbarControls.ts
 msgid "Using actual verification state"
 msgstr "使用實際驗證狀態"
+
+#. Label for the validity period of an instance certificate. The value is a date range.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "Valid"
+msgstr "有效期間"
 
 #. Short label in the connection add connection modal.
 #: src/features/connection/components/modals/AddConnectionModal.tsx

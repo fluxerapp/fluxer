@@ -645,6 +645,7 @@ export class AccountSession implements SchedulerClient, DispatchConsumer {
 			gatewayUrl: admitted.url,
 			address: admitted.address,
 			proxy: admitted.proxy,
+			pinnedCertificate: admitted.pinnedCertificate,
 			token: this.token,
 			config,
 			resume,

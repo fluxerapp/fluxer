@@ -1907,6 +1907,11 @@ msgstr "{domain} a redirecționat cererea. Fluxer are nevoie ca /.well-known/flu
 msgid "{domain} runs a newer version of Fluxer than this app. Update Fluxer, then try again."
 msgstr "{domain} rulează o versiune mai nouă de Fluxer decât această aplicație. Actualizează Fluxer, apoi încearcă din nou."
 
+#. Instance selector message shown when the instance presents a certificate that no authority on this device vouches for, usually one the instance signed itself. The fingerprint and a button to trust the certificate follow. Domain is interpolated.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "{domain} uses a certificate this device doesn't trust, such as one the instance signed itself. Before you trust it, check that the SHA-256 fingerprint below matches the one the instance's admin gives you."
+msgstr "{domain} folosește un certificat în care acest dispozitiv nu are încredere, de exemplu unul semnat chiar de instanță. Înainte să ai încredere în el, verifică dacă amprenta SHA-256 de mai jos se potrivește cu cea primită de la administratorul instanței."
+
 #. Profile timezone difference text. duration is a localized hours/minutes phrase for how far ahead the target user's local time is.
 #: src/features/user/components/popouts/UserProfileShared.tsx
 msgid "{duration} ahead of you"
@@ -3101,6 +3106,11 @@ msgstr "{username} a pornit scena."
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "{username}'s poll {question} has closed."
 msgstr "Sondajul {question} al lui {username} s-a încheiat."
+
+#. Validity period of an instance certificate. Both values are formatted dates.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "{validFrom} to {validTo}"
+msgstr "de la {validFrom} până la {validTo}"
 
 #. Download speed in kilobytes per second in the desktop update window. {value} is an already formatted number. Use the local abbreviation.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -12240,6 +12250,11 @@ msgstr "Nu s-a putut încheia perioada de grație"
 msgid "Couldn't export your favorites. Try again."
 msgstr "Nu s-au putut exporta favoritele. Încearcă din nou."
 
+#. Status message shown when forgetting a trusted instance certificate from the instance selector fails.
+#: src/features/auth/flow/InstanceSelector.tsx
+msgid "Couldn't forget the trusted certificate. Try again."
+msgstr "Nu am putut elimina certificatul de încredere. Încearcă din nou."
+
 #. Body of the error modal shown when generating a group DM invite link fails.
 #: src/features/channel/components/alerts/GroupDmRecipientErrorModalUtils.tsx
 msgid "Couldn't generate an invite link. Please try again."
@@ -12634,6 +12649,11 @@ msgstr "Nu s-a putut schimba contul. Încearcă din nou."
 #: src/features/premium/components/operator_pass/OperatorPassHoldingsSection.tsx
 msgid "Couldn't take back the offer. It may have moved already."
 msgstr "Nu am putut retrage oferta. Este posibil ca pass-ul să fi fost deja transferat."
+
+#. Status message shown when trusting an instance certificate from the instance selector fails.
+#: src/features/auth/flow/InstanceSelector.tsx
+msgid "Couldn't trust the certificate. Try again."
+msgstr "Nu am putut marca certificatul ca fiind de încredere. Încearcă din nou."
 
 #. Toast when turning on the Operator Pass that comes with Visionary failed.
 #: src/features/premium/components/operator_pass/OperatorPassVisionaryModal.tsx
@@ -18397,6 +18417,11 @@ msgstr "Fluxer nu a putut contacta {instanceName} pentru a verifica dacă browse
 msgid "Fluxer couldn't find a security key on this computer. Connect your security key and try again, or open Fluxer in your web browser and use your passkey there."
 msgstr "Fluxer nu a găsit nicio cheie de securitate pe acest computer. Conectează cheia de securitate și încearcă din nou sau deschide Fluxer în browserul web și folosește acolo cheia de acces."
 
+#. Instance selector error shown when the instance certificate failed verification and no details about it are available. Domain is interpolated.
+#: src/features/auth/flow/instance_selector/InstanceDiscoveryFailure.ts
+msgid "Fluxer couldn't verify the certificate for {domain}. Check the address and try again."
+msgstr "Fluxer nu a putut verifica certificatul pentru {domain}. Verifică adresa și încearcă din nou."
+
 #. Quote from the founder of Fluxer on the Plutonium page, shown above his photo and name. Keep Fluxer Platform AB unchanged. Only shown on fluxer.com.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Fluxer is made by Fluxer Platform AB, a small independent company in Sweden. We have no venture capital, and we won't take any. Fluxer is paid for by the people who use it and choose to support it."
@@ -18421,6 +18446,11 @@ msgstr "Fluxer salvează fiecare favorit ca fișier într-un dosar ales de tine 
 #: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx
 msgid "Fluxer stopped checking whether the browser approved this sign-in. It didn't lose your code."
 msgstr "Fluxer a încetat să mai verifice dacă browserul a aprobat această conectare. Codul tău nu s-a pierdut."
+
+#. Instance selector message shown after the person trusted a replacement certificate that parts of the app already refused. Domain is interpolated.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "Fluxer trusts the new certificate now. Restart Fluxer to finish connecting to {domain}."
+msgstr "Acum Fluxer are încredere în noul certificat. Repornește Fluxer pentru a finaliza conectarea la {domain}."
 
 #. Shown in the modal that applies a shared theme when the theme points at files the app will not load.
 #: src/features/theme/components/modals/ThemeAcceptModal.tsx
@@ -18770,6 +18800,11 @@ msgstr "Uită IP-urile autorizate"
 #: src/features/user/components/modals/tabs/notifications_tab/Notifications.tsx
 msgid "Forget subscriptions"
 msgstr "Uită abonamentele"
+
+#. Context menu item that stops trusting the certificate the person trusted for a self-hosted instance. Fluxer asks again the next time it connects.
+#: src/features/auth/flow/instance_selector/InstancePickerRows.tsx
+msgid "Forget trusted certificate"
+msgstr "Elimină certificatul de încredere"
 
 #. Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.
 #: src/features/channel/components/channel_header_components/developer_tools/ToolsMenu.tsx
@@ -22093,6 +22128,16 @@ msgstr "Este această instanță pentru o comunitate sau pentru mai multe?"
 #: src/features/user/components/settings_utils/search_index/LanguageIndex.ts
 msgid "ISO 8601"
 msgstr "ISO 8601"
+
+#. Label for the issuer of an instance certificate, the name of whoever signed it.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "Issued by"
+msgstr "Emis de"
+
+#. Label for the subject of an instance certificate, the name the certificate was issued to.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "Issued to"
+msgstr "Emis pentru"
 
 #. Body of the confirmation before the buyer redeems one of their own gifts. duration is the gift length such as "1 month of Plutonium".
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
@@ -30412,6 +30457,11 @@ msgstr "Canale anterioare"
 msgid "Previous hour"
 msgstr "Ultima oră"
 
+#. Label for the SHA-256 fingerprint of the instance certificate the person trusted before it changed.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "Previously trusted fingerprint"
+msgstr "Amprenta de încredere anterioară"
+
 #. Settings search entry label. Also used as a search synonym in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/PlutoniumIndex.ts
 msgid "Pricing"
@@ -33013,8 +33063,10 @@ msgstr "Repornește {productName} pentru ca această modificare să aibă efect,
 msgid "Restart {productName}?"
 msgstr "Repornești {productName}?"
 
+#. Button in the instance selector that restarts the desktop app after trusting a replacement certificate.
 #. Confirm button that restarts the desktop app.
 #. Short label in the desktop settings tab. Keep it concise.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
 #: src/features/theme_settings/components/DesktopWindowSection.tsx
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Restart now"
@@ -35702,6 +35754,11 @@ msgstr "Configurarea a fost marcată ca încheiată în configurația acestei in
 #: src/features/typing/utils/TypingTierText.ts
 msgid "Several people are typing..."
 msgstr "Mai multe persoane scriu…"
+
+#. Label for the SHA-256 fingerprint of an instance certificate. Keep SHA-256 as written.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "SHA-256 fingerprint"
+msgstr "Amprentă SHA-256"
 
 #: src/features/theme_settings/components/QuickCssFiles.tsx
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabButtonsTab.tsx
@@ -39527,6 +39584,26 @@ msgstr "Botul a fost adăugat."
 msgid "The camera preview is still stopping. Try streaming again in a moment."
 msgstr "Previzualizarea camerei încă se oprește. Încearcă din nou să transmiți în câteva momente."
 
+#. Instance selector message shown when the instance certificate fails a check that cannot be overridden, such as a weak key. Domain is interpolated.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "The certificate for {domain} can't be trusted. Ask the instance's admin to check it."
+msgstr "Certificatul pentru {domain} nu poate fi considerat de încredere. Roagă administratorul instanței să-l verifice."
+
+#. Instance selector message shown when an instance whose certificate the person trusted now presents a different certificate. The new fingerprint and a button to trust it follow. Domain is interpolated.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "The certificate for {domain} changed since you trusted it, so Fluxer stopped connecting. If the instance's admin replaced it, check the new SHA-256 fingerprint with them before you trust it. If they didn't, someone may be intercepting the connection."
+msgstr "Certificatul pentru {domain} s-a schimbat de când l-ai marcat ca fiind de încredere, așa că Fluxer a oprit conectarea. Dacă administratorul instanței l-a înlocuit, verifică împreună cu el noua amprentă SHA-256 înainte să ai încredere în el. Dacă nu, este posibil ca cineva să intercepteze conexiunea."
+
+#. Instance selector message shown when the instance certificate is outside its validity period. There is no way to trust it. Domain is interpolated.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "The certificate for {domain} has expired or isn't valid yet, so Fluxer can't trust it. Check the date and time on this device, or ask the instance's admin to renew the certificate."
+msgstr "Certificatul pentru {domain} a expirat sau nu este încă valabil, așa că Fluxer nu poate avea încredere în el. Verifică data și ora de pe acest dispozitiv sau roagă administratorul instanței să reînnoiască certificatul."
+
+#. Instance selector message shown when the instance certificate does not list the address the person entered. There is no way to trust it. Domain is interpolated twice.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "The certificate for {domain} was issued for a different address, so Fluxer can't trust it. Ask the instance's admin for a certificate that covers {domain}."
+msgstr "Certificatul pentru {domain} a fost emis pentru o altă adresă, așa că Fluxer nu poate avea încredere în el. Cere administratorului instanței un certificat care să includă {domain}."
+
 #: src/features/channel/components/ChannelLayout.tsx
 msgid "The channel you're looking for may have been deleted or you may not have access to it."
 msgstr "Canalul pe care îl cauți ar fi putut fi șters sau este posibil să nu ai acces la el."
@@ -42141,6 +42218,16 @@ msgstr "Acordă încredere tuturor linkurilor"
 msgid "Trust domain"
 msgstr "Domeniu de încredere"
 
+#. Button in the instance selector that trusts the replacement certificate shown above it, after the instance certificate changed.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "Trust the new certificate"
+msgstr "Ai încredere în noul certificat"
+
+#. Button in the instance selector that trusts the certificate shown above it for this instance only.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "Trust this certificate"
+msgstr "Ai încredere în acest certificat"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Trusted domains"
@@ -42155,6 +42242,11 @@ msgstr "Domeniile de încredere au fost șterse."
 #: src/features/theme_settings/components/TrustedSitesSettings.tsx
 msgid "Trusted sites"
 msgstr "Site-uri de încredere"
+
+#. Note above the button that trusts an instance certificate, explaining what trusting it does. Domain is interpolated.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "Trusting it lets Fluxer connect to {domain} with this exact certificate. Fluxer won't trust it for any other address and tells you if it changes."
+msgstr "Dacă ai încredere în el, Fluxer se poate conecta la {domain} cu exact acest certificat. Fluxer nu va avea încredere în el pentru nicio altă adresă și te va anunța dacă se schimbă."
 
 #. Hint under the empty search state in the thread browser.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -44518,6 +44610,11 @@ msgstr "Se folosește starea reală"
 #: src/features/devtools/components/NagbarControls.ts
 msgid "Using actual verification state"
 msgstr "Se folosește starea reală de verificare"
+
+#. Label for the validity period of an instance certificate. The value is a date range.
+#: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
+msgid "Valid"
+msgstr "Valabilitate"
 
 #. Short label in the connection add connection modal.
 #: src/features/connection/components/modals/AddConnectionModal.tsx

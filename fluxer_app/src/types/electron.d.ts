@@ -60,6 +60,7 @@ import type {
 } from '@fluxer/desktop_ipc/src/DesktopBridgeTypes';
 import type {DesktopFavoritesCopiesAPI} from '@fluxer/desktop_ipc/src/FavoritesCopiesContract';
 import type {NativeGatewayTransportAPI} from '@fluxer/desktop_ipc/src/GatewayTransportContract';
+import type {DesktopInstanceCertificateAPI} from '@fluxer/desktop_ipc/src/InstanceCertificateContract';
 import type {DesktopKnownInstanceStorageAPI} from '@fluxer/desktop_ipc/src/KnownInstanceContract';
 import type {DesktopLegacyHarvest} from '@fluxer/desktop_ipc/src/LegacyHarvestContract';
 import type {DesktopLocalAppUploadProgress} from '@fluxer/desktop_ipc/src/LocalAppRouteContract';
@@ -426,6 +427,7 @@ export interface ElectronAPI {
 	otherPlatformTemplate?: OtherPlatformTemplateAPI;
 	voiceEngine?: VoiceEngineV2BridgeHardwareEncoderApi;
 	desktopRuntimeConfig?: DesktopRuntimeConfigAPI;
+	desktopInstanceCertificates?: DesktopInstanceCertificateAPI;
 	desktopLegacyHarvest?: DesktopLegacyHarvestAPI;
 	desktopModules?: DesktopModuleAPI;
 	desktopUpdate?: DesktopUpdateAPI;

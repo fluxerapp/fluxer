@@ -22,6 +22,7 @@ import {setHandoffReturnLinkSink} from '@electron/main/DeepLinks';
 import {getDesktopAppStorage} from '@electron/main/DesktopAppStorage';
 import {createDesktopAppStorageIpcRoutes} from '@electron/main/DesktopAppStorageIpc';
 import {getLaunchDesktopTroubleshootingSettings} from '@electron/main/DesktopDebugInfo';
+import {cleanupDesktopInstanceCertificateHandlers} from '@electron/main/DesktopInstanceCertificatesIpc';
 import {cleanupDesktopRuntimeConfigHandlers} from '@electron/main/DesktopRuntimeConfigIpc';
 import {
 	applyDesktopWindowBehaviorSettings,
@@ -646,6 +647,7 @@ export function cleanupGatewayTransportHandlers(): void {
 
 export function cleanupIpcHandlers(_options: {quitting?: boolean} = {}): void {
 	cleanupDesktopRuntimeConfigHandlers();
+	cleanupDesktopInstanceCertificateHandlers();
 	browserHandoff?.cleanup();
 	browserHandoff = null;
 	setHandoffReturnLinkSink(null);

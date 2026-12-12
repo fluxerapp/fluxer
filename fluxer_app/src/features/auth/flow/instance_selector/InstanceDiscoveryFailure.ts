@@ -59,11 +59,20 @@ const INSTANCE_API_ELSEWHERE_DESCRIPTOR = msg({
 	comment:
 		'Instance selector error shown when the discovery document at the address declares an API on a different address that does not point back to it. Domain is interpolated.',
 });
+const INSTANCE_CERTIFICATE_DESCRIPTOR = msg({
+	message: "Fluxer couldn't verify the certificate for {domain}. Check the address and try again.",
+	comment:
+		'Instance selector error shown when the instance certificate failed verification and no details about it are available. Domain is interpolated.',
+});
 export const INSTANCE_CONNECT_FAILED_DESCRIPTOR = msg({
 	message: "Couldn't connect to {domain}. Try again.",
 	comment:
 		'Auth error shown when connecting to an instance fails, in the instance selector or when sign-in cannot reach the live connection. Domain is interpolated.',
 });
+
+export function isCertificateDiscoveryFailure(error: unknown): boolean {
+	return readDesktopRuntimeDiscoveryFailure(error) === DesktopRuntimeDiscoveryFailure.CERTIFICATE;
+}
 
 export interface InstanceDiscoveryFailureRequest {
 	readonly error: unknown;
@@ -98,6 +107,8 @@ export function describeInstanceDiscoveryFailure({error, domain, i18n}: Instance
 			return i18n._(INSTANCE_NOT_FOUND_DESCRIPTOR, {domain});
 		case DesktopRuntimeDiscoveryFailure.API_ELSEWHERE:
 			return i18n._(INSTANCE_API_ELSEWHERE_DESCRIPTOR, {domain});
+		case DesktopRuntimeDiscoveryFailure.CERTIFICATE:
+			return i18n._(INSTANCE_CERTIFICATE_DESCRIPTOR, {domain});
 		default:
 			return i18n._(INSTANCE_CONNECT_FAILED_DESCRIPTOR, {domain});
 	}

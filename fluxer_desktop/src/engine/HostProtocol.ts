@@ -33,6 +33,7 @@ export interface AdmittedGateway {
 	readonly url: string;
 	readonly address: string | null;
 	readonly proxy: string | null;
+	readonly pinnedCertificate: string | null;
 }
 
 export type HostToEngineMessage =
@@ -47,6 +48,7 @@ export type HostToEngineMessage =
 			readonly url: string | null;
 			readonly address: string | null;
 			readonly proxy: string | null;
+			readonly pinnedCertificate: string | null;
 			readonly error: string | null;
 	  }
 	| {

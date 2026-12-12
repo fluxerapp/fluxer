@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {parseNativeGatewayTransportEvent} from '@electron/common/NativeGatewayTransportEvent';
+import {getDesktopInstanceCertificates} from '@electron/main/DesktopInstanceCertificates';
 import {getDesktopOutboundHTTP} from '@electron/main/DesktopOutboundHTTP';
 import {isDirectProxyRoute} from '@electron/main/DesktopSessionHTTP';
 import type {GatewayOriginRegistry} from '@electron/main/GatewayOriginRegistry';
@@ -29,6 +30,7 @@ import {
 	NATIVE_GATEWAY_TRANSPORT_CHANNELS,
 	NATIVE_GATEWAY_TRANSPORT_EVENT_CHANNEL,
 	NATIVE_GATEWAY_TRANSPORT_MAX_CONNECTIONS_PER_DOCUMENT,
+	NATIVE_GATEWAY_TRANSPORT_PINNED_CERTIFICATE_MESSAGE,
 	NATIVE_GATEWAY_TRANSPORT_PROXIED_MESSAGE,
 	type NativeGatewayTransportCreateResult,
 	type NativeGatewayTransportEvent,
@@ -52,6 +54,7 @@ interface DesktopNativeGatewayTransportDependencies {
 	readonly rendererDocumentOwners: RendererDocumentOwnerFactory;
 	readonly requireCleartextGatewayAddress: (httpOrigin: string) => Promise<string>;
 	readonly resolveProxy: (event: RendererDocumentIpcEvent, url: string) => Promise<string>;
+	readonly hasTrustedInstanceCertificate: (httpOrigin: string) => boolean;
 }
 
 class NativeGatewayTransportUnavailableError extends Error {
@@ -65,6 +68,13 @@ class NativeGatewayTransportProxiedError extends Error {
 	public constructor() {
 		super(NATIVE_GATEWAY_TRANSPORT_PROXIED_MESSAGE);
 		this.name = 'NativeGatewayTransportProxiedError';
+	}
+}
+
+class NativeGatewayTransportPinnedCertificateError extends Error {
+	public constructor() {
+		super(NATIVE_GATEWAY_TRANSPORT_PINNED_CERTIFICATE_MESSAGE);
+		this.name = 'NativeGatewayTransportPinnedCertificateError';
 	}
 }
 
@@ -245,6 +255,7 @@ export class DesktopNativeGatewayTransport {
 				this.dependencies.originRegistry.admit({documentKey: owner.frame, url}),
 				this.requireDirectRoute(event, url),
 			]);
+			this.requireSystemTrustedGateway(url);
 			const address = await this.pinnedAddressFor(url);
 			this.requireAccepting();
 			owner.requireCurrent(RENDERER_CONTEXT);
@@ -271,6 +282,13 @@ export class DesktopNativeGatewayTransport {
 		const route = await this.dependencies.resolveProxy(event, url.replace(/^ws/u, 'http'));
 		if (!isDirectProxyRoute(route)) {
 			throw new NativeGatewayTransportProxiedError();
+		}
+	}
+
+	private requireSystemTrustedGateway(url: string): void {
+		const httpOrigin = websocketHTTPOrigin(url);
+		if (httpOrigin !== null && this.dependencies.hasTrustedInstanceCertificate(httpOrigin)) {
+			throw new NativeGatewayTransportPinnedCertificateError();
 		}
 	}
 
@@ -415,5 +433,6 @@ export function createDesktopNativeGatewayTransport(
 		requireCleartextGatewayAddress: (httpOrigin) =>
 			getDesktopOutboundHTTP().requireCleartextTransportAddress(httpOrigin),
 		resolveProxy: (event, url) => event.sender.session.resolveProxy(url),
+		hasTrustedInstanceCertificate: (httpOrigin) => getDesktopInstanceCertificates().trustedFor(httpOrigin) !== null,
 	});
 }

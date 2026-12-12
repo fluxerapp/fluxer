@@ -10,6 +10,7 @@ import {Logger} from '@app/features/platform/utils/AppLogger';
 import {randomUuid} from '@app/features/platform/utils/RandomUuid';
 import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
 import {
+	NATIVE_GATEWAY_TRANSPORT_PINNED_CERTIFICATE_MESSAGE,
 	NATIVE_GATEWAY_TRANSPORT_PROXIED_MESSAGE,
 	type NativeGatewayTransportAPI,
 	type NativeGatewayTransportCloseRequest,
@@ -470,8 +471,8 @@ class DesktopNativeGatewayWireTransport extends BaseGatewayWireTransport {
 	private failOpen(error: unknown): void {
 		if (this.disposed) return;
 		if (browserTransportCanReach(this.url)) {
-			if (describeError(error).includes(NATIVE_GATEWAY_TRANSPORT_PROXIED_MESSAGE)) {
-				switchProxiedGatewayToBrowserTransport();
+			if (requiresBrowserTransport(describeError(error))) {
+				switchGatewayToBrowserTransport();
 			} else {
 				recordNativeGatewayFailureWithoutOpen();
 			}
@@ -652,11 +653,18 @@ function recordNativeGatewayFailureWithoutOpen(): void {
 	}
 }
 
-function switchProxiedGatewayToBrowserTransport(): void {
+function requiresBrowserTransport(message: string): boolean {
+	return (
+		message.includes(NATIVE_GATEWAY_TRANSPORT_PROXIED_MESSAGE) ||
+		message.includes(NATIVE_GATEWAY_TRANSPORT_PINNED_CERTIFICATE_MESSAGE)
+	);
+}
+
+function switchGatewayToBrowserTransport(): void {
 	const state = getRouterState();
 	if (isNativeGatewayFallbackActive(state)) return;
 	state.nativeFailuresWithoutOpen = NATIVE_GATEWAY_FAILURES_BEFORE_BROWSER_FALLBACK;
-	log.warn('Desktop native gateway transport cannot use the configured proxy, using the browser transport');
+	log.warn('Desktop native gateway transport cannot reach this gateway, using the browser transport');
 }
 
 function createDesktopConnectionId(): string {

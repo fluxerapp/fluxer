@@ -3,9 +3,12 @@
 import {getLaunchInstanceEndpointOverride} from '@electron/common/DesktopConfig';
 import {errorMessage} from '@electron/common/ErrorMessage';
 import {createChildLogger} from '@electron/common/Logger';
+import {isCertificateFailure} from '@electron/common/PinnedCertificate';
 import {getDesktopAppStorage} from '@electron/main/DesktopAppStorage';
+import {classifyInstanceCertificate, getDesktopInstanceCertificates} from '@electron/main/DesktopInstanceCertificates';
 import {
 	DesktopAddressRequirement,
+	type DesktopPeerCertificate,
 	getDesktopOutboundHTTP,
 	isDesktopHostResolutionFailure,
 	requireDesktopHTTPOrigin,
@@ -152,6 +155,41 @@ function requireDesktopRuntimeAPIEndpoint(input: string): string {
 	return officialClientApiEndpointForAlias(normalized) ?? normalized;
 }
 
+export function desktopRuntimeAnchorOrigin(input: string): string {
+	return requireDesktopHTTPOrigin(new URL(requireDesktopRuntimeAPIEndpoint(input)).origin);
+}
+
+async function recordCertificateProblem(origin: string): Promise<boolean> {
+	let peer: DesktopPeerCertificate | null;
+	try {
+		peer = await getDesktopOutboundHTTP().inspectCertificate(origin);
+	} catch (error) {
+		log.warn('Could not inspect the instance certificate', {origin, error});
+		return false;
+	}
+	if (peer === null) {
+		return false;
+	}
+	const certificates = getDesktopInstanceCertificates();
+	const problem = classifyInstanceCertificate({
+		origin,
+		certificate: peer.certificate,
+		authorizationError: peer.authorizationError,
+		trusted: certificates.trustedFor(origin),
+		now: Date.now(),
+	});
+	if (problem === null) {
+		return false;
+	}
+	log.warn('Instance discovery stopped at a certificate this device does not trust', {
+		origin,
+		kind: problem.kind,
+		fingerprint256: problem.certificate.fingerprint256,
+	});
+	certificates.recordProblem(problem);
+	return true;
+}
+
 const backgroundRefreshes = new Map<string, Promise<void>>();
 const refreshedThisLaunch = new Set<string>();
 
@@ -282,6 +320,10 @@ async function fetchRuntimePlan(
 		try {
 			document = await fetchDiscoveryDocument(url, anchorOrigin, signal);
 		} catch (error) {
+			if (signal?.aborted !== true && isCertificateFailure(error) && (await recordCertificateProblem(anchorOrigin))) {
+				attempts.push({url, reason: errorMessage(error), failure: DesktopRuntimeDiscoveryFailure.CERTIFICATE});
+				throw new DesktopRuntimeDiscoveryFailedError(apiEndpoint, attempts, DesktopRuntimeDiscoveryFailure.CERTIFICATE);
+			}
 			const failure = fetchFailure(error);
 			instanceUnreachable &&= signal?.aborted !== true && isUnreachableDesktopRuntimeDiscoveryFailure(failure);
 			attempts.push({url, reason: errorMessage(error), failure});
