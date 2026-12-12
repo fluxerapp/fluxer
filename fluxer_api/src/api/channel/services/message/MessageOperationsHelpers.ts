@@ -16,7 +16,7 @@ import {MESSAGE_NONCE_TTL, makeAttachmentCdnKey} from '@app/api/channel/services
 import type {FavoriteItemRow} from '@app/api/database/types/FavoritesTypes';
 import type {MessageAttachment} from '@app/api/database/types/MessageTypes';
 import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
-import {storedFileKey} from '@app/api/favorites/FavoriteItem';
+import {isGifvItem, storedFileKey} from '@app/api/favorites/FavoriteItem';
 import {favoritesActiveForUser, favoritesIsTruth} from '@app/api/favorites/FavoritesConfig';
 import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import {FavoriteSourceGoneError, sourceStorageKey, streamFavoriteSource} from '@app/api/favorites/FavoritesService';
@@ -341,7 +341,7 @@ export class MessageOperationsHelpers {
 		}
 		const contentType = metadata?.content_type ?? item.content_type ?? 'application/octet-stream';
 		let flags = 0;
-		if (item.is_gifv || metadata?.animated === true || contentType === 'image/gif') {
+		if (isGifvItem(item) || metadata?.animated === true || contentType === 'image/gif') {
 			flags |= MessageAttachmentFlags.IS_ANIMATED;
 		}
 		if (item.nsfw === true || metadata?.nsfw === true) flags |= MessageAttachmentFlags.CONTAINS_EXPLICIT_MEDIA;
