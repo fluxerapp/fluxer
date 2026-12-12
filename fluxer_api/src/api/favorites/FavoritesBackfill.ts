@@ -151,17 +151,17 @@ export class FavoritesBackfillRunner {
 		const finished = await this.service.stateStore.withLease(userId, async (lease) => {
 			const state = await this.service.stateStore.read(userId);
 			if (isBackfilled(state)) return state;
-			const [memes, writeTimes, settings, blobWrittenAt, keyIndex] = await Promise.all([
+			const [memes, writeTimes, settings, blobWrittenAt] = await Promise.all([
 				this.deps.favoriteMemeRepository.findByUserId(userId),
 				memeWriteTimes(userId),
 				this.service.repository.readSettings(userId),
 				settingsWriteTime(userId),
-				this.service.repository.listKeys(userId),
 			]);
 			const held = new Map<FavoriteItemID, FavoriteItemRow>();
 			for await (const rows of this.service.repository.walkItems(userId)) {
 				for (const row of rows) held.set(row.item_id, row);
 			}
+			const keyIndex = await this.service.repository.keyIndex(userId, held.values());
 			const findExisting = (keys: Iterable<string>): FavoriteItemRow | null => {
 				for (const key of keys) {
 					const itemId = keyIndex.get(key);

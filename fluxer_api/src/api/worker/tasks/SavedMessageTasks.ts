@@ -40,6 +40,7 @@ export const savedMessageIndex: WorkerTaskHandler = async (payload) => {
 };
 
 export const savedMessagesBackfillSweep: WorkerTaskHandler = async (payload) => {
+	await getWorkerDependencies().instanceConfigRepository.refreshFavoritesConfig();
 	if (!favoritesIsWritten()) return;
 	const startedAt = Date.now();
 	const cursor = SweepPayload.parse(payload).cursor;

@@ -52,7 +52,6 @@ const GET_KEY = FavoritesKeys.selectCql({
 	where: [FavoritesKeys.where.eq('user_id'), FavoritesKeys.where.eq('dedupe_key')],
 	limit: 1,
 });
-const LIST_KEYS = FavoritesKeys.select({where: FavoritesKeys.where.eq('user_id')});
 const GET_FILE = FavoritesFiles.selectCql({
 	where: [FavoritesFiles.where.eq('user_id'), FavoritesFiles.where.eq('attachment_id')],
 	limit: 1,
@@ -206,9 +205,25 @@ export class FavoritesRepository {
 		return FavoriteItems.deleteByPk({user_id: row.user_id, bucket: row.bucket, item_id: row.item_id});
 	}
 
-	async listKeys(userId: UserID): Promise<Map<string, FavoriteItemID>> {
-		const rows = await fetchMany<FavoritesKeyRow>(LIST_KEYS.bind({user_id: userId}));
-		return new Map(rows.map((row) => [row.dedupe_key, row.item_id]));
+	async keyIndex(userId: UserID, rows: Iterable<FavoriteItemRow>): Promise<Map<string, FavoriteItemID>> {
+		const claims = new Map<string, Array<FavoriteItemID>>();
+		for (const row of rows) {
+			for (const key of row.dedupe_keys ?? []) claims.set(key, [...(claims.get(key) ?? []), row.item_id]);
+		}
+		const index = new Map<string, FavoriteItemID>();
+		const contested: Array<string> = [];
+		for (const [key, itemIds] of claims) {
+			if (itemIds.length === 1) index.set(key, itemIds[0]!);
+			else contested.push(key);
+		}
+		for (let i = 0; i < contested.length; i += WRITE_CONCURRENCY) {
+			const chunk = contested.slice(i, i + WRITE_CONCURRENCY);
+			const owners = await Promise.all(chunk.map((key) => this.findKey(userId, key)));
+			for (const [offset, owner] of owners.entries()) {
+				if (owner !== null) index.set(chunk[offset]!, owner);
+			}
+		}
+		return index;
 	}
 
 	async findKey(userId: UserID, key: string): Promise<FavoriteItemID | null> {
