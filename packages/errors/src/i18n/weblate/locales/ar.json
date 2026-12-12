@@ -310,6 +310,7 @@
 	"discovery.already_applied": "تقدّم هذا المجتمع بالفعل بطلب الإدراج في \"استكشاف\".",
 	"discovery.application_already_reviewed": "تمت بالفعل مراجعة طلب الإدراج هذا في \"استكشاف\".",
 	"discovery.application_not_found": "لم يتم العثور على طلب الإدراج في \"استكشاف\".",
+	"discovery.applications_paused": "طلبات الإدراج في \"استكشاف\" متوقفة مؤقتًا حاليًا.",
 	"discovery.disabled": "\"استكشاف\" غير متاح في هذا المثيل.",
 	"discovery.insufficient_members": "لا يضم هذا المجتمع عددًا كافيًا من الأعضاء لإدراجه في \"استكشاف\".",
 	"discovery.not_discoverable": "هذا المجتمع غير مدرج في \"استكشاف\".",

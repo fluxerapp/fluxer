@@ -310,6 +310,7 @@
 	"discovery.already_applied": "इस कम्युनिटी ने एक्सप्लोर में लिस्ट होने के लिए पहले ही आवेदन कर दिया है।",
 	"discovery.application_already_reviewed": "एक्सप्लोर में लिस्टिंग के इस आवेदन की पहले ही समीक्षा हो चुकी है।",
 	"discovery.application_not_found": "एक्सप्लोर में लिस्टिंग का आवेदन नहीं मिला।",
+	"discovery.applications_paused": "एक्सप्लोर के आवेदन अभी रोके गए हैं।",
 	"discovery.disabled": "इस इंस्टेंस पर एक्सप्लोर उपलब्ध नहीं है।",
 	"discovery.insufficient_members": "इस कम्युनिटी में एक्सप्लोर में लिस्ट होने के लिए पर्याप्त सदस्य नहीं हैं।",
 	"discovery.not_discoverable": "यह कम्युनिटी एक्सप्लोर में लिस्ट नहीं है।",

@@ -4,6 +4,7 @@ import {showGenericErrorModal} from '@app/features/app/components/alerts/Generic
 import {useFormSubmit} from '@app/features/app/hooks/useFormSubmit';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import * as GuildCommands from '@app/features/guild/commands/GuildCommands';
+import {GuildDiscoveryPausedSlate} from '@app/features/guild/components/modals/guild_tabs/GuildDiscoveryPausedSlate';
 import styles from '@app/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.module.css';
 import Guilds from '@app/features/guild/state/Guilds';
 import {TRY_AGAIN_IN_A_MOMENT_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
@@ -326,6 +327,23 @@ const GuildDiscoveryTab: React.FC<{guildId: string}> = observer(({guildId}) => {
 		return (
 			<div className={styles.spinnerContainer} data-flx="guild.guild-tabs.guild-discovery-tab.spinner-container">
 				<Spinner data-flx="guild.guild-tabs.guild-discovery-tab.spinner" />
+			</div>
+		);
+	}
+	if (RuntimeConfig.discoveryApplicationsPaused) {
+		return (
+			<div className={styles.container} data-flx="guild.guild-tabs.guild-discovery-tab.container">
+				<div className={styles.header} data-flx="guild.guild-tabs.guild-discovery-tab.header">
+					<h2 className={styles.title} data-flx="guild.guild-tabs.guild-discovery-tab.title">
+						<Trans>Explore</Trans>
+					</h2>
+				</div>
+				<GuildDiscoveryPausedSlate
+					applicationStatus={hasActiveApplication ? (application?.status ?? null) : null}
+					onWithdraw={handleWithdraw}
+					withdrawing={isWithdrawing}
+					data-flx="guild.guild-tabs.guild-discovery-tab.guild-discovery-paused-slate"
+				/>
 			</div>
 		);
 	}

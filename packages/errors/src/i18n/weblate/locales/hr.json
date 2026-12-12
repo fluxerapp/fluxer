@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Ova zajednica već je podnijela prijavu za odjeljak „Istraži”.",
 	"discovery.application_already_reviewed": "Ova prijava za odjeljak „Istraži” već je pregledana.",
 	"discovery.application_not_found": "Prijava za odjeljak „Istraži” nije pronađena.",
+	"discovery.applications_paused": "Prijave za odjeljak „Istraži” trenutačno su pauzirane.",
 	"discovery.disabled": "Odjeljak „Istraži” nije dostupan na ovoj instanci.",
 	"discovery.insufficient_members": "Ova zajednica nema dovoljno članova da bi bila navedena u odjeljku „Istraži”.",
 	"discovery.not_discoverable": "Ova zajednica nije navedena u odjeljku „Istraži”.",

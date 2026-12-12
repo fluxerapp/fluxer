@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Šī kopiena jau ir pieteikusies sadaļai „Atklāt“.",
 	"discovery.application_already_reviewed": "Šis pieteikums sadaļai „Atklāt“ jau ir izskatīts.",
 	"discovery.application_not_found": "Pieteikums sadaļai „Atklāt“ netika atrasts.",
+	"discovery.applications_paused": "Pieteikumi sadaļai „Atklāt“ pašlaik ir apturēti.",
 	"discovery.disabled": "Sadaļa „Atklāt“ šajā instancē nav pieejama.",
 	"discovery.insufficient_members": "Šai kopienai nav pietiekami daudz dalībnieku, lai to iekļautu sadaļā „Atklāt“.",
 	"discovery.not_discoverable": "Šī kopiena nav iekļauta sadaļā „Atklāt“.",

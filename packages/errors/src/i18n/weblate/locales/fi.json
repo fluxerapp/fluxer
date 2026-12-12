@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Tämä yhteisö on jo hakenut Tutustu-osioon.",
 	"discovery.application_already_reviewed": "Tämä Tutustu-osion hakemus on jo käsitelty.",
 	"discovery.application_not_found": "Tutustu-osion hakemusta ei löytynyt.",
+	"discovery.applications_paused": "Tutustu-hakemukset on tällä hetkellä keskeytetty.",
 	"discovery.disabled": "Tutustu-osio ei ole käytettävissä tässä instanssissa.",
 	"discovery.insufficient_members": "Tässä yhteisössä ei ole tarpeeksi jäseniä, jotta se voitaisiin listata Tutustu-osioon.",
 	"discovery.not_discoverable": "Tätä yhteisöä ei ole listattu Tutustu-osioon.",

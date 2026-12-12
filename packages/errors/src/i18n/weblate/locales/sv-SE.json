@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Den här communityn har redan ansökt om att listas i Utforska.",
 	"discovery.application_already_reviewed": "Den här ansökan till Utforska har redan granskats.",
 	"discovery.application_not_found": "Ansökan till Utforska hittades inte.",
+	"discovery.applications_paused": "Ansökningar till Utforska är pausade just nu.",
 	"discovery.disabled": "Utforska är inte tillgängligt på den här instansen.",
 	"discovery.insufficient_members": "Den här communityn har för få medlemmar för att listas i Utforska.",
 	"discovery.not_discoverable": "Den här communityn listas inte i Utforska.",

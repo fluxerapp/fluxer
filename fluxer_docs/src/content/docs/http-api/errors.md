@@ -159,6 +159,7 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `DISCOVERY_ALREADY_APPLIED` | This community has already applied to be listed in Explore |
 | `DISCOVERY_APPLICATION_ALREADY_REVIEWED` | This application to Explore has already been reviewed |
 | `DISCOVERY_APPLICATION_NOT_FOUND` | The application to Explore wasn't found |
+| `DISCOVERY_APPLICATIONS_PAUSED` | Applications to Explore are paused right now |
 | `DISCOVERY_DISABLED` | Explore isn't available on this instance |
 | `DISCOVERY_INSUFFICIENT_MEMBERS` | This community doesn't have enough members to be listed in Explore |
 | `DISCOVERY_NOT_DISCOVERABLE` | This community isn't listed in Explore |

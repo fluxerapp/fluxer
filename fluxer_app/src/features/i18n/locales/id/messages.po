@@ -6117,6 +6117,11 @@ msgstr "Aplikasi"
 msgid "Applications & bots"
 msgstr "Aplikasi & bot"
 
+#. Shown in the Explore tab in community settings on a self-hosted instance whose admins paused applications to Explore.
+#: src/features/guild/components/modals/guild_tabs/GuildDiscoveryPausedSlate.tsx
+msgid "Applications to Explore are paused on this instance."
+msgstr "Pengajuan ke Jelajahi sedang dijeda di instance ini."
+
 #. Short label in the entrance sound section. Keep it concise.
 #: src/features/user/components/modals/tabs/components/EntranceSoundSection.tsx
 msgid "Applies to"
@@ -17423,6 +17428,11 @@ msgstr "Jelajahi"
 msgctxt "community-settings-tab"
 msgid "Explore"
 msgstr "Jelajahi"
+
+#. Title in the Explore tab in community settings while new applications to Explore are paused on the instance.
+#: src/features/guild/components/modals/guild_tabs/GuildDiscoveryPausedSlate.tsx
+msgid "Explore applications are paused"
+msgstr "Pengajuan ke Jelajahi sedang dijeda"
 
 #. Accessible label for the category tabs in the Explore page.
 #: src/features/discovery/discovery/DiscoveryNavbar.tsx
@@ -45771,6 +45781,11 @@ msgstr "Kami sedang mengindeks saluran ini untuk pertama kalinya. Ini mungkin me
 msgid "We're indexing this channel for the first time. This might take a little while..."
 msgstr "Kami sedang mengindeks saluran ini untuk pertama kalinya. Ini mungkin butuh waktu sebentar..."
 
+#. Shown in the Explore tab in community settings while applications to Explore are paused. 'Learn more' links to a help article about the new Explore.
+#: src/features/guild/components/modals/guild_tabs/GuildDiscoveryPausedSlate.tsx
+msgid "We're rebuilding Explore so communities can be listed without a manual review. The new Explore will make it easier to get noticed and let our team focus on other work. <0>Learn more</0>"
+msgstr "Kami sedang membangun ulang Jelajahi agar komunitas bisa terdaftar tanpa peninjauan manual. Jelajahi yang baru akan memudahkan komunitasmu dilihat orang dan membuat tim kami bisa fokus pada pekerjaan lain. <0>Pelajari selengkapnya</0>"
+
 #. Shown when the privacy policy changed and the person must review it. The tag wraps a link to the privacy policy.
 #: src/features/auth/components/modals/TermsAcceptanceModal.tsx
 msgid "We've made significant changes to our <0>privacy policy</0>. Review it before continuing to use {productName}."
@@ -46438,6 +46453,7 @@ msgstr "Dengan error"
 msgid "With reduced motion on, stickers only animate on interaction. Choose \"Always animate\" to override."
 msgstr "Saat gerakan yang dikurangi aktif, stiker hanya beranimasi ketika ada interaksi. Pilih \"Selalu animasikan\" untuk menggantinya."
 
+#: src/features/guild/components/modals/guild_tabs/GuildDiscoveryPausedSlate.tsx
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Withdraw"
 msgstr "Tarik pengajuan"
@@ -47866,6 +47882,11 @@ msgstr "Jawabanmu"
 msgid "Your application is pending review. You can still update your listing details or withdraw the application."
 msgstr "Pengajuanmu sedang ditinjau. Kamu masih bisa memperbarui detail pendaftaranmu atau menarik pengajuannya."
 
+#. Shown in the Explore tab in community settings while applications to Explore are paused, for a community whose application is still waiting for review.
+#: src/features/guild/components/modals/guild_tabs/GuildDiscoveryPausedSlate.tsx
+msgid "Your application is still pending. You can withdraw it, but you can't apply again while applications are paused."
+msgstr "Pengajuanmu masih ditinjau. Kamu bisa menariknya, tetapi kamu tidak bisa mengajukan lagi selama pengajuan dijeda."
+
 #. Sentence in the Operator Pass withdrawal dialogs, shown instead of the usual one when the withdrawal ends the last Operator Pass on the account and you have Visionary. The badge is the Operator badge on the profile and the wall listing is the spot on the Operators' wall. #operators is the channel name in Fluxer Labs and Visionary is a plan name, keep both as is. Visionary keeps access to #operators under section 13 of the Operator Pass terms.
 #: src/features/premium/components/operator_pass/OperatorPassWithdrawModal.tsx
 msgid "Your badge and wall listing go too. You keep #operators through your Visionary."
@@ -47957,6 +47978,11 @@ msgstr "Komunitasmu terdaftar di Jelajahi. Kamu bisa memperbarui detail pendafta
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Your community needs at least {minMemberCount, plural, one {# member} other {# members}} before it can be listed in Explore."
 msgstr "Komunitasmu perlu memiliki setidaknya {minMemberCount, plural, other {# anggota}} sebelum bisa terdaftar di Jelajahi."
+
+#. Shown in the Explore tab in community settings while applications to Explore are paused, for a community that is already listed.
+#: src/features/guild/components/modals/guild_tabs/GuildDiscoveryPausedSlate.tsx
+msgid "Your community stays listed in Explore. You can withdraw it, but you can't apply again while applications are paused."
+msgstr "Komunitasmu tetap terdaftar di Jelajahi. Kamu bisa menariknya, tetapi kamu tidak bisa mengajukan lagi selama pengajuan dijeda."
 
 #. Explains the public Operator Pass count. Each valid pass counts once per account, including purchases passed on. The badge is the Operator badge and the wall is the Operators' wall.
 #: src/features/premium/utils/OperatorPassRecognitionMessages.ts

@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Гэта суполка ўжо падала заяўку ў раздзел «Агляд».",
 	"discovery.application_already_reviewed": "Гэта заяўка ў раздзел «Агляд» ужо разгледжана.",
 	"discovery.application_not_found": "Заяўка ў раздзел «Агляд» не знойдзена.",
+	"discovery.applications_paused": "Заяўкі ў раздзел «Агляд» зараз прыпыненыя.",
 	"discovery.disabled": "Раздзел «Агляд» недаступны на гэтым экзэмпляры.",
 	"discovery.insufficient_members": "У гэтай суполцы недастаткова ўдзельнікаў, каб трапіць у раздзел «Агляд».",
 	"discovery.not_discoverable": "Гэтай суполкі няма ў раздзеле «Агляд».",

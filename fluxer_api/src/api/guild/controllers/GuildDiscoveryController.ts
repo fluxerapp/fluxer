@@ -17,6 +17,7 @@ import {Validator} from '@app/api/Validator';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {DiscoveryApplicationStatus, DiscoveryCategoryLabels} from '@fluxer/constants/src/DiscoveryConstants';
 import {GuildFeatures, JoinSourceTypes} from '@fluxer/constants/src/GuildConstants';
+import {DiscoveryApplicationsPausedError} from '@fluxer/errors/src/domains/discovery/DiscoveryApplicationsPausedError';
 import {DiscoveryDisabledError} from '@fluxer/errors/src/domains/discovery/DiscoveryDisabledError';
 import {DiscoveryNotDiscoverableError} from '@fluxer/errors/src/domains/discovery/DiscoveryNotDiscoverableError';
 import {InvitesDisabledError} from '@fluxer/errors/src/domains/invite/InvitesDisabledError';
@@ -35,6 +36,13 @@ import {
 function ensureDiscoveryEnabled(): void {
 	if (!Config.discovery.enabled) {
 		throw new DiscoveryDisabledError();
+	}
+}
+
+function ensureDiscoveryApplicationsOpen(): void {
+	ensureDiscoveryEnabled();
+	if (Config.discovery.applicationsPaused) {
+		throw new DiscoveryApplicationsPausedError();
 	}
 }
 
@@ -196,7 +204,7 @@ export function GuildDiscoveryController(app: HonoApp) {
 			tags: ['Discovery'],
 		}),
 		async (ctx) => {
-			ensureDiscoveryEnabled();
+			ensureDiscoveryApplicationsOpen();
 			const user = ctx.get('user');
 			const {guild_id} = ctx.req.valid('param');
 			const guildId = createGuildID(guild_id);
@@ -230,7 +238,7 @@ export function GuildDiscoveryController(app: HonoApp) {
 			tags: ['Discovery'],
 		}),
 		async (ctx) => {
-			ensureDiscoveryEnabled();
+			ensureDiscoveryApplicationsOpen();
 			const user = ctx.get('user');
 			const {guild_id} = ctx.req.valid('param');
 			const guildId = createGuildID(guild_id);

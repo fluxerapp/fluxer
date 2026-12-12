@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Diese Community hat bereits die Aufnahme unter „Entdecken“ beantragt.",
 	"discovery.application_already_reviewed": "Dieser Antrag auf Aufnahme unter „Entdecken“ wurde bereits geprüft.",
 	"discovery.application_not_found": "Der Antrag auf Aufnahme unter „Entdecken“ wurde nicht gefunden.",
+	"discovery.applications_paused": "Anträge für „Entdecken“ sind gerade pausiert.",
 	"discovery.disabled": "„Entdecken“ ist auf dieser Instanz nicht verfügbar.",
 	"discovery.insufficient_members": "Diese Community hat nicht genug Mitglieder, um unter „Entdecken“ aufgeführt zu werden.",
 	"discovery.not_discoverable": "Diese Community ist nicht unter „Entdecken“ aufgeführt.",

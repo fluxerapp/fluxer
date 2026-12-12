@@ -310,6 +310,7 @@
 	"discovery.already_applied": "该社区已申请列入“探索”。",
 	"discovery.application_already_reviewed": "此“探索”收录申请已审核。",
 	"discovery.application_not_found": "未找到“探索”收录申请。",
+	"discovery.applications_paused": "“探索”申请目前已暂停。",
 	"discovery.disabled": "此实例不支持“探索”功能。",
 	"discovery.insufficient_members": "该社区成员数不足，无法列入“探索”。",
 	"discovery.not_discoverable": "该社区未列入“探索”。",

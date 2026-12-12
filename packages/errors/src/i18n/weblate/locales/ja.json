@@ -310,6 +310,7 @@
 	"discovery.already_applied": "このコミュニティはすでに「探索」への掲載を申請しています。",
 	"discovery.application_already_reviewed": "この「探索」への掲載申請はすでに審査済みです。",
 	"discovery.application_not_found": "「探索」への掲載申請が見つかりませんでした。",
+	"discovery.applications_paused": "現在、「探索」への申請は一時停止しています。",
 	"discovery.disabled": "このインスタンスでは「探索」をご利用いただけません。",
 	"discovery.insufficient_members": "このコミュニティは「探索」への掲載に必要なメンバー数が足りません。",
 	"discovery.not_discoverable": "このコミュニティは「探索」に掲載されていません。",

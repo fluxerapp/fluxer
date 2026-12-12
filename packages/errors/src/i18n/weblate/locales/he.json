@@ -310,6 +310,7 @@
 	"discovery.already_applied": "קהילה זו כבר הגישה בקשה להופיע בגילוי.",
 	"discovery.application_already_reviewed": "הבקשה הזו להופיע בגילוי כבר נבדקה.",
 	"discovery.application_not_found": "הבקשה להופיע בגילוי לא נמצאה.",
+	"discovery.applications_paused": "הבקשות לגילוי מושהות כרגע.",
 	"discovery.disabled": "הגילוי אינו זמין במופע זה.",
 	"discovery.insufficient_members": "בקהילה זו אין מספיק חברים כדי להופיע בגילוי.",
 	"discovery.not_discoverable": "קהילה זו אינה מופיעה בגילוי.",

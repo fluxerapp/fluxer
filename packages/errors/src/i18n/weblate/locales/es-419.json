@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Esta comunidad ya solicitó aparecer en Explorar.",
 	"discovery.application_already_reviewed": "Esta solicitud para aparecer en Explorar ya fue revisada.",
 	"discovery.application_not_found": "No se encontró la solicitud para aparecer en Explorar.",
+	"discovery.applications_paused": "Las solicitudes a Explorar están en pausa por ahora.",
 	"discovery.disabled": "Explorar no está disponible en esta instancia.",
 	"discovery.insufficient_members": "Esta comunidad no tiene suficientes miembros para aparecer en Explorar.",
 	"discovery.not_discoverable": "Esta comunidad no aparece en Explorar.",

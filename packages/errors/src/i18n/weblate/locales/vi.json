@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Cộng đồng này đã nộp đơn đăng ký Khám phá.",
 	"discovery.application_already_reviewed": "Đơn đăng ký Khám phá này đã được xem xét.",
 	"discovery.application_not_found": "Không tìm thấy đơn đăng ký Khám phá.",
+	"discovery.applications_paused": "Hiện đã tạm dừng nhận đơn đăng ký Khám phá.",
 	"discovery.disabled": "Khám phá không khả dụng trên máy chủ này.",
 	"discovery.insufficient_members": "Cộng đồng này chưa đủ thành viên để được liệt kê trong Khám phá.",
 	"discovery.not_discoverable": "Cộng đồng này chưa có trong danh sách Khám phá.",

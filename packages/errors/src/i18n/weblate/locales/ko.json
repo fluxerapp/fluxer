@@ -310,6 +310,7 @@
 	"discovery.already_applied": "이 커뮤니티는 이미 둘러보기 등록을 신청했습니다.",
 	"discovery.application_already_reviewed": "이 둘러보기 등록 신청은 이미 검토되었습니다.",
 	"discovery.application_not_found": "둘러보기 등록 신청을 찾을 수 없습니다.",
+	"discovery.applications_paused": "현재 둘러보기 신청이 일시 중지되었습니다.",
 	"discovery.disabled": "이 인스턴스에서는 둘러보기를 사용할 수 없습니다.",
 	"discovery.insufficient_members": "이 커뮤니티는 둘러보기에 등록하기에는 멤버 수가 부족합니다.",
 	"discovery.not_discoverable": "이 커뮤니티는 둘러보기에 등록되어 있지 않습니다.",

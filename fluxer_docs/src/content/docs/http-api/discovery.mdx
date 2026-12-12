@@ -10,6 +10,8 @@ Discovery is the public directory of guilds that any account can browse and join
 
 When discovery is turned off for the instance, every route except [List discovery categories](#list-discovery-categories) and [Get discovery status](#get-discovery-status) returns 400 `DISCOVERY_DISABLED`.
 
+When [`discovery_applications_paused`](/http-api/instance/#instance-features-object) is true, [Apply for discovery](#apply-for-discovery) and [Edit discovery application](#edit-discovery-application) return 400 `DISCOVERY_APPLICATIONS_PAUSED`. Approved guilds stay listed and can still [withdraw](#withdraw-discovery-application).
+
 ## Discovery guild object
 
 An approved guild listing as search returns it.
@@ -356,6 +358,7 @@ Submits a discovery application and returns the [discovery application object](#
 | --- | --- | --- |
 | 200 | [discovery application](#discovery-application-object) object | The application is pending or was approved |
 | 400 | [error response](/http-api/#error-response) | `DISCOVERY_INSUFFICIENT_MEMBERS` when the guild has fewer members than the instance needs |
+| 400 | [error response](/http-api/#error-response) | `DISCOVERY_APPLICATIONS_PAUSED` when applications to Explore are paused |
 | 403 | [error response](/http-api/#error-response) | `CONTENT_BLOCKED` when the description is blocked by content policy |
 | 409 | [error response](/http-api/#error-response) | `DISCOVERY_ALREADY_APPLIED` when the guild has an approved application, or a pending one and isn't verified or partnered |
 
@@ -381,6 +384,7 @@ Updates a pending or approved application without changing its status and return
 | Status | Body | Condition |
 | --- | --- | --- |
 | 200 | [discovery application](#discovery-application-object) object | The application was updated |
+| 400 | [error response](/http-api/#error-response) | `DISCOVERY_APPLICATIONS_PAUSED` when applications to Explore are paused |
 | 403 | [error response](/http-api/#error-response) | `CONTENT_BLOCKED` when the description is blocked by content policy |
 | 404 | [error response](/http-api/#error-response) | `DISCOVERY_APPLICATION_NOT_FOUND` when the guild has no application |
 | 409 | [error response](/http-api/#error-response) | `DISCOVERY_APPLICATION_ALREADY_REVIEWED` when the application was rejected or removed |

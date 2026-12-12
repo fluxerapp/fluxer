@@ -139,6 +139,7 @@ function buildDiscoveryStaticInput(
 			emails_enabled: runtime.emailDeliveryState === EmailDeliveryStates.ON,
 			phone_verification_enabled: false,
 			discovery_enabled: Config.discovery.enabled,
+			...(Config.discovery.applicationsPaused ? {discovery_applications_paused: true} : {}),
 			account_identity: runtime.accountIdentity.mode,
 			tag_style: runtime.accountIdentity.tagStyle,
 			identifier_first: signIn.identifierFirst,

@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Deze community heeft zich al aangemeld voor Ontdekken.",
 	"discovery.application_already_reviewed": "Deze aanvraag voor Ontdekken is al beoordeeld.",
 	"discovery.application_not_found": "De aanvraag voor Ontdekken is niet gevonden.",
+	"discovery.applications_paused": "Aanvragen voor Ontdekken zijn op dit moment gepauzeerd.",
 	"discovery.disabled": "Ontdekken is niet beschikbaar op deze instantie.",
 	"discovery.insufficient_members": "Deze community heeft niet genoeg leden om in Ontdekken te staan.",
 	"discovery.not_discoverable": "Deze community staat niet in Ontdekken.",

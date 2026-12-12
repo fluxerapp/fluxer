@@ -310,6 +310,7 @@
 	"discovery.already_applied": "This community has already applied to be listed in Explore.",
 	"discovery.application_already_reviewed": "This application to Explore has already been reviewed.",
 	"discovery.application_not_found": "The application to Explore wasn't found.",
+	"discovery.applications_paused": "Applications to Explore are paused right now.",
 	"discovery.disabled": "Explore isn't available on this instance.",
 	"discovery.insufficient_members": "This community doesn't have enough members to be listed in Explore.",
 	"discovery.not_discoverable": "This community isn't listed in Explore.",

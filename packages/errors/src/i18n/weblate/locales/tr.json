@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Bu topluluk Keşfet'e zaten başvurdu.",
 	"discovery.application_already_reviewed": "Bu Keşfet başvurusu zaten incelendi.",
 	"discovery.application_not_found": "Keşfet başvurusu bulunamadı.",
+	"discovery.applications_paused": "Keşfet başvuruları şu anda duraklatıldı.",
 	"discovery.disabled": "Keşfet bu sunucuda kullanılamıyor.",
 	"discovery.insufficient_members": "Bu topluluğun Keşfet'te listelenmek için yeterli üyesi yok.",
 	"discovery.not_discoverable": "Bu topluluk Keşfet'te listelenmiyor.",

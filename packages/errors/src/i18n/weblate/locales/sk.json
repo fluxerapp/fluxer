@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Táto komunita už požiadala o zaradenie do sekcie Preskúmať.",
 	"discovery.application_already_reviewed": "Táto žiadosť o zaradenie do sekcie Preskúmať už bola posúdená.",
 	"discovery.application_not_found": "Žiadosť o zaradenie do sekcie Preskúmať sa nenašla.",
+	"discovery.applications_paused": "Žiadosti do sekcie Preskúmať sú momentálne pozastavené.",
 	"discovery.disabled": "Sekcia Preskúmať nie je na tejto inštancii dostupná.",
 	"discovery.insufficient_members": "Táto komunita nemá dosť členov na zaradenie do sekcie Preskúmať.",
 	"discovery.not_discoverable": "Táto komunita nie je zaradená v sekcii Preskúmať.",

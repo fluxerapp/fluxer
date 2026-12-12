@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Komunitas ini sudah mengajukan diri untuk terdaftar di Jelajahi.",
 	"discovery.application_already_reviewed": "Pengajuan ke Jelajahi ini sudah ditinjau.",
 	"discovery.application_not_found": "Pengajuan ke Jelajahi tidak ditemukan.",
+	"discovery.applications_paused": "Pengajuan ke Jelajahi sedang dijeda saat ini.",
 	"discovery.disabled": "Jelajahi tidak tersedia di instance ini.",
 	"discovery.insufficient_members": "Komunitas ini tidak punya cukup anggota untuk terdaftar di Jelajahi.",
 	"discovery.not_discoverable": "Komunitas ini tidak terdaftar di Jelajahi.",

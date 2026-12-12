@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Ta społeczność została już zgłoszona do sekcji „Odkrywaj”.",
 	"discovery.application_already_reviewed": "To zgłoszenie do sekcji „Odkrywaj” zostało już rozpatrzone.",
 	"discovery.application_not_found": "Nie znaleziono zgłoszenia do sekcji „Odkrywaj”.",
+	"discovery.applications_paused": "Zgłoszenia do sekcji „Odkrywaj” są obecnie wstrzymane.",
 	"discovery.disabled": "Sekcja „Odkrywaj” nie jest dostępna na tej instancji.",
 	"discovery.insufficient_members": "Ta społeczność ma za mało członków, aby pojawić się w sekcji „Odkrywaj”.",
 	"discovery.not_discoverable": "Ta społeczność nie jest widoczna w sekcji „Odkrywaj”.",

@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Tato komunita už požádala o zařazení do sekce „Prozkoumat“.",
 	"discovery.application_already_reviewed": "Tato žádost o zařazení do sekce „Prozkoumat“ už byla posouzena.",
 	"discovery.application_not_found": "Žádost o zařazení do sekce „Prozkoumat“ nebyla nalezena.",
+	"discovery.applications_paused": "Žádosti do sekce „Prozkoumat“ jsou momentálně pozastavené.",
 	"discovery.disabled": "Sekce „Prozkoumat“ není na této instanci k dispozici.",
 	"discovery.insufficient_members": "Tato komunita nemá dost členů, aby mohla být uvedena v sekci „Prozkoumat“.",
 	"discovery.not_discoverable": "Tato komunita není uvedena v sekci „Prozkoumat“.",

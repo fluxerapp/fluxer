@@ -357,6 +357,7 @@ export interface APIConfig {
 	discovery: {
 		enabled: boolean;
 		minMemberCount: number;
+		applicationsPaused: boolean;
 	};
 	paymentDisputes: {
 		closureEffectiveAt: Date | null;

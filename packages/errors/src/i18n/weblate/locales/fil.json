@@ -310,6 +310,7 @@
 	"discovery.already_applied": "Nag-apply na ang komunidad na ito para mailista sa Explore.",
 	"discovery.application_already_reviewed": "Nasuri na ang aplikasyong ito sa Explore.",
 	"discovery.application_not_found": "Hindi nahanap ang aplikasyon sa Explore.",
+	"discovery.applications_paused": "Naka-pause ang mga aplikasyon sa Explore sa ngayon.",
 	"discovery.disabled": "Hindi available ang Explore sa instance na ito.",
 	"discovery.insufficient_members": "Kulang ang mga miyembro ng komunidad na ito para mailista sa Explore.",
 	"discovery.not_discoverable": "Hindi nakalista sa Explore ang komunidad na ito.",
