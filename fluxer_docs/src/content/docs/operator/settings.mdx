@@ -187,7 +187,7 @@ Every address comes from `FLUXER_DOMAIN`. Set these only for a part on another a
 </div>
 <div class="flx-setting" id="fluxer_public_origin">
 <dt>`FLUXER_PUBLIC_ORIGIN`</dt>
-<dd>The origin browsers use to open the instance, as a scheme, host and optional port with no path or trailing slash, such as `https://chat.example.com:8443`. When it's set, the default public addresses of the api, worker and other services come from it. Keep `FLUXER_DOMAIN` set to the same host. The edge site address, the passkey relying party ID, the default sender and VAPID contact addresses and the gateway still use `FLUXER_DOMAIN`.</dd>
+<dd>The origin browsers use to open the instance, as a scheme, host and optional port with no path, such as `https://chat.example.com:8443`. When it's set, the default public addresses of the api, gateway, worker and other services come from it. Keep `FLUXER_DOMAIN` set to the same host. The edge site address, the passkey relying party ID and the default sender and VAPID contact addresses still use `FLUXER_DOMAIN`.</dd>
 </div>
 <div class="flx-setting" id="fluxer_public_scheme">
 <dt>`FLUXER_PUBLIC_SCHEME`</dt>
@@ -373,6 +373,21 @@ Calls connect to the machine on `FLUXER_LIVEKIT_TCP_PORT` and `FLUXER_LIVEKIT_UD
 <div class="flx-setting" id="fluxer_voice_stage_relay_url">
 <dt>`FLUXER_VOICE_STAGE_RELAY_URL`</dt>
 <dd>The URL the API uses for the stage relay, which forwards speakers in large stage channels to extra voice rooms for listeners. To run more than one relay, list each one's own URL, separated by commas. Each stage then uses one relay, and moves to another when its relay stops. Fluxer doesn't start the relay itself. When it's empty, or `FLUXER_VOICE_STAGE_RELAY_SECRET` is empty, stage listeners join only the stage's own voice room, up to the larger of "Listeners in the main room" and "Listeners per audience room" under Stage channels in the admin panel.</dd>
+</div>
+</dl>
+
+## Folders
+
+<dl class="flx-settings">
+<div class="flx-setting" id="fluxer_data_dir">
+<dt>`FLUXER_DATA_DIR`</dt>
+<dd class="flx-setting-default">Default `/var/lib/fluxer`</dd>
+<dd>The folder for the database, uploads, search index, passwords and keys. Create it for the account Fluxer runs as before you start Fluxer. `fluxerd health`, `ps`, `logs` and `ctl` read it from the shell and not from `fluxer.env`. See [Keep data on another disk](/operator/configuration/#keep-data-on-another-disk).</dd>
+</div>
+<div class="flx-setting" id="runtime_directory">
+<dt>`RUNTIME_DIRECTORY`</dt>
+<dd class="flx-setting-default">Default `/run/fluxer`</dd>
+<dd>The folder for Fluxer's sockets. Under systemd, `RuntimeDirectory=` in the unit sets it. Fluxer's sockets go in this folder, and Linux allows at most 107 characters in a socket path. Keep the path at 86 characters or fewer. `fluxerd health`, `ps`, `logs` and `ctl` read it from the shell and not from `fluxer.env`.</dd>
 </div>
 </dl>
 
