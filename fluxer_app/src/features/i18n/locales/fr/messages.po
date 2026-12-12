@@ -9178,7 +9178,9 @@ msgstr "Vérifier à nouveau"
 msgid "Check and pay"
 msgstr "Vérifier et payer"
 
+#. Button in Favorites settings in an older desktop app that looks for a desktop app update.
 #. Tray menu item. Triggers the auto-updater to look for a new desktop build.
+#: src/features/favorites/components/FavoritesSettings.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Check for updates"
 msgstr "Rechercher des mises à jour"
@@ -43523,6 +43525,11 @@ msgstr "Mise à jour requise pour continuer"
 #: src/features/app/components/dialogs/components/MobileSettingsView.tsx
 msgid "Update service worker"
 msgstr "Mettre à jour le service worker"
+
+#. Note in Favorites settings in an older desktop app that cannot keep copies of favorites yet, under the heading Copies on this computer.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Update the desktop app to keep a copy of every favorite in a folder you choose."
+msgstr "Mettez à jour l'application de bureau pour garder une copie de chaque favori dans le dossier de votre choix."
 
 #. Short label in the timeout member sheet. Keep it concise.
 #: src/features/moderation/components/modals/TimeoutMemberSheet.tsx

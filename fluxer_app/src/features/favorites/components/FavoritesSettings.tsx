@@ -7,6 +7,7 @@ import {SettingsTabContainer, SettingsTabContent} from '@app/features/app/compon
 import {HelpCenterArticleSlug} from '@app/features/app/config/HelpCenterConstants';
 import {DESKTOP_DOWNLOAD_URL} from '@app/features/app/config/I18nDisplayConstants';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
+import Updater from '@app/features/app/state/Updater';
 import {exportFavorites, pickAndImportFavorites} from '@app/features/favorites/commands/FavoritesTransferCommands';
 import {hasFavoritesShortcut} from '@app/features/favorites/components/FavoriteDisplay';
 import {
@@ -45,6 +46,7 @@ import {KeybindHint} from '@app/features/ui/keybind_hint/KeybindHint';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import * as HelpCenterUtils from '@app/features/ui/utils/HelpCenterUtils';
+import {isDesktop} from '@app/features/ui/utils/NativeUtils';
 import {WarningAlert} from '@app/features/ui/warning_alert/WarningAlert';
 import inlineStyles from '@app/features/user/components/modals/tabs/TabInline.module.css';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
@@ -108,6 +110,15 @@ const RESTORE_ALL_DESCRIPTOR = msg({
 const RESTORING_DESCRIPTOR = msg({
 	message: 'Restoring {done, number} of {total, number}',
 	comment: 'Progress while missing favorite files are uploaded again.',
+});
+const COPIES_NEED_UPDATE_DESCRIPTOR = msg({
+	message: 'Update the desktop app to keep a copy of every favorite in a folder you choose.',
+	comment:
+		'Note in Favorites settings in an older desktop app that cannot keep copies of favorites yet, under the heading Copies on this computer.',
+});
+const CHECK_FOR_UPDATES_DESCRIPTOR = msg({
+	message: 'Check for updates',
+	comment: 'Button in Favorites settings in an older desktop app that looks for a desktop app update.',
 });
 const EXPORT_AND_IMPORT_TEXT_DESCRIPTOR = msg({
 	message:
@@ -350,7 +361,9 @@ const TransferSection = observer(() => {
 	const {i18n} = useLingui();
 	const busy = FavoritesTransfer.busy;
 	const progressId = useId();
-	const showDesktopNote = !FavoritesCopies.available && !RuntimeConfig.isSelfHosted() && !MobileLayout.enabled;
+	const needsUpdate = isDesktop();
+	const showDesktopNote =
+		!FavoritesCopies.available && !MobileLayout.enabled && (needsUpdate || !RuntimeConfig.isSelfHosted());
 	return (
 		<SettingsSection
 			id="favorites-transfer"
@@ -439,17 +452,29 @@ const TransferSection = observer(() => {
 								{i18n._(COPIES_ON_THIS_COMPUTER_DESCRIPTOR)}
 							</span>
 							<span className={styles.cardDetail} data-flx="favorites.settings.transfer.desktop-detail">
-								{i18n._(COPIES_DESKTOP_ONLY_DESCRIPTOR)}
+								{i18n._(needsUpdate ? COPIES_NEED_UPDATE_DESCRIPTOR : COPIES_DESKTOP_ONLY_DESCRIPTOR)}
 							</span>
 						</span>
-						<Button
-							variant="secondary"
-							small
-							onClick={() => openExternalUrlWithWarning(DESKTOP_DOWNLOAD_URL)}
-							data-flx="favorites.settings.transfer.desktop-button"
-						>
-							{i18n._(GET_DESKTOP_APP_DESCRIPTOR)}
-						</Button>
+						{needsUpdate ? (
+							<Button
+								variant="secondary"
+								small
+								submitting={Updater.isChecking}
+								onClick={() => void Updater.checkForUpdates(true, true)}
+								data-flx="favorites.settings.transfer.update-button"
+							>
+								{i18n._(CHECK_FOR_UPDATES_DESCRIPTOR)}
+							</Button>
+						) : (
+							<Button
+								variant="secondary"
+								small
+								onClick={() => openExternalUrlWithWarning(DESKTOP_DOWNLOAD_URL)}
+								data-flx="favorites.settings.transfer.desktop-button"
+							>
+								{i18n._(GET_DESKTOP_APP_DESCRIPTOR)}
+							</Button>
+						)}
 					</div>
 				)}
 			</div>
