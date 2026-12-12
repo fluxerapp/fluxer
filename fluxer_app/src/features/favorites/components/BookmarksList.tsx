@@ -3,7 +3,7 @@
 import previewStyles from '@app/features/app/components/shared/MessagePreview.module.css';
 import {SkeletonCircle} from '@app/features/app/components/skeleton/SkeletonCircle';
 import {SkeletonLine} from '@app/features/app/components/skeleton/SkeletonLine';
-import {PickerSearchInput} from '@app/features/channel/components/shared/PickerSearchInput';
+import {PickerSearchAddonButton, PickerSearchInput} from '@app/features/channel/components/shared/PickerSearchInput';
 import * as BookmarkCommands from '@app/features/favorites/commands/BookmarkCommands';
 import {
 	BOOKMARK_MENU_ICONS,
@@ -38,9 +38,7 @@ import {NearViewportSurfaceContext} from '@app/features/messaging/hooks/useNearV
 import {Button} from '@app/features/ui/button/Button';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
 import {Spinner} from '@app/features/ui/components/Spinner';
-import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {MenuBottomSheet, type MenuGroupType} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
-import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {useLingui} from '@lingui/react/macro';
 import {
 	BookmarkSimpleIcon,
@@ -194,30 +192,18 @@ export const BookmarksList = observer(({mobile, page = false, onJump}: Bookmarks
 					value={query}
 					onChange={BookmarkCommands.setQuery}
 					placeholder={i18n._(SEARCH_BOOKMARKS_DESCRIPTOR)}
-					data-flx="favorites.bookmarks-list.search"
-				/>
-				<Tooltip text={filterLabel} position="bottom" data-flx="favorites.bookmarks-list.filter-tooltip">
-					<FocusRing offset={-2} data-flx="favorites.bookmarks-list.filter-focus-ring">
-						<button
-							type="button"
-							className={clsx(
-								styles.filterButton,
-								mobile && styles.filterButtonMobile,
-								onlyWithFiles && styles.filterButtonActive,
-							)}
-							aria-label={filterLabel}
-							aria-pressed={onlyWithFiles}
+					trailingAddon={
+						<PickerSearchAddonButton
+							icon={PaperclipIcon}
+							label={filterLabel}
+							active={onlyWithFiles}
+							pressed={onlyWithFiles}
 							onClick={() => BookmarkCommands.setOnlyWithFiles(!onlyWithFiles)}
 							data-flx="favorites.bookmarks-list.filter"
-						>
-							<PaperclipIcon
-								weight="bold"
-								className={styles.filterIcon}
-								data-flx="favorites.bookmarks-list.filter-icon"
-							/>
-						</button>
-					</FocusRing>
-				</Tooltip>
+						/>
+					}
+					data-flx="favorites.bookmarks-list.search"
+				/>
 			</div>
 		</div>
 	);

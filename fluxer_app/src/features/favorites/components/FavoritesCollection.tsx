@@ -5,7 +5,7 @@ import sharedStyles from '@app/features/channel/components/ExpressionPickerShare
 import {GifVideoPoolProvider} from '@app/features/channel/components/GifVideoPool';
 import {GifPickerLoadingSkeletonGrid} from '@app/features/channel/components/pickers/gif/GifPickerLoadingSkeletonGrid';
 import {PickerThumbnail} from '@app/features/channel/components/pickers/shared/PickerThumbnail';
-import {PickerSearchInput} from '@app/features/channel/components/shared/PickerSearchInput';
+import {PickerSearchAddonButton, PickerSearchInput} from '@app/features/channel/components/shared/PickerSearchInput';
 import {
 	ExpressionPickerHeaderPortal,
 	useExpressionPickerHeaderPortal,
@@ -98,10 +98,10 @@ import type {I18n} from '@lingui/core';
 import {useLingui} from '@lingui/react/macro';
 import {
 	ClockCounterClockwiseIcon,
-	DotsThreeIcon,
 	GearSixIcon,
 	type ImageIcon,
 	MagnifyingGlassIcon,
+	SlidersHorizontalIcon,
 	StarIcon,
 	TrayArrowDownIcon,
 	TrayArrowUpIcon,
@@ -706,26 +706,18 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 				onChange={setQuery}
 				placeholder={i18n._(SEARCH_FAVORITES_DESCRIPTOR)}
 				inputRef={inputRef}
-				data-flx="favorites.favorites-collection.header.search-input"
-			/>
-			<Tooltip
-				text={i18n._(FAVORITES_OPTIONS_DESCRIPTOR)}
-				position="top"
-				data-flx="favorites.favorites-collection.header.tooltip"
-			>
-				<FocusRing offset={-2} data-flx="favorites.favorites-collection.header.focus-ring">
-					<button
-						type="button"
-						className={clsx(styles.menuButton, menuOpen && styles.menuButtonOpen)}
-						aria-label={i18n._(FAVORITES_OPTIONS_DESCRIPTOR)}
-						aria-haspopup="menu"
+				trailingAddon={
+					<PickerSearchAddonButton
+						icon={SlidersHorizontalIcon}
+						label={i18n._(FAVORITES_OPTIONS_DESCRIPTOR)}
+						active={menuOpen}
+						hasPopup="menu"
 						onClick={openMenu}
 						data-flx="favorites.favorites-collection.header.menu-button"
-					>
-						<DotsThreeIcon weight="bold" size={20} data-flx="favorites.favorites-collection.header.menu-icon" />
-					</button>
-				</FocusRing>
-			</Tooltip>
+					/>
+				}
+				data-flx="favorites.favorites-collection.header.search-input"
+			/>
 		</div>
 	);
 	const headerElement = hasHeaderPortal ? (

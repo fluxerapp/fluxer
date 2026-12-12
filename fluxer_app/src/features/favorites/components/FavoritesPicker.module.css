@@ -33,32 +33,6 @@
 	border-bottom: 0.0625rem solid var(--background-modifier-hover);
 }
 
-.menuButton {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 2.75rem;
-	height: 2.75rem;
-	flex-shrink: 0;
-	border-radius: var(--radius-md);
-	color: var(--text-primary-muted);
-	cursor: pointer;
-	transition:
-		background-color var(--transition-fast),
-		color var(--transition-fast);
-}
-
-.menuButton:hover {
-	background-color: var(--background-modifier-hover);
-	color: var(--text-primary);
-}
-
-.menuButtonOpen,
-.menuButtonOpen:hover {
-	background-color: var(--background-modifier-selected);
-	color: var(--text-primary);
-}
-
 .rail {
 	display: flex;
 	flex-direction: column;
