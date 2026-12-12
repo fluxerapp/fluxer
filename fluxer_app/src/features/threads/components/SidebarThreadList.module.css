@@ -6,6 +6,7 @@
 	--thread-spine-reach: 0.375rem;
 	--thread-spine-radius: 0.375rem;
 	--thread-spine-color: var(--interactive-muted);
+	--thread-spine-branch-bottom: calc(1rem - var(--thread-spine-width) / 2);
 	position: relative;
 	display: flex;
 	flex-direction: column;
@@ -21,23 +22,38 @@
 .spine {
 	position: absolute;
 	top: 0;
-	bottom: calc(1rem - var(--thread-spine-width) / 2);
+	bottom: 0;
 	inset-inline-start: var(--thread-spine-left);
-	box-sizing: border-box;
-	width: calc(var(--thread-spine-reach) + var(--thread-spine-width));
+	width: 0;
 	border-inline-start: var(--thread-spine-width) solid var(--thread-spine-color);
-	border-bottom: var(--thread-spine-width) solid var(--thread-spine-color);
-	border-end-start-radius: var(--thread-spine-radius);
 	pointer-events: none;
 }
 
-.spineContinuation {
+.spineLast {
+	bottom: calc(var(--thread-spine-branch-bottom) + var(--thread-spine-radius));
+}
+
+.branch {
 	position: absolute;
-	top: 0;
-	bottom: 0;
+	bottom: var(--thread-spine-branch-bottom);
 	inset-inline-start: var(--thread-spine-left);
-	width: var(--thread-spine-width);
-	background-color: var(--thread-spine-color);
+	box-sizing: border-box;
+	width: calc(var(--thread-spine-reach) + var(--thread-spine-width));
+	height: 0;
+	border-bottom: var(--thread-spine-width) solid var(--thread-spine-color);
+	pointer-events: none;
+}
+
+.corner {
+	position: absolute;
+	bottom: var(--thread-spine-branch-bottom);
+	inset-inline-start: var(--thread-spine-left);
+	box-sizing: border-box;
+	width: calc(var(--thread-spine-reach) + var(--thread-spine-width));
+	height: var(--thread-spine-radius);
+	border-inline-start: var(--thread-spine-width) solid var(--thread-spine-color);
+	border-bottom: var(--thread-spine-width) solid var(--thread-spine-color);
+	border-end-start-radius: var(--thread-spine-radius);
 	pointer-events: none;
 }
 
