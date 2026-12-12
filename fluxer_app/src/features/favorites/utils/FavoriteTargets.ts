@@ -33,6 +33,7 @@ export interface FavoritePreview {
 	altText?: string | null;
 	kindHint?: 'sticker' | 'link' | null;
 	tagHints?: ReadonlyArray<string>;
+	contentHash?: string | null;
 }
 
 export type FavoriteTarget = FavoritePreview &
@@ -43,7 +44,7 @@ export type FavoriteTarget = FavoritePreview &
 				channelId: string;
 				messageId: string;
 				embedIndex: number;
-				embedMedia: 'image' | 'video' | 'thumbnail';
+				embedMedia: 'image' | 'video' | 'thumbnail' | null;
 				provider?: string | null;
 				slug?: string | null;
 		  }
@@ -56,12 +57,18 @@ const PROVIDERS = new Set(['klipy', 'tenor']);
 function providerOf(target: FavoriteTarget): {provider: string; slug: string} | null {
 	if (target.type === 'provider') return {provider: target.provider, slug: target.slug};
 	if (target.type === 'embed' && target.provider && target.slug) return {provider: target.provider, slug: target.slug};
-	return null;
+	return GifSlugUtils.providerSlugFromUrl(target.url);
 }
 
 export function favoriteTargetKeys(target: FavoriteTarget): Array<string> {
 	const provider = providerOf(target);
-	return favoriteKeys({provider: provider?.provider, slug: provider?.slug, urls: [target.url]});
+	return favoriteKeys({
+		provider: provider?.provider,
+		slug: provider?.slug,
+		attachmentIds: [target.type === 'attachment' ? target.attachmentId : null],
+		urls: [target.url],
+		contentHash: target.contentHash,
+	});
 }
 
 export function providerSource(
@@ -95,7 +102,7 @@ function sourceRequest(target: FavoriteTarget): MediaSourceRequestInput {
 					channel_id: target.channelId,
 					message_id: target.messageId,
 					embed_index: target.embedIndex,
-					media: target.embedMedia,
+					...(target.embedMedia ? {media: target.embedMedia} : {}),
 				}
 			);
 		case 'provider':
@@ -144,7 +151,7 @@ export function buildOptimisticWire(target: FavoriteTarget, nonce: string, favor
 		height: target.height > 0 ? target.height : null,
 		duration: null,
 		content_type: target.contentType,
-		content_hash: null,
+		content_hash: target.contentHash ?? null,
 		placeholder: target.placeholder,
 		nsfw: false,
 		is_gifv: target.isGifv,
@@ -183,6 +190,7 @@ export function favoriteTargetFromItem(wire: FavoriteItemWire): FavoriteTarget {
 		altText: wire.alt_text,
 		kindHint: wire.kind === 'sticker' || wire.kind === 'link' ? wire.kind : null,
 		tagHints: wire.tags,
+		contentHash: wire.content_hash,
 	};
 	const {source} = wire;
 	if (source.type === 'provider' && source.provider && source.slug) {
@@ -204,7 +212,7 @@ export function favoriteTargetFromItem(wire: FavoriteItemWire): FavoriteTarget {
 			channelId: source.channel_id,
 			messageId: source.message_id,
 			embedIndex: source.embed_index,
-			embedMedia: source.embed_media ?? 'image',
+			embedMedia: source.embed_media,
 		};
 	}
 	return {...preview, type: 'url'};
@@ -293,6 +301,7 @@ export function embedFavoriteTarget(options: {
 	kindHint?: 'sticker' | 'link' | null;
 	tagHints?: ReadonlyArray<string>;
 	contentType?: string | null;
+	contentHash?: string | null;
 }): FavoriteTarget | null {
 	const {channelId, messageId, url} = options;
 	if (!channelId || !messageId || !url) return null;
@@ -309,6 +318,7 @@ export function embedFavoriteTarget(options: {
 		altText: options.altText ?? null,
 		kindHint: options.kindHint ?? null,
 		tagHints: options.tagHints,
+		contentHash: options.contentHash ?? null,
 	};
 	if (options.attachmentId) {
 		return {...preview, type: 'attachment', channelId, messageId, attachmentId: options.attachmentId};
@@ -320,7 +330,7 @@ export function embedFavoriteTarget(options: {
 			channelId,
 			messageId,
 			embedIndex: options.embedIndex,
-			embedMedia: options.isGifv || options.kind === 'video' ? 'video' : 'image',
+			embedMedia: options.kind === 'video' ? 'video' : null,
 			provider: options.provider,
 			slug: options.slug,
 		};
@@ -346,6 +356,7 @@ export function mediaFavoriteTarget(
 		provider?: string | null;
 		slug?: string | null;
 		authorName?: string | null;
+		contentHash?: string | null;
 	},
 ): FavoriteTarget | null {
 	const kind = options.isGifv ? 'gif' : options.kind;
@@ -370,6 +381,7 @@ export function mediaFavoriteTarget(
 		isGifv: options.isGifv,
 		provider: options.provider,
 		slug: options.slug,
+		contentHash: options.contentHash,
 	});
 }
 

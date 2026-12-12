@@ -71,6 +71,10 @@ export class MessageMediaFinder {
 		return slug ? {provider: this.gifService, slug} : null;
 	}
 
+	private async detectEmbedGif(pageUrl: string | null | undefined, mediaUrl: string) {
+		return (pageUrl ? await this.detectGif(pageUrl) : null) ?? (await this.detectGif(mediaUrl));
+	}
+
 	async find(
 		message: Message,
 		preferredAttachmentId?: string,
@@ -171,7 +175,7 @@ export class MessageMediaFinder {
 		const candidateKey = attachmentStorageKeyFromUrl(media.url, Config.endpoints.media);
 		const sourceKey = candidateKey !== null && isAttachmentKeyInChannel(candidateKey, channelId) ? candidateKey : null;
 		const isGifv = embed.type === 'gifv' || isAnimatedEmbedMedia(media.contentType, media.flags);
-		const detectedGif = embed.type === 'gifv' ? await this.detectGif(media.url) : null;
+		const detectedGif = embed.type === 'gifv' ? await this.detectEmbedGif(embed.url, media.url) : null;
 		return {
 			attachmentId: null,
 			isExternal: sourceKey === null,
