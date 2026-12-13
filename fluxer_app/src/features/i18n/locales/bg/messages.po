@@ -1808,14 +1808,6 @@ msgid "{count, plural, one {You're already connected to this voice channel from 
 msgstr "{count, plural, one {Вече имаш връзка с този гласов канал от # друго устройство. Какво искаш да направиш?} other {Вече имаш връзка с този гласов канал от # други устройства. Какво искаш да направиш?}}"
 
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
-msgid "{count, plural, one {You're already in this stage on # other device. What would you like to do?} other {You're already in this stage on # other devices. What would you like to do?}}"
-msgstr ""
-
-#: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
-msgid "{count, plural, one {You're already in this stage on another device. Switch to this device or cancel.} other {You're already using all # allowed connections for this stage. Switch to this device or cancel.}}"
-msgstr ""
-
-#: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "{count, plural, one {You're already using the one allowed connection for this voice channel. Switch to this device or cancel.} other {You're already using all # allowed connections for this voice channel. Switch to this device or cancel.}}"
 msgstr "{count, plural, one {Вече използваш единствената разрешена връзка за този гласов канал. Превключи към това устройство или откажи.} other {Вече използваш всички # разрешени връзки за този гласов канал. Превключи към това устройство или откажи.}}"
 
@@ -5478,6 +5470,11 @@ msgstr "Вече не съществува"
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Already have an account?"
 msgstr "Вече имаш акаунт?"
+
+#. Title of the prompt shown when joining a stage you are already connected to on another device.
+#: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
+msgid "Already in this stage"
+msgstr "Вече си в тази сцена"
 
 #. Status label on a group DM invite embed when the current user is already a member.
 #: src/features/channel/components/InviteEmbed.tsx
@@ -37892,6 +37889,11 @@ msgstr ""
 #: src/features/voice/components/compact_voice_call_view/shared.ts
 msgid "Stage. {statusText}."
 msgstr ""
+
+#. Body of the prompt shown when joining a stage you are already connected to on another device. Stages allow only one connection per user.
+#: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
+msgid "Stages allow one device at a time. Switching moves you here and disconnects your other device."
+msgstr "Сцените позволяват само едно устройство наведнъж. Ако превключиш, ще се свържеш от това устройство, а другото ще бъде прекъснато."
 
 #. Error shown when someone tries to join a stage channel while stages are turned off for the community.
 #. Toast shown when stage channels are turned off for the community or the instance.

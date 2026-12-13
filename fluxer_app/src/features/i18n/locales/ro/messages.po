@@ -1808,14 +1808,6 @@ msgid "{count, plural, one {You're already connected to this voice channel from 
 msgstr "{count, plural, one {Ești deja conectat la acest canal vocal de pe încă # dispozitiv. Ce vrei să faci?} few {Ești deja conectat la acest canal vocal de pe încă # dispozitive. Ce vrei să faci?} other {Ești deja conectat la acest canal vocal de pe încă # de dispozitive. Ce vrei să faci?}}"
 
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
-msgid "{count, plural, one {You're already in this stage on # other device. What would you like to do?} other {You're already in this stage on # other devices. What would you like to do?}}"
-msgstr "{count, plural, one {Te afli deja în această scenă pe un alt dispozitiv. Ce dorești să faci?} other {Te afli deja în această scenă pe alte # dispozitive. Ce dorești să faci?}}"
-
-#: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
-msgid "{count, plural, one {You're already in this stage on another device. Switch to this device or cancel.} other {You're already using all # allowed connections for this stage. Switch to this device or cancel.}}"
-msgstr "{count, plural, one {Te afli deja în această scenă pe un alt dispozitiv. Treci la acest dispozitiv sau anulează.} other {Folosești deja toate cele # conexiuni permise pentru această scenă. Treci la acest dispozitiv sau anulează.}}"
-
-#: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "{count, plural, one {You're already using the one allowed connection for this voice channel. Switch to this device or cancel.} other {You're already using all # allowed connections for this voice channel. Switch to this device or cancel.}}"
 msgstr "{count, plural, one {Folosești deja singura conexiune permisă pentru acest canal vocal. Comută la acest dispozitiv sau anulează.} few {Folosești deja toate cele # conexiuni permise pentru acest canal vocal. Comută la acest dispozitiv sau anulează.} other {Folosești deja toate cele # de conexiuni permise pentru acest canal vocal. Comută la acest dispozitiv sau anulează.}}"
 
@@ -5478,6 +5470,11 @@ msgstr "Deja șters"
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Already have an account?"
 msgstr "Ai deja un cont?"
+
+#. Title of the prompt shown when joining a stage you are already connected to on another device.
+#: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
+msgid "Already in this stage"
+msgstr "Ești deja în această scenă"
 
 #. Status label on a group DM invite embed when the current user is already a member.
 #: src/features/channel/components/InviteEmbed.tsx
@@ -37892,6 +37889,11 @@ msgstr ""
 #: src/features/voice/components/compact_voice_call_view/shared.ts
 msgid "Stage. {statusText}."
 msgstr ""
+
+#. Body of the prompt shown when joining a stage you are already connected to on another device. Stages allow only one connection per user.
+#: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
+msgid "Stages allow one device at a time. Switching moves you here and disconnects your other device."
+msgstr "Scenele permit un singur dispozitiv în același timp. Dacă comuți, intri de pe acest dispozitiv, iar celălalt va fi deconectat."
 
 #. Error shown when someone tries to join a stage channel while stages are turned off for the community.
 #. Toast shown when stage channels are turned off for the community or the instance.

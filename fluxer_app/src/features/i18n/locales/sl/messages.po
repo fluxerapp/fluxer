@@ -1806,14 +1806,6 @@ msgid "{count, plural, one {You're already connected to this voice channel from 
 msgstr "{count, plural, one {S tem glasovnim kanalom je že povezana # tvoja druga naprava. Kaj želiš narediti?} two {S tem glasovnim kanalom sta že povezani # tvoji drugi napravi. Kaj želiš narediti?} few {S tem glasovnim kanalom so že povezane # tvoje druge naprave. Kaj želiš narediti?} other {S tem glasovnim kanalom je že povezanih # tvojih drugih naprav. Kaj želiš narediti?}}"
 
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
-msgid "{count, plural, one {You're already in this stage on # other device. What would you like to do?} other {You're already in this stage on # other devices. What would you like to do?}}"
-msgstr ""
-
-#: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
-msgid "{count, plural, one {You're already in this stage on another device. Switch to this device or cancel.} other {You're already using all # allowed connections for this stage. Switch to this device or cancel.}}"
-msgstr ""
-
-#: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "{count, plural, one {You're already using the one allowed connection for this voice channel. Switch to this device or cancel.} other {You're already using all # allowed connections for this voice channel. Switch to this device or cancel.}}"
 msgstr "{count, plural, =1 {Edino dovoljeno povezavo s tem glasovnim kanalom že uporabljaš. Preklopi na to napravo ali prekliči.} one {Uporabljaš že # dovoljeno povezavo s tem glasovnim kanalom. Preklopi na to napravo ali prekliči.} two {Uporabljaš že obe # dovoljeni povezavi s tem glasovnim kanalom. Preklopi na to napravo ali prekliči.} few {Uporabljaš že vse # dovoljene povezave s tem glasovnim kanalom. Preklopi na to napravo ali prekliči.} other {Uporabljaš že vseh # dovoljenih povezav s tem glasovnim kanalom. Preklopi na to napravo ali prekliči.}}"
 
@@ -5476,6 +5468,11 @@ msgstr "Že izbrisano"
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Already have an account?"
 msgstr "Že imaš račun?"
+
+#. Title of the prompt shown when joining a stage you are already connected to on another device.
+#: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
+msgid "Already in this stage"
+msgstr "Ta oder že imaš odprt"
 
 #. Status label on a group DM invite embed when the current user is already a member.
 #: src/features/channel/components/InviteEmbed.tsx
@@ -37890,6 +37887,11 @@ msgstr ""
 #: src/features/voice/components/compact_voice_call_view/shared.ts
 msgid "Stage. {statusText}."
 msgstr ""
+
+#. Body of the prompt shown when joining a stage you are already connected to on another device. Stages allow only one connection per user.
+#: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
+msgid "Stages allow one device at a time. Switching moves you here and disconnects your other device."
+msgstr "Odri dovoljujejo samo eno napravo naenkrat. Ob preklopu se povežeš prek te naprave, druga pa se odklopi."
 
 #. Error shown when someone tries to join a stage channel while stages are turned off for the community.
 #. Toast shown when stage channels are turned off for the community or the instance.
