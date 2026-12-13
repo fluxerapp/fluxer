@@ -3,6 +3,10 @@
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import styles from '@app/features/discovery/discovery/DiscoverySearchFilters.module.css';
 import Discovery from '@app/features/discovery/state/Discovery';
+import {
+	ALL_CATEGORIES_DESCRIPTOR,
+	getDiscoveryCategoryLabel,
+} from '@app/features/discovery/utils/DiscoveryCategoryLabels';
 import {formatNumber} from '@app/features/i18n/utils/IntlCache';
 import {Combobox, type ComboboxOption} from '@app/features/ui/components/form/FormCombobox';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
@@ -21,10 +25,6 @@ const SEARCH_FILTERS_DESCRIPTOR = msg({
 const CATEGORIES_DESCRIPTOR = msg({
 	message: 'Categories',
 	comment: 'Heading above the category filter list in the Explore search sidebar.',
-});
-const ALL_DESCRIPTOR = msg({
-	message: 'All',
-	comment: 'Label for the all-categories tab in the Explore page.',
 });
 const ALL_LANGUAGES_DESCRIPTOR = msg({
 	message: 'All languages',
@@ -145,11 +145,11 @@ export const DiscoverySearchFilters = observer(function DiscoverySearchFilters({
 			return null;
 		}
 		const categoryRows: Array<DiscoveryCategoryFilterRow> = [
-			{key: 'all', categoryId: null, label: i18n._(ALL_DESCRIPTOR), count: listedInAllCount},
+			{key: 'all', categoryId: null, label: i18n._(ALL_CATEGORIES_DESCRIPTOR), count: listedInAllCount},
 			...Discovery.categories.map((category) => ({
 				key: String(category.id),
 				categoryId: category.id,
-				label: category.name,
+				label: getDiscoveryCategoryLabel(i18n, category),
 				count: Discovery.getCategoryMatchCount(category.id) ?? 0,
 			})),
 		];
