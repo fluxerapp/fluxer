@@ -241,11 +241,11 @@ async fn user_detail_post(
         format!("{base}/users/{user_id}?tab={tab}")
     };
     append_query_params(&mut redirect, &outcome.redirect_params);
-    if htmx::is_htmx_request(&headers)
-        && htmx::targets(&headers, "flash-container")
-        && outcome.redirect_params.is_empty()
-    {
-        return htmx::toast_response(&outcome.flash);
+    if htmx::is_htmx_request(&headers) && htmx::targets(&headers, "flash-container") {
+        if outcome.redirect_params.is_empty() {
+            return htmx::toast_response(&outcome.flash);
+        }
+        return htmx::navigate_with_flash(&redirect, &outcome.flash, config.secure_cookies());
     }
     flash::redirect_with_flash(&redirect, outcome.flash, config.secure_cookies())
 }

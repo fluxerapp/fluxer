@@ -932,11 +932,30 @@ fn message_shred_status_section(
     job_id: Option<&str>,
     status: Option<&ApiResult<MessageShredStatusResponse>>,
 ) -> Markup {
-    let Some(_) = job_id.filter(|job_id| !job_id.trim().is_empty()) else {
+    let Some(job_id) = job_id.filter(|job_id| !job_id.trim().is_empty()) else {
         return html! {};
     };
+    let running = match status {
+        Some(Ok(response)) => value_str(&response.data, "status") == Some("in_progress"),
+        Some(Err(ApiError::Http { status: 404, .. })) | None => true,
+        Some(Err(_)) => false,
+    };
+    let poll = running.then(|| {
+        format!(
+            "{base}/users/{}/tabs/moderation?message_shred_job_id={}",
+            user.id,
+            urlencoding::encode(job_id)
+        )
+    });
     html! {
-        div class="space-y-3 rounded-lg border border-neutral-200 bg-white p-4" {
+        div id="message-shred-status"
+            class="space-y-3 rounded-lg border border-neutral-200 bg-white p-4"
+            hx-get=[poll.as_deref()]
+            hx-trigger=[poll.as_ref().map(|_| "load delay:2s")]
+            hx-select=[poll.as_ref().map(|_| "#message-shred-status")]
+            hx-target=[poll.as_ref().map(|_| "this")]
+            hx-swap=[poll.as_ref().map(|_| "outerHTML")]
+            hx-push-url=[poll.as_ref().map(|_| "false")] {
             div class="flex items-center justify-between gap-3" {
                 h3 class="text-sm font-medium text-neutral-900" { "Message shred status" }
                 a href={(base) "/users/" (user.id) "?tab=moderation"}
