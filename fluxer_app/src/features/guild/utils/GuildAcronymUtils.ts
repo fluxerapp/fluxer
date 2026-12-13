@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {countGraphemes, splitGraphemes} from '@fluxer/constants/src/GraphemeUtils';
+
 const POSSESSIVE_SUFFIX = /['’]s(?=\s)/gu;
 const WORD_RUN = /([\p{L}\p{N}_]\p{M}*)[\p{L}\p{N}\p{M}_‌‍]*/gu;
 const WHITESPACE = /\s+/gu;
@@ -16,39 +18,12 @@ let measureContext: CanvasRenderingContext2D | null | undefined;
 
 export const GUILD_ACRONYM_FALLBACK = '?';
 
-let graphemeSegmenter: Intl.Segmenter | null | undefined;
-
-function getGraphemeSegmenter(): Intl.Segmenter | null {
-	if (graphemeSegmenter === undefined) {
-		graphemeSegmenter =
-			typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function'
-				? new Intl.Segmenter(undefined, {granularity: 'grapheme'})
-				: null;
-	}
-	return graphemeSegmenter;
-}
-
 function firstGrapheme(wordRun: string, leadingCharacterWithMarks: string): string {
-	const segmenter = getGraphemeSegmenter();
-	if (segmenter == null) return leadingCharacterWithMarks;
-	for (const {segment} of segmenter.segment(wordRun)) {
-		return segment;
-	}
-	return leadingCharacterWithMarks;
+	return splitGraphemes(wordRun)[0] ?? leadingCharacterWithMarks;
 }
 
 export function getGuildAcronym(name: string): string {
 	return name.replace(POSSESSIVE_SUFFIX, '').replace(WORD_RUN, firstGrapheme).replace(WHITESPACE, '');
-}
-
-function getGuildAcronymLength(acronym: string): number {
-	const segmenter = getGraphemeSegmenter();
-	if (segmenter == null) return Array.from(acronym).length;
-	let length = 0;
-	for (const _segment of segmenter.segment(acronym)) {
-		length += 1;
-	}
-	return length;
 }
 
 function getGuildAcronymFontScale(acronymLength: number): number {
@@ -91,5 +66,5 @@ function fitGuildAcronymFontScale(acronymLength: number, widthPerEm: number | nu
 }
 
 export function getFittedGuildAcronymFontScale(acronym: string): number {
-	return fitGuildAcronymFontScale(getGuildAcronymLength(acronym), getGuildAcronymWidthPerEm(acronym));
+	return fitGuildAcronymFontScale(countGraphemes(acronym), getGuildAcronymWidthPerEm(acronym));
 }
