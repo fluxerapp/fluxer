@@ -368,18 +368,24 @@ func Lookup(set *stack.Set, custom []string, name string, adminSchema []adminapi
 		}
 		return Lookup(set, custom, admin, adminSchema)
 	}
-	if !slices.Contains(set.Vars, name) && !slices.Contains(custom, name) {
+	base := name
+	if _, key, ok := overrideName(set, name); ok {
+		base = key
+	} else if !slices.Contains(set.Vars, name) && !slices.Contains(custom, name) {
+		if strings.HasPrefix(name, OverridePrefix) {
+			return Key{}, unknownOverride(set, name)
+		}
 		return Key{}, unknown(name)
 	}
 	validate := validText
-	switch name {
+	switch base {
 	case TurnServersVar:
 		validate = validTurnServers
 	case SignatureSecretsVar:
 		validate = validSignatureSecrets
 	}
-	secret := SecretName(name)
-	if s, ok := set.Setting(name); ok {
+	secret := SecretName(name) || SecretName(base)
+	if s, ok := set.Setting(base); ok {
 		secret = s.Secret || secret
 	}
 	return Key{Name: name, Kind: Raw, Type: "text", Vars: []string{name}, Secret: secret,

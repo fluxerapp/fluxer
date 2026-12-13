@@ -52,10 +52,10 @@ func LoadRaw(path string) (map[string]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	return parseRaw(path, data)
+	return ParseRaw(path, data)
 }
 
-func parseRaw(path string, data []byte) (map[string]string, error) {
+func ParseRaw(path string, data []byte) (map[string]string, error) {
 	out := map[string]string{}
 	for num, line := range strings.Split(strings.TrimPrefix(string(data), "\uFEFF"), "\n") {
 		line = strings.TrimSpace(line)

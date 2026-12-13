@@ -77,6 +77,11 @@ func Services(set *stack.Set, customFile []byte, vars []string) []string {
 	}
 	found := map[string]bool{}
 	if set.Catalog != nil {
+		for _, v := range vars {
+			if service, _, ok := overrideName(set, v); ok {
+				found[service] = true
+			}
+		}
 		for _, s := range set.Catalog {
 			if want[s.Name] {
 				for _, r := range s.Readers {

@@ -67,6 +67,8 @@ rexctl config set FLUXER_SEARCH_ENGINE none
 
 rexctl checks the value, shows what restarts and for about how long, and asks first. `rexctl config get` shows one setting, and `rexctl config list --all` every setting.
 
+rexctl writes `fluxer.env` itself. A line you add to it by hand becomes one of your settings the next time rexctl changes anything, and rexctl tells you when it does.
+
 </TabItem>
 </Tabs>
 
