@@ -21,6 +21,7 @@ use crate::release::{
     resolve_commit_sha, validate_desktop_release_descriptor, validate_desktop_release_module_files,
     validate_full_sha,
 };
+use crate::source_maps::upload_sourcemaps;
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use chrono::{DateTime, Utc};
 use clap::{Args, ValueEnum};
@@ -128,6 +129,7 @@ enum DesktopStep {
     UpdateVersion,
     BuildSharedAssets,
     PrepareSharedAssets,
+    UploadSharedAssetSourcemaps,
     RestoreSharedAssets,
     SplitModules,
     PackModules,
@@ -240,6 +242,13 @@ pub async fn run(args: BuildDesktopArgs) -> Result<()> {
         ])),
         DesktopStep::BuildSharedAssets => build_shared_assets_step(),
         DesktopStep::PrepareSharedAssets => prepare_shared_assets_step(),
+        DesktopStep::UploadSharedAssetSourcemaps => {
+            upload_sourcemaps(
+                &desktop_renderer_dir().join("assets"),
+                &require_env("BUILD_VERSION")?,
+            )
+            .await
+        }
         DesktopStep::RestoreSharedAssets => restore_shared_assets_step(),
         DesktopStep::SplitModules => split_modules_step(),
         DesktopStep::PackModules => pack_modules_step(),
