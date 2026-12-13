@@ -36,6 +36,7 @@ import type {
 	GpuInfo,
 	InputMonitoringPermissionStatus,
 	LinuxAppearanceSnapshot,
+	LinuxAppMenuEntryState,
 	MediaAccessStatus,
 	MediaAccessType,
 	NativeAudioApplication,
@@ -609,6 +610,10 @@ const api: ElectronAPI = {
 	autostartIsEnabled: (): Promise<boolean> => ipcRenderer.invoke('autostart-is-enabled'),
 	autostartIsInitialized: (): Promise<boolean> => ipcRenderer.invoke('autostart-is-initialized'),
 	autostartMarkInitialized: (): Promise<void> => ipcRenderer.invoke('autostart-mark-initialized'),
+	linuxAppMenuEntryGet: (): Promise<LinuxAppMenuEntryState> => ipcRenderer.invoke('linux-app-menu-entry-get'),
+	linuxAppMenuEntrySet: (enabled: boolean): Promise<LinuxAppMenuEntryState> =>
+		ipcRenderer.invoke('linux-app-menu-entry-set', enabled),
+	linuxAppMenuEntryDismissPrompt: (): Promise<void> => ipcRenderer.invoke('linux-app-menu-entry-dismiss-prompt'),
 	checkMediaAccess: (type: MediaAccessType): Promise<MediaAccessStatus> =>
 		ipcRenderer.invoke('check-media-access', type),
 	requestMediaAccess: (type: MediaAccessType): Promise<boolean> => ipcRenderer.invoke('request-media-access', type),

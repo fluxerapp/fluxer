@@ -16,6 +16,7 @@ import {
 import {isPortableMode} from '@electron/common/UserDataPath';
 import {writeFileAtomically} from '@electron/main/AtomicFile';
 import {AUTOSTART_LAUNCH_ARG} from '@electron/main/AutostartLaunch';
+import {setDesktopEntryValue} from '@electron/main/DesktopEntryText';
 import {getLinuxPortalsMode} from '@electron/main/LaunchOptions';
 import {
 	escapeDesktopValue as escapeDesktopEntry,
@@ -425,10 +426,22 @@ function readLegacyGeneratedLinuxAutostartEntry(): Map<string, string> | null {
 	return isLegacyGeneratedLinuxAutostartEntry(contents, entry) ? entry : null;
 }
 
+function isOwnLinuxAutostartEntry(contents: string): boolean {
+	return (
+		contents.includes(GENERATED_MARKER) ||
+		tryParseDesktopEntry(contents).get('StartupWMClass')?.trim() === LINUX_STARTUP_WM_CLASS
+	);
+}
+
 async function disableLinuxAutostart(): Promise<void> {
 	const filePath = getLinuxDesktopFilePath();
 	try {
-		await fs.promises.rm(filePath, {force: true});
+		const contents = await fs.promises.readFile(filePath, 'utf8').catch(() => null);
+		if (contents !== null && isOwnLinuxAutostartEntry(contents)) {
+			await fs.promises.rm(filePath, {force: true});
+		} else if (contents !== null) {
+			await writeFileAtomically(filePath, setDesktopEntryValue(contents, 'Hidden', 'true'), 0o644);
+		}
 		if (readLegacyGeneratedLinuxAutostartEntry() !== null) {
 			await fs.promises.rm(getLegacyLinuxDesktopFilePath(), {force: true});
 		}

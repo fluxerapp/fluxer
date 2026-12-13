@@ -15,6 +15,7 @@ import {
 } from '@electron/common/DesktopIdentity';
 import {createChildLogger} from '@electron/common/Logger';
 import {IS_OFFLINE_BUILD} from '@electron/common/OfflineBuild';
+import type {LinuxAppMenuEntryState} from '@electron/common/Types';
 import {getAppResourcesPath} from '@electron/main/DesktopDistributionPath';
 import {
 	desktopExecRunsPath,
@@ -50,6 +51,10 @@ const DESKTOP_ACTIONS = [
 ] as const;
 const HICOLOR_ICON_SIZES = [16, 24, 32, 48, 64, 128, 256, 512] as const;
 const PROTOCOL_REGISTRATION_TIMEOUT_MS = 5000;
+const APP_MENU_CHOICE_FILE = 'linux-app-menu-entry-v1';
+const SCHEME_HANDLER_MIME_TYPE = `x-scheme-handler/${APP_PROTOCOL}`;
+
+type AppMenuChoice = 'added' | 'declined';
 
 function getXdgDataHome(): string {
 	const override = process.env.XDG_DATA_HOME;
@@ -61,6 +66,12 @@ function getXdgDataDirs(): Array<string> {
 	const override = process.env.XDG_DATA_DIRS;
 	const raw = override && override.length > 0 ? override : '/usr/local/share:/usr/share';
 	return raw.split(':').filter((entry) => entry.length > 0);
+}
+
+function getXdgConfigHome(): string {
+	const override = process.env.XDG_CONFIG_HOME;
+	if (override && override.length > 0) return override;
+	return path.join(os.homedir(), '.config');
 }
 
 function getUserApplicationsDir(): string {
@@ -120,17 +131,34 @@ export function quoteExecArg(value: string): string {
 	return `"${value.replace(/(["`$\\])/g, '\\$1')}"`;
 }
 
+function getHicolorIconPaths(size: (typeof HICOLOR_ICON_SIZES)[number]): {source: string; target: string} {
+	return {
+		source: path.join(getAppResourcesPath(), 'icons', `${size}x${size}.png`),
+		target: path.join(getXdgDataHome(), 'icons', 'hicolor', `${size}x${size}`, 'apps', `${LINUX_ICON_NAME}.png`),
+	};
+}
+
 function installHicolorIcons(): void {
-	const iconRoot = path.join(getAppResourcesPath(), 'icons');
 	for (const size of HICOLOR_ICON_SIZES) {
-		const source = path.join(iconRoot, `${size}x${size}.png`);
-		const target = path.join(getXdgDataHome(), 'icons', 'hicolor', `${size}x${size}`, 'apps', `${LINUX_ICON_NAME}.png`);
+		const {source, target} = getHicolorIconPaths(size);
 		try {
 			if (!fs.existsSync(source)) continue;
 			fs.mkdirSync(path.dirname(target), {recursive: true});
 			fs.copyFileSync(source, target);
 		} catch (error) {
 			logger.debug('Failed to install Linux hicolor icon', {source, target, error});
+		}
+	}
+}
+
+function removeHicolorIcons(): void {
+	for (const size of HICOLOR_ICON_SIZES) {
+		const {source, target} = getHicolorIconPaths(size);
+		try {
+			if (!fs.lstatSync(target).isFile() || !fs.readFileSync(target).equals(fs.readFileSync(source))) continue;
+			fs.unlinkSync(target);
+		} catch (error) {
+			logger.debug('Left a Linux hicolor icon in place', {target, error});
 		}
 	}
 }
@@ -283,6 +311,46 @@ function registerProtocolClient(): void {
 	);
 }
 
+function removeOwnSchemeHandler(contents: string): string {
+	const ownIds = new Set([DESKTOP_FILE_BASENAME, LEGACY_DESKTOP_FILE_BASENAME]);
+	const lines: Array<string> = [];
+	for (const line of contents.split('\n')) {
+		const separator = line.indexOf('=');
+		if (separator <= 0 || line.slice(0, separator).trim() !== SCHEME_HANDLER_MIME_TYPE) {
+			lines.push(line);
+			continue;
+		}
+		const handlers = line
+			.slice(separator + 1)
+			.split(';')
+			.map((handler) => handler.trim())
+			.filter((handler) => handler.length > 0);
+		const remaining = handlers.filter((handler) => !ownIds.has(handler));
+		if (remaining.length === handlers.length) {
+			lines.push(line);
+		} else if (remaining.length > 0) {
+			lines.push(`${SCHEME_HANDLER_MIME_TYPE}=${remaining.join(';')};`);
+		}
+	}
+	return lines.join('\n');
+}
+
+function unregisterProtocolClient(): void {
+	const filePath = path.join(getXdgConfigHome(), 'mimeapps.list');
+	const contents = readExistingDesktopFile(filePath);
+	if (contents === null) return;
+	const updated = removeOwnSchemeHandler(contents);
+	if (updated === contents) return;
+	try {
+		const stat = fs.lstatSync(filePath);
+		if (!stat.isFile()) return;
+		writeDesktopFileAtomically(filePath, updated, stat.mode & 0o777);
+		logger.info('Removed our fluxer:// handler from mimeapps.list', {filePath});
+	} catch (error) {
+		logger.warn('Failed to remove our fluxer:// handler from mimeapps.list', {filePath, error});
+	}
+}
+
 function removeFile(filePath: string, reason: string): boolean {
 	try {
 		fs.unlinkSync(filePath);
@@ -335,7 +403,7 @@ function claimThirdPartyWindowClass(filePath: string, execPath: string): boolean
 	}
 }
 
-function syncUserDesktopEntry(): boolean {
+function syncUserDesktopEntry(allowWrite: boolean): boolean {
 	const execPath = getStableLinuxLaunchPath();
 	const filePath = getDesktopFilePath();
 	const existing = readExistingDesktopFile(filePath);
@@ -346,6 +414,10 @@ function syncUserDesktopEntry(): boolean {
 			return removeFile(filePath, 'Removed a user .desktop entry shadowing the system entry');
 		}
 		logger.debug('System-wide .desktop entry detected; skipping user-local copy', {systemEntry});
+		return false;
+	}
+	if (!allowWrite) {
+		logger.debug('Skipping the Linux .desktop entry because the user has not added it to the app menu');
 		return false;
 	}
 	if (existing !== null && !owned) {
@@ -370,7 +442,7 @@ function syncUserDesktopEntry(): boolean {
 
 function refreshDesktopEntryActions(): void {
 	try {
-		if (syncUserDesktopEntry()) runUpdateDesktopDatabase(getUserApplicationsDir());
+		if (syncUserDesktopEntry(isAppMenuEntryAllowed())) runUpdateDesktopDatabase(getUserApplicationsDir());
 	} catch (error) {
 		logger.warn('Failed to rewrite the Linux .desktop entry actions', {filePath: getDesktopFilePath(), error});
 	}
@@ -380,6 +452,102 @@ let actionRefreshSubscribed = false;
 
 function desktopEntryResolves(): boolean {
 	return findSystemDesktopEntry() !== null || readExistingDesktopFile(getDesktopFilePath()) !== null;
+}
+
+function getAppMenuChoicePath(): string {
+	return path.join(app.getPath('userData'), APP_MENU_CHOICE_FILE);
+}
+
+function readAppMenuChoice(): AppMenuChoice | null {
+	try {
+		const value = fs.readFileSync(getAppMenuChoicePath(), 'utf8').trim();
+		return value === 'added' || value === 'declined' ? value : null;
+	} catch {
+		return null;
+	}
+}
+
+function writeAppMenuChoice(choice: AppMenuChoice): void {
+	try {
+		fs.mkdirSync(path.dirname(getAppMenuChoicePath()), {recursive: true});
+		fs.writeFileSync(getAppMenuChoicePath(), choice, 'utf8');
+	} catch (error) {
+		logger.warn('Failed to save the app menu entry choice', {error});
+	}
+}
+
+function hasGeneratedUserDesktopEntry(): boolean {
+	return [getDesktopFilePath(), path.join(getUserApplicationsDir(), LEGACY_DESKTOP_FILE_BASENAME)].some(
+		(filePath) => readExistingDesktopFile(filePath)?.includes(GENERATED_MARKER) === true,
+	);
+}
+
+function isAppMenuEntryAllowed(): boolean {
+	const choice = readAppMenuChoice();
+	if (choice !== null) return choice === 'added';
+	return hasGeneratedUserDesktopEntry();
+}
+
+function managesOwnDesktopEntry(): boolean {
+	return (
+		process.platform === 'linux' &&
+		app.isPackaged &&
+		!isFlatpakRuntime() &&
+		!IS_OFFLINE_BUILD &&
+		process.env.FLUXER_DISABLE_DESKTOP_FILE !== '1' &&
+		findSystemDesktopEntry() === null
+	);
+}
+
+function applyUserDesktopEntry(changed: boolean, allowWrite: boolean): void {
+	try {
+		changed = syncUserDesktopEntry(allowWrite) || changed;
+	} catch (error) {
+		logger.warn('Failed to write Linux .desktop entry; deep links and portals may not resolve the app', {
+			filePath: getDesktopFilePath(),
+			error,
+		});
+	}
+	if (changed) runUpdateDesktopDatabase(getUserApplicationsDir());
+	if (!actionRefreshSubscribed) {
+		actionRefreshSubscribed = true;
+		onDirectMessagesAvailabilityChange(refreshDesktopEntryActions);
+	}
+	if (desktopEntryResolves()) registerProtocolClient();
+}
+
+function removeUserDesktopEntry(): void {
+	const filePath = getDesktopFilePath();
+	let changed = removeLegacyGeneratedDesktopEntry();
+	if (readExistingDesktopFile(filePath)?.includes(GENERATED_MARKER) === true) {
+		changed = removeFile(filePath, 'Removed the Linux .desktop entry') || changed;
+	}
+	removeHicolorIcons();
+	unregisterProtocolClient();
+	if (changed) runUpdateDesktopDatabase(getUserApplicationsDir());
+}
+
+export function getLinuxAppMenuEntryState(): LinuxAppMenuEntryState {
+	if (!managesOwnDesktopEntry()) return {available: false, enabled: false, prompt: false};
+	const enabled = isAppMenuEntryAllowed();
+	const prompt =
+		!enabled && readAppMenuChoice() === null && findThirdPartyDesktopEntry(getStableLinuxLaunchPath()) === null;
+	return {available: true, enabled, prompt};
+}
+
+export function setLinuxAppMenuEntryEnabled(enabled: boolean): LinuxAppMenuEntryState {
+	if (!managesOwnDesktopEntry()) return getLinuxAppMenuEntryState();
+	writeAppMenuChoice(enabled ? 'added' : 'declined');
+	if (enabled) {
+		applyUserDesktopEntry(removeLegacyGeneratedDesktopEntry(), true);
+	} else {
+		removeUserDesktopEntry();
+	}
+	return getLinuxAppMenuEntryState();
+}
+
+export function dismissLinuxAppMenuEntryPrompt(): void {
+	if (managesOwnDesktopEntry() && readAppMenuChoice() === null) writeAppMenuChoice('declined');
 }
 
 export function ensureLinuxDesktopEntry(): void {
@@ -398,19 +566,6 @@ export function ensureLinuxDesktopEntry(): void {
 		if (findSystemDesktopEntry() !== null) registerProtocolClient();
 		return;
 	}
-	let changed = removeLegacyGeneratedDesktopEntry();
-	try {
-		changed = syncUserDesktopEntry() || changed;
-	} catch (error) {
-		logger.warn('Failed to write Linux .desktop entry; deep links and portals may not resolve the app', {
-			filePath: getDesktopFilePath(),
-			error,
-		});
-	}
-	if (changed) runUpdateDesktopDatabase(getUserApplicationsDir());
-	if (!actionRefreshSubscribed) {
-		actionRefreshSubscribed = true;
-		onDirectMessagesAvailabilityChange(refreshDesktopEntryActions);
-	}
-	if (desktopEntryResolves()) registerProtocolClient();
+	const allowWrite = isAppMenuEntryAllowed();
+	applyUserDesktopEntry(removeLegacyGeneratedDesktopEntry(), allowWrite);
 }

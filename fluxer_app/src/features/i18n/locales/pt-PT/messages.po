@@ -4102,6 +4102,11 @@ msgstr "Adiciona «;» no fim desta linha."
 msgid "Add \":\" between the property and its value."
 msgstr "Adiciona «:» entre a propriedade e o valor."
 
+#. Title of the one-time prompt on Linux, shown on first launch of the AppImage or tar.gz build, asking whether to create an app menu entry. {productName} is Fluxer.
+#: src/features/platform/components/LinuxAppMenuEntryPromptGate.tsx
+msgid "Add {productName} to your app menu?"
+msgstr "Adicionar o {productName} ao menu de aplicações?"
+
 #. Button or menu action label in the linked accounts tab. Keep it concise. Preserve {providerName}; it is the provider name, inserted by code.
 #: src/features/user/components/modals/tabs/LinkedAccountsTab.tsx
 msgid "Add {providerName} connection"
@@ -4746,6 +4751,11 @@ msgstr "Adicionar etiquetas"
 #: src/features/theme_settings/components/ShareAndBackUpSection.tsx
 msgid "Add themes and assets from a library file."
 msgstr "Adiciona temas e recursos a partir de um ficheiro de biblioteca."
+
+#. Primary button in the one-time Linux app menu prompt. Creates the app menu entry.
+#: src/features/platform/components/LinuxAppMenuEntryPromptGate.tsx
+msgid "Add to app menu"
+msgstr "Adicionar ao menu de aplicações"
 
 #. Textarea right-click context menu item that adds the selected misspelled word to the personal dictionary.
 #: src/features/channel/components/textarea/TextareaContextMenu.tsx
@@ -5489,6 +5499,11 @@ msgstr "Já configurado"
 #: src/features/user/components/modals/PrivacySetupModal.tsx
 msgid "Also change the communities below to match"
 msgstr "Alterar também as comunidades abaixo para corresponderem"
+
+#. Desktop setting description under the Linux show in app menu toggle. fluxer:// is the link scheme and must stay as written. {productName} is Fluxer.
+#: src/features/user/components/modals/tabs/DesktopSettingsTab.tsx
+msgid "Also lets fluxer:// links open {productName} and lets the launcher icon show unread badges."
+msgstr "Assim, as ligações fluxer:// abrem no {productName} e o ícone da aplicação pode mostrar o indicador de mensagens não lidas."
 
 #. Toggle-switch label in the moderator delete-message confirmation dialog. When enabled, confirming opens the report flow for the message, and the message is deleted when that flow ends. {productName} is the product name (e.g., Fluxer).
 #: src/features/messaging/commands/MessageCommands.tsx
@@ -27237,6 +27252,7 @@ msgstr "Não listado."
 #. Button that dismisses the optional passkey offer.
 #. Quiet secondary button that skips one macOS permission for now.
 #. Secondary button on the voice-session-restore nagbar. Dismisses the reconnect prompt.
+#. Secondary button that closes the one-time Linux app menu prompt without creating the entry.
 #. Secondary button that closes the one-time recovery kit prompt.
 #. Secondary button that closes the passkey update modal after an attempt failed.
 #. Setup wizard option that leaves the push relay off.
@@ -27251,6 +27267,7 @@ msgstr "Não listado."
 #: src/features/auth/state/NewDeviceMonitoring.tsx
 #: src/features/gift/components/ChatGiftSendBar.tsx
 #: src/features/permissions/system/components/MacPermissionPrompt.tsx
+#: src/features/platform/components/LinuxAppMenuEntryPromptGate.tsx
 #: src/features/user/components/modals/tabs/account_security_tab/RecoveryKitSettings.tsx
 #: src/features/user/components/RecoveryKitReminderGate.tsx
 msgid "Not now"
@@ -36251,6 +36268,11 @@ msgstr "Mostrar ícone quando fechada"
 msgid "Show in all communities"
 msgstr "Mostrar em todas as comunidades"
 
+#. Desktop setting toggle label on Linux for the AppImage and tar.gz builds. Adds or removes the app menu entry that the app writes for itself.
+#: src/features/user/components/modals/tabs/DesktopSettingsTab.tsx
+msgid "Show in app menu"
+msgstr "Mostrar no menu de aplicações"
+
 #. Desktop app menu item that shows the copy of a favorite in the folder on this computer.
 #. Opens the folder containing a downloaded file.
 #: src/features/app/components/layout/NativeDownloads.tsx
@@ -40360,6 +40382,11 @@ msgstr "Esta conta, ou a rede onde estás, foi banida do {labsName}, por isso n�
 #: src/features/user/components/modals/tabs/applications_tab/ApplicationDetail.tsx
 msgid "This action cannot be undone. All associated data, including the bot user, will be permanently deleted."
 msgstr "Esta ação não pode ser anulada. Todos os dados associados, incluindo o utilizador do bot, vão ser eliminados permanentemente."
+
+#. Body of the one-time Linux app menu prompt. fluxer:// is the link scheme and must stay as written. {productName} is Fluxer.
+#: src/features/platform/components/LinuxAppMenuEntryPromptGate.tsx
+msgid "This also lets fluxer:// links open {productName} and lets the launcher icon show unread badges. You can change this later in settings."
+msgstr "Assim, as ligações fluxer:// abrem no {productName} e o ícone da aplicação pode mostrar o indicador de mensagens não lidas. Podes alterar isto mais tarde nas definições."
 
 #. Error modal body shown when an animated image has too many frames or pixels to crop in the browser.
 #: src/features/messaging/components/modals/ImageCropModal.tsx

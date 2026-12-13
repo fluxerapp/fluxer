@@ -13,6 +13,7 @@ import {
 import type {
 	ClipboardWriteFileResult,
 	DownloadFileResult,
+	LinuxAppMenuEntryState,
 	MediaAccessType,
 	TrayPresenceStatus,
 } from '@electron/common/Types';
@@ -43,6 +44,11 @@ import {
 	readLinuxAppearance,
 	subscribeLinuxAppearance,
 } from '@electron/main/LinuxAppearance';
+import {
+	dismissLinuxAppMenuEntryPrompt,
+	getLinuxAppMenuEntryState,
+	setLinuxAppMenuEntryEnabled,
+} from '@electron/main/LinuxDesktopEntry';
 import {setLinuxLauncherBadge} from '@electron/main/LinuxLauncherBadge';
 import {refreshTccStatus, registerMacTccIpcHandlers} from '@electron/main/MacTcc';
 import {setNativeStrings} from '@electron/main/MainI18n';
@@ -240,6 +246,12 @@ export function registerIpcHandlers(): void {
 		mainWindow.webContents.send(DESKTOP_UPDATE_EVENTS.stateChanged, state);
 	});
 	ipcMain.handle('get-desktop-info', () => getDesktopInfo());
+	ipcMain.handle('linux-app-menu-entry-get', (): LinuxAppMenuEntryState => getLinuxAppMenuEntryState());
+	ipcMain.handle('linux-app-menu-entry-set', (_event, enabled: unknown): LinuxAppMenuEntryState => {
+		if (typeof enabled !== 'boolean') throw new Error('Invalid app menu entry value');
+		return setLinuxAppMenuEntryEnabled(enabled);
+	});
+	ipcMain.handle('linux-app-menu-entry-dismiss-prompt', (): void => dismissLinuxAppMenuEntryPrompt());
 	ipcMain.handle('get-gpu-info', () => getGpuInfo());
 	ipcMain.handle('get-app-metrics', () => getAppMetricsSnapshot());
 	ipcMain.handle('streamer-mode:get-capture-app-status', () => getStreamerModeCaptureAppStatus());

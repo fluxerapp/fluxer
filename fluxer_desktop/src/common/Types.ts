@@ -117,6 +117,12 @@ export interface DesktopWindowBehaviorSettings {
 	activeMiddleClickAutoscroll: boolean;
 }
 
+export interface LinuxAppMenuEntryState {
+	available: boolean;
+	enabled: boolean;
+	prompt: boolean;
+}
+
 export type UpdaterContext = 'user' | 'background' | 'focus';
 
 export type UpdaterEvent =
@@ -340,6 +346,9 @@ export interface ElectronAPI {
 	autostartIsEnabled: () => Promise<boolean>;
 	autostartIsInitialized: () => Promise<boolean>;
 	autostartMarkInitialized: () => Promise<void>;
+	linuxAppMenuEntryGet: () => Promise<LinuxAppMenuEntryState>;
+	linuxAppMenuEntrySet: (enabled: boolean) => Promise<LinuxAppMenuEntryState>;
+	linuxAppMenuEntryDismissPrompt: () => Promise<void>;
 	checkMediaAccess: (type: MediaAccessType) => Promise<MediaAccessStatus>;
 	requestMediaAccess: (type: MediaAccessType) => Promise<boolean>;
 	openMediaAccessSettings: (type: MediaAccessType) => Promise<void>;
