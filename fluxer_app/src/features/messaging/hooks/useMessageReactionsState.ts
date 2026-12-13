@@ -111,7 +111,6 @@ export function useMessageReactionsState({
 			selectedReaction != null
 				? (reactions.find((reaction) => emojiEquals(reaction.emoji, selectedReaction.emoji))?.count ?? 0)
 				: 0,
-		initialLimit: 100,
 		isOpen,
 		fetchFirstPage,
 		fetchNextPage,

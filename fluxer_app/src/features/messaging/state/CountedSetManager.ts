@@ -189,10 +189,6 @@ export class CountedSetManager<K, W> {
 		return this.getUsersEntry(messageId, item)?.snapshot.context.lastUserId ?? null;
 	}
 
-	getInitialFetchLimit(messageId: string, item: K): number {
-		return this.getUsersEntry(messageId, item)?.snapshot.context.initialFetchLimit ?? 0;
-	}
-
 	getUsersVersion(messageId: string, item: K): number {
 		return this.getUsersEntry(messageId, item)?.snapshot.context.version ?? 0;
 	}
@@ -254,7 +250,7 @@ export class CountedSetManager<K, W> {
 		return this.subscribeTo(this.itemListeners, this.entryKey(messageId, item), listener);
 	}
 
-	private entryKey(messageId: string, item: K): string {
+	entryKey(messageId: string, item: K): string {
 		return this.descriptor.entryKey(messageId, item);
 	}
 

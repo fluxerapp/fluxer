@@ -11,7 +11,7 @@ interface ReactionUsersContext {
 	userSnapshot: ReadonlyArray<User>;
 	hasMore: boolean;
 	lastUserId: string | null;
-	initialFetchLimit: number;
+	changesDuringFetch: ReadonlyMap<string, User | null>;
 	requestSerial: number;
 	newestSettledRequest: number;
 	activeRequestId: number | null;
@@ -39,6 +39,7 @@ export type ReactionUsersMachineEvent =
 	| {type: 'user.remove'; userId: string};
 
 const EMPTY_USERS: ReadonlyArray<User> = Object.freeze([]);
+const NO_CHANGES: ReadonlyMap<string, User | null> = new Map();
 
 function normalizeTotalCount(totalCount: number | undefined): number | undefined {
 	if (totalCount === undefined || !Number.isFinite(totalCount)) return undefined;
@@ -80,58 +81,12 @@ function getLastUserId(snapshot: ReadonlyArray<User>): string | null {
 	return snapshot.length > 0 ? snapshot[snapshot.length - 1].id : null;
 }
 
-function isCompleteInitialFetch({
-	pageUserCount,
-	responseHasMore,
-	totalCount,
-}: {
-	pageUserCount: number;
-	responseHasMore?: boolean;
-	totalCount?: number;
-}): boolean {
-	if (responseHasMore === false) return true;
-	const normalizedTotalCount = normalizeTotalCount(totalCount);
-	return normalizedTotalCount !== undefined && pageUserCount >= normalizedTotalCount;
-}
-
-function mergeInitialUsers(
-	context: ReactionUsersContext,
+function replaceUsers(
 	fetchedUsers: ReadonlyArray<UserPartial>,
-	replaceExisting: boolean,
 ): Pick<ReactionUsersContext, 'users' | 'userSnapshot' | 'lastUserId'> {
-	if (replaceExisting) {
-		const users = toUserMap(fetchedUsers);
-		const userSnapshot = freezeUserSnapshot(users.values());
-		return {users, userSnapshot, lastUserId: getLastUserId(userSnapshot)};
-	}
-	if (fetchedUsers.length === 0) {
-		if (context.users.size === 0) {
-			return {users: context.users, userSnapshot: EMPTY_USERS, lastUserId: null};
-		}
-		return {
-			users: context.users,
-			userSnapshot: context.userSnapshot,
-			lastUserId: context.lastUserId,
-		};
-	}
-	const fetchedById = toUserMap(fetchedUsers);
-	const nextUsers = new Map(context.users);
-	const prefixIds: Array<string> = [];
-	for (const [userId, user] of fetchedById) {
-		nextUsers.set(userId, user);
-		prefixIds.push(userId);
-	}
-	const prefixIdSet = new Set(prefixIds);
-	const orderedUsers: Array<User> = [];
-	for (const userId of prefixIds) {
-		const user = nextUsers.get(userId);
-		if (user) orderedUsers.push(user);
-	}
-	for (const user of context.userSnapshot) {
-		if (!prefixIdSet.has(user.id)) orderedUsers.push(nextUsers.get(user.id) ?? user);
-	}
-	const userSnapshot = freezeUserSnapshot(orderedUsers);
-	return {users: nextUsers, userSnapshot, lastUserId: getLastUserId(userSnapshot)};
+	const users = toUserMap(fetchedUsers);
+	const userSnapshot = freezeUserSnapshot(users.values());
+	return {users, userSnapshot, lastUserId: getLastUserId(userSnapshot)};
 }
 
 function appendUsers(
@@ -172,31 +127,31 @@ function settleFetch(
 	};
 }
 
+function replayChangesDuringFetch(
+	changes: ReadonlyMap<string, User | null>,
+	fetched: Pick<ReactionUsersContext, 'users' | 'userSnapshot' | 'lastUserId'>,
+): Pick<ReactionUsersContext, 'users' | 'userSnapshot' | 'lastUserId'> {
+	if (changes.size === 0) return fetched;
+	const users = new Map(fetched.users);
+	for (const [userId, user] of changes) {
+		if (user === null) users.delete(userId);
+		else if (!users.has(userId)) users.set(userId, user);
+	}
+	return {users, userSnapshot: freezeUserSnapshot(users.values()), lastUserId: fetched.lastUserId};
+}
+
 function applyFetchSuccess(
 	context: ReactionUsersContext,
 	event: Extract<ReactionUsersMachineEvent, {type: 'fetch.success'}>,
 ) {
-	const merged =
-		event.mode === 'append'
-			? appendUsers(context, event.users)
-			: mergeInitialUsers(
-					context,
-					event.users,
-					isCompleteInitialFetch({
-						pageUserCount: event.users.length,
-						responseHasMore: event.responseHasMore,
-						totalCount: event.totalCount,
-					}),
-				);
+	const fetched = event.mode === 'append' ? appendUsers(context, event.users) : replaceUsers(event.users);
+	const merged = replayChangesDuringFetch(context.changesDuringFetch, fetched);
 	const lastUserId = event.nextAfter !== undefined ? event.nextAfter : merged.lastUserId;
 	return {
 		...context,
 		...merged,
 		lastUserId,
-		initialFetchLimit:
-			event.mode === 'replace'
-				? Math.max(context.initialFetchLimit, event.requestedLimit ?? event.users.length)
-				: context.initialFetchLimit,
+		changesDuringFetch: NO_CHANGES,
 		hasMore: inferHasMore({
 			userCount: merged.users.size,
 			pageUserCount: event.users.length,
@@ -209,15 +164,25 @@ function applyFetchSuccess(
 	};
 }
 
+function recordChangeDuringFetch(
+	context: ReactionUsersContext,
+	userId: string,
+	user: User | null,
+): ReadonlyMap<string, User | null> {
+	if (context.activeRequestId == null) return context.changesDuringFetch;
+	const changes = new Map(context.changesDuringFetch);
+	changes.set(userId, user);
+	return changes;
+}
+
 function addUser(context: ReactionUsersContext, user: User): ReactionUsersContext {
 	const users = new Map(context.users);
-	users.set(user.id, user);
-	const userSnapshot = freezeUserSnapshot(users.values());
+	if (!users.has(user.id)) users.set(user.id, user);
 	return {
 		...context,
 		users,
-		userSnapshot,
-		lastUserId: getLastUserId(userSnapshot),
+		userSnapshot: freezeUserSnapshot(users.values()),
+		changesDuringFetch: recordChangeDuringFetch(context, user.id, user),
 		version: context.version + 1,
 	};
 }
@@ -225,12 +190,11 @@ function addUser(context: ReactionUsersContext, user: User): ReactionUsersContex
 function removeUser(context: ReactionUsersContext, userId: string): ReactionUsersContext {
 	const users = new Map(context.users);
 	users.delete(userId);
-	const userSnapshot = freezeUserSnapshot(users.values());
 	return {
 		...context,
 		users,
-		userSnapshot,
-		lastUserId: getLastUserId(userSnapshot),
+		userSnapshot: freezeUserSnapshot(users.values()),
+		changesDuringFetch: recordChangeDuringFetch(context, userId, null),
 		version: context.version + 1,
 	};
 }
@@ -247,6 +211,7 @@ const reactionUsersStateMachine = setup({
 			return {
 				requestSerial: requestId,
 				activeRequestId: requestId,
+				changesDuringFetch: NO_CHANGES,
 				version: context.version + 1,
 			};
 		}),
@@ -273,8 +238,10 @@ const reactionUsersStateMachine = setup({
 			if (event.requestId < context.newestSettledRequest) return false;
 			return context.activeRequestId == null || event.requestId === context.activeRequestId;
 		},
-		isUserMissing: ({context, event}) => event.type === 'user.add' && !context.users.has(event.user.id),
-		isUserKnown: ({context, event}) => event.type === 'user.remove' && context.users.has(event.userId),
+		shouldApplyUserAdd: ({context, event}) =>
+			event.type === 'user.add' && (context.activeRequestId != null || !context.users.has(event.user.id)),
+		shouldApplyUserRemove: ({context, event}) =>
+			event.type === 'user.remove' && (context.activeRequestId != null || context.users.has(event.userId)),
 	},
 }).createMachine({
 	id: 'messageReactionUsers',
@@ -285,7 +252,7 @@ const reactionUsersStateMachine = setup({
 			userSnapshot: EMPTY_USERS,
 			hasMore: true,
 			lastUserId: null,
-			initialFetchLimit: 0,
+			changesDuringFetch: NO_CHANGES,
 			requestSerial,
 			newestSettledRequest: requestSerial,
 			activeRequestId: null,
@@ -299,8 +266,8 @@ const reactionUsersStateMachine = setup({
 				'fetch.pending': {target: 'pending', actions: 'startFetch'},
 				'fetch.success': {guard: 'isFetchResultCurrent', target: 'success', actions: 'applyFetchSuccess'},
 				'fetch.error': {guard: 'isFetchResultCurrent', target: 'error', actions: 'applyFetchError'},
-				'user.add': {guard: 'isUserMissing', actions: 'addUser'},
-				'user.remove': {guard: 'isUserKnown', actions: 'removeUser'},
+				'user.add': {guard: 'shouldApplyUserAdd', actions: 'addUser'},
+				'user.remove': {guard: 'shouldApplyUserRemove', actions: 'removeUser'},
 			},
 		},
 		pending: {
@@ -308,8 +275,8 @@ const reactionUsersStateMachine = setup({
 				'fetch.pending': {target: 'pending', actions: 'startFetch'},
 				'fetch.success': {guard: 'isFetchResultCurrent', target: 'success', actions: 'applyFetchSuccess'},
 				'fetch.error': {guard: 'isFetchResultCurrent', target: 'error', actions: 'applyFetchError'},
-				'user.add': {guard: 'isUserMissing', actions: 'addUser'},
-				'user.remove': {guard: 'isUserKnown', actions: 'removeUser'},
+				'user.add': {guard: 'shouldApplyUserAdd', actions: 'addUser'},
+				'user.remove': {guard: 'shouldApplyUserRemove', actions: 'removeUser'},
 			},
 		},
 		success: {
@@ -317,8 +284,8 @@ const reactionUsersStateMachine = setup({
 				'fetch.pending': {target: 'pending', actions: 'startFetch'},
 				'fetch.success': {guard: 'isFetchResultCurrent', target: 'success', actions: 'applyFetchSuccess'},
 				'fetch.error': {guard: 'isFetchResultCurrent', target: 'error', actions: 'applyFetchError'},
-				'user.add': {guard: 'isUserMissing', actions: 'addUser'},
-				'user.remove': {guard: 'isUserKnown', actions: 'removeUser'},
+				'user.add': {guard: 'shouldApplyUserAdd', actions: 'addUser'},
+				'user.remove': {guard: 'shouldApplyUserRemove', actions: 'removeUser'},
 			},
 		},
 		error: {
@@ -326,8 +293,8 @@ const reactionUsersStateMachine = setup({
 				'fetch.pending': {target: 'pending', actions: 'startFetch'},
 				'fetch.success': {guard: 'isFetchResultCurrent', target: 'success', actions: 'applyFetchSuccess'},
 				'fetch.error': {guard: 'isFetchResultCurrent', target: 'error', actions: 'applyFetchError'},
-				'user.add': {guard: 'isUserMissing', actions: 'addUser'},
-				'user.remove': {guard: 'isUserKnown', actions: 'removeUser'},
+				'user.add': {guard: 'shouldApplyUserAdd', actions: 'addUser'},
+				'user.remove': {guard: 'shouldApplyUserRemove', actions: 'removeUser'},
 			},
 		},
 	},

@@ -89,7 +89,6 @@ export function usePollVotersState({
 		messageId,
 		item: selectedAnswer?.answerId ?? null,
 		totalCount: selectedAnswer?.count ?? 0,
-		initialLimit: 25,
 		isOpen,
 		fetchFirstPage,
 		fetchNextPage,
