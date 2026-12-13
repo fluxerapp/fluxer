@@ -163,6 +163,7 @@ var fluxerEnv = with(postgresEnv, map[string]string{
 	"FLUXER_EMAIL_REPLY_TO_EMAIL":                           "${FLUXER_EMAIL_REPLY_TO_EMAIL:-}",
 	"FLUXER_EMAIL_APP_BASE_URL":                             "${FLUXER_EMAIL_APP_BASE_URL:-}",
 	"FLUXER_EMAIL_WEBHOOK_SECRET":                           "${FLUXER_EMAIL_WEBHOOK_SECRET:-}",
+	"FLUXER_EMAIL_SENDGRID_WEBHOOK_PUBLIC_KEY":              "${FLUXER_EMAIL_SENDGRID_WEBHOOK_PUBLIC_KEY:-}",
 	"FLUXER_EMAIL_SMTP_HOST":                                "${FLUXER_EMAIL_SMTP_HOST:-}",
 	"FLUXER_EMAIL_SMTP_PORT":                                "${FLUXER_EMAIL_SMTP_PORT:-}",
 	"FLUXER_EMAIL_SMTP_USERNAME":                            "${FLUXER_EMAIL_SMTP_USERNAME:-}",

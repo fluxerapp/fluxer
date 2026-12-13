@@ -868,6 +868,10 @@ The admin panel can also save the delivery mode, the sender and the SMTP server.
 <dt>`FLUXER_EMAIL_REPLY_TO_EMAIL`</dt>
 <dd>The address replies go to, sent as the Reply-To header on every email, such as `support@example.com`. When it's empty, Fluxer sends no Reply-To header.</dd>
 </div>
+<div class="flx-setting" id="fluxer_email_sendgrid_webhook_public_key">
+<dt>`FLUXER_EMAIL_SENDGRID_WEBHOOK_PUBLIC_KEY`</dt>
+<dd>The verification key SendGrid shows for a Signed Event Webhook, which Fluxer uses to check bounce, drop and spam report events sent to `/webhooks/sendgrid`. Paste the key as SendGrid shows it. When it's empty, Fluxer turns those webhooks away.</dd>
+</div>
 <div class="flx-setting" id="fluxer_email_smtp_headers">
 <dt>`FLUXER_EMAIL_SMTP_HEADERS`</dt>
 <dd>Extra headers added to every message sent through your SMTP server, as a JSON object that maps header names to string values, such as an `X-SMTPAPI` header for SendGrid. They are not sent when the admin panel points email at a different SMTP host. Core headers such as From, To, Subject and Reply-To can't be set here.</dd>

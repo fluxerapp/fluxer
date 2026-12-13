@@ -31,6 +31,7 @@ const SKIP_PATHS = new Set([
 	'/voice/join',
 	'/voice/node',
 	'/webhooks/sweego',
+	'/webhooks/sendgrid',
 	'/webhooks/app-store',
 	'/webhooks/google-play',
 ]);

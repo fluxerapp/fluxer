@@ -98,6 +98,7 @@ import {
 	getReadStateRequestService,
 	getReadStateService,
 	getReportRepository,
+	getSendGridWebhookService,
 	getStorageService,
 	getStoredSecretVerifier,
 	getStreamPreviewService,
@@ -954,6 +955,7 @@ class RequestServices implements RequestScopedServices {
 			getUserCacheService(),
 			this.liveKitWebhookService ?? null,
 			getSweegoWebhookService(),
+			getSendGridWebhookService(),
 			this.gatewayService,
 		);
 		return this.cachedWebhookRequestService;

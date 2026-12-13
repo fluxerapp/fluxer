@@ -16,6 +16,7 @@ import type {LiveKitWebhookService} from '@app/api/infrastructure/LiveKitWebhook
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {Message} from '@app/api/models/Message';
+import type {SendGridWebhookService} from '@app/api/webhook/SendGridWebhookService';
 import type {SweegoWebhookService} from '@app/api/webhook/SweegoWebhookService';
 import {transformSlackWebhookRequest} from '@app/api/webhook/transformers/SlackTransformer';
 import {
@@ -153,6 +154,12 @@ interface SweegoWebhookParams {
 	signature?: string;
 }
 
+interface SendGridWebhookParams {
+	body: string;
+	timestamp?: string;
+	signature?: string;
+}
+
 export class WebhookRequestService {
 	constructor(
 		private readonly webhookService: WebhookService,
@@ -160,6 +167,7 @@ export class WebhookRequestService {
 		private readonly userCacheService: UserCacheService,
 		private readonly liveKitWebhookService: LiveKitWebhookService | null,
 		private readonly sweegoWebhookService: SweegoWebhookService,
+		private readonly sendgridWebhookService: SendGridWebhookService,
 		private readonly gatewayService: IGatewayService,
 	) {}
 
@@ -350,6 +358,19 @@ export class WebhookRequestService {
 			timestamp: params.timestamp,
 			signature: params.signature,
 			secret: Config.email.webhookSecret,
+		});
+		return new Response(response.body, {status: response.status});
+	}
+
+	async handleSendGridWebhook(params: SendGridWebhookParams): Promise<Response> {
+		if (!Config.email.enabled) {
+			return new Response('Email not enabled', {status: 404});
+		}
+		const response = await this.sendgridWebhookService.handleWebhook({
+			body: params.body,
+			timestamp: params.timestamp,
+			signature: params.signature,
+			publicKey: Config.email.sendgridWebhookPublicKey,
 		});
 		return new Response(response.body, {status: response.status});
 	}

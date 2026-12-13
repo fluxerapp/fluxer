@@ -280,6 +280,7 @@ export interface MasterConfig {
 			support_alert_email?: string;
 			app_base_url: string;
 			webhook_secret?: string;
+			sendgrid_webhook_public_key?: string;
 			smtp?: SmtpConfig;
 			outbox_templates?: Array<string>;
 			fallback?: {
