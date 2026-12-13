@@ -2,6 +2,7 @@
 
 import type {ApiContext} from '@app/api/ApiContext';
 import {
+	assertInstantAccountLimitsOpen,
 	budgetEnvFor,
 	chargeAddressLookup,
 	enforceInstantAccountLimits,
@@ -91,6 +92,7 @@ import {getSameIpDecisionKey, getSubnet} from '@fluxer/ip_utils/src/IpAddress';
 import type {RegisterRequest} from '@fluxer/schema/src/domains/auth/AuthSchemas';
 import type {GuildEntryResult} from '@fluxer/schema/src/domains/user/AccountSchemas';
 import {UsernameType} from '@fluxer/schema/src/primitives/UserValidators';
+import type {RateLimitConfig} from '@pkgs/rate_limit/src/IRateLimitService';
 import {ms} from 'itty-time';
 
 type RegMethod = 'password' | 'unclaimed' | 'oauth' | 'email_code' | 'other';
@@ -343,14 +345,11 @@ async function createAccountUnlocked(
 	const rawEmail = usernameMode ? null : input.email;
 	const enforceRateLimits = !config.dev.relaxRegistrationRateLimits && !setupTokenVerified;
 	const budgetEnv = budgetEnvFor(ctx.services, request);
+	const registrationLimits = {enforceRateLimits, clientIp, emailKey: rawEmail ? rawEmail.toLowerCase() : null};
 	if (instant) {
-		if (enforceRateLimits) await enforceInstantAccountLimits({...budgetEnv, enforce: true}, clientIp);
-	} else if (!input.emailProven) {
-		await enforceRegistrationRateLimits(ctx, {
-			enforceRateLimits,
-			clientIp,
-			emailKey: rawEmail ? rawEmail.toLowerCase() : null,
-		});
+		if (enforceRateLimits) await assertInstantAccountLimitsOpen({...budgetEnv, enforce: true}, clientIp);
+	} else {
+		await assertRegistrationRateLimitsOpen(ctx, registrationLimits);
 	}
 	if (rawEmail) {
 		if (input.emailProven) {
@@ -394,6 +393,11 @@ async function createAccountUnlocked(
 		(input.globalName && profileSubstringBlocklistCache.containsBannedSubstring('global_name', input.globalName))
 	) {
 		throw new ContentBlockedError();
+	}
+	if (instant) {
+		if (enforceRateLimits) await enforceInstantAccountLimits({...budgetEnv, enforce: true}, clientIp);
+	} else {
+		await chargeRegistrationRateLimits(ctx, registrationLimits);
 	}
 	const userId = createUserID(await snowflake.generate());
 	const userLocale = input.locale
@@ -798,39 +802,72 @@ export async function maybeAutoJoinInvite(
 	}
 }
 
-export async function enforceRegistrationRateLimits(
-	ctx: ApiContext,
-	params: {
-		enforceRateLimits: boolean;
-		clientIp: string;
-		emailKey: string | null;
-	},
-): Promise<void> {
-	const {rateLimit} = ctx.services;
-	const {enforceRateLimits, clientIp, emailKey} = params;
-	if (!enforceRateLimits) return;
+interface RegistrationRateLimitParams {
+	enforceRateLimits: boolean;
+	clientIp: string;
+	emailKey: string | null;
+}
+
+function registrationRateLimits({clientIp, emailKey}: RegistrationRateLimitParams): Array<RateLimitConfig> {
+	const limits: Array<RateLimitConfig> = [];
 	if (emailKey) {
-		const emailRateLimit = await rateLimit.checkLimit({
-			identifier: `registration:email:${emailKey}`,
-			maxAttempts: 3,
-			windowMs: ms('15 minutes'),
-		});
-		if (!emailRateLimit.allowed) throw createRateLimitError(emailRateLimit);
+		limits.push({identifier: `registration:email:${emailKey}`, maxAttempts: 3, windowMs: ms('15 minutes')});
 	}
-	const ipRateLimit = await rateLimit.checkLimit({
+	limits.push({
 		identifier: `registration:ip:${getSameIpDecisionKey(clientIp) ?? clientIp}`,
 		maxAttempts: 3,
 		windowMs: ms('1 hour'),
 	});
-	if (!ipRateLimit.allowed) throw createRateLimitError(ipRateLimit);
 	const subnet = getSubnet(clientIp);
 	if (subnet) {
-		const subnetRateLimit = await rateLimit.checkLimit({
-			identifier: `registration:subnet:${subnet}`,
-			maxAttempts: 15,
+		limits.push({identifier: `registration:subnet:${subnet}`, maxAttempts: 15, windowMs: ms('1 hour')});
+	}
+	return limits;
+}
+
+export async function assertRegistrationRateLimitsOpen(
+	ctx: ApiContext,
+	params: RegistrationRateLimitParams,
+): Promise<void> {
+	if (!params.enforceRateLimits) return;
+	for (const limit of registrationRateLimits(params)) {
+		const result = await ctx.services.rateLimit.peekLimit(limit);
+		if (!result.allowed) throw createRateLimitError(result);
+	}
+}
+
+async function chargeRegistrationRateLimits(ctx: ApiContext, params: RegistrationRateLimitParams): Promise<void> {
+	if (!params.enforceRateLimits) return;
+	for (const limit of registrationRateLimits(params)) {
+		const result = await ctx.services.rateLimit.checkLimit(limit);
+		if (!result.allowed) throw createRateLimitError(result);
+	}
+}
+
+export async function enforceSignUpCodeSendLimit(
+	ctx: ApiContext,
+	params: {enforceRateLimits: boolean; emailKey: string; clientIp: string},
+): Promise<void> {
+	if (!params.enforceRateLimits) return;
+	const limits: Array<RateLimitConfig> = [
+		{
+			identifier: `registration:email_code_ip:${getSameIpDecisionKey(params.clientIp) ?? params.clientIp}`,
+			maxAttempts: 10,
 			windowMs: ms('1 hour'),
-		});
-		if (!subnetRateLimit.allowed) throw createRateLimitError(subnetRateLimit);
+		},
+	];
+	const subnet = getSubnet(params.clientIp);
+	if (subnet) {
+		limits.push({identifier: `registration:email_code_subnet:${subnet}`, maxAttempts: 40, windowMs: ms('1 hour')});
+	}
+	limits.push({identifier: `registration:email_code:${params.emailKey}`, maxAttempts: 10, windowMs: ms('15 minutes')});
+	for (const limit of limits) {
+		const result = await ctx.services.rateLimit.peekLimit(limit);
+		if (!result.allowed) throw createRateLimitError(result);
+	}
+	for (const limit of limits) {
+		const result = await ctx.services.rateLimit.checkLimit(limit);
+		if (!result.allowed) throw createRateLimitError(result);
 	}
 }
 

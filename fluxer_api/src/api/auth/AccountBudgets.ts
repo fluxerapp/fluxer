@@ -5,7 +5,7 @@ import {createRateLimitError} from '@app/api/utils/RateLimitUtils';
 import {EmailCodeResendCooldownError} from '@fluxer/errors/src/domains/auth/EmailCodeResendCooldownError';
 import {getSameIpDecisionKey, getSubnet} from '@fluxer/ip_utils/src/IpAddress';
 import type {IKVProvider} from '@pkgs/kv_client/src/IKVProvider';
-import type {IRateLimitService} from '@pkgs/rate_limit/src/IRateLimitService';
+import type {IRateLimitService, RateLimitConfig} from '@pkgs/rate_limit/src/IRateLimitService';
 
 const TEST_ENABLE_RATE_LIMITS_HEADER = 'x-fluxer-test-enable-rate-limits';
 
@@ -257,12 +257,31 @@ export async function codeVerifyCaptchaSteps(
 	return steps;
 }
 
-export async function enforceInstantAccountLimits(env: BudgetEnv, clientIp: string): Promise<void> {
+function instantAccountHardLimits(clientIp: string): Array<RateLimitConfig> {
 	const key = ipKey(clientIp);
-	await enforceHardLimit(env, `registration:instant:ip:${key}:hour`, 5, HOUR);
-	await enforceHardLimit(env, `registration:instant:ip:${key}:day`, 20, DAY);
+	const limits: Array<RateLimitConfig> = [
+		{identifier: `registration:instant:ip:${key}:hour`, maxAttempts: 5, windowMs: HOUR * 1000},
+		{identifier: `registration:instant:ip:${key}:day`, maxAttempts: 20, windowMs: DAY * 1000},
+	];
 	const subnet = getSubnet(clientIp);
-	if (subnet) await enforceHardLimit(env, `registration:instant:subnet:${subnet}`, 40, HOUR);
+	if (subnet) {
+		limits.push({identifier: `registration:instant:subnet:${subnet}`, maxAttempts: 40, windowMs: HOUR * 1000});
+	}
+	return limits;
+}
+
+export async function assertInstantAccountLimitsOpen(env: BudgetEnv, clientIp: string): Promise<void> {
+	for (const limit of instantAccountHardLimits(clientIp)) {
+		const result = await env.rateLimit.peekLimit(limit);
+		if (!result.allowed && env.enforce) throw createRateLimitError(result);
+	}
+}
+
+export async function enforceInstantAccountLimits(env: BudgetEnv, clientIp: string): Promise<void> {
+	for (const limit of instantAccountHardLimits(clientIp)) {
+		const result = await env.rateLimit.checkLimit(limit);
+		if (!result.allowed && env.enforce) throw createRateLimitError(result);
+	}
 }
 
 function instantIpRule(clientIp: string): WindowRule {
