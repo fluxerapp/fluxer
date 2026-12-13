@@ -23,16 +23,16 @@ RUN TAILWIND_OXIDE_VERSION="4.2.1" \
 
 COPY Cargo.lock Cargo.lock
 COPY fluxer_admin fluxer_admin
-COPY fluxer_common fluxer_common
-COPY packages/markdown_parser/rust packages/markdown_parser/rust
-COPY packages/fonts/manifest.json packages/fonts/manifest.json
-COPY packages/fonts/NOTICE.md packages/fonts/NOTICE.md
-COPY packages/fonts/LICENSE-IBM-PLEX.txt packages/fonts/LICENSE-IBM-PLEX.txt
-COPY packages/fonts/files/FluxerSans packages/fonts/files/FluxerSans
-COPY packages/fonts/files/FluxerMono packages/fonts/files/FluxerMono
+COPY fluxer_common/rs/fluxer-common fluxer_common/rs/fluxer-common
+COPY fluxer_common/js/fluxer-markdown-parser/rust fluxer_common/js/fluxer-markdown-parser/rust
+COPY fluxer_common/js/fluxer-fonts/manifest.json fluxer_common/js/fluxer-fonts/manifest.json
+COPY fluxer_common/js/fluxer-fonts/NOTICE.md fluxer_common/js/fluxer-fonts/NOTICE.md
+COPY fluxer_common/js/fluxer-fonts/LICENSE-IBM-PLEX.txt fluxer_common/js/fluxer-fonts/LICENSE-IBM-PLEX.txt
+COPY fluxer_common/js/fluxer-fonts/files/FluxerSans fluxer_common/js/fluxer-fonts/files/FluxerSans
+COPY fluxer_common/js/fluxer-fonts/files/FluxerMono fluxer_common/js/fluxer-fonts/files/FluxerMono
 RUN printf '%s\n' \
 	'[workspace]' \
-	'members = ["fluxer_admin", "fluxer_common", "packages/markdown_parser/rust"]' \
+	'members = ["fluxer_admin", "fluxer_common/rs/fluxer-common", "fluxer_common/js/fluxer-markdown-parser/rust"]' \
 	'resolver = "2"' \
 	'' \
 	'[workspace.package]' \

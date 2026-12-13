@@ -14,11 +14,83 @@
 		"jsx": "react-jsx",
 		"paths": {
 			"@electron/*": ["./src/*"],
-			"@fluxer/voice_engine_v2/*": ["../packages/voice_engine_v2/*"],
-			"@fluxer/account-engine-core": ["../packages/desktop_ipc/src/AccountEngineCoreModule.d.ts"],
-			"@fluxer/*": ["../packages/*", "../packages/*/src/index.ts"]
+			"@fluxer/voice_engine_v2/*": ["../fluxer_common/js/fluxer-voice-engine-v2/*"],
+			"@fluxer/account-engine-core": ["../fluxer_common/js/fluxer-desktop-ipc/src/AccountEngineCoreModule.d.ts"],
+			"@fluxer/config": ["../fluxer_common/js/fluxer-config", "../fluxer_common/js/fluxer-config/src/index.ts"],
+			"@fluxer/config/*": ["../fluxer_common/js/fluxer-config/*"],
+			"@fluxer/constants": [
+				"../fluxer_common/js/fluxer-constants",
+				"../fluxer_common/js/fluxer-constants/src/index.ts"
+			],
+			"@fluxer/constants/*": ["../fluxer_common/js/fluxer-constants/*"],
+			"@fluxer/date_utils": [
+				"../fluxer_common/js/fluxer-date-utils",
+				"../fluxer_common/js/fluxer-date-utils/src/index.ts"
+			],
+			"@fluxer/date_utils/*": ["../fluxer_common/js/fluxer-date-utils/*"],
+			"@fluxer/desktop_ipc": [
+				"../fluxer_common/js/fluxer-desktop-ipc",
+				"../fluxer_common/js/fluxer-desktop-ipc/src/index.ts"
+			],
+			"@fluxer/desktop_ipc/*": ["../fluxer_common/js/fluxer-desktop-ipc/*"],
+			"@fluxer/errors": ["../fluxer_common/js/fluxer-errors", "../fluxer_common/js/fluxer-errors/src/index.ts"],
+			"@fluxer/errors/*": ["../fluxer_common/js/fluxer-errors/*"],
+			"@fluxer/fonts": ["../fluxer_common/js/fluxer-fonts", "../fluxer_common/js/fluxer-fonts/src/index.ts"],
+			"@fluxer/fonts/*": ["../fluxer_common/js/fluxer-fonts/*"],
+			"@fluxer/geo_utils": [
+				"../fluxer_common/js/fluxer-geo-utils",
+				"../fluxer_common/js/fluxer-geo-utils/src/index.ts"
+			],
+			"@fluxer/geo_utils/*": ["../fluxer_common/js/fluxer-geo-utils/*"],
+			"@fluxer/hono": ["../fluxer_common/js/fluxer-hono", "../fluxer_common/js/fluxer-hono/src/index.ts"],
+			"@fluxer/hono/*": ["../fluxer_common/js/fluxer-hono/*"],
+			"@fluxer/i18n": ["../fluxer_common/js/fluxer-i18n", "../fluxer_common/js/fluxer-i18n/src/index.ts"],
+			"@fluxer/i18n/*": ["../fluxer_common/js/fluxer-i18n/*"],
+			"@fluxer/instance_bootstrap": [
+				"../fluxer_common/js/fluxer-instance-bootstrap",
+				"../fluxer_common/js/fluxer-instance-bootstrap/src/index.ts"
+			],
+			"@fluxer/instance_bootstrap/*": ["../fluxer_common/js/fluxer-instance-bootstrap/*"],
+			"@fluxer/ip_utils": ["../fluxer_common/js/fluxer-ip-utils", "../fluxer_common/js/fluxer-ip-utils/src/index.ts"],
+			"@fluxer/ip_utils/*": ["../fluxer_common/js/fluxer-ip-utils/*"],
+			"@fluxer/limits": ["../fluxer_common/js/fluxer-limits", "../fluxer_common/js/fluxer-limits/src/index.ts"],
+			"@fluxer/limits/*": ["../fluxer_common/js/fluxer-limits/*"],
+			"@fluxer/logger": ["../fluxer_common/js/fluxer-logger", "../fluxer_common/js/fluxer-logger/src/index.ts"],
+			"@fluxer/logger/*": ["../fluxer_common/js/fluxer-logger/*"],
+			"@fluxer/markdown_parser": [
+				"../fluxer_common/js/fluxer-markdown-parser",
+				"../fluxer_common/js/fluxer-markdown-parser/src/index.ts"
+			],
+			"@fluxer/markdown_parser/*": ["../fluxer_common/js/fluxer-markdown-parser/*"],
+			"@fluxer/number_utils": [
+				"../fluxer_common/js/fluxer-number-utils",
+				"../fluxer_common/js/fluxer-number-utils/src/index.ts"
+			],
+			"@fluxer/number_utils/*": ["../fluxer_common/js/fluxer-number-utils/*"],
+			"@fluxer/openapi": ["../fluxer_common/js/fluxer-openapi", "../fluxer_common/js/fluxer-openapi/src/index.ts"],
+			"@fluxer/openapi/*": ["../fluxer_common/js/fluxer-openapi/*"],
+			"@fluxer/record_utils": [
+				"../fluxer_common/js/fluxer-record-utils",
+				"../fluxer_common/js/fluxer-record-utils/src/index.ts"
+			],
+			"@fluxer/record_utils/*": ["../fluxer_common/js/fluxer-record-utils/*"],
+			"@fluxer/schema": ["../fluxer_common/js/fluxer-schema", "../fluxer_common/js/fluxer-schema/src/index.ts"],
+			"@fluxer/schema/*": ["../fluxer_common/js/fluxer-schema/*"],
+			"@fluxer/snowflake": [
+				"../fluxer_common/js/fluxer-snowflake",
+				"../fluxer_common/js/fluxer-snowflake/src/index.ts"
+			],
+			"@fluxer/snowflake/*": ["../fluxer_common/js/fluxer-snowflake/*"],
+			"@fluxer/voice_engine_v2": [
+				"../fluxer_common/js/fluxer-voice-engine-v2",
+				"../fluxer_common/js/fluxer-voice-engine-v2/src/index.ts"
+			]
 		}
 	},
-	"include": ["src/**/*", "../packages/desktop_ipc/src/**/*", "../packages/voice_engine_v2/src/**/*"],
+	"include": [
+		"src/**/*",
+		"../fluxer_common/js/fluxer-desktop-ipc/src/**/*",
+		"../fluxer_common/js/fluxer-voice-engine-v2/src/**/*"
+	],
 	"exclude": ["node_modules", "dist"]
 }

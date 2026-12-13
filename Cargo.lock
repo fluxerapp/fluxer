@@ -2187,6 +2187,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "fluxer-common"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64 0.23.1",
+ "hex",
+ "hmac",
+ "http",
+ "libc",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror",
+ "tokio",
+ "tokio-util",
+ "tower-layer",
+ "tower-service",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+]
+
+[[package]]
 name = "fluxer-dev"
 version = "0.1.0"
 dependencies = [
@@ -2214,8 +2238,8 @@ name = "fluxer-gifs"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "fluxer-common",
  "fluxer-svc",
- "fluxer_common",
  "futures",
  "moka",
  "reqwest",
@@ -2229,6 +2253,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "fluxer-markdown-parser"
+version = "0.1.0"
+dependencies = [
+ "criterion",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "fluxer-media-proxy"
 version = "0.1.0"
 dependencies = [
@@ -2238,7 +2271,7 @@ dependencies = [
  "bytes",
  "cc",
  "clap",
- "fluxer_common",
+ "fluxer-common",
  "futures-util",
  "hex",
  "hmac",
@@ -2278,9 +2311,9 @@ dependencies = [
  "anyhow",
  "base64 0.23.1",
  "chrono",
+ "fluxer-common",
+ "fluxer-markdown-parser",
  "fluxer-svc",
- "fluxer_common",
- "fluxer_markdown_parser",
  "futures",
  "mime_guess",
  "redis",
@@ -2302,8 +2335,8 @@ dependencies = [
  "axum",
  "base64 0.23.1",
  "clap",
+ "fluxer-common",
  "fluxer-svc",
- "fluxer_common",
  "futures",
  "hmac",
  "hyper",
@@ -2329,6 +2362,7 @@ name = "fluxer-server"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "fluxer-common",
  "fluxer-gifs",
  "fluxer-messages",
  "fluxer-push",
@@ -2338,7 +2372,6 @@ dependencies = [
  "fluxer-users",
  "fluxer_admin",
  "fluxer_app_proxy",
- "fluxer_common",
  "rustls",
  "tokio",
  "tokio-util",
@@ -2350,8 +2383,8 @@ name = "fluxer-snowflakes"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "fluxer-common",
  "fluxer-svc",
- "fluxer_common",
  "serde",
  "tokio",
  "tokio-util",
@@ -2369,7 +2402,7 @@ dependencies = [
  "bytes",
  "chrono",
  "deadpool-postgres",
- "fluxer_common",
+ "fluxer-common",
  "futures",
  "rmp-serde",
  "rustls",
@@ -2395,9 +2428,9 @@ dependencies = [
  "chrono",
  "encoding_rs",
  "entities",
+ "fluxer-common",
+ "fluxer-markdown-parser",
  "fluxer-svc",
- "fluxer_common",
- "fluxer_markdown_parser",
  "hickory-resolver",
  "html5ever",
  "infer",
@@ -2422,8 +2455,8 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "chrono",
+ "fluxer-common",
  "fluxer-svc",
- "fluxer_common",
  "futures",
  "hmac",
  "moka",
@@ -2444,8 +2477,8 @@ dependencies = [
  "axum",
  "base64 0.23.1",
  "chrono",
- "fluxer_common",
- "fluxer_markdown_parser",
+ "fluxer-common",
+ "fluxer-markdown-parser",
  "hmac",
  "maud",
  "openapiv3",
@@ -2477,7 +2510,7 @@ dependencies = [
  "anyhow",
  "axum",
  "base64 0.23.1",
- "fluxer_common",
+ "fluxer-common",
  "futures-util",
  "hex",
  "rand 0.10.4",
@@ -2502,30 +2535,6 @@ dependencies = [
  "rusqlite",
  "serde",
  "serde_json",
-]
-
-[[package]]
-name = "fluxer_common"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "base64 0.23.1",
- "hex",
- "hmac",
- "http",
- "libc",
- "reqwest",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "thiserror",
- "tokio",
- "tokio-util",
- "tower-layer",
- "tower-service",
- "tracing",
- "tracing-subscriber",
- "url",
 ]
 
 [[package]]
@@ -2698,15 +2707,6 @@ dependencies = [
  "napi-build",
  "napi-derive",
  "objc2-core-graphics",
-]
-
-[[package]]
-name = "fluxer_markdown_parser"
-version = "0.1.0"
-dependencies = [
- "criterion",
- "serde",
- "serde_json",
 ]
 
 [[package]]

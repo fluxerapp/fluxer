@@ -142,7 +142,7 @@ fn clang_targets_wasm32(clang: &Path) -> bool {
 }
 
 pub(crate) fn build_markdown_parser_wasm(app_dir: &Path) -> Result<()> {
-    let rust_source_dir = app_dir.join("../packages/markdown_parser/rust");
+    let rust_source_dir = app_dir.join("../fluxer_common/js/fluxer-markdown-parser/rust");
     let out_path = app_dir.join("pkgs/markdown_parser/markdown_parser.wasm");
     let target_dir = rust_source_dir.join("target");
 

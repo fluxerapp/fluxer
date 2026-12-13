@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 #[derive(Debug, Args, Clone)]
 pub struct CleanSchemaGeneratedFilesArgs {
-    #[arg(long, default_value = "packages/schema/src/gen")]
+    #[arg(long, default_value = "fluxer_common/js/fluxer-schema/src/gen")]
     root: PathBuf,
 }
 

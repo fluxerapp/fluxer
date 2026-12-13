@@ -6,12 +6,12 @@ license.workspace = true
 publish = false
 
 [dependencies]
-fluxer_common = { path = "../fluxer_common" }
+fluxer-common = { path = "../fluxer_common/rs/fluxer-common" }
 anyhow = "1.0.105"
 base64 = "0.23"
 chrono = { version = "0.4.45", default-features = false, features = ["serde"] }
-fluxer-svc = { path = "../fluxer_svc" }
-fluxer_markdown_parser = { path = "../packages/markdown_parser/rust" }
+fluxer-svc = { path = "../fluxer_common/rs/fluxer-svc" }
+fluxer-markdown-parser = { path = "../fluxer_common/js/fluxer-markdown-parser/rust" }
 futures = "0.3.34"
 mime_guess = "2.0.5"
 redis = { version = "1.8.4", default-features = false, features = ["connection-manager", "script", "tokio-comp"] }
@@ -25,7 +25,7 @@ tracing = "0.1.44"
 url = "2.5.9"
 
 [dev-dependencies]
-fluxer-svc = { path = "../fluxer_svc", features = ["mock"] }
+fluxer-svc = { path = "../fluxer_common/rs/fluxer-svc", features = ["mock"] }
 
 [features]
 default = []

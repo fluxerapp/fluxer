@@ -40,8 +40,9 @@ const BUNDLED_FONT_VARIABLES_CSS = resolve(
 	import.meta.dirname,
 	'..',
 	'..',
-	'packages',
-	'fonts',
+	'fluxer_common',
+	'js',
+	'fluxer-fonts',
 	'css',
 	'variables.css',
 );

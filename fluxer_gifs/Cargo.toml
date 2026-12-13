@@ -8,9 +8,9 @@ license.workspace = true
 publish = false
 
 [dependencies]
-fluxer_common = { path = "../fluxer_common" }
+fluxer-common = { path = "../fluxer_common/rs/fluxer-common" }
 anyhow = "1.0.105"
-fluxer-svc = { path = "../fluxer_svc", default-features = false }
+fluxer-svc = { path = "../fluxer_common/rs/fluxer-svc", default-features = false }
 futures = "0.3"
 moka = { version = "0.12.16", features = ["future", "sync"] }
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }

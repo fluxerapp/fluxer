@@ -2,10 +2,10 @@
 members = [
 	"fluxer_admin",
 	"fluxer_app_proxy",
-	"fluxer_common",
+	"fluxer_common/rs/fluxer-common",
 	"fluxer_media_proxy",
 	"fluxer_gifs",
-	"fluxer_svc",
+	"fluxer_common/rs/fluxer-svc",
 	"fluxer_messages",
 	"fluxer_push",
 	"fluxer_snowflakes",
@@ -14,7 +14,7 @@ members = [
 	"tools/dev",
 	"fluxer_users",
 	"fluxer_unfurl",
-	"packages/markdown_parser/rust",
+	"fluxer_common/js/fluxer-markdown-parser/rust",
 	"fluxer_app/rust/libfluxcore",
 	"fluxer_app/rust/libfluxwebp",
 	"fluxer_desktop/native/app-store",
@@ -45,10 +45,10 @@ members = [
 default-members = [
 	"fluxer_admin",
 	"fluxer_app_proxy",
-	"fluxer_common",
+	"fluxer_common/rs/fluxer-common",
 	"fluxer_media_proxy",
 	"fluxer_gifs",
-	"fluxer_svc",
+	"fluxer_common/rs/fluxer-svc",
 	"fluxer_messages",
 	"fluxer_push",
 	"fluxer_snowflakes",
@@ -56,10 +56,10 @@ default-members = [
 	"tools/dev",
 	"fluxer_users",
 	"fluxer_unfurl",
-	"packages/markdown_parser/rust",
+	"fluxer_common/js/fluxer-markdown-parser/rust",
 ]
 exclude = [
-	"packages/markdown_parser/rust/fuzz",
+	"fluxer_common/js/fluxer-markdown-parser/rust/fuzz",
 ]
 resolver = "2"
 

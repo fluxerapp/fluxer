@@ -62,7 +62,7 @@ describe('extractStringValues', () => {
 
 describe('binary request body fields', () => {
 	async function schemaNames(): Promise<Map<unknown, string>> {
-		const root = path.resolve(import.meta.dirname, '../../../../../packages/schema/src/domains');
+		const root = path.resolve(import.meta.dirname, '../../../../../fluxer_common/js/fluxer-schema/src/domains');
 		const names = new Map<unknown, string>();
 		for (const file of fs.readdirSync(root, {recursive: true, encoding: 'utf8'})) {
 			if (!file.endsWith('.ts') || file.endsWith('.test.ts')) continue;

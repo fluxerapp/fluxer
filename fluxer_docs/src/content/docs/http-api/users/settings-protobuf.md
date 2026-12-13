@@ -7,7 +7,7 @@ description: The Protobuf messages and enumerations in the synced_preferences fi
 The `synced_preferences` field of the [user settings object](/http-api/users/#user-settings-object) is a base64-encoded `fluxer.user.preferences.v1.SyncedPreferences` message with the client preferences an account shares between its devices. The API stores the snapshot and doesn't act on any field in it. The schema is in this folder of the Fluxer repository.
 
 ```text
-packages/schema/proto/fluxer/user/preferences/v1
+fluxer_common/js/fluxer-schema/proto/fluxer/user/preferences/v1
 ```
 
 ## Reading and writing the snapshot

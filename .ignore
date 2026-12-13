@@ -2,4 +2,4 @@
 **/pnpm-lock.yaml
 
 /fluxer_static/
-/packages/fonts/files/
+/fluxer_common/js/fluxer-fonts/files/

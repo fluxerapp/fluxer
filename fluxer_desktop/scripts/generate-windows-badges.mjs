@@ -7,7 +7,16 @@ import {app, BrowserWindow} from 'electron';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '..');
 const BUILD_RESOURCES_DIR = path.join(ROOT_DIR, 'build_resources');
-const FONT_FILE = path.join(ROOT_DIR, '..', 'packages', 'fonts', 'files', 'FluxerSans', 'FluxerSans-SemiBold.woff2');
+const FONT_FILE = path.join(
+	ROOT_DIR,
+	'..',
+	'fluxer_common',
+	'js',
+	'fluxer-fonts',
+	'files',
+	'FluxerSans',
+	'FluxerSans-SemiBold.woff2',
+);
 const ICON_DIRECTORIES = Object.freeze(['icons-stable', 'icons-canary', 'icons-development']);
 const FRAME_SIZES = Object.freeze([16, 20, 24, 32, 40, 48]);
 const SUPERSAMPLE = 8;

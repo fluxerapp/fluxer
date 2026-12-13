@@ -16,10 +16,10 @@ import (
 )
 
 var envServiceRoots = []string{
-	"fluxer_api/src", "fluxer_api/pkgs", "fluxer_api/bin", "packages",
+	"fluxer_api/src", "fluxer_api/pkgs", "fluxer_api/bin", "fluxer_common/js",
 	"fluxer_gateway/src", "fluxer_gateway/bouncer", "fluxer_gateway/rust", "fluxer_gateway/config", "fluxer_gateway/scripts",
 	"fluxer_media_proxy/src", "fluxer_push/src", "fluxer_app_proxy/src", "fluxer_admin/src",
-	"fluxer_common/src", "fluxer_svc/src", "fluxer_gifs/src", "fluxer_messages/src",
+	"fluxer_common/rs/fluxer-common/src", "fluxer_common/rs/fluxer-svc/src", "fluxer_gifs/src", "fluxer_messages/src",
 	"fluxer_snowflakes/src", "fluxer_users/src", "fluxer_unfurl/src",
 	"fluxer_docs/src/server", "fluxer_docs/src/pages", "fluxer_docs/src/installer", "fluxer_docs/scripts",
 	"fluxer_static",

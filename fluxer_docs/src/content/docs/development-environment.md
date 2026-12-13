@@ -106,12 +106,11 @@ For changes to these docs, `pnpm docs:dev` starts a preview and `pnpm docs:build
 | `fluxer_push` | Push notification delivery |
 | `fluxer_users`, `fluxer_messages`, `fluxer_snowflakes`, `fluxer_unfurl`, `fluxer_gifs` | Rust services for users, messages, IDs, link previews and GIF search |
 | `fluxer_server` | One binary that runs the Rust services together |
-| `fluxer_svc`, `fluxer_common` | Code the Rust services share |
 | `fluxer_native` | `fluxerd`, the Go supervisor a self-hosted instance runs |
 | `fluxer_rexctl` | `rexctl`, the Go command for installing and running an instance |
 | `fluxer_static` | Static files such as emoji, avatars and email assets |
 | `fluxer_docs` | This site |
-| `packages` | TypeScript packages the API, the web app and the desktop app share |
+| `fluxer_common` | Shared code: Rust crates in `fluxer_common/rs` and TypeScript packages in `fluxer_common/js` |
 | `tools` | `fluxer-dev` for local development, `fluxer-ci` for CI and the release build scripts |
 | `deploy`, `packaging` | The Docker Compose file, the Helm chart, the container image and the systemd service |
 | `config/env` | Development settings |

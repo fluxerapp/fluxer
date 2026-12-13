@@ -131,7 +131,7 @@
 	"overrides": [
 		{
 			"includes": [
-				"packages/**",
+				"fluxer_common/js/**",
 				"fluxer_desktop/**",
 				"fluxer_docs/**",
 				"fluxer_api/**",
@@ -142,10 +142,10 @@
 		},
 		{
 			"includes": [
-				"packages/constants/**",
-				"packages/date_utils/**",
-				"packages/number_utils/**",
-				"packages/snowflake/**"
+				"fluxer_common/js/fluxer-constants/**",
+				"fluxer_common/js/fluxer-date-utils/**",
+				"fluxer_common/js/fluxer-number-utils/**",
+				"fluxer_common/js/fluxer-snowflake/**"
 			],
 			"linter": {
 				"rules": {
@@ -235,7 +235,7 @@
 			"!**/*.pb.*",
 			"!**/*_pb.*",
 			"!**/node_modules",
-			"!packages/schema/src/gen",
+			"!fluxer_common/js/fluxer-schema/src/gen",
 			"!**/tailwind.css",
 			"!**/*.html",
 			"!**/*.md",
@@ -244,13 +244,13 @@
 			"!**/*.module.css.d.ts",
 			"!**/fluxer_app/src/features/ui/components/SVGMasks.tsx",
 			"!fluxer_static",
-			"!packages/fonts",
+			"!fluxer_common/js/fluxer-fonts",
 			"!fluxer_admin/static/htmx.min.js",
 			"!fluxer_api/src/api/openapi/openapi.json",
 			"!fluxer_admin/openapi-admin.json",
 			"!fluxer_api/pkgs/email/src/email_i18n/weblate",
 			"!fluxer_api/src/api/content_i18n/weblate",
-			"!packages/errors/src/i18n/weblate",
+			"!fluxer_common/js/fluxer-errors/src/i18n/weblate",
 			"!fluxer_rexctl/internal/adminapi/configschema.json",
 			"!fluxer_rexctl/internal/settings/catalog.json",
 			"!fluxer_rexctl/internal/stack/profiles.json"

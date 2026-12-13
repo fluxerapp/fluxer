@@ -8,8 +8,8 @@ publish = false
 [dependencies]
 anyhow = "1.0.105"
 chrono = { version = "0.4", default-features = false, features = ["std"] }
-fluxer_common = { path = "../fluxer_common" }
-fluxer-svc = { path = "../fluxer_svc" }
+fluxer-common = { path = "../fluxer_common/rs/fluxer-common" }
+fluxer-svc = { path = "../fluxer_common/rs/fluxer-svc" }
 futures = "0.3.34"
 hmac = "0.13.0"
 moka = { version = "0.12.16", features = ["future"] }

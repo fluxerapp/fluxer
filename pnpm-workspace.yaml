@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 packages:
-  - packages/*
+  - fluxer_common/js/*
   - fluxer_api
   - fluxer_app
   - fluxer_api/pkgs/*

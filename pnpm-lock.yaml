@@ -530,49 +530,49 @@ importers:
         version: 3.2.7
       '@fluxer/config':
         specifier: workspace:*
-        version: link:../packages/config
+        version: link:../fluxer_common/js/fluxer-config
       '@fluxer/constants':
         specifier: workspace:*
-        version: link:../packages/constants
+        version: link:../fluxer_common/js/fluxer-constants
       '@fluxer/date_utils':
         specifier: workspace:*
-        version: link:../packages/date_utils
+        version: link:../fluxer_common/js/fluxer-date-utils
       '@fluxer/errors':
         specifier: workspace:*
-        version: link:../packages/errors
+        version: link:../fluxer_common/js/fluxer-errors
       '@fluxer/hono':
         specifier: workspace:*
-        version: link:../packages/hono
+        version: link:../fluxer_common/js/fluxer-hono
       '@fluxer/i18n':
         specifier: workspace:*
-        version: link:../packages/i18n
+        version: link:../fluxer_common/js/fluxer-i18n
       '@fluxer/instance_bootstrap':
         specifier: workspace:*
-        version: link:../packages/instance_bootstrap
+        version: link:../fluxer_common/js/fluxer-instance-bootstrap
       '@fluxer/ip_utils':
         specifier: workspace:*
-        version: link:../packages/ip_utils
+        version: link:../fluxer_common/js/fluxer-ip-utils
       '@fluxer/limits':
         specifier: workspace:*
-        version: link:../packages/limits
+        version: link:../fluxer_common/js/fluxer-limits
       '@fluxer/logger':
         specifier: workspace:*
-        version: link:../packages/logger
+        version: link:../fluxer_common/js/fluxer-logger
       '@fluxer/markdown_parser':
         specifier: workspace:*
-        version: link:../packages/markdown_parser
+        version: link:../fluxer_common/js/fluxer-markdown-parser
       '@fluxer/number_utils':
         specifier: workspace:*
-        version: link:../packages/number_utils
+        version: link:../fluxer_common/js/fluxer-number-utils
       '@fluxer/record_utils':
         specifier: workspace:*
-        version: link:../packages/record_utils
+        version: link:../fluxer_common/js/fluxer-record-utils
       '@fluxer/schema':
         specifier: workspace:*
-        version: link:../packages/schema
+        version: link:../fluxer_common/js/fluxer-schema
       '@fluxer/snowflake':
         specifier: workspace:*
-        version: link:../packages/snowflake
+        version: link:../fluxer_common/js/fluxer-snowflake
       '@hono/node-server':
         specifier: 'catalog:'
         version: 2.1.11(hono@4.13.23)
@@ -766,7 +766,7 @@ importers:
     dependencies:
       '@fluxer/logger':
         specifier: workspace:*
-        version: link:../../../packages/logger
+        version: link:../../../fluxer_common/js/fluxer-logger
       altcha-lib:
         specifier: 'catalog:'
         version: 2.10.0(h3@1.15.11)(hono@4.13.23)
@@ -804,10 +804,10 @@ importers:
         version: 9.5.1(supports-color@7.2.0)
       '@fluxer/constants':
         specifier: workspace:*
-        version: link:../../../packages/constants
+        version: link:../../../fluxer_common/js/fluxer-constants
       '@fluxer/schema':
         specifier: workspace:*
-        version: link:../../../packages/schema
+        version: link:../../../fluxer_common/js/fluxer-schema
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -820,19 +820,19 @@ importers:
     dependencies:
       '@fluxer/constants':
         specifier: workspace:*
-        version: link:../../../packages/constants
+        version: link:../../../fluxer_common/js/fluxer-constants
       '@fluxer/hono':
         specifier: workspace:*
-        version: link:../../../packages/hono
+        version: link:../../../fluxer_common/js/fluxer-hono
       '@fluxer/i18n':
         specifier: workspace:*
-        version: link:../../../packages/i18n
+        version: link:../../../fluxer_common/js/fluxer-i18n
       '@fluxer/logger':
         specifier: workspace:*
-        version: link:../../../packages/logger
+        version: link:../../../fluxer_common/js/fluxer-logger
       '@fluxer/number_utils':
         specifier: workspace:*
-        version: link:../../../packages/number_utils
+        version: link:../../../fluxer_common/js/fluxer-number-utils
       itty-time:
         specifier: 'catalog:'
         version: 2.0.2
@@ -869,13 +869,13 @@ importers:
         version: 3.1185.0
       '@fluxer/geo_utils':
         specifier: workspace:*
-        version: link:../../../packages/geo_utils
+        version: link:../../../fluxer_common/js/fluxer-geo-utils
       '@fluxer/instance_bootstrap':
         specifier: workspace:*
-        version: link:../../../packages/instance_bootstrap
+        version: link:../../../fluxer_common/js/fluxer-instance-bootstrap
       '@fluxer/ip_utils':
         specifier: workspace:*
-        version: link:../../../packages/ip_utils
+        version: link:../../../fluxer_common/js/fluxer-ip-utils
       maxmind:
         specifier: 'catalog:'
         version: 5.1.1
@@ -891,13 +891,13 @@ importers:
     dependencies:
       '@fluxer/constants':
         specifier: workspace:*
-        version: link:../../../packages/constants
+        version: link:../../../fluxer_common/js/fluxer-constants
       '@fluxer/ip_utils':
         specifier: workspace:*
-        version: link:../../../packages/ip_utils
+        version: link:../../../fluxer_common/js/fluxer-ip-utils
       '@fluxer/schema':
         specifier: workspace:*
-        version: link:../../../packages/schema
+        version: link:../../../fluxer_common/js/fluxer-schema
       undici:
         specifier: 'catalog:'
         version: 8.14.1
@@ -916,10 +916,10 @@ importers:
     dependencies:
       '@fluxer/constants':
         specifier: workspace:*
-        version: link:../../../packages/constants
+        version: link:../../../fluxer_common/js/fluxer-constants
       '@fluxer/errors':
         specifier: workspace:*
-        version: link:../../../packages/errors
+        version: link:../../../fluxer_common/js/fluxer-errors
       ioredis:
         specifier: 'catalog:'
         version: 6.1.1(supports-color@7.2.0)
@@ -1027,7 +1027,7 @@ importers:
     dependencies:
       '@fluxer/logger':
         specifier: workspace:*
-        version: link:../../../packages/logger
+        version: link:../../../fluxer_common/js/fluxer-logger
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -1391,40 +1391,40 @@ importers:
         version: 2.1.9(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fluxer/constants':
         specifier: workspace:*
-        version: link:../packages/constants
+        version: link:../fluxer_common/js/fluxer-constants
       '@fluxer/date_utils':
         specifier: workspace:*
-        version: link:../packages/date_utils
+        version: link:../fluxer_common/js/fluxer-date-utils
       '@fluxer/desktop_ipc':
         specifier: workspace:*
-        version: link:../packages/desktop_ipc
+        version: link:../fluxer_common/js/fluxer-desktop-ipc
       '@fluxer/geo_utils':
         specifier: workspace:*
-        version: link:../packages/geo_utils
+        version: link:../fluxer_common/js/fluxer-geo-utils
       '@fluxer/instance_bootstrap':
         specifier: workspace:*
-        version: link:../packages/instance_bootstrap
+        version: link:../fluxer_common/js/fluxer-instance-bootstrap
       '@fluxer/limits':
         specifier: workspace:*
-        version: link:../packages/limits
+        version: link:../fluxer_common/js/fluxer-limits
       '@fluxer/markdown_parser':
         specifier: workspace:*
-        version: link:../packages/markdown_parser
+        version: link:../fluxer_common/js/fluxer-markdown-parser
       '@fluxer/number_utils':
         specifier: workspace:*
-        version: link:../packages/number_utils
+        version: link:../fluxer_common/js/fluxer-number-utils
       '@fluxer/record_utils':
         specifier: workspace:*
-        version: link:../packages/record_utils
+        version: link:../fluxer_common/js/fluxer-record-utils
       '@fluxer/schema':
         specifier: workspace:*
-        version: link:../packages/schema
+        version: link:../fluxer_common/js/fluxer-schema
       '@fluxer/snowflake':
         specifier: workspace:*
-        version: link:../packages/snowflake
+        version: link:../fluxer_common/js/fluxer-snowflake
       '@fluxer/voice_engine_v2':
         specifier: workspace:*
-        version: link:../packages/voice_engine_v2
+        version: link:../fluxer_common/js/fluxer-voice-engine-v2
       '@lexical/history':
         specifier: 'catalog:'
         version: 0.54.0(typescript@7.0.2)
@@ -1731,26 +1731,378 @@ importers:
         specifier: ^3.0.0
         version: 3.0.0
 
+  fluxer_common/js/fluxer-config:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      typescript:
+        specifier: catalog:ts7
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  fluxer_common/js/fluxer-constants:
+    devDependencies:
+      typescript:
+        specifier: catalog:ts7
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  fluxer_common/js/fluxer-date-utils:
+    dependencies:
+      '@fluxer/constants':
+        specifier: workspace:*
+        version: link:../fluxer-constants
+      '@vvo/tzdb':
+        specifier: 'catalog:'
+        version: 6.207.0
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      typescript:
+        specifier: catalog:ts7
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  fluxer_common/js/fluxer-desktop-ipc:
+    dependencies:
+      '@fluxer/record_utils':
+        specifier: workspace:*
+        version: link:../fluxer-record-utils
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      typescript:
+        specifier: catalog:ts7
+        version: 7.0.2
+
+  fluxer_common/js/fluxer-errors:
+    dependencies:
+      '@fluxer/constants':
+        specifier: workspace:*
+        version: link:../fluxer-constants
+      '@fluxer/i18n':
+        specifier: workspace:*
+        version: link:../fluxer-i18n
+      '@fluxer/logger':
+        specifier: workspace:*
+        version: link:../fluxer-logger
+      '@fluxer/record_utils':
+        specifier: workspace:*
+        version: link:../fluxer-record-utils
+      '@fluxer/schema':
+        specifier: workspace:*
+        version: link:../fluxer-schema
+      hono:
+        specifier: 'catalog:'
+        version: 4.13.23
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      typescript:
+        specifier: catalog:ts7
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  fluxer_common/js/fluxer-geo-utils:
+    dependencies:
+      '@fluxer/constants':
+        specifier: workspace:*
+        version: link:../fluxer-constants
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      typescript:
+        specifier: catalog:ts7
+        version: 7.0.2
+
+  fluxer_common/js/fluxer-hono:
+    dependencies:
+      '@fluxer/constants':
+        specifier: workspace:*
+        version: link:../fluxer-constants
+      '@fluxer/errors':
+        specifier: workspace:*
+        version: link:../fluxer-errors
+      '@fluxer/ip_utils':
+        specifier: workspace:*
+        version: link:../fluxer-ip-utils
+      '@hono/node-server':
+        specifier: 'catalog:'
+        version: 2.1.11(hono@4.13.23)
+      hono:
+        specifier: 'catalog:'
+        version: 4.13.23
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      typescript:
+        specifier: catalog:ts7
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  fluxer_common/js/fluxer-i18n:
+    dependencies:
+      '@fluxer/constants':
+        specifier: workspace:*
+        version: link:../fluxer-constants
+      '@fluxer/record_utils':
+        specifier: workspace:*
+        version: link:../fluxer-record-utils
+      '@messageformat/core':
+        specifier: 'catalog:'
+        version: 3.4.1
+      '@messageformat/parser':
+        specifier: 'catalog:'
+        version: 5.2.0
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      tsx:
+        specifier: 'catalog:'
+        version: 4.23.15
+      typescript:
+        specifier: catalog:ts7
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  fluxer_common/js/fluxer-instance-bootstrap:
+    dependencies:
+      '@fluxer/constants':
+        specifier: workspace:*
+        version: link:../fluxer-constants
+      '@fluxer/limits':
+        specifier: workspace:*
+        version: link:../fluxer-limits
+      '@fluxer/schema':
+        specifier: workspace:*
+        version: link:../fluxer-schema
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      typescript:
+        specifier: catalog:ts7
+        version: 7.0.2
+
+  fluxer_common/js/fluxer-ip-utils:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      typescript:
+        specifier: catalog:ts7
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  fluxer_common/js/fluxer-limits:
+    dependencies:
+      '@fluxer/constants':
+        specifier: workspace:*
+        version: link:../fluxer-constants
+    devDependencies:
+      typescript:
+        specifier: catalog:ts7
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  fluxer_common/js/fluxer-logger:
+    dependencies:
+      pino:
+        specifier: 'catalog:'
+        version: 10.4.0
+      pino-pretty:
+        specifier: 'catalog:'
+        version: 13.2.0
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      typescript:
+        specifier: catalog:ts7
+        version: 7.0.2
+
+  fluxer_common/js/fluxer-markdown-parser:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      typescript:
+        specifier: catalog:ts7
+        version: 7.0.2
+
+  fluxer_common/js/fluxer-number-utils:
+    dependencies:
+      '@fluxer/constants':
+        specifier: workspace:*
+        version: link:../fluxer-constants
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      typescript:
+        specifier: catalog:ts7
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  fluxer_common/js/fluxer-openapi:
+    dependencies:
+      '@fluxer/errors':
+        specifier: workspace:*
+        version: link:../fluxer-errors
+      '@fluxer/schema':
+        specifier: workspace:*
+        version: link:../fluxer-schema
+      '@redocly/openapi-core':
+        specifier: 'catalog:'
+        version: 2.87.0
+      ts-morph:
+        specifier: 'catalog:'
+        version: 28.0.0
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@biomejs/biome':
+        specifier: 'catalog:'
+        version: 2.6.10
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      tsx:
+        specifier: 'catalog:'
+        version: 4.23.15
+      typescript:
+        specifier: catalog:ts7
+        version: 7.0.2
+
+  fluxer_common/js/fluxer-record-utils:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      typescript:
+        specifier: catalog:ts7
+        version: 7.0.2
+
+  fluxer_common/js/fluxer-schema:
+    dependencies:
+      '@bufbuild/protobuf':
+        specifier: ^2.17.0
+        version: 2.17.0
+      '@fluxer/constants':
+        specifier: workspace:*
+        version: link:../fluxer-constants
+      '@simplewebauthn/server':
+        specifier: 'catalog:'
+        version: 14.1.0
+      emoji-regex:
+        specifier: 'catalog:'
+        version: 11.0.0
+      uint8array-extras:
+        specifier: 'catalog:'
+        version: 1.6.0
+      validator:
+        specifier: 'catalog:'
+        version: 13.15.35
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@bufbuild/buf':
+        specifier: ^1.76.0
+        version: 1.76.0
+      '@bufbuild/protoc-gen-es':
+        specifier: ^2.17.0
+        version: 2.17.0(@bufbuild/protobuf@2.17.0)(supports-color@7.2.0)
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      '@types/validator':
+        specifier: 'catalog:'
+        version: 13.15.11
+      typescript:
+        specifier: catalog:ts7
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  fluxer_common/js/fluxer-snowflake:
+    dependencies:
+      '@fluxer/constants':
+        specifier: workspace:*
+        version: link:../fluxer-constants
+      itty-time:
+        specifier: 'catalog:'
+        version: 2.0.2
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      typescript:
+        specifier: catalog:ts7
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  fluxer_common/js/fluxer-voice-engine-v2:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      typescript:
+        specifier: catalog:ts7
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
   fluxer_desktop:
     dependencies:
       '@fluxer/constants':
         specifier: workspace:*
-        version: link:../packages/constants
+        version: link:../fluxer_common/js/fluxer-constants
       '@fluxer/desktop_ipc':
         specifier: workspace:*
-        version: link:../packages/desktop_ipc
+        version: link:../fluxer_common/js/fluxer-desktop-ipc
       '@fluxer/instance_bootstrap':
         specifier: workspace:*
-        version: link:../packages/instance_bootstrap
+        version: link:../fluxer_common/js/fluxer-instance-bootstrap
       '@fluxer/ip_utils':
         specifier: workspace:*
-        version: link:../packages/ip_utils
+        version: link:../fluxer_common/js/fluxer-ip-utils
       '@fluxer/record_utils':
         specifier: workspace:*
-        version: link:../packages/record_utils
+        version: link:../fluxer_common/js/fluxer-record-utils
       '@fluxer/voice_engine_v2':
         specifier: workspace:*
-        version: link:../packages/voice_engine_v2
+        version: link:../fluxer_common/js/fluxer-voice-engine-v2
       '@simplewebauthn/browser':
         specifier: 'catalog:'
         version: 14.0.0
@@ -1872,10 +2224,10 @@ importers:
         version: 0.43.2(patch_hash=0e0d20c24b5c24d4f6411a6d2e31cb296a1de4650d72837337f9a1fa12670cf0)(@astrojs/markdown-remark@7.3.10(supports-color@7.2.0))(astro@7.4.14(@astrojs/markdown-remark@7.3.10(supports-color@7.2.0))(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(supports-color@7.2.0)(typescript@6.0.3)
       '@fluxer/config':
         specifier: workspace:*
-        version: link:../packages/config
+        version: link:../fluxer_common/js/fluxer-config
       '@fluxer/constants':
         specifier: workspace:*
-        version: link:../packages/constants
+        version: link:../fluxer_common/js/fluxer-constants
       astro:
         specifier: 'catalog:'
         version: 7.4.14(@astrojs/markdown-remark@7.3.10(supports-color@7.2.0))(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
@@ -1907,358 +2259,6 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
-
-  packages/config:
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.6
-      typescript:
-        specifier: catalog:ts7
-        version: 7.0.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/constants:
-    devDependencies:
-      typescript:
-        specifier: catalog:ts7
-        version: 7.0.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/date_utils:
-    dependencies:
-      '@fluxer/constants':
-        specifier: workspace:*
-        version: link:../constants
-      '@vvo/tzdb':
-        specifier: 'catalog:'
-        version: 6.207.0
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.6
-      typescript:
-        specifier: catalog:ts7
-        version: 7.0.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/desktop_ipc:
-    dependencies:
-      '@fluxer/record_utils':
-        specifier: workspace:*
-        version: link:../record_utils
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.6
-      typescript:
-        specifier: catalog:ts7
-        version: 7.0.2
-
-  packages/errors:
-    dependencies:
-      '@fluxer/constants':
-        specifier: workspace:*
-        version: link:../constants
-      '@fluxer/i18n':
-        specifier: workspace:*
-        version: link:../i18n
-      '@fluxer/logger':
-        specifier: workspace:*
-        version: link:../logger
-      '@fluxer/record_utils':
-        specifier: workspace:*
-        version: link:../record_utils
-      '@fluxer/schema':
-        specifier: workspace:*
-        version: link:../schema
-      hono:
-        specifier: 'catalog:'
-        version: 4.13.23
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.6
-      typescript:
-        specifier: catalog:ts7
-        version: 7.0.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/geo_utils:
-    dependencies:
-      '@fluxer/constants':
-        specifier: workspace:*
-        version: link:../constants
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.6
-      typescript:
-        specifier: catalog:ts7
-        version: 7.0.2
-
-  packages/hono:
-    dependencies:
-      '@fluxer/constants':
-        specifier: workspace:*
-        version: link:../constants
-      '@fluxer/errors':
-        specifier: workspace:*
-        version: link:../errors
-      '@fluxer/ip_utils':
-        specifier: workspace:*
-        version: link:../ip_utils
-      '@hono/node-server':
-        specifier: 'catalog:'
-        version: 2.1.11(hono@4.13.23)
-      hono:
-        specifier: 'catalog:'
-        version: 4.13.23
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.6
-      typescript:
-        specifier: catalog:ts7
-        version: 7.0.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/i18n:
-    dependencies:
-      '@fluxer/constants':
-        specifier: workspace:*
-        version: link:../constants
-      '@fluxer/record_utils':
-        specifier: workspace:*
-        version: link:../record_utils
-      '@messageformat/core':
-        specifier: 'catalog:'
-        version: 3.4.1
-      '@messageformat/parser':
-        specifier: 'catalog:'
-        version: 5.2.0
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.6
-      tsx:
-        specifier: 'catalog:'
-        version: 4.23.15
-      typescript:
-        specifier: catalog:ts7
-        version: 7.0.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/instance_bootstrap:
-    dependencies:
-      '@fluxer/constants':
-        specifier: workspace:*
-        version: link:../constants
-      '@fluxer/limits':
-        specifier: workspace:*
-        version: link:../limits
-      '@fluxer/schema':
-        specifier: workspace:*
-        version: link:../schema
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.6
-      typescript:
-        specifier: catalog:ts7
-        version: 7.0.2
-
-  packages/ip_utils:
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.6
-      typescript:
-        specifier: catalog:ts7
-        version: 7.0.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/limits:
-    dependencies:
-      '@fluxer/constants':
-        specifier: workspace:*
-        version: link:../constants
-    devDependencies:
-      typescript:
-        specifier: catalog:ts7
-        version: 7.0.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/logger:
-    dependencies:
-      pino:
-        specifier: 'catalog:'
-        version: 10.4.0
-      pino-pretty:
-        specifier: 'catalog:'
-        version: 13.2.0
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.6
-      typescript:
-        specifier: catalog:ts7
-        version: 7.0.2
-
-  packages/markdown_parser:
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.6
-      typescript:
-        specifier: catalog:ts7
-        version: 7.0.2
-
-  packages/number_utils:
-    dependencies:
-      '@fluxer/constants':
-        specifier: workspace:*
-        version: link:../constants
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.6
-      typescript:
-        specifier: catalog:ts7
-        version: 7.0.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/openapi:
-    dependencies:
-      '@fluxer/errors':
-        specifier: workspace:*
-        version: link:../errors
-      '@fluxer/schema':
-        specifier: workspace:*
-        version: link:../schema
-      '@redocly/openapi-core':
-        specifier: 'catalog:'
-        version: 2.87.0
-      ts-morph:
-        specifier: 'catalog:'
-        version: 28.0.0
-      zod:
-        specifier: 'catalog:'
-        version: 4.6.7
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.6
-      tsx:
-        specifier: 'catalog:'
-        version: 4.23.15
-      typescript:
-        specifier: catalog:ts7
-        version: 7.0.2
-
-  packages/record_utils:
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.6
-      typescript:
-        specifier: catalog:ts7
-        version: 7.0.2
-
-  packages/schema:
-    dependencies:
-      '@bufbuild/protobuf':
-        specifier: ^2.17.0
-        version: 2.17.0
-      '@fluxer/constants':
-        specifier: workspace:*
-        version: link:../constants
-      '@simplewebauthn/server':
-        specifier: 'catalog:'
-        version: 14.1.0
-      emoji-regex:
-        specifier: 'catalog:'
-        version: 11.0.0
-      uint8array-extras:
-        specifier: 'catalog:'
-        version: 1.6.0
-      validator:
-        specifier: 'catalog:'
-        version: 13.15.35
-      zod:
-        specifier: 'catalog:'
-        version: 4.6.7
-    devDependencies:
-      '@bufbuild/buf':
-        specifier: ^1.76.0
-        version: 1.76.0
-      '@bufbuild/protoc-gen-es':
-        specifier: ^2.17.0
-        version: 2.17.0(@bufbuild/protobuf@2.17.0)(supports-color@7.2.0)
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.6
-      '@types/validator':
-        specifier: 'catalog:'
-        version: 13.15.11
-      typescript:
-        specifier: catalog:ts7
-        version: 7.0.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/snowflake:
-    dependencies:
-      '@fluxer/constants':
-        specifier: workspace:*
-        version: link:../constants
-      itty-time:
-        specifier: 'catalog:'
-        version: 2.0.2
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.6
-      typescript:
-        specifier: catalog:ts7
-        version: 7.0.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/voice_engine_v2:
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.6
-      typescript:
-        specifier: catalog:ts7
-        version: 7.0.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(happy-dom@20.14.6)(msw@2.15.0(@types/node@26.6.6)(typescript@7.0.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
 packages:
 
@@ -16268,7 +16268,7 @@ snapshots:
 
   '@types/send@1.2.1':
     dependencies:
-      '@types/node': 26.6.6
+      '@types/node': 24.19.2
 
   '@types/set-cookie-parser@2.4.10':
     dependencies:
