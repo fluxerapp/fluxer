@@ -474,6 +474,7 @@ export const GifTileMedia = observer(function GifTileMedia({
 	isHovering,
 	isFocused,
 	isInViewport,
+	className = clsx(styles.gifMediaContainer, styles.gifMediaContainerPlaceholder),
 }: {
 	proxySrc: string | null;
 	mediaSourceUrl: string | null;
@@ -483,6 +484,7 @@ export const GifTileMedia = observer(function GifTileMedia({
 	isHovering: boolean;
 	isFocused: boolean;
 	isInViewport: boolean;
+	className?: string;
 }) {
 	const videoPool = useGifVideoPool();
 	const videoContainerRef = useRef<HTMLDivElement>(null);
@@ -502,10 +504,7 @@ export const GifTileMedia = observer(function GifTileMedia({
 		wholeFile: true,
 	});
 	return (
-		<div
-			className={clsx(styles.gifMediaContainer, styles.gifMediaContainerPlaceholder)}
-			data-flx="channel.pickers.gif.gif-tile-media.gif-media-container"
-		>
+		<div className={className} data-flx="channel.pickers.gif.gif-tile-media.gif-media-container">
 			{usesVideoElement ? (
 				<div
 					ref={videoContainerRef}
