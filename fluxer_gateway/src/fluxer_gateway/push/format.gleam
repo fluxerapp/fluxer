@@ -7,7 +7,7 @@ import fluxer_gateway/push/markdown.{
 }
 import fluxer_gateway/push/message.{
   type Author, type Embed, type Media, type Mention, type MessageData,
-  type Snapshot,
+  type Snapshot, EmbedField,
 }
 import gleam/bit_array
 import gleam/dict.{type Dict}
@@ -15,6 +15,7 @@ import gleam/int
 import gleam/json.{type Json}
 import gleam/list
 import gleam/option.{type Option, None, Some}
+import gleam/result
 import gleam/set.{type Set}
 import gleam/string
 
@@ -58,22 +59,52 @@ fn truncate_preview(text: String) -> String {
 }
 
 pub fn preview(data: MessageData, context: PreviewContext) -> Preview {
-  case message.is_stage_start(data) {
-    True ->
-      Preview(
-        body: truncate_preview(
-          stage_start_preview(markdown.preview(data.content, context)),
-        ),
-        fields: [],
+  case message.is_stage_start(data), message.is_poll_result(data) {
+    True, _ ->
+      system_preview(
+        stage_start_preview(markdown.preview(data.content, context)),
       )
-    False -> message_preview(data, context)
+    False, True ->
+      system_preview(
+        poll_result_preview(markdown.preview(
+          poll_result_question(data.embeds),
+          context,
+        )),
+      )
+    False, False -> message_preview(data, context)
   }
+}
+
+fn system_preview(body: String) -> Preview {
+  Preview(body: truncate_preview(body), fields: [])
 }
 
 fn stage_start_preview(topic: String) -> String {
   case topic {
     "" -> "Started the stage"
     _ -> "Started the stage: " <> topic
+  }
+}
+
+fn poll_result_preview(question: String) -> String {
+  case question {
+    "" -> "Your poll has ended"
+    _ -> "Your poll has ended: " <> question
+  }
+}
+
+fn poll_result_question(embeds: List(Option(Embed))) -> String {
+  case embeds {
+    [Some(embed), ..] ->
+      list.find_map(embed.fields, fn(field) {
+        case field {
+          Some(EmbedField(name: Some("poll_question_text"), value: Some(text))) ->
+            Ok(text)
+          _ -> Error(Nil)
+        }
+      })
+      |> result.unwrap("")
+    _ -> ""
   }
 }
 

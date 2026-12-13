@@ -20,6 +20,8 @@ const message_type_reply = 19
 
 const message_type_stage_start = 27
 
+pub const message_type_poll_result = 46
+
 const flag_suppress_notifications = 4096
 
 const max_guild_features = 64
@@ -152,9 +154,26 @@ pub type ParamsError {
 }
 
 pub fn validate(create: MessageCreate) -> Result(MessageCreate, ParamsError) {
+  let create = scope_poll_result(create)
   case create.recipients {
     [] -> Error(NoValidUsers)
     _ -> pushable(create.data) |> result.replace(create)
+  }
+}
+
+fn scope_poll_result(create: MessageCreate) -> MessageCreate {
+  case is_poll_result(create.data) {
+    False -> create
+    True -> {
+      let owner = poll_result_owner(create.data)
+      MessageCreate(
+        ..create,
+        author: 0,
+        recipients: list.filter(create.recipients, fn(user) {
+          Some(user) == owner
+        }),
+      )
+    }
   }
 }
 
@@ -162,7 +181,8 @@ fn pushable(data: MessageData) -> Result(Nil, ParamsError) {
   case
     data.kind == message_type_default
     || data.kind == message_type_reply
-    || is_stage_start_mentioning_everyone(data),
+    || is_stage_start_mentioning_everyone(data)
+    || is_poll_result(data),
     suppresses_notifications(data)
   {
     False, _ -> Error(UnpushableMessageType(data.kind))
@@ -173,6 +193,21 @@ fn pushable(data: MessageData) -> Result(Nil, ParamsError) {
 
 pub fn is_stage_start(data: MessageData) -> Bool {
   data.kind == message_type_stage_start
+}
+
+pub fn is_poll_result(data: MessageData) -> Bool {
+  data.kind == message_type_poll_result
+}
+
+pub fn poll_result_owner(data: MessageData) -> Option(Int) {
+  case is_poll_result(data), data.author.id {
+    True, Some(owner) ->
+      case set.contains(direct_mention_ids(data), owner) {
+        True -> Some(owner)
+        False -> None
+      }
+    _, _ -> None
+  }
 }
 
 fn is_stage_start_mentioning_everyone(data: MessageData) -> Bool {
@@ -239,7 +274,7 @@ pub fn mark_age_restricted(data: MessageData) -> MessageData {
 pub fn private_message(
   data: MessageData,
   recipient: UserId,
-  author: UserId,
+  author: Int,
   markdown: PreviewContext,
 ) -> Result(MessageCreate, ParamsError) {
   use channel <- result.try(option.to_result(data.channel_id, InvalidChannelId))
@@ -248,7 +283,7 @@ pub fn private_message(
     data:,
     recipients: [id.user_id_to_int(recipient)],
     guild: 0,
-    author: id.user_id_to_int(author),
+    author:,
     channel:,
     message:,
     guild_default_level: 0,
