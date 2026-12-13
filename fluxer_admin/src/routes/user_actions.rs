@@ -16,9 +16,12 @@ use crate::{
         premium_refunds::{PremiumRefundResult, format_minor_amount},
     },
     middleware::flash::FlashData,
-    templates::components::enforcement_fields::{
-        BasisSubmission, basis_from_form, decision_from_form, network_blocks_from_form,
-        skipped_networks_summary,
+    templates::{
+        components::enforcement_fields::{
+            BasisSubmission, basis_from_form, decision_from_form, network_blocks_from_form,
+            skipped_networks_summary,
+        },
+        pages::user_detail_tabs::moderation::LinkedReportMessage,
     },
     utils::{forms::MultiValueForm, snowflake::is_snowflake},
 };
@@ -553,47 +556,7 @@ pub async fn dispatch(
             "Bulk message deletion canceled successfully",
             "Failed to cancel bulk message deletion",
         ),
-        "message_shred" => {
-            let entries = match message_shred_entries(form.first("csv_data").unwrap_or_default()) {
-                Ok(entries) => entries,
-                Err(error) => return DispatchOutcome::error(error),
-            };
-            let Some(preview_token) = form.clean("preview_token").and_then(|token| {
-                token
-                    .parse::<AdminUserMessageShredRequestPreviewToken>()
-                    .ok()
-            }) else {
-                return DispatchOutcome::error("Preview the messages before you delete them.");
-            };
-            let basis = match basis_from_form(form) {
-                Ok(basis) => basis,
-                Err(message) => return DispatchOutcome::error(message),
-            };
-            let entries = entries
-                .into_iter()
-                .map(
-                    |(channel_id, message_id)| AdminUserMessageShredRequestEntriesItem {
-                        channel_id: snowflake(&channel_id),
-                        message_id: snowflake(&message_id),
-                    },
-                )
-                .collect();
-            match client
-                .queue_message_shred(user_id, entries, &basis, preview_token)
-                .await
-            {
-                Ok(response) => DispatchOutcome {
-                    flash: FlashData::success(removal_message(
-                        "Message shred queued",
-                        response.decision_id.as_ref().map(|id| id.as_str()),
-                    )),
-                    redirect_params: vec![("message_shred_job_id".to_owned(), response.job_id)],
-                },
-                Err(error) => {
-                    decision_failure("Failed to queue the message shred", user_id, &error)
-                }
-            }
-        }
+        "message_shred" => message_shred(client, user_id, form).await,
         _ => DispatchOutcome::error(format!("Unknown user action: {action}")),
     }
 }
@@ -765,7 +728,157 @@ fn parse_dry_run(value: Option<&str>) -> bool {
     !matches!(value.map(|value| value.trim().to_ascii_lowercase()), Some(value) if value == "false" || value == "0")
 }
 
-pub(super) fn message_shred_entries(csv: &str) -> Result<Vec<(String, String)>, String> {
+async fn message_shred(
+    client: &AdminApiClient,
+    user_id: &str,
+    form: &MultiValueForm,
+) -> DispatchOutcome {
+    let Some(preview_token) = form.clean("preview_token").and_then(|token| {
+        token
+            .parse::<AdminUserMessageShredRequestPreviewToken>()
+            .ok()
+    }) else {
+        return DispatchOutcome::error("Preview the messages before you delete them.");
+    };
+    let basis = match basis_from_form(form) {
+        Ok(basis) => basis,
+        Err(message) => return DispatchOutcome::error(message),
+    };
+    let report_ids = match basis {
+        BasisSubmission::Enforcement(_) => form.first("report_ids"),
+        BasisSubmission::HolderRequest(_) | BasisSubmission::Housekeeping(_) => None,
+    };
+    let plan = match plan_message_shred(
+        client,
+        user_id,
+        form.first("csv_data").unwrap_or_default(),
+        report_ids,
+    )
+    .await
+    {
+        Ok(plan) => plan,
+        Err(error) => return DispatchOutcome::error(error),
+    };
+    let listed = plan.entries.len();
+    let entries = plan
+        .entries
+        .iter()
+        .map(
+            |(channel_id, message_id)| AdminUserMessageShredRequestEntriesItem {
+                channel_id: snowflake(channel_id),
+                message_id: snowflake(message_id),
+            },
+        )
+        .collect();
+    let response = match client
+        .queue_message_shred(user_id, entries, &basis, preview_token)
+        .await
+    {
+        Ok(response) => response,
+        Err(error) => {
+            return decision_failure("Failed to queue the message shred", user_id, &error);
+        }
+    };
+    let queued = removal_message(
+        &format!(
+            "Deletion of {} queued",
+            count_noun(listed as u64, "message", "messages")
+        ),
+        response.decision_id.as_ref().map(|id| id.as_str()),
+    );
+    let mut open = Vec::new();
+    for report in &plan.linked {
+        match client.get_report(&report.report_id).await {
+            Ok(entry) if entry.status != 0 => {}
+            _ => open.push(report.report_id.as_str()),
+        }
+    }
+    let resolved = plan.linked.len() - open.len();
+    let flash = match (plan.linked.len(), open.is_empty()) {
+        (0, _) => FlashData::success(queued),
+        (linked, true) => FlashData::success(format!(
+            "{queued}. {} resolved.",
+            reports_label(resolved, linked)
+        )),
+        (linked, false) => FlashData::error(format!(
+            "{queued}. {} resolved. Still open: {}.",
+            reports_label(resolved, linked),
+            open.join(", ")
+        )),
+    };
+    DispatchOutcome {
+        flash,
+        redirect_params: vec![("message_shred_job_id".to_owned(), response.job_id)],
+    }
+}
+
+fn reports_label(resolved: usize, linked: usize) -> String {
+    if resolved == linked {
+        match linked {
+            1 => "The linked report is".to_owned(),
+            _ => format!("All {linked} linked reports are"),
+        }
+    } else {
+        format!(
+            "{resolved} of {} {}",
+            count_noun(linked as u64, "linked report", "linked reports"),
+            if resolved == 1 { "is" } else { "are" }
+        )
+    }
+}
+
+pub(super) struct MessageShredPlan {
+    pub entries: Vec<(String, String)>,
+    pub linked: Vec<LinkedReportMessage>,
+}
+
+pub(super) async fn plan_message_shred(
+    client: &AdminApiClient,
+    user_id: &str,
+    csv: &str,
+    report_ids: Option<&str>,
+) -> Result<MessageShredPlan, String> {
+    let mut entries = message_shred_entries(csv)?;
+    let mut seen = HashSet::new();
+    let mut linked = Vec::new();
+    for report_id in report_ids
+        .unwrap_or_default()
+        .lines()
+        .map(str::trim)
+        .filter(|line| is_snowflake(line))
+    {
+        if !seen.insert(report_id) {
+            continue;
+        }
+        let report = client.get_report(report_id).await.map_err(|error| {
+            tracing::warn!(%error, report_id, "admin API request failed: get linked report");
+            format!("Failed to load linked report {report_id}")
+        })?;
+        let message = match (
+            report.reported_user_id.as_deref() == Some(user_id),
+            report.reported_channel_id,
+            report.reported_message_id,
+        ) {
+            (true, Some(channel_id), Some(message_id)) => Some((channel_id, message_id)),
+            _ => None,
+        };
+        let added = match &message {
+            Some(message) if !entries.contains(message) => {
+                entries.push(message.clone());
+                true
+            }
+            _ => false,
+        };
+        linked.push(LinkedReportMessage {
+            report_id: report.report_id,
+            message,
+            added,
+        });
+    }
+    Ok(MessageShredPlan { entries, linked })
+}
+
+fn message_shred_entries(csv: &str) -> Result<Vec<(String, String)>, String> {
     let entries = parse_message_shred_csv(csv)?;
     if entries.is_empty() {
         return Err("The CSV has no channel_id,message_id rows.".to_owned());
