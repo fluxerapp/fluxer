@@ -5897,6 +5897,11 @@ msgstr "Encuesta anónima. Los moderadores pueden ver cómo ha votado cada perso
 msgid "Anonymous poll. Moderators can see how you vote, other members can't."
 msgstr "Encuesta anónima. Los moderadores pueden ver cómo votas, los demás miembros no."
 
+#. Line on an open poll, and in the poll composer, for an anonymous poll in a community channel whose results show to each person once they have voted. Until the poll ends only moderators with the See votes on anonymous polls permission who have voted can see who voted, and after it ends all of them can. Other members only see the counts.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Anonymous poll. Moderators who vote can see how you voted, other members can't."
+msgstr "Encuesta anónima. Los moderadores que voten pueden ver cómo has votado, los demás miembros no."
+
 #. Line on an open poll, and in the poll composer, for an anonymous poll in a community channel whose results show only once it has ended. Moderators with the See votes on anonymous polls permission can see who voted after it ends. Other members only see the counts.
 #: src/features/messaging/components/poll/PollPrivacyLine.tsx
 msgid "Anonymous poll. Moderators will see how you voted when the poll ends, other members won't."
@@ -30760,6 +30765,11 @@ msgstr "Encuesta pública. Todos en este canal pueden ver cómo votas."
 #: src/features/messaging/components/poll/PollPrivacyLine.tsx
 msgid "Public poll. Everyone in this channel will see how you voted when the poll ends."
 msgstr "Encuesta pública. Todos en este canal verán cómo has votado cuando termine la encuesta."
+
+#. Line on an open poll, and in the poll composer, for a public poll whose results show to each person once they have voted. Until the poll ends only members who have voted see who voted for what, and after it ends everyone who can see the poll in this channel can.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Public poll. People in this channel who vote can see how you voted."
+msgstr "Encuesta pública. Quienes voten en este canal pueden ver cómo has votado."
 
 #. Confirm button on the alert shown before publishing a message from an announcement channel.
 #. Link-style button in the prompt under a new announcement channel message. Publishes the message to the communities that follow the channel.
