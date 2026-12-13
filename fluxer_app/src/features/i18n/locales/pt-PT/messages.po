@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-11-06 22:43+0100\n"
-"PO-Revision-Date: 2026-12-07 16:05+0000\n"
+"PO-Revision-Date: 2026-12-12 21:22+0000\n"
 "Last-Translator: Entecks <entecks@users.noreply.weblate.fluxer.tools>\n"
 "Language-Team: Portuguese <https://weblate.fluxer.tools/projects/fluxer/app/pt/>\n"
 "Language: pt-PT\n"
@@ -67,17 +67,17 @@ msgstr "{0, plural, one {# membro} many {# membros} other {# membros}}"
 #. Screen reader announcement in the composer when two people are typing. {a} and {b} are their display names.
 #: src/features/typing/rolling/RollingTypingText.tsx
 msgid "{a} and {b} are typing..."
-msgstr "{a} e {b} escrevem…"
+msgstr "{a} e {b} estão a escrever…"
 
 #. Screen reader announcement in the composer when one person is typing. {a} is their display name.
 #: src/features/typing/rolling/RollingTypingText.tsx
 msgid "{a} is typing..."
-msgstr "{a} escreve…"
+msgstr "{a} está a escrever…"
 
 #. Screen reader announcement in the composer when three people are typing. {a}, {b} and {c} are their display names.
 #: src/features/typing/rolling/RollingTypingText.tsx
 msgid "{a}, {b} and {c} are typing..."
-msgstr "{a}, {b} e {c} escrevem…"
+msgstr "{a}, {b} e {c} estão a escrever…"
 
 #. Names the receiving account in a desktop notification when the signed-in accounts are on more than one instance. host is the instance address, such as fluxer.example.com.
 #. Quick switcher section header and row label for another signed-in account when accounts span several instances. accountName is the account display name and host is the instance host name.
@@ -35153,7 +35153,7 @@ msgstr "Enviar o multimédia guardado {memeName}"
 #. Button on a gift length in the gift inventory. Opens the send dialog to make links for several gifts of that length at once.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Send several"
-msgstr ""
+msgstr "Enviar vários"
 
 #. Permission description in the role/permission editor for the Send TTS Messages permission. Keep "text-to-speech" spelled out for clarity. "/tts" is a literal command prefix typed in the message box and must not be translated.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
@@ -35833,7 +35833,7 @@ msgstr "A configuração desta instância indica que a configuração inicial te
 #. Label in the channel and chat typing users.
 #: src/features/typing/utils/TypingTierText.ts
 msgid "Several people are typing..."
-msgstr "Várias pessoas escrevem…"
+msgstr "Várias pessoas estão a escrever…"
 
 #. Label for the SHA-256 fingerprint of an instance certificate. Keep SHA-256 as written.
 #: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
