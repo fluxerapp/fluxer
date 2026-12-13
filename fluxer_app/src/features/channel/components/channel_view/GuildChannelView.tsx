@@ -50,7 +50,7 @@ import {usePendingVoiceConnection} from '@app/features/voice/hooks/usePendingVoi
 import {getGuildVoiceCallExpansionKey} from '@app/features/voice/state/CompactVoiceCallHeight';
 import PopoutWindowManager from '@app/features/voice/state/PopoutWindowManager';
 import StageChannels from '@app/features/voice/state/StageChannels';
-import StagePanel from '@app/features/voice/state/StagePanel';
+import StagePanel, {type StagePanelKind} from '@app/features/voice/state/StagePanel';
 import StageStartDraft from '@app/features/voice/state/StageStartDraft';
 import {
 	goBackFromMobileVoiceTextChatHistoryEntry,
@@ -226,6 +226,7 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 		isSearchActive,
 		handleSearchClose,
 		handleSearchSubmit,
+		setIsSearchActive,
 		searchRefreshKey,
 		activeSearchQuery,
 		activeSearchSegments,
@@ -346,6 +347,7 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 		}
 		if (isStageChannel && !isMobileLayout) {
 			StagePanel.open(channelId, 'chat');
+			setIsSearchActive(false);
 		} else if (isVoiceTextCallExpandedStored) {
 			handleOpenVoiceTextChat();
 		}
@@ -358,6 +360,7 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 		isStageChannel,
 		isVoiceChannel,
 		isVoiceTextCallExpandedStored,
+		setIsSearchActive,
 		showVoiceCallFullscreenView,
 	]);
 	useChannelPanelVisibility(channelId, isSearchPanelVisible);
@@ -467,14 +470,20 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 			);
 		}
 		if (isStageChannel && !isMobileLayout && !showPoppedOutChat) {
-			const stagePanel = chatRevealRequested ? 'chat' : StagePanel.get(channel.id);
+			let stagePanel: StagePanelKind | 'search' | null = StagePanel.get(channel.id);
+			if (isSearchPanelVisible) stagePanel = 'search';
+			if (chatRevealRequested) stagePanel = 'chat';
 			return (
 				<ChannelViewScaffold
 					className={clsx(styles.channelGridVoiceCallActive, styles.channelGridVoiceCallExpanded, styles.stageGrid)}
 					header={
 						<div className={styles.stageShell} data-flx="channel.channel-view.guild-channel-view.stage-shell">
 							<div className={styles.stageMain} data-flx="channel.channel-view.guild-channel-view.stage-main">
-								<StageHeader channel={channel} data-flx="channel.channel-view.guild-channel-view.stage-header" />
+								<StageHeader
+									channel={channel}
+									searchable={true}
+									data-flx="channel.channel-view.guild-channel-view.stage-header"
+								/>
 								<ChannelCompactCallSurface
 									channel={channel}
 									isExpanded={true}

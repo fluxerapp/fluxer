@@ -3,14 +3,21 @@
 import {UserSettingsModal} from '@app/features/app/components/dialogs/LoadableSettingsModals';
 import headerStyles from '@app/features/channel/components/ChannelHeader.module.css';
 import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
+import {SEARCH_DESCRIPTOR} from '@app/features/channel/components/channel_header/shared';
+import {ChannelHeaderIcon} from '@app/features/channel/components/channel_header_components/ChannelHeaderIcon';
+import {useChannelSearchState} from '@app/features/channel/components/channel_view/useChannelSearchState';
+import {MessageSearchBar} from '@app/features/channel/components/message_search_bar/MessageSearchBar';
 import type {Channel} from '@app/features/channel/models/Channel';
 import {GuildNotificationSettingsModal} from '@app/features/guild/components/modals/GuildNotificationSettingsModal';
+import Guilds from '@app/features/guild/state/Guilds';
 import {
 	BACK_DESCRIPTOR,
 	INVITE_PEOPLE_DESCRIPTOR,
 	NOTIFICATION_SETTINGS_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {InviteModal} from '@app/features/invite/components/modals/InviteModal';
+import type {LexicalSearchInputHandle} from '@app/features/lexical/search/LexicalSearchInput';
+import type {SearchSegment} from '@app/features/search/utils/SearchSegmentManager';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {CheckboxItem} from '@app/features/ui/action_menu/ContextMenu';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
@@ -58,6 +65,7 @@ import {
 	DotsThreeIcon,
 	GearSixIcon,
 	HeadphonesIcon,
+	MagnifyingGlassIcon,
 	MicrophoneIcon,
 	MusicNoteIcon,
 	PencilSimpleIcon,
@@ -68,7 +76,7 @@ import {
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useState} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 
 interface StageMenuAction {
 	readonly key: string;
@@ -432,14 +440,88 @@ const StageHeaderCounts = observer(function StageHeaderCounts({channel}: {channe
 	);
 });
 
+const StageHeaderSearch = observer(function StageHeaderSearch({channel}: {channel: Channel}) {
+	const {i18n} = useLingui();
+	const {searchQuery, searchSegments, isSearchActive, handleSearchInputChange, handleSearchSubmit, handleSearchClose} =
+		useChannelSearchState(channel);
+	const inputRef = useRef<LexicalSearchInputHandle>(null);
+	const latestQueryRef = useRef(searchQuery);
+	const latestSegmentsRef = useRef(searchSegments);
+	useEffect(() => {
+		latestQueryRef.current = searchQuery;
+		latestSegmentsRef.current = searchSegments;
+	}, [searchQuery, searchSegments]);
+	const handleChange = useCallback(
+		(query: string, segments: Array<SearchSegment>) => {
+			latestQueryRef.current = query;
+			latestSegmentsRef.current = segments;
+			handleSearchInputChange(query, segments);
+		},
+		[handleSearchInputChange],
+	);
+	const handleSearch = useCallback(() => {
+		handleSearchSubmit(latestQueryRef.current, latestSegmentsRef.current);
+	}, [handleSearchSubmit]);
+	const handleClose = useCallback(() => {
+		latestQueryRef.current = '';
+		latestSegmentsRef.current = [];
+		handleSearchInputChange('', []);
+		handleSearchClose();
+	}, [handleSearchClose, handleSearchInputChange]);
+	const expanded = searchQuery.length > 0 || isSearchActive;
+	return (
+		<FocusRing
+			offset={-2}
+			within
+			focusWithinClassName={headerStyles.messageSearchFocused}
+			data-flx="voice.stage.stage-header.search-focus-ring"
+		>
+			<div
+				className={clsx(headerStyles.messageSearchFocusWrapper, expanded && headerStyles.messageSearchExpanded)}
+				data-flx="voice.stage.stage-header.search-wrapper"
+			>
+				<MessageSearchBar
+					channel={channel}
+					value={searchQuery}
+					onChange={handleChange}
+					onSearch={handleSearch}
+					onClear={handleClose}
+					isResultsOpen={isSearchActive}
+					onCloseResults={handleClose}
+					inputRefExternal={inputRef}
+					highContrast={true}
+					data-flx="voice.stage.stage-header.message-search-bar"
+				/>
+				<span className={headerStyles.searchCompactButton} data-flx="voice.stage.stage-header.search-compact-button">
+					<ChannelHeaderIcon
+						icon={MagnifyingGlassIcon}
+						iconWeight="bold"
+						label={i18n._(SEARCH_DESCRIPTOR)}
+						tabIndex={-1}
+						aria-hidden={true}
+						onMouseDown={(event) => {
+							event.preventDefault();
+							inputRef.current?.focus();
+						}}
+						onClick={() => inputRef.current?.focus()}
+						data-flx="voice.stage.stage-header.search-compact-icon"
+					/>
+				</span>
+			</div>
+		</FocusRing>
+	);
+});
+
 export const StageHeader = observer(function StageHeader({
 	channel,
 	onBack,
 	onOpenChat,
+	searchable = false,
 }: {
 	channel: Channel;
 	onBack?: () => void;
 	onOpenChat?: () => void;
+	searchable?: boolean;
 }) {
 	const {i18n} = useLingui();
 	const mobile = MobileLayout.isMobileLayout();
@@ -450,6 +532,7 @@ export const StageHeader = observer(function StageHeader({
 	const title = channel.name ?? '';
 	const topic = !mobile && instance ? instance.topic : '';
 	const chatOpen = StagePanel.get(channel.id) === 'chat';
+	const visiting = channel.guildId != null && Guilds.getGuild(channel.guildId)?.visiting === true;
 	const chatLabel = i18n._(STAGE_CHAT_DESCRIPTOR);
 	const iconSize = mobile ? 20 : 24;
 	const buttonClass = clsx(
@@ -516,6 +599,9 @@ export const StageHeader = observer(function StageHeader({
 						aria-hidden={true}
 						data-flx="voice.stage.stage-header.requests-slot"
 					/>
+				)}
+				{searchable && !mobile && !visiting && (
+					<StageHeaderSearch channel={channel} data-flx="voice.stage.stage-header.stage-header-search" />
 				)}
 				{!mobile && (
 					<Tooltip text={chatLabel} position="bottom" data-flx="voice.stage.stage-header.chat-tooltip">
