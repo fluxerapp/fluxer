@@ -10,6 +10,7 @@ import {
 	type SavedMessageItemID,
 	type UserID,
 } from '@app/api/BrandedTypes';
+import type {AuthenticatedChannel} from '@app/api/channel/services/AuthenticatedChannel';
 import type {ChannelService} from '@app/api/channel/services/ChannelService';
 import {createMessageResponseDataService} from '@app/api/channel/services/message/MessageResponseDataService';
 import {
@@ -17,6 +18,8 @@ import {
 	maskThreadArtifacts,
 	maskThreadArtifactsByChannel,
 } from '@app/api/channel/services/message/ThreadMessageResponses';
+import {guildResponseToContentWarningView} from '@app/api/channel/utils/EffectiveContentWarning';
+import {resolveEffectiveChannelNsfw} from '@app/api/channel/utils/ThreadNsfwScope';
 import type {SavedMessageItemRow, SavedMessageSnapshotRow} from '@app/api/database/types/SavedMessageItemTypes';
 import type {SavedMessageRow} from '@app/api/database/types/UserTypes';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
@@ -146,6 +149,15 @@ async function resolveRecipients(
 	);
 }
 
+export async function isAgeRestrictedChannel(auth: AuthenticatedChannel): Promise<boolean> {
+	if (auth.guild?.nsfw === true) return true;
+	return resolveEffectiveChannelNsfw(
+		auth.channel,
+		auth.guild ? guildResponseToContentWarningView(auth.guild) : null,
+		(channelId) => getChannelRepository().channelData.findUnique(channelId),
+	);
+}
+
 export class SavedMessageService {
 	constructor(private readonly channelServiceOf: () => ChannelService) {}
 
@@ -267,7 +279,7 @@ export class SavedMessageService {
 			response,
 			unmasked: unmasked.get(message.id.toString()) ?? response,
 			guildName: auth.guild?.name ?? null,
-			ageRestricted: auth.guild?.nsfw === true || auth.channel.isNsfw,
+			ageRestricted: await isAgeRestrictedChannel(auth),
 		};
 	}
 

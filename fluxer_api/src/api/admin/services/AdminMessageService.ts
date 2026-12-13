@@ -22,7 +22,8 @@ import {
 	adminMessageResponseAccess,
 	createMessageResponseDataService,
 } from '@app/api/channel/services/message/MessageResponseDataService';
-import {resolveNsfwScopeChannel} from '@app/api/channel/utils/ThreadNsfwScope';
+import {guildToContentWarningView} from '@app/api/channel/utils/EffectiveContentWarning';
+import {resolveEffectiveChannelNsfw} from '@app/api/channel/utils/ThreadNsfwScope';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {getPurgeQueue, getStorageService} from '@app/api/middleware/ServiceSingletons';
 import {getMessageSearchService} from '@app/api/SearchFactory';
@@ -303,12 +304,14 @@ export class AdminMessageService {
 				guildName: null,
 			};
 		}
-		const [guild, scope] = await Promise.all([
-			guildRepository.findUnique(channel.guildId),
-			resolveNsfwScopeChannel(channel, (id) => channelRepository.channelData.findUnique(id)),
-		]);
+		const guild = await guildRepository.findUnique(channel.guildId);
+		const channelNsfw = await resolveEffectiveChannelNsfw(
+			channel,
+			guild ? guildToContentWarningView(guild) : null,
+			(id) => channelRepository.channelData.findUnique(id),
+		);
 		return {
-			channelNsfw: scope.isNsfw,
+			channelNsfw,
 			guildNsfwLevel: guild?.nsfwLevel ?? null,
 			channelName: channel.name ?? null,
 			guildId: channel.guildId.toString(),

@@ -120,27 +120,38 @@ export class MessageContentService {
 		if (!this.isMatureContext(params)) {
 			return false;
 		}
-		const {channel, parentCategory, guild} = params;
+		const {channel, guild} = params;
 		if (!channel || !guild || !isGuildMessageChannel(channel)) {
 			return true;
 		}
-		return computeEffectiveChannelNsfw(
-			channelToContentWarningView(channel),
-			parentCategory ? channelToContentWarningView(parentCategory) : null,
-			guildResponseToContentWarningView(guild),
-		);
+		return this.isEffectivelyNsfwGuildChannel(params);
 	}
 
-	isMatureContext({channel, guild}: NsfwScope): boolean {
-		if (channel && isGuildMessageChannel(channel) && channel.isNsfw) {
-			return true;
-		}
+	isMatureContext(params: NsfwScope): boolean {
+		const {channel, guild} = params;
 		if (channel?.type === ChannelTypes.DM_PERSONAL_NOTES) {
 			return true;
 		}
 		if (channel?.type === ChannelTypes.GROUP_DM && channel.isNsfw) {
 			return true;
 		}
-		return guild?.nsfw_level === GuildNSFWLevel.AGE_RESTRICTED;
+		if (guild?.nsfw_level === GuildNSFWLevel.AGE_RESTRICTED) {
+			return true;
+		}
+		return this.isEffectivelyNsfwGuildChannel(params);
+	}
+
+	private isEffectivelyNsfwGuildChannel({channel, parentCategory, guild}: NsfwScope): boolean {
+		if (!channel || !isGuildMessageChannel(channel)) {
+			return false;
+		}
+		if (!guild) {
+			return channel.isNsfw;
+		}
+		return computeEffectiveChannelNsfw(
+			channelToContentWarningView(channel),
+			parentCategory ? channelToContentWarningView(parentCategory) : null,
+			guildResponseToContentWarningView(guild),
+		);
 	}
 }

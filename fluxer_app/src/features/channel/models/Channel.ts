@@ -247,10 +247,6 @@ export class Channel {
 		return isGuildVoiceLikeChannelType(this.type);
 	}
 
-	isMature(): boolean {
-		return this.nsfw;
-	}
-
 	isThread(): boolean {
 		return THREAD_CHANNEL_TYPES.has(this.type);
 	}
