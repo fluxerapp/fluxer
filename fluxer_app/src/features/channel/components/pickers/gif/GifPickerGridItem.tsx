@@ -5,13 +5,13 @@ import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import styles from '@app/features/channel/components/GifPicker.module.css';
 import {useGifVideoPool} from '@app/features/channel/components/GifVideoPool';
 import {resolvesToVideo} from '@app/features/channel/components/pickers/gif/GifPickerMediaKind';
+import {selectGifPickerGif} from '@app/features/channel/components/pickers/gif/GifPickerSelect';
 import type {GifPickerGridItemData} from '@app/features/channel/components/pickers/gif/GifPickerTypes';
 import {PickerThumbnail} from '@app/features/channel/components/pickers/shared/PickerThumbnail';
 import {usePooledVideo} from '@app/features/channel/components/pickers/shared/usePooledVideo';
 import * as FavoriteGifCommands from '@app/features/expressions/commands/FavoriteGifCommands';
 import * as FavoriteMemeCommands from '@app/features/expressions/commands/FavoriteMemeCommands';
 import type {Gif} from '@app/features/expressions/commands/GifCommands';
-import * as GifCommands from '@app/features/expressions/commands/GifCommands';
 import FavoriteGif from '@app/features/expressions/state/FavoriteGif';
 import FavoriteMemes from '@app/features/expressions/state/FavoriteMemes';
 import * as FavoriteGifUtils from '@app/features/expressions/utils/FavoriteGifUtils';
@@ -36,7 +36,6 @@ import {
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import {buildStaticGifPreviewURL} from '@app/features/messaging/utils/MediaProxyUtils';
 import {decodeThumbHashDataURL} from '@app/features/messaging/utils/ThumbHashUtils';
-import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
@@ -133,39 +132,13 @@ export const GifPickerGridItem = observer(function GifPickerGridItem({
 				}
 				return;
 			}
-			const gif = item.gif;
-			const provider = RuntimeConfig.gifProvider;
-			const shiftKey = 'shiftKey' in event ? event.shiftKey : false;
-			if (selectGif) {
-				const shareId = GifSlugUtils.resolveShareId(provider, gif);
-				if (shareId) {
-					GifCommands.registerShare(shareId, searchTerm);
-				}
-				selectGif(gif);
-				onClose?.();
-				return;
-			}
-			if (gif.favoriteGifLookup) {
-				ComponentBus.dispatch('GIF_SELECT', {
-					gif,
-					autoSend: autoSendKlipyGifs && !shiftKey,
-				});
-				if (!shiftKey) onClose?.();
-				return;
-			}
-			const shareId = GifSlugUtils.resolveShareId(provider, gif);
-			if (!shareId) return;
-			GifCommands.registerShare(shareId, searchTerm);
-			const shareUrl = GifSlugUtils.resolveShareUrl(provider, {url: gif.url, slug: shareId});
-			ComponentBus.dispatch('GIF_SELECT', {
-				gif: {
-					...gif,
-					id: shareId,
-					url: shareUrl,
-				},
-				autoSend: autoSendKlipyGifs && !shiftKey,
+			selectGifPickerGif(item.gif, {
+				searchTerm,
+				shiftKey: 'shiftKey' in event ? event.shiftKey : false,
+				autoSend: autoSendKlipyGifs,
+				selectGif,
+				onClose,
 			});
-			if (!shiftKey) onClose?.();
 		},
 		[
 			autoSendKlipyGifs,
@@ -183,6 +156,7 @@ export const GifPickerGridItem = observer(function GifPickerGridItem({
 		(event: React.KeyboardEvent<HTMLDivElement>) => {
 			if (!isKeyboardActivationKey(event.key)) return;
 			event.preventDefault();
+			event.stopPropagation();
 			handleClick(event);
 		},
 		[handleClick],

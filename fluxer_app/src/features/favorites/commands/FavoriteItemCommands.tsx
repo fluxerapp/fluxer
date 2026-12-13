@@ -22,6 +22,7 @@ import {openFavoritesPicker} from '@app/features/favorites/utils/OpenFavoritesPi
 import SessionManager from '@app/features/platform/state/AuthSession';
 import {http} from '@app/features/platform/transport/RestTransport';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {ME} from '@fluxer/constants/src/AppConstants';
@@ -603,4 +604,10 @@ export async function fetchAllWires(): Promise<Array<FavoriteItemWire>> {
 
 export function recordUse(item: FavoriteItem): void {
 	MemesPicker.recordMemeUse(item.id);
+}
+
+export function send(item: FavoriteItem, options: {shiftKey: boolean; autoSend?: boolean; onClose?: () => void}): void {
+	const {shiftKey, autoSend = true, onClose} = options;
+	ComponentBus.dispatch('FAVORITE_ITEM_SELECT', {item, autoSend: autoSend && !shiftKey});
+	if (!shiftKey) onClose?.();
 }
