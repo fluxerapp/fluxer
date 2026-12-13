@@ -31,9 +31,10 @@ import {
 	assertAccountCreationPastSetup,
 	assertRegistrationConsent,
 	assertRegistrationEmailDeliverable,
+	assertRegistrationRateLimitsOpen,
 	assertRequestedProfileAllowed,
 	createAccount,
-	enforceRegistrationRateLimits,
+	enforceSignUpCodeSendLimit,
 	type RegistrationDependencies,
 	resolveInstantAccountAvailabilityFor,
 	resolveRegistrationAccess,
@@ -256,18 +257,17 @@ export async function sendEmailCode(
 		throw new EmailCodeResendCooldownError(Math.ceil((RESEND_COOLDOWN_MS - (now - existing.sent_at)) / 1000));
 	}
 	const steps = await emailSendCaptchaSteps(env, {emailKey, requester, clientIp: params.clientIp});
+	const enforceRegistrationLimits = !ctx.services.config.dev.relaxRegistrationRateLimits;
 	if (purpose === 'sign_up') {
 		await assertAccountCreationPastSetup(ctx, getInstanceConfigRepository(), params.clientIp);
 		await params.captcha(steps ?? 0);
 		await resolveRegistrationAccess(getInstanceConfigRepository(), params.registrationUrlCode, record.identifier);
 		await assertRegistrationEmailDeliverable(record.identifier, ctx.services.emailDnsValidation);
-		if (!existing) {
-			await enforceRegistrationRateLimits(ctx, {
-				enforceRateLimits: !ctx.services.config.dev.relaxRegistrationRateLimits,
-				clientIp: params.clientIp,
-				emailKey: record.identifier,
-			});
-		}
+		await assertRegistrationRateLimitsOpen(ctx, {
+			enforceRateLimits: enforceRegistrationLimits,
+			clientIp: params.clientIp,
+			emailKey: record.identifier.toLowerCase(),
+		});
 	} else if (steps !== null) {
 		await params.captcha(steps);
 	}
@@ -277,6 +277,13 @@ export async function sendEmailCode(
 		clientIp: params.clientIp,
 		userId: record.user_id ?? undefined,
 	});
+	if (purpose === 'sign_up') {
+		await enforceSignUpCodeSendLimit(ctx, {
+			enforceRateLimits: enforceRegistrationLimits,
+			emailKey,
+			clientIp: params.clientIp,
+		});
+	}
 	const expiresAt = new Date(now + CODE_TTL_SECONDS * 1000);
 	const owner = record.user_id ? await ctx.services.users.findUnique(createUserID(BigInt(record.user_id))) : null;
 	if (!owner?.emailBounced) {
@@ -406,6 +413,11 @@ export async function verifyEmailCode(
 			params.consent,
 		);
 		await assertRequestedProfileAllowed(ctx, deps, {username: params.username, globalName: params.globalName});
+		await assertRegistrationRateLimitsOpen(ctx, {
+			enforceRateLimits: !ctx.services.config.dev.relaxRegistrationRateLimits,
+			clientIp: params.clientIp,
+			emailKey: ticket.identifier.toLowerCase(),
+		});
 	}
 	const record = await consumeCode(ctx, {
 		ticketId: params.ticket,
