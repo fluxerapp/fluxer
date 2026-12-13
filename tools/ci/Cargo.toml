@@ -12,6 +12,7 @@ base64 = "0.23.1"
 brotli = "9.1.5"
 chrono = "0.4.45"
 clap = { version = "4.6.10", features = ["derive"] }
+flate2 = "1.1.11"
 hex = "0.4.3"
 md-5 = { version = "0.11.0", optional = true }
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls"], optional = true }

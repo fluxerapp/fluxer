@@ -14,6 +14,7 @@ mod gateway;
 mod image_set;
 mod release;
 mod schema;
+mod source_maps;
 
 #[cfg(feature = "s3")]
 mod s3;

@@ -146,6 +146,15 @@ jobs:
           tools/ci/run.sh build-app-proxy
           --step verify_published_assets
 
+      - name: upload source maps
+        env:
+          BUILD_VERSION: ${{ needs.meta.outputs.build_version }}
+          SOURCE_MAP_UPLOAD_URL: ${{ secrets.SOURCE_MAP_UPLOAD_URL }}
+          SOURCE_MAP_UPLOAD_KEY: ${{ secrets.SOURCE_MAP_WEB_UPLOAD_KEY }}
+        run: >-
+          tools/ci/run.sh build-app-proxy
+          --step upload_sourcemaps
+
   build:
     name: build app-proxy (amd64)
     needs: [meta, dist]
