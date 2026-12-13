@@ -263,6 +263,7 @@ export const BookmarksList = observer(({mobile, page = false, onJump}: Bookmarks
 									<InboxMessageHeader
 										channel={bookmarkChannel(first)}
 										fallbackGuild={bookmarkGuild(first)}
+										recipients={first.origin.recipients}
 										onClick={first.available ? () => onJump(first) : undefined}
 										className={styles.groupHeader}
 										data-flx="favorites.bookmarks-list.group-header"

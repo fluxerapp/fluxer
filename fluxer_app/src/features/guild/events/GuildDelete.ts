@@ -52,7 +52,7 @@ export function handleGuildDelete(data: GuildDeletePayload, _context: GatewayHan
 	GuildVerification.handleGuildDelete(data.id);
 	ThreadGuilds.handleGuildDelete(data.id, data.unavailable ?? false);
 	SavedMessageState.handleChannelsDelete(Channels.getGuildChannels(data.id).map((channel) => channel.id));
-	if (!data.unavailable) BookmarkCommands.markGuildGone(data.id);
+	if (!data.unavailable) BookmarkCommands.handleGuildRemoved(data.id);
 	Channels.handleGuildDelete({guildId: data.id});
 	Sticker.handleGuildDelete(data.id);
 	Emoji.handleGuildDelete({guildId: data.id});

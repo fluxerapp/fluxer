@@ -6,7 +6,6 @@ import {SavedMessageMissingCard} from '@app/features/app/components/shared/Saved
 import {Message as MessageComponent} from '@app/features/channel/components/ChannelMessage';
 import type {ChannelSourceGuild} from '@app/features/channel/components/ChannelSourcePreview';
 import {Channel} from '@app/features/channel/models/Channel';
-import Channels from '@app/features/channel/state/Channels';
 import * as BookmarkCommands from '@app/features/favorites/commands/BookmarkCommands';
 import {
 	ADD_A_LABEL_DESCRIPTOR,
@@ -87,40 +86,33 @@ export function bookmarkActions(item: BookmarkItem): Array<BookmarkAction> {
 }
 
 export function bookmarkChannel(item: BookmarkItem): Channel {
-	const live = item.available ? Channels.getChannel(item.source.channel_id) : undefined;
-	if (live) return live;
-	return new Channel({
-		id: item.source.channel_id,
-		guild_id: item.source.guild_id ?? undefined,
-		type: item.origin.channel.type,
-		name: item.origin.channel.name ?? undefined,
-		topic: null,
-		url: null,
-		icon: null,
-		owner_id: null,
-		last_message_id: null,
-		last_pin_timestamp: null,
-		recipients: item.origin.recipients?.map((user) => ({
-			id: user.id,
-			username: user.username,
-			global_name: user.global_name,
-			discriminator: '0000',
-			avatar: null,
-			avatar_color: null,
-			flags: 0,
-		})),
-		parent_id: null,
-		bitrate: null,
-		user_limit: null,
-		voice_connection_limit: null,
-		rtc_region: null,
-		nsfw: false,
-		nsfw_override: null,
-		content_warning_level: 0,
-		content_warning_text: null,
-		rate_limit_per_user: 0,
-		nicks: {},
-	});
+	return new Channel(
+		{
+			id: item.source.channel_id,
+			guild_id: item.source.guild_id ?? undefined,
+			type: item.origin.channel.type,
+			name: item.origin.channel.name ?? undefined,
+			topic: null,
+			url: null,
+			icon: null,
+			owner_id: null,
+			last_message_id: null,
+			last_pin_timestamp: null,
+			recipients: item.origin.recipients ?? undefined,
+			parent_id: null,
+			bitrate: null,
+			user_limit: null,
+			voice_connection_limit: null,
+			rtc_region: null,
+			nsfw: false,
+			nsfw_override: null,
+			content_warning_level: 0,
+			content_warning_text: null,
+			rate_limit_per_user: 0,
+			nicks: {},
+		},
+		{skipUserCache: true},
+	);
 }
 
 export function bookmarkGuild(item: BookmarkItem): ChannelSourceGuild | null {

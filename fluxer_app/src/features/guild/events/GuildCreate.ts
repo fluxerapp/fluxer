@@ -3,6 +3,7 @@
 import Channels from '@app/features/channel/state/Channels';
 import Emoji from '@app/features/emoji/state/Emoji';
 import Sticker from '@app/features/emoji/state/EmojiSticker';
+import * as BookmarkCommands from '@app/features/favorites/commands/BookmarkCommands';
 import type {GatewayHandlerContext} from '@app/features/gateway/events/EventRouter';
 import type {GuildReadyData} from '@app/features/gateway/types/GatewayGuildTypes';
 import {handleGuildDelete} from '@app/features/guild/events/GuildDelete';
@@ -89,6 +90,7 @@ export function handleGuildCreate(data: GuildReadyData, _context: GatewayHandler
 	GuildVerification.handleGuildCreate({id: data.id});
 	MemberSearch.handleGuildCreate(data.id);
 	QuickSwitcher.recomputeIfOpen();
+	if (!isSync) BookmarkCommands.handleGuildAdded(data.id);
 	const selectedId = SelectedGuild.selectedGuildId;
 	if (!isSync && selectedId === data.id && selectedId !== FAVORITES_GUILD_ID) {
 		_context.socket?.updateGuildSubscriptions({

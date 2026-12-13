@@ -95,6 +95,12 @@ function runSearch(): void {
 	}, SEARCH_DEBOUNCE_MS);
 }
 
+function resync(): void {
+	cancelSearch();
+	Bookmarks.invalidate();
+	if (Bookmarks.searchActive) runSearch();
+}
+
 export function setQuery(query: string): void {
 	Bookmarks.setQuery(query);
 	runSearch();
@@ -142,13 +148,24 @@ export function markMessagesGone(messageIds: ReadonlyArray<string>): void {
 	Bookmarks.markUnavailable((item) => gone.has(item.source.message_id));
 }
 
-export function markChannelsGone(channelIds: ReadonlyArray<string>): void {
-	const gone = new Set(channelIds);
-	Bookmarks.markUnavailable((item) => gone.has(item.source.channel_id));
+function resyncIfShown(matches: (item: BookmarkItem) => boolean): void {
+	if (Bookmarks.has(matches)) resync();
 }
 
-export function markGuildGone(guildId: string): void {
-	Bookmarks.markUnavailable((item) => item.source.guild_id === guildId);
+export function handleChannelRemoved(channelId: string): void {
+	resyncIfShown((item) => item.source.channel_id === channelId);
+}
+
+export function handleChannelAdded(channelId: string): void {
+	resyncIfShown((item) => item.source.channel_id === channelId && !item.available);
+}
+
+export function handleGuildRemoved(guildId: string): void {
+	resyncIfShown((item) => item.source.guild_id === guildId);
+}
+
+export function handleGuildAdded(guildId: string): void {
+	resyncIfShown((item) => item.source.guild_id === guildId && !item.available);
 }
 
 function isMessageCreate(
@@ -193,7 +210,7 @@ export function handleItemDelete(event: FavoriteItemDeleteEvent | SavedMessageIt
 	}
 	if (event.resync) {
 		SavedMessageState.handleGatewayReady();
-		Bookmarks.invalidate();
+		resync();
 		return;
 	}
 	for (const messageId of event.message_ids) SavedMessageState.handleEvent(messageId, null, false);
@@ -201,6 +218,5 @@ export function handleItemDelete(event: FavoriteItemDeleteEvent | SavedMessageIt
 }
 
 export function handleGatewayReady(): void {
-	cancelSearch();
-	Bookmarks.invalidate();
+	resync();
 }

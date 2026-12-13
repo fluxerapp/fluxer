@@ -33,8 +33,7 @@ export function savedMessagesExport(userId: UserID, service: SavedMessageService
 				userId,
 				items.map((item) => item.item_id),
 			);
-			for (const item of items) {
-				const entry = service.frozenResponse(item, snapshots.get(item.item_id.toString()) ?? null);
+			for (const entry of await service.frozenResponses(userId, items, snapshots)) {
 				yield `${first ? '' : ','}\n${JSON.stringify(entry)}`;
 				first = false;
 			}

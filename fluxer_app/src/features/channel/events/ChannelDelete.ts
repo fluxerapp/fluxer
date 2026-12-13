@@ -39,7 +39,7 @@ export function cleanupChannelLocalState(channel: Channel): void {
 	Drafts.deleteChannelDraft(channel.id);
 	SavedMessages.handleChannelDelete(channel);
 	SavedMessageState.handleChannelsDelete([channel.id]);
-	BookmarkCommands.markChannelsGone([channel.id]);
+	BookmarkCommands.handleChannelRemoved(channel.id);
 	ChannelPins.handleChannelDelete(channel);
 	Channels.handleChannelDelete({channel});
 	Permission.handleChannelDelete(channel.id, guildId);
