@@ -125,6 +125,7 @@ export async function verifyEmailCode({
 			...(profile === null ? {} : {global_name: profile.globalName, username: profile.username}),
 		},
 		headers: localeHeaders(),
+		suppressContentBlockedModal: true,
 	});
 	return toEntryResult(response.body, snapshot);
 }
@@ -155,6 +156,7 @@ export async function createInstantAccount({
 			...(registrationUrlCode === null ? {} : {registration_url_code: registrationUrlCode}),
 		},
 		headers: localeHeaders(),
+		suppressContentBlockedModal: true,
 	});
 	return toEntryResult(response.body, snapshot);
 }
@@ -185,6 +187,7 @@ export async function redeemAccountHandoff({
 			global_name: globalName,
 		},
 		headers: localeHeaders(),
+		suppressContentBlockedModal: true,
 		auth: 'none',
 	});
 	storeDeviceProof(snapshot, response.body.user_id, response.body.device_proof);

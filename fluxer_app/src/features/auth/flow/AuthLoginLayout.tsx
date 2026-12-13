@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Routes} from '@app/app/Routes';
+import {AppErrorBoundary} from '@app/features/app/components/AppErrorBoundary';
 import {
 	detectDomainMigrationInstallKind,
 	readDomainMigrationSide,
@@ -18,6 +19,7 @@ import {AgeBlockedRemovalGate} from '@app/features/auth/components/AgeBlockedRem
 import {SIGN_IN_AGAIN_AS_DESCRIPTOR} from '@app/features/auth/components/accounts/AccountList';
 import {AccountSelector} from '@app/features/auth/components/accounts/AccountSelector';
 import styles from '@app/features/auth/components/pages/LoginPage.module.css';
+import {AuthRouteLoadError} from '@app/features/auth/flow/AuthRouteLoadError';
 import {AuthRouterLink} from '@app/features/auth/flow/AuthRouterLink';
 import {
 	AuthSsoPanel,
@@ -509,6 +511,7 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 	const [instanceBackAction, setInstanceBackAction] = useState<(() => void) | null>(null);
 	const [browserBackAction, setBrowserBackAction] = useState<(() => void) | null>(null);
 	const [childStepTitle, setChildStepTitle] = useState<string | null>(null);
+	const [stepRenderAttempt, setStepRenderAttempt] = useState(0);
 	const ssoRedirectPath = resolveSsoRedirectPath({
 		explicitSsoRedirectPath,
 		desktopHandoff,
@@ -1265,7 +1268,19 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 			ariaLabel={i18n._(SIGN_IN_FLOW_DESCRIPTOR)}
 			data-flx="auth.flow.auth-login-layout.carousel"
 		>
-			{renderAuthLoginStep()}
+			<AppErrorBoundary
+				key={stepRenderAttempt}
+				fallback={(error) => (
+					<AuthRouteLoadError
+						error={error}
+						retry={() => setStepRenderAttempt((attempt) => attempt + 1)}
+						data-flx="auth.flow.auth-login-layout.step-error"
+					/>
+				)}
+				data-flx="auth.flow.auth-login-layout.step-error-boundary"
+			>
+				{renderAuthLoginStep()}
+			</AppErrorBoundary>
 		</SteppedCarousel>
 	);
 });
