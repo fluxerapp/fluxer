@@ -10,6 +10,7 @@ import {
 	getCachedAutostartStatus,
 	setAutostartEnabled,
 } from '@app/features/platform/utils/Autostart';
+import {getLinuxAppMenuEntryState, setLinuxAppMenuEntryEnabled} from '@app/features/platform/utils/LinuxAppMenuEntry';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
@@ -34,7 +35,11 @@ import {
 	RESTART_DESCRIPTOR,
 	RESTART_NOW_DESCRIPTOR,
 } from '@app/features/user/utils/UserMessageDescriptors';
-import type {DesktopWindowBehaviorSettings, MonochromeTrayIconTone} from '@app/types/electron.d';
+import type {
+	DesktopWindowBehaviorSettings,
+	LinuxAppMenuEntryState,
+	MonochromeTrayIconTone,
+} from '@app/types/electron.d';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
@@ -81,6 +86,18 @@ const SHOW_UNREAD_LAUNCHER_BADGE_DESCRIPTION_DESCRIPTOR = msg({
 	comment: 'Desktop setting description under the Linux unread app icon badge toggle.',
 });
 
+const SHOW_IN_APP_MENU_DESCRIPTOR = msg({
+	message: 'Show in app menu',
+	comment:
+		'Desktop setting toggle label on Linux for the AppImage and tar.gz builds. Adds or removes the app menu entry that the app writes for itself.',
+});
+
+const SHOW_IN_APP_MENU_DESCRIPTION_DESCRIPTOR = msg({
+	message: 'Also lets fluxer:// links open {productName} and lets the launcher icon show unread badges.',
+	comment:
+		'Desktop setting description under the Linux show in app menu toggle. fluxer:// is the link scheme and must stay as written. {productName} is Fluxer.',
+});
+
 const TRAY_ICON_COLOR_DESCRIPTOR = msg({
 	message: 'Tray icon color',
 	comment:
@@ -123,6 +140,8 @@ const DesktopSettingsTab: React.FC = observer(() => {
 	);
 	const [desktopWindowBehaviorBusy, setDesktopWindowBehaviorBusy] = useState(cachedWindowBehavior === null);
 	const [trayChangePendingRestart, setTrayChangePendingRestart] = useState(false);
+	const [appMenuEntry, setAppMenuEntry] = useState<LinuxAppMenuEntryState | null>(null);
+	const [appMenuEntryBusy, setAppMenuEntryBusy] = useState(false);
 	const platform = getNativePlatformSync();
 	const isMac = isNativeMacOS(platform);
 	const isLinux = isNativeLinux(platform);
@@ -160,6 +179,11 @@ const DesktopSettingsTab: React.FC = observer(() => {
 		void getDesktopWindowBehaviorPendingRestart().then((pending) => {
 			if (mounted) setTrayChangePendingRestart(pending);
 		});
+		if (isDesktop() && isNativeLinux()) {
+			void getLinuxAppMenuEntryState().then((state) => {
+				if (mounted) setAppMenuEntry(state);
+			});
+		}
 		return () => {
 			mounted = false;
 		};
@@ -171,6 +195,14 @@ const DesktopSettingsTab: React.FC = observer(() => {
 			setAutostartEnabledState(nextState);
 		}
 		setAutostartBusy(false);
+	};
+	const handleAppMenuEntryChange = async (value: boolean) => {
+		setAppMenuEntryBusy(true);
+		const nextState = await setLinuxAppMenuEntryEnabled(value);
+		if (nextState !== null) {
+			setAppMenuEntry(nextState);
+		}
+		setAppMenuEntryBusy(false);
 	};
 	const handleDesktopWindowBehaviorChange = async (settings: Partial<DesktopWindowBehaviorSettings>) => {
 		setDesktopWindowBehaviorBusy(true);
@@ -231,6 +263,16 @@ const DesktopSettingsTab: React.FC = observer(() => {
 						disabled={autostartBusy}
 						onChange={handleAutostartChange}
 						data-flx="user.desktop-settings-tab.switch.autostart-change"
+					/>
+				)}
+				{isLinux && appMenuEntry?.available && (
+					<Switch
+						label={i18n._(SHOW_IN_APP_MENU_DESCRIPTOR)}
+						description={i18n._(SHOW_IN_APP_MENU_DESCRIPTION_DESCRIPTOR, {productName: RuntimeConfig.productName})}
+						value={appMenuEntry.enabled}
+						disabled={appMenuEntryBusy}
+						onChange={handleAppMenuEntryChange}
+						data-flx="user.desktop-settings-tab.switch.app-menu-entry-change"
 					/>
 				)}
 				{isDesktop() && desktopWindowBehavior?.startMinimized !== undefined && (

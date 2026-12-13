@@ -106,6 +106,12 @@ export interface DesktopInfo {
 
 export type MonochromeTrayIconTone = 'auto' | 'white' | 'black';
 
+export interface LinuxAppMenuEntryState {
+	available: boolean;
+	enabled: boolean;
+	prompt: boolean;
+}
+
 export interface DesktopWindowBehaviorSettings {
 	showTrayIcon: boolean;
 	coloredTrayIcon?: boolean;
@@ -327,6 +333,9 @@ export interface ElectronAPI {
 	autostartIsEnabled(): Promise<boolean>;
 	autostartIsInitialized(): Promise<boolean>;
 	autostartMarkInitialized(): Promise<void>;
+	linuxAppMenuEntryGet?(): Promise<LinuxAppMenuEntryState>;
+	linuxAppMenuEntrySet?(enabled: boolean): Promise<LinuxAppMenuEntryState>;
+	linuxAppMenuEntryDismissPrompt?(): Promise<void>;
 	globalKeyHookStart(): Promise<boolean>;
 	globalKeyHookStop(): Promise<void>;
 	globalKeyHookRegister?(options: GlobalKeyHookRegisterOptions): Promise<void>;

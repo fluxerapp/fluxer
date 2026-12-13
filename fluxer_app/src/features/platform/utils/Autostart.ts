@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Logger} from '@app/features/platform/utils/AppLogger';
-import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
+import {getElectronAPI, isNativeLinux} from '@app/features/ui/utils/NativeUtils';
 
 const logger = new Logger('AutostartUtils');
 
@@ -42,15 +42,15 @@ export async function getAutostartStatus(): Promise<boolean | null> {
 	}
 }
 
-export async function ensureAutostartDefaultEnabled(): Promise<boolean | null> {
+export async function ensureAutostartDefault(): Promise<boolean | null> {
 	const electronApi = getElectronAPI();
 	if (!electronApi) return null;
 	try {
 		const initialized = await electronApi.autostartIsInitialized();
 		let enabled = await electronApi.autostartIsEnabled();
-		if (!initialized && !enabled) {
+		if (!initialized && !enabled && !isNativeLinux()) {
 			const desktopInfo = await electronApi.getDesktopInfo().catch(() => null);
-			if (!desktopInfo?.flatpak && !desktopInfo?.portable) {
+			if (!desktopInfo?.portable) {
 				await electronApi.autostartEnable();
 				enabled = await electronApi.autostartIsEnabled();
 			}
