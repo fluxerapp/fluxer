@@ -7,7 +7,7 @@ use crate::{
     mime,
     public_net_policy::external_url_for_log,
     server::{
-        external::fetch_external,
+        external::{ExternalFetchError, fetch_external, fetch_external_probe},
         params::url_filename,
         self_origin::{self, SelfOrigin},
         state::AppState,
@@ -46,18 +46,25 @@ pub(in crate::server) enum MediaInput {
 pub(in crate::server) struct LoadedMediaInput {
     pub(in crate::server) data: Bytes,
     pub(in crate::server) filename: String,
+    pub(in crate::server) content_hash: Option<String>,
 }
 
 #[derive(Clone, Copy)]
 pub(in crate::server) struct MediaInputLimit {
     encoded_bytes: usize,
     decoded_bytes: usize,
+    ranged_external_probe: bool,
 }
 
 impl MediaInputLimit {
     pub(in crate::server) const INTERNAL_REQUEST: Self = Self {
         encoded_bytes: constants::MAX_INTERNAL_REQUEST_BODY_BYTES,
         decoded_bytes: constants::MAX_MEDIA_PROXY_BYTES,
+        ranged_external_probe: false,
+    };
+    pub(in crate::server) const METADATA_PROBE: Self = Self {
+        ranged_external_probe: true,
+        ..Self::INTERNAL_REQUEST
     };
 }
 
@@ -90,6 +97,7 @@ pub(in crate::server) async fn load_media_input(
             Ok(LoadedMediaInput {
                 data: Bytes::from(decoded),
                 filename: filename.unwrap_or_else(|| "inline.bin".to_owned()),
+                content_hash: None,
             })
         }
         MediaInput::Upload {
@@ -111,6 +119,7 @@ pub(in crate::server) async fn load_media_input(
             Ok(LoadedMediaInput {
                 data,
                 filename: filename.unwrap_or(upload_filename),
+                content_hash: None,
             })
         }
         MediaInput::Storage {
@@ -128,6 +137,7 @@ pub(in crate::server) async fn load_media_input(
             Ok(LoadedMediaInput {
                 data,
                 filename: filename.unwrap_or(key),
+                content_hash: None,
             })
         }
         MediaInput::External { url, filename } => match self_origin::resolve(app, &url) {
@@ -146,12 +156,13 @@ pub(in crate::server) async fn load_media_input(
                 Ok(LoadedMediaInput {
                     data,
                     filename: filename.unwrap_or_else(|| url_filename(&url)),
+                    content_hash: None,
                 })
             }
             Some(SelfOrigin::External { url: target }) => {
-                load_external_url(app, &target, filename).await
+                load_external_url(app, &target, filename, limit).await
             }
-            None => load_external_url(app, &url, filename).await,
+            None => load_external_url(app, &url, filename, limit).await,
         },
     }
 }
@@ -160,15 +171,26 @@ async fn load_external_url(
     app: &AppState,
     url: &str,
     filename: Option<String>,
+    limit: MediaInputLimit,
 ) -> Result<LoadedMediaInput, MediaFailure> {
-    let (fetched_url, data) = fetch_external(app, url).await.map_err(|err| {
+    let log_failure = |err: ExternalFetchError| {
         let failure = MediaFailure::from(err);
         warn!(reason = failure.code(), url = %external_url_for_log(url), ?err);
         failure
-    })?;
+    };
+    if limit.ranged_external_probe {
+        let probed = fetch_external_probe(app, url).await.map_err(log_failure)?;
+        return Ok(LoadedMediaInput {
+            data: probed.data,
+            filename: filename.unwrap_or_else(|| url_filename(&probed.url)),
+            content_hash: probed.content_hash,
+        });
+    }
+    let (fetched_url, data) = fetch_external(app, url).await.map_err(log_failure)?;
     Ok(LoadedMediaInput {
         data: retained_input_bytes(data),
         filename: filename.unwrap_or_else(|| url_filename(&fetched_url)),
+        content_hash: None,
     })
 }
 

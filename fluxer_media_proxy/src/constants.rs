@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 pub const MAX_MEDIA_PROXY_BYTES: usize = 500 * 1024 * 1024;
+pub const MAX_EXTERNAL_STREAM_BYTES: usize = 8 * 1024 * 1024 * 1024;
 pub const DESKTOP_APP_ORIGIN: &str = "fluxer-app://app";
 pub(crate) const OPERATOR_WALL_PATH_PREFIX: &str = "/operator-wall/";
 

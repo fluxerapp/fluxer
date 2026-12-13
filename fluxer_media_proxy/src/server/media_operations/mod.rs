@@ -55,7 +55,12 @@ pub(in crate::server) async fn resolve_metadata(
         MediaInput::External { url, .. } if !include_data => self_origin::served_variant(app, url),
         _ => None,
     };
-    let mut input = load_media_input(app, input, MediaInputLimit::INTERNAL_REQUEST).await?;
+    let limit = if include_data {
+        MediaInputLimit::INTERNAL_REQUEST
+    } else {
+        MediaInputLimit::METADATA_PROBE
+    };
+    let mut input = load_media_input(app, input, limit).await?;
     if include_data && input.data.len() > constants::MAX_MEDIA_PROXY_BYTES {
         return Err(MediaFailure::MetadataDecodedTooLarge);
     }
@@ -181,6 +186,7 @@ async fn served_variant_metadata(
         let input = LoadedMediaInput {
             data,
             filename: "served".to_owned(),
+            content_hash: None,
         };
         extract_metadata(app, &input, false, NSFWPolicy::Disabled)
             .await
@@ -203,6 +209,7 @@ async fn extract_metadata(
         placeholder,
         nsfw,
         deadline_ms: runtime.transform_deadline_ms(),
+        content_hash: input.content_hash.clone(),
     };
     let deadline = deadline_instant(options.deadline_ms);
     let media_limits = app.media.limits();
@@ -257,6 +264,7 @@ async fn rasterize_metadata_svg(
         Ok(media) => Ok(LoadedMediaInput {
             data: media.bytes.into(),
             filename: replace_image_extension(&filename, AssetExtension::Webp),
+            content_hash: None,
         }),
         Err(err) if transform_error_is_timeout(&err) => {
             Err(MediaFailure::MetadataSvgRasterizeTimeout { detail: filename })
