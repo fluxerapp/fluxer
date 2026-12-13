@@ -13,6 +13,7 @@ import {AvatarStack} from '@app/features/ui/avatars/AvatarStack';
 import {resolveAvatarStackGeometry} from '@app/features/ui/avatars/AvatarStackGeometry';
 import type {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
+import {splitGraphemes} from '@fluxer/constants/src/GraphemeUtils';
 import type {I18n} from '@lingui/core';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
@@ -69,8 +70,6 @@ type TypingTextFit = {overflowing: boolean; displayNames: ReadonlyArray<string> 
 
 const FITS_WITHOUT_CAP: TypingTextFit = {overflowing: false, displayNames: null};
 
-const graphemeSegmenter = new Intl.Segmenter(undefined, {granularity: 'grapheme'});
-
 function measureProbeWidth(probe: HTMLElement, text: string): number {
 	probe.textContent = text;
 	return probe.getBoundingClientRect().width;
@@ -80,7 +79,7 @@ function truncateNameToWidth(probe: HTMLElement, name: string, maxWidth: number)
 	if (measureProbeWidth(probe, name) <= maxWidth) {
 		return name;
 	}
-	const graphemes = Array.from(graphemeSegmenter.segment(name), (part) => part.segment);
+	const graphemes = splitGraphemes(name);
 	let low = 1;
 	let high = graphemes.length - 1;
 	let best = `${graphemes[0] ?? ''}${TYPING_NAME_ELLIPSIS}`;

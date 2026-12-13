@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {segmentOperatorPassText} from '@fluxer/schema/src/domains/operator_pass/OperatorPassGraphemes';
+import {countGraphemes, splitGraphemes} from '@fluxer/constants/src/GraphemeUtils';
 
 export const OPERATOR_PASS_WALL_QUOTE_MAX_LENGTH = 80;
 
@@ -30,11 +30,7 @@ export function normalizeOperatorPassWallQuote(value: string | null | undefined)
 }
 
 export function countOperatorPassWallQuoteCharacters(quote: string): number {
-	let count = 0;
-	for (const _ of segmentOperatorPassText(quote)) {
-		count++;
-	}
-	return count;
+	return countGraphemes(quote);
 }
 
 function isAllowedFormatCharacter(characters: ReadonlyArray<string>, index: number): boolean {
@@ -55,7 +51,7 @@ function hasForbiddenCharacters(quote: string): boolean {
 }
 
 export function getOperatorPassWallQuoteProblem(quote: string): OperatorPassWallQuoteProblem | null {
-	const graphemes = Array.from(segmentOperatorPassText(quote), ({segment}) => segment);
+	const graphemes = splitGraphemes(quote);
 	if (graphemes.length > OPERATOR_PASS_WALL_QUOTE_MAX_LENGTH) {
 		return 'too_long';
 	}
