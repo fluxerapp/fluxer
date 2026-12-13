@@ -614,4 +614,12 @@ export function WebhookController(app: HonoApp) {
 		});
 		return response;
 	});
+	app.post('/webhooks/sendgrid', async (ctx) => {
+		const response = await ctx.get('webhookRequestService').handleSendGridWebhook({
+			body: await ctx.req.text(),
+			timestamp: ctx.req.header('x-twilio-email-event-webhook-timestamp') ?? undefined,
+			signature: ctx.req.header('x-twilio-email-event-webhook-signature') ?? undefined,
+		});
+		return response;
+	});
 }

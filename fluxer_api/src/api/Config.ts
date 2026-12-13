@@ -400,6 +400,7 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 		email: {
 			...resolveEnvEmailSwitch(master.integrations.email),
 			webhookSecret: master.integrations.email.webhook_secret ?? undefined,
+			sendgridWebhookPublicKey: master.integrations.email.sendgrid_webhook_public_key || undefined,
 			fromEmail: master.integrations.email.from_email,
 			fromName: master.integrations.email.from_name,
 			replyToEmail: master.integrations.email.reply_to_email,

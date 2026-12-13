@@ -90,6 +90,7 @@ import {awaitAll} from '@app/api/utils/ConcurrencyUtils';
 import {StoredSecretVerifier} from '@app/api/utils/StoredSecret';
 import {UserPermissionUtils} from '@app/api/utils/UserPermissionUtils';
 import {VoiceRepository} from '@app/api/voice/VoiceRepository';
+import {SendGridWebhookService} from '@app/api/webhook/SendGridWebhookService';
 import {SweegoWebhookService} from '@app/api/webhook/SweegoWebhookService';
 import {WebhookRepository} from '@app/api/webhook/WebhookRepository';
 import {Counter, registerMetricsSection} from '@fluxer/hono/src/middleware/Metrics';
@@ -377,6 +378,9 @@ export const getContactChangeLogService = singleton(
 );
 export const getSweegoWebhookService = singleton(
 	() => new SweegoWebhookService(getUserRepository(), getGatewayService()),
+);
+export const getSendGridWebhookService = singleton(
+	() => new SendGridWebhookService(getUserRepository(), getGatewayService()),
 );
 export const getStreamPreviewService = singleton(
 	() => new StreamPreviewService(getStorageService(), getCacheService()),

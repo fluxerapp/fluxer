@@ -205,6 +205,7 @@ var envVars = []envVar{
 	{"FLUXER_EMAIL_FROM_NAME", "email", "The sender name on email from Fluxer. When it's empty, Fluxer uses the product name of the instance."},
 	{"FLUXER_EMAIL_REPLY_TO_EMAIL", "email", "The address replies go to, sent as the Reply-To header on every email, such as `support@example.com`. When it's empty, Fluxer sends no Reply-To header."},
 	{"FLUXER_EMAIL_APP_BASE_URL", "email", "The base URL Fluxer uses for links in emails, an http or https URL with no credentials, query or fragment. When it's empty, Fluxer uses FLUXER_APP_ENDPOINT."},
+	{"FLUXER_EMAIL_SENDGRID_WEBHOOK_PUBLIC_KEY", "email", "The verification key SendGrid shows for a Signed Event Webhook, which Fluxer uses to check bounce, drop and spam report events sent to `/webhooks/sendgrid`. Paste the key as SendGrid shows it. When it's empty, Fluxer turns those webhooks away."},
 	{"FLUXER_EMAIL_WEBHOOK_SECRET", "email", "The base64 secret Fluxer uses to check the signature on bounce and complaint webhooks from the Sweego email service. When it's empty, Fluxer turns those webhooks away."},
 	{"FLUXER_EMAIL_SMTP_HOST", "email", "The hostname of your SMTP server."},
 	{"FLUXER_EMAIL_SMTP_PORT", "email", "The port of your SMTP server. When it's empty, Fluxer uses `587`."},

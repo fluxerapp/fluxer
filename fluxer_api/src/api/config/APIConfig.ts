@@ -206,6 +206,7 @@ export interface APIConfig {
 		enabled: boolean;
 		provider: 'smtp' | 'none';
 		webhookSecret?: string;
+		sendgridWebhookPublicKey?: string;
 		fromEmail: string;
 		fromName: string;
 		replyToEmail: string;
