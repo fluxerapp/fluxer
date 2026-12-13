@@ -793,7 +793,10 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 
 	const skeleton = (
 		<div className={styles.gridArea} data-flx="favorites.favorites-collection.loading">
-			<GifPickerLoadingSkeletonGrid data-flx="favorites.favorites-collection.skeleton" />
+			<GifPickerLoadingSkeletonGrid
+				blobClassName={styles.skeletonBlob}
+				data-flx="favorites.favorites-collection.skeleton"
+			/>
 		</div>
 	);
 	let body: React.ReactNode;

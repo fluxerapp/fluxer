@@ -40,7 +40,7 @@
 
 .loadingSkeletonBlob {
 	position: absolute;
-	border-radius: 0.375rem;
+	border-radius: var(--radius-md);
 	background-color: var(--background-secondary);
 	contain: layout paint;
 	will-change: opacity, transform;

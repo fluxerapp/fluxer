@@ -34,6 +34,7 @@ export const PickerThumbnail: FC<PickerThumbnailProps> = observer(
 						ref={ref}
 						alt={alt}
 						className={className}
+						data-loading={loaded ? undefined : true}
 						onLoad={onLoad}
 						onError={(event) => {
 							onError(event);

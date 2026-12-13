@@ -2,6 +2,7 @@
 
 import styles from '@app/features/channel/components/GifPicker.module.css';
 import {buildGifPickerLoadingSkeletonLayout} from '@app/features/channel/components/pickers/gif/GifPickerLoadingSkeletonGridLayout';
+import {clsx} from 'clsx';
 import {useLayoutEffect, useMemo, useRef, useState} from 'react';
 
 interface SkeletonViewportSize {
@@ -11,7 +12,7 @@ interface SkeletonViewportSize {
 
 const EMPTY_SIZE: SkeletonViewportSize = {width: 0, height: 0};
 
-export function GifPickerLoadingSkeletonGrid() {
+export function GifPickerLoadingSkeletonGrid({blobClassName}: {blobClassName?: string}) {
 	const containerRef = useRef<HTMLDivElement>(null);
 	const [viewportSize, setViewportSize] = useState<SkeletonViewportSize>(EMPTY_SIZE);
 	useLayoutEffect(() => {
@@ -54,7 +55,7 @@ export function GifPickerLoadingSkeletonGrid() {
 			{layout.map((item) => (
 				<div
 					key={item.key}
-					className={styles.loadingSkeletonBlob}
+					className={clsx(styles.loadingSkeletonBlob, blobClassName)}
 					style={{
 						left: item.left,
 						top: item.top,

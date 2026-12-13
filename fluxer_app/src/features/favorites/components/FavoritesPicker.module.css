@@ -119,9 +119,22 @@
 	position: relative;
 	display: flex;
 	flex-direction: column;
+	border-radius: var(--radius-md);
 	pointer-events: auto;
 	cursor: pointer;
 	outline: none;
+}
+
+.tileFocused,
+.tile[data-context-menu-open],
+.tile:has([data-loading]) {
+	border-radius: var(--radius-xl);
+}
+
+@media (hover: hover) {
+	.tile:hover {
+		border-radius: var(--radius-xl);
+	}
 }
 
 .tileFrame {
@@ -129,25 +142,7 @@
 	display: flex;
 	flex: 1 1 auto;
 	min-height: 0;
-	padding: var(--spacing-1);
-	border-radius: 0.5rem;
-	background: transparent;
-}
-
-.tileFocused .tileFrame,
-.tile:focus-visible .tileFrame,
-.tile[data-context-menu-open] .tileFrame {
-	border-radius: 1rem;
-	background-color: var(--background-header-secondary);
-	box-shadow: 0 0 0 0.0625rem var(--background-modifier-hover);
-}
-
-@media (hover: hover) {
-	.tile:hover .tileFrame {
-		border-radius: 1rem;
-		background-color: var(--background-header-secondary);
-		box-shadow: 0 0 0 0.0625rem var(--background-modifier-hover);
-	}
+	border-radius: inherit;
 }
 
 .tile:active:not(:has(input, button:active)) .tileFrame {
@@ -159,8 +154,8 @@
 	flex: 1 1 auto;
 	min-height: 0;
 	overflow: hidden;
-	border-radius: var(--radius-md);
-	background-color: var(--background-secondary);
+	border-radius: inherit;
+	background-color: var(--background-modifier-accent);
 }
 
 .tileMedia img,
@@ -185,9 +180,14 @@
 	z-index: 1;
 }
 
-.gifTile {
-	flex: 1 1 auto;
-	min-height: 0;
+.gifMedia {
+	position: absolute;
+	inset: 0;
+}
+
+.gridArea .skeletonBlob {
+	border-radius: var(--radius-xl);
+	background-color: var(--background-modifier-accent);
 }
 
 .tileOptimistic .tileMedia {

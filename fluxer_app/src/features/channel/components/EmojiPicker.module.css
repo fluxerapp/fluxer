@@ -282,7 +282,7 @@
 	width: 100%;
 	aspect-ratio: 1;
 	max-width: 3rem;
-	border-radius: 0.5rem;
+	border-radius: var(--radius-md);
 	cursor: pointer;
 	background: none;
 	border: none;
@@ -293,9 +293,8 @@
 .emojiRenderer:hover,
 .emojiRenderer[data-context-menu-open],
 .emojiRenderer.selectedEmojiRenderer {
-	border-radius: 1rem;
-	background-color: var(--background-header-secondary) !important;
-	box-shadow: 0 0 0 0.0625rem var(--background-modifier-hover);
+	border-radius: var(--radius-lg);
+	background-color: var(--background-modifier-selected) !important;
 }
 
 .emojiImage {
@@ -312,7 +311,7 @@
 	background-color: var(--background-modifier-accent);
 	background-repeat: no-repeat;
 	background-size: 100% 100%;
-	border-radius: 0.125rem;
+	border-radius: var(--radius-lg);
 }
 
 .spriteEmoji {
