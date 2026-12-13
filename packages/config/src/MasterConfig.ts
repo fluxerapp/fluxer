@@ -36,6 +36,7 @@ interface SmtpConfig {
 	password: string;
 	tls_mode?: SmtpTlsModeName;
 	secure?: boolean;
+	headers?: Record<string, string>;
 }
 
 interface InstanceBrandingConfig {
@@ -284,7 +285,7 @@ export interface MasterConfig {
 			fallback?: {
 				domains: Array<string>;
 				failover?: boolean;
-				smtp: SmtpConfig & {headers?: Record<string, string>};
+				smtp: SmtpConfig;
 			};
 		};
 		voice: {

@@ -57,6 +57,7 @@ function toSmtpConfig(
 		username: smtp.username,
 		password: smtp.password,
 		tlsMode: smtp.tls_mode ?? smtpTlsModeFromSecure(smtp.secure, smtp.port),
+		...(smtp.headers ? {headers: smtp.headers} : {}),
 	};
 }
 
@@ -410,10 +411,7 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 				? {
 						domains: master.integrations.email.fallback.domains,
 						failover: master.integrations.email.fallback.failover ?? false,
-						smtp: {
-							...toSmtpConfig(master.integrations.email.fallback.smtp),
-							headers: master.integrations.email.fallback.smtp.headers,
-						},
+						smtp: toSmtpConfig(master.integrations.email.fallback.smtp),
 					}
 				: undefined,
 		},

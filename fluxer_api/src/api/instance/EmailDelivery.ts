@@ -59,12 +59,16 @@ export function storedSmtpTlsMode(smtp: StoredEmailSmtpConfig): SmtpTlsMode | nu
 }
 
 export function resolveEffectiveSmtpConfig(smtp: StoredEmailSmtpConfig): EffectiveSmtpConfig {
+	const envSmtp = Config.email.smtp;
+	const host = smtp.host ?? envSmtp?.host ?? '';
+	const envHeaders = envSmtp?.headers && host.toLowerCase() === envSmtp.host.toLowerCase() ? envSmtp.headers : null;
 	return {
-		host: smtp.host ?? Config.email.smtp?.host ?? '',
-		port: smtp.port ?? Config.email.smtp?.port ?? 587,
-		username: smtp.username ?? Config.email.smtp?.username ?? '',
-		password: smtp.password ?? Config.email.smtp?.password ?? '',
-		tlsMode: storedSmtpTlsMode(smtp) ?? Config.email.smtp?.tlsMode ?? null,
+		host,
+		port: smtp.port ?? envSmtp?.port ?? 587,
+		username: smtp.username ?? envSmtp?.username ?? '',
+		password: smtp.password ?? envSmtp?.password ?? '',
+		tlsMode: storedSmtpTlsMode(smtp) ?? envSmtp?.tlsMode ?? null,
+		...(envHeaders ? {headers: envHeaders} : {}),
 	};
 }
 

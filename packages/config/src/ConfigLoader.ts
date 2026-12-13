@@ -973,6 +973,7 @@ function normalizeConfig(config: MasterConfig): MasterConfig {
 	validateCachePurgeConfig(config);
 	validateSingleEmail(config.integrations.email.reply_to_email, 'FLUXER_EMAIL_REPLY_TO_EMAIL');
 	validateSingleEmail(config.integrations.email.support_alert_email ?? '', 'FLUXER_EMAIL_SUPPORT_ALERT_EMAIL');
+	validateSmtpHeaders(config.integrations.email.smtp?.headers, 'FLUXER_EMAIL_SMTP_HEADERS');
 	normalizeEmailFallbackConfig(config);
 	normalizeEmailOutboxConfig(config);
 	normalizeAppOriginAliases(config);
