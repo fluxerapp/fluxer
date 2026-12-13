@@ -35,7 +35,7 @@
 		"theming:data-flx:write": "node scripts/add-data-flx-attributes.mjs --write",
 		"i18n:compile": "pnpm lingui:compile",
 		"i18n:extract": "pnpm lingui:extract",
-		"i18n:refresh": "pnpm i18n:extract && pnpm i18n:compile",
+		"i18n:refresh": "pnpm --filter @fluxer/i18n keep-main-translations && pnpm i18n:extract && pnpm i18n:compile",
 		"lingui:compile": "lingui compile --strict",
 		"lingui:extract": "lingui extract --clean",
 		"wasm:codegen": "bash ../tools/ci/run.sh build-app-wasm"

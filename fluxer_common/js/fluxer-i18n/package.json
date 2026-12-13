@@ -8,6 +8,7 @@
 	},
 	"scripts": {
 		"generate:types": "tsx scripts/GenerateI18nTypes.ts",
+		"keep-main-translations": "node scripts/KeepMainTranslations.ts",
 		"static:sync": "tsx scripts/SyncStaticI18nCatalogs.ts",
 		"test": "vitest run",
 		"test:watch": "vitest",
