@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {createEmojiID, type UserID} from '@app/api/BrandedTypes';
+import {createEmojiID, type UserID, type WebhookID} from '@app/api/BrandedTypes';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import {resolveExpressionEmoji} from '@app/api/channel/services/interaction/ExpressionEmojiValidation';
 import type {MessagePoll, MessagePollEmoji} from '@app/api/database/types/MessageTypes';
@@ -11,6 +11,7 @@ import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder'
 import type {Channel} from '@app/api/models/Channel';
 import type {User} from '@app/api/models/User';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
+import {sanitizeCustomEmojis} from '@app/api/utils/EmojiUtils';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import type {LimitKey} from '@fluxer/constants/src/LimitConfigMetadata';
 import {
@@ -40,6 +41,7 @@ export class MessagePollBuilder {
 		channel,
 		guildFeatures,
 		author,
+		webhookId = null,
 		hasPermission,
 		createdAt,
 	}: {
@@ -47,6 +49,7 @@ export class MessagePollBuilder {
 		channel: Channel;
 		guildFeatures: Iterable<string> | null;
 		author: User | null;
+		webhookId?: WebhookID | null;
 		hasPermission?: (permission: bigint) => Promise<boolean>;
 		createdAt: Date;
 	}): Promise<MessagePoll> {
@@ -82,6 +85,17 @@ export class MessagePollBuilder {
 				ValidationErrorCodes.ANONYMOUS_POLL_IN_DM_NOT_ALLOWED,
 			);
 		}
+		const sanitize = (content: string) =>
+			sanitizeCustomEmojis({
+				content,
+				userId: author?.id ?? null,
+				webhookId,
+				guildId: channel.guildId,
+				userRepository: this.userRepository,
+				guildRepository: this.guildRepository,
+				limitConfigService: this.limitConfigService,
+				hasPermission: channel.guildId ? hasPermission : undefined,
+			});
 		const answers = await Promise.all(
 			poll.answers.map(async (answer, index) => {
 				if (answer.poll_media.text.length > maxAnswerLength) {
@@ -94,7 +108,7 @@ export class MessagePollBuilder {
 				return {
 					answer_id: index + 1,
 					poll_media: {
-						text: answer.poll_media.text,
+						text: await sanitize(answer.poll_media.text),
 						emoji: await this.resolveEmoji({
 							emoji: answer.poll_media.emoji ?? null,
 							field: `poll.answers.${index}.poll_media.emoji`,
@@ -107,7 +121,7 @@ export class MessagePollBuilder {
 			}),
 		);
 		return {
-			question: {text: poll.question.text, emoji: null},
+			question: {text: await sanitize(poll.question.text), emoji: null},
 			answers,
 			expiry: new Date(createdAt.getTime() + poll.duration * HOUR_MS),
 			allow_multiselect: poll.allow_multiselect,
