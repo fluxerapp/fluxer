@@ -2,13 +2,12 @@
 
 import type {CountedSetManager, FetchStatus} from '@app/features/messaging/state/CountedSetManager';
 import type {User} from '@app/features/user/models/User';
-import {useCallback, useEffect, useSyncExternalStore} from 'react';
+import {useCallback, useEffect, useRef, useState, useSyncExternalStore} from 'react';
 
 export interface CountedSetUsersSnapshot {
 	users: ReadonlyArray<User>;
 	fetchStatus: FetchStatus;
 	hasMore: boolean;
-	initialFetchLimit: number;
 }
 
 export function useCountedSetItems<K, W>(store: CountedSetManager<K, W>, messageId: string): ReadonlyArray<W> {
@@ -34,12 +33,11 @@ export function useCountedSetUsers<K, W>(
 		[store, item, messageId],
 	);
 	useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
-	if (item === null) return {users: [], fetchStatus: 'idle', hasMore: false, initialFetchLimit: 0};
+	if (item === null) return {users: [], fetchStatus: 'idle', hasMore: false};
 	return {
 		users: store.getUsers(messageId, item),
 		fetchStatus: store.getFetchStatus(messageId, item),
 		hasMore: store.getHasMore(messageId, item),
-		initialFetchLimit: store.getInitialFetchLimit(messageId, item),
 	};
 }
 
@@ -48,7 +46,6 @@ interface CountedSetUsersPageOptions<K, W> {
 	messageId: string;
 	item: K | null;
 	totalCount: number;
-	initialLimit: number;
 	isOpen: boolean;
 	fetchFirstPage: (item: K) => Promise<unknown>;
 	fetchNextPage: (item: K) => void;
@@ -67,25 +64,36 @@ export function useCountedSetUsersPage<K, W>({
 	messageId,
 	item,
 	totalCount,
-	initialLimit,
 	isOpen,
 	fetchFirstPage,
 	fetchNextPage,
 }: CountedSetUsersPageOptions<K, W>): CountedSetUsersPage {
-	const {users, fetchStatus, hasMore, initialFetchLimit} = useCountedSetUsers(store, messageId, item);
+	const {users, fetchStatus, hasMore} = useCountedSetUsers(store, messageId, item);
+	const revalidatedKeys = useRef(new Set<string>());
+	const [revalidatingInBackground, setRevalidatingInBackground] = useState(false);
+	const hasCachedUsers = users.length > 0;
 	useEffect(() => {
-		if (!isOpen || item === null || fetchStatus === 'pending' || totalCount <= 0) return;
-		const desiredInitialLimit = Math.min(initialLimit, totalCount);
-		if (
-			fetchStatus !== 'idle' &&
-			(fetchStatus !== 'success' || initialFetchLimit >= desiredInitialLimit || users.length >= desiredInitialLimit)
-		) {
+		if (!isOpen) {
+			revalidatedKeys.current.clear();
 			return;
 		}
+		if (item === null || fetchStatus === 'pending' || totalCount <= 0) return;
+		const key = store.entryKey(messageId, item);
+		if (fetchStatus !== 'idle' && revalidatedKeys.current.has(key)) return;
+		revalidatedKeys.current.add(key);
+		setRevalidatingInBackground(hasCachedUsers);
 		fetchFirstPage(item).catch(() => {});
-	}, [fetchFirstPage, fetchStatus, initialFetchLimit, initialLimit, isOpen, item, totalCount, users.length]);
+	}, [fetchFirstPage, fetchStatus, hasCachedUsers, isOpen, item, messageId, store, totalCount]);
 	const loadMore = useCallback(() => {
-		if (item !== null) fetchNextPage(item);
+		if (item === null) return;
+		setRevalidatingInBackground(false);
+		fetchNextPage(item);
 	}, [fetchNextPage, item]);
-	return {users, fetchStatus, isLoading: fetchStatus === 'pending', hasMore, loadMore};
+	return {
+		users,
+		fetchStatus,
+		isLoading: fetchStatus === 'pending' && !revalidatingInBackground,
+		hasMore,
+		loadMore,
+	};
 }

@@ -10,7 +10,6 @@ interface ReactionUsersSnapshot {
 	reactors: ReadonlyArray<User>;
 	fetchStatus: FetchStatus;
 	hasMore: boolean;
-	initialFetchLimit: number;
 }
 
 export function useMessageReactions(messageId: string): ReadonlyArray<MessageReaction> {
