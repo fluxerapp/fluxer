@@ -268,6 +268,8 @@ var fluxerEnv = with(postgresEnv, map[string]string{
 	"FLUXER_PASSKEY_ADDITIONAL_ALLOWED_ORIGINS":             "${FLUXER_PASSKEY_ADDITIONAL_ALLOWED_ORIGINS:-${FLUXER_PUBLIC_ORIGIN:-${FLUXER_PUBLIC_SCHEME:-https}://${FLUXER_DOMAIN:-}}}",
 	"FLUXER_GATEWAY_RPC_AUTH_TOKEN":                         "${FLUXER_GATEWAY_RPC_AUTH_TOKEN:-}",
 	"FLUXER_MEDIA_PROXY_SECRET_KEY":                         "${FLUXER_MEDIA_PROXY_SECRET_KEY:-}",
+	"FLUXER_MEDIA_PROXY_INTERNAL_KEYS":                      "${FLUXER_MEDIA_PROXY_INTERNAL_KEYS:-}",
+	"FLUXER_MEDIA_PROXY_URL_SIGNING_KEYS":                   "${FLUXER_MEDIA_PROXY_URL_SIGNING_KEYS:-}",
 	"FLUXER_MEDIA_PROXY_UPLOAD_RELAY_SECRET_BASE64":         "${FLUXER_MEDIA_PROXY_UPLOAD_RELAY_SECRET_BASE64:-}",
 	"FLUXER_ADMIN_SECRET_KEY_BASE":                          "${FLUXER_ADMIN_SECRET_KEY_BASE:-}",
 	"FLUXER_ADMIN_OAUTH_CLIENT_SECRET":                      "${FLUXER_ADMIN_OAUTH_CLIENT_SECRET:-}",
@@ -497,9 +499,10 @@ var childEnv = map[string]map[string]string{
 	}),
 
 	spec.Messages: with(rustEnv, map[string]string{
-		"FLUXER_SVC_NAME":                 "messages",
-		"FLUXER_SVC_MODE":                 "combined",
-		"FLUXER_POSTGRES_MAX_CONNECTIONS": "${FLUXER_MESSAGES_POSTGRES_MAX_CONNECTIONS:-20}",
+		"FLUXER_SVC_NAME":                                  "messages",
+		"FLUXER_SVC_MODE":                                  "combined",
+		"FLUXER_POSTGRES_MAX_CONNECTIONS":                  "${FLUXER_MESSAGES_POSTGRES_MAX_CONNECTIONS:-20}",
+		"FLUXER_MEDIA_PROXY_ATTACHMENT_URL_SECRETS_BASE64": "${FLUXER_MEDIA_PROXY_ATTACHMENT_URL_SECRETS_BASE64:-}",
 	}),
 
 	spec.Unfurl: with(rustEnv, map[string]string{
@@ -623,7 +626,7 @@ var directSettings = map[string]direct{
 	spec.UpgradeCommandEnv:       {"", []string{UpdateReader}},
 }
 
-var secretParts = []string{"PASSWORD", "SECRET", "_TOKEN", "PRIVATE_KEY", "COOKIE", "API_KEY", "PROXY_KEY", "BLUESKY_KEYS", "SECRETS_BASE64", "TRUSTED_CALLERS", "SIGNING_KEY", "MASTER_KEY"}
+var secretParts = []string{"PASSWORD", "SECRET", "_TOKEN", "PRIVATE_KEY", "COOKIE", "API_KEY", "PROXY_KEY", "BLUESKY_KEYS", "SECRETS_BASE64", "TRUSTED_CALLERS", "SIGNING_KEY", "MASTER_KEY", "INTERNAL_KEYS"}
 
 func secretName(name string) bool {
 	return slices.ContainsFunc(secretParts, func(p string) bool { return strings.Contains(name, p) })
