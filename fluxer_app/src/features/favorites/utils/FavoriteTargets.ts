@@ -401,6 +401,7 @@ export function favoritesGifEntries(items: ReadonlyArray<FavoriteItem>): Array<F
 			media: item.media ?? {},
 			content_type: item.contentType,
 			placeholder: item.placeholder,
+			favorite_item_id: item.id,
 		});
 	}
 	return entries.reverse();

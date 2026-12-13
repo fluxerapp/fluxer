@@ -98,7 +98,7 @@ export function favoriteGifEntryToGif(provider: string, entry: FavoriteGifEntry)
 		media: entry.media,
 		contentType: best ? inferFormatContentType(best.key) : entry.content_type,
 		placeholder: entry.placeholder ?? null,
-		favoriteGifLookup: {url: entry.url},
+		favoriteGifLookup: entry.favorite_item_id ? {url: entry.url, itemId: entry.favorite_item_id} : {url: entry.url},
 	};
 }
 

@@ -4,17 +4,16 @@ import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import styles from '@app/features/channel/components/GifPicker.module.css';
 import {buildGifPickerGridData} from '@app/features/channel/components/pickers/gif/GifPickerGridData';
 import {GifPickerGridItem} from '@app/features/channel/components/pickers/gif/GifPickerGridItem';
+import {selectGifPickerGif} from '@app/features/channel/components/pickers/gif/GifPickerSelect';
 import type {GifPickerState} from '@app/features/channel/components/pickers/gif/GifPickerState';
 import type {GifPickerGridItemData} from '@app/features/channel/components/pickers/gif/GifPickerTypes';
 import {computeMasonryColumns} from '@app/features/channel/components/pickers/shared/ComputeColumns';
 import {MasonryVirtualGrid} from '@app/features/channel/components/pickers/shared/MasonryVirtualGrid';
 import ExpressionPicker from '@app/features/emoji/state/ExpressionPicker';
 import type {Gif} from '@app/features/expressions/commands/GifCommands';
-import * as GifCommands from '@app/features/expressions/commands/GifCommands';
 import type {FavoriteMeme} from '@app/features/expressions/models/FavoriteMeme';
 import FavoriteGif from '@app/features/expressions/state/FavoriteGif';
 import FavoriteMemes from '@app/features/expressions/state/FavoriteMemes';
-import * as GifSlugUtils from '@app/features/expressions/utils/GifSlugUtils';
 import FavoriteItems from '@app/features/favorites/state/FavoriteItems';
 import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {favoritesGifEntries} from '@app/features/favorites/utils/FavoriteTargets';
@@ -132,17 +131,15 @@ export const GifPickerGrid = observer(
 					}
 					return;
 				}
-				const {gif} = item;
-				const shareId = GifSlugUtils.resolveShareId(RuntimeConfig.gifProvider, gif);
-				if (shareId) {
-					GifCommands.registerShare(shareId, store.searchTerm);
-				}
-				if (selectGif) {
-					selectGif(gif);
-					onClose?.();
-				}
+				selectGifPickerGif(item.gif, {
+					searchTerm: store.searchTerm,
+					shiftKey: false,
+					autoSend: autoSendKlipyGifs,
+					selectGif,
+					onClose,
+				});
 			},
-			[itemByKey, handleShowFavorites, onClose, selectGif, store],
+			[itemByKey, handleShowFavorites, onClose, selectGif, store, autoSendKlipyGifs],
 		);
 		const suggestionsHeight = store.suggestions.length > 0 ? 60 * getAppRemScale() : 0;
 		return (

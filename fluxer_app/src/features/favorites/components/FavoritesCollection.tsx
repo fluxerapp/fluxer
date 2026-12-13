@@ -87,7 +87,6 @@ import {
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {AppStorageKey} from '@app/features/platform/state/AppStorageKeys';
 import AppStorage from '@app/features/platform/state/PersistentStorage';
-import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {SubMenu} from '@app/features/ui/action_menu/ContextMenu';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
@@ -131,11 +130,6 @@ interface FavoritesCollectionProps {
 function readSort(): FavoriteSort {
 	const value = AppStorage.getItem(AppStorageKey.FAVORITES_PICKER_SORT);
 	return FAVORITE_SORTS.find((sort) => sort === value) ?? 'added';
-}
-
-function sendItem(item: FavoriteItem, shiftKey: boolean, onClose?: () => void): void {
-	ComponentBus.dispatch('FAVORITE_ITEM_SELECT', {item, autoSend: !shiftKey});
-	if (!shiftKey) onClose?.();
 }
 
 function viewIcon(view: PickerView): typeof ImageIcon {
@@ -672,7 +666,7 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 				if (FavoritesCopies.canRestore(item)) void FavoritesCopies.restore(i18n, item);
 				return;
 			}
-			sendItem(item, shiftKey, onClose);
+			FavoriteItemCommands.send(item, {shiftKey, onClose});
 		},
 		[hintId, dismissHint, i18n, onClose],
 	);
@@ -688,7 +682,7 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 	const handleHover = useCallback((item: FavoriteItem | null) => setActiveKey(item?.renderKey ?? null), []);
 	const actionsFor = useCallback(
 		(item: FavoriteItem): FavoriteItemActions => ({
-			onSend: () => sendItem(item, false, onClose),
+			onSend: () => FavoriteItemCommands.send(item, {shiftKey: false, onClose}),
 			onRename: () => startRename(item),
 			onEditTags: () => startTags(item),
 		}),
