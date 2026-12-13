@@ -35,6 +35,7 @@ import {
 	GatewayWireReadyState,
 	type GatewayWireTransport,
 } from '@app/features/gateway/transport/GatewayWireTransport';
+import {recordCrashBreadcrumb} from '@app/features/platform/crash_reports/Breadcrumbs';
 import {Logger, LogLevel} from '@app/features/platform/utils/AppLogger';
 import type {GatewayCustomStatusPayload} from '@app/features/user/state/CustomStatus';
 import type {GatewayErrorCode} from '@fluxer/constants/src/GatewayConstants';
@@ -1541,6 +1542,7 @@ export class GatewaySocket extends EventEmitter<GatewaySocketEvents> {
 		if (this.connectionState === nextState) return;
 		const previous = this.connectionState;
 		this.connectionState = nextState;
+		recordCrashBreadcrumb('gateway', nextState.toLowerCase());
 		this.log.debug(`Gateway state ${previous} -> ${nextState}`);
 		this.emitDeferred('stateChange', nextState, previous);
 	}

@@ -2591,6 +2591,16 @@ msgstr "{productName} ei voi aloittaa turvallista eristettyä reittiä tämän s
 msgid "{productName} could not connect to the update service. Check your connection and try again."
 msgstr "{productName} ei saanut yhteyttä päivityspalveluun. Tarkista internetyhteytesi ja yritä uudelleen."
 
+#. Title of the startup failure screen. productName is the app name, such as Fluxer.
+#: src/features/app/components/BootstrapErrorScreen.tsx
+msgid "{productName} couldn't start"
+msgstr "{productName} ei käynnistynyt"
+
+#. Title of the crash screen. productName is the app name, such as Fluxer.
+#: src/features/app/components/ErrorFallback.tsx
+msgid "{productName} crashed"
+msgstr "{productName} kaatui"
+
 #. Invite page notice shown when automated raid protection pauses invites. productName is the Fluxer product name.
 #: src/features/invite/utils/InviteMessageDescriptors.ts
 msgid "{productName} detected a potential raid in this community, so invites are paused."
@@ -2610,10 +2620,6 @@ msgstr "{productName} havaitsi mahdollisen hyökkäyksen, joten uudet käyttäj�
 #: src/features/auth/flow/AccountRestrictionScreen.tsx
 msgid "{productName} doesn't allow sign-ups or sign-ins from this network."
 msgstr "{productName} ei salli rekisteröitymistä tai kirjautumista tästä verkosta."
-
-#: src/features/app/components/BootstrapErrorScreen.tsx
-msgid "{productName} failed to start properly. This could be due to corrupted data or a temporary issue."
-msgstr "{productName} ei käynnistynyt kunnolla. Tämä voi johtua vioittuneista tiedoista tai tilapäisestä ongelmasta."
 
 #. Banner in a web app installed on iPhone, iPad or Mac. productName is the app name. host is the new domain. Home Screen and Dock are Apple names.
 #: src/features/app/components/layout/app_layout/nagbars/DomainMovedNagbar.tsx
@@ -8216,6 +8222,7 @@ msgstr "Tiedostoja ei voi lähettää tähän"
 #. Button that closes the delete channel confirmation without deleting.
 #. Button that closes the device logout confirmation without changes.
 #. Button that closes the regenerate backup codes confirmation without changes.
+#. Button that closes the reset app data confirmation without changing anything.
 #. Generic secondary-button label that dismisses a modal/sheet/form without saving.
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/auth/components/modals/AccountDeleteModal.tsx
@@ -8252,6 +8259,7 @@ msgstr "Tiedostoja ei voi lähettää tähän"
 #: src/features/moderation/components/modals/BanMemberModal.tsx
 #: src/features/moderation/components/modals/RemoveTimeoutModal.tsx
 #: src/features/moderation/components/modals/TimeoutMemberModal.tsx
+#: src/features/platform/crash_reports/ResetAppDataDialog.tsx
 #: src/features/theme/components/modals/ThemeAcceptModal.tsx
 #: src/features/user/components/modals/BouncedEmailChangeModal.tsx
 #: src/features/user/components/modals/EmailChangeModal.tsx
@@ -11533,8 +11541,6 @@ msgstr "Tilastojen JSON-tiedot kopioitu leikepöydälle"
 
 #. Generic success toast confirming that content was copied to the clipboard.
 #. Toast shown after copying text to the clipboard succeeds.
-#. Toast shown after copying text to the clipboard succeeds.
-#: src/features/app/components/BootstrapErrorScreen.tsx
 #: src/features/ui/action_menu/items/MediaMenuData.tsx
 #: src/features/ui/commands/TextCopyCommands.ts
 msgid "Copied to clipboard"
@@ -11857,13 +11863,6 @@ msgstr "Kopioi roolin tunnus"
 #: src/features/auth/components/modals/MfaTotpEnableModal.tsx
 msgid "Copy setup key"
 msgstr "Kopioi asetusavain"
-
-#. Button on the crash screen that copies developer diagnostic text.
-#. Button on the crash screen that copies developer diagnostic text.
-#: src/features/app/components/BootstrapErrorScreen.tsx
-#: src/features/app/components/ErrorFallback.tsx
-msgid "Copy stack trace"
-msgstr "Kopioi pinojäljitys"
 
 #. Menu item label in the screen share menu. Copies stats for nerds data as JSON to the clipboard.
 #: src/features/voice/components/StatsForNerdsCopyDescriptors.ts
@@ -12624,6 +12623,11 @@ msgstr "Tarjouksen lähettäminen epäonnistui. Yritä uudelleen."
 #: src/features/auth/hooks/useVerifyEmailAction.tsx
 msgid "Couldn't send the verification email"
 msgstr "Vahvistussähköpostin lähetys epäonnistui"
+
+#. Shown on a crash screen when sending the crash report failed.
+#: src/features/platform/crash_reports/CrashScreen.tsx
+msgid "Couldn't send, try again later."
+msgstr "Lähetys epäonnistui, yritä myöhemmin uudelleen."
 
 #. Heading when a one-time sign-in link could not sign the person in.
 #: src/features/auth/components/pages/SignInLinkPage.tsx
@@ -17893,10 +17897,6 @@ msgstr "Ilmoituksen lähettäminen epäonnistui. Yritä uudelleen."
 msgid "Failed to send reset link. Try again."
 msgstr "Palautuslinkin lähettäminen epäonnistui. Yritä uudelleen."
 
-#: src/features/app/components/BootstrapErrorScreen.tsx
-msgid "Failed to start"
-msgstr "Käynnistys epäonnistui"
-
 #. Error text in the camera preview modal when the camera stream cannot be opened. Prompts user to check OS / browser permissions.
 #: src/features/voice/components/modals/CameraPreviewModal.tsx
 msgid "Failed to start camera preview. Check your camera permissions."
@@ -21465,6 +21465,11 @@ msgstr "Sisällytä kaksivaiheisen todennuksen varakoodit PDF-tiedostoon ja tulo
 #: src/features/moderation/components/pages/ReportPage.tsx
 msgid "Include the community ID."
 msgstr "Mainitse yhteisön tunnus."
+
+#. Short note under the Send crash report button that says what a crash report contains.
+#: src/features/platform/crash_reports/CrashScreen.tsx
+msgid "Includes the error, app version and browser, never your messages."
+msgstr "Sisältää virheen, sovelluksen version ja selaimen, ei koskaan viestejäsi."
 
 #. Note under the Operator Pass price when buying one pass. The price includes tax and is paid once, it never renews.
 #: src/features/premium/components/operator_pass/checkout/OperatorPassPriceBlock.tsx
@@ -31723,8 +31728,12 @@ msgstr "Ota käyttöön käynnistämällä uudelleen"
 msgid "Release delay"
 msgstr "Vapautusviive"
 
+#. Button on the crash screen that reloads the app.
+#. Button on the crash screen that reloads the app.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Troubleshooting menu item. Reloads the renderer process. Keep short.
+#: src/features/app/components/ErrorFallback.tsx
+#: src/features/auth/flow/AuthRouteLoadError.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
 msgid "Reload"
@@ -31749,9 +31758,7 @@ msgstr "Lataa {productName} uudelleen, jotta voit käyttää verkkopäivitystä"
 msgid "Reload {productName} to use web update {version}"
 msgstr "Lataa {productName} uudelleen, jotta voit käyttää verkkopäivitystä {version}"
 
-#. Button on the crash screen that reloads the current app.
 #: src/app/AppBootstrap.tsx
-#: src/features/app/components/ErrorFallback.tsx
 msgid "Reload app"
 msgstr "Lataa sovellus uudelleen"
 
@@ -31768,6 +31775,13 @@ msgstr "Lataa uudelleen, jotta moottorin vaihdos tulee voimaan."
 #: src/features/channel/components/channel_header_components/UpdaterIcon.tsx
 msgid "Reload to update"
 msgstr "Päivitä lataamalla uudelleen"
+
+#. Crash screen text when a crash report can be sent.
+#. Crash screen text when a crash report can be sent.
+#: src/features/app/components/ErrorFallback.tsx
+#: src/features/auth/flow/AuthRouteLoadError.tsx
+msgid "Reloading usually fixes it. Sending a report helps us find the cause."
+msgstr "Uudelleenlataus yleensä korjaa tämän. Raportti auttaa meitä löytämään syyn."
 
 #. Description text in the text to speech.
 #: src/features/user/components/modals/tabs/notifications_tab/TextToSpeech.tsx
@@ -32567,6 +32581,12 @@ msgstr "Ilmoita profiilista"
 msgid "Report sent"
 msgstr "Ilmoitus lähetetty"
 
+#. Shown on a crash screen after a crash report was sent.
+#: src/features/platform/crash_reports/CrashScreen.tsx
+msgctxt "crash-report"
+msgid "Report sent"
+msgstr "Raportti lähetetty"
+
 #. Button or menu action label in the moderation report step selection. Keep it concise. Keep the tone plain and specific.
 #: src/features/moderation/components/report/ReportStepSelection.tsx
 msgid "Report type"
@@ -32751,11 +32771,13 @@ msgid "Resent"
 msgstr "Lähetetty uudelleen"
 
 #. Button that resets the theme color to the default indigo in the setup wizard branding step.
+#. Destructive button that clears local app data except preserved drafts and reloads the app.
 #: src/features/app/components/dialogs/shared/UnsavedChangesBannerContent.tsx
 #: src/features/app/components/floating/ColorPickerPopover.tsx
 #: src/features/app/components/setup/SetupBrandingFields.tsx
 #: src/features/input/components/KeybindRecorder.tsx
 #: src/features/messaging/components/modals/ImageCropModal.tsx
+#: src/features/platform/crash_reports/ResetAppDataDialog.tsx
 msgid "Reset"
 msgstr "Palauta"
 
@@ -32794,10 +32816,8 @@ msgid "Reset and restart"
 msgstr "Nollaa ja käynnistä uudelleen"
 
 #. Confirm dialog title for the destructive reset action.
-#. Destructive button on the crash screen. Clears local app data except preserved drafts.
-#. Destructive button on the startup failure screen. Clears local app data except preserved drafts.
-#: src/features/app/components/BootstrapErrorScreen.tsx
-#: src/features/app/components/ErrorFallback.tsx
+#. Text button on a crash screen that opens a confirmation to clear local app data except preserved drafts.
+#: src/features/platform/crash_reports/CrashScreen.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Reset app data"
 msgstr "Nollaa sovelluksen tiedot"
@@ -32806,6 +32826,11 @@ msgstr "Nollaa sovelluksen tiedot"
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Reset app data and restart"
 msgstr "Nollaa sovelluksen tiedot ja käynnistä uudelleen"
+
+#. Title of the confirmation shown before clearing local app data from a crash screen.
+#: src/features/platform/crash_reports/ResetAppDataDialog.tsx
+msgid "Reset app data?"
+msgstr "Nollataanko sovelluksen tiedot?"
 
 #. Confirmation title before resetting theme data in Settings > Themes.
 #: src/features/theme_settings/components/ShareAndBackUpSection.tsx
@@ -35003,6 +35028,11 @@ msgstr "Lähetä-painike"
 msgid "Send code"
 msgstr "Lähetä koodi"
 
+#. Button on a crash screen that sends one crash report to the developers of the app. Pressing it is the consent to send.
+#: src/features/platform/crash_reports/CrashScreen.tsx
+msgid "Send crash report"
+msgstr "Lähetä kaatumisraportti"
+
 #: src/features/moderation/components/report/ReportStepDetails.tsx
 msgid "Send DSA report"
 msgstr "Lähetä DSA-ilmoitus"
@@ -35169,6 +35199,11 @@ msgstr "Lähetys:"
 #: src/features/app/components/dialogs/shared/UseForwardDestinations.ts
 msgid "Sending messages is disabled in this community"
 msgstr "Viestien lähettäminen on poistettu käytöstä tässä yhteisössä"
+
+#. Disabled button label on a crash screen while a crash report is being sent.
+#: src/features/platform/crash_reports/CrashScreen.tsx
+msgid "Sending…"
+msgstr "Lähetetään…"
 
 #. Description for the stereo microphone switch in the voice settings.
 #: src/features/voice/utils/noise_suppression/NoiseSuppressionLabels.ts
@@ -36844,6 +36879,11 @@ msgctxt "security-settings-section"
 msgid "Sign-in details"
 msgstr "Kirjautumistiedot"
 
+#. Title shown in place of a sign-in step that crashed.
+#: src/features/auth/flow/AuthRouteLoadError.tsx
+msgid "Sign-in didn't load"
+msgstr "Kirjautuminen ei latautunut"
+
 #. Accessible label for the stepped sign-in panel.
 #: src/features/auth/flow/AuthLoginLayout.tsx
 msgid "Sign-in flow"
@@ -37314,19 +37354,16 @@ msgstr "Joku antoi sinulle {premiumProductName}-tilauksen lahjaksi. Etusi ovat v
 msgid "Someone is claiming this gift right now. Try again in a moment."
 msgstr ""
 
+#. Startup failure screen text when no crash report can be sent.
+#: src/features/app/components/BootstrapErrorScreen.tsx
+msgid "Something stopped the app from loading. Trying again usually fixes it."
+msgstr "Jokin esti sovelluksen latautumisen. Uusi yritys yleensä korjaa tämän."
+
 #. Generic error modal title for an unexpected failure.
 #: src/features/auth/flow/HandoffCodeDisplay.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Something went wrong"
 msgstr "Jokin meni pieleen"
-
-#: src/features/app/components/ErrorFallback.tsx
-msgid "Something went wrong and the app crashed. An update is available that may fix this issue."
-msgstr "Jokin meni pieleen ja sovellus kaatui. Saatavilla on päivitys, joka saattaa korjata tämän ongelman."
-
-#: src/features/app/components/ErrorFallback.tsx
-msgid "Something went wrong and the app crashed. Try reloading or resetting the app."
-msgstr "Jokin meni pieleen ja sovellus kaatui. Yritä ladata sovellus uudelleen tai nollata se."
 
 #: src/features/channel/components/guild_members_page/MembersTableEmptyState.tsx
 msgid "Something went wrong loading members. Try again later."
@@ -37370,6 +37407,11 @@ msgstr "Jokin meni pieleen hyvitystä käsiteltäessä. Ota yhteyttä tukeen, jo
 #: src/features/guild/components/modals/guild_tabs/GuildAuditLogTab.tsx
 msgid "Something went wrong while loading the activity log."
 msgstr "Jokin meni pieleen tarkastuslokia ladattaessa."
+
+#. Text shown in place of a sign-in step that crashed when no crash report can be sent.
+#: src/features/auth/flow/AuthRouteLoadError.tsx
+msgid "Something went wrong while loading this step. Reloading usually fixes it."
+msgstr "Tämän vaiheen lataamisessa tapahtui virhe. Uudelleenlataus yleensä korjaa tämän."
 
 #. Body of the error modal shown when opening the billing customer portal from the premium-expired nagbar fails.
 #: src/features/premium/utils/PremiumMessageDescriptors.ts
@@ -37443,6 +37485,11 @@ msgstr "Jokin meni pieleen. Lataa sivu uudelleen tai pyydä uusi vahvistussähk�
 #: src/features/auth/components/pages/AuthorizeIPPage.tsx
 msgid "Something went wrong. Reload the page or sign in again."
 msgstr "Jokin meni pieleen. Lataa sivu uudelleen tai kirjaudu uudelleen sisään."
+
+#. Crash screen text when no crash report can be sent.
+#: src/features/app/components/ErrorFallback.tsx
+msgid "Something went wrong. Reloading usually fixes it."
+msgstr "Jokin meni vikaan. Uudelleenlataus yleensä korjaa tämän."
 
 #. Description text in the pin failed modal.
 #: src/features/messaging/components/alerts/PinFailedModal.tsx
@@ -39595,14 +39642,6 @@ msgstr "Tämän instanssin ylläpitäjät tarkistavat ilmoituksesi. Emme paljast
 msgid "The API is on a different origin than this page, so setup requests are sent without your session. Check the public origin and port this instance is configured with, then reload."
 msgstr "API on eri alkuperää kuin tämä sivu, joten asetuspyynnöt lähetetään ilman istuntoasi. Tarkista tämän instanssin julkinen alkuperä ja portti, ja lataa sitten uudelleen."
 
-#: src/features/app/components/ErrorFallback.tsx
-msgid "The app crashed"
-msgstr "Sovellus kaatui"
-
-#: src/features/app/components/ErrorFallback.tsx
-msgid "The app has crashed. Checking for updates that might fix this issue…"
-msgstr "Sovellus kaatui. Tarkistetaan päivityksiä, jotka voisivat korjata ongelman…"
-
 #. Text under the heading The Operator badge on a slide in the Operator Pass checkout dialog. The quoted example is the text on the badge, translate it the way the app shows it in your language. Operator badge is a name, keep Operator in English. Never add a word that says how long the badge lasts.
 #: src/features/premium/components/operator_pass/checkout/OperatorPassShowcaseSlides.ts
 msgid "The badge on your Fluxer profile shows when you got your pass, like \"Operator Pass since November 2026\". You can hide it, or just its date, in your settings at any time."
@@ -41389,6 +41428,11 @@ msgstr "Tämä kirjautumislinkki on vanhentunut tai sitä on jo käytetty."
 msgid "This sign-in request expired or was cancelled in the {productName} app. Start again from the app."
 msgstr "Tämä kirjautumispyyntö on vanhentunut tai peruutettu {productName}-sovelluksessa. Aloita uudelleen sovelluksesta."
 
+#. Body of the confirmation shown before clearing local app data from a crash screen. Drafts are kept.
+#: src/features/platform/crash_reports/ResetAppDataDialog.tsx
+msgid "This signs you out on this device and clears local settings. Your account and messages are not affected."
+msgstr "Tämä kirjaa sinut ulos tällä laitteella ja tyhjentää paikalliset asetukset. Tilisi ja viestisi eivät muutu."
+
 #. Error shown when the gateway this session is connected to does not support stage channels yet, for example during an update.
 #: src/features/voice/engine/media_engine_facade/shared.ts
 msgid "This stage can't be joined from this connection yet. Reload Fluxer and try again."
@@ -42447,6 +42491,11 @@ msgstr "Käytä sen sijaan suojausavainta tai pääsyavainta"
 msgid "Try sending your message again."
 msgstr "Yritä lähettää viesti uudelleen."
 
+#. Startup failure screen text when a crash report can be sent.
+#: src/features/app/components/BootstrapErrorScreen.tsx
+msgid "Trying again usually fixes it. Sending a report helps us find the cause."
+msgstr "Uusi yritys yleensä korjaa tämän. Raportti auttaa meitä löytämään syyn."
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "TTS"
@@ -43147,9 +43196,7 @@ msgstr "Tuntematon yhteisö"
 msgid "Unknown device"
 msgstr "Tuntematon laite"
 
-#. Fallback diagnostic text on the crash screen when an Error object has no message.
 #. Fallback error text shown when LaTeX rendering fails without an error message.
-#: src/features/app/components/ErrorFallback.tsx
 #: src/features/messaging/components/markdown/renderers/common/CodeElements.tsx
 msgid "Unknown error"
 msgstr "Tuntematon virhe"
@@ -43673,11 +43720,6 @@ msgstr "Päivitä {productName}, jotta voit käyttää järjestelmänlaajuisia p
 #: src/features/channel/components/UnknownMessage.tsx
 msgid "Update {productName} to view this message."
 msgstr "Päivitä {productName}, jotta voit tarkastella tätä viestiä."
-
-#. Button on the crash screen that applies a found app update.
-#: src/features/app/components/ErrorFallback.tsx
-msgid "Update app"
-msgstr "Päivitä sovellus"
 
 #. Tooltip and accessible label on the channel header updater icon in the desktop app when a new desktop version must be downloaded by hand. Clicking it opens the download.
 #: src/features/channel/components/channel_header_components/UpdaterIcon.tsx

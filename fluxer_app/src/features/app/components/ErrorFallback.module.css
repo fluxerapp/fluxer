@@ -30,6 +30,15 @@
 	line-height: 2.25rem;
 }
 
+.errorFallbackAccountChoices {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--spacing-3);
+	width: 100%;
+	margin-top: var(--spacing-8);
+}
+
 .errorFallbackSubtitle {
 	font-weight: 600;
 	font-size: 1.125rem;
