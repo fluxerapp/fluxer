@@ -51,12 +51,12 @@ pub(super) async fn fetch_external_with_range(
     result
 }
 
-struct ExternalUpstream {
-    url: String,
-    response: reqwest::Response,
+pub(super) struct ExternalUpstream {
+    pub(super) url: String,
+    pub(super) response: reqwest::Response,
 }
 
-async fn send_external_request(
+pub(super) async fn send_external_request(
     app: &AppState,
     url: &str,
     method: Method,
@@ -168,8 +168,13 @@ async fn fetch_external_inner(
     } = send_external_request(app, url, Method::GET, range).await?;
     let content_type = external_content_type(response.headers());
     let declared_length = validated_content_length(response.headers());
+    let limit = if mode.allows_streaming() {
+        constants::MAX_EXTERNAL_STREAM_BYTES
+    } else {
+        constants::MAX_MEDIA_PROXY_BYTES
+    };
     if let Some(len) = declared_length
-        && len > constants::MAX_MEDIA_PROXY_BYTES as u64
+        && len > limit as u64
     {
         warn!(url = %public_net_policy::external_url_for_log(&current_url), len, "external payload too large");
         return Err(ExternalFetchError::PayloadTooLarge);
@@ -177,12 +182,8 @@ async fn fetch_external_inner(
     let status = if response.status() == StatusCode::PARTIAL_CONTENT {
         let content_range =
             bounded_single_visible_header(response.headers(), &header::CONTENT_RANGE);
-        let Some(partial) = validate_external_partial(
-            range,
-            content_range,
-            declared_length,
-            constants::MAX_MEDIA_PROXY_BYTES,
-        ) else {
+        let Some(partial) = validate_external_partial(range, content_range, declared_length, limit)
+        else {
             warn!(url = %public_net_policy::external_url_for_log(&current_url), "invalid upstream partial response");
             external_metrics.fetch_failures.inc();
             return Err(ExternalFetchError::FetchFailed);
@@ -304,7 +305,10 @@ pub(super) async fn buffer_external_body(
     .await
 }
 
-fn bounded_single_visible_header<'a>(headers: &'a HeaderMap, name: &HeaderName) -> Option<&'a str> {
+pub(super) fn bounded_single_visible_header<'a>(
+    headers: &'a HeaderMap,
+    name: &HeaderName,
+) -> Option<&'a str> {
     let mut values = headers.get_all(name).iter();
     let value = values.next()?;
     if values.next().is_some() || value.as_bytes().len() > PUBLIC_MEDIA_MAX_HEADER_VALUE_BYTES {
@@ -313,7 +317,7 @@ fn bounded_single_visible_header<'a>(headers: &'a HeaderMap, name: &HeaderName) 
     value.to_str().ok()
 }
 
-fn validated_content_length(headers: &HeaderMap) -> Option<u64> {
+pub(super) fn validated_content_length(headers: &HeaderMap) -> Option<u64> {
     let mut values = headers.get_all(header::CONTENT_LENGTH).iter();
     let value = values.next()?;
     if values.next().is_some() || value.as_bytes().len() > PUBLIC_MEDIA_MAX_HEADER_VALUE_BYTES {

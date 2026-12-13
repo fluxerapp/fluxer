@@ -24,6 +24,7 @@ pub struct MetadataOptions {
     pub placeholder: bool,
     pub nsfw: NSFWPolicy,
     pub deadline_ms: Option<i64>,
+    pub content_hash: Option<String>,
 }
 
 impl Default for MetadataOptions {
@@ -32,6 +33,7 @@ impl Default for MetadataOptions {
             placeholder: true,
             nsfw: NSFWPolicy::Disabled,
             deadline_ms: None,
+            content_hash: None,
         }
     }
 }
@@ -248,7 +250,10 @@ fn metadata_blocking(request: MetadataBlockingRequest<'_>) -> Result<PreparedMet
     };
 
     let format = metadata_format(content_type);
-    let content_hash = hex::encode(Sha256::digest(input));
+    let content_hash = options
+        .content_hash
+        .clone()
+        .unwrap_or_else(|| hex::encode(Sha256::digest(input)));
     Ok(PreparedMetadata {
         response: MetadataResponse {
             content_type: content_type.to_owned(),
