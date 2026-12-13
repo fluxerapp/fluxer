@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
-fluxer_common = { path = "../fluxer_common", version = "0.1.0" }
+fluxer-common = { path = "../fluxer-common", version = "0.1.0" }
 anyhow = "1.0.105"
 async-nats = "0.53"
 async-trait = "0.1"

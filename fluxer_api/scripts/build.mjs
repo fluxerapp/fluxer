@@ -11,7 +11,7 @@ const OUT_DIR = join(API_ROOT, 'dist');
 const WORKSPACE_PREFIXES = ['@app/', '@pkgs/', '@fluxer/'];
 const BUNDLED_LOCALES_DIR = './locales/';
 const LOCALE_CATALOGS = {
-	errors: join(API_ROOT, '../packages/errors/src/i18n/weblate/locales'),
+	errors: join(API_ROOT, '../fluxer_common/js/fluxer-errors/src/i18n/weblate/locales'),
 	email: join(API_ROOT, 'pkgs/email/src/email_i18n/weblate/locales'),
 	content: join(API_ROOT, 'src/api/content_i18n/weblate/locales'),
 };

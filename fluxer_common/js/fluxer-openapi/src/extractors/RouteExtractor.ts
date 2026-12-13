@@ -691,7 +691,7 @@ export function extractRoutesFromControllers(controllerPaths: Array<string>): Ar
 				`The route extractor could not read ${unresolved.length.toString()} route path(s). A path it cannot read is a route`,
 				'that would vanish from openapi.json and from the docs coverage gate without a trace, so extraction',
 				'stops here instead. Give the path a literal, or a const the resolver can follow, or teach',
-				'packages/openapi/src/extractors/StaticPathResolver.ts to read the expression.',
+				'fluxer_common/js/fluxer-openapi/src/extractors/StaticPathResolver.ts to read the expression.',
 				...lines,
 			].join('\n'),
 		);

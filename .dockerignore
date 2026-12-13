@@ -43,8 +43,8 @@
 
 /fluxer_media_proxy/fuzz/artifacts/
 /fluxer_media_proxy/fuzz/corpus/
-/packages/markdown_parser/rust/fuzz/artifacts/
-/packages/markdown_parser/rust/fuzz/corpus/
+/fluxer_common/js/fluxer-markdown-parser/rust/fuzz/artifacts/
+/fluxer_common/js/fluxer-markdown-parser/rust/fuzz/corpus/
 
 /app-dist-output/
 /artifacts/

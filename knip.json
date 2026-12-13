@@ -66,22 +66,22 @@
 			"entry": ["scripts/*.ts", "src/**/*.astro"],
 			"project": ["src/**/*.{ts,astro,mdx}", "scripts/**/*.ts"]
 		},
-		"packages/openapi": {
+		"fluxer_common/js/fluxer-openapi": {
 			"project": ["src/**/*.ts"]
 		},
-		"packages/schema": {
+		"fluxer_common/js/fluxer-schema": {
 			"project": ["src/**/*.ts", "!src/gen/**"]
 		},
-		"packages/voice_engine_v2": {
+		"fluxer_common/js/fluxer-voice-engine-v2": {
 			"entry": ["src/**/*.bench.ts"]
 		},
-		"packages/constants": {
+		"fluxer_common/js/fluxer-constants": {
 			"ignoreExportsUsedInFile": false
 		},
-		"packages/markdown_parser": {
+		"fluxer_common/js/fluxer-markdown-parser": {
 			"project": ["ts/**/*.ts"]
 		},
-		"packages/config": {
+		"fluxer_common/js/fluxer-config": {
 			"ignoreExportsUsedInFile": false
 		}
 	}

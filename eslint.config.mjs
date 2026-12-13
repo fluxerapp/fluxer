@@ -313,8 +313,8 @@ export default [
 			'fluxer_app/src/**/*.{ts,tsx}',
 			'fluxer_api/src/**/*.ts',
 			'fluxer_desktop/src/**/*.ts',
-			'packages/*/src/**/*.ts',
-			'packages/*/ts/**/*.ts',
+			'fluxer_common/js/*/src/**/*.ts',
+			'fluxer_common/js/*/ts/**/*.ts',
 		],
 		ignores: [
 			'**/*.test.ts',

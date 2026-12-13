@@ -488,6 +488,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "fluxer-common"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64",
+ "hex",
+ "hmac",
+ "http",
+ "libc",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+ "tokio",
+ "tokio-util",
+ "tower-layer",
+ "tower-service",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+]
+
+[[package]]
 name = "fluxer-media-proxy"
 version = "0.1.0"
 dependencies = [
@@ -497,7 +521,7 @@ dependencies = [
  "bytes",
  "cc",
  "clap",
- "fluxer_common",
+ "fluxer-common",
  "futures-util",
  "hex",
  "hmac",
@@ -533,33 +557,9 @@ dependencies = [
 name = "fluxer-media-proxy-fuzz"
 version = "0.0.0"
 dependencies = [
+ "fluxer-common",
  "fluxer-media-proxy",
- "fluxer_common",
  "libfuzzer-sys",
-]
-
-[[package]]
-name = "fluxer_common"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "base64",
- "hex",
- "hmac",
- "http",
- "libc",
- "reqwest",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
- "tokio",
- "tokio-util",
- "tower-layer",
- "tower-service",
- "tracing",
- "tracing-subscriber",
- "url",
 ]
 
 [[package]]

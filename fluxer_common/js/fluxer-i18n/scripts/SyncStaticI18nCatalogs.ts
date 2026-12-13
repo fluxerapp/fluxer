@@ -9,7 +9,7 @@ import {STATIC_I18N_LOCALES, type StaticI18nLocale} from '@fluxer/i18n/src/runti
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const REPO_ROOT = path.resolve(__dirname, '../../..');
+const REPO_ROOT = path.resolve(__dirname, '../../../..');
 
 type FlatCatalog = Record<string, string>;
 
@@ -35,9 +35,9 @@ const CATALOGS: Array<StaticCatalogConfig> = [
 	{
 		name: 'errors',
 		kind: 'flat',
-		sourceModulePath: path.join(REPO_ROOT, 'packages/errors/src/i18n/ErrorI18nMessages.ts'),
+		sourceModulePath: path.join(REPO_ROOT, 'fluxer_common/js/fluxer-errors/src/i18n/ErrorI18nMessages.ts'),
 		sourceExportName: 'ERROR_I18N_MESSAGES',
-		weblateDir: path.join(REPO_ROOT, 'packages/errors/src/i18n/weblate'),
+		weblateDir: path.join(REPO_ROOT, 'fluxer_common/js/fluxer-errors/src/i18n/weblate'),
 	},
 	{
 		name: 'email',

@@ -8,7 +8,7 @@ import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 const VECTORS_PATH = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
-	'../../../../fluxer_common/src/testdata/filesystem_storage_vectors.json',
+	'../../../../../fluxer_common/rs/fluxer-common/src/testdata/filesystem_storage_vectors.json',
 );
 
 const uploadsTtl = (

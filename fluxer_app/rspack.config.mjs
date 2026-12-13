@@ -25,7 +25,7 @@ import {
 	BOOT_STATE_EXPECTED_VALUE,
 	BOOT_STATE_FORMAT_META_NAME,
 	bootStatePayloadFormat,
-} from '../packages/desktop_ipc/src/BootStateContract.ts';
+} from '../fluxer_common/js/fluxer-desktop-ipc/src/BootStateContract.ts';
 import {getLinguiSwcPluginConfig} from './scripts/build/rspack/lingui.mjs';
 import {staticFilesPlugin} from './scripts/build/rspack/static-files.mjs';
 import {moduleMapPlugin} from './scripts/module-map/index.ts';
@@ -41,6 +41,13 @@ const MONOREPO_ROOT = path.resolve(__dirname, '..');
 const SRC_DIR = path.join(ROOT_DIR, 'src');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
 const PKGS_DIR = path.join(ROOT_DIR, 'pkgs');
+const FLUXER_COMMON_JS_DIR = path.join(MONOREPO_ROOT, 'fluxer_common', 'js');
+const FLUXER_COMMON_JS_ALIASES = Object.fromEntries(
+	readdirSync(FLUXER_COMMON_JS_DIR).map((dir) => [
+		`@fluxer/${dir.replace(/^fluxer-/, '').replaceAll('-', '_')}`,
+		path.join(FLUXER_COMMON_JS_DIR, dir),
+	]),
+);
 const PUBLIC_DIR = path.join(ROOT_DIR, 'assets');
 const BROWSER_ASSERT_STRICT_MODULE = path.join(SRC_DIR, 'features', 'platform', 'utils', 'BrowserAssertStrict.ts');
 const DEFAULT_DEV_SERVER_PORT = 3000;
@@ -729,14 +736,13 @@ export default () => {
 				),
 				'@app': SRC_DIR,
 				'@fluxer/voice_engine_v2/bridge': path.join(
-					MONOREPO_ROOT,
-					'packages',
-					'voice_engine_v2',
+					FLUXER_COMMON_JS_DIR,
+					'fluxer-voice-engine-v2',
 					'src',
 					'bridge',
 					'index.ts',
 				),
-				'@fluxer': path.join(MONOREPO_ROOT, 'packages'),
+				...FLUXER_COMMON_JS_ALIASES,
 				'@pkgs': PKGS_DIR,
 				'assert/strict': BROWSER_ASSERT_STRICT_MODULE,
 				'livekit-client$': path.join(PKGS_DIR, 'livekit-client/src/index.ts'),
@@ -964,7 +970,7 @@ export default () => {
 			}),
 			staticFilesPlugin({
 				staticCdnEndpoint: normalizedStaticCdnEndpoint,
-				fontsDir: path.join(MONOREPO_ROOT, 'packages', 'fonts'),
+				fontsDir: path.join(MONOREPO_ROOT, 'fluxer_common', 'js', 'fluxer-fonts'),
 				wasmCratesDir: path.join(ROOT_DIR, 'rust'),
 			}),
 			new DefinePlugin({

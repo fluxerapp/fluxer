@@ -32,7 +32,7 @@ serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
 itoa = "=1.0.19"
 memchr = "=2.8.4"
-fluxer_markdown_parser = { path = "../../packages/markdown_parser/rust" }
+fluxer-markdown-parser = { path = "../../fluxer_common/js/fluxer-markdown-parser/rust" }
 perm_core = { path = "crates/perm_core" }
 perm_nif = { path = "crates/perm_nif" }
 ml_core = { path = "crates/ml_core" }

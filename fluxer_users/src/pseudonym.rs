@@ -147,8 +147,9 @@ mod tests {
     use super::*;
     use serde_json::Value;
 
-    const VECTORS: &str =
-        include_str!("../../fluxer_common/src/testdata/profile_pseudonym_vectors.json");
+    const VECTORS: &str = include_str!(
+        "../../fluxer_common/rs/fluxer-common/src/testdata/profile_pseudonym_vectors.json"
+    );
 
     fn fixture() -> Value {
         serde_json::from_str(VECTORS).expect("the pseudonym vectors parse as json")

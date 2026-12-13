@@ -4499,8 +4499,9 @@ mod tests {
         }
     }
 
-    const SIGNATURE_VECTORS: &str =
-        include_str!("../../fluxer_common/src/testdata/attachment_url_signature_vectors.json");
+    const SIGNATURE_VECTORS: &str = include_str!(
+        "../../fluxer_common/rs/fluxer-common/src/testdata/attachment_url_signature_vectors.json"
+    );
     const SIGNED_CHANNEL_ID: i64 = 1_544_725_486_800_732_163;
     const SIGNED_ATTACHMENT_ID: i64 = 1_544_971_349_200_470_016;
     const SIGNED_FILENAME: &str = "cat.gif";

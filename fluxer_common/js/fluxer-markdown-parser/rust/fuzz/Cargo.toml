@@ -10,7 +10,7 @@ publish = false
 cargo-fuzz = true
 
 [dependencies]
-fluxer_markdown_parser = { path = ".." }
+fluxer-markdown-parser = { path = ".." }
 libfuzzer-sys = "0.4"
 serde_json = "1.0"
 

@@ -28,7 +28,7 @@ function discoverSchemaModules(rootDir: string): Array<string> {
 	return results.sort();
 }
 function getModulePaths(basePath: string): Array<string> {
-	const schemaDomains = path.join(basePath, 'packages', 'schema', 'src', 'domains');
+	const schemaDomains = path.join(basePath, 'fluxer_common', 'js', 'fluxer-schema', 'src', 'domains');
 	return discoverSchemaModules(schemaDomains);
 }
 export async function loadSchemas(basePath: string): Promise<Map<string, z.ZodType>> {

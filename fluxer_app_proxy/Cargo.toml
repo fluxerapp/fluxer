@@ -9,7 +9,7 @@ publish = false
 anyhow = "1.0.105"
 axum = "0.8.9"
 base64 = "0.23"
-fluxer_common = { path = "../fluxer_common" }
+fluxer-common = { path = "../fluxer_common/rs/fluxer-common" }
 futures-util = { version = "0.3.34", default-features = false, features = ["std"] }
 hex = "0.4"
 rand = "0.10"

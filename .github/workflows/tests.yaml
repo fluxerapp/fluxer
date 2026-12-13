@@ -397,7 +397,7 @@ jobs:
       - name: Check drift of synced catalogs
         run: |
           if ! git diff --exit-code -- \
-            packages/errors/src/i18n/weblate \
+            fluxer_common/js/fluxer-errors/src/i18n/weblate \
             fluxer_api/pkgs/email/src/email_i18n/weblate \
             fluxer_api/pkgs/email/src/email_i18n/EmailI18nTypes.generated.ts \
             fluxer_api/pkgs/email/src/email_html/EmailHtmlLayouts.generated.ts \

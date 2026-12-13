@@ -6,7 +6,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const REPO_ROOT = path.resolve(__dirname, '../../..');
+const REPO_ROOT = path.resolve(__dirname, '../../../..');
 const GENERATED_HEADER = '// SPDX-License-Identifier: AGPL-3.0-or-later\n\n';
 const EMAIL_MESSAGES_MODULE = path.join(REPO_ROOT, 'fluxer_api/pkgs/email/src/email_i18n/EmailI18nMessages.ts');
 const EMAIL_MESSAGES_EXPORT = 'EMAIL_I18N_MESSAGES';

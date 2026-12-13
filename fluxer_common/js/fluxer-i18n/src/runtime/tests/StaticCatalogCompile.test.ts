@@ -7,12 +7,12 @@ import {extractMessageTemplateVariables} from '@fluxer/i18n/src/runtime/MessageC
 import MessageFormat from '@messageformat/core';
 import {describe, expect, it} from 'vitest';
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../..');
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../../..');
 
 const CATALOG_DIRS = {
 	content: 'fluxer_api/src/api/content_i18n/weblate',
 	email: 'fluxer_api/pkgs/email/src/email_i18n/weblate',
-	errors: 'packages/errors/src/i18n/weblate',
+	errors: 'fluxer_common/js/fluxer-errors/src/i18n/weblate',
 } as const;
 
 type CatalogEntry = string | {subject: string; body: string};

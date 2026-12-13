@@ -57,77 +57,77 @@ services:
           nocopy: true
       - type: volume
         source: package-config-node-modules
-        target: /workspaces/fluxer/packages/config/node_modules
+        target: /workspaces/fluxer/fluxer_common/js/fluxer-config/node_modules
         volume:
           nocopy: true
       - type: volume
         source: package-constants-node-modules
-        target: /workspaces/fluxer/packages/constants/node_modules
+        target: /workspaces/fluxer/fluxer_common/js/fluxer-constants/node_modules
         volume:
           nocopy: true
       - type: volume
         source: package-date-utils-node-modules
-        target: /workspaces/fluxer/packages/date_utils/node_modules
+        target: /workspaces/fluxer/fluxer_common/js/fluxer-date-utils/node_modules
         volume:
           nocopy: true
       - type: volume
         source: package-errors-node-modules
-        target: /workspaces/fluxer/packages/errors/node_modules
+        target: /workspaces/fluxer/fluxer_common/js/fluxer-errors/node_modules
         volume:
           nocopy: true
       - type: volume
         source: package-geo-utils-node-modules
-        target: /workspaces/fluxer/packages/geo_utils/node_modules
+        target: /workspaces/fluxer/fluxer_common/js/fluxer-geo-utils/node_modules
         volume:
           nocopy: true
       - type: volume
         source: package-hono-node-modules
-        target: /workspaces/fluxer/packages/hono/node_modules
+        target: /workspaces/fluxer/fluxer_common/js/fluxer-hono/node_modules
         volume:
           nocopy: true
       - type: volume
         source: package-i18n-node-modules
-        target: /workspaces/fluxer/packages/i18n/node_modules
+        target: /workspaces/fluxer/fluxer_common/js/fluxer-i18n/node_modules
         volume:
           nocopy: true
       - type: volume
         source: package-instance-bootstrap-node-modules
-        target: /workspaces/fluxer/packages/instance_bootstrap/node_modules
+        target: /workspaces/fluxer/fluxer_common/js/fluxer-instance-bootstrap/node_modules
         volume:
           nocopy: true
       - type: volume
         source: package-ip-utils-node-modules
-        target: /workspaces/fluxer/packages/ip_utils/node_modules
+        target: /workspaces/fluxer/fluxer_common/js/fluxer-ip-utils/node_modules
         volume:
           nocopy: true
       - type: volume
         source: package-limits-node-modules
-        target: /workspaces/fluxer/packages/limits/node_modules
+        target: /workspaces/fluxer/fluxer_common/js/fluxer-limits/node_modules
         volume:
           nocopy: true
       - type: volume
         source: package-logger-node-modules
-        target: /workspaces/fluxer/packages/logger/node_modules
+        target: /workspaces/fluxer/fluxer_common/js/fluxer-logger/node_modules
         volume:
           nocopy: true
       - type: volume
         source: package-number-utils-node-modules
-        target: /workspaces/fluxer/packages/number_utils/node_modules
+        target: /workspaces/fluxer/fluxer_common/js/fluxer-number-utils/node_modules
         volume:
           nocopy: true
       - type: volume
         source: package-openapi-node-modules
-        target: /workspaces/fluxer/packages/openapi/node_modules
+        target: /workspaces/fluxer/fluxer_common/js/fluxer-openapi/node_modules
         volume:
           nocopy: true
       - type: volume
         source: package-schema-node-modules
-        target: /workspaces/fluxer/packages/schema/node_modules
+        target: /workspaces/fluxer/fluxer_common/js/fluxer-schema/node_modules
         volume:
           nocopy: true
       - type: volume
         source: package-snowflake-node-modules
-        target: /workspaces/fluxer/packages/snowflake/node_modules
+        target: /workspaces/fluxer/fluxer_common/js/fluxer-snowflake/node_modules
         volume:
           nocopy: true
       - type: volume
@@ -207,7 +207,7 @@ services:
           nocopy: true
       - type: volume
         source: package-voice-engine-v2-node-modules
-        target: /workspaces/fluxer/packages/voice_engine_v2/node_modules
+        target: /workspaces/fluxer/fluxer_common/js/fluxer-voice-engine-v2/node_modules
         volume:
           nocopy: true
       - type: volume
