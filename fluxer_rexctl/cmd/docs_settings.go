@@ -147,6 +147,8 @@ func renderSettings(t mdx.Terms) ([]byte, error) {
 	}
 	b.WriteString("\n## Values from files\n\n")
 	b.WriteString(mdx.Prose(mdx.Code("Every setting also takes its value from a file, such as a Docker or Kubernetes secret:\n\n1. Set NAME_FILE to the path of the file.\n2. Leave `NAME` unset. Fluxer refuses to start when both have a value.\n3. Let the account Fluxer runs as read the file.", t)) + "\n")
+	b.WriteString("\n## Settings for one part\n\n")
+	b.WriteString(mdx.Prose(mdx.Code("To give one part of Fluxer its own value, put `"+settings.OverridePrefix+"`, the part's name and two underscores before the setting's name. Write the part's name in capitals with `_` for `-`, as in `"+settings.OverridePrefix+"MEDIA_PROXY__RUST_LOG=debug`. The parts are named as in the settings above, such as `api`, `media-proxy` or `messages`. That part uses this value, and the other parts keep the plain setting. With rexctl, set it with `rexctl config set`.", t)) + "\n")
 	return b.Bytes(), nil
 }
 

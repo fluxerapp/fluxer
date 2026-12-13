@@ -2022,3 +2022,7 @@ Every setting also takes its value from a file, such as a Docker or Kubernetes s
 1. Set `NAME_FILE` to the path of the file.
 2. Leave `NAME` unset. Fluxer refuses to start when both have a value.
 3. Let the account Fluxer runs as read the file.
+
+## Settings for one part
+
+To give one part of Fluxer its own value, put `FLUXER_NATIVE_`, the part's name and two underscores before the setting's name. Write the part's name in capitals with `_` for `-`, as in `FLUXER_NATIVE_MEDIA_PROXY__RUST_LOG=debug`. The parts are named as in the settings above, such as `api`, `media-proxy` or `messages`. That part uses this value, and the other parts keep the plain setting. With rexctl, set it with `rexctl config set`.

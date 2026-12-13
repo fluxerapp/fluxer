@@ -49,6 +49,7 @@ type State struct {
 	Restoring       string            `json:"restoring,omitempty"`
 	Stopped         bool              `json:"stopped"`
 	Rendered        map[string]string `json:"rendered"`
+	EnvKeys         []string          `json:"env_keys,omitempty"`
 	Mounted         map[string]string `json:"mounted"`
 	LeftInRoot      map[string]string `json:"left_in_root,omitempty"`
 	MovedSites      []string          `json:"moved_sites,omitempty"`

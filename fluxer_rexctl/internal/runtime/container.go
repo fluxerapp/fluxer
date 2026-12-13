@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"maps"
 	"net"
 	"os"
@@ -429,6 +430,25 @@ func (r *containerRT) spec(set *stack.Set, version string) (engine.SingleSpec, e
 	return ContainerSpec(r.inst, set, version, env), nil
 }
 
+func (r *containerRT) keepAdded(ctx context.Context, e containerEngine, set *stack.Set) error {
+	host := ConfigDir(r.inst) + "/fluxer.env"
+	data, err := os.ReadFile(host)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if err := r.n.KeepAdded(set, host, data, r.u.Warn); err != nil {
+		return err
+	}
+	inside, err := e.ReadSingleFile(ctx, r.name(), containerEnvFile)
+	switch {
+	case errors.Is(err, engine.ErrNoFile):
+		return nil
+	case err != nil:
+		return err
+	}
+	return r.n.KeepAdded(set, "fluxer.env in the container", inside, r.u.Warn)
+}
+
 func (r *containerRT) writeHostCopy(envData []byte) error {
 	dir := ConfigDir(r.inst)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -618,6 +638,9 @@ func (r *containerRT) apply(ctx context.Context, mode applyMode) (containerAppli
 		return a, err
 	}
 	r.n.PinEdgeBind()
+	if err := r.keepAdded(ctx, e, set); err != nil {
+		return a, err
+	}
 	if mode != applyCreate {
 		if err := r.dataGone(); err != nil {
 			return a, err
