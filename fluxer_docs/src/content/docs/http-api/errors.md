@@ -289,7 +289,7 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `MISSING_ACCESS` | You don't have access to this resource or feature |
 | `MISSING_ACL` | Missing ACL |
 | `MISSING_AUTHORIZATION` | Missing or invalid authorization header |
-| `MISSING_OAUTH_SCOPE` | The requested scope isn't supported or you don't have permission to request it |
+| `MISSING_OAUTH_SCOPE` | This token doesn't have the OAuth2 scope this request needs |
 | `MISSING_PERMISSIONS` | You don't have the permissions required to perform this action |
 | `NEW_CONVERSATIONS_LIMITED` | You can't start new conversations right now |
 | `NOT_A_BOT_APPLICATION` | This application isn't a bot |
@@ -302,7 +302,7 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `NO_PASSKEYS_REGISTERED` | No passkeys are registered |
 | `NO_PENDING_DELETION` | Invalid request |
 | `NO_TAGS_AVAILABLE_TO_NON_MODERATORS` | A tag is required, but only moderators can apply the tags in this channel |
-| `NO_USERS_WITH_FLUXERTAG_EXIST` | There are too many users with this username |
+| `NO_USERS_WITH_FLUXERTAG_EXIST` | No user has that username and tag |
 | `NSFW_CONTENT_AGE_RESTRICTED` | This mature content isn't available to your account |
 | `PASSKEY_AUTHENTICATION_FAILED` | Passkey authentication failed |
 | `PASSKEY_CONFIRMATION_REQUIRED` | Use one of your passkeys to confirm it works before you turn on passkey two-factor authentication |
@@ -312,7 +312,7 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `POLL_EXPIRED` | This poll has ended |
 | `POLLS_UNAVAILABLE` | Polls aren't available for your account |
 | `POLL_VOTE_EMAIL_VERIFICATION_REQUIRED` | Email verification is required for this action |
-| `PREMIUM_PURCHASE_BLOCKED` | No active subscription |
+| `PREMIUM_PURCHASE_BLOCKED` | You can't make this purchase right now |
 | `PREVIEW_MUST_BE_JPEG` | Preview must be JPEG |
 | `PROCESSING_FAILED` | We couldn't process the request |
 | `PROFILE_EMAIL_VERIFICATION_REQUIRED` | Email verification is required for this action |

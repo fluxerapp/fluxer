@@ -183,12 +183,12 @@ export const ERROR_I18N_MESSAGES = {
 	'auth_and_oauth.invalid_or_expired_sso_state': 'Invalid or expired SSO state. Please start the sign-in flow again.',
 	'auth_and_oauth.invalid_or_expired_ticket': 'Invalid or expired ticket.',
 	'auth_and_oauth.invalid_proof_token': 'Invalid proof token.',
-	'auth_and_oauth.invalid_scope': "The requested scope isn't supported or you don't have permission to request it.",
 	'auth_and_oauth.invalid_sso_authorization_code': 'Invalid SSO authorization code.',
 	'auth_and_oauth.invalid_sso_token': 'Invalid SSO token.',
 	'auth_and_oauth.local_sign_in_method_required':
 		'Add another way to sign in, such as a password or passkey, before you disconnect single sign-on.',
 	'auth_and_oauth.missing_authorization': 'Missing or invalid authorization header.',
+	'auth_and_oauth.missing_oauth_scope': "This token doesn't have the OAuth2 scope this request needs.",
 	'auth_and_oauth.must_start_session_before_sending_messages': 'You must start a session before sending messages.',
 	'auth_and_oauth.origin_handoff_nonce_invalid': "This sign-in transfer doesn't match the one you started.",
 	'auth_and_oauth.passkey_bridge_nonce_invalid': 'This passkey request could not be confirmed. Try again.',
@@ -666,6 +666,7 @@ export const ERROR_I18N_MESSAGES = {
 		"You can't use custom stickers outside their source communities without Plutonium.",
 	'premium_and_plans.discriminator_change_requires_premium': 'Changing your discriminator requires Plutonium.',
 	'premium_and_plans.no_active_subscription': 'No active subscription.',
+	'premium_and_plans.purchase_blocked': "You can't make this purchase right now.",
 	'premium_and_plans.visionary_required_for_discriminator':
 		'You must be on the Visionary lifetime plan to use that discriminator.',
 	'rate_limits.accent_color_changed_too_often':
@@ -803,6 +804,7 @@ export const ERROR_I18N_MESSAGES = {
 	'usernames_and_tags.display_name_reserved_terms': 'Display name can\'t contain "system message".',
 	'usernames_and_tags.global_name_length_invalid': 'Global name must be between {min} and {max} characters.',
 	'usernames_and_tags.global_name_reserved_value': 'Global name can\'t be "everyone" or "here".',
+	'usernames_and_tags.no_user_with_this_tag': 'No user has that username and tag.',
 	'usernames_and_tags.tag_already_taken': 'This tag is already taken.',
 	'usernames_and_tags.too_many_users_with_this_username': 'There are too many users with this username.',
 	'usernames_and_tags.too_many_users_with_username_try_different':
