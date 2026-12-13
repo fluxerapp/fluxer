@@ -5,6 +5,7 @@ import {BootstrapErrorKind, classifyBootstrapError} from '@app/features/app/comp
 import {type BootstrapAccounts, BootstrapErrorScreen} from '@app/features/app/components/BootstrapErrorScreen';
 import {notifyFirstContentPainted} from '@app/features/boot_state/BootDomFrame';
 import {AppI18nProvider} from '@app/features/i18n/components/AppI18nProvider';
+import CrashReporter from '@app/features/platform/crash_reports/CrashReporter';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {i18n} from '@lingui/core';
 import ReactDOM from 'react-dom/client';
@@ -37,10 +38,11 @@ export async function reportBootstrapError(error: unknown): Promise<void> {
 	if (!container) {
 		throw new Error('Missing #root element');
 	}
-	const accounts =
-		classifyBootstrapError(normalized, navigator.onLine) === BootstrapErrorKind.UNREACHABLE
-			? await loadBootstrapAccounts()
-			: null;
+	const unreachable = classifyBootstrapError(normalized, navigator.onLine) === BootstrapErrorKind.UNREACHABLE;
+	if (!unreachable) {
+		CrashReporter.capture(normalized, 'startup');
+	}
+	const accounts = unreachable ? await loadBootstrapAccounts() : null;
 	ensureActiveLocale();
 	ReactDOM.createRoot(container).render(
 		<AppI18nProvider i18n={i18n}>

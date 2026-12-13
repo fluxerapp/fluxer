@@ -176,6 +176,7 @@ export const Endpoints = {
 	STRIPE_CHECKOUT_SUBSCRIPTION: '/stripe/checkout/subscription',
 	STRIPE_CHECKOUT_GIFT: '/stripe/checkout/gift',
 	BILLING_DOCUMENT_PDF: (documentId: string) => `/users/@me/billing/documents/${encodeURIComponent(documentId)}/pdf`,
+	CLIENT_CRASH_REPORTS: '/client/crash-reports',
 	OPERATOR_PASS_STATE: '/operator-pass/state',
 	OPERATOR_PASS_CHECKOUT: '/operator-pass/checkout',
 	OPERATOR_PASS_PURCHASES: '/operator-pass/purchases',

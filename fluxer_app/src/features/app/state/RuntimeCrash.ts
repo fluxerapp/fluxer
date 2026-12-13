@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import CrashReporter from '@app/features/platform/crash_reports/CrashReporter';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {makeAutoObservable} from 'mobx';
 
@@ -28,6 +29,7 @@ class RuntimeCrash {
 			return this.fatalError;
 		}
 		this.fatalError = normalizedError;
+		CrashReporter.capture(normalizedError, 'fatal');
 		logger.fatal('Triggering fatal runtime crash', normalizedError);
 		return normalizedError;
 	}

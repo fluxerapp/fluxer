@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {flushBootHydration} from '@app/features/boot_state/BootHydration';
+import {recordCrashBreadcrumb} from '@app/features/platform/crash_reports/Breadcrumbs';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {closeBottomSheetThen} from '@app/features/ui/bottom_sheet/BottomSheetTransitionUtils';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
@@ -50,6 +51,7 @@ function pushModal(modal: ModalRender, explicitPortalHost?: ExplicitPortalHostPu
 	if (isDuplicateModal(modal.modalType)) return;
 	const isBackground = isBackgroundModal(modal.modalType);
 	const key = generateModalKey();
+	recordCrashBreadcrumb('modal', modal.modalType ?? 'modal');
 	logger.debug(`Pushing modal: ${key} (background=${isBackground})`);
 	const options =
 		explicitPortalHost == null
@@ -80,6 +82,7 @@ export function pushWithKey(modal: ModalRender, key: string): void {
 		Modal.update(key, () => modal, isBackground ? getPushOptions(true) : {isBackground});
 		return;
 	}
+	recordCrashBreadcrumb('modal', modal.modalType ?? 'modal');
 	logger.debug(`Pushing modal with key: ${key} (background=${isBackground})`);
 	Modal.push(modal, key, getPushOptions(isBackground));
 }

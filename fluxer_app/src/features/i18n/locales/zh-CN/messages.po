@@ -2591,6 +2591,16 @@ msgstr "{productName} 无法为该应用的音频启动安全的隔离路由。"
 msgid "{productName} could not connect to the update service. Check your connection and try again."
 msgstr "{productName} 无法连接到更新服务。请检查你的网络连接，然后重试。"
 
+#. Title of the startup failure screen. productName is the app name, such as Fluxer.
+#: src/features/app/components/BootstrapErrorScreen.tsx
+msgid "{productName} couldn't start"
+msgstr "{productName} 无法启动"
+
+#. Title of the crash screen. productName is the app name, such as Fluxer.
+#: src/features/app/components/ErrorFallback.tsx
+msgid "{productName} crashed"
+msgstr "{productName} 已崩溃"
+
 #. Invite page notice shown when automated raid protection pauses invites. productName is the Fluxer product name.
 #: src/features/invite/utils/InviteMessageDescriptors.ts
 msgid "{productName} detected a potential raid in this community, so invites are paused."
@@ -2610,10 +2620,6 @@ msgstr "{productName} 检测到潜在的突袭，因此新用户暂时无法加�
 #: src/features/auth/flow/AccountRestrictionScreen.tsx
 msgid "{productName} doesn't allow sign-ups or sign-ins from this network."
 msgstr "{productName} 不允许从此网络注册或登录。"
-
-#: src/features/app/components/BootstrapErrorScreen.tsx
-msgid "{productName} failed to start properly. This could be due to corrupted data or a temporary issue."
-msgstr "{productName} 未能正常启动。这可能是由于数据损坏或暂时性问题。"
 
 #. Banner in a web app installed on iPhone, iPad or Mac. productName is the app name. host is the new domain. Home Screen and Dock are Apple names.
 #: src/features/app/components/layout/app_layout/nagbars/DomainMovedNagbar.tsx
@@ -8216,6 +8222,7 @@ msgstr "无法在此上传文件"
 #. Button that closes the delete channel confirmation without deleting.
 #. Button that closes the device logout confirmation without changes.
 #. Button that closes the regenerate backup codes confirmation without changes.
+#. Button that closes the reset app data confirmation without changing anything.
 #. Generic secondary-button label that dismisses a modal/sheet/form without saving.
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/auth/components/modals/AccountDeleteModal.tsx
@@ -8252,6 +8259,7 @@ msgstr "无法在此上传文件"
 #: src/features/moderation/components/modals/BanMemberModal.tsx
 #: src/features/moderation/components/modals/RemoveTimeoutModal.tsx
 #: src/features/moderation/components/modals/TimeoutMemberModal.tsx
+#: src/features/platform/crash_reports/ResetAppDataDialog.tsx
 #: src/features/theme/components/modals/ThemeAcceptModal.tsx
 #: src/features/user/components/modals/BouncedEmailChangeModal.tsx
 #: src/features/user/components/modals/EmailChangeModal.tsx
@@ -11533,8 +11541,6 @@ msgstr "已将统计数据 JSON 复制到剪贴板"
 
 #. Generic success toast confirming that content was copied to the clipboard.
 #. Toast shown after copying text to the clipboard succeeds.
-#. Toast shown after copying text to the clipboard succeeds.
-#: src/features/app/components/BootstrapErrorScreen.tsx
 #: src/features/ui/action_menu/items/MediaMenuData.tsx
 #: src/features/ui/commands/TextCopyCommands.ts
 msgid "Copied to clipboard"
@@ -11857,13 +11863,6 @@ msgstr "复制身份组 ID"
 #: src/features/auth/components/modals/MfaTotpEnableModal.tsx
 msgid "Copy setup key"
 msgstr "复制设置密钥"
-
-#. Button on the crash screen that copies developer diagnostic text.
-#. Button on the crash screen that copies developer diagnostic text.
-#: src/features/app/components/BootstrapErrorScreen.tsx
-#: src/features/app/components/ErrorFallback.tsx
-msgid "Copy stack trace"
-msgstr "复制堆栈跟踪"
 
 #. Menu item label in the screen share menu. Copies stats for nerds data as JSON to the clipboard.
 #: src/features/voice/components/StatsForNerdsCopyDescriptors.ts
@@ -12624,6 +12623,11 @@ msgstr "无法发送转交请求。请重试。"
 #: src/features/auth/hooks/useVerifyEmailAction.tsx
 msgid "Couldn't send the verification email"
 msgstr "无法发送验证邮件"
+
+#. Shown on a crash screen when sending the crash report failed.
+#: src/features/platform/crash_reports/CrashScreen.tsx
+msgid "Couldn't send, try again later."
+msgstr "无法发送，请稍后再试。"
 
 #. Heading when a one-time sign-in link could not sign the person in.
 #: src/features/auth/components/pages/SignInLinkPage.tsx
@@ -17893,10 +17897,6 @@ msgstr "发送举报失败。请重试。"
 msgid "Failed to send reset link. Try again."
 msgstr "无法发送重置链接。请重试。"
 
-#: src/features/app/components/BootstrapErrorScreen.tsx
-msgid "Failed to start"
-msgstr "启动失败"
-
 #. Error text in the camera preview modal when the camera stream cannot be opened. Prompts user to check OS / browser permissions.
 #: src/features/voice/components/modals/CameraPreviewModal.tsx
 msgid "Failed to start camera preview. Check your camera permissions."
@@ -21465,6 +21465,11 @@ msgstr "在 PDF 和打印件中包含我的双重认证备份码"
 #: src/features/moderation/components/pages/ReportPage.tsx
 msgid "Include the community ID."
 msgstr "请填写社区 ID。"
+
+#. Short note under the Send crash report button that says what a crash report contains.
+#: src/features/platform/crash_reports/CrashScreen.tsx
+msgid "Includes the error, app version and browser, never your messages."
+msgstr "包含错误、应用版本和浏览器信息，绝不包含你的消息。"
 
 #. Note under the Operator Pass price when buying one pass. The price includes tax and is paid once, it never renews.
 #: src/features/premium/components/operator_pass/checkout/OperatorPassPriceBlock.tsx
@@ -31723,8 +31728,12 @@ msgstr "重新启动以应用"
 msgid "Release delay"
 msgstr "松开延迟"
 
+#. Button on the crash screen that reloads the app.
+#. Button on the crash screen that reloads the app.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Troubleshooting menu item. Reloads the renderer process. Keep short.
+#: src/features/app/components/ErrorFallback.tsx
+#: src/features/auth/flow/AuthRouteLoadError.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
 msgid "Reload"
@@ -31749,9 +31758,7 @@ msgstr "重新加载 {productName} 以使用网页版更新"
 msgid "Reload {productName} to use web update {version}"
 msgstr "重新加载 {productName} 以使用网页版更新 {version}"
 
-#. Button on the crash screen that reloads the current app.
 #: src/app/AppBootstrap.tsx
-#: src/features/app/components/ErrorFallback.tsx
 msgid "Reload app"
 msgstr "重新加载应用"
 
@@ -31768,6 +31775,13 @@ msgstr "重新加载以应用引擎更改"
 #: src/features/channel/components/channel_header_components/UpdaterIcon.tsx
 msgid "Reload to update"
 msgstr "重新加载以更新"
+
+#. Crash screen text when a crash report can be sent.
+#. Crash screen text when a crash report can be sent.
+#: src/features/app/components/ErrorFallback.tsx
+#: src/features/auth/flow/AuthRouteLoadError.tsx
+msgid "Reloading usually fixes it. Sending a report helps us find the cause."
+msgstr "重新加载通常可以解决。发送报告有助于我们找到原因。"
 
 #. Description text in the text to speech.
 #: src/features/user/components/modals/tabs/notifications_tab/TextToSpeech.tsx
@@ -32567,6 +32581,12 @@ msgstr "举报个人资料"
 msgid "Report sent"
 msgstr "举报已发送"
 
+#. Shown on a crash screen after a crash report was sent.
+#: src/features/platform/crash_reports/CrashScreen.tsx
+msgctxt "crash-report"
+msgid "Report sent"
+msgstr "报告已发送"
+
 #. Button or menu action label in the moderation report step selection. Keep it concise. Keep the tone plain and specific.
 #: src/features/moderation/components/report/ReportStepSelection.tsx
 msgid "Report type"
@@ -32751,11 +32771,13 @@ msgid "Resent"
 msgstr "已重新发送"
 
 #. Button that resets the theme color to the default indigo in the setup wizard branding step.
+#. Destructive button that clears local app data except preserved drafts and reloads the app.
 #: src/features/app/components/dialogs/shared/UnsavedChangesBannerContent.tsx
 #: src/features/app/components/floating/ColorPickerPopover.tsx
 #: src/features/app/components/setup/SetupBrandingFields.tsx
 #: src/features/input/components/KeybindRecorder.tsx
 #: src/features/messaging/components/modals/ImageCropModal.tsx
+#: src/features/platform/crash_reports/ResetAppDataDialog.tsx
 msgid "Reset"
 msgstr "重置"
 
@@ -32794,10 +32816,8 @@ msgid "Reset and restart"
 msgstr "重置并重启"
 
 #. Confirm dialog title for the destructive reset action.
-#. Destructive button on the crash screen. Clears local app data except preserved drafts.
-#. Destructive button on the startup failure screen. Clears local app data except preserved drafts.
-#: src/features/app/components/BootstrapErrorScreen.tsx
-#: src/features/app/components/ErrorFallback.tsx
+#. Text button on a crash screen that opens a confirmation to clear local app data except preserved drafts.
+#: src/features/platform/crash_reports/CrashScreen.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Reset app data"
 msgstr "重置应用数据"
@@ -32806,6 +32826,11 @@ msgstr "重置应用数据"
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Reset app data and restart"
 msgstr "重置应用数据并重启"
+
+#. Title of the confirmation shown before clearing local app data from a crash screen.
+#: src/features/platform/crash_reports/ResetAppDataDialog.tsx
+msgid "Reset app data?"
+msgstr "要重置应用数据吗？"
 
 #. Confirmation title before resetting theme data in Settings > Themes.
 #: src/features/theme_settings/components/ShareAndBackUpSection.tsx
@@ -35003,6 +35028,11 @@ msgstr "发送按钮"
 msgid "Send code"
 msgstr "发送验证码"
 
+#. Button on a crash screen that sends one crash report to the developers of the app. Pressing it is the consent to send.
+#: src/features/platform/crash_reports/CrashScreen.tsx
+msgid "Send crash report"
+msgstr "发送崩溃报告"
+
 #: src/features/moderation/components/report/ReportStepDetails.tsx
 msgid "Send DSA report"
 msgstr "发送 DSA 举报"
@@ -35169,6 +35199,11 @@ msgstr "发送："
 #: src/features/app/components/dialogs/shared/UseForwardDestinations.ts
 msgid "Sending messages is disabled in this community"
 msgstr "此社区已禁用发送消息"
+
+#. Disabled button label on a crash screen while a crash report is being sent.
+#: src/features/platform/crash_reports/CrashScreen.tsx
+msgid "Sending…"
+msgstr "正在发送…"
 
 #. Description for the stereo microphone switch in the voice settings.
 #: src/features/voice/utils/noise_suppression/NoiseSuppressionLabels.ts
@@ -36844,6 +36879,11 @@ msgctxt "security-settings-section"
 msgid "Sign-in details"
 msgstr "登录信息"
 
+#. Title shown in place of a sign-in step that crashed.
+#: src/features/auth/flow/AuthRouteLoadError.tsx
+msgid "Sign-in didn't load"
+msgstr "登录页面未能加载"
+
 #. Accessible label for the stepped sign-in panel.
 #: src/features/auth/flow/AuthLoginLayout.tsx
 msgid "Sign-in flow"
@@ -37314,19 +37354,16 @@ msgstr "有人赠送了你 {premiumProductName}。你的会员权益将保持有
 msgid "Someone is claiming this gift right now. Try again in a moment."
 msgstr ""
 
+#. Startup failure screen text when no crash report can be sent.
+#: src/features/app/components/BootstrapErrorScreen.tsx
+msgid "Something stopped the app from loading. Trying again usually fixes it."
+msgstr "有问题导致应用无法加载。重试通常可以解决。"
+
 #. Generic error modal title for an unexpected failure.
 #: src/features/auth/flow/HandoffCodeDisplay.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Something went wrong"
 msgstr "出错了"
-
-#: src/features/app/components/ErrorFallback.tsx
-msgid "Something went wrong and the app crashed. An update is available that may fix this issue."
-msgstr "出错了，应用崩溃了。有可用更新，可能会修复此问题。"
-
-#: src/features/app/components/ErrorFallback.tsx
-msgid "Something went wrong and the app crashed. Try reloading or resetting the app."
-msgstr "出错了，应用崩溃了。请尝试重新加载或重置应用。"
 
 #: src/features/channel/components/guild_members_page/MembersTableEmptyState.tsx
 msgid "Something went wrong loading members. Try again later."
@@ -37370,6 +37407,11 @@ msgstr "退款时出错了。如果问题持续出现，请联系支持团队。
 #: src/features/guild/components/modals/guild_tabs/GuildAuditLogTab.tsx
 msgid "Something went wrong while loading the activity log."
 msgstr "加载活动日志时出错了。"
+
+#. Text shown in place of a sign-in step that crashed when no crash report can be sent.
+#: src/features/auth/flow/AuthRouteLoadError.tsx
+msgid "Something went wrong while loading this step. Reloading usually fixes it."
+msgstr "加载此步骤时出错。重新加载通常可以解决。"
 
 #. Body of the error modal shown when opening the billing customer portal from the premium-expired nagbar fails.
 #: src/features/premium/utils/PremiumMessageDescriptors.ts
@@ -37443,6 +37485,11 @@ msgstr "出错了。请重新加载页面或请求新的验证邮件。"
 #: src/features/auth/components/pages/AuthorizeIPPage.tsx
 msgid "Something went wrong. Reload the page or sign in again."
 msgstr "出错了。请重新加载页面或重新登录。"
+
+#. Crash screen text when no crash report can be sent.
+#: src/features/app/components/ErrorFallback.tsx
+msgid "Something went wrong. Reloading usually fixes it."
+msgstr "出错了。重新加载通常可以解决。"
 
 #. Description text in the pin failed modal.
 #: src/features/messaging/components/alerts/PinFailedModal.tsx
@@ -39595,14 +39642,6 @@ msgstr "此实例的管理员将审核你的举报。我们不会透露举报来
 msgid "The API is on a different origin than this page, so setup requests are sent without your session. Check the public origin and port this instance is configured with, then reload."
 msgstr "API 与此页面不同源，因此设置请求不会带上你的会话。请检查此实例配置的公开源地址和端口，然后重新加载。"
 
-#: src/features/app/components/ErrorFallback.tsx
-msgid "The app crashed"
-msgstr "应用崩溃了"
-
-#: src/features/app/components/ErrorFallback.tsx
-msgid "The app has crashed. Checking for updates that might fix this issue…"
-msgstr "应用崩溃了。正在检查更新，这或许能解决问题…"
-
 #. Text under the heading The Operator badge on a slide in the Operator Pass checkout dialog. The quoted example is the text on the badge, translate it the way the app shows it in your language. Operator badge is a name, keep Operator in English. Never add a word that says how long the badge lasts.
 #: src/features/premium/components/operator_pass/checkout/OperatorPassShowcaseSlides.ts
 msgid "The badge on your Fluxer profile shows when you got your pass, like \"Operator Pass since November 2026\". You can hide it, or just its date, in your settings at any time."
@@ -41389,6 +41428,11 @@ msgstr "此登录链接已过期或已被使用。"
 msgid "This sign-in request expired or was cancelled in the {productName} app. Start again from the app."
 msgstr "此登录请求已在 {productName} 应用中过期或被取消。请从应用重新开始。"
 
+#. Body of the confirmation shown before clearing local app data from a crash screen. Drafts are kept.
+#: src/features/platform/crash_reports/ResetAppDataDialog.tsx
+msgid "This signs you out on this device and clears local settings. Your account and messages are not affected."
+msgstr "这会让你在此设备上退出登录并清除本地设置。你的账号和消息不受影响。"
+
 #. Error shown when the gateway this session is connected to does not support stage channels yet, for example during an update.
 #: src/features/voice/engine/media_engine_facade/shared.ts
 msgid "This stage can't be joined from this connection yet. Reload Fluxer and try again."
@@ -42447,6 +42491,11 @@ msgstr "改用安全密钥/通行密钥"
 msgid "Try sending your message again."
 msgstr "请重新发送消息。"
 
+#. Startup failure screen text when a crash report can be sent.
+#: src/features/app/components/BootstrapErrorScreen.tsx
+msgid "Trying again usually fixes it. Sending a report helps us find the cause."
+msgstr "重试通常可以解决。发送报告有助于我们找到原因。"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "TTS"
@@ -43147,9 +43196,7 @@ msgstr "未知社区"
 msgid "Unknown device"
 msgstr "未知设备"
 
-#. Fallback diagnostic text on the crash screen when an Error object has no message.
 #. Fallback error text shown when LaTeX rendering fails without an error message.
-#: src/features/app/components/ErrorFallback.tsx
 #: src/features/messaging/components/markdown/renderers/common/CodeElements.tsx
 msgid "Unknown error"
 msgstr "未知错误"
@@ -43673,11 +43720,6 @@ msgstr "请更新 {productName} 以在 Wayland 上使用全局快捷键。"
 #: src/features/channel/components/UnknownMessage.tsx
 msgid "Update {productName} to view this message."
 msgstr "更新 {productName} 即可查看此消息。"
-
-#. Button on the crash screen that applies a found app update.
-#: src/features/app/components/ErrorFallback.tsx
-msgid "Update app"
-msgstr "更新应用"
 
 #. Tooltip and accessible label on the channel header updater icon in the desktop app when a new desktop version must be downloaded by hand. Clicking it opens the download.
 #: src/features/channel/components/channel_header_components/UpdaterIcon.tsx

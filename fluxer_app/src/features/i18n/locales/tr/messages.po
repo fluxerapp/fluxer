@@ -2591,6 +2591,16 @@ msgstr "{productName}, bu uygulamanın sesi için güvenli ve izole bir ses yolu
 msgid "{productName} could not connect to the update service. Check your connection and try again."
 msgstr "{productName}, güncelleme hizmetine bağlanamadı. Bağlantınızı kontrol edin ve tekrar deneyin."
 
+#. Title of the startup failure screen. productName is the app name, such as Fluxer.
+#: src/features/app/components/BootstrapErrorScreen.tsx
+msgid "{productName} couldn't start"
+msgstr "{productName} başlatılamadı"
+
+#. Title of the crash screen. productName is the app name, such as Fluxer.
+#: src/features/app/components/ErrorFallback.tsx
+msgid "{productName} crashed"
+msgstr "{productName} çöktü"
+
 #. Invite page notice shown when automated raid protection pauses invites. productName is the Fluxer product name.
 #: src/features/invite/utils/InviteMessageDescriptors.ts
 msgid "{productName} detected a potential raid in this community, so invites are paused."
@@ -2610,10 +2620,6 @@ msgstr "{productName} olası bir baskın tespit ettiğinden, yeni kullanıcılar
 #: src/features/auth/flow/AccountRestrictionScreen.tsx
 msgid "{productName} doesn't allow sign-ups or sign-ins from this network."
 msgstr "{productName} bu ağdan kaydolmaya veya giriş yapmaya izin vermiyor."
-
-#: src/features/app/components/BootstrapErrorScreen.tsx
-msgid "{productName} failed to start properly. This could be due to corrupted data or a temporary issue."
-msgstr "{productName} düzgün başlatılamadı. Bu, bozuk verilerden veya geçici bir sorundan kaynaklanıyor olabilir."
 
 #. Banner in a web app installed on iPhone, iPad or Mac. productName is the app name. host is the new domain. Home Screen and Dock are Apple names.
 #: src/features/app/components/layout/app_layout/nagbars/DomainMovedNagbar.tsx
@@ -8216,6 +8222,7 @@ msgstr "Buraya dosya yüklenemiyor"
 #. Button that closes the delete channel confirmation without deleting.
 #. Button that closes the device logout confirmation without changes.
 #. Button that closes the regenerate backup codes confirmation without changes.
+#. Button that closes the reset app data confirmation without changing anything.
 #. Generic secondary-button label that dismisses a modal/sheet/form without saving.
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/auth/components/modals/AccountDeleteModal.tsx
@@ -8252,6 +8259,7 @@ msgstr "Buraya dosya yüklenemiyor"
 #: src/features/moderation/components/modals/BanMemberModal.tsx
 #: src/features/moderation/components/modals/RemoveTimeoutModal.tsx
 #: src/features/moderation/components/modals/TimeoutMemberModal.tsx
+#: src/features/platform/crash_reports/ResetAppDataDialog.tsx
 #: src/features/theme/components/modals/ThemeAcceptModal.tsx
 #: src/features/user/components/modals/BouncedEmailChangeModal.tsx
 #: src/features/user/components/modals/EmailChangeModal.tsx
@@ -11533,8 +11541,6 @@ msgstr "İstatistik JSON'u panoya kopyalandı"
 
 #. Generic success toast confirming that content was copied to the clipboard.
 #. Toast shown after copying text to the clipboard succeeds.
-#. Toast shown after copying text to the clipboard succeeds.
-#: src/features/app/components/BootstrapErrorScreen.tsx
 #: src/features/ui/action_menu/items/MediaMenuData.tsx
 #: src/features/ui/commands/TextCopyCommands.ts
 msgid "Copied to clipboard"
@@ -11857,13 +11863,6 @@ msgstr "Rol kimliğini kopyala"
 #: src/features/auth/components/modals/MfaTotpEnableModal.tsx
 msgid "Copy setup key"
 msgstr "Kurulum anahtarını kopyala"
-
-#. Button on the crash screen that copies developer diagnostic text.
-#. Button on the crash screen that copies developer diagnostic text.
-#: src/features/app/components/BootstrapErrorScreen.tsx
-#: src/features/app/components/ErrorFallback.tsx
-msgid "Copy stack trace"
-msgstr "Yığın izini kopyala"
 
 #. Menu item label in the screen share menu. Copies stats for nerds data as JSON to the clipboard.
 #: src/features/voice/components/StatsForNerdsCopyDescriptors.ts
@@ -12624,6 +12623,11 @@ msgstr "Teklif gönderilemedi. Tekrar deneyin."
 #: src/features/auth/hooks/useVerifyEmailAction.tsx
 msgid "Couldn't send the verification email"
 msgstr "Doğrulama e-postası gönderilemedi"
+
+#. Shown on a crash screen when sending the crash report failed.
+#: src/features/platform/crash_reports/CrashScreen.tsx
+msgid "Couldn't send, try again later."
+msgstr "Gönderilemedi, daha sonra tekrar deneyin."
 
 #. Heading when a one-time sign-in link could not sign the person in.
 #: src/features/auth/components/pages/SignInLinkPage.tsx
@@ -17893,10 +17897,6 @@ msgstr "Rapor gönderilemedi. Tekrar deneyin."
 msgid "Failed to send reset link. Try again."
 msgstr "Sıfırlama bağlantısı gönderilemedi. Tekrar deneyin."
 
-#: src/features/app/components/BootstrapErrorScreen.tsx
-msgid "Failed to start"
-msgstr "Başlatılamadı"
-
 #. Error text in the camera preview modal when the camera stream cannot be opened. Prompts user to check OS / browser permissions.
 #: src/features/voice/components/modals/CameraPreviewModal.tsx
 msgid "Failed to start camera preview. Check your camera permissions."
@@ -21465,6 +21465,11 @@ msgstr "İki aşamalı yedek kodlarımı PDF ve çıktıya dahil et"
 #: src/features/moderation/components/pages/ReportPage.tsx
 msgid "Include the community ID."
 msgstr "Topluluk kimliğini girin."
+
+#. Short note under the Send crash report button that says what a crash report contains.
+#: src/features/platform/crash_reports/CrashScreen.tsx
+msgid "Includes the error, app version and browser, never your messages."
+msgstr "Hatayı, uygulama sürümünü ve tarayıcıyı içerir, mesajlarınızı asla içermez."
 
 #. Note under the Operator Pass price when buying one pass. The price includes tax and is paid once, it never renews.
 #: src/features/premium/components/operator_pass/checkout/OperatorPassPriceBlock.tsx
@@ -31723,8 +31728,12 @@ msgstr "Yeniden başlatarak uygula"
 msgid "Release delay"
 msgstr "Bırakma gecikmesi"
 
+#. Button on the crash screen that reloads the app.
+#. Button on the crash screen that reloads the app.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Troubleshooting menu item. Reloads the renderer process. Keep short.
+#: src/features/app/components/ErrorFallback.tsx
+#: src/features/auth/flow/AuthRouteLoadError.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
 msgid "Reload"
@@ -31749,9 +31758,7 @@ msgstr "Web güncellemesini kullanmak için {productName} uygulamasını yeniden
 msgid "Reload {productName} to use web update {version}"
 msgstr "{version} web güncellemesini kullanmak için {productName} uygulamasını yeniden yükleyin"
 
-#. Button on the crash screen that reloads the current app.
 #: src/app/AppBootstrap.tsx
-#: src/features/app/components/ErrorFallback.tsx
 msgid "Reload app"
 msgstr "Uygulamayı yeniden yükle"
 
@@ -31768,6 +31775,13 @@ msgstr "Motor değişikliğini uygulamak için yeniden yükle"
 #: src/features/channel/components/channel_header_components/UpdaterIcon.tsx
 msgid "Reload to update"
 msgstr "Güncellemek için yeniden yükle"
+
+#. Crash screen text when a crash report can be sent.
+#. Crash screen text when a crash report can be sent.
+#: src/features/app/components/ErrorFallback.tsx
+#: src/features/auth/flow/AuthRouteLoadError.tsx
+msgid "Reloading usually fixes it. Sending a report helps us find the cause."
+msgstr "Yeniden yüklemek genellikle sorunu çözer. Rapor göndermek, nedeni bulmamıza yardımcı olur."
 
 #. Description text in the text to speech.
 #: src/features/user/components/modals/tabs/notifications_tab/TextToSpeech.tsx
@@ -32567,6 +32581,12 @@ msgstr "Profili bildir"
 msgid "Report sent"
 msgstr "Rapor gönderildi"
 
+#. Shown on a crash screen after a crash report was sent.
+#: src/features/platform/crash_reports/CrashScreen.tsx
+msgctxt "crash-report"
+msgid "Report sent"
+msgstr "Rapor gönderildi"
+
 #. Button or menu action label in the moderation report step selection. Keep it concise. Keep the tone plain and specific.
 #: src/features/moderation/components/report/ReportStepSelection.tsx
 msgid "Report type"
@@ -32751,11 +32771,13 @@ msgid "Resent"
 msgstr "Tekrar gönderildi"
 
 #. Button that resets the theme color to the default indigo in the setup wizard branding step.
+#. Destructive button that clears local app data except preserved drafts and reloads the app.
 #: src/features/app/components/dialogs/shared/UnsavedChangesBannerContent.tsx
 #: src/features/app/components/floating/ColorPickerPopover.tsx
 #: src/features/app/components/setup/SetupBrandingFields.tsx
 #: src/features/input/components/KeybindRecorder.tsx
 #: src/features/messaging/components/modals/ImageCropModal.tsx
+#: src/features/platform/crash_reports/ResetAppDataDialog.tsx
 msgid "Reset"
 msgstr "Sıfırla"
 
@@ -32794,10 +32816,8 @@ msgid "Reset and restart"
 msgstr "Sıfırla ve yeniden başlat"
 
 #. Confirm dialog title for the destructive reset action.
-#. Destructive button on the crash screen. Clears local app data except preserved drafts.
-#. Destructive button on the startup failure screen. Clears local app data except preserved drafts.
-#: src/features/app/components/BootstrapErrorScreen.tsx
-#: src/features/app/components/ErrorFallback.tsx
+#. Text button on a crash screen that opens a confirmation to clear local app data except preserved drafts.
+#: src/features/platform/crash_reports/CrashScreen.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Reset app data"
 msgstr "Uygulama verilerini sıfırla"
@@ -32806,6 +32826,11 @@ msgstr "Uygulama verilerini sıfırla"
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Reset app data and restart"
 msgstr "Uygulama verilerini sıfırla ve yeniden başlat"
+
+#. Title of the confirmation shown before clearing local app data from a crash screen.
+#: src/features/platform/crash_reports/ResetAppDataDialog.tsx
+msgid "Reset app data?"
+msgstr "Uygulama verileri sıfırlansın mı?"
 
 #. Confirmation title before resetting theme data in Settings > Themes.
 #: src/features/theme_settings/components/ShareAndBackUpSection.tsx
@@ -35003,6 +35028,11 @@ msgstr "Gönder düğmesi"
 msgid "Send code"
 msgstr "Kod gönder"
 
+#. Button on a crash screen that sends one crash report to the developers of the app. Pressing it is the consent to send.
+#: src/features/platform/crash_reports/CrashScreen.tsx
+msgid "Send crash report"
+msgstr "Çökme raporu gönder"
+
 #: src/features/moderation/components/report/ReportStepDetails.tsx
 msgid "Send DSA report"
 msgstr "DSA raporu gönder"
@@ -35169,6 +35199,11 @@ msgstr "Giden:"
 #: src/features/app/components/dialogs/shared/UseForwardDestinations.ts
 msgid "Sending messages is disabled in this community"
 msgstr "Bu toplulukta mesaj gönderme devre dışı"
+
+#. Disabled button label on a crash screen while a crash report is being sent.
+#: src/features/platform/crash_reports/CrashScreen.tsx
+msgid "Sending…"
+msgstr "Gönderiliyor…"
 
 #. Description for the stereo microphone switch in the voice settings.
 #: src/features/voice/utils/noise_suppression/NoiseSuppressionLabels.ts
@@ -36844,6 +36879,11 @@ msgctxt "security-settings-section"
 msgid "Sign-in details"
 msgstr "Giriş bilgileri"
 
+#. Title shown in place of a sign-in step that crashed.
+#: src/features/auth/flow/AuthRouteLoadError.tsx
+msgid "Sign-in didn't load"
+msgstr "Giriş yüklenemedi"
+
 #. Accessible label for the stepped sign-in panel.
 #: src/features/auth/flow/AuthLoginLayout.tsx
 msgid "Sign-in flow"
@@ -37314,19 +37354,16 @@ msgstr "Birisi size {premiumProductName} hediye etti. Ayrıcalıklarınız {date
 msgid "Someone is claiming this gift right now. Try again in a moment."
 msgstr "Şu anda biri bu hediyeyi alıyor. Birazdan tekrar dene."
 
+#. Startup failure screen text when no crash report can be sent.
+#: src/features/app/components/BootstrapErrorScreen.tsx
+msgid "Something stopped the app from loading. Trying again usually fixes it."
+msgstr "Bir şey uygulamanın yüklenmesini engelledi. Tekrar denemek genellikle sorunu çözer."
+
 #. Generic error modal title for an unexpected failure.
 #: src/features/auth/flow/HandoffCodeDisplay.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Something went wrong"
 msgstr "Bir şeyler ters gitti"
-
-#: src/features/app/components/ErrorFallback.tsx
-msgid "Something went wrong and the app crashed. An update is available that may fix this issue."
-msgstr "Bir şeyler ters gitti ve uygulama çöktü. Bu sorunu çözebilecek bir güncelleme mevcut."
-
-#: src/features/app/components/ErrorFallback.tsx
-msgid "Something went wrong and the app crashed. Try reloading or resetting the app."
-msgstr "Bir şeyler ters gitti ve uygulama çöktü. Yeniden yüklemeyi veya uygulamayı sıfırlamayı deneyin."
 
 #: src/features/channel/components/guild_members_page/MembersTableEmptyState.tsx
 msgid "Something went wrong loading members. Try again later."
@@ -37370,6 +37407,11 @@ msgstr "İadeniz yapılırken bir sorun oluştu. Bu durum devam ederse destek ek
 #: src/features/guild/components/modals/guild_tabs/GuildAuditLogTab.tsx
 msgid "Something went wrong while loading the activity log."
 msgstr "Etkinlik günlüğü yüklenirken bir sorun oluştu."
+
+#. Text shown in place of a sign-in step that crashed when no crash report can be sent.
+#: src/features/auth/flow/AuthRouteLoadError.tsx
+msgid "Something went wrong while loading this step. Reloading usually fixes it."
+msgstr "Bu adım yüklenirken bir sorun oluştu. Yeniden yüklemek genellikle sorunu çözer."
 
 #. Body of the error modal shown when opening the billing customer portal from the premium-expired nagbar fails.
 #: src/features/premium/utils/PremiumMessageDescriptors.ts
@@ -37443,6 +37485,11 @@ msgstr "Bir şeyler ters gitti. Sayfayı yeniden yükleyin veya yeni bir doğrul
 #: src/features/auth/components/pages/AuthorizeIPPage.tsx
 msgid "Something went wrong. Reload the page or sign in again."
 msgstr "Bir şeyler ters gitti. Sayfayı yeniden yükleyin veya tekrar giriş yapın."
+
+#. Crash screen text when no crash report can be sent.
+#: src/features/app/components/ErrorFallback.tsx
+msgid "Something went wrong. Reloading usually fixes it."
+msgstr "Bir sorun oluştu. Yeniden yüklemek genellikle sorunu çözer."
 
 #. Description text in the pin failed modal.
 #: src/features/messaging/components/alerts/PinFailedModal.tsx
@@ -39595,14 +39642,6 @@ msgstr "Bu sunucunun yöneticileri raporunu inceleyecek. Raporun senden geldiği
 msgid "The API is on a different origin than this page, so setup requests are sent without your session. Check the public origin and port this instance is configured with, then reload."
 msgstr "API bu sayfadan farklı bir kaynakta olduğu için kurulum istekleri oturumun olmadan gönderiliyor. Bu sunucu için yapılandırılan genel kaynağı ve portu kontrol et, ardından sayfayı yeniden yükle."
 
-#: src/features/app/components/ErrorFallback.tsx
-msgid "The app crashed"
-msgstr "Uygulama çöktü"
-
-#: src/features/app/components/ErrorFallback.tsx
-msgid "The app has crashed. Checking for updates that might fix this issue…"
-msgstr "Uygulama çöktü. Bu sorunu çözebilecek güncellemeler kontrol ediliyor…"
-
 #. Text under the heading The Operator badge on a slide in the Operator Pass checkout dialog. The quoted example is the text on the badge, translate it the way the app shows it in your language. Operator badge is a name, keep Operator in English. Never add a word that says how long the badge lasts.
 #: src/features/premium/components/operator_pass/checkout/OperatorPassShowcaseSlides.ts
 msgid "The badge on your Fluxer profile shows when you got your pass, like \"Operator Pass since November 2026\". You can hide it, or just its date, in your settings at any time."
@@ -41389,6 +41428,11 @@ msgstr "Bu giriş bağlantısının süresi dolmuş veya bağlantı zaten kullan
 msgid "This sign-in request expired or was cancelled in the {productName} app. Start again from the app."
 msgstr "Bu giriş isteğinin {productName} uygulamasında süresi doldu veya istek iptal edildi. Uygulamadan yeniden başlatın."
 
+#. Body of the confirmation shown before clearing local app data from a crash screen. Drafts are kept.
+#: src/features/platform/crash_reports/ResetAppDataDialog.tsx
+msgid "This signs you out on this device and clears local settings. Your account and messages are not affected."
+msgstr "Bu işlem bu cihazda oturumunuzu kapatır ve yerel ayarları temizler. Hesabınız ve mesajlarınız etkilenmez."
+
 #. Error shown when the gateway this session is connected to does not support stage channels yet, for example during an update.
 #: src/features/voice/engine/media_engine_facade/shared.ts
 msgid "This stage can't be joined from this connection yet. Reload Fluxer and try again."
@@ -42447,6 +42491,11 @@ msgstr "Bunun yerine güvenlik anahtarını/geçiş anahtarını dene"
 msgid "Try sending your message again."
 msgstr "Mesajınızı tekrar göndermeyi deneyin."
 
+#. Startup failure screen text when a crash report can be sent.
+#: src/features/app/components/BootstrapErrorScreen.tsx
+msgid "Trying again usually fixes it. Sending a report helps us find the cause."
+msgstr "Tekrar denemek genellikle sorunu çözer. Rapor göndermek, nedeni bulmamıza yardımcı olur."
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "TTS"
@@ -43147,9 +43196,7 @@ msgstr "Bilinmeyen topluluk"
 msgid "Unknown device"
 msgstr "Bilinmeyen cihaz"
 
-#. Fallback diagnostic text on the crash screen when an Error object has no message.
 #. Fallback error text shown when LaTeX rendering fails without an error message.
-#: src/features/app/components/ErrorFallback.tsx
 #: src/features/messaging/components/markdown/renderers/common/CodeElements.tsx
 msgid "Unknown error"
 msgstr "Bilinmeyen hata"
@@ -43673,11 +43720,6 @@ msgstr "Wayland'da sistem genelinde kısayolları kullanmak için {productName} 
 #: src/features/channel/components/UnknownMessage.tsx
 msgid "Update {productName} to view this message."
 msgstr "Bu mesajı görüntülemek için {productName} uygulamasını güncelleyin."
-
-#. Button on the crash screen that applies a found app update.
-#: src/features/app/components/ErrorFallback.tsx
-msgid "Update app"
-msgstr "Uygulamayı güncelle"
 
 #. Tooltip and accessible label on the channel header updater icon in the desktop app when a new desktop version must be downloaded by hand. Clicking it opens the download.
 #: src/features/channel/components/channel_header_components/UpdaterIcon.tsx

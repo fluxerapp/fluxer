@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {recordCrashBreadcrumb} from '@app/features/platform/crash_reports/Breadcrumbs';
 import {getProtectedSessionStorage} from '@app/features/platform/state/ProtectedWebStorage';
 
 const DEFAULT_LAZY_MODULE_LOAD_ATTEMPTS = 3;
@@ -112,7 +113,11 @@ export async function loadLazyModule<Module>(load: () => Promise<Module>): Promi
 		try {
 			return await load();
 		} catch (error) {
-			if (attempt >= attempts || !isLazyModuleLoadError(error) || isBrowserOffline()) {
+			const chunkFailure = isLazyModuleLoadError(error);
+			if (chunkFailure) {
+				recordCrashBreadcrumb('chunk', attempt >= attempts ? 'load_failed' : 'load_retry');
+			}
+			if (attempt >= attempts || !chunkFailure || isBrowserOffline()) {
 				throw error;
 			}
 			await waitForRetryDelay(resolveRetryDelay(baseRetryDelayMs, attempt));

@@ -1270,9 +1270,11 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 		>
 			<AppErrorBoundary
 				key={stepRenderAttempt}
+				crashReportKind="sign_in"
 				fallback={(error) => (
 					<AuthRouteLoadError
 						error={error}
+						showCrashReport
 						retry={() => setStepRenderAttempt((attempt) => attempt + 1)}
 						data-flx="auth.flow.auth-login-layout.step-error"
 					/>

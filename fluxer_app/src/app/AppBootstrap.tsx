@@ -14,6 +14,7 @@ import {AppI18nProvider} from '@app/features/i18n/components/AppI18nProvider';
 import {installLocaleSwitchWatchdog} from '@app/features/i18n/utils/LocaleSwitchWatchdog';
 import {installTranslationDomGuard} from '@app/features/i18n/utils/TranslationDomGuard';
 import {installScrollRestoration} from '@app/features/platform/components/router/ScrollRestoration';
+import {installCrashBreadcrumbListeners} from '@app/features/platform/crash_reports/Breadcrumbs';
 import {isDesktopLocalAppDocument} from '@app/features/platform/DesktopLocalAppRuntime';
 import type {
 	AppStorageBootstrapHandle,
@@ -36,6 +37,7 @@ const SIGNED_OUT_INSTANCE_DISCOVERY_TIMEOUT_MS = 5000;
 if (typeof window !== 'undefined' && window.history) {
 	bootstrapSyntheticHistory();
 	installScrollRestoration();
+	installCrashBreadcrumbListeners();
 }
 
 const ErrorFallback = lazy(() =>
@@ -66,6 +68,7 @@ function mountRoot(
 		root.render(
 			<>
 				<AppErrorBoundary
+					crashReportKind="render"
 					fallback={(error) => (
 						<AppI18nProvider i18n={i18n}>
 							<Suspense
