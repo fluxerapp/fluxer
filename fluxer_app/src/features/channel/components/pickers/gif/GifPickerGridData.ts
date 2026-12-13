@@ -111,23 +111,20 @@ function buildFeaturedItems(input: BuildGifPickerGridDataInput): Array<GifPicker
 	const favoriteGifPreviewEntry =
 		favoriteGifPreviewIndex >= 0 ? input.favoriteGifs[favoriteGifPreviewIndex] : undefined;
 	const favoriteGifPreview = pickBestPreviewFormat(favoriteGifPreviewEntry?.media);
+	const favoriteGifFallback =
+		[favoriteGifPreviewEntry?.proxy_url, favoriteGifPreviewEntry?.url].find(
+			(url): url is string => Boolean(url) && !GifSlugUtils.isProviderPageUrl(url ?? ''),
+		) ?? '';
 	const favoriteMemeCandidate =
 		gifvMemes.length > 0 ? (gifvMemes[Math.floor(input.featuredFavoritePreviewSeed * gifvMemes.length)] ?? null) : null;
 	const favoriteMemePreview = favoriteMemeCandidate ? freshStoredUrl(favoriteMemeCandidate.url) : '';
 	const usesFavoriteMemePreview = input.useSavedMediaForGifFavorites && input.favoriteGifs.length === 0;
 	const favoriteTilePreview = usesFavoriteMemePreview
 		? favoriteMemePreview
-		: freshStoredUrl(
-				favoriteGifPreview?.format.src || favoriteGifPreviewEntry?.proxy_url || favoriteGifPreviewEntry?.url || '',
-			);
+		: freshStoredUrl(favoriteGifPreview?.format.src || favoriteGifFallback);
 	const favoriteTileProxyPreview = usesFavoriteMemePreview
 		? favoriteTilePreview
-		: freshStoredUrl(
-				favoriteGifPreview?.format.proxy_src ||
-					favoriteGifPreviewEntry?.proxy_url ||
-					favoriteGifPreviewEntry?.url ||
-					'',
-			);
+		: freshStoredUrl(favoriteGifPreview?.format.proxy_src || favoriteGifFallback);
 	const favoriteTileContentType = (() => {
 		if (usesFavoriteMemePreview) return favoriteMemeCandidate?.contentType ?? '';
 		if (favoriteGifPreview) return inferFormatContentType(favoriteGifPreview.key);
