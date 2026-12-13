@@ -1808,14 +1808,6 @@ msgid "{count, plural, one {You're already connected to this voice channel from 
 msgstr "{count, plural, one {Jau esate prisijungę prie šio balso kanalo iš # kito įrenginio. Ką norėtumėte daryti?} few {Jau esate prisijungę prie šio balso kanalo iš # kitų įrenginių. Ką norėtumėte daryti?} many {Jau esate prisijungę prie šio balso kanalo iš # kitų įrenginių. Ką norėtumėte daryti?} other {Jau esate prisijungę prie šio balso kanalo iš # kitų įrenginių. Ką norėtumėte daryti?}}"
 
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
-msgid "{count, plural, one {You're already in this stage on # other device. What would you like to do?} other {You're already in this stage on # other devices. What would you like to do?}}"
-msgstr ""
-
-#: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
-msgid "{count, plural, one {You're already in this stage on another device. Switch to this device or cancel.} other {You're already using all # allowed connections for this stage. Switch to this device or cancel.}}"
-msgstr ""
-
-#: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "{count, plural, one {You're already using the one allowed connection for this voice channel. Switch to this device or cancel.} other {You're already using all # allowed connections for this voice channel. Switch to this device or cancel.}}"
 msgstr "{count, plural, one {Jau naudojate # leidžiamą prisijungimą prie šio balso kanalo. Perjunkite į šį įrenginį arba atšaukite.} few {Jau naudojate visus # leidžiamus prisijungimus prie šio balso kanalo. Perjunkite į šį įrenginį arba atšaukite.} many {Jau naudojate visus # leidžiamų prisijungimų prie šio balso kanalo. Perjunkite į šį įrenginį arba atšaukite.} other {Jau naudojate visus # leidžiamų prisijungimų prie šio balso kanalo. Perjunkite į šį įrenginį arba atšaukite.}}"
 
@@ -5478,6 +5470,11 @@ msgstr "Jau ištrinta"
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Already have an account?"
 msgstr "Jau turite paskyrą?"
+
+#. Title of the prompt shown when joining a stage you are already connected to on another device.
+#: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
+msgid "Already in this stage"
+msgstr "Jau esate prisijungę prie šios scenos"
 
 #. Status label on a group DM invite embed when the current user is already a member.
 #: src/features/channel/components/InviteEmbed.tsx
@@ -37892,6 +37889,11 @@ msgstr ""
 #: src/features/voice/components/compact_voice_call_view/shared.ts
 msgid "Stage. {statusText}."
 msgstr ""
+
+#. Body of the prompt shown when joining a stage you are already connected to on another device. Stages allow only one connection per user.
+#: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
+msgid "Stages allow one device at a time. Switching moves you here and disconnects your other device."
+msgstr "Scenose vienu metu galima naudoti tik vieną įrenginį. Perjungus prisijungsite iš šio įrenginio, o kitas bus atjungtas."
 
 #. Error shown when someone tries to join a stage channel while stages are turned off for the community.
 #. Toast shown when stage channels are turned off for the community or the instance.
