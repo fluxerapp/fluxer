@@ -70,6 +70,10 @@ Fluxer creates these on its first start and keeps them in its data folder, so ba
 <dt>`FLUXER_GATEWAY_RPC_AUTH_TOKEN`</dt>
 <dd>The token the api, worker, gateway and push services use to authenticate internal calls to each other. Keep it secret.</dd>
 </div>
+<div class="flx-setting" id="fluxer_media_proxy_internal_keys">
+<dt>`FLUXER_MEDIA_PROXY_INTERNAL_KEYS`</dt>
+<dd>Keys the API and workers use to call the media proxy's internal endpoints, as `id:secret` pairs separated by commas, newest first. The media proxy accepts every key in the list and callers use the first, so you can add a new key, roll, then remove the old one without downtime. When it's empty, Fluxer uses `FLUXER_MEDIA_PROXY_SECRET_KEY`. Keep the value secret.</dd>
+</div>
 <div class="flx-setting" id="fluxer_media_proxy_secret_key">
 <dt>`FLUXER_MEDIA_PROXY_SECRET_KEY`</dt>
 <dd>The key that signs the `/external/` URLs for third-party media, such as link preview images and GIF results. The API also uses it to call the media proxy's internal endpoints. It doesn't sign uploaded attachments, which use `FLUXER_MEDIA_PROXY_ATTACHMENT_URL_SECRETS_BASE64`. Changing it doesn't affect anything stored, but proxy URLs that were already handed out stop working, such as link preview images in clients that are open, until they reload. Keep the value secret.</dd>
@@ -77,6 +81,10 @@ Fluxer creates these on its first start and keeps them in its data folder, so ba
 <div class="flx-setting" id="fluxer_media_proxy_upload_relay_secret_base64">
 <dt>`FLUXER_MEDIA_PROXY_UPLOAD_RELAY_SECRET_BASE64`</dt>
 <dd>The key that signs upload relay tokens, as standard base64 that decodes to at least 32 bytes. Keep it secret.</dd>
+</div>
+<div class="flx-setting" id="fluxer_media_proxy_url_signing_keys">
+<dt>`FLUXER_MEDIA_PROXY_URL_SIGNING_KEYS`</dt>
+<dd>Keys that sign the `/external/` media URLs, as `id:secret` pairs separated by commas, newest first. New URLs use the first key and the media proxy accepts every key in the list, so URLs signed with an older key keep working until you remove it. Saved favorites store signed URLs, so keep old keys listed. When it's empty, Fluxer uses `FLUXER_MEDIA_PROXY_SECRET_KEY`. Keep the value secret.</dd>
 </div>
 <div class="flx-setting" id="fluxer_profile_pseudonym_secret">
 <dt>`FLUXER_PROFILE_PSEUDONYM_SECRET`</dt>
