@@ -178,6 +178,9 @@ func (w *archiveWriter) addFile(src, name string) error {
 func (w *archiveWriter) addTree(src, prefix string, skip []string) error {
 	return filepath.WalkDir(src, func(p string, d os.DirEntry, err error) error {
 		if err != nil {
+			if p != src && errors.Is(err, os.ErrNotExist) {
+				return nil
+			}
 			return err
 		}
 		rel, err := filepath.Rel(src, p)
@@ -195,6 +198,9 @@ func (w *archiveWriter) addTree(src, prefix string, skip []string) error {
 			name += "/" + filepath.ToSlash(rel)
 		}
 		fi, err := d.Info()
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
 		if err != nil {
 			return err
 		}
@@ -206,13 +212,18 @@ func (w *archiveWriter) addTree(src, prefix string, skip []string) error {
 			return w.add(hdr, nil)
 		case fi.Mode()&os.ModeSymlink != 0:
 			target, err := os.Readlink(p)
+			if errors.Is(err, os.ErrNotExist) {
+				return nil
+			}
 			if err != nil {
 				return err
 			}
 			hdr.Typeflag, hdr.Linkname = tar.TypeSymlink, target
 			return w.add(hdr, nil)
 		case fi.Mode().IsRegular():
-			return w.addFile(p, name)
+			if err := w.addFile(p, name); !errors.Is(err, os.ErrNotExist) {
+				return err
+			}
 		}
 		return nil
 	})

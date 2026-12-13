@@ -174,7 +174,7 @@ func NewestOf(list []Info, release string) *Info {
 	var best *Info
 	for i := range list {
 		b := &list[i]
-		if b.Release != release || b.Partial() {
+		if b.Release != release || b.Lacks(PartDatabase) {
 			continue
 		}
 		if best == nil || b.CreatedAt.After(best.CreatedAt) {

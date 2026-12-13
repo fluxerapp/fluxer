@@ -149,12 +149,16 @@ func backupWith(ctx context.Context, app *App, inst *instance.Instance, r rt.Run
 		}
 	}
 	if plan != nil && len(plan.PauseParts) > 0 {
-		what := "Fluxer's " + ui.JoinAnd(plan.PauseParts) + " parts pause while rexctl copies uploads and search data, then start again by themselves."
+		data := "uploads and search data"
+		if o.WithoutUploads || slices.Contains(o.Skip, backup.PartUploads) {
+			data = "search data"
+		}
+		what := "Fluxer's " + ui.JoinAnd(plan.PauseParts) + " parts pause while rexctl copies " + data + ", then start again by themselves."
 		switch {
 		case len(plan.PauseParts) == 1:
-			what = "Fluxer's " + plan.PauseParts[0] + " part pauses while rexctl copies uploads and search data, then starts again by itself."
+			what = "Fluxer's " + plan.PauseParts[0] + " part pauses while rexctl copies " + data + ", then starts again by itself."
 		case len(plan.PauseParts) > 4:
-			what = "Fluxer pauses while rexctl copies uploads and search data, then starts again by itself."
+			what = "Fluxer pauses while rexctl copies " + data + ", then starts again by itself."
 		}
 		app.UI.Card(ui.Card{
 			Title: "Fluxer pauses for about " + aboutDuration(plan.PauseFor),

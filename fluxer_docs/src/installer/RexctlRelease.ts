@@ -45,6 +45,7 @@ export interface RexctlRelease {
 	readonly version: string;
 	readonly min_from: string;
 	readonly schema_changed: boolean;
+	readonly uploads_changed: boolean;
 	readonly min_podman: string;
 	readonly min_docker: string;
 	readonly state_schema: number;
@@ -112,6 +113,7 @@ async function toRexctlRelease(release: GitHubRelease, version: string): Promise
 	}
 	let minFrom = '';
 	let schemaChanged = true;
+	let uploadsChanged = false;
 	let minPodman = DEFAULT_MIN_PODMAN;
 	let minDocker = DEFAULT_MIN_DOCKER;
 	let stateSchema = DEFAULT_STATE_SCHEMA;
@@ -125,6 +127,7 @@ async function toRexctlRelease(release: GitHubRelease, version: string): Promise
 		const metadata = JSON.parse(text) as {
 			min_from?: unknown;
 			schema_changed?: unknown;
+			uploads_changed?: unknown;
 			min_podman?: unknown;
 			min_docker?: unknown;
 			state_schema?: unknown;
@@ -135,6 +138,9 @@ async function toRexctlRelease(release: GitHubRelease, version: string): Promise
 		}
 		if (typeof metadata.schema_changed === 'boolean') {
 			schemaChanged = metadata.schema_changed;
+		}
+		if (typeof metadata.uploads_changed === 'boolean') {
+			uploadsChanged = metadata.uploads_changed;
 		}
 		if (typeof metadata.min_podman === 'string' && ENGINE_VERSION.test(metadata.min_podman)) {
 			minPodman = metadata.min_podman;
@@ -157,6 +163,7 @@ async function toRexctlRelease(release: GitHubRelease, version: string): Promise
 		version,
 		min_from: minFrom,
 		schema_changed: schemaChanged,
+		uploads_changed: uploadsChanged,
 		min_podman: minPodman,
 		min_docker: minDocker,
 		state_schema: stateSchema,

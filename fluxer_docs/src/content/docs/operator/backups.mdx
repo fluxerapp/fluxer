@@ -60,7 +60,7 @@ rexctl keeps the latest 3 in the `backups` folder of the instance. `rexctl backu
 </TabItem>
 </Tabs>
 
-Fluxer shows a maintenance page while it copies uploads and the search index, and stays up the rest of the time. When a backup is already running, a second one stops with "another backup or restore of this instance is running".
+Fluxer stays up while it copies the database and the uploads it keeps as files. It shows a maintenance page only while it copies the search index and the rest of its data. When a backup is already running, a second one stops with "another backup or restore of this instance is running".
 
 ## Leave parts out of a backup
 
@@ -84,7 +84,7 @@ Without rexctl, `fluxerd backup --skip uploads,search` does the same.
 
 `rexctl backup --without-uploads` is the same as `--skip uploads`. rexctl refuses a part that the way your instance runs doesn't have, and lists the parts it does have.
 
-`rexctl backup list` and `rexctl backup verify` show what each backup leaves out. When rexctl deletes older backups, it keeps the newest backup that has each part. `rexctl rollback` only uses backups with every part. On the older layout, the backup that `rexctl migrate` makes before a change has everything except the uploads. `rexctl migrate` doesn't change the uploads, and SeaweedFS keeps its data until `rexctl migrate --clean-up`.
+`rexctl backup list` and `rexctl backup verify` show what each backup leaves out. When rexctl deletes older backups, it keeps the newest backup that has each part. `rexctl rollback` only uses backups that have the database. On the older layout, the backup that `rexctl migrate` makes before a change has everything except the uploads. `rexctl migrate` doesn't change the uploads, and SeaweedFS keeps its data until `rexctl migrate --clean-up`.
 
 A restore keeps what the instance has for each part a backup leaves out, and on a new machine those parts start empty. Before it changes anything, `rexctl restore` says which parts the backup lacks. A backup without the database restores only the other parts. The database stays as it is, or starts empty on a new machine. After you restore a backup without search data on a new machine, run `rexctl search reindex`.
 

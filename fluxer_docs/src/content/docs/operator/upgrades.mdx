@@ -103,7 +103,9 @@ The image tag follows the chart version, so a newer chart upgrades Fluxer. It ta
 rexctl upgrade
 ```
 
-rexctl upgrades itself and Fluxer, takes a full backup first, and goes back to the release you had if the new one doesn't start. On Linux, `rexctl auto-upgrade on` upgrades every day or once a week, at about 04:00 unless you pass `--at`, and sends a notice after each upgrade when you set an address with `--notify`.
+rexctl upgrades itself and Fluxer, takes a full backup first, and goes back to the release you had if the new one doesn't start. `rexctl upgrade --check` shows whether the next release changes the database and what the backup before it holds.
+
+With many uploads, `rexctl upgrade --backup without-uploads` or `rexctl auto-upgrade on --backup without-uploads` leaves them out of that backup, so it is smaller and quicker. An upgrade doesn't change uploads, so the backup still takes you back. Uploads stay where they are when you go back, and files deleted after the backup stay deleted. When a release changes how uploads are stored, the backup holds them anyway. On Linux, `rexctl auto-upgrade on` upgrades every day or once a week, at about 04:00 unless you pass `--at`, and sends a notice after each upgrade when you set an address with `--notify`.
 
 </TabItem>
 </Tabs>

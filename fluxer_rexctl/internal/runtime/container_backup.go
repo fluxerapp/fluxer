@@ -36,9 +36,9 @@ type containerBackups struct{ r *containerRT }
 
 func (containerBackups) Parts() []string { return backup.FluxerdParts }
 
-func (b containerBackups) volumeSize(ctx context.Context, e containerEngine) int64 {
+func (b containerBackups) du(ctx context.Context, e containerEngine, dir string) int64 {
 	var out bytes.Buffer
-	if err := e.ExecSingle(ctx, b.r.name(), engine.ExecOptions{Stdout: &out}, append(append([]string{"du", "-sk"}, host.ExcludeFlags()...), ContainerData)...); err != nil {
+	if err := e.ExecSingle(ctx, b.r.name(), engine.ExecOptions{Stdout: &out}, append(append([]string{"du", "-sk"}, host.ExcludeFlags()...), dir)...); err != nil {
 		return -1
 	}
 	kb, err := strconv.ParseInt(strings.Fields(out.String() + " x")[0], 10, 64)
@@ -48,10 +48,20 @@ func (b containerBackups) volumeSize(ctx context.Context, e containerEngine) int
 	return kb * 1024
 }
 
-func (b containerBackups) Plan(ctx context.Context, o BackupOptions) (BackupPlan, error) {
-	if o.WithoutUploads {
-		return BackupPlan{}, withoutUploadsInContainer()
+func (b containerBackups) volumeSize(ctx context.Context, e containerEngine, skip []string) int64 {
+	size := b.du(ctx, e, ContainerData)
+	if size <= 0 || !slices.Contains(skip, backup.PartUploads) {
+		return size
 	}
+	for _, v := range uploadsVolumes {
+		if n := b.du(ctx, e, path.Join(ContainerData, native.VolumeDirName(v))); n > 0 {
+			size -= min(n, size)
+		}
+	}
+	return size
+}
+
+func (b containerBackups) Plan(ctx context.Context, o BackupOptions) (BackupPlan, error) {
 	plan := BackupPlan{NeedBytes: -1, FreeBytes: -1}
 	if free, err := backup.FreeSpace(cmp.Or(o.Dir, b.r.inst.BackupDir())); err == nil {
 		plan.FreeBytes = int64(free)
@@ -60,7 +70,7 @@ func (b containerBackups) Plan(ctx context.Context, o BackupOptions) (BackupPlan
 	if err != nil {
 		return plan, err
 	}
-	if size := b.volumeSize(ctx, e); size > 0 {
+	if size := b.volumeSize(ctx, e, skipOf(o)); size > 0 {
 		plan.NeedBytes = size * 110 / 100
 	}
 	if st, err := b.r.Status(ctx); err == nil && st.Running {
@@ -74,10 +84,6 @@ func (b containerBackups) Plan(ctx context.Context, o BackupOptions) (BackupPlan
 		}
 	}
 	return plan, nil
-}
-
-func withoutUploadsInContainer() error {
-	return unsupported("This instance backs up its uploads every time.", "Run rexctl backup without leaving out uploads.")
 }
 
 func instanceFiles(inst *instance.Instance) ([]engine.File, error) {
@@ -175,53 +181,72 @@ func freeArchivePath(dir, domain string) (string, error) {
 }
 
 func (b containerBackups) Create(ctx context.Context, s *ui.Step, o BackupOptions) (string, error) {
-	if o.WithoutUploads {
-		return "", withoutUploadsInContainer()
+	skip := skipOf(o)
+	dest, running, err := b.create(ctx, s, o, skip)
+	if len(skip) > 0 && len(o.Skip) == 0 && errors.Is(err, errSkipRefused) {
+		fullBackupInstead(s, b.r.inst.State.Release)
+		skip = nil
+		dest, running, err = b.create(ctx, s, o, nil)
 	}
-	r := b.r
-	e, err := r.engine(ctx)
 	if err != nil {
 		return "", err
 	}
+	if s != nil {
+		s.Item("copy", copiedLine(skip), ui.StateOK, "")
+	}
+	if !running {
+		return dest, nil
+	}
+	if err := b.r.n.WaitReady(ctx, engine.DefaultReadyTimeout, ShowReadiness(s, "Starting Fluxer again")); err != nil {
+		return dest, &StartAgainError{Path: dest, Err: err}
+	}
+	return dest, nil
+}
+
+var errSkipRefused = errors.New("runtime: fluxerd can't leave parts out of a backup")
+
+func (b containerBackups) create(ctx context.Context, s *ui.Step, o BackupOptions, skip []string) (string, bool, error) {
+	r := b.r
+	e, err := r.engine(ctx)
+	if err != nil {
+		return "", false, err
+	}
 	c, ok, err := e.Inspect(ctx, r.name())
 	if err != nil {
-		return "", ContainerError(err, "Couldn't read the state of Fluxer's container.")
+		return "", false, ContainerError(err, "Couldn't read the state of Fluxer's container.")
 	}
 	if !ok {
-		return "", ui.Refused("Fluxer's container isn't there, so there is nothing to back up.", "Run rexctl start to create it, then try again.")
+		return "", false, ui.Refused("Fluxer's container isn't there, so there is nothing to back up.", "Run rexctl start to create it, then try again.")
 	}
 	dir := cmp.Or(o.Dir, r.inst.BackupDir())
 	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return "", ui.Wrap(err, "Couldn't create "+dir+".", "Check that you can write there, then try again.")
+		return "", false, ui.Wrap(err, "Couldn't create "+dir+".", "Check that you can write there, then try again.")
 	}
 	files, err := instanceFiles(r.inst)
 	if err != nil {
-		return "", ui.Wrap(err, "Couldn't read rexctl's own files in "+r.inst.Dir+".", "Check that you can read them, then try again.")
+		return "", false, ui.Wrap(err, "Couldn't read rexctl's own files in "+r.inst.Dir+".", "Check that you can read them, then try again.")
 	}
 	_ = e.ExecSingle(ctx, r.name(), engine.ExecOptions{}, "rm", "-rf", containerIncludeDir)
 	staged := append([]engine.File{{Name: "backups/", Mode: 0o700}, {Name: "backups/.instance-files/", Mode: 0o700}}, prefixed("backups/.instance-files/", files)...)
 	if err := e.WriteSingleFiles(ctx, r.name(), ContainerData, ContainerUID, ContainerUID, staged...); err != nil {
-		return "", ContainerError(err, "Couldn't put rexctl's own files in the backup.")
+		return "", false, ContainerError(err, "Couldn't put rexctl's own files in the backup.")
 	}
 	dest, err := freeArchivePath(dir, r.inst.Domain())
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	partial := dest + ".partial"
 	out, err := os.OpenFile(partial, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o600)
 	if err != nil {
-		return "", ui.Wrap(err, "Couldn't write the backup to "+dir+".", "Check that you can write there, then try again.")
+		return "", false, ui.Wrap(err, "Couldn't write the backup to "+dir+".", "Check that you can write there, then try again.")
 	}
 	defer os.Remove(partial)
 	args := []string{"backup", "--config", containerEnvFile, "--out", "-", "--reason", cmp.Or(o.Reason, "manual"), "--include", containerIncludeDir}
-	if len(o.Skip) > 0 {
-		args = append(args, "--skip", strings.Join(o.Skip, ","))
-	}
-	if s != nil && c.Running() {
-		s.Title("Pausing Fluxer to copy its data")
+	if len(skip) > 0 {
+		args = append(args, "--skip", strings.Join(skip, ","))
 	}
 	var said bytes.Buffer
-	log := io.MultiWriter(stepLog{s}, &said)
+	log := io.MultiWriter(&backupWatch{s: s}, &said)
 	if c.Running() {
 		err = e.ExecSingle(ctx, r.name(), engine.ExecOptions{Stdout: out, Stderr: log}, append([]string{"fluxerd"}, args...)...)
 	} else {
@@ -235,29 +260,20 @@ func (b containerBackups) Create(ctx context.Context, s *ui.Step, o BackupOption
 	if err != nil {
 		var exit *engine.ExitError
 		if errors.As(err, &exit) && exit.Code == fluxerdNoSpace {
-			return "", ui.Wrap(err, "There isn't enough free space in "+DataPlace(r.inst)+" to make the backup.", "Free up space on the disk that holds "+dataWhere(r.inst)+", then try again.")
+			return "", false, ui.Wrap(err, "There isn't enough free space in "+DataPlace(r.inst)+" to make the backup.", "Free up space on the disk that holds "+dataWhere(r.inst)+", then try again.")
 		}
-		if len(o.Skip) > 0 && strings.Contains(said.String(), "flag provided but not defined") {
-			return "", skipUnsupported(r.inst.State.Release, err)
+		if len(skip) > 0 && strings.Contains(said.String(), "flag provided but not defined") {
+			return "", false, skipUnsupported(r.inst.State.Release, errors.Join(errSkipRefused, err))
 		}
-		return "", ContainerError(err, "Couldn't back up your instance.")
+		return "", false, ContainerError(err, "Couldn't back up your instance.")
 	}
 	if _, err := backup.Verify(partial); err != nil {
-		return "", ui.Wrap(err, "The backup didn't come out complete.", "Run rexctl backup --verbose to see why.")
+		return "", false, ui.Wrap(err, "The backup didn't come out complete.", "Run rexctl backup --verbose to see why.")
 	}
 	if err := os.Rename(partial, dest); err != nil {
-		return "", err
+		return "", false, err
 	}
-	if s != nil {
-		s.Item("copy", copiedLine(o.Skip), ui.StateOK, "")
-	}
-	if !c.Running() {
-		return dest, nil
-	}
-	if err := r.n.WaitReady(ctx, engine.DefaultReadyTimeout, ShowReadiness(s, "Starting Fluxer again")); err != nil {
-		return dest, &StartAgainError{Path: dest, Err: err}
-	}
-	return dest, nil
+	return dest, c.Running(), nil
 }
 
 func skipUnsupported(release string, err error) error {
