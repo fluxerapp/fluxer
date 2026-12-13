@@ -1704,6 +1704,12 @@ export const CreateAdminApiKeyRequest = z.object({
 		.refine((value) => value.trim().length > 0, 'Name cannot be empty')
 		.describe('Display name for the API key'),
 	expires_in_days: z.number().int().min(1).max(365).optional().describe('Number of days until the key expires'),
+	service: z
+		.boolean()
+		.optional()
+		.describe(
+			'Create a service key that never expires. It authenticates only once its ID is in the service key IDs of the instance',
+		),
 	acls: z.array(AdminAclType).max(ADMIN_ACL_COUNT).describe('List of access control permissions for the key'),
 });
 

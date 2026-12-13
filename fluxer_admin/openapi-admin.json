@@ -19923,6 +19923,10 @@
 						"minimum": 1,
 						"maximum": 365
 					},
+					"service": {
+						"description": "Create a service key that never expires. It authenticates only once its ID is in the service key IDs of the instance",
+						"type": "boolean"
+					},
 					"acls": {
 						"maxItems": 119,
 						"type": "array",
