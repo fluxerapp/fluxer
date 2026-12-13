@@ -1225,6 +1225,7 @@ export class MessageSendService {
 								channel,
 								guildFeatures: guild?.features ?? null,
 								author: null,
+								webhookId: webhook.id,
 								createdAt: snowflakeToDate(messageId),
 							})
 						: undefined;
