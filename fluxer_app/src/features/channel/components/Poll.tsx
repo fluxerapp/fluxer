@@ -499,6 +499,8 @@ export const Poll = observer(({message, poll}: PollProps) => {
 			<div className={styles.header} data-flx="channel.poll.header">
 				<PollPrivacyLine
 					privacy={privacy}
+					resultsVisibility={poll.results_visibility}
+					ended={closed}
 					groupDm={isGroupDmChannel(message.channelId)}
 					smallGroupWarning={smallGroupWarning}
 					className={styles.privacyLine}

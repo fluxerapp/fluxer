@@ -5887,10 +5887,20 @@ msgstr "Annual"
 msgid "Anonymous"
 msgstr "Anonymous"
 
+#. Line on an anonymous poll in a community channel that has ended. Moderators with the See votes on anonymous polls permission can see who voted. Other members only see the counts.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Anonymous poll. Moderators can see how people voted, other members can't."
+msgstr "Anonymous poll. Moderators can see how people voted, other members can't."
+
 #. Line on a poll, and in the poll composer, for an anonymous poll in a community channel where moderators with the See votes on anonymous polls permission can see who voted. Other members only see the counts.
 #: src/features/messaging/components/poll/PollPrivacyLine.tsx
 msgid "Anonymous poll. Moderators can see how you vote, other members can't."
 msgstr "Anonymous poll. Moderators can see how you vote, other members can't."
+
+#. Line on an open poll, and in the poll composer, for an anonymous poll in a community channel whose results show only once it has ended. Moderators with the See votes on anonymous polls permission can see who voted after it ends. Other members only see the counts.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Anonymous poll. Moderators will see how you voted when the poll ends, other members won't."
+msgstr "Anonymous poll. Moderators will see how you voted when the poll ends, other members won't."
 
 #. Line on a poll, and in the poll composer, for an anonymous poll in a community channel. Other members, moderators and the author of the poll only see the counts.
 #: src/features/messaging/components/poll/PollPrivacyLine.tsx
@@ -30736,10 +30746,20 @@ msgstr "Public bot"
 msgid "Public community"
 msgstr "Public community"
 
+#. Line on a public poll that has ended. Everyone who can see the poll in this channel can see who voted for what.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Public poll. Everyone in this channel can see how people voted."
+msgstr "Public poll. Everyone in this channel can see how people voted."
+
 #. Line on a poll, and in the poll composer, saying that everyone who can see the poll in this channel can see who voted for what.
 #: src/features/messaging/components/poll/PollPrivacyLine.tsx
 msgid "Public poll. Everyone in this channel can see how you vote."
 msgstr "Public poll. Everyone in this channel can see how you vote."
+
+#. Line on an open poll, and in the poll composer, for a public poll whose results show only once it has ended. Until then members do not see who voted for what, and after it ends everyone who can see the poll in this channel can.
+#: src/features/messaging/components/poll/PollPrivacyLine.tsx
+msgid "Public poll. Everyone in this channel will see how you voted when the poll ends."
+msgstr "Public poll. Everyone in this channel will see how you voted when the poll ends."
 
 #. Confirm button on the alert shown before publishing a message from an announcement channel.
 #. Link-style button in the prompt under a new announcement channel message. Publishes the message to the communities that follow the channel.

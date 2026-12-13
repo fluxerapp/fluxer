@@ -483,6 +483,8 @@ export const PollForm = observer(({channelId, draft, questionRef}: PollFormProps
 				)}
 				<PollPrivacyLine
 					privacy={privacy}
+					resultsVisibility={draft.resultsVisibility}
+					ended={false}
 					groupDm={isGroupDmChannel(channelId)}
 					smallGroupWarning={smallGroupWarning}
 					className={styles.privacyLine}
