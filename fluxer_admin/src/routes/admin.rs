@@ -81,7 +81,8 @@ async fn admin_api_keys_post(
         "create" => {
             let name = form.clean("name").unwrap_or_default();
             let acls = form.list_values_any(&["acls[]", "acls"]);
-            match client.create_api_key(&name, &acls).await {
+            let service = form.bool_value("service");
+            match client.create_api_key(&name, &acls, service).await {
                 Ok(created) => {
                     let keys = client
                         .list_api_keys()

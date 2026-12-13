@@ -11,6 +11,7 @@ import {RateLimitConfigs} from '@app/api/RateLimitConfig';
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
 import {Validator} from '@app/api/Validator';
 import {AdminACLs, filterKnownAdminACLs} from '@fluxer/constants/src/AdminACLs';
+import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPermissionsError';
 import {
 	AdminApiKeyListResponse,
 	CreateAdminApiKeyRequest,
@@ -34,6 +35,11 @@ function toApiKeyResponse(key: AdminApiKeyView): ListAdminApiKeyResponseType {
 		created_by_user_id: String(key.createdById),
 		acls: filterKnownAdminACLs(key.acls),
 	};
+}
+
+function isPersonSignIn(ctx: Context<HonoEnv>): boolean {
+	const tokenType = ctx.get('authTokenType');
+	return (tokenType === 'bearer' || tokenType === 'session') && !isOperatorRequest(ctx);
 }
 
 function keyOwner(ctx: Context<HonoEnv>): AdminApiKeyOwner {
@@ -60,6 +66,7 @@ export function AdminApiKeyAdminController(app: HonoApp) {
 			const user = ctx.get('user');
 			const adminUserAcls = ctx.get('adminUserAcls');
 			const request = ctx.req.valid('json');
+			if (request.service && !isPersonSignIn(ctx)) throw new MissingPermissionsError();
 			const result = await adminApiKeyService.createApiKey(request, user.id, adminUserAcls);
 			const response: CreateAdminApiKeyResponseType = {
 				key_id: result.apiKey.keyId,
@@ -76,6 +83,7 @@ export function AdminApiKeyAdminController(app: HonoApp) {
 				metadata: {
 					acls: response.acls.join(','),
 					expires_in_days: request.expires_in_days,
+					service: request.service,
 				},
 			});
 			return ctx.json(response);

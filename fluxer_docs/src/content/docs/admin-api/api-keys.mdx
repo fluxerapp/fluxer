@@ -83,15 +83,19 @@ Creates a key and returns an [Admin API key creation](#admin-api-key-creation-ob
 | --- | --- | --- |
 | name | string | The name of the key (1-100 characters) |
 | expires_in_days? | integer | The number of days until the key expires (1-365) |
+| service? | boolean | Creates a service key that never expires. Leave out `expires_in_days` when it's true |
 | acls | array[string] | The [ACLs](/admin-api/#acl-registry) to store on the key |
+
+A service key is for a service, not a person. Only an account signed in to the admin panel can create one, not an Admin API key. It can't hold `*`, `acl:set:user` or `admin_api_key:manage`, and on an instance that limits key lifetimes it only authenticates once its ID is in the instance's service key IDs.
 
 ### Response
 
 | Status | Body | Condition |
 | --- | --- | --- |
 | 200 | [Admin API key creation](#admin-api-key-creation-object) object | Key was created |
-| 400 | [error response](/admin-api/#error-response) | `INVALID_FORM_BODY` when an `acls` value is not in the registry |
+| 400 | [error response](/admin-api/#error-response) | `INVALID_FORM_BODY` when an `acls` value is not in the registry, or when `service` is true and `expires_in_days` is set |
 | 403 | [error response](/admin-api/#error-response) | `MISSING_ACL` when `acls` has a value you don't have |
+| 403 | [error response](/admin-api/#error-response) | `MISSING_PERMISSIONS` when a service key is created with an Admin API key or holds a forbidden ACL |
 
 The rate limit is 30 requests per minute, on the `admin:code:generation` bucket.
 

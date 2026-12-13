@@ -44,6 +44,15 @@ function assertKeyAclsAllowed(acls: Iterable<string>): void {
 	}
 }
 
+function assertServiceKeyRequest(request: CreateAdminApiKeyRequest): void {
+	if (request.expires_in_days !== undefined) {
+		throw InputValidationError.fromCode('expires_in_days', ValidationErrorCodes.INVALID_FORMAT);
+	}
+	for (const acl of request.acls) {
+		if (KEY_FORBIDDEN_ACLS.has(acl)) throw new MissingPermissionsError();
+	}
+}
+
 function keyExpiryDays(requestedDays: number | undefined): number | undefined {
 	const maxDays = keyMaxDays();
 	if (maxDays === null) return requestedDays;
@@ -133,8 +142,9 @@ export class AdminApiKeyService {
 		creatorAcls?: Set<string>,
 	): Promise<CreateApiKeyResult> {
 		this.assertGrantableAcls(request.acls, creatorAcls);
-		assertKeyAclsAllowed(request.acls);
-		const expiresInDays = keyExpiryDays(request.expires_in_days);
+		if (request.service) assertServiceKeyRequest(request);
+		else assertKeyAclsAllowed(request.acls);
+		const expiresInDays = request.service ? undefined : keyExpiryDays(request.expires_in_days);
 		const keyId = await this.snowflakeService.generate();
 		const rawKey = this.generateRawKey(keyId);
 		const expiresAt = expiresInDays ? new Date(Date.now() + expiresInDays * ms('1 day')) : null;
