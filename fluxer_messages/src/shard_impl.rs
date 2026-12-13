@@ -100,6 +100,7 @@ fn copy_source(message: &Message) -> Option<(i64, i64)> {
 
 const MESSAGE_FLAG_SUPPRESS_EMBEDS: i64 = 1 << 2;
 const MESSAGE_TYPE_THREAD_CREATED: i32 = 18;
+const MESSAGE_TYPE_POLL_RESULT: i32 = 46;
 const THREAD_MESSAGE_FLAG_MASK: i64 = 0x120;
 const THREAD_FEATURE_CHANNEL_TYPES: [i32; 5] = [10, 11, 12, 15, 16];
 const EMBED_MEDIA_OWNED_ATTACHMENT_FLAG: i32 = 1 << 30;
@@ -1629,7 +1630,11 @@ impl<T: Transport> MessagesShard<T> {
             .mention_users
             .iter()
             .copied()
-            .filter(|id| content_mentions.users.contains(id) || !referenced_user_ids.contains(id))
+            .filter(|id| {
+                message.message_type == MESSAGE_TYPE_POLL_RESULT
+                    || content_mentions.users.contains(id)
+                    || !referenced_user_ids.contains(id)
+            })
             .collect::<Vec<_>>();
         let mentions = mentioned_user_ids
             .iter()
