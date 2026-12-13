@@ -9,7 +9,11 @@ import type {Channel} from '@app/api/models/Channel';
 import type {Message} from '@app/api/models/Message';
 import type {User} from '@app/api/models/User';
 import {enqueueSavedMessageIndex} from '@app/api/saved_messages/SavedMessageJobs';
-import {type SavedMessageService, SYSTEM_VIEWER_FOR} from '@app/api/saved_messages/SavedMessageService';
+import {
+	isAgeRestrictedChannel,
+	type SavedMessageService,
+	SYSTEM_VIEWER_FOR,
+} from '@app/api/saved_messages/SavedMessageService';
 import {encodeSnapshot} from '@app/api/saved_messages/SavedMessageSnapshot';
 import {backfillItemId, SavedMessageStore} from '@app/api/saved_messages/SavedMessageStore';
 import {UserFlags} from '@fluxer/constants/src/UserConstants';
@@ -72,7 +76,7 @@ async function readChannel(
 			channel: auth.channel,
 			messages,
 			guildName: auth.guild?.name ?? null,
-			ageRestricted: auth.guild?.nsfw === true || auth.channel.isNsfw,
+			ageRestricted: await isAgeRestrictedChannel(auth),
 		};
 	} catch (error) {
 		if (!isAccessError(error)) {

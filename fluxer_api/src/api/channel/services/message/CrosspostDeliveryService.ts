@@ -880,6 +880,7 @@ export class CrosspostDeliveryService {
 	private targetAcceptsFlaggedMedia(target: CrosspostTarget): boolean {
 		return this.contentService.isNSFWContentAllowed({
 			channel: target.channel,
+			parentCategory: target.parent,
 			guild: target.guild,
 			member: null,
 			isBot: false,
