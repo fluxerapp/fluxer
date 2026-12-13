@@ -2,6 +2,7 @@
 
 import {pickBestPreviewFormat} from '@app/features/channel/components/pickers/gif/FavoriteGifTypes';
 import {formatDuration} from '@app/features/channel/components/pickers/memes/MediaFormat';
+import {isProviderPageUrl} from '@app/features/expressions/utils/GifSlugUtils';
 import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
 import {
 	FAVORITE_META_DESCRIPTOR,
@@ -132,10 +133,12 @@ export function previewOf(item: FavoriteItem, cssWidth?: number): FavoritePrevie
 			proxied: Boolean(best.format.proxy_src),
 		};
 	}
+	const proxyUrl = item.proxyUrl && !isProviderPageUrl(item.proxyUrl) ? item.proxyUrl : null;
+	const url = isProviderPageUrl(item.url) ? '' : item.url;
 	return {
-		src: item.proxyUrl ?? item.url,
+		src: proxyUrl ?? url,
 		isVideo: item.contentType.startsWith('video/'),
-		proxied: item.proxyUrl !== null,
+		proxied: proxyUrl !== null,
 	};
 }
 
