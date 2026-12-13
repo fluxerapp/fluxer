@@ -53,15 +53,16 @@ type Asset struct {
 }
 
 type Release struct {
-	Version       string  `json:"version"`
-	MinFrom       string  `json:"min_from"`
-	SchemaChanged bool    `json:"schema_changed"`
-	MinPodman     string  `json:"min_podman,omitempty"`
-	MinDocker     string  `json:"min_docker,omitempty"`
-	StateSchema   int     `json:"state_schema,omitempty"`
-	ComposeLast   string  `json:"compose_last,omitempty"`
-	Assets        []Asset `json:"assets"`
-	Dist          []Asset `json:"dist,omitempty"`
+	Version        string  `json:"version"`
+	MinFrom        string  `json:"min_from"`
+	SchemaChanged  bool    `json:"schema_changed"`
+	UploadsChanged bool    `json:"uploads_changed,omitempty"`
+	MinPodman      string  `json:"min_podman,omitempty"`
+	MinDocker      string  `json:"min_docker,omitempty"`
+	StateSchema    int     `json:"state_schema,omitempty"`
+	ComposeLast    string  `json:"compose_last,omitempty"`
+	Assets         []Asset `json:"assets"`
+	Dist           []Asset `json:"dist,omitempty"`
 }
 
 type TooOldError struct {

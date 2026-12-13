@@ -178,7 +178,7 @@ func runRollback(ctx context.Context, app *App, f *rollbackFlags) error {
 		}
 		safety := ""
 		if c.backup != nil {
-			if safety, err = safetyBackup(ctx, app, inst, c.backup.WithoutUploads(), nil, f.NoSafety); err != nil {
+			if safety, err = safetyBackup(ctx, app, inst, c.backup.WithoutUploads(), c.backup.Omitted, f.NoSafety); err != nil {
 				if errors.Is(err, errDeclined) {
 					app.UI.Info("Nothing changed.")
 					return nil
@@ -258,9 +258,9 @@ func printRollbackPlan(app *App, cur string, c rollbackChoice, schemaChanged boo
 		if schemaChanged {
 			app.UI.Info("Fluxer %s may have changed the database in a way %s can't read.", cur, c.to)
 		}
-	case c.backup.WithoutUploads():
+	case c.backup.Lacks(backup.PartUploads):
 		app.UI.Info("Your instance goes back to the backup from %s, on Fluxer %s.", backupTime(c.backup.CreatedAt), c.to)
-		app.UI.Info("Messages and changes since then are lost. Uploads stay as they are.")
+		app.UI.Info("Messages and changes since then are lost. Uploads stay as they are, so files deleted since then stay deleted.")
 	default:
 		app.UI.Info("Your instance goes back to the backup from %s, on Fluxer %s.", backupTime(c.backup.CreatedAt), c.to)
 		app.UI.Info("Messages, uploads and changes since then are lost.")

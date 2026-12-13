@@ -12,6 +12,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/backup"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/release"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/runtime"
@@ -327,10 +328,15 @@ func (e *Engine) backup(ctx context.Context, scope string) (string, error) {
 	err := e.UI.Step(ctx, "Backing up your instance", func(ctx context.Context, s *ui.Step) error {
 		var err error
 		path, err = e.RT.Backups().Create(ctx, s, runtime.BackupOptions{WithoutUploads: scope == settings.BackupWithoutUploads, Reason: "upgrade"})
-		if err == nil {
+		if err != nil {
+			return err
+		}
+		if info, serr := backup.Stat(path); serr == nil && info.Lacks(backup.PartUploads) {
+			s.Done("Backed up your instance without uploads.")
+		} else {
 			s.Done("Backed up your instance.")
 		}
-		return err
+		return nil
 	})
 	if err != nil {
 		var ee *ui.ExitError

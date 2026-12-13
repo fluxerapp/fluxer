@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"path/filepath"
 
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/backup"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/release"
 	rt "github.com/fluxerapp/fluxer/fluxer_rexctl/internal/runtime"
@@ -57,6 +58,14 @@ func backupPolicy(inst *instance.Instance, f *upgradeFlags) string {
 	return settings.BackupFull
 }
 
+func keepUploadsIfMoved(f *upgradeFlags, rel *release.Release) bool {
+	if !rel.UploadsChanged || f.Prefetch || f.NoBackup || f.Backup != backup.ScopeWithoutUploads {
+		return false
+	}
+	f.Backup = backup.ScopeFull
+	return true
+}
+
 func upgradePolicy(f *upgradeFlags) string {
 	switch {
 	case f.Prefetch:
@@ -69,19 +78,9 @@ func upgradePolicy(f *upgradeFlags) string {
 	return settings.BackupFull
 }
 
-func enginePolicy(eng *upgrade.Engine, f *upgradeFlags) string {
-	policy := upgradePolicy(f)
-	if policy == settings.BackupWithoutUploads && eng.RT.Kind() != rt.Compose {
-		return settings.BackupFull
-	}
-	return policy
-}
-
 func runEngine(ctx context.Context, app *App, inst *instance.Instance, eng *upgrade.Engine, rel *release.Release, f *upgradeFlags) error {
-	policy := enginePolicy(eng, f)
-	if policy != upgradePolicy(f) {
-		app.UI.Info("A native backup always holds uploads, so this one does too.")
-	}
+	keepUploadsIfMoved(f, rel)
+	policy := upgradePolicy(f)
 	if policy == settings.BackupOff {
 		app.UI.Warn("Skipped the backup.", "")
 	}

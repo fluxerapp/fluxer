@@ -352,6 +352,8 @@ var volumeDirs = map[string]string{
 	"edge-data":        "edge",
 }
 
+func VolumeDirName(volume string) string { return volumeDirs[volume] }
+
 func (s *Stack) DataDir(volume string) (string, bool) {
 	name, ok := volumeDirs[volume]
 	if !ok {

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 
@@ -28,36 +29,61 @@ var measured = struct {
 	need map[string]uint64
 }{need: map[string]uint64{}}
 
-func (b nativeBackups) measure() (uint64, error) {
+var uploadsVolumes = []string{"objects-data", "seaweedfs-data"}
+
+func skipOf(o BackupOptions) []string {
+	if o.WithoutUploads && !slices.Contains(o.Skip, backup.PartUploads) {
+		return append(slices.Clone(o.Skip), backup.PartUploads)
+	}
+	return o.Skip
+}
+
+func (b nativeBackups) uploadsSize() uint64 {
+	var n uint64
+	for _, v := range uploadsVolumes {
+		if dir, ok := b.r.n.DataDir(v); ok {
+			if size, err := backup.DirSize(dir); err == nil {
+				n += size
+			}
+		}
+	}
+	return n
+}
+
+func measureKey(root string, skip []string) string {
+	return root + "\x00" + strings.Join(skip, ",")
+}
+
+func (b nativeBackups) measure(skip []string) (uint64, error) {
 	root := b.r.n.Root()
 	size, err := backup.DirSize(root)
 	if err != nil {
 		return 0, ui.Wrap(err, "Couldn't measure how much data your instance keeps in "+root+".", "Run the command again as root.")
 	}
+	if slices.Contains(skip, backup.PartUploads) {
+		size -= min(b.uploadsSize(), size)
+	}
 	need := size * 110 / 100
 	measured.Lock()
-	measured.need[root] = need
+	measured.need[measureKey(root, skip)] = need
 	measured.Unlock()
 	return need, nil
 }
 
-func (b nativeBackups) need() (uint64, error) {
-	root := b.r.n.Root()
+func (b nativeBackups) need(skip []string) (uint64, error) {
+	key := measureKey(b.r.n.Root(), skip)
 	measured.Lock()
-	need, ok := measured.need[root]
-	delete(measured.need, root)
+	need, ok := measured.need[key]
+	delete(measured.need, key)
 	measured.Unlock()
 	if ok {
 		return need, nil
 	}
-	return b.measure()
+	return b.measure(skip)
 }
 
 func (b nativeBackups) Plan(ctx context.Context, o BackupOptions) (BackupPlan, error) {
-	if o.WithoutUploads {
-		return BackupPlan{}, withoutUploadsOnNative()
-	}
-	need, err := b.measure()
+	need, err := b.measure(skipOf(o))
 	if err != nil {
 		return BackupPlan{}, err
 	}
@@ -76,14 +102,8 @@ func (b nativeBackups) Plan(ctx context.Context, o BackupOptions) (BackupPlan, e
 	return plan, nil
 }
 
-func withoutUploadsOnNative() error {
-	return unsupported("A native instance backs up its uploads every time.", "Run rexctl backup without leaving out uploads.")
-}
-
 func (b nativeBackups) Create(ctx context.Context, s *ui.Step, o BackupOptions) (string, error) {
-	if o.WithoutUploads {
-		return "", withoutUploadsOnNative()
-	}
+	skip := skipOf(o)
 	if err := b.r.root(); err != nil {
 		return "", err
 	}
@@ -92,7 +112,7 @@ func (b nativeBackups) Create(ctx context.Context, s *ui.Step, o BackupOptions) 
 		return "", err
 	}
 	dir := cmp.Or(o.Dir, b.r.inst.BackupDir())
-	need, err := b.need()
+	need, err := b.need(skip)
 	if err != nil {
 		return "", err
 	}
@@ -105,10 +125,13 @@ func (b nativeBackups) Create(ctx context.Context, s *ui.Step, o BackupOptions) 
 		}
 	}
 	st, _ := b.r.Status(ctx)
-	if s != nil && st.Running {
-		s.Title("Pausing Fluxer to copy its data")
+	reason := cmp.Or(o.Reason, "manual")
+	path, err := b.r.n.Backup(ctx, set, dir, reason, skip, &backupWatch{s: s})
+	if errors.Is(err, native.ErrSkipUnsupported) && len(o.Skip) == 0 {
+		fullBackupInstead(s, b.r.inst.State.Release)
+		skip = nil
+		path, err = b.r.n.Backup(ctx, set, dir, reason, nil, &backupWatch{s: s})
 	}
-	path, err := b.r.n.Backup(ctx, set, dir, cmp.Or(o.Reason, "manual"), o.Skip, stepLog{s})
 	if errors.Is(err, native.ErrSkipUnsupported) {
 		return "", skipUnsupported(b.r.inst.State.Release, err)
 	}
@@ -116,7 +139,7 @@ func (b nativeBackups) Create(ctx context.Context, s *ui.Step, o BackupOptions) 
 		return "", NativeError(err, "Couldn't back up your instance.")
 	}
 	if s != nil {
-		s.Item("copy", copiedLine(o.Skip), ui.StateOK, "")
+		s.Item("copy", copiedLine(skip), ui.StateOK, "")
 	}
 	if !st.Running {
 		return path, nil
@@ -125,6 +148,52 @@ func (b nativeBackups) Create(ctx context.Context, s *ui.Step, o BackupOptions) 
 		return path, &StartAgainError{Path: path, Err: err}
 	}
 	return path, nil
+}
+
+func fullBackupInstead(s *ui.Step, release string) {
+	if s != nil {
+		s.Log("Fluxer " + release + " can't leave uploads out of a backup, so this backup holds them too.")
+	}
+}
+
+type backupWatch struct {
+	s      *ui.Step
+	paused bool
+}
+
+func (w *backupWatch) Write(p []byte) (int, error) {
+	if w.s == nil {
+		return len(p), nil
+	}
+	for _, line := range strings.Split(strings.TrimRight(string(p), "\n"), "\n") {
+		w.s.Log(line)
+		if i := strings.LastIndex(line, backupStagePrefix); i >= 0 {
+			if t := w.title(strings.TrimSpace(line[i+len(backupStagePrefix):])); t != "" {
+				w.s.Title(t)
+			}
+		}
+	}
+	return len(p), nil
+}
+
+const backupStagePrefix = "backup: "
+
+func (w *backupWatch) title(stage string) string {
+	switch stage {
+	case backup.StageDatabase:
+		return "Saving the database while Fluxer runs"
+	case backup.StageStopping:
+		w.paused = true
+		return "Pausing Fluxer to copy the rest of its data"
+	case backup.StageVolumes:
+		if w.paused {
+			return "Copying Fluxer's data while it is paused"
+		}
+		return "Copying uploads while Fluxer runs"
+	case backup.StageStarting:
+		return "Starting Fluxer again"
+	}
+	return ""
 }
 
 func sameDisk(a, b string) bool {

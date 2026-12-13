@@ -21,16 +21,29 @@ func backupWords(policy string) string {
 	case settings.BackupOff:
 		return "none"
 	case settings.BackupWithoutUploads:
-		return "everything except uploads"
+		return "the database, settings and search data, without uploads"
 	}
 	return "everything"
 }
 
-func databaseWords(from, policy string) string {
-	if policy == settings.BackupOff {
+func databaseWords(from, policy string, changed bool) string {
+	switch {
+	case !changed:
+		return "this release doesn't change it"
+	case policy == settings.BackupOff:
 		return "upgraded, and with no backup Fluxer " + from + " can't run on it again"
 	}
 	return "upgraded, so going back to Fluxer " + from + " needs the backup"
+}
+
+func uploadsRow(rel *release.Release, policy string) (ui.KV, bool) {
+	switch {
+	case rel.UploadsChanged && policy == settings.BackupFull:
+		return ui.KV{Key: "Uploads", Value: "stored in a new way, so the backup holds them"}, true
+	case policy == settings.BackupWithoutUploads:
+		return ui.KV{Key: "Uploads", Value: "not copied. Going back leaves them in place, so files deleted after the backup stay deleted"}, true
+	}
+	return ui.KV{}, false
 }
 
 func upgradeCard(ctx context.Context, app *App, inst *instance.Instance, eng *upgrade.Engine, rel *release.Release, from, to, policy string) {
@@ -58,7 +71,10 @@ func upgradeCard(ctx context.Context, app *App, inst *instance.Instance, eng *up
 	if free, err := host.FreeDisk(inst.Dir); err == nil {
 		rows = append(rows, ui.KV{Key: "Free space", Value: ui.Bytes(int64(free))})
 	}
-	rows = append(rows, ui.KV{Key: "Database", Value: databaseWords(from, policy)})
+	if row, ok := uploadsRow(rel, policy); ok {
+		rows = append(rows, row)
+	}
+	rows = append(rows, ui.KV{Key: "Database", Value: databaseWords(from, policy, rel.SchemaChanged)})
 	app.UI.Card(ui.Card{Title: "Upgrade to Fluxer " + to, Rows: rows})
 }
 
@@ -71,12 +87,23 @@ func ownImageWhere(inst *instance.Instance, version string) string {
 	return ref + ", your own build, downloads from " + reference.Domain(named)
 }
 
-func upgradeCheckCard(app *App, cur string, rel *release.Release) {
+func upgradeCheckCard(app *App, inst *instance.Instance, cur string, rel *release.Release) {
 	from, to := cur, rel.Version
 	var rows []ui.KV
 	if release.Valid(cur) {
 		rows = append(rows, ui.KV{Key: "Now on", Value: "Fluxer " + from})
 	}
-	rows = append(rows, ui.KV{Key: "Database", Value: databaseWords(from, "")})
+	policy := ""
+	if inst != nil && !legacyCompose(inst) {
+		f := &upgradeFlags{}
+		applyBackupPolicy(inst, f)
+		keepUploadsIfMoved(f, rel)
+		policy = upgradePolicy(f)
+		rows = append(rows, ui.KV{Key: "Backup", Value: backupWords(policy)})
+		if row, ok := uploadsRow(rel, policy); ok {
+			rows = append(rows, row)
+		}
+	}
+	rows = append(rows, ui.KV{Key: "Database", Value: databaseWords(from, policy, rel.SchemaChanged)})
 	app.UI.Card(ui.Card{Title: "Fluxer " + to + " is available", Rows: rows})
 }

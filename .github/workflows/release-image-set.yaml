@@ -359,7 +359,7 @@ jobs:
           installs, version = v["installs"], os.environ["VERSION"]
           if installs != version:
               sys.exit(f"rexctl installs Fluxer {installs}, expected {version}")
-          json.dump({"min_from": "", "schema_changed": True, "min_podman": v["min_podman"], "min_docker": v["min_docker"], "state_schema": v["state_schema"], "compose_last": os.environ["COMPOSE_LAST"]}, open("rexctl-release.json", "w"))
+          json.dump({"min_from": "", "schema_changed": True, "uploads_changed": False, "min_podman": v["min_podman"], "min_docker": v["min_docker"], "state_schema": v["state_schema"], "compose_last": os.environ["COMPOSE_LAST"]}, open("rexctl-release.json", "w"))
           '
           mkdir -p ../release
           cp rexctl_"${VERSION}"_* checksums.txt checksums.txt.sigstore.json rexctl-release.json ../release/
