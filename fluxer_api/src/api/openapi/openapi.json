@@ -49194,7 +49194,7 @@
 					},
 					"available": {
 						"type": "boolean",
-						"description": "Whether the message can still be opened. Never says why when it cannot"
+						"description": "Whether the viewer can open the message now. A closed DM still counts. Never says why when it cannot"
 					},
 					"edited_since_saved": {
 						"description": "Present when available, true when the message was edited after the save",
@@ -49427,21 +49427,10 @@
 							},
 							"recipients": {
 								"anyOf": [
-									{
-										"type": "array",
-										"items": {
-											"type": "object",
-											"properties": {
-												"id": {"$ref": "#/components/schemas/SnowflakeStringType"},
-												"username": {"type": "string"},
-												"global_name": {"type": ["string", "null"]}
-											},
-											"required": ["id", "username", "global_name"],
-											"additionalProperties": false
-										}
-									},
+									{"type": "array", "items": {"$ref": "#/components/schemas/UserPartialResponse"}},
 									{"type": "null"}
-								]
+								],
+								"description": "The other people in a DM or group DM as they are now, without the viewer. Null for community channels"
 							}
 						},
 						"required": ["kind", "guild", "channel", "thread_parent", "recipients"],

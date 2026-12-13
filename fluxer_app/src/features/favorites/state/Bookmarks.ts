@@ -200,6 +200,10 @@ class Bookmarks {
 		if (this.results) this.results = this.results.filter((item) => !gone.has(item.id));
 	}
 
+	has(matches: (item: BookmarkItem) => boolean): boolean {
+		return this.items.some(matches) || (this.results?.some(matches) ?? false);
+	}
+
 	find(itemId: string): BookmarkItem | undefined {
 		return this.items.find((item) => item.id === itemId) ?? this.results?.find((item) => item.id === itemId);
 	}

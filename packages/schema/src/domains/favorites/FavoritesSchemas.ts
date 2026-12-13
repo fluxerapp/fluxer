@@ -2,6 +2,7 @@
 
 import {GifMediaFormat} from '@fluxer/schema/src/domains/gif/GifSchemas';
 import {MessageResponseSchema} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
+import {UserPartialResponse} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
 import {
 	coerceNumberFromString,
 	createStringType,
@@ -266,12 +267,6 @@ const SavedMessageNamed = z.object({
 	type: z.number().int(),
 });
 
-const SavedMessageUser = z.object({
-	id: SnowflakeStringType,
-	username: z.string(),
-	global_name: z.string().nullable(),
-});
-
 export const SavedMessageItemResponse = z.object({
 	id: SnowflakeStringType.describe('Bookmark ID'),
 	kind: z.literal(SAVED_MESSAGE_KIND),
@@ -292,7 +287,9 @@ export const SavedMessageItemResponse = z.object({
 		channel_id: SnowflakeStringType,
 		message_id: SnowflakeStringType,
 	}),
-	available: z.boolean().describe('Whether the message can still be opened. Never says why when it cannot'),
+	available: z
+		.boolean()
+		.describe('Whether the viewer can open the message now. A closed DM still counts. Never says why when it cannot'),
 	edited_since_saved: z
 		.boolean()
 		.optional()
@@ -319,7 +316,12 @@ export const SavedMessageItemResponse = z.object({
 		guild: z.object({id: SnowflakeStringType, name: z.string(), icon: z.string().nullable()}).nullable(),
 		channel: SavedMessageNamed,
 		thread_parent: SavedMessageNamed.nullable(),
-		recipients: z.array(SavedMessageUser).nullable(),
+		recipients: z
+			.array(UserPartialResponse)
+			.nullable()
+			.describe(
+				'The other people in a DM or group DM as they are now, without the viewer. Null for community channels',
+			),
 	}),
 });
 export type SavedMessageItemResponse = z.infer<typeof SavedMessageItemResponse>;

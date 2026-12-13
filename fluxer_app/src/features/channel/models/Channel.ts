@@ -52,6 +52,7 @@ export class ChannelOverwriteRecord {
 
 interface ChannelRecordOptions {
 	instanceId?: string;
+	skipUserCache?: boolean;
 }
 
 export interface ThreadChannelFields {
@@ -180,7 +181,11 @@ export class Channel {
 		this.rateLimitPerUser = channel.rate_limit_per_user ?? 0;
 		this.nicks = channel.nicks ?? {};
 		this.threadFields = pickThreadFields(channel);
-		if ((this.type === ChannelTypes.DM || this.type === ChannelTypes.GROUP_DM) && channel.recipients) {
+		if (
+			(this.type === ChannelTypes.DM || this.type === ChannelTypes.GROUP_DM) &&
+			channel.recipients &&
+			!options?.skipUserCache
+		) {
 			Users?.cacheUsers(Array.from(channel.recipients));
 		}
 		if (this.type === ChannelTypes.DM_PERSONAL_NOTES) {

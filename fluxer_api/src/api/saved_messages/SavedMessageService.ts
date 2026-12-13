@@ -5,6 +5,7 @@ import {
 	createChannelID,
 	createGuildID,
 	createSavedMessageItemID,
+	createUserID,
 	type MessageID,
 	type SavedMessageItemID,
 	type UserID,
@@ -21,8 +22,14 @@ import type {SavedMessageRow} from '@app/api/database/types/UserTypes';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
 import {bucketForItemId} from '@app/api/favorites/FavoritesKeys';
 import {Logger} from '@app/api/Logger';
+import {createRequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import {getGatewayService, getSnowflakeService} from '@app/api/middleware/ServiceRegistry';
-import {getChannelRepository, getGuildRepository, getUserRepository} from '@app/api/middleware/ServiceSingletons';
+import {
+	getChannelRepository,
+	getGuildRepository,
+	getUserCacheService,
+	getUserRepository,
+} from '@app/api/middleware/ServiceSingletons';
 import type {Channel} from '@app/api/models/Channel';
 import type {Message} from '@app/api/models/Message';
 import type {User} from '@app/api/models/User';
@@ -54,6 +61,7 @@ import type {
 	SavedMessageItemResponse,
 } from '@fluxer/schema/src/domains/favorites/FavoritesSchemas';
 import type {MessageResponse} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
+import type {UserPartialResponse} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
 import {snowflakeToDate} from '@fluxer/snowflake/src/Snowflake';
 
 const REPAIR_MIN_AGE_MS = 60_000;
@@ -102,6 +110,40 @@ function originKind(channel: Pick<Channel, 'type' | 'guildId'>): SnapshotOrigin[
 
 function savedUserIsGone(user: User | null): boolean {
 	return user === null || user.pendingDeletionAt !== null || (user.flags & UserFlags.DELETED) !== 0n;
+}
+
+function recipientIdsOf(
+	item: SavedMessageItemRow,
+	channel: Channel | null,
+	snapshot: SavedMessageSnapshot | null,
+): Array<string> | null {
+	if (item.guild_id !== null) return null;
+	if (channel) return [...channel.recipientIds].map((id) => id.toString());
+	return snapshot?.origin.recipients?.map((user) => user.id) ?? [];
+}
+
+async function resolveRecipients(
+	viewerId: UserID,
+	lists: ReadonlyArray<Array<string> | null>,
+): Promise<Array<Array<UserPartialResponse> | null>> {
+	const viewer = viewerId.toString();
+	const ids = [...new Set(lists.flatMap((list) => list ?? []))].filter((id) => id !== viewer);
+	const partials =
+		ids.length === 0
+			? new Map<UserID, UserPartialResponse>()
+			: await getUserCacheService().getUserPartialResponses(
+					ids.map((id) => createUserID(BigInt(id))),
+					createRequestCache(),
+				);
+	const byId = new Map([...partials.values()].map((partial) => [partial.id, partial] as const));
+	return lists.map((list) =>
+		list === null
+			? null
+			: list.flatMap((id) => {
+					const partial = byId.get(id);
+					return partial && id !== viewer ? [partial] : [];
+				}),
+	);
 }
 
 export class SavedMessageService {
@@ -269,6 +311,7 @@ export class SavedMessageService {
 			throw new UnknownUserError();
 		}
 		enqueueSavedMessageIndex(user.id, [itemId]);
+		const [recipients] = await resolveRecipients(user.id, [recipientIdsOf(item, loaded.channel, null)]);
 		const response = this.toResponse(
 			item,
 			{snapshot, snapshotAt: new Date()},
@@ -278,6 +321,7 @@ export class SavedMessageService {
 				channel: loaded.channel,
 				live: loaded.response,
 				guild: loaded.guildName === null ? null : {name: loaded.guildName, icon: null},
+				recipients: recipients ?? null,
 			},
 		);
 		await this.dispatch(user.id, 'FAVORITE_ITEM_CREATE', {item: response, nonce: options.nonce ?? null});
@@ -558,20 +602,29 @@ export class SavedMessageService {
 			? await this.guildsOf(items, live.byChannel)
 			: new Map<string, {name: string; icon: string | null}>();
 		const nsfwAllowed = canUserAccessNsfwContent(context.user);
-		return items.map((item) => {
+		const entries = items.map((item) => {
 			const row = snapshots.get(item.item_id.toString()) ?? null;
 			const snapshot = row ? decodeSnapshot(row.snapshot) : null;
 			const channelEntry = live?.byChannel.get(item.channel_id.toString());
+			const readableChannel = channelEntry?.access === 'readable' ? channelEntry.channel : null;
 			const liveResponse =
 				channelEntry?.access === 'readable' ? (live!.responses.get(item.message_id.toString()) ?? null) : null;
+			return {item, row, snapshot, channelEntry, readableChannel, liveResponse};
+		});
+		const recipients = await resolveRecipients(
+			context.user.id,
+			entries.map(({item, readableChannel, snapshot}) => recipientIdsOf(item, readableChannel, snapshot)),
+		);
+		return entries.map(({item, row, snapshot, channelEntry, readableChannel, liveResponse}, index) => {
 			const available = liveResponse !== null;
 			const ageHidden = context.live && !nsfwAllowed && snapshot?.origin.age_restricted === true;
 			return this.toResponse(item, snapshot && row ? {snapshot, snapshotAt: row.snapshot_at} : null, {
 				available,
 				contentHidden: (channelEntry?.contentHidden ?? false) || ageHidden,
-				channel: available ? (channelEntry?.channel ?? null) : null,
+				channel: available ? readableChannel : null,
 				live: liveResponse,
 				guild: available && item.guild_id ? (guilds.get(item.guild_id.toString()) ?? null) : null,
+				recipients: recipients[index] ?? null,
 			});
 		});
 	}
@@ -602,6 +655,7 @@ export class SavedMessageService {
 			channel: Channel | null;
 			live: MessageResponse | null;
 			guild: {name: string; icon: string | null} | null;
+			recipients: Array<UserPartialResponse> | null;
 		},
 	): SavedMessageItemResponse {
 		const snapshot = stored?.snapshot ?? null;
@@ -614,7 +668,7 @@ export class SavedMessageService {
 				? {id: channel.id.toString(), name: channel.name, type: channel.type}
 				: (frozenOrigin?.channel ?? {id: item.channel_id.toString(), name: null, type: 0}),
 			thread_parent: frozenOrigin?.thread_parent ?? null,
-			recipients: frozenOrigin?.recipients ?? null,
+			recipients: state.recipients,
 		};
 		const response: SavedMessageItemResponse = {
 			id: item.item_id.toString(),
@@ -644,15 +698,29 @@ export class SavedMessageService {
 		return response;
 	}
 
-	frozenResponse(item: SavedMessageItemRow, row: SavedMessageSnapshotRow | null): SavedMessageItemResponse {
-		const snapshot = row ? decodeSnapshot(row.snapshot) : null;
-		return this.toResponse(item, snapshot && row ? {snapshot, snapshotAt: row.snapshot_at} : null, {
-			available: false,
-			contentHidden: false,
-			channel: null,
-			live: null,
-			guild: null,
+	async frozenResponses(
+		userId: UserID,
+		items: ReadonlyArray<SavedMessageItemRow>,
+		snapshots: ReadonlyMap<string, SavedMessageSnapshotRow>,
+	): Promise<Array<SavedMessageItemResponse>> {
+		const entries = items.map((item) => {
+			const row = snapshots.get(item.item_id.toString()) ?? null;
+			return {item, row, snapshot: row ? decodeSnapshot(row.snapshot) : null};
 		});
+		const recipients = await resolveRecipients(
+			userId,
+			entries.map(({item, snapshot}) => recipientIdsOf(item, null, snapshot)),
+		);
+		return entries.map(({item, row, snapshot}, index) =>
+			this.toResponse(item, snapshot && row ? {snapshot, snapshotAt: row.snapshot_at} : null, {
+				available: false,
+				contentHidden: false,
+				channel: null,
+				live: null,
+				guild: null,
+				recipients: recipients[index] ?? null,
+			}),
+		);
 	}
 }
 

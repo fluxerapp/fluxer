@@ -234,11 +234,11 @@ There is no limit on how many messages you can bookmark. Bookmarking is limited 
 | snapshot | string | `full`, or `none` for a bookmark from before copies were kept whose message you could no longer see when it was brought over |
 | snapshot_source | ?string | `save`, or `backfill` when the copy was taken later than the bookmark |
 | source | object | `type` (`message`), `guild_id`, `channel_id` and `message_id` of the original |
-| available | boolean | Whether the original can still be opened. It never says why not |
+| available | boolean | Whether you can open the original now. A DM you closed still counts. It never says why not |
 | edited_since_saved? | boolean | Only when `available`. True when the message was edited after you bookmarked it |
 | content_hidden? | boolean | True when the message is in an 18+ place you can't see right now. The copy then has no text, files or embeds |
 | message | ?[message](/http-api/messages/#message-object) object | The copy, without reactions or the replied-to message. While `available`, the author and file links are current. Otherwise the author is as saved and there are no file links |
-| origin | object | `kind` (`guild`, `dm` or `group_dm`), `guild` (`id`, `name`, `icon`), `channel` (`id`, `name`, `type`), `thread_parent` and `recipients`. Names are current while `available`. A channel name you couldn't see when you bookmarked is null |
+| origin | object | `kind` (`guild`, `dm` or `group_dm`), `guild` (`id`, `name`, `icon`), `channel` (`id`, `name`, `type`), `thread_parent` and `recipients`. `recipients` lists the other people in a DM or group DM as [partial users](/http-api/users/#partial-user-object) as they are now, without you, and is null for community channels. Names are current while `available`. A channel name you couldn't see when you bookmarked is null |
 
 ### Bookmark a message
 

@@ -18,6 +18,7 @@ import Users from '@app/features/user/state/Users';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 import {MEDIA_PROXY_ICON_SIZE_DEFAULT} from '@fluxer/constants/src/MediaProxyAssetSizes';
 import type {MediaProxyImageSize} from '@fluxer/constants/src/MediaProxyImageSizes';
+import type {UserPartial} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
 import {msg, plural} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {UserIcon, UsersIcon} from '@phosphor-icons/react';
@@ -61,9 +62,18 @@ interface ChannelSourcePreviewProps {
 	mentionCount?: number;
 	avatarSize?: MediaProxyImageSize;
 	fallbackGuild?: ChannelSourceGuild | null;
+	recipients?: ReadonlyArray<UserPartial> | null;
 }
 
-function getChannelDisplayName(channel: Channel): string {
+function recipientName(user: UserPartial): string {
+	return user.global_name || user.username;
+}
+
+function getChannelDisplayName(channel: Channel, recipients: ReadonlyArray<UserPartial> | null): string {
+	if (recipients && channel.isDM() && recipients.length > 0) return recipientName(recipients[0]);
+	if (recipients && channel.isGroupDM() && !channel.name?.trim() && recipients.length > 0) {
+		return recipients.slice(0, 4).map(recipientName).join(', ');
+	}
 	if (channel.isPrivate()) {
 		return ChannelUtils.getDMDisplayName(channel);
 	}
@@ -76,6 +86,19 @@ function getGroupDmMemberCount(channel: Channel): number {
 	const memberIds = new Set(channel.recipientIds);
 	memberIds.add(currentUserId);
 	return memberIds.size;
+}
+
+function dmAvatarSource(
+	channel: Channel,
+	recipients: ReadonlyArray<UserPartial> | null,
+): {id: string; avatar: string | null; label: string} | null {
+	if (recipients) {
+		const partial = recipients[0];
+		return partial ? {id: partial.id, avatar: partial.avatar, label: recipientName(partial)} : null;
+	}
+	const recipientId = channel.getRecipientId();
+	const user = recipientId ? Users.getUser(recipientId) : null;
+	return user ? {id: user.id, avatar: user.avatar, label: user.tag} : null;
 }
 
 function renderAvatarImage(props: {url: string; label: string; size: number}): React.ReactNode {
@@ -116,6 +139,7 @@ function renderChannelAvatar(
 	size: MediaProxyImageSize,
 	fallbackLabels: ChannelAvatarFallbackLabels,
 	fallbackGuild: ChannelSourceGuild | null,
+	recipients: ReadonlyArray<UserPartial> | null,
 ): React.ReactNode {
 	if (channel.guildId) {
 		const guild = Guilds.getGuild(channel.guildId) ?? fallbackGuild;
@@ -149,11 +173,10 @@ function renderChannelAvatar(
 		);
 	}
 	if (channel.isDM()) {
-		const recipientId = channel.getRecipientId();
-		const recipient = recipientId ? Users.getUser(recipientId) : null;
+		const recipient = dmAvatarSource(channel, recipients);
 		if (recipient) {
 			const url = AvatarUtils.getUserAvatarURL({id: recipient.id, avatar: recipient.avatar}, false);
-			return renderAvatarImage({url, label: recipient.tag, size});
+			return renderAvatarImage({url, label: recipient.label, size});
 		}
 		return renderAvatarFallback({
 			label: fallbackLabels.directMessage,
@@ -222,13 +245,14 @@ export const ChannelSourcePreview = observer(function ChannelSourcePreview({
 	mentionCount,
 	avatarSize,
 	fallbackGuild = null,
+	recipients = null,
 }: ChannelSourcePreviewProps) {
 	const {i18n} = useLingui();
 	const guild = channel.guildId ? (Guilds.getGuild(channel.guildId) ?? fallbackGuild) : null;
 	const category = channel.parentId ? (Channels.getChannel(channel.parentId) ?? null) : null;
 	const isGroupDm = channel.isGroupDM();
 	const isUserDm = channel.isDM();
-	const channelDisplayName = getChannelDisplayName(channel);
+	const channelDisplayName = getChannelDisplayName(channel, recipients);
 	const displayName = isUserDm ? `@${channelDisplayName}` : channelDisplayName;
 	const resolvedAvatarSize: MediaProxyImageSize = avatarSize ?? 32;
 	const avatarFallbackLabels = useMemo(
@@ -303,7 +327,7 @@ export const ChannelSourcePreview = observer(function ChannelSourcePreview({
 	};
 	return (
 		<div className={styles.container} data-flx="channel.channel-source-preview.container">
-			{renderChannelAvatar(channel, resolvedAvatarSize, avatarFallbackLabels, fallbackGuild)}
+			{renderChannelAvatar(channel, resolvedAvatarSize, avatarFallbackLabels, fallbackGuild, recipients)}
 			<div className={styles.textContainer} data-flx="channel.channel-source-preview.text-container">
 				<div className={styles.nameRow} data-flx="channel.channel-source-preview.name-row">
 					{channel.guildId ? (
