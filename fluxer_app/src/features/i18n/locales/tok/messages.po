@@ -5066,15 +5066,13 @@ msgstr ""
 
 #. Column header in the notification overrides table. Short label for the All messages option. Standalone word; refers to "all messages".
 #. Date-range filter option meaning no time window is applied. Used on the community members page.
-#. Label for the all-categories tab in the Explore page.
-#. Label for the all-categories tab in the Explore page.
+#. Label for all categories in the Explore tabs and search filters.
 #. Short label in the channel and chat memes picker header. Keep it concise.
 #. Tab label in the DM friends view showing all friends.
 #: src/features/channel/components/direct_message/DMFriendsView.tsx
 #: src/features/channel/components/guild_members_page/GuildMembersPageDescriptors.ts
 #: src/features/channel/components/pickers/memes/MemesPickerHeader.tsx
-#: src/features/discovery/discovery/DiscoveryNavbar.tsx
-#: src/features/discovery/discovery/DiscoverySearchFilters.tsx
+#: src/features/discovery/utils/DiscoveryCategoryLabels.ts
 #: src/features/guild/components/modals/GuildNotificationSettingsModal.tsx
 msgid "All"
 msgstr ""
@@ -5859,8 +5857,8 @@ msgstr ""
 msgid "Animations while unfocused"
 msgstr ""
 
-#. Category dropdown option in the "Explore" tab in community settings.
-#: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
+#. Community category in Explore tabs, search filters and community settings.
+#: src/features/discovery/utils/DiscoveryCategoryLabels.ts
 msgid "Anime & manga"
 msgstr ""
 
@@ -16156,8 +16154,8 @@ msgstr ""
 msgid "Editor settings"
 msgstr ""
 
-#. Category dropdown option in the "Explore" tab in community settings.
-#: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
+#. Community category in Explore tabs, search filters and community settings.
+#: src/features/discovery/utils/DiscoveryCategoryLabels.ts
 msgid "Education"
 msgstr ""
 
@@ -17088,8 +17086,8 @@ msgstr ""
 msgid "Enter your username and this recovery key."
 msgstr ""
 
-#. Category dropdown option in the "Explore" tab in community settings.
-#: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
+#. Community category in Explore tabs, search filters and community settings.
+#: src/features/discovery/utils/DiscoveryCategoryLabels.ts
 msgid "Entertainment"
 msgstr ""
 
@@ -19314,10 +19312,10 @@ msgctxt "gamepad-button-name"
 msgid "Gamepad Y / Triangle"
 msgstr ""
 
-#. Category dropdown option in the "Explore" tab in community settings.
+#. Community category in Explore tabs, search filters and community settings.
 #. Streaming preset label in the stream settings menu. Higher frame rate, optimized for video games.
 #. Video settings label for the motion-focused screen share quality preset.
-#: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
+#: src/features/discovery/utils/DiscoveryCategoryLabels.ts
 #: src/features/user/components/modals/tabs/UserVideoTabState.ts
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Gaming"
@@ -25550,8 +25548,8 @@ msgstr ""
 msgid "Moved the role up in the role list"
 msgstr ""
 
-#. Category dropdown option in the "Explore" tab in community settings. "TV" is the abbreviation for television.
-#: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
+#. Community category in Explore tabs, search filters and community settings. "TV" is short for television.
+#: src/features/discovery/utils/DiscoveryCategoryLabels.ts
 msgid "Movies & TV"
 msgstr ""
 
@@ -25570,8 +25568,8 @@ msgstr ""
 msgid "Multi-line"
 msgstr ""
 
-#. Category dropdown option in the "Explore" tab in community settings.
-#: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
+#. Community category in Explore tabs, search filters and community settings.
+#: src/features/discovery/utils/DiscoveryCategoryLabels.ts
 msgid "Music"
 msgstr ""
 
@@ -28789,9 +28787,9 @@ msgstr ""
 msgid "Originally banned on {date}"
 msgstr ""
 
-#. Catch-all category dropdown option in the "Explore" tab in community settings.
+#. Catch-all community category in Explore tabs, search filters and community settings.
 #. Collapsible group heading in the "Colors and fonts" list in Settings > Themes, for tokens that fit no other group.
-#: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
+#: src/features/discovery/utils/DiscoveryCategoryLabels.ts
 #: src/features/theme_settings/utils/TokenGroups.ts
 msgid "Other"
 msgstr ""
@@ -33882,8 +33880,8 @@ msgstr ""
 msgid "Scheduled maintenance nagbar"
 msgstr ""
 
-#. Category dropdown option in the "Explore" tab in community settings.
-#: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
+#. Community category in Explore tabs, search filters and community settings.
+#: src/features/discovery/utils/DiscoveryCategoryLabels.ts
 msgid "Science & technology"
 msgstr ""
 
@@ -38587,8 +38585,8 @@ msgstr ""
 msgid "Stream volume"
 msgstr ""
 
-#. Category dropdown option in the "Explore" tab in community settings. Communities run by a streamer, video maker or artist for their audience.
-#: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
+#. Community category in Explore tabs, search filters and community settings. Communities run by a streamer, video maker or artist for their audience.
+#: src/features/discovery/utils/DiscoveryCategoryLabels.ts
 msgid "Streamers, video makers and artists"
 msgstr "jan pi pana sitelen tawa en jan pi pali sitelen tawa en jan pi pali musi"
 

@@ -3,6 +3,7 @@
 import {showGenericErrorModal} from '@app/features/app/components/alerts/GenericErrorModalCommands';
 import {useFormSubmit} from '@app/features/app/hooks/useFormSubmit';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
+import {DISCOVERY_CATEGORY_DESCRIPTORS} from '@app/features/discovery/utils/DiscoveryCategoryLabels';
 import * as GuildCommands from '@app/features/guild/commands/GuildCommands';
 import {GuildDiscoveryPausedSlate} from '@app/features/guild/components/modals/guild_tabs/GuildDiscoveryPausedSlate';
 import styles from '@app/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.module.css';
@@ -26,6 +27,7 @@ import {
 	DISCOVERY_MAX_TAGS,
 	DISCOVERY_TAG_MAX_LENGTH,
 	DiscoveryApplicationStatus,
+	DiscoveryCategories,
 	isValidDiscoveryTag,
 	normalizeDiscoveryTag,
 } from '@fluxer/constants/src/DiscoveryConstants';
@@ -78,44 +80,6 @@ const COULDN_T_ADD_DISCOVERY_TAG_DESCRIPTOR = msg({
 	message: "Couldn't add tag",
 	comment: 'Error modal title shown when a custom Explore tag cannot be added.',
 });
-const GAMING_DESCRIPTOR = msg({
-	message: 'Gaming',
-	comment: 'Category dropdown option in the "Explore" tab in community settings.',
-});
-const MUSIC_DESCRIPTOR = msg({
-	message: 'Music',
-	comment: 'Category dropdown option in the "Explore" tab in community settings.',
-});
-const ENTERTAINMENT_DESCRIPTOR = msg({
-	message: 'Entertainment',
-	comment: 'Category dropdown option in the "Explore" tab in community settings.',
-});
-const EDUCATION_DESCRIPTOR = msg({
-	message: 'Education',
-	comment: 'Category dropdown option in the "Explore" tab in community settings.',
-});
-const SCIENCE_TECHNOLOGY_DESCRIPTOR = msg({
-	message: 'Science & technology',
-	comment: 'Category dropdown option in the "Explore" tab in community settings.',
-});
-const CONTENT_CREATOR_DESCRIPTOR = msg({
-	message: 'Streamers, video makers and artists',
-	comment:
-		'Category dropdown option in the "Explore" tab in community settings. Communities run by a streamer, video maker or artist for their audience.',
-});
-const ANIME_MANGA_DESCRIPTOR = msg({
-	message: 'Anime & manga',
-	comment: 'Category dropdown option in the "Explore" tab in community settings.',
-});
-const MOVIES_TV_DESCRIPTOR = msg({
-	message: 'Movies & TV',
-	comment:
-		'Category dropdown option in the "Explore" tab in community settings. "TV" is the abbreviation for television.',
-});
-const OTHER_DESCRIPTOR = msg({
-	message: 'Other',
-	comment: 'Catch-all category dropdown option in the "Explore" tab in community settings.',
-});
 const A_DESCRIPTION_IS_REQUIRED_DESCRIPTOR = msg({
 	message: 'A description is required.',
 	comment: 'Inline validation error on the form for applying to Explore when the description field is empty.',
@@ -155,7 +119,7 @@ interface FormInputs {
 function getEmptyDiscoveryFormValues(): FormInputs {
 	return {
 		description: '',
-		category_type: 0,
+		category_type: DiscoveryCategories.GAMING,
 		primary_language: DISCOVERY_DEFAULT_LANGUAGE,
 		custom_tags: [],
 	};
@@ -200,17 +164,11 @@ const GuildDiscoveryTab: React.FC<{guildId: string}> = observer(({guildId}) => {
 	const [isLoading, setIsLoading] = useState(true);
 	const [isWithdrawing, setIsWithdrawing] = useState(false);
 	const categoryOptions: ReadonlyArray<ComboboxOption<number>> = useMemo(
-		() => [
-			{value: 0, label: i18n._(GAMING_DESCRIPTOR)},
-			{value: 1, label: i18n._(MUSIC_DESCRIPTOR)},
-			{value: 2, label: i18n._(ENTERTAINMENT_DESCRIPTOR)},
-			{value: 3, label: i18n._(EDUCATION_DESCRIPTOR)},
-			{value: 4, label: i18n._(SCIENCE_TECHNOLOGY_DESCRIPTOR)},
-			{value: 5, label: i18n._(CONTENT_CREATOR_DESCRIPTOR)},
-			{value: 6, label: i18n._(ANIME_MANGA_DESCRIPTOR)},
-			{value: 7, label: i18n._(MOVIES_TV_DESCRIPTOR)},
-			{value: 8, label: i18n._(OTHER_DESCRIPTOR)},
-		],
+		() =>
+			Object.values(DiscoveryCategories).map((value) => ({
+				value,
+				label: i18n._(DISCOVERY_CATEGORY_DESCRIPTORS[value]),
+			})),
 		[i18n.locale],
 	);
 	const languageOptions: ReadonlyArray<ComboboxOption<string>> = useMemo(
