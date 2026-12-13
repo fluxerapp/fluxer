@@ -25,7 +25,7 @@ The [repository](https://github.com/fluxerapp/fluxer) has a dev container with t
 
 The container has Node.js 26, pnpm, Rust, Erlang, Gleam and the libraries the media proxy needs. Next to it, Docker Compose starts PostgreSQL, Valkey, NATS, LiveKit, Meilisearch and Mailpit. The first build compiles FFmpeg and libheif from source and takes a while.
 
-When the container is created, it runs `cargo run -p fluxer-dev -- bootstrap`. This installs the JavaScript dependencies, downloads the spellcheck dictionaries, writes the gateway's development config, waits for the services and starts SeaweedFS for file storage. Run `pnpm dev:bootstrap` to do it again, for example after the first start failed.
+When the container is created, it runs `cargo run -p fluxer-dev -- bootstrap`. This writes `.envrc` if it is missing, installs the JavaScript dependencies, downloads the spellcheck dictionaries, writes the gateway's development config, waits for the services and starts SeaweedFS for file storage. Run `pnpm dev:bootstrap` to do it again, for example after the first start failed.
 
 When `.devcontainer/Dockerfile` changes on main, rebuild the container with "Dev Containers: Rebuild Container". A container keeps the image it was built from until you rebuild it, and the Rust build can then fail with C errors from `fluxer_media_proxy` because a library it needs is missing or too old.
 
@@ -59,6 +59,8 @@ pnpm dev proxy api worker gateway-single app app-proxy
 The `gateway` task runs a local gateway cluster and `gateway-single` runs one gateway. Pick one of the two, because `pnpm dev` won't start both.
 
 The development settings are in `config/env/development.env`, and your own overrides go in `config/env/local.env` or `.env.local`, which Git ignores.
+
+The container loads these settings into your shell with direnv. Your `.envrc` holds one line, `source_env config/env/envrc`, so changes to `config/env/envrc` apply without a new `.envrc`. Git ignores `.envrc`, so you can add your own lines to it. Run `direnv allow` after you edit it.
 
 These commands manage the services Docker Compose runs next to the container.
 

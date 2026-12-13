@@ -4,6 +4,7 @@
 /config/env/local.env
 
 /.direnv/
+/.envrc
 /.fluxer/
 /.pnpm-store/
 
