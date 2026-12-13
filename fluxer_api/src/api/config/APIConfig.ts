@@ -27,6 +27,7 @@ interface SmtpConfig {
 	username: string;
 	password: string;
 	tlsMode: SmtpTlsMode | null;
+	headers?: Record<string, string>;
 }
 
 interface APICachePurgeTarget {
@@ -215,7 +216,7 @@ export interface APIConfig {
 		fallback?: {
 			domains: Array<string>;
 			failover: boolean;
-			smtp: SmtpConfig & {headers?: Record<string, string>};
+			smtp: SmtpConfig;
 		};
 	};
 	blocklistFeeds: {

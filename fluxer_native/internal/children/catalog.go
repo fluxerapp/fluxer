@@ -169,6 +169,7 @@ var fluxerEnv = with(postgresEnv, map[string]string{
 	"FLUXER_EMAIL_SMTP_PASSWORD":                            "${FLUXER_EMAIL_SMTP_PASSWORD:-}",
 	"FLUXER_EMAIL_SMTP_TLS_MODE":                            "${FLUXER_EMAIL_SMTP_TLS_MODE:-}",
 	"FLUXER_EMAIL_SMTP_SECURE":                              "${FLUXER_EMAIL_SMTP_SECURE:-}",
+	"FLUXER_EMAIL_SMTP_HEADERS":                             "${FLUXER_EMAIL_SMTP_HEADERS:-}",
 	"FLUXER_EMAIL_OUTBOX_TEMPLATES":                         "${FLUXER_EMAIL_OUTBOX_TEMPLATES:-}",
 	"FLUXER_EMAIL_FALLBACK_DOMAINS":                         "${FLUXER_EMAIL_FALLBACK_DOMAINS:-}",
 	"FLUXER_EMAIL_FALLBACK_FAILOVER":                        "${FLUXER_EMAIL_FALLBACK_FAILOVER:-}",
