@@ -157,6 +157,7 @@ const LANE_CONFIG = {
 			'operatorPassLabsGreeting',
 			'operatorPassLabsDelivery',
 			'syncUrlBlocklists',
+			'backfillStageRequestToSpeak',
 		],
 		concurrency: 12,
 		maxAckPending: 100,
