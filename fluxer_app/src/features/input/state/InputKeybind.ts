@@ -2,6 +2,7 @@
 
 import type {HoldAction} from '@app/features/app/keybindings/utils/RuntimeKeybinds';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {COPY_TEXT_DESCRIPTOR, DELETE_MESSAGE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import AccountKeybinds from '@app/features/input/state/AccountKeybinds';
 import GlobalShortcuts from '@app/features/input/state/GlobalShortcuts';
@@ -97,6 +98,7 @@ import {
 	TOGGLE_BETWEEN_LAST_COMMUNITY_AND_DMS_DESCRIPTOR,
 	TOGGLE_CAMERA_DESCRIPTOR,
 	TOGGLE_EMBED_SUPPRESSION_DESCRIPTOR,
+	TOGGLE_FAVORITES_DESCRIPTOR,
 	TOGGLE_MUTE_DESCRIPTOR,
 	TOGGLE_PINNED_MESSAGES_DESCRIPTOR,
 	TOGGLE_QUICK_SWITCHER_DESCRIPTOR,
@@ -138,7 +140,6 @@ import {
 	TURN_CUSTOM_CSS_ON_OR_OFF_DESCRIPTOR,
 } from '@app/features/theme_settings/utils/ThemeSettingsMessageDescriptors';
 import {isElectron} from '@app/features/ui/utils/ElectronRuntime';
-import {isNativeLinux} from '@app/features/ui/utils/NativeUtils';
 import {makeSyncedField} from '@app/features/user/state/SyncedField';
 import UserSettings from '@app/features/user/state/UserSettings';
 import {VOICE_TOGGLE_DEAFEN_DESCRIPTOR} from '@app/features/voice/utils/VoiceMessageDescriptors';
@@ -717,7 +718,7 @@ const getDefaultKeybinds = (
 			action: 'chat_upload',
 			label: i18n._(UPLOAD_A_FILE_DESCRIPTOR),
 			combo: {key: 'u', ctrlOrMeta: true, shift: true},
-			...(isNativeLinux() ? {ignoreWhileTyping: true} : {editableFocusBehavior: 'allow' as const}),
+			editableFocusBehavior: 'allow',
 			section: 'chat',
 		},
 		{
@@ -895,8 +896,8 @@ const getDefaultKeybinds = (
 		},
 		{
 			action: 'chat_toggle_saved_media',
-			label: i18n._(TOGGLE_SAVED_MEDIA_DESCRIPTOR),
-			combo: {key: 'g', ctrlOrMeta: true, shift: true},
+			label: i18n._(FavoritesRollout.enabled ? TOGGLE_FAVORITES_DESCRIPTOR : TOGGLE_SAVED_MEDIA_DESCRIPTOR),
+			combo: {key: FavoritesRollout.enabled ? 'f' : 'g', ctrlOrMeta: true, shift: true},
 			section: 'chat',
 		},
 		{
@@ -1097,6 +1098,15 @@ class Keybind {
 		AppStorage.setItem(BUILTIN_DISABLE_MARKER_MIGRATION_KEY, '1');
 	}
 
+	private migrateRenamedKeybindActions(): void {
+		if (!this.customKeybinds.some((entry) => entry.action !== null && !isKeybindCommand(entry.action))) return;
+		this.customKeybinds = this.customKeybinds.map((entry) => {
+			if (entry.action === null || isKeybindCommand(entry.action)) return entry;
+			const action = resolveKeybindCommand(entry.action);
+			return action === null ? entry : {...entry, action};
+		});
+	}
+
 	private adoptCtrlAltDefaultsDecision(): void {
 		let decision = AppStorage.getItem(CTRL_ALT_DEFAULTS_KEY);
 		if (decision === null) {
@@ -1118,6 +1128,7 @@ class Keybind {
 				this.adoptCtrlAltDefaultsDecision();
 				this.migrateGlobalCapableKeybindsToGlobal();
 				this.migrateEmptyCustomKeybindsToBuiltinDisableMarkers();
+				this.migrateRenamedKeybindActions();
 				AccountKeybinds.adopt(this.customKeybinds.filter((entry) => isAccountKeybindCommand(entry.action)));
 				this.initialized = true;
 			});

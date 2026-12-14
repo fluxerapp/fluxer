@@ -2,15 +2,20 @@
 
 use crate::{
     acl, admin_flags,
-    api::types::{
-        AdminUser, BadgeAssignment, CustomBadgeType, LimitConfigResponse,
-        ListUserChangeLogResponse, account_tier_label,
+    api::{
+        premium_refunds::{PremiumRefundEligibility, format_minor_amount},
+        types::{
+            AdminUser, BadgeAssignment, CustomBadgeType, LimitConfigResponse,
+            ListUserChangeLogResponse, account_tier_label,
+        },
     },
     config::AdminConfig,
     templates::components::{
         badge::{BadgeVariant, badge},
         enforcement_fields::internal_note_field,
-        form::{Checkbox, csrf_input, danger_button, form_actions, submit_button},
+        form::{
+            Checkbox, csrf_input, danger_button, form_actions, secondary_button_link, submit_button,
+        },
         page_container::{card_with_header, detail_row},
     },
     templates::pages::{
@@ -30,6 +35,13 @@ pub struct OverviewSources<'a> {
     pub change_log: Option<&'a ListUserChangeLogResponse>,
     pub limit_config: Option<&'a LimitConfigResponse>,
     pub custom_badges: Option<&'a BadgeAssignment>,
+    pub refund_check: Option<&'a RefundCheck>,
+}
+
+pub enum RefundCheck {
+    NotChecked,
+    Loaded(PremiumRefundEligibility),
+    Failed,
 }
 
 pub fn overview_tab(
@@ -78,6 +90,7 @@ fn render_overview_tab(
         change_log,
         limit_config,
         custom_badges,
+        refund_check,
     } = *sources;
     html! {
         div class="space-y-6" {
@@ -218,12 +231,7 @@ fn render_overview_tab(
                                     span class="ml-1 text-neutral-500" { " until " (value) }
                                 }
                             }
-                            Some(2) => {
-                                "Lifetime"
-                                @if let Some(value) = user.premium_lifetime_sequence {
-                                    span class="ml-1 text-neutral-500" { " #" (value) }
-                                }
-                            }
+                            Some(2) => { "Lifetime" }
                             _ => { span class="text-neutral-400" { "None" } }
                         }
                     }))
@@ -254,6 +262,9 @@ fn render_overview_tab(
                     }
                 }
             }))
+            @if let Some(check) = refund_check {
+                (refund_card(config, user, admin_acls, csrf_token, check))
+            }
             (flags_card(config, user, admin_acls, csrf_token))
             (acls_card(config, user, admin_acls, csrf_token))
             @if show_traits {
@@ -392,14 +403,106 @@ fn remove_premium_card(config: &AdminConfig, user: &AdminUser, csrf_token: &str)
                 (csrf_input(csrf_token))
                 p class="text-sm text-neutral-700" {
                     "Ends premium now, the same way it ends when it expires. ENABLED_OVERRIDE is removed and \
-                     community profile perks are sanitized. Accounts with a Stripe or store subscription, \
-                     and Visionary on the hosted instance, are refused with what to do instead."
+                     community profile perks are sanitized. Accounts whose premium can't end this way are \
+                     refused with what to do instead."
                 }
                 (internal_note_field("remove-premium", "Staff only. Saved in the audit log."))
                 (form_actions(danger_button("Remove premium")))
             }
         },
     )
+}
+
+fn refund_card(
+    config: &AdminConfig,
+    user: &AdminUser,
+    admin_acls: &[String],
+    csrf_token: &str,
+    check: &RefundCheck,
+) -> Markup {
+    let can_refund = acl::has_permission(admin_acls, acl::USER_UPDATE_FLAGS);
+    let check_href = format!(
+        "{}/users/{}?tab=overview&refund=check",
+        config.base_path, user.id
+    );
+    card_with_header(
+        "Self-serve refund",
+        html! {
+            @if let RefundCheck::Loaded(eligibility) = check {
+                dl class="divide-y divide-neutral-100" {
+                    (detail_row("Eligible", html! {
+                        @if eligibility.eligible {
+                            "Yes"
+                        } @else {
+                            "No, " (refund_ineligibility_text(eligibility))
+                        }
+                    }))
+                    @if let (Some(amount), Some(currency)) = (eligibility.invoice_amount_paid_cents, eligibility.currency.as_deref()) {
+                        (detail_row("Amount", html! { (format_minor_amount(amount, currency)) }))
+                    }
+                    @if let Some(paid_at) = eligibility.paid_at.as_deref() {
+                        (detail_row("Paid", html! { (format_admin_timestamp(paid_at)) }))
+                    }
+                    @if let Some(until) = eligibility.refund_window_expires_at.as_deref() {
+                        (detail_row("Refund window ends", html! { (format_admin_timestamp(until)) }))
+                    }
+                    @if let Some(provider) = eligibility.provider.as_deref() {
+                        (detail_row("Paid through", html! { (refund_provider_label(provider)) }))
+                    }
+                    @if eligibility.eligible && eligibility.cancels_subscription {
+                        (detail_row("Subscription", html! { "Ends when the refund is issued" }))
+                    }
+                }
+                @if eligibility.eligible && can_refund {
+                    form method="post" action={(config.base_path) "/users/" (user.id) "?action=refund_latest_purchase&tab=overview"}
+                        onsubmit="return confirm('Refund the latest purchase of this account now?')" class="mt-4 space-y-4" {
+                        (csrf_input(csrf_token))
+                        p class="text-sm text-neutral-700" {
+                            "Issues the refund the user can ask for in their own settings, with the same \
+                             refund window and cooldown."
+                        }
+                        (internal_note_field("premium-refund", "Staff only. Saved in the audit log."))
+                        (form_actions(danger_button("Refund latest purchase")))
+                    }
+                }
+            } @else {
+                @if let RefundCheck::Failed = check {
+                    p class="mb-4 text-sm text-red-700" { "Failed to load refund eligibility." }
+                }
+                p class="mb-4 text-sm text-neutral-700" {
+                    "Checks the latest purchase with the payment provider."
+                }
+                (form_actions(secondary_button_link("Check refund", &check_href)))
+            }
+        },
+    )
+}
+
+fn refund_ineligibility_text(eligibility: &PremiumRefundEligibility) -> String {
+    match eligibility.reason.as_deref() {
+        Some("no_refundable_purchase") => "no purchase that can be refunded".to_owned(),
+        Some("outside_refund_window") => {
+            "the latest purchase is outside the refund window".to_owned()
+        }
+        Some("cooldown_active") => match eligibility.cooldown_expires_at.as_deref() {
+            Some(until) => format!(
+                "a refund was issued recently and the cooldown ends {}",
+                format_admin_timestamp(until)
+            ),
+            None => "a refund was issued recently and the cooldown is active".to_owned(),
+        },
+        Some("feature_unavailable") => "refunds are not available right now".to_owned(),
+        Some(other) => other.to_owned(),
+        None => "no reason given".to_owned(),
+    }
+}
+
+fn refund_provider_label(provider: &str) -> &str {
+    match provider {
+        "stripe" => "Stripe",
+        "google_play" => "Google Play",
+        other => other,
+    }
 }
 
 fn flag_form_shell(

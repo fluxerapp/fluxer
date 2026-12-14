@@ -5,7 +5,12 @@ import {useAntiShiftFloating} from '@app/features/app/hooks/useAntiShiftFloating
 import {shouldDisableAutofocusOnMobile} from '@app/features/platform/utils/AutofocusUtils';
 import * as PopoutCommands from '@app/features/ui/commands/PopoutCommands';
 import {scopePortalHostToDocument, usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
-import {type Popout, PopoutKeyContext, type PopoutReferenceRect} from '@app/features/ui/popover';
+import {
+	type Popout,
+	type PopoutAnimationType,
+	PopoutKeyContext,
+	type PopoutReferenceRect,
+} from '@app/features/ui/popover';
 import {PopoutResizePositionContext} from '@app/features/ui/popover/PopoutResizePositionContext';
 import {getPopoutFocusManagerInsideElements} from '@app/features/ui/popover/PopoverFocusManagerUtils';
 import styles from '@app/features/ui/popover/PopoverPopout.module.css';
@@ -17,7 +22,7 @@ import PopoutState from '@app/features/ui/state/Popout';
 import {toDocumentPlacement} from '@app/features/ui/utils/DocumentPlacement';
 import {isScrollbarDragActive} from '@app/features/ui/utils/ScrollbarDragState';
 import {canUseWindowFocusedHoverControls} from '@app/features/ui/utils/WindowFocusInteractionGuard';
-import {wasPointerDownInside} from '@app/lib/overlay/DismissGuard';
+import {isInsideNonDismissingLayer, wasPointerDownInside} from '@app/lib/overlay/DismissGuard';
 import {FloatingFocusManager, useFloating, useMergeRefs, type VirtualElement} from '@floating-ui/react';
 import {LinguiContext} from '@lingui/react';
 import {clsx} from 'clsx';
@@ -35,8 +40,6 @@ type PopoutItemProps = Omit<Popout, 'key'> & {
 	onContentMouseEnter?: () => void;
 	onContentMouseLeave?: () => void;
 };
-
-type PopoutAnimationType = NonNullable<Popout['animationType']>;
 
 const FOCUSABLE_SELECTOR =
 	'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [contenteditable=""], [contenteditable="true"]';
@@ -105,15 +108,8 @@ const findInitialFocusTarget = (root: HTMLElement): HTMLElement | null => {
 	}
 	return null;
 };
-function getPopoutCloseDuration(animationType: PopoutAnimationType, prefersReducedMotion: boolean): number {
-	if (prefersReducedMotion || animationType === 'none') {
-		return 0;
-	}
-	return isProfileSlideAnimation(animationType) ? 140 : 250;
-}
-
-function isProfileSlideAnimation(animationType: PopoutAnimationType): boolean {
-	return animationType === 'profile-slide' || animationType === 'profile-slide-inverted';
+function getPopoutCloseDuration(prefersReducedMotion: boolean): number {
+	return prefersReducedMotion ? 0 : 140;
 }
 
 function getPopoutMotion(
@@ -126,26 +122,19 @@ function getPopoutMotion(
 	animate: Record<string, number>;
 	transition: Transition;
 } {
-	if (!shouldAnimate || animationType === 'none') {
+	if (!shouldAnimate) {
 		return {
 			initial: false as const,
 			animate: {opacity: isOpen ? 1 : 0, x: 0, scale: 1},
 			transition: {duration: 0},
 		};
 	}
-	if (isProfileSlideAnimation(animationType)) {
-		const baseOffset = animationType === 'profile-slide-inverted' ? -10 : 10;
-		const slideOffset = isRtl ? -baseOffset : baseOffset;
-		return {
-			initial: {opacity: 0, x: slideOffset},
-			animate: {opacity: isOpen ? 1 : 0, x: isOpen ? 0 : slideOffset},
-			transition: {duration: 0.14, ease: 'easeOut'},
-		};
-	}
+	const baseOffset = animationType === 'profile-slide-inverted' ? -10 : 10;
+	const slideOffset = isRtl ? -baseOffset : baseOffset;
 	return {
-		initial: {opacity: 0, scale: 0.98},
-		animate: {opacity: isOpen ? 1 : 0, scale: isOpen ? 1 : 0.98, x: 0},
-		transition: {duration: 0.25, ease: 'easeInOut'},
+		initial: {opacity: 0, x: slideOffset},
+		animate: {opacity: isOpen ? 1 : 0, x: isOpen ? 0 : slideOffset},
+		transition: {duration: 0.14, ease: 'easeOut'},
 	};
 }
 
@@ -173,7 +162,7 @@ const PopoutItem: React.FC<PopoutItemProps> = observer(
 		offsetMainAxis = 8,
 		offsetCrossAxis = 0,
 		ignoreTitlebarBoundary = false,
-		animationType = 'smooth',
+		animationType,
 		constrainHeight = true,
 		containerClass,
 		onCloseRequest,
@@ -228,8 +217,12 @@ const PopoutItem: React.FC<PopoutItemProps> = observer(
 		const closeTimerRef = useRef<number | null>(null);
 		const beginClose = useCallback(() => {
 			if (closeTimerRef.current != null) return;
+			if (animationType == null) {
+				PopoutCommands.finishClose(popoutKey);
+				return;
+			}
 			setIsVisible(false);
-			const closeDuration = getPopoutCloseDuration(animationType, prefersReducedMotion);
+			const closeDuration = getPopoutCloseDuration(prefersReducedMotion);
 			if (ownerWindow == null) {
 				PopoutCommands.finishClose(popoutKey);
 				return;
@@ -291,12 +284,19 @@ const PopoutItem: React.FC<PopoutItemProps> = observer(
 			focusTarget.focus({preventScroll: true});
 			hasFocusedInitialRef.current = true;
 		}, [state.isReady, isVisible, hasUsableReference, popoutRef]);
-		const isPositioned = animationType === 'none' ? true : state.isReady;
+		const isPositioned = animationType == null ? true : state.isReady;
 		const shouldShowOpenState = isVisible && !isClosingRequested;
 		const motionOpen = shouldShowOpenState && hasUsableReference && isPositioned;
 		const popoutMotion = useMemo(
 			() =>
-				getPopoutMotion(animationType, !prefersReducedMotion, motionOpen, ownerDocument.documentElement.dir === 'rtl'),
+				animationType == null
+					? null
+					: getPopoutMotion(
+							animationType,
+							!prefersReducedMotion,
+							motionOpen,
+							ownerDocument.documentElement.dir === 'rtl',
+						),
 			[animationType, motionOpen, prefersReducedMotion, ownerDocument],
 		);
 		const transitionStyles = useMemo(() => {
@@ -348,6 +348,9 @@ const PopoutItem: React.FC<PopoutItemProps> = observer(
 					return;
 				}
 				if (wasPointerDownInside(el)) {
+					return;
+				}
+				if (isInsideNonDismissingLayer(event.target)) {
 					return;
 				}
 				const targetElement = event.target;
@@ -452,9 +455,9 @@ const PopoutItem: React.FC<PopoutItemProps> = observer(
 									...transitionStyles,
 									visibility: state.isReady && hasUsableReference ? 'visible' : 'hidden',
 								}}
-								initial={popoutMotion.initial}
-								animate={popoutMotion.animate}
-								transition={popoutMotion.transition}
+								initial={popoutMotion?.initial}
+								animate={popoutMotion?.animate}
+								transition={popoutMotion?.transition}
 								data-flx="ui.popover.popouts.popout-item.popout"
 							>
 								{render({

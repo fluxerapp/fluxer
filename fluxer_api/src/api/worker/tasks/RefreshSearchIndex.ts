@@ -3,11 +3,15 @@
 import {AttachmentDecayRepository} from '@app/api/attachment/AttachmentDecayRepository';
 import type {ChannelID, GuildID, ReportID, UserID} from '@app/api/BrandedTypes';
 import {createGuildID} from '@app/api/BrandedTypes';
+import {favoritesIsWritten} from '@app/api/favorites/FavoritesConfig';
+import {getFavorites} from '@app/api/favorites/FavoritesModule';
+import {reindexAllFavorites} from '@app/api/favorites/FavoritesSearch';
 import {GuildDiscoveryRepository} from '@app/api/guild/repositories/GuildDiscoveryRepository';
 import {Logger} from '@app/api/Logger';
 import type {User} from '@app/api/models/User';
 import {
 	getAuditLogSearchService,
+	getFavoritesSearchService,
 	getGuildMemberSearchService,
 	getGuildSearchService,
 	getMessageSearchService,
@@ -15,6 +19,7 @@ import {
 	getThreadSearchService,
 	getUserSearchService,
 } from '@app/api/SearchFactory';
+import {reindexAllSavedMessages} from '@app/api/saved_messages/SavedMessageSearch';
 import type {IGuildMemberSearchService} from '@app/api/search/IGuildMemberSearchService';
 import type {IMessageSearchService} from '@app/api/search/IMessageSearchService';
 import {deleteChannelMessageSearchDocuments} from '@app/api/search/MessageSearchIndexCleanup';
@@ -424,6 +429,19 @@ const refreshAll: IndexHandler = async (payload, helpers, report) => {
 		indexed += await refreshEveryGuild(refreshThreads, payload, helpers, guildCount, (done, total) =>
 			report(done, total, 'threads'),
 		);
+	}
+	const favoritesSearch = getFavoritesSearchService();
+	if (favoritesSearch && favoritesIsWritten()) {
+		await favoritesSearch.ready();
+		await favoritesSearch.deleteAllDocuments();
+		indexed += await reindexAllFavorites(
+			getFavorites().service.repository,
+			(docs) => favoritesSearch.bulkIndexDocuments(docs),
+			() => throwIfCancelled(helpers),
+		);
+	}
+	if (favoritesIsWritten()) {
+		indexed += await reindexAllSavedMessages(() => throwIfCancelled(helpers));
 	}
 	const messageSearch = getMessageSearchService();
 	if (messageSearch) {

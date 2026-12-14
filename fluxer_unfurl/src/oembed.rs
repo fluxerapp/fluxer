@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use crate::allowed_hosts::AllowedHosts;
 use crate::http_fetch;
 use scraper::Selector;
 use serde::Deserialize;
@@ -84,9 +85,17 @@ pub(crate) fn discover_oembed_endpoints(doc: &scraper::Html) -> Vec<OEmbedEndpoi
 pub async fn fetch_oembed(
     client: &reqwest::Client,
     url: &str,
+    allowed_hosts: &AllowedHosts,
     format: OEmbedFormat,
 ) -> anyhow::Result<OEmbedResponse> {
-    let result = http_fetch::fetch_url(client, url, 256 * 1024, Duration::from_secs(5)).await?;
+    let result = http_fetch::fetch_url(
+        client,
+        url,
+        allowed_hosts,
+        256 * 1024,
+        Duration::from_secs(5),
+    )
+    .await?;
 
     if result.status != 200 {
         anyhow::bail!("oEmbed endpoint returned status {}", result.status);

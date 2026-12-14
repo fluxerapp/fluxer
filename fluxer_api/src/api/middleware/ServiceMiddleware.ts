@@ -20,12 +20,9 @@ import {ThreadService} from '@app/api/channel/services/thread/ThreadService';
 import {ConnectionRequestService} from '@app/api/connection/ConnectionRequestService';
 import {ConnectionService} from '@app/api/connection/ConnectionService';
 import {OAuthConnectionService} from '@app/api/connection/OAuthConnectionService';
-import {DonationService} from '@app/api/donation/DonationService';
-import {DonationCancelService} from '@app/api/donation/services/DonationCancelService';
-import {DonationCheckoutService} from '@app/api/donation/services/DonationCheckoutService';
-import {DonationMagicLinkService} from '@app/api/donation/services/DonationMagicLinkService';
 import {FavoriteMemeRequestService} from '@app/api/favorite_meme/FavoriteMemeRequestService';
 import {FavoriteMemeService} from '@app/api/favorite_meme/FavoriteMemeService';
+import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {GuildVisitService} from '@app/api/guild/visits/GuildVisitService';
 import {DisabledLiveKitService} from '@app/api/infrastructure/DisabledLiveKitService';
@@ -42,7 +39,6 @@ import {InviteRequestService} from '@app/api/invite/InviteRequestService';
 import {JobLedgerRepository} from '@app/api/jobs/JobLedgerRepository';
 import {createGuildStackServices, type GuildStackServices} from '@app/api/middleware/GuildStackServiceFactory';
 import {installLazyServices, type RequestScopedServices} from '@app/api/middleware/LazyServiceProvider';
-import {createOperatorPassServices, type OperatorPassServices} from '@app/api/middleware/OperatorPassServiceFactory';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import {
 	ensureVoiceResourcesInitialized,
@@ -72,7 +68,6 @@ import {
 	getConnectionRepository,
 	getContactChangeLogService,
 	getDiscriminatorService,
-	getDonationRepository,
 	getEmailChangeRepository,
 	getEmailDnsValidationService,
 	getEmailService,
@@ -96,8 +91,6 @@ import {
 	getKVThreadAutoArchiveQueue,
 	getLimitConfigService,
 	getOAuth2TokenRepository,
-	getOperatorPassEntitlementService,
-	getOperatorPassRepository,
 	getPasswordChangeRepository,
 	getPremiumStateReconciliationQueueService,
 	getPurgeQueue,
@@ -105,8 +98,8 @@ import {
 	getReadStateRequestService,
 	getReadStateService,
 	getReportRepository,
+	getSendGridWebhookService,
 	getStorageService,
-	getStoreBillingRepository,
 	getStoredSecretVerifier,
 	getStreamPreviewService,
 	getSweegoWebhookService,
@@ -124,8 +117,6 @@ import {ApplicationService} from '@app/api/oauth/ApplicationService';
 import {OAuth2ApplicationsRequestService} from '@app/api/oauth/OAuth2ApplicationsRequestService';
 import {OAuth2RequestService} from '@app/api/oauth/OAuth2RequestService';
 import {OAuth2Service} from '@app/api/oauth/OAuth2Service';
-import {OperatorPassCheckoutService} from '@app/api/operator_pass/OperatorPassCheckoutService';
-import type {OperatorPassEntitlementService} from '@app/api/operator_pass/OperatorPassEntitlementService';
 import {ReportRequestService} from '@app/api/report/ReportRequestService';
 import {ReportService} from '@app/api/report/ReportService';
 import {RpcService} from '@app/api/rpc/RpcService';
@@ -136,8 +127,6 @@ import {scheduleStageRelaySync} from '@app/api/stage/StageRelaySync';
 import {StageService} from '@app/api/stage/StageService';
 import {getStageInstanceRepository, getStageRelayClient, getStageRoomAssigner} from '@app/api/stage/StageSingletons';
 import {StageWebhookBatcher} from '@app/api/stage/StageWebhookBatcher';
-import type {StoreEntitlementService} from '@app/api/store_billing/StoreEntitlementService';
-import {createStoreEntitlementService} from '@app/api/store_billing/StoreEntitlementServiceFactory';
 import {StripeService} from '@app/api/stripe/StripeService';
 import type {HonoEnv} from '@app/api/types/HonoEnv';
 import {EmailChangeService} from '@app/api/user/services/EmailChangeService';
@@ -225,7 +214,6 @@ function getLiveKitWebhookService(): LiveKitWebhookService | null {
 }
 
 class RequestServices implements RequestScopedServices {
-	private cachedOperatorPassServices: OperatorPassServices | undefined;
 	private cachedGuildVisitService: GuildVisitService | undefined;
 	private cachedGateway: IGatewayService | undefined;
 	private cachedMedia: IMediaService | undefined;
@@ -262,9 +250,6 @@ class RequestServices implements RequestScopedServices {
 	private cachedSearchService: SearchService | undefined;
 	private cachedStageService: StageService | undefined;
 	private cachedStripeService: StripeService | undefined;
-	private cachedStoreEntitlementService: StoreEntitlementService | undefined;
-	private cachedDonationService: DonationService | undefined;
-	private cachedOperatorPassCheckoutService: OperatorPassCheckoutService | undefined;
 	private cachedUserService: UserService | undefined;
 	private cachedUserAccountRequestService: UserAccountRequestService | undefined;
 	private cachedUserAuthRequestService: UserAuthRequestService | undefined;
@@ -550,9 +535,6 @@ class RequestServices implements RequestScopedServices {
 			getApplicationRepository(),
 			this.stripeService.getStripe(),
 			new JobLedgerRepository(),
-			this.storeEntitlementService,
-			this.stripeService.operatorPassFulfilment,
-			Config.instance.selfHosted ? null : this.operatorPassServices.roleService,
 		);
 		return this.cachedAdminService;
 	}
@@ -725,7 +707,9 @@ class RequestServices implements RequestScopedServices {
 	}
 
 	get favoriteMemeRequestService(): FavoriteMemeRequestService {
-		this.cachedFavoriteMemeRequestService ??= new FavoriteMemeRequestService(this.favoriteMemeService);
+		this.cachedFavoriteMemeRequestService ??= new FavoriteMemeRequestService(this.favoriteMemeService, () =>
+			getFavorites(this.channelService),
+		);
 		return this.cachedFavoriteMemeRequestService;
 	}
 
@@ -860,82 +844,15 @@ class RequestServices implements RequestScopedServices {
 		return this.cachedSearchService;
 	}
 
-	private get operatorPassServices(): OperatorPassServices {
-		this.cachedOperatorPassServices ??= createOperatorPassServices({
-			operatorPassRepository: getOperatorPassRepository(),
-			userRepository: getUserRepository(),
-			guildRepository: getGuildRepository(),
-			guildService: this.guildService,
-			channelRepository: getChannelRepository(),
-			channelService: this.channelService,
-			get emailService() {
-				return getEmailService();
-			},
-			gatewayService: this.gatewayService,
-		});
-		return this.cachedOperatorPassServices;
-	}
-
 	get stripeService(): StripeService {
 		this.cachedStripeService ??= new StripeService(
 			getUserRepository(),
 			this.gatewayService,
 			getGuildRepository(),
-			this.guildService,
 			getCacheService(),
 			getBillingRepository(),
-			getStoreBillingRepository(),
-			this.storeEntitlementService,
-			this.operatorPassServices,
 		);
 		return this.cachedStripeService;
-	}
-
-	get storeEntitlementService(): StoreEntitlementService {
-		this.cachedStoreEntitlementService ??= createStoreEntitlementService({
-			userRepository: getUserRepository(),
-			userCacheService: getUserCacheService(),
-			gatewayService: this.gatewayService,
-			kvClient: getKVClient(),
-			snowflakeService: getSnowflakeService(),
-			premiumStateReconciliationQueueService: getPremiumStateReconciliationQueueService(),
-		});
-		return this.cachedStoreEntitlementService;
-	}
-
-	get donationService(): DonationService | undefined {
-		if (Config.instance.selfHosted) {
-			return undefined;
-		}
-		this.cachedDonationService ??= new DonationService(
-			new DonationMagicLinkService(getDonationRepository(), getEmailService(), getEmailDnsValidationService()),
-			new DonationCheckoutService(
-				this.stripeService.getStripe(),
-				getDonationRepository(),
-				getEmailDnsValidationService(),
-			),
-			new DonationCancelService(this.stripeService.getStripe()),
-		);
-		return this.cachedDonationService;
-	}
-
-	get operatorPassEntitlementService(): OperatorPassEntitlementService | undefined {
-		if (Config.instance.selfHosted) {
-			return undefined;
-		}
-		return getOperatorPassEntitlementService();
-	}
-
-	get operatorPassCheckoutService(): OperatorPassCheckoutService | undefined {
-		if (Config.instance.selfHosted) {
-			return undefined;
-		}
-		this.cachedOperatorPassCheckoutService ??= new OperatorPassCheckoutService(
-			this.stripeService.getStripe(),
-			getOperatorPassRepository(),
-			getOperatorPassEntitlementService(),
-		);
-		return this.cachedOperatorPassCheckoutService;
 	}
 
 	get userService(): UserService {
@@ -954,7 +871,6 @@ class RequestServices implements RequestScopedServices {
 			getContactChangeLogService(),
 			getConnectionRepository(),
 			getLimitConfigService(),
-			Config.instance.selfHosted ? null : this.operatorPassServices,
 		);
 		return this.cachedUserService;
 	}
@@ -967,9 +883,6 @@ class RequestServices implements RequestScopedServices {
 				this.userService.channelService,
 				getUserRepository(),
 				getUserCacheService(),
-				getGatewayService(),
-				Config.instance.selfHosted ? null : getOperatorPassEntitlementService(),
-				Config.instance.selfHosted ? null : this.operatorPassServices.roleService,
 			);
 		}
 		return this.cachedUserAccountRequestService;
@@ -1042,6 +955,7 @@ class RequestServices implements RequestScopedServices {
 			getUserCacheService(),
 			this.liveKitWebhookService ?? null,
 			getSweegoWebhookService(),
+			getSendGridWebhookService(),
 			this.gatewayService,
 		);
 		return this.cachedWebhookRequestService;

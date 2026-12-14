@@ -21,6 +21,11 @@ import {StageLiveSlot, stageLiveScopeClassName} from '@app/features/app/componen
 import {StageSidebarGroup} from '@app/features/app/components/layout/StageSidebarSummary';
 import {type DragItem, DragItemType, type DropResult} from '@app/features/app/components/layout/types/DndTypes';
 import {
+	type ChannelListScrollAnchor,
+	readChannelListScrollAnchor,
+	restoreChannelListScrollAnchor,
+} from '@app/features/app/components/layout/utils/ChannelListScrollAnchor';
+import {
 	shouldShowCategoryWhenHidingMutedChannels,
 	shouldShowChannelInCollapsedCategory,
 	shouldShowChannelWhenHidingMutedChannels,
@@ -47,8 +52,10 @@ import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import {hasForumUnread} from '@app/features/forum/state/ForumReadState';
 import * as GuildCommands from '@app/features/guild/commands/GuildCommands';
+import {openSelfAssignableRolesPage} from '@app/features/guild/commands/SelfAssignableRoleCommands';
 import type {Guild} from '@app/features/guild/models/Guild';
-import {MEMBERS_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {shouldShowSelfAssignableRolesEntry} from '@app/features/guild/utils/SelfAssignableRoles';
+import {MEMBERS_DESCRIPTOR, ROLES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import Permission from '@app/features/permissions/state/Permission';
@@ -79,9 +86,10 @@ import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {MAX_CHANNELS_PER_CATEGORY} from '@fluxer/constants/src/LimitConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {UsersIcon} from '@phosphor-icons/react';
+import {type Icon, ShieldIcon, UsersIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import type {MotionValue} from 'framer-motion';
+import {compareStructural, reaction} from 'mobx';
 import {observer} from 'mobx-react-lite';
 import React, {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {useDragLayer} from 'react-dnd';
@@ -102,6 +110,11 @@ const CHANNELS_DESCRIPTOR = msg({
 const MEMBERS_SELECTED_DESCRIPTOR = msg({
 	message: 'Members, selected',
 	comment: 'Short label in the app layout channel list content.',
+});
+const ROLES_SELECTED_DESCRIPTOR = msg({
+	message: 'Roles, selected',
+	comment:
+		'Accessible label of the Roles row at the top of the channel list while its page is open. Members pick self-assignable roles on that page.',
 });
 const NEW_MESSAGES_DESCRIPTOR = msg({
 	message: 'New messages',
@@ -131,6 +144,7 @@ interface ResolvedChannelGroup {
 function createChannelListProjectionKey(
 	groups: ReadonlyArray<ResolvedChannelGroup>,
 	membersRowVisible: boolean,
+	rolesRowVisible: boolean,
 ): string {
 	const groupKeys = groups.map((group) => {
 		const channelKeys = [...group.visibleTextChannels, ...group.visibleVoiceChannels].map(
@@ -138,7 +152,7 @@ function createChannelListProjectionKey(
 		);
 		return `${group.category?.id ?? ''}~${group.category?.name ?? ''}~${group.isCollapsed}~${channelKeys.join(',')}`;
 	});
-	return `${membersRowVisible}|${groupKeys.join('|')}`;
+	return `${membersRowVisible}|${rolesRowVisible}|${groupKeys.join('|')}`;
 }
 
 function createRememberedChannelGroups(
@@ -180,6 +194,73 @@ interface ChannelListContentProps {
 	readonly scrollY: MotionValue<number>;
 	readonly banner: GuildBannerPresentation;
 }
+interface GuildPageRowProps {
+	readonly icon: Icon;
+	readonly name: string;
+	readonly selectedLabel: string;
+	readonly selected: boolean;
+	readonly onActivate: () => void;
+}
+
+const GuildPageRow: React.FC<GuildPageRowProps> = ({icon: RowIcon, name, selectedLabel, selected, onActivate}) => {
+	const handleKeyDown = useCallback(
+		(event: React.KeyboardEvent) => {
+			if (!isKeyboardActivationKey(event.key)) return;
+			event.preventDefault();
+			onActivate();
+		},
+		[onActivate],
+	);
+	return (
+		<div className={styles.membersSection} data-flx="app.channel-list-content.guild-page-row.members-section">
+			<GenericChannelItem
+				containerClassName={channelItemStyles.container}
+				className={clsx(
+					channelItemStyles.channelItem,
+					channelItemStyles.channelItemRegular,
+					selected && channelItemStyles.channelItemSelected,
+					!selected && channelItemStyles.channelItemHoverable,
+				)}
+				isSelected={selected}
+				aria-label={selected ? selectedLabel : name}
+				aria-current={selected ? 'page' : undefined}
+				onClick={onActivate}
+				onKeyDown={handleKeyDown}
+				data-flx="app.channel-list-content.guild-page-row.generic-channel-item.activate"
+			>
+				<ChannelItemContent
+					icon={
+						<RowIcon
+							size={remFromPx(20)}
+							weight="fill"
+							className={clsx(
+								channelItemStyles.channelItemIcon,
+								selected ? channelItemStyles.channelItemIconSelected : channelItemStyles.channelItemIconUnselected,
+							)}
+							data-flx="app.channel-list-content.guild-page-row.row-icon"
+						/>
+					}
+					name={name}
+					data-flx="app.channel-list-content.guild-page-row.channel-item-content"
+				/>
+			</GenericChannelItem>
+		</div>
+	);
+};
+
+function getCollapsedCategoryIds(guildId: string): Array<string> {
+	const overrides = UserGuildSettings.getSettingsForScope(guildId).channel_overrides;
+	const ids: Array<string> = [];
+	for (const [channelId, override] of Object.entries(overrides)) {
+		if (override.collapsed) ids.push(channelId);
+	}
+	return ids.sort();
+}
+
+function isScrolledToBottom(scrollTop: number, scrollHeight: number, offsetHeight: number): boolean {
+	return scrollTop > 0 && scrollHeight - (scrollTop + offsetHeight) <= 8;
+}
+
 export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelListContentProps) => {
 	const threadsActive = ThreadGuilds.isActive(guild.id);
 	const {i18n} = useLingui();
@@ -216,42 +297,57 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 	const isMobile = MobileLayout.enabled;
 	const canViewMembers =
 		!isMobile && ((Permission.getGuildPermissions(guild.id) ?? 0n) & MEMBERS_PAGE_PERMISSIONS) !== 0n;
+	const canViewRoles = shouldShowSelfAssignableRolesEntry(guild);
 	const guildPrefix = `/channels/${guild.id}/`;
 	let selectedChannelInGuildId: string | null = null;
 	let isMembersSelected = false;
+	let isRolesSelected = false;
 	if (location.pathname.startsWith(guildPrefix)) {
 		const tail = location.pathname.slice(guildPrefix.length);
 		const slash = tail.indexOf('/');
 		const segment = slash === -1 ? tail : tail.slice(0, slash);
 		if (segment === 'members') {
 			isMembersSelected = true;
+		} else if (segment === 'roles') {
+			isRolesSelected = !isMobile;
 		} else if (segment.length > 0) {
 			selectedChannelInGuildId = segment;
 		}
 	}
+	const selectedChannel = selectedChannelInGuildId ? Channels.getChannel(selectedChannelInGuildId) : undefined;
+	const selectedThreadParentId = selectedChannel?.isThread() ? selectedChannel.parentId : null;
+	const isSelectedTextChannel = (channelId: string) =>
+		channelId === selectedChannelInGuildId || channelId === selectedThreadParentId;
 	const handleMembersClick = useCallback(() => {
 		RouterUtils.transitionTo(Routes.guildMembers(guild.id));
 	}, [guild.id]);
-	const handleMembersKeyDown = useCallback(
-		(event: React.KeyboardEvent) => {
-			if (!isKeyboardActivationKey(event.key)) return;
-			event.preventDefault();
-			handleMembersClick();
-		},
-		[handleMembersClick],
+	const handleRolesClick = useCallback(() => {
+		openSelfAssignableRolesPage(guild.id);
+	}, [guild.id]);
+	const collapsedCategoryIds = getCollapsedCategoryIds(guild.id);
+	const collapsedCategoryKey = collapsedCategoryIds.join(',');
+	const collapsedCategories = new Set(collapsedCategoryIds);
+	const pendingScrollAnchorRef = useRef<ChannelListScrollAnchor | null>(null);
+	useEffect(
+		() =>
+			reaction(
+				() => getCollapsedCategoryIds(guild.id),
+				(next, previous) => {
+					const viewport = scrollerRef.current?.getViewportElement();
+					if (!viewport) return;
+					pendingScrollAnchorRef.current = readChannelListScrollAnchor(viewport, next.length > previous.length);
+				},
+				{equals: compareStructural},
+			),
+		[guild.id],
 	);
-	const collapsedCategories = useMemo(() => {
-		const overrides = userGuildSettings?.channel_overrides;
-		if (!overrides) return null;
-		let collapsed: Set<string> | null = null;
-		for (const channelId in overrides) {
-			if (overrides[channelId as keyof typeof overrides].collapsed) {
-				if (!collapsed) collapsed = new Set<string>();
-				collapsed.add(channelId);
-			}
-		}
-		return collapsed;
-	}, [userGuildSettings]);
+	useLayoutEffect(() => {
+		const anchor = pendingScrollAnchorRef.current;
+		pendingScrollAnchorRef.current = null;
+		const viewport = scrollerRef.current?.getViewportElement();
+		if (!anchor || !viewport) return;
+		restoreChannelListScrollAnchor(viewport, anchor);
+	}, [collapsedCategoryKey]);
 	const toggleCategory = useCallback(
 		(categoryId: string) => {
 			UserGuildSettingsCommands.toggleChannelCollapsed(guild.id, categoryId);
@@ -305,7 +401,7 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 			const scrollTop = event.currentTarget.scrollTop;
 			const scrollHeight = event.currentTarget.scrollHeight;
 			const offsetHeight = event.currentTarget.offsetHeight;
-			stickToBottomRef.current = scrollHeight - (scrollTop + offsetHeight) <= 8;
+			stickToBottomRef.current = isScrolledToBottom(scrollTop, scrollHeight, offsetHeight);
 			scrollY.set(scrollTop);
 			pendingScrollTopRef.current = scrollTop;
 			if (scrollPersistRafRef.current != null) return;
@@ -328,10 +424,15 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 			}
 		};
 	}, [guild.id]);
-	const handleResize = useCallback((_entry: ResizeObserverEntry, _type: 'container' | 'content') => {
-		if (stickToBottomRef.current && scrollerRef.current) {
-			scrollerRef.current.jumpToEndEdge({animate: false});
+	const handleResize = useCallback((_entry: ResizeObserverEntry, type: 'container' | 'content') => {
+		const scroller = scrollerRef.current;
+		const viewport = scroller?.getViewportElement();
+		if (!scroller || !viewport) return;
+		if (type === 'container' && stickToBottomRef.current) {
+			scroller.jumpToEndEdge({animate: false});
+			return;
 		}
+		stickToBottomRef.current = isScrolledToBottom(viewport.scrollTop, viewport.scrollHeight, viewport.offsetHeight);
 	}, []);
 	useLayoutEffect(() => {
 		const {scrollTop} = Dimension.guildDimensionsFor(guild.id);
@@ -377,7 +478,7 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 	};
 	const resolvedGroups: Array<ResolvedChannelGroup> = [];
 	for (const group of channelGroups) {
-		const isCollapsed = group.category ? (collapsedCategories?.has(group.category.id) ?? false) : false;
+		const isCollapsed = group.category ? collapsedCategories.has(group.category.id) : false;
 		const isNullSpace = !group.category;
 		const isCategoryMuted = group.category
 			? UserGuildSettings.isChannelDirectlyMuted(guild.id, group.category.id)
@@ -393,7 +494,7 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 					shouldShowChannelWhenHidingMutedChannels({
 						isCategoryMuted,
 						isChannelMuted,
-						isSelected: ch.id === selectedChannelInGuildId,
+						isSelected: isSelectedTextChannel(ch.id),
 						isConnected: false,
 						hasVisibleUnread: isMuted && getUnreadStateInChannel(ch.id).hasVisibleUnread,
 					})
@@ -425,7 +526,6 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 		let visibleVoiceChannels: ReadonlyArray<Channel> = filteredVoiceChannels;
 		let connectedChannelInGroup = false;
 		if (isCollapsed) {
-			const showTextSelected = selectedChannelInGuildId;
 			const showSet = new Set<string>();
 			for (const ch of filteredTextChannels) {
 				const unreadState = getUnreadStateInChannel(ch.id);
@@ -433,7 +533,7 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 				if (
 					shouldShowChannelInCollapsedCategory({
 						isCategoryMuted,
-						isSelected: ch.id === showTextSelected,
+						isSelected: isSelectedTextChannel(ch.id),
 						isConnected: false,
 						hasVisibleUnread: unreadState.hasVisibleUnread || threadActivity?.hasActivity === true,
 						hasMentions: unreadState.hasMentions || threadActivity?.hasMentions === true,
@@ -521,10 +621,11 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 		() => {
 			reportSkeletonGuildChannelList(guild.id, {
 				membersRowVisible: canViewMembers,
+				rolesRowVisible: canViewRoles,
 				groups: createRememberedChannelGroups(resolvedGroups, channelGroupsContainerRef.current),
 			});
 		},
-		`${guild.id}|${createChannelListProjectionKey(resolvedGroups, canViewMembers)}`,
+		`${guild.id}|${createChannelListProjectionKey(resolvedGroups, canViewMembers, canViewRoles)}`,
 	);
 	const liveSlot = (
 		<StageLiveSlot
@@ -583,43 +684,27 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 								/>
 							</div>
 							{canViewMembers && (
-								<>
-									<div className={styles.membersSection} data-flx="app.channel-list-content.members-section">
-										<GenericChannelItem
-											containerClassName={channelItemStyles.container}
-											className={clsx(
-												channelItemStyles.channelItem,
-												channelItemStyles.channelItemRegular,
-												isMembersSelected && channelItemStyles.channelItemSelected,
-												!isMembersSelected && channelItemStyles.channelItemHoverable,
-											)}
-											isSelected={isMembersSelected}
-											aria-label={isMembersSelected ? i18n._(MEMBERS_SELECTED_DESCRIPTOR) : i18n._(MEMBERS_DESCRIPTOR)}
-											aria-current={isMembersSelected ? 'page' : undefined}
-											onClick={handleMembersClick}
-											onKeyDown={handleMembersKeyDown}
-											data-flx="app.channel-list-content.generic-channel-item.members-click"
-										>
-											<ChannelItemContent
-												icon={
-													<UsersIcon
-														size={remFromPx(20)}
-														className={clsx(
-															channelItemStyles.channelItemIcon,
-															isMembersSelected
-																? channelItemStyles.channelItemIconSelected
-																: channelItemStyles.channelItemIconUnselected,
-														)}
-														data-flx="app.channel-list-content.users-icon"
-													/>
-												}
-												name={i18n._(MEMBERS_DESCRIPTOR)}
-												data-flx="app.channel-list-content.channel-item-content"
-											/>
-										</GenericChannelItem>
-									</div>
-									<div className={styles.membersSeparator} data-flx="app.channel-list-content.members-separator" />
-								</>
+								<GuildPageRow
+									icon={UsersIcon}
+									name={i18n._(MEMBERS_DESCRIPTOR)}
+									selectedLabel={i18n._(MEMBERS_SELECTED_DESCRIPTOR)}
+									selected={isMembersSelected}
+									onActivate={handleMembersClick}
+									data-flx="app.channel-list-content.guild-page-row"
+								/>
+							)}
+							{canViewRoles && (
+								<GuildPageRow
+									icon={ShieldIcon}
+									name={i18n._(ROLES_DESCRIPTOR)}
+									selectedLabel={i18n._(ROLES_SELECTED_DESCRIPTOR)}
+									selected={isRolesSelected}
+									onActivate={handleRolesClick}
+									data-flx="app.channel-list-content.guild-page-row--2"
+								/>
+							)}
+							{(canViewMembers || canViewRoles) && (
+								<div className={styles.membersSeparator} data-flx="app.channel-list-content.members-separator" />
 							)}
 							<div
 								ref={channelGroupsContainerRef}
@@ -643,7 +728,6 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 												onChannelDrop={handleChannelDrop}
 												onDragStateChange={setActiveDragItem}
 												isSelectedByPath={selectedChannelInGuildId === group.category.id}
-												isOnMembersRoute={isMembersSelected}
 												data-flx="app.channel-list-content.channel-item"
 											/>
 										)}
@@ -666,7 +750,6 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 													onChannelDrop={handleChannelDrop}
 													onDragStateChange={setActiveDragItem}
 													isSelectedByPath={selectedChannelInGuildId === ch.id}
-													isOnMembersRoute={isMembersSelected}
 													data-flx="app.channel-list-content.channel-item--2"
 												/>
 											))}
@@ -682,7 +765,6 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 														onChannelDrop={handleChannelDrop}
 														onDragStateChange={setActiveDragItem}
 														isSelectedByPath={selectedChannelInGuildId === ch.id}
-														isOnMembersRoute={isMembersSelected}
 														data-flx="app.channel-list-content.channel-item--4"
 													/>
 													<SidebarThreadList
@@ -705,7 +787,6 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 														onChannelDrop={handleChannelDrop}
 														onDragStateChange={setActiveDragItem}
 														isSelectedByPath={selectedChannelInGuildId === ch.id}
-														isOnMembersRoute={isMembersSelected}
 														grouped={!group.isCollapsed}
 														data-flx="app.channel-list-content.channel-item--3"
 													/>

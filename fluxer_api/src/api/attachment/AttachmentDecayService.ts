@@ -32,7 +32,7 @@ export async function resolveDefaultAttachmentDecayConfig(): Promise<InstanceAtt
 	return getInstanceConfigRepository().getEffectiveAttachmentDecayConfig();
 }
 
-function buildDecayRules(config: InstanceAttachmentDecayEffectiveConfig): AttachmentDecayRules {
+export function buildDecayRules(config: InstanceAttachmentDecayEffectiveConfig): AttachmentDecayRules {
 	return {
 		minMb: config.min_size_mb,
 		maxMb: config.max_size_mb,

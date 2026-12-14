@@ -23,7 +23,7 @@ interface PseudonymFixture {
 
 const VECTORS_PATH = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
-	'../../../../../fluxer_common/src/testdata/profile_pseudonym_vectors.json',
+	'../../../../../fluxer_common/rs/fluxer-common/src/testdata/profile_pseudonym_vectors.json',
 );
 
 const fixture = JSON.parse(readFileSync(VECTORS_PATH, 'utf8')) as PseudonymFixture;

@@ -289,7 +289,7 @@ func (in *installer) scheduleBackups(ctx context.Context) {
 	if !in.offersBackups() || in.backups == "" || in.backups == host.ScheduleOff {
 		return
 	}
-	if _, err := setBackupSchedule(ctx, in.app, in.inst, in.backups); err != nil {
+	if _, err := setBackupSchedule(ctx, in.app, in.inst, in.backups, nil); err != nil {
 		if !errors.Is(err, errTimersByHand) {
 			in.app.UI.ReportError(err)
 		}

@@ -14,6 +14,7 @@ import {
 	type ScrollBehavior,
 	type To,
 } from '@app/features/platform/components/router/RouterTypes';
+import {recordCrashBreadcrumb} from '@app/features/platform/crash_reports/Breadcrumbs';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 
 const logger = new Logger('Router');
@@ -87,6 +88,8 @@ class RouterImpl implements Router {
 	}
 
 	private notify() {
+		const routeId = this.state.matches[this.state.matches.length - 1]?.route.id;
+		if (routeId !== undefined) recordCrashBreadcrumb('route', routeId);
 		for (const l of this.listeners) l();
 	}
 

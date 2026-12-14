@@ -15,6 +15,7 @@ import fluxer_gateway/guild/sessions/entry.{type Entry}
 import fluxer_gateway/guild/state.{type GuildState} as guild_state
 import fluxer_gateway/member_list/effects
 import fluxer_gateway/perms
+import gleam/bool
 import gleam/dict.{type Dict}
 import gleam/erlang/process.{type Subject}
 import gleam/list
@@ -171,16 +172,13 @@ fn claim(
 }
 
 fn claim_with(offer: fn() -> Bool, force: fn() -> Nil, deadline: Int) -> Nil {
-  case offer() {
-    True -> Nil
-    False ->
-      case clock.monotonic_ms() < deadline {
-        True -> {
-          process.sleep(claim_backoff_ms())
-          claim_with(offer, force, deadline)
-        }
-        False -> force()
-      }
+  use <- bool.guard(offer(), Nil)
+  case clock.monotonic_ms() < deadline {
+    True -> {
+      process.sleep(claim_backoff_ms())
+      claim_with(offer, force, deadline)
+    }
+    False -> force()
   }
 }
 

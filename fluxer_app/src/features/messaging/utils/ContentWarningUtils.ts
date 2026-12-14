@@ -5,6 +5,7 @@ import Channels from '@app/features/channel/state/Channels';
 import type {Guild} from '@app/features/guild/models/Guild';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {ContentWarningLevel} from '@fluxer/constants/src/GuildConstants';
+import {THREAD_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 
@@ -38,10 +39,16 @@ export function getEffectiveChannelMatureContent(channel: Channel, guild: Guild 
 	return resolveEffectiveChannelMatureContent(channel, guild).value;
 }
 
+function getMatureContentScopeChannel(channel: Channel): Channel {
+	if (!THREAD_CHANNEL_TYPES.has(channel.type) || !channel.parentId) return channel;
+	return Channels.getChannel(channel.parentId) ?? channel;
+}
+
 export function resolveEffectiveChannelMatureContent(
-	channel: Channel,
+	requestedChannel: Channel,
 	guild: Guild | null | undefined,
 ): EffectiveMatureContentResult {
+	const channel = getMatureContentScopeChannel(requestedChannel);
 	if (channel.nsfwOverride !== null && channel.nsfwOverride !== undefined) {
 		return {value: channel.nsfwOverride, source: 'channel'};
 	}

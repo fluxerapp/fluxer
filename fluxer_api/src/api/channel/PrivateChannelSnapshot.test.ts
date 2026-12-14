@@ -37,6 +37,7 @@ function gdmRow(overrides: Partial<ChannelRow> = {}): ChannelRow {
 		voice_connection_limit: null,
 		rtc_region: null,
 		rtc_p2p: null,
+		moderators_see_anonymous_votes: null,
 		last_message_id: LAST_MESSAGE,
 		last_pin_timestamp: null,
 		permission_overwrites: null,

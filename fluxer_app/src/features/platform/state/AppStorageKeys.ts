@@ -17,6 +17,9 @@ export const AppStorageKey = Object.freeze({
 	AUTH_SESSION_TOKEN: AuthSessionStorageKey.Token,
 	AUTH_SESSION_USER_ID: AuthSessionStorageKey.UserId,
 	DELETED_KEYS: 'fluxer:internal:deleted-keys',
+	FAVORITES_LOCAL_COPIES_PREFIX: 'fluxer:favorites:local-copies',
+	FAVORITES_PICKER_SORT: 'fluxer:favorites:picker-sort',
+	FAVORITES_ROLLOUT_PREFIX: 'fluxer:favorites:rollout-enabled',
 	I18N_CHOSEN_LOCALE: 'fluxer:i18n:chosen-locale',
 	INSTALLATION_THEME: 'InstallationTheme',
 	MESSAGING_DRAFTS: APP_STORAGE_DRAFTS_KEY,
@@ -86,6 +89,14 @@ const GLOBAL_APP_STORAGE_KEY_LOOKUP: Readonly<Record<string, true>> = Object.fre
 
 function keyStartsWithPrefix(key: string, prefix: AppStorageKey): boolean {
 	return key.startsWith(`${prefix}:`);
+}
+
+export function favoritesLocalCopiesKey(userId: string): string {
+	return `${AppStorageKey.FAVORITES_LOCAL_COPIES_PREFIX}:${userId}`;
+}
+
+export function favoritesRolloutKey(userId: string): string {
+	return `${AppStorageKey.FAVORITES_ROLLOUT_PREFIX}:${userId}`;
 }
 
 export function ssoPendingContextKey(state: string): string {

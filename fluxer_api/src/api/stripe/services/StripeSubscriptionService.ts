@@ -10,7 +10,8 @@ import {getPaymentDisputeRepository} from '@app/api/middleware/ServiceSingletons
 import {addGiftCodeDuration} from '@app/api/models/GiftCode';
 import type {User} from '@app/api/models/User';
 import {assertNoOpenPaymentDispute} from '@app/api/payment_disputes/PaymentDisputeReviews';
-import type {StoreEntitlementService} from '@app/api/store_billing/StoreEntitlementService';
+import {reapplyPremiumSources} from '@app/api/premium/PremiumSources';
+import {assertPurchaseNotHeld} from '@app/api/premium/PurchaseHold';
 import type {DistributionPriceSync} from '@app/api/stripe/DistributionPriceSync';
 import {
 	findChannelPrice,
@@ -144,7 +145,6 @@ export class StripeSubscriptionService {
 		},
 		private cacheService: ICacheService,
 		private gatewayService: IGatewayService,
-		private storeEntitlementService: StoreEntitlementService | null = null,
 		private distributionPriceSync: DistributionPriceSync | null = null,
 	) {}
 
@@ -322,7 +322,7 @@ export class StripeSubscriptionService {
 			const message = error instanceof Error ? error.message : 'Failed to cancel subscription immediately';
 			throw new StripeError(message);
 		}
-		await this.storeEntitlementService?.reapplyAfterStripeChange(userId);
+		await reapplyPremiumSources(userId);
 	}
 
 	private async clearCancelSource(subscriptionId: string): Promise<void> {
@@ -368,6 +368,7 @@ export class StripeSubscriptionService {
 		if (!user.premiumWillCancel) {
 			throw new StripeSubscriptionNotCancelingError();
 		}
+		assertPurchaseNotHeld(user);
 		await assertNoOpenPaymentDispute(getPaymentDisputeRepository(), user.id);
 		try {
 			let subscription = await this.stripe.subscriptions.retrieve(user.stripeSubscriptionId, {
@@ -491,6 +492,7 @@ export class StripeSubscriptionService {
 		if (!user.stripeSubscriptionId) {
 			throw new StripeNoActiveSubscriptionError();
 		}
+		assertPurchaseNotHeld(user);
 		await assertNoOpenPaymentDispute(getPaymentDisputeRepository(), user.id);
 		try {
 			const subscription = await this.stripe.subscriptions.retrieve(user.stripeSubscriptionId, {
@@ -631,6 +633,7 @@ export class StripeSubscriptionService {
 		if (!user.stripeSubscriptionId) {
 			throw new StripeNoActiveSubscriptionError();
 		}
+		assertPurchaseNotHeld(user);
 		await assertNoOpenPaymentDispute(getPaymentDisputeRepository(), user.id);
 		const lockKey = `list_price_switch_lock:${user.id}`;
 		const lockToken = await this.cacheService.acquireLock(

@@ -63,10 +63,6 @@ describe('renewal notice', () => {
 	test('a yearly plan 14 days before the charge is not due', () => {
 		expect(notices(yearly(14))).toEqual([]);
 	});
-
-	test('a yearly donation is due', () => {
-		expect(notices(yearly(33, {product: 'donation'}))).toEqual(['renewal']);
-	});
 });
 
 describe('annual notice', () => {
@@ -105,11 +101,6 @@ describe('annual notice', () => {
 		expect(notices(monthlyWithAnniversaryAt(chargeAt, chargeAt, {status: 'trialing', trialing: true}))).toEqual([
 			'annual',
 		]);
-	});
-
-	test('a monthly donation never gets it', () => {
-		const chargeAt = NOW + 33 * DAY;
-		expect(notices(monthlyWithAnniversaryAt(chargeAt, chargeAt, {product: 'donation'}))).toEqual([]);
 	});
 });
 

@@ -81,7 +81,13 @@ pub fn guild_message() -> MessageCreate {
     guild,
     Some("Guild <One>"),
     Some("general"),
-    format.markdown_context(data, nicknames, roles, channels),
+    format.markdown_context(
+      data,
+      format.rendered_mention_ids(data).roles,
+      nicknames,
+      roles,
+      channels,
+    ),
   )
 }
 
@@ -102,7 +108,7 @@ pub fn thread_message() -> MessageCreate {
     guild,
     Some("Guild"),
     Some("a thread"),
-    format.markdown_context(data, dict.new(), dict.new(), dict.new()),
+    format.markdown_context(data, set.new(), dict.new(), dict.new(), dict.new()),
   )
 }
 
@@ -124,7 +130,7 @@ pub fn age_restricted_message() -> MessageCreate {
     guild,
     Some("Guild"),
     Some("a thread"),
-    format.markdown_context(data, dict.new(), dict.new(), dict.new()),
+    format.markdown_context(data, set.new(), dict.new(), dict.new(), dict.new()),
   )
 }
 

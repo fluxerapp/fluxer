@@ -376,6 +376,7 @@ export class AccountEngineHostController {
 				url: admitted.url,
 				address: admitted.address,
 				proxy: admitted.proxy,
+				pinnedCertificate: admitted.pinnedCertificate,
 				error: null,
 			});
 		} catch (error) {
@@ -386,6 +387,7 @@ export class AccountEngineHostController {
 				url: null,
 				address: null,
 				proxy: null,
+				pinnedCertificate: null,
 				error: errorMessage(error),
 			});
 		}

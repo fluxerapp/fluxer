@@ -95,7 +95,7 @@ Opcode `2` authenticates and creates a new session.
     },
     "ignored_events": ["TYPING_START"],
     "flags": 2,
-    "initial_guild_id": "1189375284394692608"
+    "initial_guild_id": "1189375200000092608"
   }
 }
 ```
@@ -116,10 +116,11 @@ Identify closes the connection on these faults.
 
 | Value | Name | Description |
 | --- | --- | --- |
-| 1 &lt;&lt; 1 | DEBOUNCE_MESSAGE_REACTIONS | Merges runs of reactions into [Message Reaction Add Many](/gateway/events/#message-reaction-add-many) |
+| 1 &lt;&lt; 1 | DEBOUNCE_MESSAGE_REACTIONS | Merges runs of reactions into [Message Reaction Add Many](/gateway/events/#message-reaction-add-many), and held poll votes into [Message Poll Vote Add Many](/gateway/events/#message-poll-vote-add-many) and [Message Poll Vote Remove Many](/gateway/events/#message-poll-vote-remove-many) |
 | 1 &lt;&lt; 2 | [CHANNEL_THREADS](/gateway/threads/#session-flag) | The client can parse thread, forum and media channels |
 | 1 &lt;&lt; 3 | GUILD_VISITS | The session receives the guilds the account is [visiting](/http-api/guilds/#visiting-guilds) |
 | 1 &lt;&lt; 4 | STAGE_CHANNELS | The client supports [stage channels](/voice/#client-support) |
+| 1 &lt;&lt; 5 | FAVORITES | The client reads [Favorites](/http-api/favorites/). Ready has `favorites`, and `favorite_memes` is empty. Put the three `FAVORITE_MEME_*` events in `ignored_events` |
 
 Undefined bits are ignored.
 
@@ -262,8 +263,8 @@ Opcode `4` joins, moves, updates or leaves the voice membership of the current s
 {
   "op": 4,
   "d": {
-    "guild_id": "1189375284394692608",
-    "channel_id": "1189375284394692610",
+    "guild_id": "1189375200000092608",
+    "channel_id": "1189375200000092610",
     "self_mute": false,
     "self_deaf": false,
     "self_video": false,
@@ -295,8 +296,8 @@ Opcode `13` sends one signalling message to another connection in a [peer-to-pee
 {
   "op": 13,
   "d": {
-    "guild_id": "1189375284394692608",
-    "channel_id": "1189375284394692610",
+    "guild_id": "1189375200000092608",
+    "channel_id": "1189375200000092610",
     "to": "b7f3c2a94e1d4c0f",
     "data": {
       "type": "offer",
@@ -336,7 +337,7 @@ Opcode `8` requests member chunks for one or more guilds.
 {
   "op": 8,
   "d": {
-    "guild_id": "1189375284394692608",
+    "guild_id": "1189375200000092608",
     "query": "ann",
     "limit": 50,
     "presences": true,
@@ -366,11 +367,11 @@ Opcode `14` sets the per-guild subscriptions that decide member list, typing, sy
   "op": 14,
   "d": {
     "subscriptions": {
-      "1189375284394692608": {
+      "1189375200000092608": {
         "active": true,
         "typing": true,
         "member_list_channels": {
-          "1189375284394692610": [[0, 99]]
+          "1189375200000092610": [[0, 99]]
         }
       }
     }
@@ -422,7 +423,7 @@ Opcode `15` requests the member and online counts for guilds.
 {
   "op": 15,
   "d": {
-    "guild_ids": ["1189375284394692608"],
+    "guild_ids": ["1189375200000092608"],
     "nonce": "counts-1"
   }
 }
@@ -447,8 +448,8 @@ Opcode `16` requests the member and online counts for channels in one guild.
 {
   "op": 16,
   "d": {
-    "guild_id": "1189375284394692608",
-    "channel_ids": ["1189375284394692610"],
+    "guild_id": "1189375200000092608",
+    "channel_ids": ["1189375200000092610"],
     "nonce": "channel-counts-1"
   }
 }

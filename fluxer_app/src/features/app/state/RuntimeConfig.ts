@@ -822,6 +822,10 @@ class RuntimeConfig {
 		return isDiscoveryAvailable(this);
 	}
 
+	get discoveryApplicationsPaused(): boolean {
+		return this.features.discovery_applications_paused === true;
+	}
+
 	get accountIdentity(): AccountIdentityMode {
 		return accountIdentityOf(this.features);
 	}
@@ -972,6 +976,11 @@ class RuntimeConfig {
 		const url = new URL(this.giftEndpoint);
 		const path = url.pathname === '/' ? '' : url.pathname;
 		return `${url.host}${path}`;
+	}
+
+	get movedWebAppHosts(): ReadonlyArray<string> {
+		const pairs = this.getSnapshotOrNull()?.domainMigration?.moved_web_origins ?? [];
+		return [...new Set(pairs.flatMap(({source, target}) => [new URL(source).host, new URL(target).host]))];
 	}
 
 	get localInstanceDomain(): string {

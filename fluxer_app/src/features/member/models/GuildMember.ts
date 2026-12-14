@@ -8,7 +8,7 @@ import * as ColorUtils from '@app/features/theme/utils/ColorUtils';
 import {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
 import {GuildMemberProfileFlags} from '@fluxer/constants/src/GuildConstants';
-import type {MentionReplyPreference} from '@fluxer/constants/src/UserConstants';
+import {type MentionReplyPreference, readMentionReplyFlags} from '@fluxer/constants/src/UserConstants';
 import type {GuildMemberData} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
 
 interface GuildMemberRecordOptions {
@@ -58,7 +58,7 @@ export class GuildMember {
 			? new Date(guildMember.communication_disabled_until)
 			: null;
 		this.profileFlags = guildMember.profile_flags ?? 0;
-		this.mentionFlags = (guildMember.mention_flags ?? 0) as MentionReplyPreference;
+		this.mentionFlags = readMentionReplyFlags(guildMember);
 	}
 
 	matches(guildMember: GuildMemberData): boolean {
@@ -74,7 +74,7 @@ export class GuildMember {
 			this.mute === (guildMember.mute ?? false) &&
 			this.deaf === (guildMember.deaf ?? false) &&
 			this.profileFlags === (guildMember.profile_flags ?? 0) &&
-			this.mentionFlags === (guildMember.mention_flags ?? 0) &&
+			this.mentionFlags === readMentionReplyFlags(guildMember) &&
 			(this.communicationDisabledUntil?.getTime() ?? null) === until &&
 			this.roles.size === guildMember.roles.length &&
 			guildMember.roles.every((roleId) => this.roles.has(roleId))
@@ -150,7 +150,7 @@ export class GuildMember {
 			deaf: this.deaf,
 			communication_disabled_until: this.communicationDisabledUntil?.toISOString() ?? null,
 			profile_flags: this.profileFlags,
-			mention_flags: this.mentionFlags,
+			mention_reply_flags: this.mentionFlags,
 		};
 	}
 }

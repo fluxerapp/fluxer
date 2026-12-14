@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {usePressable} from '@app/features/app/hooks/usePressable';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {GO_BACK_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {BottomSheet} from '@app/features/ui/bottom_sheet/BottomSheet';
@@ -57,6 +58,7 @@ export interface MenuSliderType {
 export interface MenuCheckboxType {
 	icon?: React.ReactNode;
 	label: string;
+	subtext?: string;
 	checked: boolean;
 	onChange: (checked: boolean) => void;
 	disabled?: boolean;
@@ -111,9 +113,29 @@ const MenuCheckboxItem: React.FC<{item: MenuCheckboxType; isLast: boolean}> = ob
 						{item.icon}
 					</div>
 				)}
-				<span className={styles.label} data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.menu-checkbox-item.label">
-					{item.label}
-				</span>
+				{item.subtext ? (
+					<div
+						className={styles.labelColumn}
+						data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.menu-checkbox-item.label-column"
+					>
+						<span
+							className={styles.label}
+							data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.menu-checkbox-item.label--2"
+						>
+							{item.label}
+						</span>
+						<span
+							className={styles.subtext}
+							data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.menu-checkbox-item.subtext"
+						>
+							{item.subtext}
+						</span>
+					</div>
+				) : (
+					<span className={styles.label} data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.menu-checkbox-item.label">
+						{item.label}
+					</span>
+				)}
 				<div
 					className={styles.checkboxContainer}
 					aria-hidden="true"
@@ -318,6 +340,7 @@ const MenuSubmenuItem: React.FC<{
 				</span>
 				<CaretRightIcon
 					size={remFromPx(20)}
+					weight={FavoritesRollout.enabled ? 'bold' : 'regular'}
 					className={styles.submenuChevron}
 					data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.menu-submenu-item.submenu-chevron"
 				/>
@@ -431,7 +454,11 @@ export const MenuBottomSheet: React.FC<MenuBottomSheetProps> = observer(
 					aria-label={i18n._(GO_BACK_DESCRIPTOR)}
 					data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.back-button.close-submenu"
 				>
-					<CaretLeftIcon size={remFromPx(20)} data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.caret-left-icon" />
+					<CaretLeftIcon
+						size={remFromPx(20)}
+						weight={FavoritesRollout.enabled ? 'bold' : 'regular'}
+						data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.caret-left-icon"
+					/>
 				</button>
 			);
 			return (
@@ -450,7 +477,10 @@ export const MenuBottomSheet: React.FC<MenuBottomSheetProps> = observer(
 						className={styles.bottomSheetContent}
 						data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.bottom-sheet-content"
 					>
-						<div className={styles.groupStack} data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.group-stack">
+						<div
+							className={clsx(styles.groupStack, FavoritesRollout.enabled && styles.groupStackWithHeader)}
+							data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.group-stack"
+						>
 							{submenuGroups.map((group, index) => (
 								<MenuGroup
 									key={index}

@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import CrashReporter from '@app/features/platform/crash_reports/CrashReporter';
+import type {CrashReportKind} from '@app/features/platform/crash_reports/CrashReportPayload';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import React from 'react';
 
 interface AppErrorBoundaryProps {
 	fallback?: (error: Error | null) => React.ReactNode;
+	crashReportKind?: CrashReportKind;
 	children?: React.ReactNode;
 }
 
@@ -26,6 +29,9 @@ export class AppErrorBoundary extends React.Component<AppErrorBoundaryProps, App
 	}
 
 	override componentDidCatch(error: Error): void {
+		if (this.props.crashReportKind !== undefined) {
+			CrashReporter.capture(error, this.props.crashReportKind);
+		}
 		logger.error('Unhandled application error:', error);
 	}
 

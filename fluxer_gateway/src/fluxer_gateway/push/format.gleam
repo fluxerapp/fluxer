@@ -2,10 +2,12 @@
 
 import fluxer_gateway/config/settings as config
 import fluxer_gateway/core/id
-import fluxer_gateway/push/markdown.{type PreviewContext, PreviewContext}
+import fluxer_gateway/push/markdown.{
+  type MentionIds, type PreviewContext, PreviewContext,
+}
 import fluxer_gateway/push/message.{
   type Author, type Embed, type Media, type Mention, type MessageData,
-  type Snapshot,
+  type Snapshot, EmbedField,
 }
 import gleam/bit_array
 import gleam/dict.{type Dict}
@@ -13,6 +15,7 @@ import gleam/int
 import gleam/json.{type Json}
 import gleam/list
 import gleam/option.{type Option, None, Some}
+import gleam/result
 import gleam/set.{type Set}
 import gleam/string
 
@@ -56,16 +59,24 @@ fn truncate_preview(text: String) -> String {
 }
 
 pub fn preview(data: MessageData, context: PreviewContext) -> Preview {
-  case message.is_stage_start(data) {
-    True ->
-      Preview(
-        body: truncate_preview(
-          stage_start_preview(markdown.preview(data.content, context)),
-        ),
-        fields: [],
+  case message.is_stage_start(data), message.is_poll_result(data) {
+    True, _ ->
+      system_preview(
+        stage_start_preview(markdown.preview(data.content, context)),
       )
-    False -> message_preview(data, context)
+    False, True ->
+      system_preview(
+        poll_result_preview(markdown.preview(
+          poll_result_question(data.embeds),
+          context,
+        )),
+      )
+    False, False -> message_preview(data, context)
   }
+}
+
+fn system_preview(body: String) -> Preview {
+  Preview(body: truncate_preview(body), fields: [])
 }
 
 fn stage_start_preview(topic: String) -> String {
@@ -75,18 +86,50 @@ fn stage_start_preview(topic: String) -> String {
   }
 }
 
+fn poll_result_preview(question: String) -> String {
+  case question {
+    "" -> "Your poll has ended"
+    _ -> "Your poll has ended: " <> question
+  }
+}
+
+fn poll_result_question(embeds: List(Option(Embed))) -> String {
+  case embeds {
+    [Some(embed), ..] ->
+      list.find_map(embed.fields, fn(field) {
+        case field {
+          Some(EmbedField(name: Some("poll_question_text"), value: Some(text))) ->
+            Ok(text)
+          _ -> Error(Nil)
+        }
+      })
+      |> result.unwrap("")
+    _ -> ""
+  }
+}
+
 fn message_preview(data: MessageData, context: PreviewContext) -> Preview {
   case markdown.preview(data.content, context) {
     "" ->
       Preview(
         body: truncate_preview(fallback_preview(data, context)),
-        fields: fallback_fields(data),
+        fields: fallback_fields(data, context),
       )
     rendered -> Preview(body: truncate_preview(rendered), fields: [])
   }
 }
 
-fn fallback_fields(data: MessageData) -> List(#(String, Json)) {
+fn fallback_fields(
+  data: MessageData,
+  context: PreviewContext,
+) -> List(#(String, Json)) {
+  case data.poll_question {
+    Some(question) -> with_arg("poll", markdown.preview(question, context))
+    None -> media_fields(data)
+  }
+}
+
+fn media_fields(data: MessageData) -> List(#(String, Json)) {
   case data.stickers, data.attachments {
     [Some(sticker)], _ -> with_arg("sticker", sticker)
     [_, _, ..], _ ->
@@ -115,9 +158,10 @@ fn sticker_names(stickers: List(Option(String))) -> List(String) {
 
 fn fallback_preview(data: MessageData, context: PreviewContext) -> String {
   first_nonempty([
+    poll_preview(data.poll_question, context),
     sticker_preview(data.stickers),
     attachment_preview(data.attachments),
-    embed_preview(data.embeds),
+    embed_preview(data.embeds, context),
     snapshot_preview(data.snapshots, context),
   ])
 }
@@ -132,9 +176,16 @@ fn snapshot_preview(
         markdown.preview(snapshot.content, context),
         sticker_preview(snapshot.stickers),
         attachment_preview(snapshot.attachments),
-        embed_preview(snapshot.embeds),
+        embed_preview(snapshot.embeds, context),
       ])
     _ -> ""
+  }
+}
+
+fn poll_preview(question: Option(String), context: PreviewContext) -> String {
+  case question {
+    Some(question) -> "Poll: " <> markdown.preview(question, context)
+    None -> ""
   }
 }
 
@@ -162,17 +213,25 @@ fn attachment_preview(attachments: List(Option(Media))) -> String {
   }
 }
 
-fn embed_preview(embeds: List(Option(Embed))) -> String {
+fn embed_preview(
+  embeds: List(Option(Embed)),
+  context: PreviewContext,
+) -> String {
+  let render = fn(text) {
+    option.then(text, fn(text) {
+      message.nonempty(Some(markdown.embed_preview(text, context)))
+    })
+  }
   case embeds {
     [Some(embed), ..] ->
-      case message.nonempty(embed.title), message.nonempty(embed.description) {
+      case message.nonempty(embed.title), render(embed.description) {
         Some(title), Some(description) -> title <> ": " <> description
         _, Some(description) -> description
         Some(title), None -> title
         None, None ->
           case embed.fields {
             [Some(field), ..] ->
-              case message.nonempty(field.name), message.nonempty(field.value) {
+              case message.nonempty(field.name), render(field.value) {
                 Some(name), Some(value) -> name <> ": " <> value
                 _, _ -> ""
               }
@@ -200,11 +259,11 @@ fn first_nonempty(values: List(String)) -> String {
 
 pub fn markdown_context(
   data: MessageData,
+  mentioned_roles: Set(Int),
   user_nicknames: Dict(Int, String),
   role_names: Dict(Int, String),
   guild_channel_names: Dict(Int, String),
 ) -> PreviewContext {
-  let mentioned_roles = role_mention_ids(rendered_contents(data))
   PreviewContext(
     preserve_markdown: True,
     hide_spoilers: True,
@@ -223,7 +282,7 @@ pub fn markdown_context(
 }
 
 pub fn private_markdown_context(data: MessageData) -> PreviewContext {
-  markdown_context(data, data.nicks, dict.new(), dict.new())
+  markdown_context(data, set.new(), data.nicks, dict.new(), dict.new())
 }
 
 fn rendered_contents(data: MessageData) -> List(String) {
@@ -278,31 +337,14 @@ pub fn is_copyable_channel_type(kind: Int) -> Bool {
   }
 }
 
-pub fn channel_mention_ids(content: String) -> List(Int) {
-  mention_scan(content, "<#", set.new())
+pub fn rendered_mention_ids(data: MessageData) -> MentionIds {
+  markdown.mention_ids(rendered_contents(data))
+}
+
+pub fn sorted_channel_ids(ids: MentionIds) -> List(Int) {
+  ids.channels
   |> set.to_list
   |> list.sort(int.compare)
-}
-
-fn role_mention_ids(contents: List(String)) -> Set(Int) {
-  list.fold(contents, set.new(), fn(acc, content) {
-    mention_scan(content, "<@&", acc)
-  })
-}
-
-fn mention_scan(content: String, opener: String, acc: Set(Int)) -> Set(Int) {
-  case string.split_once(content, opener) {
-    Error(Nil) -> acc
-    Ok(#(_, after)) ->
-      case string.split_once(after, ">") {
-        Error(Nil) -> acc
-        Ok(#(id_text, rest)) ->
-          case id.parse(id_text) {
-            Ok(found) -> mention_scan(rest, opener, set.insert(acc, found))
-            Error(Nil) -> mention_scan(after, opener, acc)
-          }
-      }
-  }
 }
 
 fn first_present(values: List(Option(String))) -> Option(String) {

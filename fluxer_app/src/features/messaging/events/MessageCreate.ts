@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import type {GatewayHandlerContext} from '@app/features/gateway/events/EventRouter';
 import GuildReadState from '@app/features/guild/state/GuildReadState';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import MessageReferences from '@app/features/messaging/state/MessageReferences';
 import Messages from '@app/features/messaging/state/MessagingMessages';
+import SavedMessageState from '@app/features/messaging/state/SavedMessageState';
 import MentionFeed from '@app/features/notification/state/MentionFeed';
+import SessionManager from '@app/features/platform/state/AuthSession';
 import ReadStates from '@app/features/read_state/state/ReadStates';
 import ChannelThreads from '@app/features/threads/state/ChannelThreads';
 import RollingTypingStore from '@app/features/typing/rolling/RollingTypingStore';
@@ -37,6 +40,9 @@ export function handleMessageCreate(data: Message, _context: GatewayHandlerConte
 	}
 	RollingTypingStore.remove(data.channel_id, data.author.id);
 	Messages.handleIncomingMessage({channelId: data.channel_id, message: data});
+	if (FavoritesRollout.enabled && data.author.id === SessionManager.userId) {
+		SavedMessageState.handleOwnMessageCreate(data.id, data.channel_id);
+	}
 	MessageReferences.handleMessageCreate(data, false);
 	Notification.handleMessageCreate({message: data});
 	ReadStates.handleIncomingMessage({channelId: data.channel_id, message: data});

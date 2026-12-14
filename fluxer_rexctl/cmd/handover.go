@@ -74,6 +74,9 @@ func handOver(ctx context.Context, app *App, inst *instance.Instance, o handOver
 	if o.Schedule != "" {
 		do.Schedule = o.Schedule
 	}
+	if do.Schedule != host.ScheduleOff {
+		do.Skip = inst.State.BackupSkip
+	}
 	if do.Schedule == host.ScheduleOff {
 		do.Schedule = fluxerdSchedule(inst)
 	}

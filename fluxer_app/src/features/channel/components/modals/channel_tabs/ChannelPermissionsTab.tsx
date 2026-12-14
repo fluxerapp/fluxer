@@ -19,6 +19,7 @@ import {
 import Channels from '@app/features/channel/state/Channels';
 import Guilds from '@app/features/guild/state/Guilds';
 import GuildMembers from '@app/features/member/state/GuildMembers';
+import PollsRollout from '@app/features/messaging/state/PollsRollout';
 import Permission from '@app/features/permissions/state/Permission';
 import PermissionLayout from '@app/features/permissions/state/PermissionLayout';
 import * as PermissionUtils from '@app/features/permissions/utils/PermissionUtils';
@@ -408,13 +409,15 @@ const ChannelPermissionsTab: React.FC<{channelId: string}> = observer(({channelI
 	);
 	const threadsActive = ThreadGuilds.isActive(channel?.guildId);
 	const stagesActive = StageChannels.isGuildEnabled(channel?.guildId);
+	const pollsActive = PollsRollout.isActiveIn(channel?.guildId);
 	const permissionSpecs = useMemo(() => {
 		if (!channel) return [];
 		return PermissionUtils.generateChannelPermissionSpecs(i18n, channel.type, {
 			threads: threadsActive,
 			stages: stagesActive,
+			polls: pollsActive,
 		});
-	}, [channel, i18n.locale, threadsActive, stagesActive]);
+	}, [channel, i18n.locale, threadsActive, stagesActive, pollsActive]);
 	const filteredPermissionSpecs = useMemo(() => {
 		if (!permissionSearchQuery) return permissionSpecs;
 		return permissionSpecs

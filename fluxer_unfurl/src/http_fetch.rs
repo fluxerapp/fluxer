@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use crate::allowed_hosts::AllowedHosts;
 use crate::network_policy;
 use reqwest::header::{HeaderMap, LOCATION};
 use std::time::Duration;
@@ -36,12 +37,14 @@ pub struct FetchMaybeBodyResult {
 pub async fn fetch_url(
     client: &reqwest::Client,
     url: &str,
+    allowed_hosts: &AllowedHosts,
     max_bytes: usize,
     request_timeout: Duration,
 ) -> anyhow::Result<FetchResult> {
     fetch_url_with_headers(
         client,
         url,
+        allowed_hosts,
         |_| Ok(HeaderMap::new()),
         max_bytes,
         request_timeout,
@@ -52,6 +55,7 @@ pub async fn fetch_url(
 pub async fn fetch_url_with_headers<H>(
     client: &reqwest::Client,
     url: &str,
+    allowed_hosts: &AllowedHosts,
     request_headers: H,
     max_bytes: usize,
     request_timeout: Duration,
@@ -62,6 +66,7 @@ where
     let result = fetch_url_with_headers_maybe_body(
         client,
         url,
+        allowed_hosts,
         request_headers,
         max_bytes,
         request_timeout,
@@ -79,6 +84,7 @@ where
 pub async fn fetch_url_maybe_body<F>(
     client: &reqwest::Client,
     url: &str,
+    allowed_hosts: &AllowedHosts,
     max_bytes: usize,
     request_timeout: Duration,
     should_read_body: F,
@@ -89,6 +95,7 @@ where
     fetch_url_with_headers_maybe_body(
         client,
         url,
+        allowed_hosts,
         |_| Ok(HeaderMap::new()),
         max_bytes,
         request_timeout,
@@ -100,6 +107,7 @@ where
 pub async fn fetch_url_with_headers_maybe_body<H, F>(
     client: &reqwest::Client,
     url: &str,
+    allowed_hosts: &AllowedHosts,
     request_headers: H,
     max_bytes: usize,
     request_timeout: Duration,
@@ -117,6 +125,9 @@ where
             return Err(anyhow::anyhow!("redirect loop detected"));
         }
         visited.push(current_str);
+        if !allowed_hosts.allows(&current_url) {
+            return Err(anyhow::anyhow!("not an allowed link preview host"));
+        }
         network_policy::validate_url(&current_url).await?;
         let hop_headers = request_headers(&current_url)?;
         let resp = timeout(
@@ -209,6 +220,7 @@ pub async fn read_body(resp: reqwest::Response, max_bytes: usize) -> anyhow::Res
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::allowed_hosts::ANY_HOST;
 
     #[tokio::test]
     async fn rejects_blocked_ip_literal_before_fetch() {
@@ -219,6 +231,7 @@ mod tests {
         let result = fetch_url(
             &client,
             "http://127.0.0.1/",
+            &ANY_HOST,
             DEFAULT_MAX_BYTES,
             Duration::from_secs(1),
         )
@@ -239,9 +252,15 @@ mod tests {
             "http://[::1]/",
         ] {
             assert!(
-                fetch_url(&client, url, DEFAULT_MAX_BYTES, Duration::from_secs(1))
-                    .await
-                    .is_err(),
+                fetch_url(
+                    &client,
+                    url,
+                    &ANY_HOST,
+                    DEFAULT_MAX_BYTES,
+                    Duration::from_secs(1)
+                )
+                .await
+                .is_err(),
                 "should reject {url}"
             );
         }

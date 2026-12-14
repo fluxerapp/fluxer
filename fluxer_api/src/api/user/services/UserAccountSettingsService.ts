@@ -11,17 +11,22 @@ import {
 } from '@app/api/BrandedTypes';
 import type {ChannelOverride, UserGuildSettingsRow} from '@app/api/database/types/UserTypes';
 import {type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
+import {favoritesIsWritten} from '@app/api/favorites/FavoritesConfig';
+import {diffGifEntries, favoriteGifEntries} from '@app/api/favorites/FavoritesGifSync';
+import {enqueueFavoritesGifSync} from '@app/api/favorites/FavoritesJobs';
+import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {guildVisitRepository} from '@app/api/guild/visits/GuildVisitorAccess';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
+import {Logger} from '@app/api/Logger';
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {GuildChannelOverride} from '@app/api/models/GuildChannelOverride';
 import type {User} from '@app/api/models/User';
 import type {UserGuildSettings} from '@app/api/models/UserGuildSettings';
-import type {UserSettings} from '@app/api/models/UserSettings';
-import type {OperatorPassLabsRoleService} from '@app/api/operator_pass/OperatorPassLabsRole';
+import {type UserSettings, withRetiredNagbarsDismissed} from '@app/api/models/UserSettings';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {CustomStatusValidator} from '@app/api/user/services/CustomStatusValidator';
 import type {UserAccountUpdatePropagator} from '@app/api/user/services/UserAccountUpdatePropagator';
@@ -71,7 +76,6 @@ interface UserAccountSettingsServiceDeps {
 	guildRepository: GuildRepository;
 	limitConfigService: LimitConfigService;
 	cacheService: ICacheService;
-	labsRoleService: Pick<OperatorPassLabsRoleService, 'resyncLabsRoles'> | null;
 }
 
 export class UserAccountSettingsService {
@@ -276,20 +280,10 @@ export class UserAccountSettingsService {
 			}
 		}
 		if (isStaffUser) {
-			if (data.suppress_unprivileged_self_mentions !== undefined) {
-				updatedRowData.suppress_unprivileged_self_mentions = data.suppress_unprivileged_self_mentions;
-			}
-			if (data.suppress_unprivileged_self_mentions_bypass_user_ids !== undefined) {
-				updatedRowData.suppress_unprivileged_self_mentions_bypass_user_ids = this.normalizeUserIdSet(
-					data.suppress_unprivileged_self_mentions_bypass_user_ids,
-				);
-			}
 			if (data.staff_dm_access_user_ids !== undefined) {
 				updatedRowData.staff_dm_access_user_ids = this.normalizeUserIdSet(data.staff_dm_access_user_ids);
 			}
 		} else {
-			updatedRowData.suppress_unprivileged_self_mentions = false;
-			updatedRowData.suppress_unprivileged_self_mentions_bypass_user_ids = null;
 			updatedRowData.staff_dm_access_user_ids = null;
 		}
 		if (data.synced_preferences !== undefined) {
@@ -306,8 +300,16 @@ export class UserAccountSettingsService {
 			currentSettings.toRow(),
 		);
 		await this.deps.updatePropagator.dispatchUserSettingsUpdate({userId, settings: updatedSettings});
+		if (data.synced_preferences !== undefined) {
+			await this.applyFavoriteGifChanges(
+				userId,
+				currentSettings.syncedPreferences,
+				updatedSettings.syncedPreferences,
+				data.synced_preferences_base_hash !== undefined,
+			);
+		}
 		if (updatedSettings.profilePrivacy !== currentSettings.profilePrivacy) {
-			await this.deps.labsRoleService?.resyncLabsRoles(userId);
+			emitProductEvent('user.preferences.changed', {user_id: userId.toString(), fields: ['profile_privacy']});
 		}
 		if (localeChanged) {
 			const user = await this.deps.userAccountRepository.findUnique(userId);
@@ -321,6 +323,29 @@ export class UserAccountSettingsService {
 			}
 		}
 		return updatedSettings;
+	}
+
+	private async applyFavoriteGifChanges(
+		userId: UserID,
+		stored: string,
+		next: string,
+		allowRemovals: boolean,
+	): Promise<void> {
+		if (!favoritesIsWritten() || stored === next) return;
+		const diff = diffGifEntries(favoriteGifEntries(stored), favoriteGifEntries(next), allowRemovals);
+		const changes = diff.added.length + diff.removed.length;
+		if (changes === 0) return;
+		if (changes > INLINE_GIF_CHANGES) {
+			await enqueueFavoritesGifSync(userId, allowRemovals);
+			return;
+		}
+		const user = await this.deps.userAccountRepository.findUnique(userId);
+		if (!user) return;
+		await getFavorites()
+			.gifSync.applyDiff(user, diff)
+			.catch((error) =>
+				Logger.warn({error, userId: userId.toString()}, 'Failed to apply favourite GIF changes to Favorites'),
+			);
 	}
 
 	async updateGuildSettings(params: {
@@ -585,6 +610,8 @@ export class UserAccountSettingsService {
 	}
 }
 
+const INLINE_GIF_CHANGES = 50;
+
 function hashSyncedPreferencesSnapshot(stored: string): string {
 	return createHash('sha256').update(Buffer.from(stored, 'base64')).digest('hex');
 }
@@ -608,6 +635,5 @@ function normalizeSyncedPreferencesSnapshot(value: string | null | undefined): s
 			error instanceof Error ? error.message : 'invalid synced_preferences encoding',
 		);
 	}
-	const canonical = encodeSyncedPreferences(decoded);
-	return canonical === '' ? null : canonical;
+	return encodeSyncedPreferences(withRetiredNagbarsDismissed(decoded));
 }

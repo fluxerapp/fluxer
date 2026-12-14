@@ -217,24 +217,21 @@ pub fn offer(
 ) -> #(Gate, List(Effect)) {
   let gate = advance(gate, now_ms)
   let deadline_ms = now_ms + request.remaining_ms - gate.config.transit_ms
-  case deadline_ms <= now_ms {
-    True -> drop(gate, request, reply, Expired, now_ms)
-    False ->
-      case gate.queued >= hard_cap(gate) {
-        True -> {
-          let gate = note_attempt(gate, request, 0)
-          let #(gate, effect) = reject(gate, request, reply, now_ms)
-          #(gate, [effect])
-        }
-        False -> {
-          let gate = note_attempt(gate, request, 1)
-          let waiting = Waiting(request, reply, deadline_ms, now_ms)
-          let lane = push(lane_of(gate, request.class), waiting, gate.standing)
-          let gate =
-            Gate(..put_lane(gate, request.class, lane), queued: gate.queued + 1)
-          shed_aged(gate, now_ms)
-        }
-      }
+  case deadline_ms <= now_ms, gate.queued >= hard_cap(gate) {
+    True, _ -> drop(gate, request, reply, Expired, now_ms)
+    False, True -> {
+      let gate = note_attempt(gate, request, 0)
+      let #(gate, effect) = reject(gate, request, reply, now_ms)
+      #(gate, [effect])
+    }
+    False, False -> {
+      let gate = note_attempt(gate, request, 1)
+      let waiting = Waiting(request, reply, deadline_ms, now_ms)
+      let lane = push(lane_of(gate, request.class), waiting, gate.standing)
+      let gate =
+        Gate(..put_lane(gate, request.class, lane), queued: gate.queued + 1)
+      shed_aged(gate, now_ms)
+    }
   }
 }
 

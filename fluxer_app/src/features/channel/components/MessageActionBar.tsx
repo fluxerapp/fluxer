@@ -393,7 +393,6 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 						target: emojiPickerButtonRef.current,
 						returnFocusRef: reactionPickerReturnFocusRef,
 						shouldAutoUpdate: false,
-						animationType: 'none',
 						onOpen: () => handleEmojiPickerToggle(true),
 						onClose: () => handleEmojiPickerToggle(false),
 					});
@@ -601,7 +600,6 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 										uniqueId={`emoji_picker-actionbar-${message.id}`}
 										returnFocusRef={reactionPickerReturnFocusRef}
 										shouldAutoUpdate={false}
-										animationType="none"
 										onOpen={handleEmojiPickerOpen}
 										onClose={handleEmojiPickerClose}
 										data-flx="channel.message-action-bar.message-action-bar-core.popout"

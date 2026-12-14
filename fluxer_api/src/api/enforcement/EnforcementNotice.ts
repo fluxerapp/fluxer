@@ -28,7 +28,6 @@ import {
 } from '@fluxer/constants/src/EnforcementReasons';
 import {toIsoOrNull} from '@fluxer/date_utils/src/DateSerialization';
 import type {EnforcementNotice} from '@fluxer/schema/src/domains/auth/EnforcementNoticeSchemas';
-import {getOperatorPassTermsUrl} from '@pkgs/email/src/operator_pass_terms/OperatorPassTerms';
 import {ms} from 'itty-time';
 
 type EnforcementContentKey = Extract<ContentI18nKey, `enforcement.${string}`>;
@@ -89,9 +88,6 @@ function text<K extends EnforcementContentKey>(ctx: NoticeContext, key: K, ...ar
 
 function ruleUrl(ctx: NoticeContext, rule: EnforcementRuleKey): string | null {
 	const {policy, anchor} = ENFORCEMENT_RULES[rule];
-	if (policy === 'operator_pass_terms') {
-		return ctx.hosted ? `${getOperatorPassTermsUrl(Config.endpoints.marketing)}#${anchor}` : null;
-	}
 	const legal = getLegalUrls();
 	const base = policy === 'terms' ? legal.termsUrl : legal.guidelinesUrl;
 	if (!base) {
@@ -349,6 +345,19 @@ function decisionFacts(
 }
 
 function howWeDecided(ctx: NoticeContext, decision: EnforcementDecisionRow): Array<string> {
+	if (decision.kind === 'closure' && decision.automation === 'automated') {
+		return [text(ctx, 'enforcement.how_we_decided_automated_closure', {source: decision.source})];
+	}
+	if (
+		decision.kind === 'feature_limit' &&
+		decision.automation === 'automated' &&
+		decision.feature_limit === 'purchases'
+	) {
+		return [text(ctx, 'enforcement.how_we_decided_automated_purchase_limit', {source: decision.source})];
+	}
+	if (decision.kind === 'feature_limit' && decision.automation === 'automated' && !decision.ends_at) {
+		return [text(ctx, 'enforcement.how_we_decided_automated_limit', {source: decision.source})];
+	}
 	return [text(ctx, 'enforcement.how_we_decided', {source: decision.source, automation: decision.automation})];
 }
 

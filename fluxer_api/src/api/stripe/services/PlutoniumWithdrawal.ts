@@ -1,11 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {getWithdrawalPeriodEndsAt, getWithdrawalPeriodLastDay} from '@app/api/billing/WithdrawalPeriod';
-import {
-	getOperatorPassCountryWithdrawalDeadline,
-	getOperatorPassWithdrawalEndsAt,
-	getOperatorPassWithdrawalEndsOn,
-} from '@app/api/operator_pass/OperatorPassPurchaseRules';
 import {isEuEeaCountryCode} from '@fluxer/constants/src/EuropeanEconomicArea';
 import {ms} from 'itty-time';
 
@@ -13,6 +8,23 @@ const BRAZIL_WITHDRAWAL_DAYS = 7;
 const UK_WITHDRAWAL_DAYS = 14;
 const UK_TIME_ZONE = 'Europe/London';
 const DAY_MS = ms('1 day');
+const COUNTRY_DEADLINE_UTC_OFFSET_MS = -5 * 60 * 60 * 1000;
+const COUNTRY_START_UTC_OFFSET_MS = -2 * 60 * 60 * 1000;
+
+function countryWithdrawalEndsOn(endsAt: Date): string {
+	return new Date(endsAt.getTime() + COUNTRY_DEADLINE_UTC_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+function countryWithdrawalDeadline(endsAt: Date): Date {
+	const [year, month, day] = countryWithdrawalEndsOn(endsAt).split('-').map(Number) as [number, number, number];
+	return new Date(Date.UTC(year, month - 1, day + 1) - COUNTRY_DEADLINE_UTC_OFFSET_MS);
+}
+
+function countryWithdrawalEndsAt(paidAt: Date, days: number): Date {
+	const start = new Date(paidAt.getTime() + COUNTRY_START_UTC_OFFSET_MS);
+	const endsOn = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate() + days, 12);
+	return new Date(endsOn - COUNTRY_DEADLINE_UTC_OFFSET_MS);
+}
 
 export type PlutoniumWithdrawalRule = 'eu' | 'uk' | 'brazil';
 
@@ -63,10 +75,10 @@ export function plutoniumWithdrawalPeriod(
 		if (business && metadata?.cnpj) {
 			return null;
 		}
-		const endsAt = getOperatorPassWithdrawalEndsAt(paidAt, BRAZIL_WITHDRAWAL_DAYS);
+		const endsAt = countryWithdrawalEndsAt(paidAt, BRAZIL_WITHDRAWAL_DAYS);
 		return {
-			endsAt: getOperatorPassCountryWithdrawalDeadline(endsAt),
-			endsOn: getOperatorPassWithdrawalEndsOn(endsAt),
+			endsAt: countryWithdrawalDeadline(endsAt),
+			endsOn: countryWithdrawalEndsOn(endsAt),
 			rule: 'brazil',
 		};
 	}

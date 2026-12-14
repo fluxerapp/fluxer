@@ -17,6 +17,7 @@ import {
 	runNativeSudoBridge,
 	setDomainMigration,
 	TARGET_ORIGIN,
+	withoutMovedWebOrigins,
 } from '@app/api/auth/tests/PasskeyTestUtils';
 import {
 	createAuthenticationResponse,
@@ -28,7 +29,6 @@ import {
 	type WebAuthnAuthenticationOptions,
 	type WebAuthnDevice,
 } from '@app/api/auth/tests/WebAuthnTestUtils';
-import {getConfig} from '@app/api/Config';
 import {getCacheService} from '@app/api/middleware/ServiceSingletons';
 import type {ApiTestHarness} from '@app/api/test/ApiTestHarness';
 import {HTTP_STATUS} from '@app/api/test/TestConstants';
@@ -40,7 +40,7 @@ import type {
 	PasskeyBridgeStartResponse,
 	PasskeyBridgeSudoRedeemResponse,
 } from '@fluxer/schema/src/domains/auth/PasskeyBridgeSchemas';
-import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, it} from 'vitest';
+import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vitest';
 
 const SUDO_MODE_HEADER = 'X-Fluxer-Sudo-Mode-JWT';
 
@@ -60,10 +60,6 @@ describe('Passkey bridge', () => {
 	beforeEach(async () => {
 		await harness.reset();
 		await setDomainMigration(true);
-	});
-
-	afterEach(() => {
-		getConfig().instance.selfHosted = false;
 	});
 
 	afterAll(async () => {
@@ -132,7 +128,7 @@ describe('Passkey bridge', () => {
 			.body({nonce, completion_code: completionCode});
 	}
 
-	it('refuses to start outside the new origin and on a self-hosted instance, whatever the switch', async () => {
+	it('refuses to start outside the new origin and when no web origin moved, whatever the switch', async () => {
 		const nonce = createBridgeNonce();
 		const body = {purpose: 'login', runner: 'native', nonce_hash: nonce.nonceHash};
 		for (const origin of [LEGACY_ORIGIN, 'https://evil.example']) {
@@ -148,14 +144,14 @@ describe('Passkey bridge', () => {
 			.body(body)
 			.expect(HTTP_STATUS.FORBIDDEN, APIErrorCodes.INVALID_API_ORIGIN)
 			.execute();
-		getConfig().instance.selfHosted = true;
-		await createBuilderWithoutAuth(harness)
-			.post('/auth/passkey-bridge')
-			.header('origin', TARGET_ORIGIN)
-			.body(body)
-			.expect(HTTP_STATUS.FORBIDDEN, APIErrorCodes.INVALID_API_ORIGIN)
-			.execute();
-		getConfig().instance.selfHosted = false;
+		await withoutMovedWebOrigins(async () => {
+			await createBuilderWithoutAuth(harness)
+				.post('/auth/passkey-bridge')
+				.header('origin', TARGET_ORIGIN)
+				.body(body)
+				.expect(HTTP_STATUS.FORBIDDEN, APIErrorCodes.INVALID_API_ORIGIN)
+				.execute();
+		});
 		await setDomainMigration(false);
 		await createBuilderWithoutAuth(harness)
 			.post('/auth/passkey-bridge')

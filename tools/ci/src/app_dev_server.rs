@@ -397,7 +397,7 @@ fn should_walk_entry(path: &Path, skip_dirs: &BTreeSet<&str>) -> bool {
 }
 
 fn gather_wasm_inputs(project_root: &Path) -> Result<StepInputs> {
-    let markdown_parser_rust_dir = PathBuf::from("../packages/markdown_parser/rust");
+    let markdown_parser_rust_dir = PathBuf::from("../fluxer_common/js/fluxer-markdown-parser/rust");
     let mut inputs = collect_file_digests(
         project_root,
         &[

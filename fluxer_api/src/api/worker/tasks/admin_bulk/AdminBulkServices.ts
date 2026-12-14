@@ -120,7 +120,6 @@ export function createAdminBulkServices(deps: WorkerDependencies): AdminBulkServ
 		bulkMessageDeletionQueue: deps.bulkMessageDeletionQueueService,
 		stripe: deps.stripe,
 		reportService: getReportServiceInstance(),
-		storeEntitlementService: deps.storeEntitlementService,
 		reporterResolutionNotifier,
 		enforcement: enforcementService,
 		delivery,

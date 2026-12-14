@@ -2,14 +2,19 @@
 
 import {isAttachmentDecayReconcileRunning} from '@app/api/attachment/AttachmentDecayReconcileRun';
 import {AttachmentDecayRepository} from '@app/api/attachment/AttachmentDecayRepository';
+import {channelIdToUserId} from '@app/api/BrandedTypes';
 import {makeAttachmentCdnKey, makeAttachmentCdnUrl} from '@app/api/channel/services/message/MessageHelpers';
+import {FAVORITE_COPY_DECAY_STATUS} from '@app/api/favorites/FavoritesCopyDecay';
+import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import {Logger} from '@app/api/Logger';
 import {getExpiryBucket} from '@app/api/utils/AttachmentDecay';
 import {getWorkerDependencies} from '@app/api/worker/WorkerContext';
 import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
+import {ms} from 'itty-time';
 
 const BUCKET_LOOKBACK_DAYS = 3;
 const FETCH_LIMIT = 200;
+const FAVORITE_RETRY_MS = ms('1 hour');
 
 export async function processExpiredAttachments(now = new Date()): Promise<void> {
 	const {assetDeletionQueue, instanceConfigRepository, kvClient} = getWorkerDependencies();
@@ -58,6 +63,22 @@ export async function processExpiredAttachments(now = new Date()): Promise<void>
 					cdnUrl,
 					reason: 'attachment-decay-expired',
 				});
+				if (metadata.status === FAVORITE_COPY_DECAY_STATUS) {
+					const settled = await getFavorites()
+						.service.expireStoredCopy(channelIdToUserId(metadata.channel_id), metadata.attachment_id)
+						.then(() => true)
+						.catch((error: unknown) => {
+							Logger.error(
+								{error, attachmentId: metadata.attachment_id.toString()},
+								'Failed to expire a favorite copy',
+							);
+							return false;
+						});
+					if (!settled) {
+						const retryAt = new Date(now.getTime() + FAVORITE_RETRY_MS);
+						await repo.upsert({...metadata, expires_at: retryAt, expiry_bucket: getExpiryBucket(retryAt)});
+					}
+				}
 				await repo.deleteExpiryRecord({
 					expiry_bucket: row.expiry_bucket,
 					expires_at: row.expires_at,

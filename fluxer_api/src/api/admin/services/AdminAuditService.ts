@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {ADMIN_AUDIT_READ_ACTIONS, getAdminAuditAccess} from '@app/api/admin/AdminAuditActions';
+import {getAdminAuditAccess, listAdminAuditReadActions} from '@app/api/admin/AdminAuditActions';
 import {withAdminAuditAttribution} from '@app/api/admin/AdminAuditAttribution';
 import type {AdminAuditLog, AdminRepository} from '@app/api/admin/AdminRepository';
 import type {UserID} from '@app/api/BrandedTypes';
@@ -313,8 +313,8 @@ function responseMetadata(metadata: Map<string, string>, canViewIp: boolean): Re
 }
 
 function accessFilters(access: AdminAuditAccess | undefined): AuditLogSearchFilters {
-	if (access === 'read') return {actions: [...ADMIN_AUDIT_READ_ACTIONS]};
-	if (access === 'write') return {excludeActions: [...ADMIN_AUDIT_READ_ACTIONS]};
+	if (access === 'read') return {actions: listAdminAuditReadActions()};
+	if (access === 'write') return {excludeActions: listAdminAuditReadActions()};
 	return {};
 }
 

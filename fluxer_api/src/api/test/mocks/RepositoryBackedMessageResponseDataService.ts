@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
 import {AttachmentDecayRepository} from '@app/api/attachment/AttachmentDecayRepository';
 import {AttachmentDecayService, resolveDefaultAttachmentDecayConfig} from '@app/api/attachment/AttachmentDecayService';
 import {apiFormOfMediaUrl, makeApiAttachmentUrl, parseApiAttachmentUrl} from '@app/api/attachment/AttachmentPublicUrl';
@@ -12,6 +14,7 @@ import {
 	isOwnedEmbedAttachment,
 } from '@app/api/channel/services/message/MessageHelpers';
 import {
+	getInstanceLinkBases,
 	type MessageResponseAccessContext,
 	MessageResponseDataService,
 } from '@app/api/channel/services/message/MessageResponseDataService';
@@ -31,11 +34,14 @@ import type {StickerItem} from '@app/api/models/StickerItem';
 import {mapUserToPartialResponse} from '@app/api/user/UserMappers';
 import {assertSafeByteSize} from '@app/api/utils/ByteSizeUtils';
 import {MessageFlags} from '@fluxer/constants/src/ChannelConstants';
+import {PollResultsVisibility, pollResultsVisible} from '@fluxer/constants/src/PollConstants';
 import {
 	DELETED_USER_DISCRIMINATOR,
 	DELETED_USER_GLOBAL_NAME,
 	DELETED_USER_USERNAME,
 } from '@fluxer/constants/src/UserConstants';
+import type {ContentRefs} from '@fluxer/markdown_parser/ts/ContentRefs';
+import {MESSAGE_MARKDOWN_PARSER_FLAGS} from '@fluxer/markdown_parser/ts/ParserFlags';
 import type {MessageEmbedResponse} from '@fluxer/schema/src/domains/message/EmbedSchemas';
 import type {
 	MessageAttachmentResponse,
@@ -45,6 +51,7 @@ import type {
 	MessageSnapshotResponse,
 	MessageStickerResponse,
 } from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
+import type {MessagePollResponse} from '@fluxer/schema/src/domains/message/PollSchemas';
 import type {UserPartialResponse} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
 import {snowflakeToDate} from '@fluxer/snowflake/src/Snowflake';
 import type {NatsConnection} from '@nats-io/transport-node';
@@ -90,6 +97,75 @@ function mediaProxyUrl(url: string | null | undefined, message: Message, owned =
 	return signAttachmentUrl(url);
 }
 
+const MARKDOWN_PARSER_WASM_PATH = fileURLToPath(
+	new URL('../../../../../fluxer_app/pkgs/markdown_parser/markdown_parser.wasm', import.meta.url),
+);
+const WASM_RESULT_HEADER_BYTES = 16;
+
+interface MarkdownParserWasm {
+	memory: {buffer: ArrayBuffer};
+	markdown_alloc(len: number): number;
+	markdown_free(ptr: number, len: number): void;
+	analyze_markdown(
+		inputPtr: number,
+		inputLen: number,
+		flags: number,
+		contextPtr: number,
+		contextLen: number,
+		outPtr: number,
+	): number;
+}
+
+interface WasmRuntime {
+	Module: new (bytes: Uint8Array) => object;
+	Instance: new (module: object, imports: object) => {exports: unknown};
+}
+
+let markdownParserWasm: MarkdownParserWasm | null = null;
+
+function loadMarkdownParserWasm(): MarkdownParserWasm {
+	if (markdownParserWasm) return markdownParserWasm;
+	const {WebAssembly: runtime} = globalThis as unknown as {WebAssembly: WasmRuntime};
+	markdownParserWasm = new runtime.Instance(new runtime.Module(readFileSync(MARKDOWN_PARSER_WASM_PATH)), {})
+		.exports as MarkdownParserWasm;
+	return markdownParserWasm;
+}
+
+function passBytes(parser: MarkdownParserWasm, bytes: Uint8Array): number {
+	const ptr = bytes.length > 0 ? parser.markdown_alloc(bytes.length) : 0;
+	new Uint8Array(parser.memory.buffer).set(bytes, ptr);
+	return ptr;
+}
+
+function analyzeWithParser(content: string, flags: number): ContentRefs {
+	const parser = loadMarkdownParserWasm();
+	const input = new TextEncoder().encode(content);
+	const context = new TextEncoder().encode(
+		getInstanceLinkBases()
+			.map((base) => `L\t${base}\n`)
+			.join(''),
+	);
+	const inputPtr = passBytes(parser, input);
+	const contextPtr = passBytes(parser, context);
+	const outPtr = parser.markdown_alloc(WASM_RESULT_HEADER_BYTES);
+	try {
+		parser.analyze_markdown(inputPtr, input.length, flags >>> 0, contextPtr, context.length, outPtr);
+		const header = new DataView(parser.memory.buffer, outPtr, WASM_RESULT_HEADER_BYTES);
+		const [dataPtr, dataLen, errPtr, errLen] = [0, 4, 8, 12].map((offset) => header.getUint32(offset, true));
+		const read = (ptr: number, len: number) => {
+			const text = new TextDecoder().decode(new Uint8Array(parser.memory.buffer, ptr, len));
+			if (len > 0) parser.markdown_free(ptr, len);
+			return text;
+		};
+		if (errLen > 0) throw new Error(read(errPtr!, errLen!));
+		return JSON.parse(read(dataPtr!, dataLen!)) as ContentRefs;
+	} finally {
+		if (input.length > 0) parser.markdown_free(inputPtr, input.length);
+		if (context.length > 0) parser.markdown_free(contextPtr, context.length);
+		parser.markdown_free(outPtr, WASM_RESULT_HEADER_BYTES);
+	}
+}
+
 export class RepositoryBackedMessageResponseDataService extends MessageResponseDataService {
 	private readonly attachmentDecayRepository = new AttachmentDecayRepository();
 	private readonly attachmentDecayService = new AttachmentDecayService(this.attachmentDecayRepository);
@@ -118,13 +194,11 @@ export class RepositoryBackedMessageResponseDataService extends MessageResponseD
 	}
 
 	override async extractMentions(contents: Array<string>) {
-		return contents.map((content) => ({
-			users: [...content.matchAll(/<@!?(\d+)>/g)].map((match) => match[1]!),
-			roles: [...content.matchAll(/<@&(\d+)>/g)].map((match) => match[1]!),
-			channels: [...content.matchAll(/<#(\d+)>/g)].map((match) => match[1]!),
-			everyone: /(^|\s)@everyone(\s|$)/.test(content),
-			here: /(^|\s)@here(\s|$)/.test(content),
-		}));
+		return contents.map((content) => analyzeWithParser(content, MESSAGE_MARKDOWN_PARSER_FLAGS).mentions);
+	}
+
+	protected override async requestContentRefs(contents: Array<string>, flags: number): Promise<Array<ContentRefs>> {
+		return contents.map((content) => analyzeWithParser(content, flags));
 	}
 
 	override async getMessage(params: {
@@ -240,12 +314,13 @@ export class RepositoryBackedMessageResponseDataService extends MessageResponseD
 			depth: number;
 		},
 	): Promise<MessageResponse> {
-		const [author, mentions, mentionChannels, reactions, referencedMessage] = await Promise.all([
+		const [author, mentions, mentionChannels, reactions, referencedMessage, poll] = await Promise.all([
 			this.resolveAuthor(message),
 			this.resolveUserPartials([...message.mentionedUserIds]),
 			this.resolveMentionChannels([...message.mentionedChannelIds]),
 			options.includeReactions ? this.mapReactions(message, options.currentUserId) : Promise.resolve(null),
 			this.resolveReferencedMessage(message, options),
+			this.mapPoll(message, options.includeReactions ? options.currentUserId : undefined),
 		]);
 		const responseFields = {
 			id: message.id.toString(),
@@ -267,6 +342,7 @@ export class RepositoryBackedMessageResponseDataService extends MessageResponseD
 			attachments: await this.mapAttachments(message.attachments, message),
 			stickers: this.mapStickers(message.stickers),
 			reactions,
+			...(poll ? {poll} : {}),
 		};
 		let messageReference: MessageResponse['message_reference'] = null;
 		if (message.reference) {
@@ -544,6 +620,67 @@ export class RepositoryBackedMessageResponseDataService extends MessageResponseD
 		return {
 			participants: [...call.participantIds].map((id) => id.toString()),
 			ended_timestamp: call.endedTimestamp?.toISOString() ?? null,
+		};
+	}
+
+	private async mapPoll(message: Message, viewerId?: UserID): Promise<MessagePollResponse | null> {
+		const poll = message.poll;
+		if (!poll) return null;
+		const polls = getChannelRepository().polls;
+		const answerIds = (poll.answers ?? []).map((answer) => answer.answer_id);
+		const state = await polls.getFinalState(message.channelId, message.id);
+		const counts = state.finalized
+			? state.finalCounts
+			: await polls.countAnswers(message.channelId, message.id, answerIds);
+		const mine = viewerId
+			? new Set(
+					(await polls.getUserVotes(message.channelId, message.id, viewerId, answerIds)).map((vote) => vote.answerId),
+				)
+			: null;
+		const visibility = (poll.results_visibility ?? PollResultsVisibility.ALWAYS) as PollResultsVisibility;
+		const ended = state.finalized || (poll.expiry?.getTime() ?? 0) <= Date.now();
+		const visible = pollResultsVisible(visibility, ended, (mine?.size ?? 0) > 0);
+		const pollResults = () => {
+			const answerCounts = answerIds.flatMap((answerId) => {
+				const count = counts?.get(answerId) ?? 0;
+				if (count <= 0) return [];
+				return [{id: answerId, count, ...(mine ? {me_voted: mine.has(answerId)} : {})}];
+			});
+			const totalVotes = answerCounts.reduce((sum, answer) => sum + answer.count, 0);
+			if (visible) return {is_finalized: state.finalized, total_votes: totalVotes, answer_counts: answerCounts};
+			return {
+				is_finalized: state.finalized,
+				total_votes: totalVotes,
+				...(mine ? {me_answer_ids: answerIds.filter((answerId) => mine.has(answerId))} : {}),
+			};
+		};
+		return {
+			question: {text: poll.question?.text ?? ''},
+			answers: (poll.answers ?? []).map((answer) => {
+				const emoji = answer.poll_media?.emoji;
+				return {
+					answer_id: answer.answer_id,
+					poll_media: {
+						text: answer.poll_media?.text ?? '',
+						...(emoji?.name
+							? {
+									emoji: {
+										id: emoji.id?.toString() ?? null,
+										name: emoji.name,
+										...(emoji.id != null ? {animated: emoji.animated ?? false} : {}),
+									},
+								}
+							: {}),
+					},
+				};
+			}),
+			expiry: (poll.expiry ?? new Date(0)).toISOString(),
+			allow_multiselect: poll.allow_multiselect ?? false,
+			anonymous_voting: poll.anonymous_voting ?? false,
+			moderators_see_votes: poll.moderators_see_votes ?? false,
+			results_visibility: visibility,
+			layout_type: poll.layout_type ?? 1,
+			...(counts ? {results: pollResults()} : {}),
 		};
 	}
 

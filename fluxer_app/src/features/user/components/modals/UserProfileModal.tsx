@@ -31,6 +31,7 @@ import {
 } from '@app/features/relationship/utils/RelationshipMessageDescriptors';
 import {getUserAccentColor} from '@app/features/theme/utils/AccentColorUtils';
 import type {ContextMenuActionEvent} from '@app/features/ui/action_menu/ContextMenu';
+import {OpenUserInAdminPanelMenuItem} from '@app/features/ui/action_menu/items/AdminPanelMenuItems';
 import {
 	getUserMenuAvatarUrl,
 	getUserMenuBannerUrl,
@@ -425,6 +426,11 @@ export const UserProfileModal: UserProfileModalComponent = observer(
 						>
 							{i18n._(COPY_USER_ID_DESCRIPTOR)}
 						</MenuItem>
+						<OpenUserInAdminPanelMenuItem
+							user={displayUser}
+							onClose={props.onClose}
+							data-flx="user.user-profile-modal.open-more-options-menu.open-user-in-admin-panel-menu-item"
+						/>
 					</MenuGroup>
 					{!isCurrentUser && relationshipType === RelationshipTypes.FRIEND && !RuntimeConfig.friendsDisabled && (
 						<MenuGroup data-flx="user.user-profile-modal.open-more-options-menu.menu-group--4">

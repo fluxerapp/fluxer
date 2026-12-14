@@ -239,6 +239,7 @@ export interface Table<Row extends object, PK extends ColumnName<Row>, PartKey e
 	deleteCql(opts?: {where?: WhereExpr<Row> | ReadonlyArray<WhereExpr<Row>>}): string;
 	delete(opts?: {where?: WhereExpr<Row> | ReadonlyArray<WhereExpr<Row>>}): QueryTemplate;
 	deleteByPk(pk: Pick<Row, PK>): PreparedQuery;
+	deleteByPkAt(pk: Pick<Row, PK>, writeTimestampMicros: bigint): PreparedQuery;
 	conditionalDeleteByPk(pk: Pick<Row, PK>, expected: Partial<Row>): PreparedQuery;
 	deletePartition(pk: Pick<Row, PartKey>): PreparedQuery;
 	insert(row: Row): PreparedQuery;

@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {ChannelID, EmojiID, MessageID, UserID} from '@app/api/BrandedTypes';
-import {deleteOneOrMany, executeConditional, fetchOne, upsertOne} from '@app/api/database/CassandraQueryExecution';
-import {Db, type PreparedQuery} from '@app/api/database/CassandraTypes';
-import type {MessageReactionCountStateRow} from '@app/api/database/types/MessageTypes';
+import type {EmojiID, UserID} from '@app/api/BrandedTypes';
+import {
+	type CountedMessageKey,
+	type CountedSetFamily,
+	CountedSetStore,
+	type CountState,
+} from '@app/api/channel/repositories/CountedSetStore';
+import {fetchOne, upsertOne} from '@app/api/database/CassandraQueryExecution';
+import type {PreparedQuery} from '@app/api/database/CassandraTypes';
 import {
 	MessageReactionCountState,
 	MessageReactionCounts,
@@ -11,22 +16,11 @@ import {
 	MessageReactions,
 } from '@app/api/Tables';
 
-const CUTOFF_LEAD_MS = 5_000;
-const ROWS_WITHOUT_CREATED_AT = new Date(0);
-
-type MessageKey = {
-	channel_id: ChannelID;
-	bucket: number;
-	message_id: MessageID;
-};
-
-interface ReactionKey {
+interface ReactionGroup {
 	emojiId: EmojiID;
 	emojiName: string;
-	userId: UserID;
+	animated?: boolean;
 }
-
-type CountState = Pick<MessageReactionCountStateRow, 'cutoff' | 'backfilled' | 'base' | 'removed' | 'removed_version'>;
 
 const FETCH_COUNT_STATE = MessageReactionCountState.selectCql({
 	columns: ['cutoff', 'backfilled', 'base', 'removed', 'removed_version'],
@@ -75,160 +69,101 @@ const DELETE_MESSAGE_EMOJIS = MessageReactionEmojis.delete({
 	],
 });
 
-function removedReactionKey({emojiId, emojiName, userId}: ReactionKey, createdAt: Date): string {
-	return `${emojiId}:${userId}:${createdAt.getTime()}:${emojiName}`;
-}
-
-async function readCountState(message: MessageKey): Promise<CountState | null> {
-	return fetchOne<CountState>(FETCH_COUNT_STATE, message);
-}
-
-async function addToCounter(message: MessageKey, cutoff: Date, reaction: ReactionKey, amount: bigint): Promise<void> {
-	await upsertOne(
+const reactionFamily: CountedSetFamily<ReactionGroup> = {
+	recountKeyPrefix: 'reaction-recount-mark',
+	readState: (message) => fetchOne<CountState>(FETCH_COUNT_STATE, message),
+	implicitState: () => null,
+	createState: () => null,
+	patchState: (message, patch, expected) => MessageReactionCountState.conditionalPatchByPk(message, patch, expected),
+	readCounter: async (message, cutoff, group) =>
+		(
+			await fetchOne<{delta: bigint}>(FETCH_EMOJI_COUNTER, {
+				...message,
+				cutoff,
+				emoji_id: group.emojiId,
+				emoji_name: group.emojiName,
+			})
+		)?.delta ?? null,
+	incrementCounter: (message, cutoff, group, amount) =>
 		MessageReactionCounts.incrementByPk(
-			{...message, cutoff, emoji_id: reaction.emojiId, emoji_name: reaction.emojiName},
+			{...message, cutoff, emoji_id: group.emojiId, emoji_name: group.emojiName},
 			'delta',
 			amount,
 		),
-	);
-}
+	deleteCounters: (message) => DELETE_MESSAGE_COUNTERS.bind({...message}),
+	deletionQueries: (message) => [
+		MessageReactionCountState.deleteByPk(message),
+		DELETE_MESSAGE_EMOJIS.bind({...message}),
+	],
+	groupKeyText: (group) => `${group.emojiId}:${group.emojiName}`,
+	removedKey: (group, userId, createdAt) => `${group.emojiId}:${userId}:${createdAt.getTime()}:${group.emojiName}`,
+	prepareWrite: async (message, group) => {
+		const firstForEmoji =
+			(await fetchOne(FETCH_ANY_REACTOR_FOR_EMOJI, {
+				...message,
+				emoji_id: group.emojiId,
+				emoji_name: group.emojiName,
+			})) === null;
+		if (!firstForEmoji) return null;
+		return async (createdAt) => {
+			await upsertOne(
+				MessageReactionEmojis.upsertAll({
+					...message,
+					emoji_id: group.emojiId,
+					emoji_name: group.emojiName,
+					emoji_animated: group.animated ?? false,
+					first_reacted_at: createdAt,
+				}),
+			);
+		};
+	},
+};
+
+const reactionCounts = new CountedSetStore(reactionFamily);
 
 export async function countEmojiReactions(
-	message: MessageKey,
+	message: CountedMessageKey,
 	emojiId: EmojiID,
 	emojiNames: ReadonlyArray<string>,
 ): Promise<number | null> {
-	const state = await readCountState(message);
-	if (!state?.backfilled) return null;
-	let total = 0;
-	for (const emojiName of emojiNames) {
-		const counter = await fetchOne<{delta: bigint}>(FETCH_EMOJI_COUNTER, {
-			...message,
-			cutoff: state.cutoff,
-			emoji_id: emojiId,
-			emoji_name: emojiName,
-		});
-		total += (state.base?.get(`${emojiId}:${emojiName}`) ?? 0) + Number(counter?.delta ?? 0n);
-	}
-	return total;
+	return reactionCounts.countGroup(
+		message,
+		emojiNames.map((emojiName) => ({emojiId, emojiName})),
+	);
 }
 
 export async function writeReactionCounted(
-	message: MessageKey,
-	reaction: ReactionKey & {animated: boolean},
+	message: CountedMessageKey,
+	reaction: ReactionGroup & {userId: UserID; animated: boolean},
 	insertRow: (createdAt: Date) => Promise<void>,
 ): Promise<void> {
-	const createdAt = new Date();
-	const state = await readCountState(message);
-	const firstForEmoji =
-		(await fetchOne(FETCH_ANY_REACTOR_FOR_EMOJI, {
-			...message,
-			emoji_id: reaction.emojiId,
-			emoji_name: reaction.emojiName,
-		})) === null;
-	await insertRow(createdAt);
-	if (firstForEmoji) {
-		await upsertOne(
-			MessageReactionEmojis.upsertAll({
-				...message,
-				emoji_id: reaction.emojiId,
-				emoji_name: reaction.emojiName,
-				emoji_animated: reaction.animated,
-				first_reacted_at: createdAt,
-			}),
-		);
-	}
-	if (state && createdAt.getTime() >= state.cutoff.getTime()) {
-		await addToCounter(message, state.cutoff, reaction, 1n);
-	}
+	await reactionCounts.writeCounted(message, {group: reaction, userId: reaction.userId}, insertRow);
 }
 
 export async function deleteReactionCounted(
-	message: MessageKey,
-	reaction: ReactionKey & {createdAt: Date | null},
+	message: CountedMessageKey,
+	reaction: ReactionGroup & {userId: UserID; createdAt: Date | null},
 	deleteRow: () => Promise<void>,
 ): Promise<void> {
-	const createdAt = reaction.createdAt ?? ROWS_WITHOUT_CREATED_AT;
-	for (;;) {
-		const state = await readCountState(message);
-		if (!state) {
-			await deleteRow();
-			return;
-		}
-		if (state.backfilled || createdAt.getTime() >= state.cutoff.getTime()) {
-			await deleteRow();
-			await addToCounter(message, state.cutoff, reaction, -1n);
-			return;
-		}
-		const removed = new Set(state.removed ?? []);
-		removed.add(removedReactionKey(reaction, createdAt));
-		const recorded = await executeConditional(
-			MessageReactionCountState.conditionalPatchByPk(
-				message,
-				{removed: Db.set(removed), removed_version: Db.set(state.removed_version + 1)},
-				{cutoff: state.cutoff, backfilled: false, removed_version: state.removed_version},
-			),
-		);
-		if (recorded) {
-			await deleteRow();
-			return;
-		}
-	}
+	await reactionCounts.deleteCounted(
+		message,
+		{group: reaction, userId: reaction.userId, createdAt: reaction.createdAt},
+		deleteRow,
+	);
 }
 
-async function restartCount(message: MessageKey, keepPendingRestart: boolean): Promise<Date | null> {
-	for (;;) {
-		const state = await readCountState(message);
-		if (!state) return null;
-		if (keepPendingRestart && !state.backfilled && state.cutoff.getTime() > Date.now()) return state.cutoff;
-		const cutoff = new Date(Math.max(Date.now() + CUTOFF_LEAD_MS, state.cutoff.getTime() + 1));
-		const restarted = await executeConditional(
-			MessageReactionCountState.conditionalPatchByPk(
-				message,
-				{
-					cutoff: Db.set(cutoff),
-					backfilled: Db.set(false),
-					base: Db.clear(),
-					removed: Db.clear(),
-					removed_version: Db.set(0),
-				},
-				{cutoff: state.cutoff},
-			),
-		);
-		if (restarted) return cutoff;
-	}
+export async function recountReactions(message: CountedMessageKey): Promise<void> {
+	await reactionCounts.recount(message);
 }
 
-export async function recountReactions(message: MessageKey): Promise<void> {
-	await restartCount(message, false);
+export function markReactionsForRecount(message: CountedMessageKey): Promise<Date | null> {
+	return reactionCounts.markForRecount(message);
 }
 
-const queuedRecountMarks = new Map<string, Promise<Date | null>>();
-const runningRecountMarks = new Map<string, Promise<Date | null>>();
-
-export function markReactionsForRecount(message: MessageKey): Promise<Date | null> {
-	const key = `${message.channel_id}:${message.bucket}:${message.message_id}`;
-	const queued = queuedRecountMarks.get(key);
-	if (queued) return queued;
-	const mark: Promise<Date | null> = (runningRecountMarks.get(key) ?? Promise.resolve(null))
-		.catch(() => null)
-		.then(async () => {
-			queuedRecountMarks.delete(key);
-			runningRecountMarks.set(key, mark);
-			try {
-				return await restartCount(message, true);
-			} finally {
-				if (runningRecountMarks.get(key) === mark) runningRecountMarks.delete(key);
-			}
-		});
-	queuedRecountMarks.set(key, mark);
-	return mark;
+export function reactionCountDeletionQueries(message: CountedMessageKey): Array<PreparedQuery> {
+	return reactionCounts.deletionQueries(message);
 }
 
-export function reactionCountDeletionQueries(message: MessageKey): Array<PreparedQuery> {
-	return [MessageReactionCountState.deleteByPk(message), DELETE_MESSAGE_EMOJIS.bind({...message})];
-}
-
-export async function deleteReactionCounters(messages: ReadonlyArray<MessageKey>): Promise<void> {
-	await Promise.all(messages.map((message) => deleteOneOrMany(DELETE_MESSAGE_COUNTERS.bind({...message}))));
+export async function deleteReactionCounters(messages: ReadonlyArray<CountedMessageKey>): Promise<void> {
+	await reactionCounts.deleteCounters(messages);
 }

@@ -28,6 +28,7 @@ type schedule struct {
 	every time.Duration
 	keep  int
 	hour  int
+	skip  []string
 }
 
 func parseSchedule(vars spec.Env) (schedule, error) {
@@ -55,6 +56,11 @@ func parseSchedule(vars spec.Env) (schedule, error) {
 		}
 		s.hour = n
 	}
+	skip, err := backup.ParseParts(vars["FLUXER_BACKUP_SKIP"])
+	if err != nil {
+		return s, fmt.Errorf("FLUXER_BACKUP_SKIP must be one or more of %s with commas between them, not %q", strings.Join(backup.Parts, ", "), vars["FLUXER_BACKUP_SKIP"])
+	}
+	s.skip = skip
 	return s, nil
 }
 
@@ -144,6 +150,7 @@ func scheduledBackup(ctx context.Context, cf *configFlags, root string, sup *sup
 		EnvFile:  cfg.EnvFile,
 		Release:  dataVersion(cfg.Layout, root),
 		Reason:   backup.ReasonScheduled,
+		Skip:     s.skip,
 		Progress: func(stage string) { out.Logf(logs.PrioInfo, "scheduled backup: %s", stage) },
 	})
 	var space *backup.SpaceError

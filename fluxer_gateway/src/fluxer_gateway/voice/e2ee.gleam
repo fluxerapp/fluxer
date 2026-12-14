@@ -34,13 +34,9 @@ pub fn check_join(
   capable capable: Bool,
   bot bot: Bool,
 ) -> Result(Nil, GatewayError) {
-  case bot || capable {
-    True -> Ok(Nil)
-    False ->
-      case channel_active(states, channel) {
-        True -> Error(error.VoiceE2eeRequired)
-        False -> Ok(Nil)
-      }
+  case !bot && !capable && channel_active(states, channel) {
+    True -> Error(error.VoiceE2eeRequired)
+    False -> Ok(Nil)
   }
 }
 

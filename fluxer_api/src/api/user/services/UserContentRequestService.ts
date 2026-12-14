@@ -28,6 +28,7 @@ interface UserMentionsParams {
 	guilds: boolean;
 	before?: MessageID;
 	guildId?: GuildID;
+	includeSaved: boolean;
 }
 
 interface UserMentionDeleteParams {
@@ -93,7 +94,12 @@ export class UserContentRequestService {
 			before: params.before,
 			guildId: params.guildId,
 		});
-		return this.userContentService.buildMessageResponsesForUser(params.userId, params.viewer, messages);
+		return this.userContentService.buildMessageResponsesForUser(
+			params.userId,
+			params.viewer,
+			messages,
+			params.includeSaved,
+		);
 	}
 
 	async deleteMention(params: UserMentionDeleteParams): Promise<void> {
@@ -116,6 +122,7 @@ export class UserContentRequestService {
 			params.userId,
 			params.viewer,
 			messages,
+			false,
 		);
 		const responseByMessageId = new Map(responses.map((response) => [response.id, response] as const));
 		return entries.map((entry) =>

@@ -25,6 +25,7 @@ import {
 	MAX_VOICE_MESSAGE_DURATION,
 } from '@fluxer/constants/src/LimitConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
+import {CannotEditPollMessageError} from '@fluxer/errors/src/domains/channel/CannotEditPollMessageError';
 import {CannotEditSystemMessageError} from '@fluxer/errors/src/domains/channel/CannotEditSystemMessageError';
 import {CannotSendEmptyMessageError} from '@fluxer/errors/src/domains/channel/CannotSendEmptyMessageError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
@@ -46,8 +47,12 @@ export class MessageValidationService {
 		const isUpdate = options?.isUpdate ?? false;
 		const hasContent = data.content != null && hasVisibleContent(data.content);
 		const hasEmbeds = Boolean(data.embeds && data.embeds.length > 0);
+		const poll = 'poll' in data ? (data.poll ?? null) : null;
 		const hasAttachments = Boolean(data.attachments && data.attachments.length > 0);
-		const hasFavoriteMeme = Boolean('favorite_meme_id' in data && data.favorite_meme_id != null);
+		const hasFavoriteMeme = Boolean(
+			('favorite_meme_id' in data && data.favorite_meme_id != null) ||
+				('favorite_item_id' in data && data.favorite_item_id != null),
+		);
 		const hasStickers = Boolean('sticker_ids' in data && data.sticker_ids != null && data.sticker_ids.length > 0);
 		const hasFlags = data.flags !== undefined && data.flags !== null;
 		const guildFeatures = options?.guildFeatures ?? null;
@@ -59,11 +64,20 @@ export class MessageValidationService {
 				hasEmbeds,
 				hasStickers,
 				hasFavoriteMeme,
+				poll !== null,
 				user,
 				guildFeatures,
 			);
 		}
-		if (!hasContent && !hasEmbeds && !hasAttachments && !hasFavoriteMeme && !hasStickers && (!isUpdate || !hasFlags)) {
+		if (
+			!hasContent &&
+			!hasEmbeds &&
+			!hasAttachments &&
+			!hasFavoriteMeme &&
+			!hasStickers &&
+			poll === null &&
+			(!isUpdate || !hasFlags)
+		) {
 			throw new CannotSendEmptyMessageError();
 		}
 		this.validateContentLength(data.content, user, guildFeatures, options?.messageAuthorType);
@@ -75,6 +89,12 @@ export class MessageValidationService {
 			surface: 'message_content' as const,
 		};
 		contentModerationService.scanText(data.content, modCtx);
+		if (poll) {
+			contentModerationService.scanText(poll.question.text, modCtx);
+			for (const answer of poll.answers) {
+				contentModerationService.scanText(answer.poll_media.text, modCtx);
+			}
+		}
 		if (data.embeds) {
 			for (const embed of data.embeds) {
 				if (embed.url) contentModerationService.scanUrl(embed.url, modCtx);
@@ -171,6 +191,9 @@ export class MessageValidationService {
 		if (!editableTypes.has(message.type)) {
 			throw new CannotEditSystemMessageError();
 		}
+		if (message.poll) {
+			throw new CannotEditPollMessageError();
+		}
 	}
 
 	calculateMessageFlags(data: {flags?: number}): number {
@@ -220,6 +243,7 @@ export class MessageValidationService {
 		hasEmbeds: boolean,
 		hasStickers: boolean,
 		hasFavoriteMeme: boolean,
+		hasPoll: boolean,
 		user: User | null,
 		guildFeatures: Iterable<string> | null | undefined,
 	): void {
@@ -237,6 +261,9 @@ export class MessageValidationService {
 		}
 		if (hasStickers) {
 			throw InputValidationError.fromCode('sticker_ids', ValidationErrorCodes.VOICE_MESSAGES_CANNOT_HAVE_STICKERS);
+		}
+		if (hasPoll) {
+			throw InputValidationError.fromCode('poll', ValidationErrorCodes.VOICE_MESSAGES_CANNOT_HAVE_A_POLL);
 		}
 		const attachments = data.attachments ?? [];
 		if (attachments.length !== 1) {

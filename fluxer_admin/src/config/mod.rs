@@ -8,6 +8,8 @@ const STORAGE_BACKEND_S3: &str = "s3";
 const STORAGE_BACKEND_FILESYSTEM: &str = "filesystem";
 const SESSION_TTL_HOURS_ENV: &str = "FLUXER_ADMIN_SESSION_TTL_HOURS";
 const MAX_SESSION_TTL_HOURS: u64 = 168;
+const SSO_MAX_AUTH_AGE_ENV: &str = "FLUXER_ADMIN_SSO_MAX_AUTH_AGE_SECONDS";
+const MAX_SSO_AUTH_AGE_SECONDS: u64 = 3600;
 
 #[derive(Clone, Debug)]
 pub struct AdminConfig {
@@ -41,6 +43,7 @@ pub struct SsoConfig {
     pub redirect_uri: String,
     pub display_name: Option<String>,
     pub only: bool,
+    pub max_auth_age_seconds: u64,
 }
 
 #[derive(Clone, Debug)]
@@ -246,7 +249,21 @@ fn sso_config_from_env(env: &EnvMap, admin_endpoint: &str) -> anyhow::Result<Opt
             .value("FLUXER_ADMIN_SSO_DISPLAY_NAME")
             .map(|value| value.trim().to_owned()),
         only,
+        max_auth_age_seconds: sso_max_auth_age_from_env(env)?,
     }))
+}
+
+fn sso_max_auth_age_from_env(env: &EnvMap) -> anyhow::Result<u64> {
+    env.read(SSO_MAX_AUTH_AGE_ENV, "0")
+        .trim()
+        .parse::<u64>()
+        .ok()
+        .filter(|seconds| *seconds <= MAX_SSO_AUTH_AGE_SECONDS)
+        .ok_or_else(|| {
+            anyhow::anyhow!(
+                "{SSO_MAX_AUTH_AGE_ENV} must be a whole number of seconds from 0 to {MAX_SSO_AUTH_AGE_SECONDS}"
+            )
+        })
 }
 
 fn endpoint_origin(endpoint: &str) -> Option<String> {

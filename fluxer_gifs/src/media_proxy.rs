@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use fluxer_common::config::EnvMap;
+use fluxer_common::media_keys::KeyRing;
 use url::Url;
 
 #[derive(Clone)]
@@ -20,12 +21,9 @@ impl MediaProxyUrlBuilder {
             );
         };
 
-        let Some(secret_key) = env.value("FLUXER_MEDIA_PROXY_SECRET_KEY") else {
-            anyhow::bail!("gifs shard requires FLUXER_MEDIA_PROXY_SECRET_KEY");
-        };
-
+        let signing = KeyRing::url_signing(env)?;
         let endpoint = env.normalize_public_endpoint(endpoint.trim_end_matches('/'))?;
-        Ok(Self::new(&endpoint, &secret_key))
+        Ok(Self::new(&endpoint, signing.signing_secret()))
     }
 
     pub fn new(endpoint: &str, secret_key: &str) -> Self {
@@ -55,10 +53,18 @@ mod tests {
 
     #[test]
     fn external_proxy_url_builds_v2_signed_url() {
-        let builder = MediaProxyUrlBuilder {
-            endpoint: "https://media.example.test".to_owned(),
-            secret_key: "secret".to_owned(),
-        };
+        let builder = MediaProxyUrlBuilder::from_env(&EnvMap::from_pairs([
+            (
+                "FLUXER_MEDIA_PROXY_PUBLIC_ENDPOINT",
+                "https://media.example.test",
+            ),
+            ("FLUXER_MEDIA_PROXY_SECRET_KEY", "legacy"),
+            (
+                "FLUXER_MEDIA_PROXY_URL_SIGNING_KEYS",
+                "k2:url-signing-key-0123456789abcdef0123,legacy:legacy-key-0123456789abcdef0123456",
+            ),
+        ]))
+        .expect("builder");
 
         let url = builder
             .external_proxy_url("https://img.klipy.com/a.webp?x=1")
@@ -66,6 +72,15 @@ mod tests {
 
         assert!(url.starts_with("https://media.example.test/external/"));
         assert!(url.contains("/https/"));
+        let (signature, path) = url
+            .trim_start_matches("https://media.example.test/external/")
+            .split_once('/')
+            .expect("signature segment");
+        assert!(fluxer_common::external_media_path::verify_signature(
+            path,
+            signature,
+            b"url-signing-key-0123456789abcdef0123"
+        ));
         assert_eq!(
             builder.external_proxy_url("https://media.example.test/external/existing"),
             Some("https://media.example.test/external/existing".to_owned())

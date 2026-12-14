@@ -49,6 +49,7 @@ type State struct {
 	Restoring       string            `json:"restoring,omitempty"`
 	Stopped         bool              `json:"stopped"`
 	Rendered        map[string]string `json:"rendered"`
+	EnvKeys         []string          `json:"env_keys,omitempty"`
 	Mounted         map[string]string `json:"mounted"`
 	LeftInRoot      map[string]string `json:"left_in_root,omitempty"`
 	MovedSites      []string          `json:"moved_sites,omitempty"`
@@ -56,6 +57,7 @@ type State struct {
 	MovedTo         string            `json:"moved_to,omitempty"`
 	BackupDir       string            `json:"backup_dir,omitempty"`
 	KeepBackups     int               `json:"keep_backups,omitempty"`
+	BackupSkip      []string          `json:"backup_skip,omitempty"`
 	NotifyURL       string            `json:"notify_url,omitempty"`
 	MoveNotice      string            `json:"move_notice,omitempty"`
 	MovedFrom       *MovedFrom        `json:"moved_from,omitempty"`

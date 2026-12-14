@@ -27,6 +27,8 @@ const flag_guild_visits = 0x8
 
 const flag_stage_channels = 0x10
 
+const flag_favorites = 0x20
+
 pub type IdentifyError {
   InvalidPayload
   InvalidToken
@@ -224,6 +226,7 @@ fn flags_from_int(flags: Int) -> IdentifyFlags {
     channel_threads: has_flag(flags, flag_channel_threads),
     guild_visits: has_flag(flags, flag_guild_visits),
     stage_channels: has_flag(flags, flag_stage_channels),
+    favorites: has_flag(flags, flag_favorites),
   )
 }
 

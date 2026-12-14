@@ -28,8 +28,7 @@ export function AdminDownloadController(app: HonoApp) {
 			statusCode: [200, 206],
 			security: [],
 			tags: ['Admin'],
-			description:
-				'Streams an admin archive or a file kept as report evidence. Authorised by a signed, expiring token that the admin API hands out in place of a storage link. Only active when presigned harvest downloads are disabled.',
+			description: 'Downloads an admin archive or report file using a signed token.',
 		}),
 		async (ctx) => {
 			if (Config.presignedHarvestDownloadsEnabled) {

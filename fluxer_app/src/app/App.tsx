@@ -27,6 +27,7 @@ import RuntimeCrash from '@app/features/app/state/RuntimeCrash';
 import {afterBootReveal} from '@app/features/boot_state/BootReveal';
 import BootStateRestore from '@app/features/boot_state/BootStateRestore';
 import {showMyselfTypingHelper} from '@app/features/devtools/utils/ShowMyselfTypingHelper';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool';
 import {AppI18nProvider} from '@app/features/i18n/components/AppI18nProvider';
 import MemberSidebar from '@app/features/member/state/MemberSidebar';
@@ -199,6 +200,7 @@ export const AppWrapper = observer(({children}: AppWrapperProps) => {
 	useDocumentClassToggle('mobile-layout', MobileLayout.platformMobileDetected || MobileLayout.enabled);
 	useDocumentClassToggle(UNFOCUSED_FULLY_INTERACTIVE_CLASS, stayInteractiveWhenUnfocused);
 	useDocumentClassToggle('windows-fluxer-sans', WindowsFont.useFluxerSans);
+	useDocumentClassToggle('favorites-enabled', FavoritesRollout.enabled);
 	useDesktopAllowTransparency(isNative);
 	useWindowEventListeners();
 	useRemScaleTracking();

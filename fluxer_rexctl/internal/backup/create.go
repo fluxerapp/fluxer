@@ -585,6 +585,7 @@ func (e *HelperError) Unwrap() error { return e.Err }
 type Sizes struct {
 	Need    uint64
 	Volumes uint64
+	Restore uint64
 }
 
 func Estimate(ctx context.Context, inst *instance.Instance, p *engine.Project, scope string) (uint64, error) {
@@ -615,7 +616,7 @@ func Measure(ctx context.Context, inst *instance.Instance, p *engine.Project, sc
 	if bundledDatabase(values, model) && !slices.Contains(skip, PartDatabase) {
 		db = databaseSize(ctx, p)
 	}
-	return Sizes{Need: backupDiskNeed(db, vol), Volumes: vol}, nil
+	return Sizes{Need: backupDiskNeed(db, vol), Volumes: vol, Restore: db + vol}, nil
 }
 
 func projectModel(ctx context.Context, inst *instance.Instance, p *engine.Project) *types.Project {

@@ -15,6 +15,7 @@ import {
 } from '@app/features/channel/components/channel_header_components/HeaderOverflow';
 import {MemberListContainer} from '@app/features/channel/components/MemberListContainer';
 import type {Channel} from '@app/features/channel/models/Channel';
+import {JumpToOriginalPostButton} from '@app/features/forum/components/JumpToOriginalPostButton';
 import {getPostForum} from '@app/features/forum/utils/ForumChannelUtils';
 import {
 	BACK_DESCRIPTOR,
@@ -189,6 +190,12 @@ const PanelHeader = observer(({thread, title}: {thread?: Channel; title: string}
 							/>
 						</span>
 					</>
+				)}
+				{thread && post && (
+					<JumpToOriginalPostButton
+						post={thread}
+						data-flx="threads.thread-side-panel.panel-header.jump-to-original-post-button"
+					/>
 				)}
 				{thread && !mobile && (
 					<span

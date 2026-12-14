@@ -20,6 +20,7 @@ import {
 	ThreadSearchResult,
 } from '@fluxer/schema/src/domains/channel/ForumRequestSchemas';
 import {ChannelIdParam} from '@fluxer/schema/src/domains/common/CommonParamSchemas';
+import {WithSavedQuery} from '@fluxer/schema/src/domains/message/MessageRequestSchemas';
 import type {Context} from 'hono';
 
 const EXPERIMENT = 'channel_threads';
@@ -46,8 +47,7 @@ export function ForumController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'search_threads',
 			summary: 'Search threads',
-			description:
-				'Returns threads of the channel that match the search. Requires the read message history permission. While the search index of the guild is being built, responds with 202 and a body that says when to retry.',
+			description: 'Searches the threads of a channel. Requires the READ_MESSAGE_HISTORY permission.',
 			responseSchema: ThreadSearchResult,
 			acceptedResponseSchema: SearchIndexNotReadyResponse,
 			statusCode: [200, 202],
@@ -56,12 +56,15 @@ export function ForumController(app: HonoApp) {
 			experiment: EXPERIMENT,
 		}),
 		async (ctx) => {
+			const user = ctx.get('user');
+			const query = ctx.req.valid('query');
 			return ctx.json(
 				await ctx.get('threadService').forum.search({
 					viewer: viewerFromCtx(ctx),
-					userId: ctx.get('user').id,
+					userId: user.id,
 					channelId: createChannelID(ctx.req.valid('param').channel_id),
-					query: ctx.req.valid('query'),
+					query,
+					includeSaved: query.with_saved && !user.isBot,
 				}),
 			);
 		},
@@ -72,12 +75,12 @@ export function ForumController(app: HonoApp) {
 		RateLimitMiddleware(RateLimitConfigs.CHANNEL_POST_DATA),
 		LoginRequired,
 		Validator('param', ChannelIdParam),
+		Validator('query', WithSavedQuery),
 		Validator('json', ThreadPostDataRequest),
 		OpenAPI({
 			operationId: 'get_channel_post_data',
 			summary: 'Get forum post data',
-			description:
-				'Returns the owner and first message of each requested post in a forum or media channel. Requires the read message history permission.',
+			description: 'Returns the owner and first message of forum posts. Requires the READ_MESSAGE_HISTORY permission.',
 			responseSchema: ThreadPostDataResponse,
 			statusCode: 200,
 			security: ['botToken', 'sessionToken'],
@@ -85,13 +88,15 @@ export function ForumController(app: HonoApp) {
 			experiment: EXPERIMENT,
 		}),
 		async (ctx) => {
+			const user = ctx.get('user');
 			return ctx.json(
 				await ctx.get('threadService').forum.postData({
 					viewer: viewerFromCtx(ctx),
-					userId: ctx.get('user').id,
+					userId: user.id,
 					channelId: createChannelID(ctx.req.valid('param').channel_id),
 					threadIds: ctx.req.valid('json').thread_ids.map((id) => createChannelID(id)),
 					requestCache: ctx.get('requestCache'),
+					includeSaved: ctx.req.valid('query').with_saved && !user.isBot,
 				}),
 			);
 		},
@@ -106,8 +111,7 @@ export function ForumController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'create_forum_tag',
 			summary: 'Create a forum tag',
-			description:
-				'Adds a tag to a forum or media channel. Requires the manage channels permission. Returns the updated channel.',
+			description: 'Adds a tag to a forum or media channel. Requires the MANAGE_CHANNELS permission.',
 			responseSchema: ChannelResponse,
 			statusCode: 200,
 			security: ['botToken', 'sessionToken'],
@@ -134,8 +138,7 @@ export function ForumController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'update_forum_tag',
 			summary: 'Update a forum tag',
-			description:
-				'Replaces a tag of a forum or media channel. Requires the manage channels permission. Returns the updated channel.',
+			description: 'Updates a tag of a forum or media channel. Requires the MANAGE_CHANNELS permission.',
 			responseSchema: ChannelResponse,
 			statusCode: 200,
 			security: ['botToken', 'sessionToken'],
@@ -162,8 +165,7 @@ export function ForumController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'delete_forum_tag',
 			summary: 'Delete a forum tag',
-			description:
-				'Removes a tag from a forum or media channel. Requires the manage channels permission. Returns the updated channel.',
+			description: 'Removes a tag from a forum or media channel. Requires the MANAGE_CHANNELS permission.',
 			responseSchema: ChannelResponse,
 			statusCode: 200,
 			security: ['botToken', 'sessionToken'],

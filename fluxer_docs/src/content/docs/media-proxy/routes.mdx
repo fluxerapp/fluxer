@@ -74,7 +74,7 @@ Not every parameter starts a [transformation](/media-proxy/transformations/#when
 
 Returns a third-party file through Fluxer, optionally transformed. The HTTP API returns these URLs in `proxy_url` on [embed media](/http-api/messages/#embed-media-object), `proxy_icon_url` on [embed authors](/http-api/messages/#embed-author-object) and [footers](/http-api/messages/#embed-footer-object), and `proxy_url` and `proxy_src` on [GIF results](/http-api/memes/#resolved-gif-entry-object). Use each URL exactly as the API returns it, and don't build `/external/` paths yourself.
 
-The signature covers only the target and works until `FLUXER_MEDIA_PROXY_SECRET_KEY` changes. Fluxer fetches the target with the user agent `Mozilla/5.0 (compatible; Fluxerbot/1.0; +https://fluxer.com)` and follows at most five redirects to public `http` or `https` addresses.
+The signature protects only the target. Fluxer signs with the first key in `FLUXER_MEDIA_PROXY_URL_SIGNING_KEYS`, or with `FLUXER_MEDIA_PROXY_SECRET_KEY` when that list is unset, and a URL keeps working while the key that signed it is still in the list. Fluxer fetches the target with the user agent `Mozilla/5.0 (compatible; Fluxerbot/1.0; +https://fluxer.com)` and follows at most five redirects to public `http` or `https` addresses.
 
 ### Query parameters
 
@@ -254,4 +254,4 @@ These paths are for the instance itself and aren't published by instance discove
 | `/_strip` | POST | Removes metadata from an uploaded image, video or audio file for the HTTP API |
 | `/_audio_duration` | POST | Returns the length of an uploaded audio file for the HTTP API |
 
-Without `Authorization: Bearer {FLUXER_MEDIA_PROXY_SECRET_KEY}`, the six `POST` endpoints return 401 Unauthorized.
+The six `POST` endpoints return 401 Unauthorized unless the request sends `Authorization: Bearer {key}` with a key from `FLUXER_MEDIA_PROXY_INTERNAL_KEYS`, or `FLUXER_MEDIA_PROXY_SECRET_KEY` when that list is unset.

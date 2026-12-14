@@ -172,6 +172,7 @@ const (
 	InstanceConfigView            AdminAclType = "instance:config:view"
 	InstanceLimitConfigUpdate     AdminAclType = "instance:limit_config:update"
 	InstanceLimitConfigView       AdminAclType = "instance:limit_config:view"
+	InviteDelete                  AdminAclType = "invite:delete"
 	JobsCancel                    AdminAclType = "jobs:cancel"
 	JobsView                      AdminAclType = "jobs:view"
 	MessageDelete                 AdminAclType = "message:delete"
@@ -366,6 +367,8 @@ func (e AdminAclType) Valid() bool {
 		return true
 	case InstanceLimitConfigView:
 		return true
+	case InviteDelete:
+		return true
 	case JobsCancel:
 		return true
 	case JobsView:
@@ -459,24 +462,6 @@ func (e AdminAclType) Valid() bool {
 	case VoiceServerList:
 		return true
 	case VoiceServerUpdate:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for BillingCatalogModeSchema.
-const (
-	Env      BillingCatalogModeSchema = "env"
-	Operator BillingCatalogModeSchema = "operator"
-)
-
-// Valid indicates whether the value is a known member of the BillingCatalogModeSchema enum.
-func (e BillingCatalogModeSchema) Valid() bool {
-	switch e {
-	case Env:
-		return true
-	case Operator:
 		return true
 	default:
 		return false
@@ -658,9 +643,9 @@ const (
 	DeletionReasonCodeILLEGALGOODSORACTIVITY       DeletionReasonCode = 27
 	DeletionReasonCodeIMPERSONATIONORFAKEIDENTITY  DeletionReasonCode = 22
 	DeletionReasonCodeINACTIVITY                   DeletionReasonCode = 19
+	DeletionReasonCodeLEGACYBILLINGDISPUTE         DeletionReasonCode = 34
 	DeletionReasonCodeMALICIOUSLINKSORMALWARE      DeletionReasonCode = 21
 	DeletionReasonCodeNONCONSENSUALSEXUALCONTENT   DeletionReasonCode = 7
-	DeletionReasonCodeOPERATORPASSPAYMENTDISPUTE   DeletionReasonCode = 34
 	DeletionReasonCodeOTHER                        DeletionReasonCode = 2
 	DeletionReasonCodePAYMENTFRAUD                 DeletionReasonCode = 12
 	DeletionReasonCodePRIVACYVIOLATIONORDOXXING    DeletionReasonCode = 10
@@ -715,11 +700,11 @@ func (e DeletionReasonCode) Valid() bool {
 		return true
 	case DeletionReasonCodeINACTIVITY:
 		return true
+	case DeletionReasonCodeLEGACYBILLINGDISPUTE:
+		return true
 	case DeletionReasonCodeMALICIOUSLINKSORMALWARE:
 		return true
 	case DeletionReasonCodeNONCONSENSUALSEXUALCONTENT:
-		return true
-	case DeletionReasonCodeOPERATORPASSPAYMENTDISPUTE:
 		return true
 	case DeletionReasonCodeOTHER:
 		return true
@@ -818,13 +803,16 @@ func (e EmailDeliveryStateSchema) Valid() bool {
 
 // Defines values for EnforcementDecisionInputAutomation.
 const (
-	EnforcementDecisionInputAutomationFlagged EnforcementDecisionInputAutomation = "flagged"
-	EnforcementDecisionInputAutomationNone    EnforcementDecisionInputAutomation = "none"
+	EnforcementDecisionInputAutomationAutomated EnforcementDecisionInputAutomation = "automated"
+	EnforcementDecisionInputAutomationFlagged   EnforcementDecisionInputAutomation = "flagged"
+	EnforcementDecisionInputAutomationNone      EnforcementDecisionInputAutomation = "none"
 )
 
 // Valid indicates whether the value is a known member of the EnforcementDecisionInputAutomation enum.
 func (e EnforcementDecisionInputAutomation) Valid() bool {
 	switch e {
+	case EnforcementDecisionInputAutomationAutomated:
+		return true
 	case EnforcementDecisionInputAutomationFlagged:
 		return true
 	case EnforcementDecisionInputAutomationNone:
@@ -887,9 +875,9 @@ const (
 	EnforcementReasonCodeTypeHATESPEECHOREXTREMISTCONTENT EnforcementReasonCodeType = 20
 	EnforcementReasonCodeTypeILLEGALGOODSORACTIVITY       EnforcementReasonCodeType = 27
 	EnforcementReasonCodeTypeIMPERSONATIONORFAKEIDENTITY  EnforcementReasonCodeType = 22
+	EnforcementReasonCodeTypeLEGACYBILLINGDISPUTE         EnforcementReasonCodeType = 34
 	EnforcementReasonCodeTypeMALICIOUSLINKSORMALWARE      EnforcementReasonCodeType = 21
 	EnforcementReasonCodeTypeNONCONSENSUALSEXUALCONTENT   EnforcementReasonCodeType = 7
-	EnforcementReasonCodeTypeOPERATORPASSPAYMENTDISPUTE   EnforcementReasonCodeType = 34
 	EnforcementReasonCodeTypePAYMENTFRAUD                 EnforcementReasonCodeType = 12
 	EnforcementReasonCodeTypePRIVACYVIOLATIONORDOXXING    EnforcementReasonCodeType = 10
 	EnforcementReasonCodeTypeREPORTINGABUSE               EnforcementReasonCodeType = 29
@@ -937,11 +925,11 @@ func (e EnforcementReasonCodeType) Valid() bool {
 		return true
 	case EnforcementReasonCodeTypeIMPERSONATIONORFAKEIDENTITY:
 		return true
+	case EnforcementReasonCodeTypeLEGACYBILLINGDISPUTE:
+		return true
 	case EnforcementReasonCodeTypeMALICIOUSLINKSORMALWARE:
 		return true
 	case EnforcementReasonCodeTypeNONCONSENSUALSEXUALCONTENT:
-		return true
-	case EnforcementReasonCodeTypeOPERATORPASSPAYMENTDISPUTE:
 		return true
 	case EnforcementReasonCodeTypePAYMENTFRAUD:
 		return true
@@ -966,6 +954,54 @@ func (e EnforcementReasonCodeType) Valid() bool {
 	case EnforcementReasonCodeTypeUNSOLICITEDEXPLICITCONTENT:
 		return true
 	case EnforcementReasonCodeTypeVIOLENTEXTREMISM:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FavoritesConfigResponsePhase.
+const (
+	FavoritesConfigResponsePhaseFinal   FavoritesConfigResponsePhase = "final"
+	FavoritesConfigResponsePhaseLegacy  FavoritesConfigResponsePhase = "legacy"
+	FavoritesConfigResponsePhasePrimary FavoritesConfigResponsePhase = "primary"
+	FavoritesConfigResponsePhaseShadow  FavoritesConfigResponsePhase = "shadow"
+)
+
+// Valid indicates whether the value is a known member of the FavoritesConfigResponsePhase enum.
+func (e FavoritesConfigResponsePhase) Valid() bool {
+	switch e {
+	case FavoritesConfigResponsePhaseFinal:
+		return true
+	case FavoritesConfigResponsePhaseLegacy:
+		return true
+	case FavoritesConfigResponsePhasePrimary:
+		return true
+	case FavoritesConfigResponsePhaseShadow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FavoritesConfigUpdateRequestPhase.
+const (
+	FavoritesConfigUpdateRequestPhaseFinal   FavoritesConfigUpdateRequestPhase = "final"
+	FavoritesConfigUpdateRequestPhaseLegacy  FavoritesConfigUpdateRequestPhase = "legacy"
+	FavoritesConfigUpdateRequestPhasePrimary FavoritesConfigUpdateRequestPhase = "primary"
+	FavoritesConfigUpdateRequestPhaseShadow  FavoritesConfigUpdateRequestPhase = "shadow"
+)
+
+// Valid indicates whether the value is a known member of the FavoritesConfigUpdateRequestPhase enum.
+func (e FavoritesConfigUpdateRequestPhase) Valid() bool {
+	switch e {
+	case FavoritesConfigUpdateRequestPhaseFinal:
+		return true
+	case FavoritesConfigUpdateRequestPhaseLegacy:
+		return true
+	case FavoritesConfigUpdateRequestPhasePrimary:
+		return true
+	case FavoritesConfigUpdateRequestPhaseShadow:
 		return true
 	default:
 		return false
@@ -1660,7 +1696,7 @@ type AdminProfileBadgeResponse struct {
 	// Caption Short text for the badge, such as #42. A badge with an image uses it as alt text, and a badge without one shows it as text. Null when the label covers it
 	Caption *string `json:"caption"`
 
-	// Count How many passes the badge stands for, from 2. The badge art already carries the number, so clients never draw it on top. Absent below 2 and when the holder hides the number from other people
+	// Count How many passes the badge stands for, from 2. The badge art already shows the number and clients never draw it on top. Absent below 2 and when the holder hides the number from other people
 	Count *int `json:"count,omitempty"`
 
 	// Details Content for the richer vertical tooltip, null or absent when label is the whole tooltip
@@ -1787,14 +1823,17 @@ type AuthConfigUpdateRequest_IdentifierFirst struct {
 	union json.RawMessage
 }
 
-// BillingCatalogModeSchema defines model for BillingCatalogModeSchema.
-type BillingCatalogModeSchema string
+// BillingCheckoutNoticesSchema defines model for BillingCheckoutNoticesSchema.
+type BillingCheckoutNoticesSchema map[string]string
 
 // BillingCountryCurrenciesSchema defines model for BillingCountryCurrenciesSchema.
 type BillingCountryCurrenciesSchema map[string]PremiumCurrency
 
 // BillingLegacyPricesSchema defines model for BillingLegacyPricesSchema.
 type BillingLegacyPricesSchema map[string][]StripePriceIdSchema
+
+// BillingPaymentMethodsSchema defines model for BillingPaymentMethodsSchema.
+type BillingPaymentMethodsSchema map[string][]string
 
 // BillingPriceSetResponse defines model for BillingPriceSetResponse.
 type BillingPriceSetResponse struct {
@@ -2230,7 +2269,7 @@ type DomainMigrationConfigResponse struct {
 	AnonymousRolloutBasisPoints int `json:"anonymous_rollout_basis_points"`
 	ConfigVersion               int `json:"config_version"`
 
-	// Enabled Whether fluxer.com moves people from its old web app domain to the new one, which does nothing on a self-hosted instance
+	// Enabled Whether people move from the old web app origins in FLUXER_LEGACY_WEB_ORIGINS to the new ones, which does nothing while that setting is empty
 	Enabled bool `json:"enabled"`
 
 	// ExcludedUserIds Accounts that never move to the new domain, checked before every other rule
@@ -2263,7 +2302,7 @@ type DomainMigrationConfigUpdateRequest struct {
 	// AnonymousRolloutBasisPoints Share of signed-out devices that move to the new domain, in basis points where 10000 is everyone
 	AnonymousRolloutBasisPoints *int `json:"anonymous_rollout_basis_points,omitempty"`
 
-	// Enabled Whether fluxer.com moves people from its old web app domain to the new one, which does nothing on a self-hosted instance
+	// Enabled Whether people move from the old web app origins in FLUXER_LEGACY_WEB_ORIGINS to the new ones, which does nothing while that setting is empty
 	Enabled *bool `json:"enabled,omitempty"`
 
 	// ExcludedUserIds Accounts that never move to the new domain, checked before every other rule
@@ -2302,7 +2341,7 @@ type EmailType = string
 
 // EnforcementDecisionInput Why the restriction is applied. The X-Audit-Log-Reason header is required and becomes the first note
 type EnforcementDecisionInput struct {
-	// Automation Whether automated tools flagged this before a person on the team decided
+	// Automation Whether automated tools flagged this before a person on the team decided, or decided it on their own. Automated is accepted for new closures and feature limits only, and puts the decision in the review queue
 	Automation EnforcementDecisionInputAutomation `json:"automation"`
 
 	// Confirmations Required for child safety and violent extremism decisions
@@ -2328,7 +2367,7 @@ type EnforcementDecisionInput struct {
 	Statement *string `json:"statement,omitempty"`
 }
 
-// EnforcementDecisionInputAutomation Whether automated tools flagged this before a person on the team decided
+// EnforcementDecisionInputAutomation Whether automated tools flagged this before a person on the team decided, or decided it on their own. Automated is accepted for new closures and feature limits only, and puts the decision in the review queue
 type EnforcementDecisionInputAutomation string
 
 // EnforcementDecisionInputConfirmations defines model for EnforcementDecisionInput.Confirmations.
@@ -2382,6 +2421,102 @@ type ExperimentDeliveryConfigUpdateRequest struct {
 
 // ExperimentRolloutCountryCodesSchema defines model for ExperimentRolloutCountryCodesSchema.
 type ExperimentRolloutCountryCodesSchema = []string
+
+// FavoritesConfigResponse defines model for FavoritesConfigResponse.
+type FavoritesConfigResponse struct {
+	// BackfillEpoch Raised each time the phase leaves legacy. Every collection is then brought in again from Saved Media
+	BackfillEpoch int `json:"backfill_epoch"`
+
+	// BackfillUsersPerSecond Rate of the background backfill sweep
+	BackfillUsersPerSecond int `json:"backfill_users_per_second"`
+
+	// Enabled Whether anyone can use Favorites. While false, every client shows Saved Media and favourite GIFs and the Favorites routes refuse
+	Enabled bool `json:"enabled"`
+
+	// ExcludedUserIds People who can never use Favorites, checked before the included lists
+	ExcludedUserIds []string `json:"excluded_user_ids"`
+
+	// IncludedGuildIds Communities whose members can always use Favorites in primary or final
+	IncludedGuildIds []string `json:"included_guild_ids"`
+
+	// IncludedUserIds People who can always use Favorites in primary or final
+	IncludedUserIds []string `json:"included_user_ids"`
+
+	// InlineBackfillLimit Users with at most this many saved items are brought into Favorites during the request
+	InlineBackfillLimit int `json:"inline_backfill_limit"`
+
+	// LegacyViewLimit Newest Saved Media items shown to clients that only know Saved Media
+	LegacyViewLimit int `json:"legacy_view_limit"`
+
+	// Phase legacy: Saved Media and favourite GIFs as before. shadow: legacy is the truth and every change is copied into Favorites. primary: Favorites is the truth and backed up Saved Media is written back. final: Favorites only
+	Phase FavoritesConfigResponsePhase `json:"phase"`
+
+	// PrimaryReached Whether the phase has been primary or final. The phase can then no longer go back to legacy
+	PrimaryReached bool `json:"primary_reached"`
+
+	// RamHysteresis How far below ram_limit a collection returns to local mode
+	RamHysteresis int `json:"ram_hysteresis"`
+
+	// RamLimit Items a client keeps in memory before server mode
+	RamLimit int `json:"ram_limit"`
+
+	// SearchScanLimit Items scanned when search is off or unavailable
+	SearchScanLimit int `json:"search_scan_limit"`
+
+	// UserBasisPoints Share of people who can use Favorites in primary or final, in basis points where 10000 is everyone
+	UserBasisPoints int `json:"user_basis_points"`
+
+	// UserSalt Text mixed into the rollout pick, where a new value picks a different set of people
+	UserSalt string `json:"user_salt"`
+}
+
+// FavoritesConfigResponsePhase legacy: Saved Media and favourite GIFs as before. shadow: legacy is the truth and every change is copied into Favorites. primary: Favorites is the truth and backed up Saved Media is written back. final: Favorites only
+type FavoritesConfigResponsePhase string
+
+// FavoritesConfigUpdateRequest defines model for FavoritesConfigUpdateRequest.
+type FavoritesConfigUpdateRequest struct {
+	// BackfillUsersPerSecond Rate of the background backfill sweep
+	BackfillUsersPerSecond *int `json:"backfill_users_per_second,omitempty"`
+
+	// Enabled Whether anyone can use Favorites. While false, every client shows Saved Media and favourite GIFs and the Favorites routes refuse
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// ExcludedUserIds People who can never use Favorites, checked before the included lists
+	ExcludedUserIds *[]string `json:"excluded_user_ids,omitempty"`
+
+	// IncludedGuildIds Communities whose members can always use Favorites in primary or final
+	IncludedGuildIds *[]string `json:"included_guild_ids,omitempty"`
+
+	// IncludedUserIds People who can always use Favorites in primary or final
+	IncludedUserIds *[]string `json:"included_user_ids,omitempty"`
+
+	// InlineBackfillLimit Users with at most this many saved items are brought into Favorites during the request
+	InlineBackfillLimit *int `json:"inline_backfill_limit,omitempty"`
+
+	// LegacyViewLimit Newest Saved Media items shown to clients that only know Saved Media
+	LegacyViewLimit *int `json:"legacy_view_limit,omitempty"`
+
+	// Phase legacy: Saved Media and favourite GIFs as before. shadow: legacy is the truth and every change is copied into Favorites. primary: Favorites is the truth and backed up Saved Media is written back. final: Favorites only
+	Phase *FavoritesConfigUpdateRequestPhase `json:"phase,omitempty"`
+
+	// RamHysteresis How far below ram_limit a collection returns to local mode
+	RamHysteresis *int `json:"ram_hysteresis,omitempty"`
+
+	// RamLimit Items a client keeps in memory before server mode
+	RamLimit *int `json:"ram_limit,omitempty"`
+
+	// SearchScanLimit Items scanned when search is off or unavailable
+	SearchScanLimit *int `json:"search_scan_limit,omitempty"`
+
+	// UserBasisPoints Share of people who can use Favorites in primary or final, in basis points where 10000 is everyone
+	UserBasisPoints *int `json:"user_basis_points,omitempty"`
+
+	// UserSalt Text mixed into the rollout pick, where a new value picks a different set of people
+	UserSalt *string `json:"user_salt,omitempty"`
+}
+
+// FavoritesConfigUpdateRequestPhase legacy: Saved Media and favourite GIFs as before. shadow: legacy is the truth and every change is copied into Favorites. primary: Favorites is the truth and backed up Saved Media is written back. final: Favorites only
+type FavoritesConfigUpdateRequestPhase string
 
 // GatewayRolloutConfigResponse defines model for GatewayRolloutConfigResponse.
 type GatewayRolloutConfigResponse struct {
@@ -2502,22 +2637,30 @@ type IdentifierFirstModeSchema string
 
 // InstanceBillingResponse defines model for InstanceBillingResponse.
 type InstanceBillingResponse struct {
+	AdaptivePricing               *bool                               `json:"adaptive_pricing"`
 	AutomaticTax                  *bool                               `json:"automatic_tax"`
 	BillingActive                 bool                                `json:"billing_active"`
 	BillingEmails                 *bool                               `json:"billing_emails"`
-	CatalogMode                   BillingCatalogModeSchema            `json:"catalog_mode"`
+	CheckoutNotices               *map[string]string                  `json:"checkout_notices"`
 	CountryCurrencies             *map[string]string                  `json:"country_currencies"`
 	DefaultCurrency               *PremiumCurrency                    `json:"default_currency"`
+	EffectiveAdaptivePricing      *bool                               `json:"effective_adaptive_pricing"`
 	EffectiveAutomaticTax         bool                                `json:"effective_automatic_tax"`
 	EffectiveBillingEmails        bool                                `json:"effective_billing_emails"`
+	EffectiveDefaultCurrency      *string                             `json:"effective_default_currency"`
 	EffectiveEnabled              bool                                `json:"effective_enabled"`
 	EffectiveGiftMaxQuantity      int                                 `json:"effective_gift_max_quantity"`
+	EffectiveLifetimeGiftCodes    bool                                `json:"effective_lifetime_gift_codes"`
+	EffectiveSellerLine           *string                             `json:"effective_seller_line"`
 	EffectiveTaxIdCollection      bool                                `json:"effective_tax_id_collection"`
 	EffectiveTermsConsentRequired bool                                `json:"effective_terms_consent_required"`
 	Enabled                       *bool                               `json:"enabled"`
 	GiftMaxQuantity               *int                                `json:"gift_max_quantity"`
 	LegacyPrices                  *map[string][]string                `json:"legacy_prices"`
+	LifetimeGiftCodes             *bool                               `json:"lifetime_gift_codes"`
+	PaymentMethods                *map[string][]string                `json:"payment_methods"`
 	Prices                        *map[string]BillingPriceSetResponse `json:"prices"`
+	SellerLine                    *string                             `json:"seller_line"`
 	StripeSecretKeySet            bool                                `json:"stripe_secret_key_set"`
 	StripeSecretKeyStored         bool                                `json:"stripe_secret_key_stored"`
 	StripeServiceable             bool                                `json:"stripe_serviceable"`
@@ -2530,11 +2673,17 @@ type InstanceBillingResponse struct {
 
 // InstanceBillingUpdateRequest defines model for InstanceBillingUpdateRequest.
 type InstanceBillingUpdateRequest struct {
+	// AdaptivePricing Whether Stripe may show prices converted to the buyer's local currency. When unset, your Stripe account setting applies.
+	AdaptivePricing *bool `json:"adaptive_pricing,omitempty"`
+
 	// AutomaticTax Whether Stripe works out and adds tax at checkout
 	AutomaticTax *bool `json:"automatic_tax,omitempty"`
 
 	// BillingEmails Whether your instance sends its own billing emails, such as receipts, renewal reminders and refund notices
 	BillingEmails *bool `json:"billing_emails,omitempty"`
+
+	// CheckoutNotices Short text shown above the pay button, by two-letter country code or * for every country. Add .subscription or .payment to a key to show it only for subscriptions or one-time purchases.
+	CheckoutNotices *BillingCheckoutNoticesSchema `json:"checkout_notices,omitempty"`
 
 	// CountryCurrencies Currency that buyers in each country pay in, by two-letter country code
 	CountryCurrencies *BillingCountryCurrenciesSchema `json:"country_currencies,omitempty"`
@@ -2551,8 +2700,17 @@ type InstanceBillingUpdateRequest struct {
 	// LegacyPrices Older Stripe price IDs whose subscriptions keep renewing, by slot such as monthly_GBP
 	LegacyPrices *BillingLegacyPricesSchema `json:"legacy_prices,omitempty"`
 
+	// LifetimeGiftCodes Whether staff can create gift codes that give the paid tier for life
+	LifetimeGiftCodes *bool `json:"lifetime_gift_codes,omitempty"`
+
+	// PaymentMethods Stripe payment method types for subscription checkout by currency, such as {"BRL":["pix"]}. Currencies without an entry use the methods Stripe picks.
+	PaymentMethods *BillingPaymentMethodsSchema `json:"payment_methods,omitempty"`
+
 	// Prices Stripe price IDs by currency for the monthly and yearly plans and the one-month, six-month and one-year gifts
 	Prices *map[string]BillingPriceSetUpdateRequest `json:"prices,omitempty"`
+
+	// SellerLine Seller details shown in billing emails and next to the purchase button, such as your company name and number
+	SellerLine *string `json:"seller_line,omitempty"`
 
 	// StripeSecretKey Secret key of your Stripe account
 	StripeSecretKey *string `json:"stripe_secret_key,omitempty"`
@@ -2636,6 +2794,7 @@ type InstanceConfigResponse struct {
 	DistributionPricing DistributionPricingConfigResponse `json:"distribution_pricing"`
 	DomainMigration     DomainMigrationConfigResponse     `json:"domain_migration"`
 	ExperimentDelivery  ExperimentDeliveryConfigResponse  `json:"experiment_delivery"`
+	Favorites           FavoritesConfigResponse           `json:"favorites"`
 	GatewayRollout      GatewayRolloutConfigResponse      `json:"gateway_rollout"`
 	GuildVisits         GuildVisitsConfigResponse         `json:"guild_visits"`
 	Integrations        struct {
@@ -2751,6 +2910,7 @@ type InstanceConfigResponse struct {
 		SingleCommunityEnabled bool    `json:"single_community_enabled"`
 		SingleCommunityGuildId *string `json:"single_community_guild_id"`
 	} `json:"policy"`
+	Polls        PollsConfigResponse     `json:"polls"`
 	PushRelay    PushRelayConfigResponse `json:"push_relay"`
 	Registration struct {
 		AdminRegistrationUrlsEnabled bool `json:"admin_registration_urls_enabled"`
@@ -2775,8 +2935,9 @@ type InstanceConfigResponse struct {
 			UseCount         int                  `json:"use_count"`
 		} `json:"urls"`
 	} `json:"registration"`
-	SelfHosted bool `json:"self_hosted"`
-	Sso        struct {
+	SelfAssignableRoles SelfAssignableRolesConfigResponse `json:"self_assignable_roles"`
+	SelfHosted          bool                              `json:"self_hosted"`
+	Sso                 struct {
 		AllowedDomains   []string `json:"allowed_domains"`
 		AuthorizationUrl *string  `json:"authorization_url"`
 		AutoProvision    bool     `json:"auto_provision"`
@@ -2856,7 +3017,7 @@ type InstanceConfigUpdateRequest struct {
 			// PremiumPageColor Hex colour for the premium page, or empty for its usual colours
 			PremiumPageColor *string `json:"premium_page_color,omitempty"`
 
-			// PremiumProductName Name of the paid tier in the apps, which is Plutonium while unset
+			// PremiumProductName Name of the paid tier in the apps, which is Premium while unset
 			PremiumProductName *string `json:"premium_product_name,omitempty"`
 
 			// ProductName Name of your instance in the apps, on the sign-in page and in the browser tab
@@ -2912,6 +3073,7 @@ type InstanceConfigUpdateRequest struct {
 	DistributionPricing *DistributionPricingUpdateRequest      `json:"distribution_pricing,omitempty"`
 	DomainMigration     *DomainMigrationConfigUpdateRequest    `json:"domain_migration,omitempty"`
 	ExperimentDelivery  *ExperimentDeliveryConfigUpdateRequest `json:"experiment_delivery,omitempty"`
+	Favorites           *FavoritesConfigUpdateRequest          `json:"favorites,omitempty"`
 	GatewayRollout      *GatewayRolloutConfigUpdateRequest     `json:"gateway_rollout,omitempty"`
 	GuildVisits         *GuildVisitsConfigUpdateRequest        `json:"guild_visits,omitempty"`
 	Integrations        *struct {
@@ -3079,6 +3241,7 @@ type InstanceConfigUpdateRequest struct {
 		// SingleCommunityName Name of the community created when this change turns on single_community_enabled, or the product name when left out
 		SingleCommunityName *string `json:"single_community_name,omitempty"`
 	} `json:"policy,omitempty"`
+	Polls        *PollsConfigUpdateRequest     `json:"polls,omitempty"`
 	PushRelay    *PushRelayConfigUpdateRequest `json:"push_relay,omitempty"`
 	Registration *struct {
 		// AdminRegistrationUrlsEnabled Whether registration links that admins made still create accounts
@@ -3088,7 +3251,8 @@ type InstanceConfigUpdateRequest struct {
 		// Mode How people sign up, open for anyone, approval where an admin approves each new account, or closed where only registration links create accounts
 		Mode *InstanceRegistrationModeSchema `json:"mode,omitempty"`
 	} `json:"registration,omitempty"`
-	Sso *struct {
+	SelfAssignableRoles *SelfAssignableRolesConfigUpdateRequest `json:"self_assignable_roles,omitempty"`
+	Sso                 *struct {
 		// AllowedDomains Email domains whose accounts can sign in with single sign-on, or empty for any domain
 		AllowedDomains *[]string `json:"allowed_domains,omitempty"`
 
@@ -3401,6 +3565,48 @@ type PendingRegistrationResponse struct {
 	Username          string              `json:"username"`
 }
 
+// PollsConfigResponse defines model for PollsConfigResponse.
+type PollsConfigResponse struct {
+	// Enabled Whether polls can be created at all. While false, nobody can create polls, even in POLLS guilds
+	Enabled bool `json:"enabled"`
+
+	// ExcludedUserIds People who can never use polls, checked before the included lists
+	ExcludedUserIds []string `json:"excluded_user_ids"`
+
+	// IncludedGuildIds Communities whose members can always use polls
+	IncludedGuildIds []string `json:"included_guild_ids"`
+
+	// IncludedUserIds People who can always use polls
+	IncludedUserIds []string `json:"included_user_ids"`
+
+	// UserBasisPoints Share of people who can use polls, in basis points where 10000 is everyone
+	UserBasisPoints int `json:"user_basis_points"`
+
+	// UserSalt Text mixed into the rollout pick, where a new value picks a different set of people
+	UserSalt string `json:"user_salt"`
+}
+
+// PollsConfigUpdateRequest defines model for PollsConfigUpdateRequest.
+type PollsConfigUpdateRequest struct {
+	// Enabled Whether polls can be created at all. While false, nobody can create polls, even in POLLS guilds
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// ExcludedUserIds People who can never use polls, checked before the included lists
+	ExcludedUserIds *[]string `json:"excluded_user_ids,omitempty"`
+
+	// IncludedGuildIds Communities whose members can always use polls
+	IncludedGuildIds *[]string `json:"included_guild_ids,omitempty"`
+
+	// IncludedUserIds People who can always use polls
+	IncludedUserIds *[]string `json:"included_user_ids,omitempty"`
+
+	// UserBasisPoints Share of people who can use polls, in basis points where 10000 is everyone
+	UserBasisPoints *int `json:"user_basis_points,omitempty"`
+
+	// UserSalt Text mixed into the rollout pick, where a new value picks a different set of people
+	UserSalt *string `json:"user_salt,omitempty"`
+}
+
 // PremiumCurrency defines model for PremiumCurrency.
 type PremiumCurrency = string
 
@@ -3424,6 +3630,48 @@ type PushRelayConfigUpdateRequest struct {
 type SearchUsersResponse struct {
 	Total float32                   `json:"total"`
 	Users []UserAdminResponseSchema `json:"users"`
+}
+
+// SelfAssignableRolesConfigResponse defines model for SelfAssignableRolesConfigResponse.
+type SelfAssignableRolesConfigResponse struct {
+	// Enabled Whether self-assignable roles can be set up at all. While false, nobody can set them up, even in SELF_ASSIGNABLE_ROLES guilds
+	Enabled bool `json:"enabled"`
+
+	// ExcludedUserIds People who can never set up self-assignable roles, checked before the included list
+	ExcludedUserIds []string `json:"excluded_user_ids"`
+
+	// IncludedGuildIds Guilds whose members can always set up self-assignable roles
+	IncludedGuildIds []string `json:"included_guild_ids"`
+
+	// IncludedUserIds People who can always set up self-assignable roles
+	IncludedUserIds []string `json:"included_user_ids"`
+
+	// UserBasisPoints Share of people who can set up self-assignable roles, in basis points where 10000 is everyone
+	UserBasisPoints int `json:"user_basis_points"`
+
+	// UserSalt Text mixed into the rollout pick, where a new value picks a different set of people
+	UserSalt string `json:"user_salt"`
+}
+
+// SelfAssignableRolesConfigUpdateRequest defines model for SelfAssignableRolesConfigUpdateRequest.
+type SelfAssignableRolesConfigUpdateRequest struct {
+	// Enabled Whether self-assignable roles can be set up at all. While false, nobody can set them up, even in SELF_ASSIGNABLE_ROLES guilds
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// ExcludedUserIds People who can never set up self-assignable roles, checked before the included list
+	ExcludedUserIds *[]string `json:"excluded_user_ids,omitempty"`
+
+	// IncludedGuildIds Guilds whose members can always set up self-assignable roles
+	IncludedGuildIds *[]string `json:"included_guild_ids,omitempty"`
+
+	// IncludedUserIds People who can always set up self-assignable roles
+	IncludedUserIds *[]string `json:"included_user_ids,omitempty"`
+
+	// UserBasisPoints Share of people who can set up self-assignable roles, in basis points where 10000 is everyone
+	UserBasisPoints *int `json:"user_basis_points,omitempty"`
+
+	// UserSalt Text mixed into the rollout pick, where a new value picks a different set of people
+	UserSalt *string `json:"user_salt,omitempty"`
 }
 
 // SkippedNetworkBlock defines model for SkippedNetworkBlock.

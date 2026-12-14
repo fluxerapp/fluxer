@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import ChatInputSettings from '@app/features/messaging/state/ChatInputSettings';
 import {convertEmoticonsToEmoji} from '@app/features/messaging/utils/EmoticonConversionUtils';
 import {parseSilentMessagePrefix} from '@app/features/messaging/utils/SilentMessagePrefix';
@@ -10,6 +11,7 @@ import type {
 	MessageReference,
 	MessageStickerItem,
 } from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
+import type {MessageCreatePoll} from '@fluxer/schema/src/domains/message/PollSchemas';
 import {hasVisibleContent as hasVisibleMessageContent} from '@fluxer/schema/src/primitives/MessageValidators';
 
 const DEFAULT_ALLOWED_MENTIONS: AllowedMentions = {replied_user: true};
@@ -47,7 +49,9 @@ export interface MessageCreateRequest {
 	message_reference?: MessageReference;
 	flags?: number;
 	favorite_meme_id?: string;
+	favorite_item_id?: string;
 	sticker_ids?: Array<string>;
+	poll?: MessageCreatePoll;
 	tts?: true;
 }
 
@@ -74,6 +78,7 @@ export interface MessageCreatePayload {
 	flags?: number;
 	favoriteMemeId?: string;
 	stickers?: Array<MessageStickerItem>;
+	poll?: MessageCreatePoll;
 	tts?: boolean;
 }
 
@@ -128,7 +133,7 @@ function normalizeMessageEditContent(content: string): string {
 }
 
 export function buildMessageCreateRequest(payload: MessageCreatePayload): MessageCreateRequest {
-	const {content, nonce, attachments, allowedMentions, messageReference, flags, favoriteMemeId, stickers, tts} =
+	const {content, nonce, attachments, allowedMentions, messageReference, flags, favoriteMemeId, stickers, poll, tts} =
 		payload;
 	const requestBody: MessageCreateRequest = {};
 	if (content != null && hasVisibleMessageContent(content)) {
@@ -149,11 +154,16 @@ export function buildMessageCreateRequest(payload: MessageCreatePayload): Messag
 	if (flags != null) {
 		requestBody.flags = flags;
 	}
-	if (favoriteMemeId) {
+	if (favoriteMemeId && FavoritesRollout.enabled) {
+		requestBody.favorite_item_id = favoriteMemeId;
+	} else if (favoriteMemeId) {
 		requestBody.favorite_meme_id = favoriteMemeId;
 	}
 	if (stickers?.length) {
 		requestBody.sticker_ids = stickers.map((sticker) => sticker.id);
+	}
+	if (poll) {
+		requestBody.poll = poll;
 	}
 	if (tts) {
 		requestBody.tts = true;

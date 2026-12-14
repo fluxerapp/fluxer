@@ -31,6 +31,7 @@ export function retryFailedMessage(message: Message): boolean {
 		flags: message.flags,
 		favoriteMemeId: message._favoriteMemeId,
 		stickers: [...(message.stickers ?? [])],
+		poll: message._pollRequest,
 	});
 	recordRetriedExpressionUsageWhenSent(message.nonce, sending);
 	return true;

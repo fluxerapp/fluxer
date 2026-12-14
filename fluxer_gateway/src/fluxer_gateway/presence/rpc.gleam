@@ -17,6 +17,7 @@ import fluxer_gateway/presence/push_buffer
 import fluxer_gateway/presence/push_hook
 import fluxer_gateway/presence/remote
 import fluxer_gateway/presence/status
+import fluxer_gateway/push/message
 import fluxer_gateway/util/decode as id_decode
 import gleam/dict
 import gleam/dynamic.{type Dynamic}
@@ -237,7 +238,7 @@ fn dispatch(params: List(#(String, RawJson))) -> Result(Json, RpcError) {
   let fields = json_tree.fields(json_tree.from_raw(data))
   case manager.lookup_all(id.user_id_to_int(user), lookup_timeout_ms()) {
     Ok(inboxes) -> {
-      let parsed = user_event(name, fields, data)
+      let parsed = user_event(user, name, fields, data)
       let dispatch = dispatch_id.mint()
       list.each(inboxes, send_dispatch(_, dispatch, name, data, parsed))
       Ok(json.bool(True))
@@ -326,7 +327,12 @@ fn snowflake_field(fields: Fields, name: String) -> option.Option(Int) {
   |> option.from_result
 }
 
-fn user_event(name: String, fields: Fields, data: RawJson) -> UserEvent {
+fn user_event(
+  user: UserId,
+  name: String,
+  fields: Fields,
+  data: RawJson,
+) -> UserEvent {
   case name, fields {
     "USER_UPDATE", Ok(found) -> protocol.UserUpdate(profile.from_fields(found))
     "USER_SETTINGS_UPDATE", Ok(_) ->
@@ -342,7 +348,8 @@ fn user_event(name: String, fields: Fields, data: RawJson) -> UserEvent {
           Error(Nil) -> None
         },
       )
-    "MESSAGE_CREATE", Ok(_) -> protocol.MessageCreate(dm_message(fields, data))
+    "MESSAGE_CREATE", Ok(_) ->
+      protocol.MessageCreate(dm_message(user, fields, data))
     "MESSAGE_ACK", Ok(_) ->
       protocol.MessageAck(
         channel: snowflake_field(fields, "channel_id"),
@@ -353,23 +360,37 @@ fn user_event(name: String, fields: Fields, data: RawJson) -> UserEvent {
 }
 
 fn dm_message(
+  user: UserId,
   fields: Fields,
   data: RawJson,
 ) -> option.Option(push_buffer.DmMessage) {
-  case author_field(fields) |> result.try(json_tree.snowflake) {
-    Error(Nil) -> None
-    Ok(author) ->
-      Some(push_buffer.DmMessage(
-        author:,
-        channel: snowflake_field(fields, "channel_id"),
-        message: snowflake_field(fields, "id"),
-        suppressed: case
-          data_field(fields, "flags") |> result.try(json_tree.int)
-        {
-          Ok(flags) -> int.bitwise_and(flags, suppress_notifications_flag) != 0
-          Error(Nil) -> False
-        },
-        data:,
-      ))
+  let poll_result =
+    data_field(fields, "type") |> result.try(json_tree.int)
+    == Ok(message.message_type_poll_result)
+  case author_field(fields) |> result.try(json_tree.snowflake), poll_result {
+    Error(Nil), _ -> None
+    Ok(author), False -> Some(dm_entry(author, fields, data))
+    Ok(author), True ->
+      case author == id.user_id_to_int(user) {
+        True -> Some(dm_entry(0, fields, data))
+        False -> None
+      }
   }
+}
+
+fn dm_entry(
+  author: Int,
+  fields: Fields,
+  data: RawJson,
+) -> push_buffer.DmMessage {
+  push_buffer.DmMessage(
+    author:,
+    channel: snowflake_field(fields, "channel_id"),
+    message: snowflake_field(fields, "id"),
+    suppressed: case data_field(fields, "flags") |> result.try(json_tree.int) {
+      Ok(flags) -> int.bitwise_and(flags, suppress_notifications_flag) != 0
+      Error(Nil) -> False
+    },
+    data:,
+  )
 }

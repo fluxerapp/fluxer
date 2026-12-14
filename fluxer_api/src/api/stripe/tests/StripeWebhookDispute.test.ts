@@ -117,7 +117,7 @@ describe('Plutonium payment disputes', () => {
 	});
 	beforeEach(async () => {
 		await harness.resetData();
-		Config.stripe.prices = {...originalPrices, gift1MonthUsd: GIFT_PRICE};
+		Config.stripe.prices = {...originalPrices, gift_1_month_usd: GIFT_PRICE};
 		stripe = createStripeApiHandlers();
 		server.use(...stripe.handlers);
 	});
@@ -431,7 +431,7 @@ describe('Plutonium payment disputes', () => {
 			expect(stripe.spies.cancelledSubscriptions).toEqual([]);
 			expect(stripe.spies.updatedSubscriptions).toEqual([]);
 			expect(await disputes.findReview('dp_pi_open_subscription')).toMatchObject({
-				product: 'plutonium',
+				product: 'premium',
 				order_id: 'cs_pi_open_subscription',
 				purchaser_id: idOf(buyer),
 				status: 'open',
@@ -449,7 +449,7 @@ describe('Plutonium payment disputes', () => {
 				(email) => email.type === 'payment_dispute_review_alert' && email.metadata.dispute_id === 'dp_pi_open_alert',
 			);
 			expect(alerts).toHaveLength(1);
-			expect(alerts[0]?.metadata).toMatchObject({product: 'plutonium', reason: 'general'});
+			expect(alerts[0]?.metadata).toMatchObject({product: 'premium', reason: 'general'});
 		});
 
 		test('changing the billing cycle, reactivating and moving to the list price are refused too', async () => {
@@ -661,7 +661,7 @@ describe('Plutonium payment disputes', () => {
 			expect(user?.stripeSubscriptionId).toBeNull();
 			expect(await premiumType(buyer)).toBe(UserPremiumTypes.NONE);
 			expect(await disputes.findReview('dp_pi_lost_subscription')).toMatchObject({
-				product: 'plutonium',
+				product: 'premium',
 				order_id: 'cs_pi_lost_subscription',
 				purchaser_id: idOf(buyer),
 				is_gift: false,
@@ -690,7 +690,7 @@ describe('Plutonium payment disputes', () => {
 			expect(findLastTestEmail(emails, 'gift_chargeback_notification')).not.toBeNull();
 			await expectAccountUntouched(buyer);
 			expect(await disputes.findReview('dp_pi_lost_gift')).toMatchObject({
-				product: 'plutonium',
+				product: 'premium',
 				is_gift: true,
 				purchaser_id: idOf(buyer),
 				order_id: 'cs_pi_lost_gift',
@@ -744,7 +744,7 @@ describe('Plutonium payment disputes', () => {
 			expect(await reviews(admin)).toEqual([
 				expect.objectContaining({
 					dispute_id: `dp_pi_reviewable_${reason}`,
-					product: 'plutonium',
+					product: 'premium',
 					reason,
 					blockers: [],
 					warnable: true,
@@ -863,7 +863,7 @@ describe('Plutonium payment disputes', () => {
 				'payment_dispute_warning',
 			);
 			expect(email?.metadata).toMatchObject({
-				product: 'plutonium',
+				premium_name: 'Plutonium',
 				invoice_number: '',
 				warning_date: new Date(expectedDeadline).toISOString(),
 			});

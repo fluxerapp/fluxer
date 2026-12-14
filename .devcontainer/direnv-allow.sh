@@ -4,4 +4,7 @@
 set -euo pipefail
 
 cd /workspaces/fluxer || exit 1
+if [ ! -e .envrc ]; then
+	printf 'source_env config/env/envrc\n' > .envrc
+fi
 direnv allow

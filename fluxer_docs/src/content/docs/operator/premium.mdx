@@ -1,0 +1,98 @@
+---
+# SPDX-License-Identifier: AGPL-3.0-or-later
+title: Sell a paid tier
+description: You sell a paid tier with gifts and gift codes through your own Stripe account.
+---
+
+A new instance gives every account every feature and sells nothing. You can instead sell a paid tier through your own Stripe account, with monthly and yearly plans, gifts and gift codes.
+
+The official iOS and Google Play apps don't sell anything on a self-hosted instance. People buy on the web app, the desktop app or the Android build without Google Play, which all open Stripe Checkout.
+
+## 1. Decide who gets the perks
+
+The premium model in the admin panel, under "Instance Config" and "Community & policy", has two choices:
+
+- **Everyone** gives every account the perks and sells nothing. It's the default.
+- **Mirror** gives the perks only to accounts with the paid tier. Selling needs it.
+
+## 2. Pick the name and the perks
+
+Set the tier's name and an optional page about it with `FLUXER_PREMIUM_PRODUCT_NAME` and `FLUXER_PREMIUM_INFO_URL`, or in "Premium & billing" under "Instance Config". Without a name, the apps call the tier Premium.
+
+The perks are limits, such as the upload size. Edit the `premium` rule on the "Limit Config" page, as in [upload limits](/operator/upload-limits/).
+
+## 3. Create the Stripe products
+
+In the Stripe dashboard:
+
+1. Create one product for the tier.
+2. Add a recurring monthly price and a recurring yearly price for each currency you sell in.
+3. For gifts, add one-time prices for the lengths you sell: one month, six months and one year.
+4. Save the customer portal settings once, under "Settings", "Billing" and "Customer portal". People manage and cancel their plan there.
+
+## 4. Add the webhook
+
+Add a webhook endpoint in the Stripe dashboard with the address `https://<your domain>/api/stripe/webhook`, and copy its signing secret. "Premium & billing" under "Instance Config" shows the same address under "Webhook URL". Send the endpoint these events:
+
+- `checkout.session.*`
+- `customer.*`, including `customer.subscription.*`
+- `invoice.*`
+- `charge.*`, including `charge.dispute.*`
+- `payment_intent.*`, `payment_method.*` and `mandate.updated`
+- `price.*`, `refund.*` and `credit_note.created`
+- `radar.early_fraud_warning.*`
+
+## 5. Enter the settings
+
+Set the secret key, the webhook secret and the prices. With rexctl:
+
+```sh
+rexctl config set FLUXER_STRIPE_SECRET_KEY sk_live_...
+rexctl config set FLUXER_STRIPE_WEBHOOK_SECRET whsec_...
+rexctl config set FLUXER_STRIPE_PRICES '{"monthly_usd":"price_...","yearly_usd":"price_...","gift_1_month_usd":"price_...","gift_1_year_usd":"price_..."}'
+```
+
+Each price key is a plan and a currency. The plans are `monthly`, `yearly`, `gift_1_month`, `gift_6_month` and `gift_1_year`. You can also enter everything in "Premium & billing" under "Instance Config". A value saved there is used first.
+
+These settings are optional:
+
+| Setting | What it does |
+| --- | --- |
+| `FLUXER_STRIPE_DEFAULT_CURRENCY` and `FLUXER_STRIPE_COUNTRY_CURRENCIES` | Choose the currency people pay in by country |
+| `FLUXER_STRIPE_PAYMENT_METHODS` | Choose payment methods per currency, such as Pix for BRL |
+| `FLUXER_STRIPE_AUTOMATIC_TAX` and `FLUXER_STRIPE_TAX_ID_COLLECTION` | Add tax to plans with Stripe Tax and ask for a tax ID. Gifts are sold without Stripe Tax |
+| `FLUXER_STRIPE_TERMS_CONSENT_REQUIRED` | Ask buyers to agree to your terms. Checkout links to "Terms URL" under "Legal Documents" in "Instance Config" |
+| `FLUXER_STRIPE_CHECKOUT_NOTICES` | Show a short text above the pay button |
+| `FLUXER_BILLING_EMAILS` | Send receipts and reminders from your instance |
+| `FLUXER_BILLING_SELLER_LINE`, `FLUXER_BILLING_SELLER_ADDRESS` and `FLUXER_BILLING_SELLER_EMAIL` | Add your name, postal address and email as the seller in those emails, by language if you want. The seller note shows only when all three are set, also when the seller line comes from "Premium & billing" |
+| `FLUXER_BILLING_SELLER_DETAILS` | Introduce yourself as the seller in payment receipts with a longer sentence, such as your company name, registration number and registered seat |
+| `FLUXER_STRIPE_GIFT_MAX_QUANTITY` | Let buyers get several gifts in one checkout |
+
+[Billing settings](/operator/settings/#billing) has every billing setting.
+
+## 6. Turn it on
+
+Set `FLUXER_STRIPE_ENABLED` to `true`. The apps offer the tier once at least one currency has a monthly and a yearly price.
+
+## 7. Test it
+
+Use Stripe's test mode keys and a [test card](https://docs.stripe.com/testing). Buy the tier, then check that the account has it under "Users" in the admin panel and that the receipt arrived.
+
+## Gift codes
+
+In the admin panel, "Gift Codes" under "Premium" creates codes for a number of days, weeks, months or years, or for life. You can also look up, link and revoke a code there. Set `FLUXER_PREMIUM_LIFETIME_GIFT_CODES` to `false` to stop staff from creating codes for life. While it's `false`, Remove premium also can't end lifetime premium on an account. To take lifetime premium away from someone, turn the setting back on first, remove it, then turn the setting off again.
+
+## Refunds and chargebacks
+
+Refunds are made in the Stripe dashboard. Fluxer then does the following:
+
+- A full refund of a gift revokes its codes, or takes back the time a redeemed code gave.
+- A refund of a subscription payment doesn't end the plan on its own. To end the plan right away, add the metadata key `revoke_entitlement` with the value `true` to the refund, when you make it or afterwards, or cancel the subscription in the Stripe dashboard.
+- With the same metadata on a partial refund of a gift, Fluxer takes back all the codes of that payment.
+- A chargeback ends what the payment bought and marks the payment.
+
+While a chargeback is open, the account can't buy anything, and Fluxer emails `FLUXER_CONTACT_SUPPORT_EMAIL` so staff can review it with `/admin/payment-dispute-reviews` in the admin API. Staff can find a chargeback unjustified only after you set `FLUXER_PAYMENT_DISPUTE_CLOSURE_EFFECTIVE_AT`.
+
+## Stop selling
+
+Set `FLUXER_STRIPE_ENABLED` to `false`. Existing plans keep renewing until people cancel, as long as the secret key and the webhook secret stay set.

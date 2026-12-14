@@ -5,19 +5,19 @@ import {ProductRegistry, ProductType} from '@app/api/stripe/ProductRegistry';
 import {afterAll, beforeAll, describe, expect, test} from 'vitest';
 
 const MOCK_PRICES = {
-	monthlyUsd: 'price_monthly_usd',
-	monthlyBrl: 'price_1TMbqsFPC94Os7FdfElrIIaZ',
-	yearlyUsd: 'price_yearly_usd',
-	yearlyBrl: 'price_1TMbqtFPC94Os7Fd7VJqmDyt',
-	gift1MonthBrl: 'price_gift_1_month_brl',
-	gift1YearBrl: 'price_gift_1_year_brl',
+	monthly_usd: 'price_monthly_usd',
+	monthly_brl: 'price_current_monthly_brl',
+	yearly_usd: 'price_yearly_usd',
+	yearly_brl: 'price_current_yearly_brl',
+	gift_1_month_brl: 'price_gift_1_month_brl',
+	gift_1_year_brl: 'price_gift_1_year_brl',
 };
 
 const LEGACY_MONTHLY_BRL = 'price_legacy_monthly_brl';
 const LEGACY_YEARLY_BRL = 'price_legacy_yearly_brl';
 const LEGACY_GIFT_1_MONTH_BRL = 'price_legacy_gift_1_month_brl';
 const LEGACY_GIFT_1_YEAR_BRL = 'price_legacy_gift_1_year_brl';
-const LEGACY_MONTHLY_TRY = 'price_1TMYpdFPC94Os7FdZVRx98Up';
+const LEGACY_MONTHLY_TRY = 'price_legacy_monthly_try';
 
 const MOCK_LEGACY_PRICES: Record<string, Array<string> | undefined> = {
 	monthly_brl: [LEGACY_MONTHLY_BRL],
@@ -146,7 +146,7 @@ describe('ProductRegistry - legacy prices', () => {
 		test('legacy prices register even when no prices are configured at all', () => {
 			const registry = buildRegistry(undefined, MOCK_LEGACY_PRICES);
 			expect(registry.getProduct(LEGACY_MONTHLY_BRL)?.type).toBe(ProductType.MONTHLY_SUBSCRIPTION);
-			expect(registry.getProduct(MOCK_PRICES.monthlyBrl)).toBeNull();
+			expect(registry.getProduct(MOCK_PRICES.monthly_brl)).toBeNull();
 		});
 
 		test('an unknown price id still resolves to null', () => {
@@ -162,9 +162,9 @@ describe('ProductRegistry - legacy prices', () => {
 			expect(registry.getProduct(LEGACY_MONTHLY_BRL)).not.toBeNull();
 			expect(registry.getProduct(LEGACY_YEARLY_BRL)).not.toBeNull();
 
-			expect(registry.getRecurringSubscriptionPriceId('monthly', 'BRL')).toBe(MOCK_PRICES.monthlyBrl);
+			expect(registry.getRecurringSubscriptionPriceId('monthly', 'BRL')).toBe(MOCK_PRICES.monthly_brl);
 			expect(registry.getRecurringSubscriptionPriceId('monthly', 'BRL')).not.toBe(LEGACY_MONTHLY_BRL);
-			expect(registry.getRecurringSubscriptionPriceId('yearly', 'BRL')).toBe(MOCK_PRICES.yearlyBrl);
+			expect(registry.getRecurringSubscriptionPriceId('yearly', 'BRL')).toBe(MOCK_PRICES.yearly_brl);
 			expect(registry.getRecurringSubscriptionPriceId('yearly', 'BRL')).not.toBe(LEGACY_YEARLY_BRL);
 		});
 
@@ -174,9 +174,9 @@ describe('ProductRegistry - legacy prices', () => {
 			expect(registry.getProduct(LEGACY_GIFT_1_MONTH_BRL)).not.toBeNull();
 			expect(registry.getProduct(LEGACY_GIFT_1_YEAR_BRL)).not.toBeNull();
 
-			expect(registry.getGiftPriceId('gift_1_month', 'BRL')).toBe(MOCK_PRICES.gift1MonthBrl);
+			expect(registry.getGiftPriceId('gift_1_month', 'BRL')).toBe(MOCK_PRICES.gift_1_month_brl);
 			expect(registry.getGiftPriceId('gift_1_month', 'BRL')).not.toBe(LEGACY_GIFT_1_MONTH_BRL);
-			expect(registry.getGiftPriceId('gift_1_year', 'BRL')).toBe(MOCK_PRICES.gift1YearBrl);
+			expect(registry.getGiftPriceId('gift_1_year', 'BRL')).toBe(MOCK_PRICES.gift_1_year_brl);
 			expect(registry.getGiftPriceId('gift_1_year', 'BRL')).not.toBe(LEGACY_GIFT_1_YEAR_BRL);
 		});
 
@@ -234,9 +234,9 @@ describe('ProductRegistry - legacy prices', () => {
 	describe('precedence', () => {
 		test('an authored price wins over a legacy entry claiming the same id', () => {
 			const registry = buildRegistry(MOCK_PRICES, {
-				yearly_usd: [MOCK_PRICES.monthlyBrl],
+				yearly_usd: [MOCK_PRICES.monthly_brl],
 			});
-			expect(registry.getProduct(MOCK_PRICES.monthlyBrl)).toEqual({
+			expect(registry.getProduct(MOCK_PRICES.monthly_brl)).toEqual({
 				type: ProductType.MONTHLY_SUBSCRIPTION,
 				durationMonths: 1,
 				isGift: false,
@@ -247,9 +247,9 @@ describe('ProductRegistry - legacy prices', () => {
 
 		test('an authored gift price wins over a legacy entry claiming the same id', () => {
 			const registry = buildRegistry(MOCK_PRICES, {
-				monthly_try: [MOCK_PRICES.gift1YearBrl],
+				monthly_try: [MOCK_PRICES.gift_1_year_brl],
 			});
-			expect(registry.getProduct(MOCK_PRICES.gift1YearBrl)).toEqual({
+			expect(registry.getProduct(MOCK_PRICES.gift_1_year_brl)).toEqual({
 				type: ProductType.GIFT_1_YEAR,
 				durationMonths: 12,
 				isGift: true,

@@ -9,7 +9,12 @@ import {constantTimeEquals} from '@app/api/utils/SecretHash';
 import {UserFlags} from '@fluxer/constants/src/UserConstants';
 import {RateLimitError} from '@fluxer/errors/src/domains/core/RateLimitError';
 import {getSameIpDecisionKey, parseIpAddress} from '@fluxer/ip_utils/src/IpAddress';
-import type {BucketConfig, RateLimitResult, RateLimitScope} from '@pkgs/rate_limit/src/IRateLimitService';
+import type {
+	BucketConfig,
+	IRateLimitService,
+	RateLimitResult,
+	RateLimitScope,
+} from '@pkgs/rate_limit/src/IRateLimitService';
 import type {Context, MiddlewareHandler} from 'hono';
 import {createMiddleware} from 'hono/factory';
 
@@ -154,6 +159,41 @@ function getRetryAfterSeconds(result: RateLimitResult): number {
 	return Math.max(1, Math.ceil((result.resetTime.getTime() - Date.now()) / 1000));
 }
 
+function bucketRateLimitError(result: RateLimitResult, bucketHash: string | undefined, scope: RateLimitScope) {
+	return new RateLimitError({
+		retryAfter: getRetryAfterSeconds(result),
+		retryAfterDecimal: result.retryAfterDecimal,
+		limit: result.limit,
+		resetTime: result.resetTime,
+		resetAfterDecimal: result.resetAfterDecimal,
+		bucketHash,
+		scope,
+	});
+}
+
+function enforcingRateLimitService(ctx: Context<HonoEnv>): IRateLimitService | null {
+	if (!shouldEnforceRateLimits(ctx)) return null;
+	const user = ctx.get('user');
+	if (user?.flags && (user.flags & UserFlags.RATE_LIMIT_BYPASS) !== 0n) return null;
+	return ctx.get('rateLimitService') ?? null;
+}
+
+export async function chargeRouteRateLimit(
+	ctx: Context<HonoEnv>,
+	routeConfig: RouteRateLimitConfig,
+	cost: number,
+): Promise<void> {
+	if (cost <= 0) return;
+	const rateLimitService = enforcingRateLimitService(ctx);
+	if (!rateLimitService) return;
+	const bucket = resolveBucket(routeConfig.bucket, getClientIdentifier(ctx, routeConfig), ctx);
+	const results = await Promise.all(
+		Array.from({length: cost}, () => rateLimitService.checkBucketLimit(bucket, routeConfig.config)),
+	);
+	const denied = results.find((result) => !result.allowed);
+	if (denied) throw bucketRateLimitError(denied, getBucketHash(routeConfig.bucket), routeConfig.scope ?? 'user');
+}
+
 interface RateLimitMiddlewareOptions {
 	skipRouteLimit?: (ctx: Context<HonoEnv>) => Promise<boolean>;
 }
@@ -165,16 +205,7 @@ export function RateLimitMiddleware(
 	const routeBucketHash = getBucketHash(routeConfig.bucket);
 	const emailBucketHash = routeConfig.emailBucket ? getBucketHash(routeConfig.emailBucket.bucket) : undefined;
 	return createMiddleware<HonoEnv>(async (ctx, next) => {
-		if (!shouldEnforceRateLimits(ctx)) {
-			await next();
-			return;
-		}
-		const user = ctx.get('user');
-		if (user?.flags && (user.flags & UserFlags.RATE_LIMIT_BYPASS) !== 0n) {
-			await next();
-			return;
-		}
-		const rateLimitService = ctx.get('rateLimitService');
+		const rateLimitService = enforcingRateLimitService(ctx);
 		if (!rateLimitService) {
 			await next();
 			return;
@@ -204,15 +235,7 @@ export function RateLimitMiddleware(
 		const bucket = resolveBucket(routeConfig.bucket, clientId, ctx);
 		const bucketResult = await rateLimitService.checkBucketLimit(bucket, routeConfig.config);
 		if (!bucketResult.allowed) {
-			throw new RateLimitError({
-				retryAfter: getRetryAfterSeconds(bucketResult),
-				retryAfterDecimal: bucketResult.retryAfterDecimal,
-				limit: bucketResult.limit,
-				resetTime: bucketResult.resetTime,
-				resetAfterDecimal: bucketResult.resetAfterDecimal,
-				bucketHash: routeBucketHash,
-				scope: routeConfig.scope ?? 'user',
-			});
+			throw bucketRateLimitError(bucketResult, routeBucketHash, routeConfig.scope ?? 'user');
 		}
 		const emailBucketConfig = routeConfig.emailBucket;
 		if (emailBucketConfig) {
@@ -223,15 +246,7 @@ export function RateLimitMiddleware(
 					emailBucketConfig.config,
 				);
 				if (!emailBucketResult.allowed) {
-					throw new RateLimitError({
-						retryAfter: getRetryAfterSeconds(emailBucketResult),
-						retryAfterDecimal: emailBucketResult.retryAfterDecimal,
-						limit: emailBucketResult.limit,
-						resetTime: emailBucketResult.resetTime,
-						resetAfterDecimal: emailBucketResult.resetAfterDecimal,
-						bucketHash: emailBucketHash,
-						scope: 'shared',
-					});
+					throw bucketRateLimitError(emailBucketResult, emailBucketHash, 'shared');
 				}
 			}
 		}

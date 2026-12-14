@@ -1,11 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {X509Certificate} from 'node:crypto';
 import {getLaunchInstanceEndpointOverride} from '@electron/common/DesktopConfig';
 import {errorMessage} from '@electron/common/ErrorMessage';
 import {createChildLogger} from '@electron/common/Logger';
+import {
+	isCertificateCurrentlyValid,
+	isCertificateFailure,
+	UNTRUSTED_CERTIFICATE_CODES,
+} from '@electron/common/PinnedCertificate';
 import {getDesktopAppStorage} from '@electron/main/DesktopAppStorage';
+import {classifyInstanceCertificate, getDesktopInstanceCertificates} from '@electron/main/DesktopInstanceCertificates';
 import {
 	DesktopAddressRequirement,
+	type DesktopPeerCertificate,
 	getDesktopOutboundHTTP,
 	isDesktopHostResolutionFailure,
 	requireDesktopHTTPOrigin,
@@ -15,22 +23,28 @@ import {
 	localAppRuntimePlanFromDiscovery,
 	runtimePlanTrustedHTTPOrigins,
 } from '@electron/main/LocalAppRuntimePlans';
-import {getDesktopSelectedInstanceClient} from '@electron/main/SelectedInstanceFetch';
+import {getDesktopSelectedInstanceClient, InstanceRedirectRefusedError} from '@electron/main/SelectedInstanceFetch';
 import {Headers as HttpHeader} from '@fluxer/constants/src/Headers';
 import {HttpStatus, MimeType} from '@fluxer/constants/src/HttpConstants';
-import {DESKTOP_RUNTIME_DISCOVERY_UNREACHABLE_ERROR_NAME} from '@fluxer/desktop_ipc/src/LocalAppRuntimeContract';
+import {
+	DesktopRuntimeDiscoveryFailure,
+	isUnreachableDesktopRuntimeDiscoveryFailure,
+} from '@fluxer/desktop_ipc/src/LocalAppRuntimeContract';
 import {
 	buildInstanceDiscoveryCandidates,
 	InstanceDiscoveryOriginMismatchError,
+	InstanceRequiresNewerClientError,
 	parseInstanceDiscoveryDocument,
 	requireDiscoveryDeclaresItsOwnOrigin,
 } from '@fluxer/instance_bootstrap/src/Discovery';
 import {InstanceEndpointKind, normalizeInstanceEndpoint} from '@fluxer/instance_bootstrap/src/EndpointNormalization';
+import {selfSignedRootCertificateURL} from '@fluxer/instance_bootstrap/src/NetworkOrigin';
 import {officialClientApiEndpointForAlias} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 
 const log = createChildLogger('DesktopRuntimeDiscovery');
 
 const DISCOVERY_TIMEOUT_MS = 15_000;
+const ROOT_CERTIFICATE_TIMEOUT_MS = 10_000;
 const LAST_SERVED_DISCOVERY_MARKER_PREFIX = 'runtime_discovery.v1:';
 
 interface ResolveDesktopRuntimeConfigInput {
@@ -41,6 +55,7 @@ interface ResolveDesktopRuntimeConfigInput {
 interface DiscoveryAttempt {
 	readonly url: string;
 	readonly reason: string;
+	readonly failure: DesktopRuntimeDiscoveryFailure;
 }
 
 interface LastServedDiscovery {
@@ -56,12 +71,25 @@ interface ResolvedRuntimePlan {
 	readonly attempts: ReadonlyArray<DiscoveryAttempt>;
 }
 
-class InstanceAnsweredWithoutDiscoveryError extends Error {
-	public constructor(reason: string) {
+class DiscoveryDocumentFetchError extends Error {
+	public readonly failure: DesktopRuntimeDiscoveryFailure;
+
+	public constructor(reason: string, failure: DesktopRuntimeDiscoveryFailure) {
 		super(reason);
-		this.name = 'InstanceAnsweredWithoutDiscoveryError';
+		this.name = 'DiscoveryDocumentFetchError';
+		this.failure = failure;
 	}
 }
+
+const FAILURE_PRIORITY: ReadonlyArray<DesktopRuntimeDiscoveryFailure> = [
+	DesktopRuntimeDiscoveryFailure.NEEDS_NEWER_CLIENT,
+	DesktopRuntimeDiscoveryFailure.API_ELSEWHERE,
+	DesktopRuntimeDiscoveryFailure.FAILED,
+	DesktopRuntimeDiscoveryFailure.NOT_FOUND,
+	DesktopRuntimeDiscoveryFailure.REDIRECTED,
+	DesktopRuntimeDiscoveryFailure.NOT_JSON,
+	DesktopRuntimeDiscoveryFailure.UNREACHABLE,
+];
 
 class DesktopRuntimeEndpointInputError extends TypeError {
 	public constructor(input: string) {
@@ -74,10 +102,14 @@ class DesktopRuntimeDiscoveryFailedError extends Error {
 	public readonly apiEndpoint: string;
 	public readonly attempts: ReadonlyArray<DiscoveryAttempt>;
 
-	public constructor(apiEndpoint: string, attempts: ReadonlyArray<DiscoveryAttempt>) {
+	public constructor(
+		apiEndpoint: string,
+		attempts: ReadonlyArray<DiscoveryAttempt>,
+		failure: DesktopRuntimeDiscoveryFailure,
+	) {
 		const described = attempts.map((attempt) => `${attempt.url} (${attempt.reason})`).join('; ');
 		super(`No usable instance discovery document was served for ${apiEndpoint}: ${described}`);
-		this.name = 'DesktopRuntimeDiscoveryFailedError';
+		this.name = failure;
 		this.apiEndpoint = apiEndpoint;
 		this.attempts = attempts;
 	}
@@ -87,16 +119,39 @@ class DesktopRuntimeDiscoveryDeclaredElsewhereError extends DesktopRuntimeDiscov
 	public readonly declaredApiEndpoint: string;
 
 	public constructor(apiEndpoint: string, attempts: ReadonlyArray<DiscoveryAttempt>, declaredApiEndpoint: string) {
-		super(apiEndpoint, attempts);
+		super(apiEndpoint, attempts, DesktopRuntimeDiscoveryFailure.API_ELSEWHERE);
 		this.declaredApiEndpoint = declaredApiEndpoint;
 	}
 }
 
-class DesktopRuntimeDiscoveryUnreachableError extends DesktopRuntimeDiscoveryFailedError {
-	public constructor(apiEndpoint: string, attempts: ReadonlyArray<DiscoveryAttempt>) {
-		super(apiEndpoint, attempts);
-		this.name = DESKTOP_RUNTIME_DISCOVERY_UNREACHABLE_ERROR_NAME;
+function fetchFailure(error: unknown): DesktopRuntimeDiscoveryFailure {
+	if (error instanceof DiscoveryDocumentFetchError) {
+		return error.failure;
 	}
+	return error instanceof InstanceRedirectRefusedError
+		? DesktopRuntimeDiscoveryFailure.REDIRECTED
+		: DesktopRuntimeDiscoveryFailure.UNREACHABLE;
+}
+
+function documentFailure(error: unknown): DesktopRuntimeDiscoveryFailure {
+	if (error instanceof InstanceRequiresNewerClientError) {
+		return DesktopRuntimeDiscoveryFailure.NEEDS_NEWER_CLIENT;
+	}
+	return error instanceof InstanceDiscoveryOriginMismatchError
+		? DesktopRuntimeDiscoveryFailure.API_ELSEWHERE
+		: DesktopRuntimeDiscoveryFailure.FAILED;
+}
+
+function mostSpecificFailure(
+	attempts: ReadonlyArray<DiscoveryAttempt>,
+	unreachable: boolean,
+): DesktopRuntimeDiscoveryFailure {
+	const found = FAILURE_PRIORITY.find(
+		(failure) =>
+			isUnreachableDesktopRuntimeDiscoveryFailure(failure) === unreachable &&
+			attempts.some((attempt) => attempt.failure === failure),
+	);
+	return found ?? (unreachable ? DesktopRuntimeDiscoveryFailure.UNREACHABLE : DesktopRuntimeDiscoveryFailure.FAILED);
 }
 
 function requireDesktopRuntimeAPIEndpoint(input: string): string {
@@ -105,6 +160,84 @@ function requireDesktopRuntimeAPIEndpoint(input: string): string {
 		throw new DesktopRuntimeEndpointInputError(input);
 	}
 	return officialClientApiEndpointForAlias(normalized) ?? normalized;
+}
+
+export function desktopRuntimeAnchorOrigin(input: string): string {
+	return requireDesktopHTTPOrigin(new URL(requireDesktopRuntimeAPIEndpoint(input)).origin);
+}
+
+async function fetchInstanceRootCertificate(origin: string): Promise<X509Certificate | null> {
+	const url = selfSignedRootCertificateURL(origin);
+	if (url === null) {
+		return null;
+	}
+	try {
+		const response = await getDesktopSelectedInstanceClient().fetch({
+			expectedOrigin: new URL(url).origin,
+			method: 'GET',
+			timeoutMs: ROOT_CERTIFICATE_TIMEOUT_MS,
+			url,
+		});
+		if (!response.ok || response.body === null) {
+			return null;
+		}
+		const root = new X509Certificate(response.body);
+		const selfSigned = root.checkIssued(root) && root.verify(root.publicKey);
+		return root.ca && selfSigned && isCertificateCurrentlyValid(root, Date.now()) ? root : null;
+	} catch (error) {
+		log.info('The instance does not serve a usable root certificate', {origin, error});
+		return null;
+	}
+}
+
+async function instanceCertificateAnchor(origin: string, peer: DesktopPeerCertificate): Promise<X509Certificate> {
+	const leaf = peer.certificate;
+	if (peer.authorizationError === null || !UNTRUSTED_CERTIFICATE_CODES.has(peer.authorizationError)) {
+		return leaf;
+	}
+	const root = await fetchInstanceRootCertificate(origin);
+	if (root === null || root.fingerprint256 === leaf.fingerprint256) {
+		return leaf;
+	}
+	const viaRoot = await getDesktopOutboundHTTP().inspectCertificate(origin, root.toString());
+	return viaRoot?.authorizationError === null && viaRoot.certificate.fingerprint256 === leaf.fingerprint256
+		? root
+		: leaf;
+}
+
+async function recordCertificateProblem(origin: string): Promise<boolean> {
+	let peer: DesktopPeerCertificate | null;
+	let anchor: X509Certificate;
+	try {
+		peer = await getDesktopOutboundHTTP().inspectCertificate(origin);
+		if (peer === null) {
+			return false;
+		}
+		anchor = await instanceCertificateAnchor(origin, peer);
+	} catch (error) {
+		log.warn('Could not inspect the instance certificate', {origin, error});
+		return false;
+	}
+	const certificates = getDesktopInstanceCertificates();
+	const finding = classifyInstanceCertificate({
+		origin,
+		certificate: peer.certificate,
+		anchor,
+		authorizationError: peer.authorizationError,
+		trusted: certificates.trustedFor(origin),
+		now: Date.now(),
+	});
+	if (finding === null) {
+		return false;
+	}
+	log.warn('Instance discovery stopped at a certificate this device does not trust', {
+		origin,
+		kind: finding.problem.kind,
+		fingerprint256: finding.problem.certificate.fingerprint256,
+		authority: finding.authority,
+	});
+	certificates.recordFinding(finding);
+	return true;
 }
 
 const backgroundRefreshes = new Map<string, Promise<void>>();
@@ -176,7 +309,11 @@ async function resolveDesktopRuntimePlanAt(
 		});
 	} catch (error) {
 		if (resolved.served === null && isDesktopHostResolutionFailure(error)) {
-			throw new DesktopRuntimeDiscoveryUnreachableError(apiEndpoint, resolved.attempts);
+			throw new DesktopRuntimeDiscoveryFailedError(
+				apiEndpoint,
+				resolved.attempts,
+				DesktopRuntimeDiscoveryFailure.UNREACHABLE,
+			);
 		}
 		throw error;
 	}
@@ -233,8 +370,13 @@ async function fetchRuntimePlan(
 		try {
 			document = await fetchDiscoveryDocument(url, anchorOrigin, signal);
 		} catch (error) {
-			instanceUnreachable &&= signal?.aborted !== true && !(error instanceof InstanceAnsweredWithoutDiscoveryError);
-			attempts.push({url, reason: errorMessage(error)});
+			if (signal?.aborted !== true && isCertificateFailure(error) && (await recordCertificateProblem(anchorOrigin))) {
+				attempts.push({url, reason: errorMessage(error), failure: DesktopRuntimeDiscoveryFailure.CERTIFICATE});
+				throw new DesktopRuntimeDiscoveryFailedError(apiEndpoint, attempts, DesktopRuntimeDiscoveryFailure.CERTIFICATE);
+			}
+			const failure = fetchFailure(error);
+			instanceUnreachable &&= signal?.aborted !== true && isUnreachableDesktopRuntimeDiscoveryFailure(failure);
+			attempts.push({url, reason: errorMessage(error), failure});
 			continue;
 		}
 		try {
@@ -245,18 +387,18 @@ async function fetchRuntimePlan(
 			if (error instanceof InstanceDiscoveryOriginMismatchError) {
 				declaredApiEndpoint ??= error.declared;
 			}
-			attempts.push({url, reason: errorMessage(error)});
+			attempts.push({url, reason: errorMessage(error), failure: documentFailure(error)});
 		}
 	}
 	if (!instanceUnreachable) {
 		if (declaredApiEndpoint !== null && !followed) {
 			throw new DesktopRuntimeDiscoveryDeclaredElsewhereError(apiEndpoint, attempts, declaredApiEndpoint);
 		}
-		throw new DesktopRuntimeDiscoveryFailedError(apiEndpoint, attempts);
+		throw new DesktopRuntimeDiscoveryFailedError(apiEndpoint, attempts, mostSpecificFailure(attempts, false));
 	}
 	const lastServed = await readLastServedDiscovery(apiEndpoint);
 	if (lastServed === null) {
-		throw new DesktopRuntimeDiscoveryUnreachableError(apiEndpoint, attempts);
+		throw new DesktopRuntimeDiscoveryFailedError(apiEndpoint, attempts, mostSpecificFailure(attempts, true));
 	}
 	log.warn('Instance discovery is unreachable, using the last served discovery document', {apiEndpoint, attempts});
 	return {
@@ -331,21 +473,29 @@ async function fetchDiscoveryDocument(
 		url,
 	});
 	if (!response.ok) {
-		const reason = `responded HTTP ${response.status.toString()}`;
-		throw response.status >= HttpStatus.INTERNAL_SERVER_ERROR
-			? new Error(reason)
-			: new InstanceAnsweredWithoutDiscoveryError(reason);
+		throw new DiscoveryDocumentFetchError(
+			`responded HTTP ${response.status.toString()}`,
+			response.status >= HttpStatus.INTERNAL_SERVER_ERROR
+				? DesktopRuntimeDiscoveryFailure.UNREACHABLE
+				: DesktopRuntimeDiscoveryFailure.NOT_FOUND,
+		);
 	}
 	if (!isJSONContentType(response.headers['content-type'])) {
-		throw new Error('responded without a JSON content type');
+		throw new DiscoveryDocumentFetchError(
+			'responded without a JSON content type',
+			DesktopRuntimeDiscoveryFailure.NOT_JSON,
+		);
 	}
 	if (response.body == null) {
-		throw new Error('responded without a body');
+		throw new DiscoveryDocumentFetchError('responded without a body', DesktopRuntimeDiscoveryFailure.NOT_JSON);
 	}
 	try {
 		return JSON.parse(response.body.toString('utf8'));
 	} catch {
-		throw new InstanceAnsweredWithoutDiscoveryError('responded with a malformed JSON body');
+		throw new DiscoveryDocumentFetchError(
+			'responded with a malformed JSON body',
+			DesktopRuntimeDiscoveryFailure.FAILED,
+		);
 	}
 }
 

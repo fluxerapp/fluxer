@@ -1,5 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {
+	DESKTOP_INSTANCE_CERTIFICATE_CHANNELS,
+	type DesktopInstanceCertificateAPI,
+	type DesktopInstanceCertificateForgetRequest,
+	type DesktopInstanceCertificateInspectRequest,
+	type DesktopInstanceCertificateProblem,
+	type DesktopInstanceCertificateTrustRequest,
+	type DesktopInstanceCertificateTrustResult,
+	type DesktopTrustedInstanceCertificate,
+} from '@fluxer/desktop_ipc/src/InstanceCertificateContract';
 import type {DesktopLegacyHarvest} from '@fluxer/desktop_ipc/src/LegacyHarvestContract';
 import {DESKTOP_LEGACY_HARVEST_CHANNELS} from '@fluxer/desktop_ipc/src/LegacyHarvestContract';
 import type {DesktopLocalAppUploadProgress} from '@fluxer/desktop_ipc/src/LocalAppRouteContract';
@@ -56,6 +66,7 @@ interface LocalAppPreloadAPI {
 	readonly desktopModules: DesktopModuleAPI;
 	readonly desktopUpdate: DesktopUpdateAPI;
 	readonly desktopRuntimeConfig: DesktopRuntimeConfigAPI;
+	readonly desktopInstanceCertificates: DesktopInstanceCertificateAPI;
 	readonly localAppUpload: DesktopLocalAppUploadPreloadAPI;
 }
 
@@ -96,6 +107,15 @@ export function createLocalAppPreloadAPI(renderer: LocalAppPreloadRenderer): Loc
 				invoke<DesktopRuntimeRollback>(DESKTOP_RUNTIME_CONFIG_CHANNELS.rollback, request),
 			deactivate: (request: DesktopRuntimeDeactivateRequest) =>
 				invoke<DesktopRuntimeDeactivation>(DESKTOP_RUNTIME_CONFIG_CHANNELS.deactivate, request),
+		}),
+		desktopInstanceCertificates: Object.freeze<DesktopInstanceCertificateAPI>({
+			inspect: (request: DesktopInstanceCertificateInspectRequest) =>
+				invoke<DesktopInstanceCertificateProblem | null>(DESKTOP_INSTANCE_CERTIFICATE_CHANNELS.inspect, request),
+			trust: (request: DesktopInstanceCertificateTrustRequest) =>
+				invoke<DesktopInstanceCertificateTrustResult>(DESKTOP_INSTANCE_CERTIFICATE_CHANNELS.trust, request),
+			forget: (request: DesktopInstanceCertificateForgetRequest) =>
+				invoke<void>(DESKTOP_INSTANCE_CERTIFICATE_CHANNELS.forget, request),
+			list: () => invoke<ReadonlyArray<DesktopTrustedInstanceCertificate>>(DESKTOP_INSTANCE_CERTIFICATE_CHANNELS.list),
 		}),
 		localAppUpload: Object.freeze<DesktopLocalAppUploadPreloadAPI>({
 			subscribe: (listener: (progress: DesktopLocalAppUploadProgress) => void) => {

@@ -112,13 +112,16 @@ pub fn release(guild: GuildId, owner: Pid) -> Nil {
       let thawed = Row(..row, remains: Remains(..row.remains, frozen: False))
       case table.swap_row(rows(), id.guild_id_to_int(guild), row, thawed) {
         False -> release(guild, owner)
-        True ->
-          case process.is_alive(owner) {
-            True -> Nil
-            False -> settle(guild, owner)
-          }
+        True -> settle_if_gone(guild, owner)
       }
     }
+  }
+}
+
+fn settle_if_gone(guild: GuildId, owner: Pid) -> Nil {
+  case process.is_alive(owner) {
+    True -> Nil
+    False -> settle(guild, owner)
   }
 }
 

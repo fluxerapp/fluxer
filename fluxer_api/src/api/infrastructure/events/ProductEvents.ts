@@ -19,7 +19,11 @@ type Id = string;
 export interface ProductEventData {
 	'user.registered': {user_id: Id; method: string; invite_code: string | null; username_user_chosen: boolean};
 	'user.email.changed': {user_id: Id; was_unclaimed: boolean};
-	'user.profile.updated': {user_id: Id};
+	'user.profile.updated': {
+		user_id: Id;
+		before?: {username: string; global_name: string | null; avatar_hash: string | null};
+	};
+	'user.preferences.changed': {user_id: Id; fields: Array<string>};
 	'user.state.changed': {
 		user_id: Id;
 		flags: string;
@@ -90,6 +94,12 @@ export interface ProductEventData {
 	'message.updated': {message_id: Id; channel_id: Id; guild_id: Id | null; author_id: Id; delivered: boolean};
 	'relationship.requested': {user_id: Id; target_id: Id; delivered: boolean};
 	'relationship.blocked': {user_id: Id; target_id: Id};
+	'relationship.friendship_ended': {user_id: Id; target_id: Id};
+	'premium.changed': {user_id: Id; premium_type: number; premium_type_before: number};
+	'gift_code.redeemed': {code: string; user_id: Id};
+	'gift_code.revoked': {code: string};
+	'payment.refunded': {payment_intent_id: string; user_id: Id | null};
+	'payment.disputed': {payment_intent_id: string; user_id: Id | null};
 }
 
 export type ProductEventType = keyof ProductEventData;

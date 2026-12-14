@@ -17,3 +17,12 @@ export function wasPointerDownInside(container: Element | null | undefined): boo
 	if (!container || !lastPointerDownTarget) return false;
 	return container.contains(lastPointerDownTarget);
 }
+
+const NON_DISMISSING_LAYER_SELECTOR = '[data-non-dismissing-layer]';
+
+export function isInsideNonDismissingLayer(target: EventTarget | null): boolean {
+	if (target == null || !('nodeType' in target)) return false;
+	const node = target as Node;
+	const element = node.nodeType === 1 ? (node as Element) : node.parentElement;
+	return element?.closest(NON_DISMISSING_LAYER_SELECTOR) != null;
+}

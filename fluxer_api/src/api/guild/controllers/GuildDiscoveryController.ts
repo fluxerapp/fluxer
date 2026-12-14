@@ -5,7 +5,6 @@ import {Config} from '@app/api/Config';
 import type {GuildDiscoveryRow} from '@app/api/database/types/GuildDiscoveryTypes';
 import {viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
 import {guildVisitsOffer} from '@app/api/experiment/GuildVisitsGate';
-import {emitGuildJoinRefused as emitGuildJoinRefusedActivity} from '@app/api/infrastructure/activity/GuildEvents';
 import {emitGuildJoinRefused} from '@app/api/infrastructure/events/DomainEvents';
 import {DefaultUserOnly, LoginRequired} from '@app/api/middleware/AuthMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
@@ -18,6 +17,7 @@ import {Validator} from '@app/api/Validator';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {DiscoveryApplicationStatus, DiscoveryCategoryLabels} from '@fluxer/constants/src/DiscoveryConstants';
 import {GuildFeatures, JoinSourceTypes} from '@fluxer/constants/src/GuildConstants';
+import {DiscoveryApplicationsPausedError} from '@fluxer/errors/src/domains/discovery/DiscoveryApplicationsPausedError';
 import {DiscoveryDisabledError} from '@fluxer/errors/src/domains/discovery/DiscoveryDisabledError';
 import {DiscoveryNotDiscoverableError} from '@fluxer/errors/src/domains/discovery/DiscoveryNotDiscoverableError';
 import {InvitesDisabledError} from '@fluxer/errors/src/domains/invite/InvitesDisabledError';
@@ -36,6 +36,13 @@ import {
 function ensureDiscoveryEnabled(): void {
 	if (!Config.discovery.enabled) {
 		throw new DiscoveryDisabledError();
+	}
+}
+
+function ensureDiscoveryApplicationsOpen(): void {
+	ensureDiscoveryEnabled();
+	if (Config.discovery.applicationsPaused) {
+		throw new DiscoveryApplicationsPausedError();
 	}
 }
 
@@ -64,7 +71,7 @@ export function GuildDiscoveryController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'search_discovery_guilds',
 			summary: 'Search discoverable guilds',
-			description: 'Search for guilds listed in the discovery directory.',
+			description: 'Searches the guilds listed in discovery.',
 			responseSchema: DiscoveryGuildListResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -100,7 +107,7 @@ export function GuildDiscoveryController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_discovery_categories',
 			summary: 'List discovery categories',
-			description: 'Returns the list of available discovery categories.',
+			description: 'Lists the available discovery categories.',
 			responseSchema: DiscoveryCategoryListResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -123,8 +130,7 @@ export function GuildDiscoveryController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_discovery_channel_preview',
 			summary: 'Preview a channel in a discoverable guild',
-			description:
-				'Returns the guild and channel behind a channel or message link when the guild is listed in discovery and new members can read the channel.',
+			description: 'Returns a preview of a channel in a guild listed in discovery.',
 			responseSchema: DiscoveryChannelPreviewResponse,
 			statusCode: 200,
 			security: ['sessionToken', 'bearerToken'],
@@ -148,7 +154,7 @@ export function GuildDiscoveryController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'join_discovery_guild',
 			summary: 'Join a discoverable guild',
-			description: 'Join a guild that is listed in discovery without needing an invite.',
+			description: 'Joins a guild listed in discovery without an invite.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['sessionToken', 'bearerToken'],
@@ -166,7 +172,6 @@ export function GuildDiscoveryController(app: HonoApp) {
 			const guild = await ctx.get('guildService').data.operations.getGuildSystem(guildId);
 			if (guild.features.has(GuildFeatures.INVITES_DISABLED)) {
 				if (!(await ctx.get('gatewayService').hasGuildMember({guildId, userId: user.id}))) {
-					await emitGuildJoinRefusedActivity({guildId, userId: user.id, joinSource: 'discovery'});
 					emitGuildJoinRefused({guildId, userId: user.id, joinSource: 'discovery'});
 				}
 				throw new InvitesDisabledError();
@@ -192,14 +197,14 @@ export function GuildDiscoveryController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'apply_for_discovery',
 			summary: 'Apply for guild discovery',
-			description: 'Submit a discovery application for a guild. Requires MANAGE_GUILD permission.',
+			description: 'Submits a discovery application for a guild. Requires the MANAGE_GUILD permission.',
 			responseSchema: DiscoveryApplicationResponse,
 			statusCode: 200,
 			security: ['sessionToken', 'bearerToken', 'botToken'],
 			tags: ['Discovery'],
 		}),
 		async (ctx) => {
-			ensureDiscoveryEnabled();
+			ensureDiscoveryApplicationsOpen();
 			const user = ctx.get('user');
 			const {guild_id} = ctx.req.valid('param');
 			const guildId = createGuildID(guild_id);
@@ -226,15 +231,14 @@ export function GuildDiscoveryController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'edit_discovery_application',
 			summary: 'Edit discovery application',
-			description:
-				'Update the description or category of an existing discovery application. Requires MANAGE_GUILD permission.',
+			description: 'Updates the discovery application of a guild. Requires the MANAGE_GUILD permission.',
 			responseSchema: DiscoveryApplicationResponse,
 			statusCode: 200,
 			security: ['sessionToken', 'bearerToken', 'botToken'],
 			tags: ['Discovery'],
 		}),
 		async (ctx) => {
-			ensureDiscoveryEnabled();
+			ensureDiscoveryApplicationsOpen();
 			const user = ctx.get('user');
 			const {guild_id} = ctx.req.valid('param');
 			const guildId = createGuildID(guild_id);
@@ -258,7 +262,7 @@ export function GuildDiscoveryController(app: HonoApp) {
 			operationId: 'withdraw_discovery_application',
 			summary: 'Withdraw discovery application',
 			description:
-				'Withdraw a discovery application or remove a guild from discovery. Requires MANAGE_GUILD permission.',
+				'Withdraws a discovery application or removes the guild from discovery. Requires the MANAGE_GUILD permission.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['sessionToken', 'bearerToken', 'botToken'],
@@ -283,7 +287,7 @@ export function GuildDiscoveryController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_discovery_status',
 			summary: 'Get discovery status',
-			description: 'Get the current discovery status and eligibility of a guild. Requires MANAGE_GUILD permission.',
+			description: 'Returns the discovery status and eligibility of a guild. Requires the MANAGE_GUILD permission.',
 			responseSchema: DiscoveryStatusResponse,
 			statusCode: 200,
 			security: ['sessionToken', 'bearerToken', 'botToken'],

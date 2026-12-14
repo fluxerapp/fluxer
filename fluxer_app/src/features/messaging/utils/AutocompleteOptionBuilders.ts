@@ -13,6 +13,9 @@ import {
 	filterEmojisForAutocomplete,
 	filterStickersForAutocomplete,
 } from '@app/features/expressions/utils/ExpressionPermissionUtils';
+import type {FavoriteItem} from '@app/features/favorites/models/FavoriteItem';
+import FavoriteItems, {filterFavoriteItems, mergeFavoritesResults} from '@app/features/favorites/state/FavoriteItems';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import type {GuildMember} from '@app/features/member/models/GuildMember';
 import type {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
@@ -306,6 +309,7 @@ export interface EmojiAutocompleteContext {
 	matchedText: string | null;
 	i18n: I18n;
 	prefs: EmojiPreferences;
+	favoritesRemote?: ReadonlyArray<FavoriteItem>;
 }
 
 interface EmojiAutocompleteOptionsCache {
@@ -395,7 +399,17 @@ export function buildEmojiAutocompleteOptions(ctx: EmojiAutocompleteContext): Ar
 		sticker,
 	}));
 	let memeOptions: Array<AutocompleteOption> = [];
-	if (showMemes) {
+	if (showMemes && FavoritesRollout.enabled) {
+		const favoriteItems = hasQuery
+			? mergeFavoritesResults(
+					filterFavoriteItems(FavoriteItems.items, {kind: 'all', query}),
+					ctx.favoritesRemote ?? [],
+				).slice(0, MAX_MEME_RESULTS)
+			: MemesPicker.getFrecentMemes(FavoriteItems.items, FRECENT_MEME_RESULTS);
+		memeOptions = favoriteItems
+			.filter((item) => !item.isUnavailable)
+			.map((item) => ({type: 'meme' as const, meme: item}));
+	} else if (showMemes) {
 		const allMemes = FavoriteMemes.getAllMemes();
 		const memes = hasQuery
 			? matchSorter(allMemes, query, {

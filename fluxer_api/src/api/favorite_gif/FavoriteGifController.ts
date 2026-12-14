@@ -34,8 +34,7 @@ export function FavoriteGifController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Saved Media'],
-			description:
-				'Resolves a batch of GIF URLs into entries containing signed media proxy URLs, suitable for storing as URL-only favorite GIFs.',
+			description: 'Resolves GIF URLs to media proxy entries for favorites.',
 		}),
 		async (ctx) => {
 			const {urls} = ctx.req.valid('json');

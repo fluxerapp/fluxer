@@ -50,6 +50,8 @@ export interface KVTransferResult {
 	source: Array<KVTransferKindDigest>;
 	target: Array<KVTransferKindDigest>;
 	skipped: number;
+	mismatched: number;
+	mismatchedKeys: Array<string>;
 	ttlMismatches: Array<string>;
 }
 
@@ -112,26 +114,32 @@ function parseScore(raw: Buffer): number {
 	return Number(text);
 }
 
+interface KeyDigest {
+	kind: KVTransferKind;
+	sum: bigint;
+	expiresAt: number | null;
+}
+
 class Digest {
-	readonly keys = new Map<KVTransferKind, number>();
-	readonly sums = new Map<KVTransferKind, bigint>();
-	readonly expiries = new Map<string, number | null>();
+	readonly entries = new Map<string, KeyDigest>();
+	finishedAt = 0;
+	private current: KeyDigest | null = null;
 	private listIndex = 0;
 
 	add(chunk: KVTransferChunk, nowMs: number): void {
 		const kind = chunk.items.kind;
-		if (chunk.first) {
-			this.keys.set(kind, (this.keys.get(kind) ?? 0) + 1);
-			this.expiries.set(chunk.key.toString('latin1'), chunk.ttlMs === null ? null : nowMs + chunk.ttlMs);
+		if (chunk.first || this.current === null) {
+			this.current = {kind, sum: 0n, expiresAt: chunk.ttlMs === null ? null : nowMs + chunk.ttlMs};
+			this.entries.set(chunk.key.toString('latin1'), this.current);
 			this.listIndex = 0;
 		}
-		let sum = this.sums.get(kind) ?? 0n;
+		const entry = this.current;
 		const tag = Buffer.from(kind);
 		const add = (payload: Buffer): void => {
 			const hash = createHash('sha256')
 				.update(lengthPrefixed(tag, chunk.key, payload))
 				.digest('hex');
-			sum = (sum + BigInt(`0x${hash}`)) % MODULUS;
+			entry.sum = (entry.sum + BigInt(`0x${hash}`)) % MODULUS;
 		};
 		switch (chunk.items.kind) {
 			case 'string':
@@ -148,14 +156,19 @@ class Digest {
 				for (const [member, score] of chunk.items.values) add(lengthPrefixed(member, scoreBytes(score)));
 				break;
 		}
-		this.sums.set(kind, sum);
 	}
 
 	report(): Array<KVTransferKindDigest> {
+		const keys = new Map<KVTransferKind, number>();
+		const sums = new Map<KVTransferKind, bigint>();
+		for (const {kind, sum} of this.entries.values()) {
+			keys.set(kind, (keys.get(kind) ?? 0) + 1);
+			sums.set(kind, ((sums.get(kind) ?? 0n) + sum) % MODULUS);
+		}
 		return KV_TRANSFER_KINDS.map((kind) => ({
 			kind,
-			keys: this.keys.get(kind) ?? 0,
-			sha256: (this.sums.get(kind) ?? 0n).toString(16).padStart(64, '0'),
+			keys: keys.get(kind) ?? 0,
+			sha256: (sums.get(kind) ?? 0n).toString(16).padStart(64, '0'),
 		}));
 	}
 }
@@ -163,7 +176,50 @@ class Digest {
 async function digestSide(side: KVTransferSide, batchSize: number): Promise<Digest> {
 	const digest = new Digest();
 	for await (const chunk of side.read(batchSize)) digest.add(chunk, Date.now());
+	digest.finishedAt = Date.now();
 	return digest;
+}
+
+function expiredBefore(entry: KeyDigest, readAt: number, toleranceMs: number): boolean {
+	return entry.expiresAt !== null && entry.expiresAt - toleranceMs <= readAt;
+}
+
+interface DigestComparison {
+	mismatched: number;
+	mismatchedKeys: Array<string>;
+	ttlMismatches: Array<string>;
+}
+
+function compareDigests(source: Digest, target: Digest, toleranceMs: number): DigestComparison {
+	const result: DigestComparison = {mismatched: 0, mismatchedKeys: [], ttlMismatches: []};
+	const mismatch = (key: string): void => {
+		result.mismatched++;
+		if (result.mismatchedKeys.length < REPORTED_KEY_LIMIT) {
+			result.mismatchedKeys.push(printable(Buffer.from(key, 'latin1')));
+		}
+	};
+	for (const [key, entry] of source.entries) {
+		const other = target.entries.get(key);
+		if (other === undefined) {
+			if (!expiredBefore(entry, target.finishedAt, toleranceMs)) mismatch(key);
+			continue;
+		}
+		if (entry.kind !== other.kind || entry.sum !== other.sum) {
+			mismatch(key);
+			continue;
+		}
+		const differs =
+			entry.expiresAt === null || other.expiresAt === null
+				? entry.expiresAt !== other.expiresAt
+				: Math.abs(entry.expiresAt - other.expiresAt) > toleranceMs;
+		if (differs && result.ttlMismatches.length < REPORTED_KEY_LIMIT) {
+			result.ttlMismatches.push(printable(Buffer.from(key, 'latin1')));
+		}
+	}
+	for (const [key, entry] of target.entries) {
+		if (!source.entries.has(key) && !expiredBefore(entry, source.finishedAt, toleranceMs)) mismatch(key);
+	}
+	return result;
 }
 
 export async function transferKV(
@@ -204,24 +260,21 @@ export async function transferKV(
 	}
 	const sourceDigest = await digestSide(source, options.batchSize);
 	const targetDigest = await digestSide(target, options.batchSize);
-	const ttlMismatches: Array<string> = [];
-	for (const [key, expiry] of sourceDigest.expiries) {
-		const other = targetDigest.expiries.get(key);
-		if (other === undefined) continue;
-		const differs =
-			expiry === null || other === null ? expiry !== other : Math.abs(expiry - other) > options.ttlToleranceMs;
-		if (differs && ttlMismatches.length < REPORTED_KEY_LIMIT) {
-			ttlMismatches.push(printable(Buffer.from(key, 'latin1')));
-		}
-	}
-	const sourceReport = sourceDigest.report();
-	const targetReport = targetDigest.report();
-	const verified =
-		ttlMismatches.length === 0 &&
-		sourceReport.every(
-			(entry, index) => entry.keys === targetReport[index].keys && entry.sha256 === targetReport[index].sha256,
-		);
-	return {copied, verified, source: sourceReport, target: targetReport, skipped: source.skipped(), ttlMismatches};
+	const {mismatched, mismatchedKeys, ttlMismatches} = compareDigests(
+		sourceDigest,
+		targetDigest,
+		options.ttlToleranceMs,
+	);
+	return {
+		copied,
+		verified: mismatched === 0 && ttlMismatches.length === 0,
+		source: sourceDigest.report(),
+		target: targetDigest.report(),
+		skipped: source.skipped(),
+		mismatched,
+		mismatchedKeys,
+		ttlMismatches,
+	};
 }
 
 export class ValkeyTransferSide implements KVTransferSide {

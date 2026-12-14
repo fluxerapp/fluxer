@@ -26,6 +26,7 @@ export type UserSettingsTabType =
 	| 'themes'
 	| 'accessibility'
 	| 'chat_settings'
+	| 'favorites'
 	| 'voice_video'
 	| 'notifications'
 	| 'desktop_settings'

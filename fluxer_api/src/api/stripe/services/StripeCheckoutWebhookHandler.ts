@@ -3,17 +3,13 @@
 import {createUserID, type UserID} from '@app/api/BrandedTypes';
 import type {BillingSubscriptionRow} from '@app/api/database/types/BillingTypes';
 import type {UserRow} from '@app/api/database/types/UserTypes';
-import type {DonationRepository} from '@app/api/donation/DonationRepository';
+import {extensionHandlesPaymentDisputes, isExtensionBillingObject} from '@app/api/extension/Extensions';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import {Logger} from '@app/api/Logger';
 import {getBillingRepository, getWorkerService} from '@app/api/middleware/ServiceRegistry';
 import {getPaymentDisputeRepository} from '@app/api/middleware/ServiceSingletons';
 import type {Payment} from '@app/api/models/Payment';
 import type {User} from '@app/api/models/User';
-import {
-	isOperatorPassCheckoutSession,
-	type OperatorPassFulfilmentService,
-} from '@app/api/operator_pass/OperatorPassFulfilmentService';
 import {flagPurchaseDuringDispute} from '@app/api/payment_disputes/PaymentDisputeReviews';
 import {distributionPaymentFields, distributionSaleFromMetadata} from '@app/api/stripe/DistributionPricing';
 import {distributionRefundMetadata} from '@app/api/stripe/DistributionStripeMetadata';
@@ -28,7 +24,6 @@ import {extractId, isMissingOrCancelledSubscriptionError} from '@app/api/stripe/
 import {enqueueBillingEmail} from '@app/api/stripe/services/BillingEmailService';
 import {readGiftLinks, readGiftQuantity} from '@app/api/stripe/services/GiftCodeMinting';
 import {EU_WITHDRAWAL_WAIVER_TEXT_VERSION} from '@app/api/stripe/services/StripeCheckoutService';
-import {StripeDonationCheckoutFulfilment} from '@app/api/stripe/services/StripeDonationCheckoutFulfilment';
 import type {StripeGiftService} from '@app/api/stripe/services/StripeGiftService';
 import {
 	isManualGiftOrderSession,
@@ -41,7 +36,6 @@ import {UserPremiumTypes} from '@fluxer/constants/src/UserConstants';
 import {DAYS_PER_MONTH, MS_PER_DAY} from '@fluxer/date_utils/src/DateConstants';
 import {StripeError} from '@fluxer/errors/src/domains/payment/StripeError';
 import type {ICacheService} from '@pkgs/cache/src/ICacheService';
-import type {IEmailService} from '@pkgs/email/src/IEmailService';
 import {seconds} from 'itty-time';
 import type Stripe from 'stripe';
 
@@ -70,27 +64,17 @@ interface CheckoutPremiumGrantContext extends CheckoutFulfilmentContext {
 
 export class StripeCheckoutWebhookHandler {
 	private static readonly CHECKOUT_EFFECTS_APPLIED_TTL_SECONDS = seconds('365 days');
-	private donationFulfilment: StripeDonationCheckoutFulfilment;
 	private manualGiftOrders: StripeManualGiftOrderHandler;
 
 	constructor(
 		private stripe: Stripe | null,
 		private userRepository: UserRepository,
-		emailService: IEmailService,
 		private gatewayService: IGatewayService,
 		private productRegistry: ProductRegistry,
 		private cacheService: ICacheService,
 		private giftService: StripeGiftService,
 		private premiumService: StripePremiumService,
-		donationRepository: DonationRepository,
-		private operatorPassFulfilment: OperatorPassFulfilmentService | null = null,
 	) {
-		this.donationFulfilment = new StripeDonationCheckoutFulfilment(
-			stripe,
-			donationRepository,
-			emailService,
-			cacheService,
-		);
 		this.manualGiftOrders = new StripeManualGiftOrderHandler(
 			stripe,
 			userRepository,
@@ -101,15 +85,7 @@ export class StripeCheckoutWebhookHandler {
 	}
 
 	async handleCheckoutSessionCompleted(session: Stripe.Checkout.Session): Promise<void> {
-		if (this.operatorPassFulfilment && isOperatorPassCheckoutSession(session)) {
-			await this.operatorPassFulfilment.handleCheckoutSessionCompleted(session);
-			if (session.payment_status !== 'unpaid') {
-				await this.flagOpenDisputes(session);
-			}
-			return;
-		}
-		if (session.metadata?.is_donation === 'true') {
-			await this.handleDonationCheckoutCompleted(session);
+		if (isExtensionBillingObject(session.metadata)) {
 			return;
 		}
 		if (isManualGiftOrderSession(session)) {
@@ -133,15 +109,8 @@ export class StripeCheckoutWebhookHandler {
 		await this.fulfilCheckoutSession(session);
 	}
 
-	async handleAsyncPaymentSucceeded(session: Stripe.Checkout.Session, paidAt: Date): Promise<void> {
-		if (this.operatorPassFulfilment && isOperatorPassCheckoutSession(session)) {
-			await this.operatorPassFulfilment.handleAsyncPaymentSucceeded(session, paidAt);
-			await this.flagOpenDisputes(session);
-			return;
-		}
-		if (session.metadata?.is_donation === 'true') {
-			Logger.info({sessionId: session.id}, 'Processing async payment succeeded for donation checkout session');
-			await this.handleDonationCheckoutCompleted(session);
+	async handleAsyncPaymentSucceeded(session: Stripe.Checkout.Session): Promise<void> {
+		if (isExtensionBillingObject(session.metadata)) {
 			return;
 		}
 		if (isManualGiftOrderSession(session)) {
@@ -152,25 +121,8 @@ export class StripeCheckoutWebhookHandler {
 		await this.fulfilCheckoutSession(session);
 	}
 
-	async handleCheckoutSessionExpired(session: Stripe.Checkout.Session): Promise<void> {
-		if (this.operatorPassFulfilment && isOperatorPassCheckoutSession(session)) {
-			await this.operatorPassFulfilment.handleCheckoutSessionExpired(session);
-		}
-	}
-
 	async handleAsyncPaymentFailed(session: Stripe.Checkout.Session): Promise<void> {
-		if (this.operatorPassFulfilment && isOperatorPassCheckoutSession(session)) {
-			await this.operatorPassFulfilment.handleAsyncPaymentFailed(session);
-			return;
-		}
-		if (session.metadata?.is_donation === 'true') {
-			Logger.warn(
-				{
-					sessionId: session.id,
-					paymentStatus: session.payment_status,
-				},
-				'Async payment failed for donation checkout session; no confirmation sent',
-			);
+		if (isExtensionBillingObject(session.metadata)) {
 			return;
 		}
 		const payment = await this.userRepository.getPaymentByCheckoutSession(session.id);
@@ -187,6 +139,9 @@ export class StripeCheckoutWebhookHandler {
 	}
 
 	private async flagOpenDisputes(session: Stripe.Checkout.Session, userId?: UserID): Promise<void> {
+		if (extensionHandlesPaymentDisputes()) {
+			return;
+		}
 		const reference = session.client_reference_id;
 		const purchaserId = userId ?? (reference && /^\d+$/.test(reference) ? createUserID(BigInt(reference)) : null);
 		if (purchaserId === null) {
@@ -687,19 +642,6 @@ export class StripeCheckoutWebhookHandler {
 		const initialServerSeq = initialUser.giftInventoryServerSeq ?? 0;
 		const latestServerSeq = latestUser.giftInventoryServerSeq ?? 0;
 		return latestServerSeq > initialServerSeq;
-	}
-
-	private async handleDonationCheckoutCompleted(session: Stripe.Checkout.Session): Promise<void> {
-		const email = (session.metadata?.donation_email || session.customer_details?.email)?.trim().toLowerCase();
-		if (!email) {
-			Logger.error({sessionId: session.id}, 'Donation checkout has no email in metadata or customer details');
-			throw new StripeError('Donation checkout missing email');
-		}
-		await this.donationFulfilment.registerDonation(session, {
-			email,
-			locale: session.metadata?.donation_locale ?? null,
-			isBusiness: (session.customer_details?.tax_ids?.length ?? 0) > 0,
-		});
 	}
 
 	private async cancelStripeSubscriptionById(

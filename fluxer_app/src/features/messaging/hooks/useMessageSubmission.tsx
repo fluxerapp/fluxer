@@ -25,6 +25,7 @@ import type {
 	MessageAttachment,
 	MessageStickerItem,
 } from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
+import type {MessageCreatePoll} from '@fluxer/schema/src/domains/message/PollSchemas';
 import * as SnowflakeUtils from '@fluxer/snowflake/src/SnowflakeUtils';
 import {useLingui} from '@lingui/react/macro';
 import {useCallback} from 'react';
@@ -191,6 +192,47 @@ export const useMessageSubmission = ({
 		},
 		[accountKey, channel?.id, i18n, referencedMessage, replyingMessage],
 	);
+	const sendPoll = useCallback(
+		(poll: MessageCreatePoll) => {
+			const currentUser = Users.getCurrentUser();
+			if (!channel || !currentUser || !accountOwnsActiveView(accountKey)) return false;
+			if (isBlockedBySlowmode(channel)) return false;
+			const nonce = SnowflakeUtils.fromTimestamp(Date.now());
+			if (!MessageCommands.reserveSend(channel.id, nonce)) return false;
+			const messageReference = MessageSubmitUtils.prepareMessageReference(channel.id, referencedMessage);
+			MessageCommands.stopReply(channel.id);
+			const message = MessageSubmitUtils.createOptimisticMessage(
+				{
+					content: '',
+					channelId: channel.id,
+					nonce,
+					currentUser,
+					referencedMessage,
+					replyMentioning: replyingMessage?.mentioning,
+					poll,
+				},
+				[],
+			);
+			MessageCommands.createOptimistic(channel.id, {
+				...message.toJSON(),
+				referenced_message: referencedMessage?.toJSON(),
+			});
+			SlowmodeCommands.prepareMessageSend(channel.id);
+			const pendingSend = SlowmodeCommands.recordPendingMessageSend(channel.id);
+			const sending = MessageCommands.send(channel.id, {
+				content: '',
+				nonce,
+				allowedMentions: {replied_user: replyingMessage?.mentioning ?? true},
+				messageReference,
+				flags: message.flags,
+				poll,
+			});
+			settlePendingSend(channel.id, pendingSend, sending);
+			ComponentBus.dispatch('MESSAGE_SENT', {channelId: channel.id});
+			return true;
+		},
+		[accountKey, channel?.id, referencedMessage, replyingMessage],
+	);
 	const sendOptimisticMessage = useCallback(
 		(
 			messageData: {
@@ -264,5 +306,5 @@ export const useMessageSubmission = ({
 		},
 		[accountKey, channel?.id, referencedMessage, replyingMessage],
 	);
-	return {sendMessage, sendOptimisticMessage};
+	return {sendMessage, sendOptimisticMessage, sendPoll};
 };

@@ -32,10 +32,12 @@ import type {Message as MessageModel} from '@app/features/messaging/models/Messa
 import type {JumpOptions} from '@app/features/messaging/state/ChannelMessages';
 import MessageEdit from '@app/features/messaging/state/MessageEdit';
 import MessageEditMobile from '@app/features/messaging/state/MessageEditMobile';
+import MessagePollVotes from '@app/features/messaging/state/MessagePollVotes';
 import MessageQueue from '@app/features/messaging/state/MessageQueue';
 import MessageReferences from '@app/features/messaging/state/MessageReferences';
 import MessageReply from '@app/features/messaging/state/MessageReply';
 import Messages from '@app/features/messaging/state/MessagingMessages';
+import SavedMessageState from '@app/features/messaging/state/SavedMessageState';
 import {prefetchMessageAuthors} from '@app/features/messaging/utils/MessageAuthorPrefetch';
 import {
 	collectMessageModelGuildMemberUserIds,
@@ -81,6 +83,7 @@ import type {
 	MessageStickerItem,
 	Message as WireMessage,
 } from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
+import type {MessageCreatePoll} from '@fluxer/schema/src/domains/message/PollSchemas';
 import * as SnowflakeUtils from '@fluxer/snowflake/src/SnowflakeUtils';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
@@ -291,11 +294,14 @@ async function requestChannelMessages(
 	limit: number,
 	around: string | null,
 ): Promise<Array<WireMessage>> {
+	const asOf = SavedMessageState.beginRead();
 	const response = await http.get<Array<WireMessage>>(Endpoints.CHANNEL_MESSAGES(channelId), {
-		query: {before, after, limit, around},
+		query: {before, after, limit, around, ...SavedMessageState.readQuery},
 		retries: 2,
 	});
-	return response.body ?? [];
+	const messages = SavedMessageState.takeMessages(asOf, response.body ?? []);
+	for (const message of messages) MessagePollVotes.handlePollMessage(message);
+	return messages;
 }
 
 function calculateMessagePageState(
@@ -382,7 +388,7 @@ function handleMessageFetchSuccess(
 		isAfter: pageState.isAfter,
 		messages,
 	});
-	MessageReferences.handleMessagesFetchSuccess(channelId, messages);
+	MessageReferences.handleMessagesFetchSuccess(messages);
 	void requestMissingGuildMembers(channelId, messages);
 }
 
@@ -415,6 +421,7 @@ interface SendMessageParams {
 	flags?: number;
 	favoriteMemeId?: string;
 	stickers?: Array<MessageStickerItem>;
+	poll?: MessageCreatePoll;
 	tts?: boolean;
 }
 
@@ -737,6 +744,7 @@ export async function send(channelId: string, params: SendMessageParams): Promis
 		flags: params.flags,
 		favoriteMemeId: params.favoriteMemeId,
 		stickers: params.stickers,
+		poll: params.poll,
 		tts: params.tts,
 	};
 	if (params.hasAttachments) {
@@ -770,6 +778,10 @@ export async function send(channelId: string, params: SendMessageParams): Promis
 
 export function reserveSend(channelId: string, nonce: string): boolean {
 	return MessageQueue.reserveLocalSend(channelId, nonce);
+}
+
+export function localSendWaitMs(channelId: string): number {
+	return MessageQueue.localSendWaitMs(channelId);
 }
 
 function showDeleteFailureModal(error: unknown, messageId: string): void {

@@ -18,20 +18,18 @@ One page of matching messages.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| messages<sup>1</sup> | array[[message](/http-api/messages/#message-object) object] | The matching messages on the page |
+| messages | array[[message](/http-api/messages/#message-object) object] | The matching messages on the page |
 | channels | array[[channel](/http-api/channels/#channel-object) object] | The channels the returned messages belong to |
-| total<sup>2</sup> | integer | The number of messages matching the query |
+| total<sup>1</sup> | integer | The number of messages matching the query |
 | hits_per_page | integer | The page size that was applied |
 | page | integer | The page number that was applied |
 | cursor? | array[string] | Not used for paging |
-| threads?<sup>3</sup> | array[[thread](/http-api/threads/#thread-object) object] | The threads that contain a returned message |
-| members?<sup>3</sup> | array[[thread member](/http-api/thread-members/#thread-member-object) object] | Your thread member object for each of those threads you joined |
+| threads?<sup>2</sup> | array[[thread](/http-api/threads/#thread-object) object] | The threads that contain a returned message |
+| members?<sup>2</sup> | array[[thread member](/http-api/thread-members/#thread-member-object) object] | Your thread member object for each of those threads you joined |
 
-<sup>1</sup> Messages have no `referenced_message` field
+<sup>1</sup> In a channel context without [READ_MESSAGE_HISTORY](/http-api/permissions/), this is the number of messages returned in `messages`
 
-<sup>2</sup> In a channel context without [READ_MESSAGE_HISTORY](/http-api/permissions/), this is the number of messages returned in `messages`
-
-<sup>3</sup> Present only when a returned message is in a thread and the request is not a single channel search
+<sup>2</sup> Present only when a returned message is in a thread and the request is not a single channel search
 
 ## Search indexing object
 

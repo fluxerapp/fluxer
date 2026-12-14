@@ -105,14 +105,10 @@ pub fn sees_all(
 }
 
 fn known_parent(ctx: Context, entry: Thread) -> Option(ChannelId) {
-  let parent = case thread.parent(entry) {
-    Some(parent) ->
-      case ctx.channel(parent) {
-        Some(_) -> Some(parent)
-        None -> None
-      }
-    None -> None
-  }
+  let parent =
+    option.then(thread.parent(entry), fn(parent) {
+      option.map(ctx.channel(parent), fn(_) { parent })
+    })
   case parent {
     None -> metrics.unknown_parent()
     Some(_) -> Nil

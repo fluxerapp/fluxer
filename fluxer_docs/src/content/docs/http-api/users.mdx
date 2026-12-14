@@ -27,7 +27,8 @@ The public account object inside messages, relationships, guild members and appl
 | bot? | boolean | Whether the account is a bot, omitted when false |
 | system? | boolean | Whether the account is a Fluxer system account, omitted when false |
 | flags | integer | [Public user flags](#public-user-flags) |
-| mention_flags? | integer | [Reply mention preference](#reply-mention-preferences), omitted when there is none |
+| mention_flags? | integer | [Reply mention preference](#reply-mention-preferences) masked to `& 3`, omitted when there is none |
+| mention_reply_flags? | integer | Full [reply mention preference](#reply-mention-preferences) bitfield, omitted when there is none |
 
 <sup>1</sup> An animated avatar hash starts with `a_`
 
@@ -35,7 +36,7 @@ The public account object inside messages, relationships, guild members and appl
 
 ```json
 {
-  "id": "1501314428688998182",
+  "id": "1501314400000098182",
   "username": "aria",
   "discriminator": "0042",
   "global_name": "Aria",
@@ -65,13 +66,25 @@ These are the values in the `flags` field. `STAFF` is left out while the account
 
 ## Reply mention preferences
 
-The `mention_flags` value says whether replies to the account's messages mention it by default. A guild member has the same values in its own `mention_flags`, where `NO_PREFERENCE` falls back to the account value.
+The reply mention preference is a bitfield that says whether replies to the account's messages mention it by default, and whether the sender is warned when they change that. A guild member has its own value, where 0 falls back to the account value.
 
 | Value | Name | Description |
 | --- | --- | --- |
-| 0 | NO_PREFERENCE | The sender chooses, with no warning |
-| 1 | PREFER_MENTION | Replies mention the account, and the sender is warned when they turn the mention off |
-| 2 | PREFER_NO_MENTION | Replies don't mention the account, and the sender is warned when they turn the mention on |
+| 1 &lt;&lt; 0 | PREFER_MENTION | Replies mention the account by default |
+| 1 &lt;&lt; 1 | PREFER_NO_MENTION | Replies don't mention the account by default |
+| 1 &lt;&lt; 2 | NO_WARNING | The sender can change the default without a warning |
+
+`PREFER_MENTION` and `PREFER_NO_MENTION` can't be set together, and `NO_WARNING` needs one of them. That leaves these values.
+
+| Value | Meaning |
+| --- | --- |
+| 0 | No preference, the sender chooses with no warning |
+| 1 | Replies mention the account, and the sender is warned when they turn the mention off |
+| 2 | Replies don't mention the account, and the sender is warned when they turn the mention on |
+| 5 | Replies mention the account, and the sender can turn the mention off without a warning |
+| 6 | Replies don't mention the account, and the sender can turn the mention on without a warning |
+
+`mention_reply_flags` holds the full value. `mention_flags` holds the same value masked to `& 3`, so it never has the `NO_WARNING` bit and stays 0, 1 or 2 for clients that predate it. Both fields are sent together on users and guild members. To change the preference, send the full value in `mention_flags`. Other values, such as 3 or 4, return a validation error.
 
 ## User object
 
@@ -296,8 +309,6 @@ The account-wide settings, returned by [Get current user settings](/http-api/use
 | sensitive_content_non_friend_dm_filter | integer | [Sensitive media filter](#sensitive-media-filters) for DMs from others |
 | sensitive_content_guild_filter | integer | [Guild sensitive media filter](#guild-sensitive-media-filters) |
 | allow_mature_content_on_ios | boolean | Whether the iOS app allows 18+ communities, channels and the "Show" media option. Only adults can turn it on |
-| suppress_unprivileged_self_mentions<sup>1</sup> | boolean | Whether direct and reply mentions from unprivileged users are suppressed |
-| suppress_unprivileged_self_mentions_bypass_user_ids<sup>1</sup> | array[snowflake] | The users exempt from mention suppression |
 | staff_dm_access_user_ids<sup>1</sup> | array[snowflake] | The users granted staff DM access |
 | synced_preferences | string | Base64 [synced preferences](/http-api/users/settings-protobuf/) for clients (512 KiB decoded), empty if never synced |
 | profile_privacy | integer | [Profile privacy level](#profile-privacy-levels) |
@@ -327,7 +338,7 @@ The text and emoji set as the account's status.
 {
   "text": "shipping",
   "expires_at": "2026-03-04T18:00:00.000Z",
-  "emoji_id": "1501314428688998182",
+  "emoji_id": "1501314400000098182",
   "emoji_name": "party_parrot",
   "emoji_animated": true
 }
@@ -357,7 +368,7 @@ A folder in the guild sidebar. When you join a guild, Fluxer adds it to the star
   "color": null,
   "flags": 0,
   "icon": "folder",
-  "guild_ids": ["1501314428688998182", "1501314428688998183"]
+  "guild_ids": ["1501314400000098182", "1501314400000098183"]
 }
 ```
 

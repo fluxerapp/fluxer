@@ -17,10 +17,11 @@ pub const breaker_transitions = "fluxer_gateway_api_breaker_transitions_total"
 
 pub const request_types = [
   "call_ended", "forum_unreads", "get_dm_channel", "get_gateway_rollout_config",
-  "get_read_state", "get_user_blocked_ids", "get_user_guild_settings",
-  "get_users_adult_content_allowed", "guild_collection",
-  "guild_thread_flip_data", "kick_temporary_member", "list_thread_members",
-  "session", "validate_custom_status", "voice_force_disconnect_participant",
+  "get_read_state", "get_stage_channels_config", "get_user_blocked_ids",
+  "get_user_guild_settings", "get_users_adult_content_allowed",
+  "guild_collection", "guild_member", "guild_thread_flip_data",
+  "kick_temporary_member", "list_thread_members", "session",
+  "validate_custom_status", "voice_force_disconnect_participant",
   "voice_get_token", "voice_state_remove", "voice_state_upsert",
   "voice_update_participant",
 ]

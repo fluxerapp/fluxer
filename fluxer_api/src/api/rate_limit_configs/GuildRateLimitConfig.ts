@@ -56,6 +56,14 @@ export const GuildRateLimitConfigs = {
 		bucket: 'guild:member:role:remove::guild_id',
 		config: {limit: 20, windowMs: ms('10 seconds')},
 	} as RouteRateLimitConfig,
+	GUILD_MEMBER_SELF_ROLE_UPDATE: {
+		bucket: 'guild:member:self_role:update::guild_id',
+		config: {limit: 10, windowMs: ms('30 seconds')},
+	} as RouteRateLimitConfig,
+	GUILD_SELF_ASSIGNABLE_ROLES_UPDATE: {
+		bucket: 'guild:self_assignable_roles:update::guild_id',
+		config: {limit: 10, windowMs: ms('1 minute')},
+	} as RouteRateLimitConfig,
 	GUILD_CHANNELS_LIST: {
 		bucket: 'guild:channels:list::guild_id',
 		config: {limit: 60, windowMs: ms('10 seconds')},

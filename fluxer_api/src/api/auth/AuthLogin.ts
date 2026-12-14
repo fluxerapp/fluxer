@@ -17,7 +17,6 @@ import {
 	createUserID,
 } from '@app/api/BrandedTypes';
 import {getContentMessage} from '@app/api/content_i18n/ContentI18n';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
 import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import {
 	REGISTRATION_PENDING_APPROVAL_TRAIT,
@@ -186,14 +185,6 @@ export function emitLogin(
 	ok: boolean,
 	details: {failure?: string; mfa?: boolean; newIp?: boolean; method?: LoginMethod} = {},
 ): void {
-	void emitActivity('login', user.id.toString(), {
-		user_id: user.id.toString(),
-		ok,
-		method: details.method ?? 'password',
-		failure: details.failure ?? null,
-		mfa: details.mfa ?? false,
-		new_ip: details.newIp ?? false,
-	});
 	emitProductEvent('auth.sign_in', {
 		user_id: user.id.toString(),
 		ok,

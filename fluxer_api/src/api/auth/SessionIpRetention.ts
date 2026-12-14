@@ -22,6 +22,10 @@ function sessionIpRetentionMs(): number | null {
 
 sessionIpRetentionMs();
 
+export function isSessionIpRetentionEnabled(): boolean {
+	return sessionIpRetentionMs() !== null;
+}
+
 export interface IdleSessionIpResult {
 	scanned: number;
 	cleared: number;

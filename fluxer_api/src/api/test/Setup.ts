@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {generateKeyPairSync} from 'node:crypto';
 import {existsSync} from 'node:fs';
 import type {UserID} from '@app/api/BrandedTypes';
 import {buildAPIConfigFromMaster, initializeConfig} from '@app/api/Config';
@@ -85,6 +84,17 @@ function setDefaultTestEnv(): void {
 		FLUXER_EMAIL_SMTP_TLS_MODE: 'none',
 		FLUXER_LIVEKIT_ENABLED: 'false',
 		FLUXER_STRIPE_ENABLED: 'true',
+		FLUXER_STRIPE_DEFAULT_CURRENCY: 'USD',
+		FLUXER_STRIPE_COUNTRY_CURRENCIES:
+			'{"AT":"EUR","AX":"EUR","BE":"EUR","BG":"EUR","BR":"BRL","CY":"EUR","CZ":"EUR","DE":"EUR","DK":"DKK","EE":"EUR","ES":"EUR","FI":"EUR","FO":"DKK","FR":"EUR","GF":"EUR","GL":"DKK","GP":"EUR","GR":"EUR","HR":"EUR","HU":"EUR","IE":"EUR","IN":"INR","IS":"ISK","IT":"EUR","LI":"EUR","LT":"EUR","LU":"EUR","LV":"EUR","MF":"EUR","MQ":"EUR","MT":"EUR","NL":"EUR","NO":"NOK","PL":"PLN","PT":"EUR","RE":"EUR","RO":"EUR","SE":"SEK","SI":"EUR","SJ":"NOK","SK":"EUR","TR":"TRY","YT":"EUR"}',
+		FLUXER_STRIPE_PAYMENT_METHODS: '{"BRL":["pix"],"INR":["card","upi"]}',
+		FLUXER_STRIPE_AUTOMATIC_TAX: 'true',
+		FLUXER_STRIPE_TAX_ID_COLLECTION: 'true',
+		FLUXER_STRIPE_TERMS_CONSENT_REQUIRED: 'true',
+		FLUXER_STRIPE_ADAPTIVE_PRICING: 'false',
+		FLUXER_BILLING_EMAILS: 'true',
+		FLUXER_PREMIUM_PRODUCT_NAME: 'Plutonium',
+		FLUXER_PREMIUM_LIFETIME_GIFT_CODES: 'false',
 		FLUXER_SEARCH_ENGINE: 'elasticsearch',
 		FLUXER_SEARCH_URL: 'http://127.0.0.1:9200',
 		FLUXER_SEARCH_API_KEY: 'test',
@@ -124,14 +134,6 @@ class RepositoryBackedUsersServiceClient implements IUsersServiceClient {
 setDefaultTestEnv();
 process.env.FLUXER_MEDIA_PROXY_UPLOAD_RELAY_SECRET_BASE64 ??= 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=';
 
-function generateTestPrivateKeyPem(type: 'ec' | 'rsa'): string {
-	const {privateKey} =
-		type === 'ec'
-			? generateKeyPairSync('ec', {namedCurve: 'prime256v1'})
-			: generateKeyPairSync('rsa', {modulusLength: 2048});
-	return privateKey.export({format: 'pem', type: 'pkcs8'}).toString();
-}
-
 const master = await loadConfig();
 const apiConfig = buildAPIConfigFromMaster(master);
 const testApiConfig: APIConfig = {
@@ -153,44 +155,6 @@ const testApiConfig: APIConfig = {
 		enabled: true,
 		secretKey: 'sk_test_fluxer',
 		webhookSecret: 'whsec_test_fluxer',
-	},
-	appStore: {
-		...apiConfig.appStore,
-		enabled: true,
-		issuerId: '57246542-96fe-1a63-e053-0824d011072a',
-		keyId: 'FLUXERTEST',
-		privateKey: generateTestPrivateKeyPem('ec'),
-		privateKeyPath: undefined,
-		apps: [{bundleId: 'com.fluxer', appAppleId: 1234567890}],
-		products: {
-			'com.fluxer.plutonium.monthly': 'monthly',
-			'com.fluxer.plutonium.yearly': 'yearly',
-			'com.fluxer.gift.1month': 'gift_1_month',
-			'com.fluxer.gift.1year': 'gift_1_year',
-		},
-	},
-	googlePlay: {
-		...apiConfig.googlePlay,
-		enabled: true,
-		packages: ['com.fluxer'],
-		clientEmail: 'play-billing@fluxer-test.iam.gserviceaccount.com',
-		privateKey: generateTestPrivateKeyPem('rsa'),
-		privateKeyPath: undefined,
-		serviceAccountJsonPath: undefined,
-		tokenUri: 'https://oauth2.googleapis.com/token',
-		products: {
-			'plutonium:monthly': 'monthly',
-			'plutonium:yearly': 'yearly',
-			gift_1_month: 'gift_1_month',
-			gift_1_year: 'gift_1_year',
-		},
-		pushAudience: 'https://api.fluxer.test/webhooks/google-play',
-		pushServiceAccountEmail: 'rtdn@fluxer-test.iam.gserviceaccount.com',
-	},
-	storeBilling: {
-		sandboxUserIds: [],
-		sandboxEntitlesAll: false,
-		sandboxSubscriptions: false,
 	},
 };
 testApiConfig.dev.relaxRegistrationRateLimits = true;

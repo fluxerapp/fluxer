@@ -6,7 +6,7 @@ import {getStoreName} from '@app/features/premium/utils/PremiumUtils';
 import type {GracePeriodInfo} from '@app/features/premium/utils/SubscriptionStatus';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {getFormattedLongDate} from '@fluxer/date_utils/src/DateFormatting';
-import type {PremiumStoreSubscriptionState} from '@fluxer/schema/src/domains/premium/StoreBillingSchemas';
+import type {PremiumStoreSubscriptionState} from '@fluxer/schema/src/domains/premium/PremiumSchemas';
 import {Trans} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 

@@ -53,6 +53,10 @@ func (r *customReview) extraHosts(where string, v *yaml.Node) {
 }
 
 func (r *customReview) hostEntry(where string, n *yaml.Node, raw string) {
+	if names := r.unset[n]; len(names) > 0 {
+		r.add(n.Line, where, r.unsetFix(names, "the address"))
+		return
+	}
 	entry, err := rt.HostEntry(raw)
 	if n.Kind != yaml.ScalarNode || err != nil {
 		r.add(n.Line, where, "rexctl can't read this host entry. Write it as name:address, with an IP address or host-gateway.")

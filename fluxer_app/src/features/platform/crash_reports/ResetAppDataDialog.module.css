@@ -1,0 +1,45 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.dialog {
+	box-sizing: border-box;
+	width: min(24rem, calc(100vw - 2rem));
+	margin: auto;
+	padding: 1.5rem;
+	border: 1px solid var(--background-modifier-accent);
+	border-radius: 0.75rem;
+	background-color: var(--background-primary);
+	color: var(--text-primary);
+	font-family: var(--font-sans);
+	text-align: start;
+	box-shadow: 0 1rem 3rem hsla(0, 0%, 0%, 0.3);
+}
+
+.dialog::backdrop {
+	background-color: hsla(0, 0%, 0%, 0.5);
+}
+
+.title {
+	margin: 0;
+	font-size: 1.125rem;
+	font-weight: 700;
+	line-height: 1.5rem;
+}
+
+.body {
+	margin: 0.5rem 0 0;
+	color: var(--text-secondary);
+	font-size: 0.9375rem;
+	line-height: 1.375rem;
+}
+
+.actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 0.75rem;
+	margin-top: 1.5rem;
+}
+
+.actions .button:focus-visible {
+	outline: 2px solid var(--focus-primary);
+	outline-offset: 2px;
+}

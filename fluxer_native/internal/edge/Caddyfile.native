@@ -49,7 +49,10 @@
 	{{- end}}
 	encode {{.Encode}}
 
-	@internal path /api/_* /media/_* /gateway/_*
+	@internal {
+		path_regexp (?i)^/+(api(/+(\.|v[0-9]+))*/+(_|internal(/|$)|test(/|$))|media/+_|gateway/+_)
+		not path_regexp (?i)^/+api(/+(\.|v[0-9]+))*/+_health$
+	}
 	handle @internal {
 		respond 404
 	}

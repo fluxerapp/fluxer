@@ -38,13 +38,11 @@ pub fn contains(recent: Recent, id: DispatchId) -> Bool {
 }
 
 pub fn remember(recent: Recent, id: DispatchId) -> Recent {
-  case contains(recent, id) {
-    True -> recent
-    False ->
-      case set.size(recent.current) >= generation_size {
-        True -> Recent(current: set.from_list([id]), previous: recent.current)
-        False -> Recent(..recent, current: set.insert(recent.current, id))
-      }
+  case contains(recent, id), set.size(recent.current) >= generation_size {
+    True, _ -> recent
+    False, True ->
+      Recent(current: set.from_list([id]), previous: recent.current)
+    False, False -> Recent(..recent, current: set.insert(recent.current, id))
   }
 }
 

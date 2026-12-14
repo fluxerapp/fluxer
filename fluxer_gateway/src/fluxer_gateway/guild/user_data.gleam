@@ -15,7 +15,7 @@ import gleam/result
 
 const partial_user_fields = [
   "id", "username", "discriminator", "global_name", "avatar", "avatar_color",
-  "bot", "system", "flags", "mention_flags",
+  "bot", "system", "flags", "mention_flags", "mention_reply_flags",
 ]
 
 pub fn refresh_author(
@@ -114,7 +114,11 @@ fn normalize(value: Dynamic) -> List(#(String, Field)) {
       Error(_) -> Error(Nil)
       Ok(raw) -> {
         let normalized = case field {
-          "id" | "flags" | "mention_flags" | "avatar_color" ->
+          "id"
+          | "flags"
+          | "mention_flags"
+          | "mention_reply_flags"
+          | "avatar_color" ->
             case decode.run(raw, data_decode.flexible_int()) {
               Ok(number) -> IntField(number)
               Error(_) -> Other(raw)

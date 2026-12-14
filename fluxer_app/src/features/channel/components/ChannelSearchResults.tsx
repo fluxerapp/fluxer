@@ -104,7 +104,6 @@ export const ChannelSearchResults = observer(
 		const currentSearchSegments = useRef(searchSegments);
 		const channelId = useRef(channel.id);
 		const channelGuildId = useRef(channel.guildId ?? null);
-		const channelIsMatureContent = useRef(channel.isMature());
 		const lastSearchAttempt = useRef<{
 			query: string;
 			segments: Array<SearchSegment>;
@@ -785,9 +784,8 @@ export const ChannelSearchResults = observer(
 				currentChannelId.current = channel.id;
 				channelId.current = channel.id;
 				channelGuildId.current = channel.guildId ?? null;
-				channelIsMatureContent.current = channel.isMature();
 			}
-		}, [channel.id, channel.guildId, channel.isMature, stopPolling]);
+		}, [channel.id, channel.guildId, stopPolling]);
 		useEffect(() => {
 			if (machineState.status !== 'indexing') {
 				stopPolling();

@@ -85,6 +85,7 @@ const getTooltipPortalRoot = (ownerDocument: Document): HTMLElement => {
 	const root = ownerDocument.createElement('div');
 	root.className = styles.tooltips;
 	root.setAttribute('data-tooltip-portal-root', 'true');
+	root.setAttribute('data-non-dismissing-layer', '');
 	ownerDocument.body.appendChild(root);
 	tooltipPortalRoots.set(ownerDocument, root);
 	return root;
@@ -691,6 +692,7 @@ export const Tooltip = observer(
 		}, [beginVisibilityDriver, dismissTooltip, endVisibilityDriver, hasChild, isDisabled, mobileLayout.enabled]);
 		useEffect(() => {
 			if (!tooltipModel.hovered || tooltipModel.dismissed || mobileLayout.enabled) return;
+			if (getTooltipOwnerDocument() !== document) return;
 			const ownerWindow = getTooltipOwnerWindow();
 			const intervalId = ownerWindow.setInterval(() => {
 				if (!targetRef.current?.matches(':hover')) {
@@ -702,6 +704,7 @@ export const Tooltip = observer(
 			};
 		}, [
 			endVisibilityDriver,
+			getTooltipOwnerDocument,
 			getTooltipOwnerWindow,
 			mobileLayout.enabled,
 			tooltipModel.dismissed,

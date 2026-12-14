@@ -9,6 +9,7 @@ import fluxer_gateway/core/member
 import fluxer_gateway/core/raw_json
 import fluxer_gateway/core/session.{type SessionInbox}
 import fluxer_gateway/guild/dispatch.{type HeldReaction}
+import fluxer_gateway/guild/dispatch/event
 import fluxer_gateway/guild/dispatch/send
 import fluxer_gateway/guild/sessions as table
 import fluxer_gateway/guild/sessions/entry.{type Entry}
@@ -175,13 +176,13 @@ fn release(
         list.fold(viewers, #([], [], []), fn(acc, found) {
           let #(special, batching, plain) = acc
           let key = entry.key(found)
-          case set.contains(actors, key) || dict.has_key(marks, key) {
-            True -> #([found, ..special], batching, plain)
-            False ->
-              case batches(found) {
-                True -> #(special, [inbox(found), ..batching], plain)
-                False -> #(special, batching, [inbox(found), ..plain])
-              }
+          case
+            set.contains(actors, key) || dict.has_key(marks, key),
+            batches(found)
+          {
+            True, _ -> #([found, ..special], batching, plain)
+            False, True -> #(special, [inbox(found), ..batching], plain)
+            False, False -> #(special, batching, [inbox(found), ..plain])
           }
         })
       let state = case list.length(viewers) >= broadcast_fan_out {
@@ -334,7 +335,31 @@ fn send_all(
 }
 
 fn originals(guild: GuildId, items: List(Item)) -> List(SessionInbox) {
-  list.map(items, original(guild, _))
+  list.map(net_votes(items), original(guild, _))
+}
+
+fn net_votes(items: List(Item)) -> List(Item) {
+  let #(_, dropped) =
+    list.fold(items, #(dict.new(), set.new()), fn(acc, item) {
+      let #(open, dropped) = acc
+      case item.held.reaction.user, item.held.answer {
+        None, _ | _, None -> acc
+        Some(_), Some(answer) -> {
+          let key = #(item.held.reaction.user, answer)
+          case dict.get(open, key) {
+            Ok(#(seq, name)) if name != item.held.name -> #(
+              dict.delete(open, key),
+              set.insert(set.insert(dropped, seq), item.seq),
+            )
+            _ -> #(dict.insert(open, key, #(item.seq, item.held.name)), dropped)
+          }
+        }
+      }
+    })
+  case set.is_empty(dropped) {
+    True -> items
+    False -> list.filter(items, fn(item) { !set.contains(dropped, item.seq) })
+  }
 }
 
 fn original(guild: GuildId, item: Item) -> SessionInbox {
@@ -347,8 +372,12 @@ fn original(guild: GuildId, item: Item) -> SessionInbox {
 }
 
 fn batched(guild: GuildId, items: List(Item), pack: Int) -> List(SessionInbox) {
+  let #(votes, reactions) =
+    list.partition(net_votes(items), fn(item) {
+      event.is_poll_vote(item.held.name)
+    })
   let #(removes, adds) =
-    list.fold(items, #([], []), fn(acc, item) {
+    list.fold(reactions, #([], []), fn(acc, item) {
       let #(removes, adds) = acc
       case item.held.name {
         "MESSAGE_REACTION_ADD" -> #(removes, [item, ..adds])
@@ -359,12 +388,43 @@ fn batched(guild: GuildId, items: List(Item), pack: Int) -> List(SessionInbox) {
           }
       }
     })
-  list.append(
-    originals(guild, list.reverse(removes)),
+  list.flatten([
+    list.map(list.reverse(removes), original(guild, _)),
+    vote_frames(guild, votes, "MESSAGE_POLL_VOTE_REMOVE", pack),
+    vote_frames(guild, votes, "MESSAGE_POLL_VOTE_ADD", pack),
     list.reverse(adds)
       |> list.sized_chunk(max_batch)
       |> list.map(add_frame(guild, _, pack)),
-  )
+  ])
+}
+
+fn vote_frames(
+  guild: GuildId,
+  votes: List(Item),
+  name: String,
+  pack: Int,
+) -> List(SessionInbox) {
+  list.filter(votes, fn(item) { item.held.name == name })
+  |> list.sized_chunk(max_batch)
+  |> list.map(fn(chunk) {
+    case chunk {
+      [single] -> original(guild, single)
+      _ ->
+        session.GuildDispatch(
+          guild:,
+          event: name <> "_MANY",
+          payload: raw_json.pack(
+            reactions.vote_batch(
+              list.map(chunk, fn(item) {
+                #(item.held.reaction, item.held.answer)
+              }),
+            ),
+            pack,
+          ),
+          facts: plain(guild),
+        )
+    }
+  })
 }
 
 fn cancel(

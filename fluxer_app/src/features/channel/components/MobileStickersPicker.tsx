@@ -199,7 +199,6 @@ export const MobileStickersPicker = observer(
 			listMetrics,
 			leadRows: 2,
 			zoomLevel,
-			renderedCount: renderedStickers.length,
 		});
 
 		const handleStickerSelect = useCallback(

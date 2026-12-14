@@ -240,54 +240,16 @@ pub fn move_member(
     [_, ..], Some(channel) ->
       case stage_env.can_join(env, moderator, channel), into_stage {
         False, _ -> Some(#(run, failure("moderator_missing_connect")))
-        True, True ->
-          case
-            move_refusal(
-              run,
-              env,
-              user,
-              channel,
-              list.map(selected, fn(pair) { { pair.1 }.session }),
-            )
-          {
+        True, True -> {
+          let sessions = list.map(selected, fn(pair) { { pair.1 }.session })
+          case move_refusal(run, env, user, channel, sessions) {
             Some(reason) -> Some(#(run, failure(reason)))
             None ->
-              list.fold(selected, run, fn(acc, pair) {
-                let #(from, found) = pair
-                case from == channel {
-                  True -> acc
-                  False ->
-                    acc
-                    |> join.leave(env, from, found, True, model.Departed)
-                    |> join.place(
-                      env,
-                      channel,
-                      found.user,
-                      found.session,
-                      found.geo,
-                      found.self_deaf,
-                      found.is_mobile,
-                      0,
-                      Some(found.connection),
-                    )
-                }
-              })
-              |> moved
-              |> Some
+              place_listeners(run, env, channel, selected) |> moved |> Some
           }
+        }
         True, False ->
-          list.fold(selected, run, fn(acc, pair) {
-            let #(from, found) = pair
-            acc
-            |> join.leave(env, from, found, False, model.Departed)
-            |> stage_env.emit(
-              stage_env.OnVoice(fn(step, ctx) {
-                speaker.move_into_voice(step, ctx, found, channel)
-              }),
-            )
-          })
-          |> moved
-          |> Some
+          listeners_into_voice(run, env, channel, selected) |> moved |> Some
       }
     [], Some(channel) if into_stage ->
       case
@@ -304,34 +266,88 @@ pub fn move_member(
           case move_refusal(run, env, user, channel, sessions) {
             Some(reason) -> Some(#(run, failure(reason)))
             None ->
-              list.fold(entries, run, fn(acc, found) {
-                let session = option.unwrap(entry.session_id(found), "")
-                acc
-                |> stage_env.emit(
-                  stage_env.OnVoice(fn(step, ctx) {
-                    speaker.release(step, ctx, entry.connection_id(found))
-                  }),
-                )
-                |> join.place(
-                  env,
-                  channel,
-                  user,
-                  session,
-                  geo.unknown(),
-                  entry.has(found, core_voice_state.SelfDeaf),
-                  entry.has(found, core_voice_state.IsMobile),
-                  0,
-                  Some(entry.connection_id(found)),
-                )
-              })
-              |> moved
-              |> Some
+              place_entries(run, env, user, channel, entries) |> moved |> Some
           }
         }
       }
     _, _ -> None
   }
   |> option.map(fn(pair) { #(finish(pair.0, env), pair.1) })
+}
+
+fn place_listeners(
+  run: Run,
+  env: Env,
+  channel: ChannelId,
+  selected: List(#(ChannelId, Listener)),
+) -> Run {
+  list.fold(selected, run, fn(acc, pair) {
+    let #(from, found) = pair
+    case from == channel {
+      True -> acc
+      False ->
+        acc
+        |> join.leave(env, from, found, True, model.Departed)
+        |> join.place(
+          env,
+          channel,
+          found.user,
+          found.session,
+          found.geo,
+          found.self_deaf,
+          found.is_mobile,
+          0,
+          Some(found.connection),
+        )
+    }
+  })
+}
+
+fn listeners_into_voice(
+  run: Run,
+  env: Env,
+  channel: ChannelId,
+  selected: List(#(ChannelId, Listener)),
+) -> Run {
+  list.fold(selected, run, fn(acc, pair) {
+    let #(from, found) = pair
+    acc
+    |> join.leave(env, from, found, False, model.Departed)
+    |> stage_env.emit(
+      stage_env.OnVoice(fn(step, ctx) {
+        speaker.move_into_voice(step, ctx, found, channel)
+      }),
+    )
+  })
+}
+
+fn place_entries(
+  run: Run,
+  env: Env,
+  user: UserId,
+  channel: ChannelId,
+  entries: List(entry.Entry),
+) -> Run {
+  list.fold(entries, run, fn(acc, found) {
+    let session = option.unwrap(entry.session_id(found), "")
+    acc
+    |> stage_env.emit(
+      stage_env.OnVoice(fn(step, ctx) {
+        speaker.release(step, ctx, entry.connection_id(found))
+      }),
+    )
+    |> join.place(
+      env,
+      channel,
+      user,
+      session,
+      geo.unknown(),
+      entry.has(found, core_voice_state.SelfDeaf),
+      entry.has(found, core_voice_state.IsMobile),
+      0,
+      Some(entry.connection_id(found)),
+    )
+  })
 }
 
 fn access_refusal(env: Env, sessions: List(String)) -> Option(String) {
@@ -480,25 +496,7 @@ pub fn revalidate(state: StageState, env: Env, scope: Scope) -> Outcome {
     Users(users) -> {
       let wanted = set.from_list(users)
       dict.fold(state.audiences, run, fn(acc, channel, aud) {
-        case set.size(wanted) < dict.size(aud.listeners) {
-          True ->
-            set.fold(wanted, acc, fn(acc, user) {
-              case
-                dict.get(aud.by_user, user)
-                |> result.try(dict.get(aud.listeners, _))
-              {
-                Ok(found) -> recheck(acc, env, channel, found)
-                Error(Nil) -> acc
-              }
-            })
-          False ->
-            dict.fold(aud.listeners, acc, fn(acc, _, found) {
-              case set.contains(wanted, found.user) {
-                True -> recheck(acc, env, channel, found)
-                False -> acc
-              }
-            })
-        }
+        recheck_users(acc, env, channel, aud, wanted)
       })
     }
   }
@@ -544,6 +542,34 @@ fn recheck_all(
   dict.fold(aud.listeners, run, fn(acc, _, found) {
     recheck(acc, env, channel, found)
   })
+}
+
+fn recheck_users(
+  run: Run,
+  env: Env,
+  channel: ChannelId,
+  aud: model.Audience,
+  wanted: set.Set(UserId),
+) -> Run {
+  case set.size(wanted) < dict.size(aud.listeners) {
+    True ->
+      set.fold(wanted, run, fn(acc, user) {
+        case
+          dict.get(aud.by_user, user)
+          |> result.try(dict.get(aud.listeners, _))
+        {
+          Ok(found) -> recheck(acc, env, channel, found)
+          Error(Nil) -> acc
+        }
+      })
+    False ->
+      dict.fold(aud.listeners, run, fn(acc, _, found) {
+        case set.contains(wanted, found.user) {
+          True -> recheck(acc, env, channel, found)
+          False -> acc
+        }
+      })
+  }
 }
 
 fn stage_channels(env: Env, state: StageState) -> List(ChannelId) {

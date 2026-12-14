@@ -4,7 +4,6 @@ import crypto from 'node:crypto';
 import type {UserID} from '@app/api/BrandedTypes';
 import type {GatewayDispatchEvent} from '@app/api/constants/Gateway';
 import type {UserRow} from '@app/api/database/types/UserTypes';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
 import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import {Logger} from '@app/api/Logger';
 import type {User} from '@app/api/models/User';
@@ -198,12 +197,6 @@ export class SweegoWebhookService {
 		);
 		const user = await this.userRepository.findByEmail(event.recipient);
 		if (!user) return;
-		await emitActivity('email_bounced', user.id.toString(), {
-			user_id: user.id.toString(),
-			kind: 'complaint',
-			provider_event_id: event.event_id ?? `${event.event_type}:${event.recipient}`,
-			email_domain: extractEmailDomain(event.recipient) ?? '',
-		});
 		emitProductEvent('email.bounced', {address: event.recipient, bucket: 'complaint', permanent: false});
 	}
 
@@ -224,12 +217,6 @@ export class SweegoWebhookService {
 			Logger.warn({bucket}, 'User not found for bounced email');
 			return;
 		}
-		await emitActivity('email_bounced', user.id.toString(), {
-			user_id: user.id.toString(),
-			kind: 'hard',
-			provider_event_id: event.event_id ?? `${event.event_type}:${event.recipient}`,
-			email_domain: extractEmailDomain(event.recipient) ?? '',
-		});
 		emitProductEvent('email.bounced', {address: event.recipient, bucket, permanent: true});
 		if (user.emailBounced) {
 			sweegoEventsTotal.inc(`event="hard_bounce",bucket="${bucket}",action="already_flagged"`);

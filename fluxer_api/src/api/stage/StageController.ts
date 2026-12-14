@@ -36,8 +36,7 @@ export function StageController(app: HonoApp) {
 			statusCode: 200,
 			security: SECURITY,
 			tags: ['Channels'],
-			description:
-				'Start a stage in a stage channel. Needs MODERATE_STAGE, or MANAGE_CHANNELS, MUTE_MEMBERS and MOVE_MEMBERS together, on the channel. send_start_notification also needs MENTION_EVERYONE. Fires STAGE_INSTANCE_CREATE and supports X-Audit-Log-Reason.',
+			description: 'Starts a stage in a stage channel. Requires stage moderator permissions.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -63,7 +62,7 @@ export function StageController(app: HonoApp) {
 			statusCode: 200,
 			security: SECURITY,
 			tags: ['Channels'],
-			description: 'Get the stage instance of a stage channel while the stage is live. Needs VIEW_CHANNEL.',
+			description: 'Returns the live stage in a stage channel.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -85,8 +84,7 @@ export function StageController(app: HonoApp) {
 			statusCode: 200,
 			security: SECURITY,
 			tags: ['Channels'],
-			description:
-				'Change the topic of a live stage. Needs MODERATE_STAGE, or MANAGE_CHANNELS, MUTE_MEMBERS and MOVE_MEMBERS together, on the channel. Fires STAGE_INSTANCE_UPDATE and supports X-Audit-Log-Reason.',
+			description: 'Updates the topic of a live stage. Requires stage moderator permissions.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -114,8 +112,7 @@ export function StageController(app: HonoApp) {
 			statusCode: 204,
 			security: SECURITY,
 			tags: ['Channels'],
-			description:
-				'End a live stage. Speakers move to the audience and nobody is disconnected. With disconnect_all=true everyone in the stage is disconnected. Needs MODERATE_STAGE, or MANAGE_CHANNELS, MUTE_MEMBERS and MOVE_MEMBERS together, on the channel. Fires STAGE_INSTANCE_DELETE and supports X-Audit-Log-Reason.',
+			description: 'Ends a live stage. Requires stage moderator permissions.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -141,7 +138,7 @@ export function StageController(app: HonoApp) {
 			statusCode: 200,
 			security: SECURITY,
 			tags: ['Guilds'],
-			description: 'Get the voice state of the current user in the guild. Returns 404 when the user is not in voice.',
+			description: "Returns the current user's voice state in a guild.",
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -163,8 +160,7 @@ export function StageController(app: HonoApp) {
 			statusCode: 204,
 			security: SECURITY,
 			tags: ['Guilds'],
-			description:
-				'Raise or lower a hand, accept or decline an invite to speak, or move yourself between the audience and the speakers of a stage you are in. With MUTE_MEMBERS or MODERATE_STAGE, suppress=false puts you on the stage. Without either, suppress=false accepts an open invite. A request_to_speak_timestamp needs REQUEST_TO_SPEAK.',
+			description: "Updates the current user's stage state, such as raising a hand or becoming a speaker.",
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -185,8 +181,7 @@ export function StageController(app: HonoApp) {
 			statusCode: 200,
 			security: SECURITY,
 			tags: ['Guilds'],
-			description:
-				'Get the voice state of a member of the guild. Returns 404 when the member is not in voice, or is in a channel where you lack VIEW_CHANNEL or CONNECT.',
+			description: "Returns a member's voice state in a guild.",
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -214,8 +209,7 @@ export function StageController(app: HonoApp) {
 			statusCode: 204,
 			security: SECURITY,
 			tags: ['Guilds'],
-			description:
-				'Invite a member of the audience to speak, make a bot a speaker, or move a speaker to the audience. An invite works with or without a raised hand, and the member becomes a speaker only after they accept it. suppress=true on a raised hand dismisses the request. Needs MUTE_MEMBERS or MODERATE_STAGE on the stage.',
+			description: 'Invites a member to speak on a stage or moves a speaker to the audience.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;

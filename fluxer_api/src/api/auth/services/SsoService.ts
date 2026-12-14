@@ -33,7 +33,6 @@ import {createRoleID, type UserID} from '@app/api/BrandedTypes';
 import {EMPTY_USER_ROW, type UserRow} from '@app/api/database/types/UserTypes';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import type {GuildMemberService} from '@app/api/guild/services/GuildMemberService';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
 import type {DiscriminatorService} from '@app/api/infrastructure/DiscriminatorService';
 import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {KVActivityTracker} from '@app/api/infrastructure/KVActivityTracker';
@@ -53,7 +52,6 @@ import {createRequestCache, type RequestCache} from '@app/api/middleware/Request
 import type {User} from '@app/api/models/User';
 import {UserSettings} from '@app/api/models/UserSettings';
 import {enqueueStripeCustomerEmailSync} from '@app/api/stripe/StripeCustomer';
-import {dateOfBirthDigest} from '@app/api/user/DateOfBirthDigest';
 import type {PartialUserChangePropagationDeps} from '@app/api/user/services/PartialUserChangePropagation';
 import {
 	deriveAvailableUsername,
@@ -1033,27 +1031,6 @@ export class SsoService {
 			void this.kvActivityTracker.updateActivity(user.id, now).catch((error: unknown) => {
 				getLogger().warn({error, userId: user.id}, 'Failed to update real-time user activity');
 			});
-			await emitActivity(
-				'registration',
-				user.id.toString(),
-				{
-					user_id: user.id.toString(),
-					method: 'oauth',
-					source: 'app',
-					email: user.email,
-					username: user.username,
-					username_user_chosen: false,
-					global_name: user.globalName,
-					locale: user.locale,
-					timezone: null,
-					invite_code: null,
-					flags: user.flags.toString(),
-					date_of_birth: user.dateOfBirth,
-					date_of_birth_digest: dateOfBirthDigest(user.dateOfBirth),
-				},
-				null,
-				user.id.toString(),
-			);
 			emitProductEvent(
 				'user.registered',
 				{user_id: user.id.toString(), method: 'oauth', invite_code: null, username_user_chosen: false},

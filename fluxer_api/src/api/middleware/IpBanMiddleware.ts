@@ -5,7 +5,6 @@ import {isIpBanExempt} from '@app/api/ban/IpBanExemptions';
 import {IP_BAN_REFRESH_CHANNEL} from '@app/api/constants/IpBan';
 import {EnforcementDecisionRepository} from '@app/api/enforcement/EnforcementDecisionRepository';
 import {createNetworkBlockError, type NetworkBlock} from '@app/api/enforcement/NetworkBlockError';
-import {sharedListHas} from '@app/api/infrastructure/activity/SharedLists';
 import {Logger} from '@app/api/Logger';
 import type {HonoEnv} from '@app/api/types/HonoEnv';
 import {readOptionalEnv} from '@app/api/utils/IntegerOptions';
@@ -389,9 +388,6 @@ function findNetworkBlock(clientIp: string | null): NetworkBlock | null {
 			reasonCode: match.decision?.reasonCode ?? null,
 			listed: match.listed,
 		};
-	}
-	if (!isIpBanExempt(clientIp) && sharedListHas('ip_blocked', clientIp)) {
-		return {ipAddress: clientIp, kind: 'permanent', expiresAt: null, reasonCode: null, listed: true};
 	}
 	return null;
 }

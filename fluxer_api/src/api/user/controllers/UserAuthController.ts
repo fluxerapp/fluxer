@@ -78,8 +78,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Enable time-based one-time password (TOTP) MFA on the current account. Returns backup codes for account recovery. Requires sudo mode verification.',
+			description: 'Enables TOTP two-factor authentication and returns backup codes. Requires sudo mode.',
 		}),
 		async (ctx) => {
 			const body = ctx.req.valid('json');
@@ -109,8 +108,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Disable TOTP multi-factor authentication on the current account. Requires sudo mode verification for security.',
+			description: 'Disables TOTP two-factor authentication on the current account. Requires sudo mode.',
 		}),
 		async (ctx) => {
 			const body = ctx.req.valid('json');
@@ -137,8 +135,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Generate and retrieve new backup codes for account recovery. Requires sudo mode verification. Old codes are invalidated.',
+			description: 'Generates new MFA backup codes and invalidates the old ones. Requires sudo mode.',
 		}),
 		async (ctx) => {
 			const body = ctx.req.valid('json');
@@ -162,8 +159,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Check whether the current account has a recovery kit and when it was created. Only available on instances where people sign in with a username. The recovery key itself is never returned here.',
+			description: 'Returns whether the current account has a recovery kit and when it was created.',
 		}),
 		async (ctx) => {
 			return ctx.json(await getRecoveryKitStatus(ctx.get('user').id));
@@ -185,8 +181,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Create a recovery kit for the current account and return its recovery key. The key is shown only once and any previous kit stops working. Only available on instances where people sign in with a username. Requires sudo mode verification.',
+			description: 'Creates a recovery kit and returns its recovery key. Requires sudo mode.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -211,8 +206,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 200,
 			security: ['sessionToken'],
 			tags: ['Users'],
-			description:
-				'Start connecting the instance SSO provider to the current account. Send the user to authorization_url, then finish with complete_sso, which returns linked and creates no new session. Works while SSO is required. Requires sudo mode verification.',
+			description: 'Starts connecting the instance SSO provider to the current account. Requires sudo mode.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -239,8 +233,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 204,
 			security: ['sessionToken'],
 			tags: ['Users'],
-			description:
-				"Disconnects the instance's single sign-on provider from the current account. Needs sudo mode and a password, a passkey or email code sign-in, otherwise the route returns LOCAL_SIGN_IN_METHOD_REQUIRED.",
+			description: 'Disconnects the instance SSO provider from the current account. Requires sudo mode.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -272,8 +265,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				"Initiates the challenge required to view existing backup codes. Sends a verification code to the user's email address. Returns a ticket for use in the remaining challenge steps.",
+			description: 'Starts an email challenge for viewing the existing backup codes.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -295,8 +287,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Resends the verification code for a backup codes challenge. Use if the original code was not received. Requires a valid backup codes challenge ticket.',
+			description: 'Resends the email code for a backup codes challenge.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -320,8 +311,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Verifies the email code sent during a backup codes challenge and returns the existing backup codes along with a proof token. The code is consumed on success and the proof token authorizes regeneration on the same ticket.',
+			description: 'Verifies a backup codes challenge code and returns the existing backup codes.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -344,8 +334,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Replaces the account backup codes using the proof token from a verified backup codes challenge. Old codes are invalidated.',
+			description: 'Replaces the backup codes using a verified backup codes challenge.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -369,8 +358,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Clears all authorized IP addresses for the current user. After calling this endpoint, the user will be required to re-authorize any new IP addresses they log in from. Requires sudo mode verification.',
+			description: 'Clears all authorized IP addresses of the current user. Requires sudo mode.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -392,8 +380,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Retrieve all registered WebAuthn credentials (security keys, biometric devices) for the current user. Requires authentication.',
+			description: 'Lists the WebAuthn credentials registered to the current user.',
 		}),
 		async (ctx) => {
 			return ctx.json(await ctx.get('userAuthRequestService').listWebAuthnCredentials(ctx.get('user')));
@@ -414,8 +401,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Generate challenge and options to register a new WebAuthn credential. Requires sudo mode verification.',
+			description: 'Returns the challenge for registering a new WebAuthn credential. Requires sudo mode.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -443,8 +429,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Complete registration of a new WebAuthn credential (security key or biometric device) using a challenge created after sudo mode verification.',
+			description: 'Registers a new WebAuthn credential on the current account.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -471,7 +456,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description: 'Update the name or settings of a registered WebAuthn credential. Requires sudo mode verification.',
+			description: 'Updates a registered WebAuthn credential. Requires sudo mode.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -501,8 +486,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Remove a registered WebAuthn credential from the current account. Requires sudo mode verification for security.',
+			description: 'Removes a WebAuthn credential from the current account. Requires sudo mode.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -526,8 +510,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Return the passkey this session can update to the new domain after using it within the last five minutes, or null.',
+			description: 'Returns the passkey this session can move to the new domain, or null.',
 		}),
 		async (ctx) => {
 			return ctx.json(await getPasskeyMigration(ctx.get('apiContext'), ctx.get('user').id, ctx.get('authSession')));
@@ -545,8 +528,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Generate registration options for the passkey that replaces the pending one. Requires a pending passkey update for this session.',
+			description: 'Returns registration options for the passkey that replaces the pending one.',
 		}),
 		async (ctx) => {
 			return ctx.json(
@@ -572,8 +554,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Register the replacement passkey under the name of the pending one. The old passkey stops appearing in lists and is removed together with its replacement.',
+			description: 'Registers the replacement passkey for a pending passkey update.',
 		}),
 		async (ctx) => {
 			await completePasskeyMigration(
@@ -600,8 +581,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Choose whether registered passkeys are required as a second factor when signing in with email and password. Enabling requires a passkey check in the same request (mfa_method webauthn with webauthn_response and webauthn_challenge from the sudo WebAuthn options) and mints backup codes when the account has none. Disabling requires sudo mode verification.',
+			description: 'Sets whether passkeys are required as a second factor for password sign-in.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -624,8 +604,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Retrieve all available MFA methods for sudo mode verification (TOTP, WebAuthn). Requires authentication.',
+			description: 'Lists the MFA methods available for sudo mode verification.',
 		}),
 		async (ctx) => {
 			return ctx.json(await ctx.get('userAuthRequestService').listSudoMfaMethods(ctx.get('user')));
@@ -644,8 +623,7 @@ export function UserAuthController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Generate WebAuthn challenge for sudo mode verification using a registered security key or biometric device.',
+			description: 'Returns the WebAuthn challenge for sudo mode verification.',
 		}),
 		async (ctx) => {
 			return ctx.json(

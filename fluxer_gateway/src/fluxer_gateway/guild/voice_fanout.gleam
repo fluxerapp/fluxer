@@ -186,29 +186,35 @@ pub fn broadcast_move(
       let live = set.union(moved_keys, keys(stayed))
       #(hold(fanout, source, payload, [from, to], live), state)
     }
-    False, False ->
-      case
+    False, False -> {
+      let stage =
         stage_view.is_stage_channel(state, from)
         || stage_view.is_stage_channel(state, to)
-      {
-        False -> {
-          let #(fanout, state) = flush(fanout, state)
-          #(
-            fanout,
-            dispatch.broadcast_move(state, event_name, payload, left, from, to),
-          )
-        }
-        True -> {
-          let #(fanout, state) = flush(fanout, state)
-          let candidates = table.entries(guild_state.sessions(state))
-          let #(state, moved) = viewers(state, to, candidates)
-          let #(state, stayed) = viewers(state, from, candidates)
-          let stayed = without(stayed, keys(moved))
-          deliver(state, moved, payload)
-          deliver(state, stayed, left)
-          #(fanout, state)
-        }
-      }
+      let #(fanout, state) = flush(fanout, state)
+      #(fanout, flushed_move(state, stage, payload, left, from, to))
+    }
+  }
+}
+
+fn flushed_move(
+  state: GuildState,
+  stage: Bool,
+  payload: RawJson,
+  left: RawJson,
+  from: ChannelId,
+  to: ChannelId,
+) -> GuildState {
+  case stage {
+    False -> dispatch.broadcast_move(state, event_name, payload, left, from, to)
+    True -> {
+      let candidates = table.entries(guild_state.sessions(state))
+      let #(state, moved) = viewers(state, to, candidates)
+      let #(state, stayed) = viewers(state, from, candidates)
+      let stayed = without(stayed, keys(moved))
+      deliver(state, moved, payload)
+      deliver(state, stayed, left)
+      state
+    }
   }
 }
 

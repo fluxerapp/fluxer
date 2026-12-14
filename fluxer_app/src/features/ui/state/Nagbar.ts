@@ -22,7 +22,6 @@ interface NagbarSettings {
 	guildMfaRequirementDismissed: Record<string, boolean>;
 	priceAnnouncementDismissed: Record<string, boolean>;
 	legacyPriceOptInDismissed: Record<string, boolean>;
-	guildMembershipCtaDismissed: boolean;
 	visionaryMfaDismissed: boolean;
 	forceConnectionNotice: boolean;
 	forceEmailVerification: boolean;
@@ -36,7 +35,6 @@ interface NagbarSettings {
 	forceGiftInventory: boolean;
 	forceDesktopDownload: boolean;
 	forceMobileApp: boolean;
-	forceGuildMembershipCta: boolean;
 	forceVisionaryMfa: boolean;
 	forceTermsAcceptance: boolean;
 	forceCorruptedInstallation: boolean;
@@ -56,7 +54,6 @@ interface NagbarSettings {
 	forceHideGiftInventory: boolean;
 	forceHideDesktopDownload: boolean;
 	forceHideMobileApp: boolean;
-	forceHideGuildMembershipCta: boolean;
 	forceHideVisionaryMfa: boolean;
 	forceHideTermsAcceptance: boolean;
 	forceHideCorruptedInstallation: boolean;
@@ -91,7 +88,6 @@ export class Nagbar implements NagbarSettings {
 	guildMfaRequirementDismissed: Record<string, boolean> = {};
 	priceAnnouncementDismissed: Record<string, boolean> = {};
 	legacyPriceOptInDismissed: Record<string, boolean> = {};
-	guildMembershipCtaDismissed = false;
 	visionaryMfaDismissed = false;
 	buildEnvironmentDismissedThisSession = false;
 	scheduledMaintenanceDismissalVersion = 0;
@@ -107,7 +103,6 @@ export class Nagbar implements NagbarSettings {
 	forceGiftInventory = false;
 	forceDesktopDownload = false;
 	forceMobileApp = false;
-	forceGuildMembershipCta = false;
 	forceVisionaryMfa = false;
 	forceTermsAcceptance = false;
 	forceCorruptedInstallation = false;
@@ -127,7 +122,6 @@ export class Nagbar implements NagbarSettings {
 	forceHideGiftInventory = false;
 	forceHideDesktopDownload = false;
 	forceHideMobileApp = false;
-	forceHideGuildMembershipCta = false;
 	forceHideVisionaryMfa = false;
 	forceHideTermsAcceptance = false;
 	forceHideCorruptedInstallation = false;
@@ -162,7 +156,6 @@ export class Nagbar implements NagbarSettings {
 				'guildMfaRequirementDismissed',
 				'priceAnnouncementDismissed',
 				'legacyPriceOptInDismissed',
-				'guildMembershipCtaDismissed',
 				'visionaryMfaDismissed',
 			],
 			toMessage: (s) => ({
@@ -178,7 +171,6 @@ export class Nagbar implements NagbarSettings {
 				mobileApp: s.mobileAppDismissed,
 				iosApp: s.mobileAppDismissed,
 				androidApp: s.mobileAppDismissed,
-				guildMembershipCta: s.guildMembershipCtaDismissed,
 				visionaryMfa: s.visionaryMfaDismissed,
 				pendingBulkDeletion: {...s.pendingBulkDeletionDismissed},
 				invitesDisabled: {...s.invitesDisabledDismissed},
@@ -197,7 +189,6 @@ export class Nagbar implements NagbarSettings {
 				s.giftInventoryDismissed = m.giftInventory;
 				s.desktopDownloadDismissed = m.desktopDownload;
 				s.mobileAppDismissed = m.mobileApp || m.iosApp || m.androidApp;
-				s.guildMembershipCtaDismissed = m.guildMembershipCta;
 				s.visionaryMfaDismissed = m.visionaryMfa;
 				s.pendingBulkDeletionDismissed = {...m.pendingBulkDeletion};
 				s.invitesDisabledDismissed = {...m.invitesDisabled};
@@ -296,7 +287,6 @@ export class Nagbar implements NagbarSettings {
 		this.guildMfaRequirementDismissed = {};
 		this.priceAnnouncementDismissed = {};
 		this.legacyPriceOptInDismissed = {};
-		this.guildMembershipCtaDismissed = false;
 		this.visionaryMfaDismissed = false;
 		this.buildEnvironmentDismissedThisSession = false;
 		this.unclaimedAccountDismissedThisSession = false;
@@ -311,7 +301,6 @@ export class Nagbar implements NagbarSettings {
 		this.forceGiftInventory = false;
 		this.forceDesktopDownload = false;
 		this.forceMobileApp = false;
-		this.forceGuildMembershipCta = false;
 		this.forceVisionaryMfa = false;
 		this.forceTermsAcceptance = false;
 		this.forceCorruptedInstallation = false;
@@ -331,7 +320,6 @@ export class Nagbar implements NagbarSettings {
 		this.forceHideGiftInventory = false;
 		this.forceHideDesktopDownload = false;
 		this.forceHideMobileApp = false;
-		this.forceHideGuildMembershipCta = false;
 		this.forceHideVisionaryMfa = false;
 		this.forceHideTermsAcceptance = false;
 		this.forceHideCorruptedInstallation = false;

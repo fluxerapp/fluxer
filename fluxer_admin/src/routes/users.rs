@@ -58,6 +58,7 @@ struct UserDetailQuery {
     message: Option<String>,
     badge_q: Option<String>,
     badge_pick: Option<String>,
+    refund: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -240,11 +241,11 @@ async fn user_detail_post(
         format!("{base}/users/{user_id}?tab={tab}")
     };
     append_query_params(&mut redirect, &outcome.redirect_params);
-    if htmx::is_htmx_request(&headers)
-        && htmx::targets(&headers, "flash-container")
-        && outcome.redirect_params.is_empty()
-    {
-        return htmx::toast_response(&outcome.flash);
+    if htmx::is_htmx_request(&headers) && htmx::targets(&headers, "flash-container") {
+        if outcome.redirect_params.is_empty() {
+            return htmx::toast_response(&outcome.flash);
+        }
+        return htmx::navigate_with_flash(&redirect, &outcome.flash, config.secure_cookies());
     }
     flash::redirect_with_flash(&redirect, outcome.flash, config.secure_cookies())
 }
@@ -260,23 +261,31 @@ async fn preview_message_shred(
             "Previewing a message shred needs JavaScript.",
         ));
     }
-    let entries = match super::user_actions::message_shred_entries(
+    let plan = match super::user_actions::plan_message_shred(
+        client,
+        user_id,
         form.first("csv_data").unwrap_or_default(),
-    ) {
-        Ok(entries) => entries,
+        form.first("report_ids"),
+    )
+    .await
+    {
+        Ok(plan) => plan,
         Err(error) => return htmx::toast_response(&flash::FlashData::error(error)),
     };
-    let entries = entries
-        .into_iter()
+    let entries = plan
+        .entries
+        .iter()
         .map(
             |(channel_id, message_id)| AdminUserMessageShredPreviewRequestEntriesItem {
-                channel_id: snowflake(&channel_id),
-                message_id: snowflake(&message_id),
+                channel_id: snowflake(channel_id),
+                message_id: snowflake(message_id),
             },
         )
         .collect();
     match client.preview_message_shred(user_id, entries).await {
-        Ok(preview) => Html(message_shred_preview(&preview).into_string()).into_response(),
+        Ok(preview) => {
+            Html(message_shred_preview(&preview, &plan.linked).into_string()).into_response()
+        }
         Err(error) => {
             tracing::warn!(%error, user_id, "admin API request failed: preview message shred");
             let message = match error.detail_message() {
@@ -390,6 +399,7 @@ async fn user_tab(
         message: None,
         badge_query: None,
         badge_picks: Vec::new(),
+        refund_check: false,
     };
     let admin_acls = auth.0.acls();
     let account_identity = state.account_identity_settings(&client).await;
@@ -451,6 +461,7 @@ fn to_tab_query(q: &UserDetailQuery) -> user_tabs::TabQuery {
         message: q.message.clone(),
         badge_query: q.badge_q.clone(),
         badge_picks: crate::api::badges::parse_badge_picks(q.badge_pick.as_deref()),
+        refund_check: q.refund.as_deref() == Some("check"),
     }
 }
 

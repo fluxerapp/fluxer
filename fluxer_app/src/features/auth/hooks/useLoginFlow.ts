@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Routes} from '@app/app/Routes';
-import {resolveDomainMigrationSide} from '@app/features/app/domain_migration/DomainMigrationCore';
+import {readDomainMigrationSide} from '@app/features/app/domain_migration/DomainMigrationBrowser';
 import {type RuntimeConfigSnapshot, runtimeInstanceKey} from '@app/features/app/state/InstanceSnapshotStore';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {resolveSnapshotInstanceDomain} from '@app/features/auth/AccountDisplayUtils';
@@ -11,6 +11,7 @@ import {
 	INSTANCE_CONNECT_FAILED_DESCRIPTOR,
 } from '@app/features/auth/flow/instance_selector/InstanceDiscoveryFailure';
 import {getAuthErrorMessage, useAuthForm} from '@app/features/auth/hooks/useAuthForm';
+import {resolvePasskeyMoveRelyingParties} from '@app/features/auth/PasskeyAvailability';
 import {
 	isPasskeyCeremonyDismissed,
 	runPasskeyBridgeNativeLogin,
@@ -55,11 +56,6 @@ import {Platform} from '@app/features/platform/types/Platform';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {isDesktop} from '@app/features/ui/utils/NativeUtils';
-import {
-	isOfficialInstanceHost,
-	OFFICIAL_PASSKEY_LEGACY_RP_ID,
-	OFFICIAL_PASSKEY_MIGRATION_RP_ID,
-} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {browserSupportsWebAuthn} from '@simplewebauthn/browser';
@@ -146,22 +142,23 @@ async function performDiscoverablePasskeyCeremony(runtimeSnapshot: RuntimeConfig
 	return {options, credential};
 }
 
-async function performOfficialAwarePasskeyCeremony(runtimeSnapshot: RuntimeConfigSnapshot) {
-	if (!Platform.isElectron || !isOfficialInstanceHost(runtimeSnapshot.webAppEndpoint)) {
+async function performMoveAwarePasskeyCeremony(runtimeSnapshot: RuntimeConfigSnapshot) {
+	const relyingParties = resolvePasskeyMoveRelyingParties(runtimeSnapshot);
+	if (!Platform.isElectron || relyingParties === null) {
 		return performDiscoverablePasskeyCeremony(runtimeSnapshot);
 	}
 	try {
-		return await performDiscoverablePasskeyCeremony(runtimeSnapshot, OFFICIAL_PASSKEY_MIGRATION_RP_ID);
+		return await performDiscoverablePasskeyCeremony(runtimeSnapshot, relyingParties.migrationRpId);
 	} catch (error) {
 		if (!(error instanceof Error) || error.name !== 'NotAllowedError') {
 			throw error;
 		}
-		return performDiscoverablePasskeyCeremony(runtimeSnapshot, OFFICIAL_PASSKEY_LEGACY_RP_ID);
+		return performDiscoverablePasskeyCeremony(runtimeSnapshot, relyingParties.legacyRpId);
 	}
 }
 
 function resolveLegacyPasskeyHost(): string | null {
-	const side = resolveDomainMigrationSide(window.location.origin);
+	const side = readDomainMigrationSide();
 	return side?.role === 'target' ? new URL(side.source).host : null;
 }
 
@@ -278,7 +275,7 @@ export function useLoginFormController({
 					ToastCommands.error(i18n._(PASSKEY_UNAVAILABLE_DESCRIPTOR));
 					return;
 				}
-				const ceremony = await performOfficialAwarePasskeyCeremony(requestRuntimeSnapshot).catch((error: unknown) => {
+				const ceremony = await performMoveAwarePasskeyCeremony(requestRuntimeSnapshot).catch((error: unknown) => {
 					if (migrationOrigin && isPasskeyCeremonyDismissed(error)) {
 						return null;
 					}

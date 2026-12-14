@@ -1,15 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {AdminRepository} from '@app/api/admin/AdminRepository';
-import {
-	BLOCKLIST_FEED_CATEGORIES,
-	COMBINED_FEED_URLS_KEY,
-	feedUrlsKey,
-	readLinesFromS3,
-} from '@app/api/blocklist/BlocklistS3';
-import {Config} from '@app/api/Config';
 import {BANNED_URL_DOMAINS_REFRESH_CHANNEL, BANNED_URLS_REFRESH_CHANNEL} from '@app/api/constants/ContentModeration';
-import type {IStorageService} from '@app/api/infrastructure/IStorageService';
 import {Logger} from '@app/api/Logger';
 import {RefreshedCache} from '@app/api/utils/RefreshedCache';
 import {UrlHostRuleSet} from '@app/api/utils/UrlHostRules';
@@ -21,21 +13,15 @@ class UrlBlocklistCache extends RefreshedCache {
 	}
 
 	private exactUrls: Set<string> = new Set();
-	private feedUrls: Set<string> = new Set();
 	private hostRules = new UrlHostRuleSet();
 	private adminRepository = new AdminRepository();
-	private storageService: IStorageService | null = null;
-	setStorageService(storageService: IStorageService | null): void {
-		this.storageService = storageService;
-	}
 
 	protected async load(): Promise<void> {
-		const [manualUrls, domains, feedUrls] = await Promise.all([
+		const [manualUrls, domains] = await Promise.all([
 			this.adminRepository.loadAllBannedUrls(),
 			this.adminRepository.loadAllBannedUrlDomains(),
-			this.loadFeedUrls(),
 		]);
-		const nextUrls = new Set(feedUrls);
+		const nextUrls = new Set<string>();
 		for (const row of manualUrls) {
 			if (row.url_canonical) nextUrls.add(row.url_canonical.toLowerCase());
 		}
@@ -46,26 +32,7 @@ class UrlBlocklistCache extends RefreshedCache {
 		this.exactUrls = nextUrls;
 		this.hostRules = nextHostRules;
 
-		Logger.debug(
-			{urls: nextUrls.size, ...nextHostRules.size, feedUrls: feedUrls.size},
-			'URL blocklist cache refreshed',
-		);
-	}
-
-	private async loadFeedUrls(): Promise<Set<string>> {
-		if (!this.storageService || !Config.blocklistFeeds.enabled) {
-			this.feedUrls = new Set();
-			return this.feedUrls;
-		}
-		const storageService = this.storageService;
-		const keys = [...BLOCKLIST_FEED_CATEGORIES.map(feedUrlsKey), COMBINED_FEED_URLS_KEY];
-		try {
-			const lineSets = await Promise.all(keys.map((key) => readLinesFromS3(storageService, key)));
-			this.feedUrls = new Set(lineSets.flat());
-		} catch (error) {
-			Logger.warn({error}, 'Failed to read URL blocklist feed files, keeping the previous feed URLs');
-		}
-		return this.feedUrls;
+		Logger.debug({urls: nextUrls.size, ...nextHostRules.size}, 'URL blocklist cache refreshed');
 	}
 
 	isUrlBanned(rawUrl: string): boolean {
@@ -131,10 +98,7 @@ class UrlBlocklistCache extends RefreshedCache {
 	resetForTesting(): void {
 		this.resetRefreshState();
 		this.exactUrls = new Set();
-		this.feedUrls = new Set();
 		this.hostRules = new UrlHostRuleSet();
-
-		this.storageService = null;
 	}
 }
 

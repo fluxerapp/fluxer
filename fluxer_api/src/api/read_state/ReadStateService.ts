@@ -221,6 +221,27 @@ export class ReadStateService {
 		}
 	}
 
+	async dropMention({
+		userId,
+		channelId,
+		messageId,
+	}: {
+		userId: UserID;
+		channelId: ChannelID;
+		messageId: MessageID;
+	}): Promise<void> {
+		const readState = await this.repository.decrementUnreadMentionCount(userId, channelId, messageId);
+		if (readState?.lastMessageId == null) return;
+		await this.dispatchMessageAck({
+			userId,
+			channelId,
+			messageId: readState.lastMessageId,
+			mentionCount: readState.mentionCount,
+			version: readState.version,
+			readState,
+		});
+	}
+
 	async ackPins(params: {
 		userId: UserID;
 		channelId: ChannelID;

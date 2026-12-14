@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::{ResolveContext, Resolver, ResolverResult};
+use crate::allowed_hosts::ANY_HOST;
 use crate::http_fetch;
 use crate::text_limits;
 use crate::types::{EmbedAuthor, EmbedMedia, EmbedProvider, MessageEmbed};
@@ -92,6 +93,7 @@ async fn fetch_api_video(
     let api_response = match http_fetch::fetch_url_with_headers(
         &ctx.http_client,
         api_url.as_ref(),
+        &ANY_HOST,
         |hop| {
             let mut headers = HeaderMap::new();
             if hop.origin() == api_origin {

@@ -208,15 +208,13 @@ export class MessageProcessingService {
 			return message;
 		}
 		if (
+			!message.content?.includes('<') &&
 			message.mentionedUserIds.size === 0 &&
 			message.mentionedRoleIds.size === 0 &&
 			message.mentionedChannelIds.size === 0 &&
 			!message.mentionEveryone
 		) {
-			const hasChannelMentionSyntax = (message.content ?? '').includes('<#');
-			if (!hasChannelMentionSyntax) {
-				return message;
-			}
+			return message;
 		}
 		const referencedMessage =
 			message.reference?.messageId && message.mentionedUserIds.size > 0

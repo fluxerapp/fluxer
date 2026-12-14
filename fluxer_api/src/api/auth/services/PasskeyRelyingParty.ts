@@ -11,17 +11,20 @@ export interface CredentialRpSelection {
 	credentials: Array<WebAuthnCredential>;
 }
 
-export function isPasskeyTargetOrigin(ctx: ApiContext, origin: string | null | undefined): boolean {
-	if (ctx.services.config.instance.selfHosted || !origin) return false;
-	return legacyOriginForTarget(origin) !== null;
+export function isPasskeyTargetOrigin(origin: string | null | undefined): boolean {
+	return origin ? legacyOriginForTarget(origin) !== null : false;
 }
 
 export function passkeyLegacyOriginFor(targetOrigin: string): string {
 	return legacyOriginForTarget(targetOrigin)!;
 }
 
+export function passkeyMigrationRpIdFor(rpId: string): string {
+	return readOptionalEnv('FLUXER_PASSKEY_MIGRATION_RP_ID')?.trim() || rpId;
+}
+
 export function passkeyMigrationRpId(ctx: ApiContext): string {
-	return readOptionalEnv('FLUXER_PASSKEY_MIGRATION_RP_ID')?.trim() || ctx.services.config.auth.passkeys.rpId;
+	return passkeyMigrationRpIdFor(ctx.services.config.auth.passkeys.rpId);
 }
 
 export function effectiveRpId(ctx: ApiContext, credential: WebAuthnCredential): string {
@@ -33,7 +36,7 @@ export function visibleWebAuthnCredentials(credentials: Array<WebAuthnCredential
 }
 
 function requestedPasskeyRpId(ctx: ApiContext, rpId: string | null | undefined): string | null {
-	if (ctx.services.config.instance.selfHosted || !rpId) return null;
+	if (!rpId) return null;
 	return rpId === passkeyMigrationRpId(ctx) || rpId === ctx.services.config.auth.passkeys.rpId ? rpId : null;
 }
 
@@ -44,7 +47,7 @@ function prefersMigrationRp(
 ): boolean {
 	const requested = requestedPasskeyRpId(ctx, requestedRpId);
 	if (requested !== null) return requested === passkeyMigrationRpId(ctx);
-	return isPasskeyTargetOrigin(ctx, origin);
+	return isPasskeyTargetOrigin(origin);
 }
 
 export function originRpId(ctx: ApiContext, origin: string | null | undefined, requestedRpId?: string | null): string {
@@ -53,8 +56,8 @@ export function originRpId(ctx: ApiContext, origin: string | null | undefined, r
 		: ctx.services.config.auth.passkeys.rpId;
 }
 
-export async function isPasskeyMigrationActive(ctx: ApiContext, origin: string | null | undefined): Promise<boolean> {
-	if (!isPasskeyTargetOrigin(ctx, origin)) return false;
+export async function isPasskeyMigrationActive(origin: string | null | undefined): Promise<boolean> {
+	if (!isPasskeyTargetOrigin(origin)) return false;
 	const config = await getInstanceConfigRepository().getDomainMigrationConfig();
 	return config.enabled;
 }

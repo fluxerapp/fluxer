@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import Channels from '@app/features/channel/state/Channels';
+import * as BookmarkCommands from '@app/features/favorites/commands/BookmarkCommands';
 import type {GatewayHandlerContext} from '@app/features/gateway/events/EventRouter';
 import GuildReadState from '@app/features/guild/state/GuildReadState';
 import Permission from '@app/features/permissions/state/Permission';
@@ -22,5 +23,6 @@ export function handleChannelCreate(data: ChannelPayload, _context: GatewayHandl
 	ReadStates.handleChannelCreate({channel});
 	GuildReadState.handleGenericUpdate(data.id);
 	QuickSwitcher.recomputeIfOpen();
+	BookmarkCommands.handleChannelAdded(data.id);
 	if (data.type === ChannelTypes.GUILD_STAGE_VOICE) void refreshStageInstance(data.id);
 }

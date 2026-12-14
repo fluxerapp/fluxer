@@ -73,6 +73,7 @@ pub const INSTANCE_CONFIG_UPDATE: &str = "instance:config:update";
 pub const INSTANCE_CONFIG_VIEW: &str = "instance:config:view";
 pub const INSTANCE_LIMIT_CONFIG_UPDATE: &str = "instance:limit_config:update";
 pub const INSTANCE_LIMIT_CONFIG_VIEW: &str = "instance:limit_config:view";
+pub const INVITE_DELETE: &str = "invite:delete";
 pub const MESSAGE_DELETE_ALL: &str = "message:delete_all";
 pub const MESSAGE_DELETE: &str = "message:delete";
 pub const MESSAGE_LOOKUP: &str = "message:lookup";
@@ -192,6 +193,7 @@ pub const ALL_ACLS: &[&str] = &[
     INSTANCE_CONFIG_VIEW,
     INSTANCE_LIMIT_CONFIG_UPDATE,
     INSTANCE_LIMIT_CONFIG_VIEW,
+    INVITE_DELETE,
     MESSAGE_DELETE_ALL,
     MESSAGE_DELETE,
     MESSAGE_LOOKUP,

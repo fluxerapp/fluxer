@@ -68,17 +68,17 @@ pub fn on_message(
   now_ms: Int,
   limits: Limits,
 ) -> #(PushBuffer, PushAction) {
-  case message.author == self_user {
-    True ->
+  case
+    message.author == self_user,
+    is_read(buffer, message) || message.suppressed
+  {
+    True, _ ->
       case message.channel, message.message {
         Some(channel), Some(id) -> #(on_ack(buffer, channel, id), Ignored)
         _, _ -> #(buffer, Ignored)
       }
-    False ->
-      case is_read(buffer, message) || message.suppressed {
-        True -> #(buffer, Ignored)
-        False -> route(buffer, message, eligible, now_ms, limits)
-      }
+    False, True -> #(buffer, Ignored)
+    False, False -> route(buffer, message, eligible, now_ms, limits)
   }
 }
 

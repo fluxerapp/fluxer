@@ -38,6 +38,7 @@ export interface ChannelRow {
 	voice_connection_limit: number | null;
 	rtc_region: string | null;
 	rtc_p2p: boolean | null;
+	moderators_see_anonymous_votes: boolean | null;
 	last_message_id: MessageID | null;
 	last_pin_timestamp: Date | null;
 	permission_overwrites: Map<RoleID | UserID, PermissionOverwrite> | null;
@@ -157,6 +158,7 @@ export const CHANNEL_COLUMNS = [
 	'voice_connection_limit',
 	'rtc_region',
 	'rtc_p2p',
+	'moderators_see_anonymous_votes',
 	'last_message_id',
 	'last_pin_timestamp',
 	'permission_overwrites',

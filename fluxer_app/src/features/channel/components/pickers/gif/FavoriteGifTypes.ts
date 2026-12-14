@@ -20,6 +20,7 @@ export interface FavoriteGifEntry {
 	media: Record<string, FavoriteGifMediaFormat>;
 	content_type: string;
 	placeholder: string | null;
+	favorite_item_id?: string;
 }
 
 const PREVIEW_TILE_CSS_WIDTH = 200;

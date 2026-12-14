@@ -11,7 +11,7 @@ name = "md_plaintext"
 path = "src/lib.rs"
 
 [dependencies]
-fluxer_markdown_parser = { workspace = true }
+fluxer-markdown-parser = { workspace = true }
 guild_rt = { workspace = true, optional = true }
 rustler = { workspace = true, optional = true }
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createHash} from 'node:crypto';
+import {passkeyMigrationRpIdFor} from '@app/api/auth/services/PasskeyRelyingParty';
 import {Config} from '@app/api/Config';
 import type {AgePolicyConfig} from '@app/api/config/APIConfig';
 import type {NatsGifProvider} from '@app/api/gif/NatsGifProvider';
@@ -14,6 +15,7 @@ import {
 } from '@app/api/instance/DiscoveryValidators';
 import {customBadgeImageUrl} from '@app/api/instance/InstanceAssetReferences';
 import type {BuiltInBadgeImages} from '@app/api/instance/InstanceConfigRepository';
+import {movedWebOrigins} from '@app/api/instance/LegacyWebOrigins';
 import {assertSetupToken} from '@app/api/instance/SetupToken';
 import {getStatusPageDetector} from '@app/api/instance/StatusPageDetector';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
@@ -137,6 +139,7 @@ function buildDiscoveryStaticInput(
 			emails_enabled: runtime.emailDeliveryState === EmailDeliveryStates.ON,
 			phone_verification_enabled: false,
 			discovery_enabled: Config.discovery.enabled,
+			...(Config.discovery.applicationsPaused ? {discovery_applications_paused: true} : {}),
 			account_identity: runtime.accountIdentity.mode,
 			tag_style: runtime.accountIdentity.tagStyle,
 			identifier_first: signIn.identifierFirst,
@@ -259,8 +262,7 @@ export function InstanceController(app: Hono<HonoEnv>) {
 			statusCode: 200,
 			security: [],
 			tags: ['Instance'],
-			description:
-				'Returns the instance discovery document including API endpoints, feature flags, and limits. This is the canonical discovery endpoint for all Fluxer clients.',
+			description: 'Returns the instance discovery document with endpoints, features and limits.',
 		}),
 		async (ctx) => {
 			ctx.header('Access-Control-Allow-Origin', '*');
@@ -357,7 +359,12 @@ export function InstanceController(app: Hono<HonoEnv>) {
 				...discovery,
 				version: resolveFluxerVersion(),
 				notice,
-				domain_migration: toDomainMigrationDiscovery(domainMigration),
+				domain_migration: toDomainMigrationDiscovery(
+					domainMigration,
+					movedWebOrigins(),
+					passkeyMigrationRpIdFor(Config.auth.passkeys.rpId),
+					Config.auth.passkeys.rpId,
+				),
 				guild_badges: badgeHead.value.badges.map(mapGuildBadge),
 				guild_badges_partial: badgeHead.value.partial,
 				custom_badges_version: getCustomBadgeCatalog().clientVersion(badgeHead.version),
@@ -387,8 +394,7 @@ export function InstanceController(app: Hono<HonoEnv>) {
 		OpenAPI({
 			operationId: 'list_instance_badges',
 			summary: 'List community badges',
-			description:
-				'Lists the custom badges that communities on this instance can show, in display order. Send ids to look up the badges listed in badge_ids of a community, or page through every badge with after and limit. Send the custom_badges_version from discovery as version. While that is still the current version, the response can be cached for a day.',
+			description: 'Lists the custom badges that guilds on this instance can show.',
 			responseSchema: InstanceBadgesResponse,
 			statusCode: 200,
 			security: [],
@@ -443,8 +449,7 @@ export function InstanceController(app: Hono<HonoEnv>) {
 			statusCode: 204,
 			security: [],
 			tags: ['Instance'],
-			description:
-				'Checks a setup token before the setup wizard asks for anything else. It returns 204 when the token is correct, and also when the instance no longer needs one. A missing or wrong token fails with the same field codes as registration and counts toward the same allowance of wrong tokens. The check never uses up the token.',
+			description: 'Checks the setup token of a new instance.',
 		}),
 		async (ctx) => {
 			const {setup_token} = ctx.req.valid('json');
@@ -470,8 +475,7 @@ export function InstanceController(app: Hono<HonoEnv>) {
 			statusCode: 200,
 			security: [],
 			tags: ['Instance'],
-			description:
-				'Sets how people sign in on a new self-hosted instance, and for email sign-in whether usernames are unique with no tag. Username sign-in always uses unique usernames. It works only before setup is finished and before the first account exists. After that it fails with ACCOUNT_IDENTITY_LOCKED. While the instance requires a setup token, the request must send it as setup_token.',
+			description: 'Sets how people sign in on a new self-hosted instance.',
 		}),
 		async (ctx) => {
 			const {mode, tag_style, setup_token} = ctx.req.valid('json');

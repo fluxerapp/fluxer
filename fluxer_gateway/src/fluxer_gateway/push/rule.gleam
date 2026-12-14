@@ -104,34 +104,40 @@ pub fn reads_connected(shape: Shape) -> Bool {
 }
 
 pub fn evaluate(shape: Shape, facts: Facts, now_ms now_ms: Int) -> Verdict {
-  case facts.user == shape.author {
-    True -> Ineligible(IsAuthor)
-    False ->
-      case shape.guild != 0 && !settings.mobile_push(facts.settings) {
-        True -> Ineligible(MobilePushOff)
-        False ->
-          case shape.data.thread {
-            Some(thread) if thread.forum_thread_created ->
-              forum(shape, facts.settings, thread, now_ms)
-            Some(thread) -> in_thread(shape, facts, thread, now_ms)
-            None -> in_channel(shape, facts, now_ms)
-          }
-      }
+  case
+    facts.user == shape.author,
+    shape.guild != 0 && !settings.mobile_push(facts.settings),
+    shape.data.thread
+  {
+    True, _, _ -> Ineligible(IsAuthor)
+    False, True, _ -> Ineligible(MobilePushOff)
+    False, False, Some(thread) if thread.forum_thread_created ->
+      forum(shape, facts.settings, thread, now_ms)
+    False, False, Some(thread) -> in_thread(shape, facts, thread, now_ms)
+    False, False, None -> in_channel(shape, facts, now_ms)
   }
 }
 
 fn in_channel(shape: Shape, facts: Facts, now_ms: Int) -> Verdict {
   let s = facts.settings
-  case settings.is_active(settings.mute(s), now_ms:) {
-    True -> Ineligible(GuildMuted)
-    False ->
-      case settings.override_muted(s, shape.channel, now_ms) {
-        True -> Ineligible(ChannelMuted)
-        False -> {
-          let level = level_in(shape, s, shape.channel)
-          allow(level, shape, True, facts, LevelAll)
-        }
-      }
+  allow(
+    level_in(shape, s, shape.channel),
+    shape,
+    True,
+    facts,
+    LevelAll,
+    channel_mute(s, shape.channel, now_ms),
+  )
+}
+
+fn channel_mute(s: Settings, channel: Int, now_ms: Int) -> Option(Why) {
+  case
+    settings.is_active(settings.mute(s), now_ms:),
+    settings.override_muted(s, channel, now_ms)
+  {
+    True, _ -> Some(GuildMuted)
+    False, True -> Some(ChannelMuted)
+    False, False -> None
   }
 }
 
@@ -151,39 +157,28 @@ fn in_thread(
     Ok(member) -> settings.is_active(member.mute, now_ms:)
     Error(Nil) -> False
   }
-  case settings.is_active(settings.mute(s), now_ms:) {
-    True -> Ineligible(GuildMuted)
-    False ->
-      case category_muted {
-        True -> Ineligible(CategoryMuted)
-        False ->
-          case settings.override_muted(s, thread.parent_id, now_ms) {
-            True -> Ineligible(ChannelMuted)
-            False ->
-              case member_muted {
-                True -> Ineligible(ThreadMuted)
-                False -> {
-                  let inherited = level_in(shape, s, thread.parent_id)
-                  case member {
-                    Error(Nil) ->
-                      allow(
-                        int.max(inherited, 1),
-                        shape,
-                        False,
-                        facts,
-                        ThreadLevelAll,
-                      )
-                    Ok(member) -> {
-                      let level =
-                        settings.explicit_thread_level(member.flags)
-                        |> option.unwrap(inherited)
-                      allow(level, shape, True, facts, ThreadLevelAll)
-                    }
-                  }
-                }
-              }
-          }
-      }
+  let muted = case
+    settings.is_active(settings.mute(s), now_ms:),
+    category_muted,
+    settings.override_muted(s, thread.parent_id, now_ms),
+    member_muted
+  {
+    True, _, _, _ -> Some(GuildMuted)
+    False, True, _, _ -> Some(CategoryMuted)
+    False, False, True, _ -> Some(ChannelMuted)
+    False, False, False, True -> Some(ThreadMuted)
+    False, False, False, False -> None
+  }
+  let inherited = level_in(shape, s, thread.parent_id)
+  case member {
+    Error(Nil) ->
+      allow(int.max(inherited, 1), shape, False, facts, ThreadLevelAll, muted)
+    Ok(member) -> {
+      let level =
+        settings.explicit_thread_level(member.flags)
+        |> option.unwrap(inherited)
+      allow(level, shape, True, facts, ThreadLevelAll, muted)
+    }
   }
 }
 
@@ -251,6 +246,7 @@ fn allow(
   everyone_counts: Bool,
   facts: Facts,
   all: Reason,
+  muted: Option(Why),
 ) -> Verdict {
   let private = message.is_private_channel(shape.data)
   let mention =
@@ -263,12 +259,13 @@ fn allow(
       settings.suppress_everyone(facts.settings),
       settings.suppress_roles(facts.settings),
     )
-  case level, private, mention {
-    2, _, _ -> Ineligible(LevelNone)
-    _, True, _ -> Eligible(PrivateChannelMessage)
-    _, False, Some(reason) -> Eligible(reason)
-    1, False, None -> Ineligible(NotMentioned)
-    _, False, None -> Eligible(all)
+  case level, private, mention, muted {
+    2, _, _, _ -> Ineligible(LevelNone)
+    _, True, _, None -> Eligible(PrivateChannelMessage)
+    _, _, Some(reason), _ -> Eligible(reason)
+    _, _, None, Some(why) -> Ineligible(why)
+    1, _, None, None -> Ineligible(NotMentioned)
+    _, _, None, None -> Eligible(all)
   }
 }
 
@@ -324,29 +321,21 @@ pub fn profile_verdict(shape: Shape, s: Settings) -> ProfileVerdict {
 }
 
 fn channel_profile(shape: Shape, s: Settings) -> ProfileVerdict {
-  case settings.is_active(settings.mute(s), now_ms: 0) {
-    True -> Never(GuildMuted)
-    False ->
-      case settings.override_muted(s, shape.channel, 0) {
-        True -> Never(ChannelMuted)
-        False -> {
-          let level = level_in(shape, s, shape.channel)
-          let suppress_everyone = settings.suppress_everyone(s)
-          let suppress_roles = settings.suppress_roles(s)
-          case level, message.is_private_channel(shape.data) {
-            2, _ -> Never(LevelNone)
-            _, True -> Always(PrivateChannelMessage)
-            1, False ->
-              IfMentioned(
-                suppress_everyone,
-                suppress_roles,
-                Ineligible(NotMentioned),
-              )
-            _, False ->
-              IfMentioned(suppress_everyone, suppress_roles, Eligible(LevelAll))
-          }
-        }
-      }
+  let suppress_everyone = settings.suppress_everyone(s)
+  let suppress_roles = settings.suppress_roles(s)
+  case
+    level_in(shape, s, shape.channel),
+    message.is_private_channel(shape.data),
+    channel_mute(s, shape.channel, 0)
+  {
+    2, _, _ -> Never(LevelNone)
+    _, _, Some(why) ->
+      IfMentioned(suppress_everyone, suppress_roles, Ineligible(why))
+    _, True, None -> Always(PrivateChannelMessage)
+    1, False, None ->
+      IfMentioned(suppress_everyone, suppress_roles, Ineligible(NotMentioned))
+    _, False, None ->
+      IfMentioned(suppress_everyone, suppress_roles, Eligible(LevelAll))
   }
 }
 

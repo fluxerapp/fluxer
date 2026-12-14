@@ -4,6 +4,7 @@
 /config/env/local.env
 
 /.direnv/
+/.envrc
 /.fluxer/
 /.pnpm-store/
 
@@ -30,13 +31,14 @@
 /fluxer_gateway/build/
 /fluxer_gateway/bouncer/build/
 /fluxer_gateway/bouncer_proto/build/
+/fluxer_gateway/lint/build/
 /fluxer_gateway/priv/
 /fluxer_static/desktop/spellcheck/dictionaries/*/*
 !/fluxer_static/desktop/spellcheck/dictionaries/dictionary-et@2.0.0/LICENSE
 !/fluxer_static/desktop/spellcheck/dictionaries/dictionary-eu@4.0.0/LICENSE
 
-/packages/markdown_parser/rust/fuzz/artifacts/
-/packages/markdown_parser/rust/fuzz/corpus/
+/fluxer_common/js/fluxer-markdown-parser/rust/fuzz/artifacts/
+/fluxer_common/js/fluxer-markdown-parser/rust/fuzz/corpus/
 
 /app-dist-output/
 /artifacts/

@@ -30,8 +30,6 @@ pub mod jobs_list_helpers;
 pub mod limit_config;
 pub mod login;
 pub mod messages_page;
-pub mod operator_pass_wall;
-pub mod payment_disputes;
 pub mod pending_registrations;
 pub mod profile_substring_bans;
 pub mod report_detail;

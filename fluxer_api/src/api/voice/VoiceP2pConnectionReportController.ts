@@ -16,7 +16,7 @@ export function VoiceP2pConnectionReportController(app: HonoApp) {
 			security: ['sessionToken'],
 			tags: ['Voice'],
 			deprecated: true,
-			description: 'Deprecated. Stores nothing. Returns 204 No Content.',
+			description: 'Deprecated and stores nothing.',
 		}),
 		async (ctx) => {
 			return ctx.body(null, 204);

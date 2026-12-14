@@ -6,6 +6,7 @@ import fluxer_gateway/core/session.{type SessionId}
 import fluxer_gateway/gateway/counter_table
 import fluxer_gateway/gateway/limits
 import fluxer_gateway/gateway/opcode.{type Opcode}
+import gleam/bool
 import gleam/list
 import gleam/option.{type Option, None, Some}
 
@@ -79,13 +80,10 @@ pub fn check(
   peer_ip: String,
   session: Option(SessionId),
 ) -> Verdict {
-  case limits.rate_limits_disabled() {
-    True -> Allowed(rates)
-    False ->
-      case shared_ip_ok(peer_ip) && shared_user_ok(session) {
-        False -> ConnectionLimited
-        True -> check_connection(rates, op, clock.system_ms())
-      }
+  use <- bool.guard(limits.rate_limits_disabled(), Allowed(rates))
+  case shared_ip_ok(peer_ip) && shared_user_ok(session) {
+    False -> ConnectionLimited
+    True -> check_connection(rates, op, clock.system_ms())
   }
 }
 

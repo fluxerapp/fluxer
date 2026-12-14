@@ -13,6 +13,7 @@ import {
 import type {
 	ClipboardWriteFileResult,
 	DownloadFileResult,
+	LinuxAppMenuEntryState,
 	MediaAccessType,
 	TrayPresenceStatus,
 } from '@electron/common/Types';
@@ -22,6 +23,7 @@ import {setHandoffReturnLinkSink} from '@electron/main/DeepLinks';
 import {getDesktopAppStorage} from '@electron/main/DesktopAppStorage';
 import {createDesktopAppStorageIpcRoutes} from '@electron/main/DesktopAppStorageIpc';
 import {getLaunchDesktopTroubleshootingSettings} from '@electron/main/DesktopDebugInfo';
+import {cleanupDesktopInstanceCertificateHandlers} from '@electron/main/DesktopInstanceCertificatesIpc';
 import {cleanupDesktopRuntimeConfigHandlers} from '@electron/main/DesktopRuntimeConfigIpc';
 import {
 	applyDesktopWindowBehaviorSettings,
@@ -31,6 +33,7 @@ import {
 	updateTrayRuntimeState,
 } from '@electron/main/DesktopTray';
 import {getDesktopUpdateState, observeDesktopUpdateState, startDesktopUpdate} from '@electron/main/DesktopUpdateGate';
+import {registerFavoritesCopiesHandlers} from '@electron/main/FavoritesCopiesIpc';
 import {DownloadChecksumError} from '@electron/main/FileDownloads';
 import {getGatewayOriginRegistry} from '@electron/main/GatewayOriginRegistry';
 import {retryBlockedGlobalShortcutHooks} from '@electron/main/GlobalShortcutsIpc';
@@ -41,6 +44,11 @@ import {
 	readLinuxAppearance,
 	subscribeLinuxAppearance,
 } from '@electron/main/LinuxAppearance';
+import {
+	dismissLinuxAppMenuEntryPrompt,
+	getLinuxAppMenuEntryState,
+	setLinuxAppMenuEntryEnabled,
+} from '@electron/main/LinuxDesktopEntry';
 import {setLinuxLauncherBadge} from '@electron/main/LinuxLauncherBadge';
 import {refreshTccStatus, registerMacTccIpcHandlers} from '@electron/main/MacTcc';
 import {setNativeStrings} from '@electron/main/MainI18n';
@@ -204,6 +212,7 @@ function applyUnreadBadge(badge: number): void {
 export function registerIpcHandlers(): void {
 	registerVoiceDebugEventSinkPopoutIpcHandlers();
 	registerVoiceBackgroundMediaCacheHandlers();
+	registerFavoritesCopiesHandlers();
 	ipcMain.handle(DESKTOP_MODULE_CHANNELS.ensure, (event, moduleName: unknown) => {
 		requirePrivilegedRendererDocumentSender(event, DESKTOP_MODULE_CHANNELS.ensure);
 		return ensureDesktopModule(moduleName);
@@ -237,6 +246,12 @@ export function registerIpcHandlers(): void {
 		mainWindow.webContents.send(DESKTOP_UPDATE_EVENTS.stateChanged, state);
 	});
 	ipcMain.handle('get-desktop-info', () => getDesktopInfo());
+	ipcMain.handle('linux-app-menu-entry-get', (): LinuxAppMenuEntryState => getLinuxAppMenuEntryState());
+	ipcMain.handle('linux-app-menu-entry-set', (_event, enabled: unknown): LinuxAppMenuEntryState => {
+		if (typeof enabled !== 'boolean') throw new Error('Invalid app menu entry value');
+		return setLinuxAppMenuEntryEnabled(enabled);
+	});
+	ipcMain.handle('linux-app-menu-entry-dismiss-prompt', (): void => dismissLinuxAppMenuEntryPrompt());
 	ipcMain.handle('get-gpu-info', () => getGpuInfo());
 	ipcMain.handle('get-app-metrics', () => getAppMetricsSnapshot());
 	ipcMain.handle('streamer-mode:get-capture-app-status', () => getStreamerModeCaptureAppStatus());
@@ -644,6 +659,7 @@ export function cleanupGatewayTransportHandlers(): void {
 
 export function cleanupIpcHandlers(_options: {quitting?: boolean} = {}): void {
 	cleanupDesktopRuntimeConfigHandlers();
+	cleanupDesktopInstanceCertificateHandlers();
 	browserHandoff?.cleanup();
 	browserHandoff = null;
 	setHandoffReturnLinkSink(null);

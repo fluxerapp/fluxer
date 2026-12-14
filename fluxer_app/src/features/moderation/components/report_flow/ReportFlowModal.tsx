@@ -3,6 +3,7 @@
 import * as Modal from '@app/features/app/components/dialogs/Modal';
 import Authentication from '@app/features/auth/state/Authentication';
 import {describeAccountTierBlock} from '@app/features/auth/utils/AccountTierPrompt';
+import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import {
 	BACK_DESCRIPTOR,
@@ -93,7 +94,7 @@ export interface ReportedGuild {
 }
 
 export type ReportFlowContext =
-	| {type: 'message'; message: Message}
+	| {type: 'message'; message: Message; channel?: Channel; savedItemId?: string}
 	| {type: 'user'; user: User; guildId?: string}
 	| {type: 'guild'; guild: ReportedGuild; inviteCode?: string};
 
@@ -114,7 +115,12 @@ const SURFACE = 'in_app';
 function toSubmissionTarget(context: ReportFlowContext): ReportFlowSubmissionTarget {
 	switch (context.type) {
 		case 'message':
-			return {type: 'message', channelId: context.message.channelId, messageId: context.message.id};
+			return {
+				type: 'message',
+				channelId: context.message.channelId,
+				messageId: context.message.id,
+				savedItemId: context.savedItemId,
+			};
 		case 'user':
 			return {type: 'user', userId: context.user.id, guildId: context.guildId};
 		case 'guild':
@@ -227,6 +233,7 @@ function describeReportTarget(i18n: I18n, context: ReportFlowContext): ReportTar
 				preview: (
 					<ReportFlowMessagePreview
 						message={context.message}
+						channel={context.channel}
 						data-flx="moderation.report-flow.report-flow-modal.describe-report-target.report-flow-message-preview"
 					/>
 				),

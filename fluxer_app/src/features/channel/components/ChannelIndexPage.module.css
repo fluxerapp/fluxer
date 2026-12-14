@@ -386,25 +386,6 @@
 	min-height: 0;
 }
 
-.stagePanel {
-	position: relative;
-	display: flex;
-	flex: 0 0 auto;
-	flex-direction: column;
-	max-width: min(60vw, max(17.5rem, calc(100% - 20rem)));
-	min-height: 0;
-	border-inline-start: 0.0625rem solid var(--background-modifier-accent);
-	background: var(--background-secondary);
-}
-
-.stagePanelFixed {
-	width: 21.25rem;
-}
-
-:global(.theme-light) .stagePanel {
-	background: var(--background-primary);
-}
-
 .sidePanelSlot {
 	display: contents;
 }

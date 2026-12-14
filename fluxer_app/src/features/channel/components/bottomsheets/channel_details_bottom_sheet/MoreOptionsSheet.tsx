@@ -19,7 +19,10 @@ import {
 } from '@app/features/channel/utils/ChannelMessageDescriptors';
 import {isGroupDmFull} from '@app/features/channel/utils/GroupDmUtils';
 import {
-	ADD_TO_FAVORITES_DESCRIPTOR,
+	addToFavoriteChannelsDescriptor,
+	removeFromFavoriteChannelsDescriptor,
+} from '@app/features/favorites/utils/FavoriteChannelsLabels';
+import {
 	COPY_CHANNEL_ID_DESCRIPTOR,
 	COPY_LINK_DESCRIPTOR,
 	COPY_USER_ID_DESCRIPTOR,
@@ -29,7 +32,6 @@ import {
 	INVITES_DESCRIPTOR,
 	MARK_AS_READ_DESCRIPTOR,
 	NOTIFICATION_SETTINGS_DESCRIPTOR,
-	REMOVE_FROM_FAVORITES_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import * as InviteUtils from '@app/features/invite/utils/InviteUtils';
 import Permission from '@app/features/permissions/state/Permission';
@@ -139,7 +141,7 @@ export const MoreOptionsSheet: React.FC<MoreOptionsSheetProps> = ({
 				icon: (
 					<FavoriteIcon filled={isFavorited} size={20} data-flx="channel.channel-details-bottom-sheet.favorite-icon" />
 				),
-				label: isFavorited ? i18n._(REMOVE_FROM_FAVORITES_DESCRIPTOR) : i18n._(ADD_TO_FAVORITES_DESCRIPTOR),
+				label: isFavorited ? i18n._(removeFromFavoriteChannelsDescriptor()) : i18n._(addToFavoriteChannelsDescriptor()),
 				onClick: () => {
 					onToggleFavorite();
 					onClose();

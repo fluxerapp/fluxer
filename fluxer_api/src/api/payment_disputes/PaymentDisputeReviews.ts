@@ -5,15 +5,9 @@ import type {UserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import {Db} from '@app/api/database/CassandraTypes';
-import type {
-	OperatorPassPurchaseRow,
-	OperatorPassRemovalHistoryRow,
-	OperatorPassUnitRow,
-} from '@app/api/database/types/OperatorPassTypes';
-import type {PaymentDisputeProduct, PaymentDisputeReviewRow} from '@app/api/database/types/PaymentDisputeTypes';
+import type {PaymentDisputeReviewRow} from '@app/api/database/types/PaymentDisputeTypes';
 import {resolveContactEmails} from '@app/api/instance/ContactEmails';
 import {Logger} from '@app/api/Logger';
-import {getOperatorPassWithdrawalRightEndsAt} from '@app/api/operator_pass/OperatorPassPurchaseRules';
 import type {PaymentDisputeRepository} from '@app/api/payment_disputes/PaymentDisputeRepository';
 import {extractId} from '@app/api/stripe/StripeUtils';
 import {PremiumPurchaseBlockedError} from '@fluxer/errors/src/domains/payment/PremiumPurchaseBlockedError';
@@ -43,7 +37,7 @@ const PAYMENT_DISPUTE_REVIEW_BLOCKERS = [
 export type PaymentDisputeReviewBlocker = (typeof PAYMENT_DISPUTE_REVIEW_BLOCKERS)[number];
 
 export interface PaymentDisputeSubject {
-	product: PaymentDisputeProduct;
+	product: string;
 	orderId: string;
 	invoiceNumber: string | null;
 	purchaserId: UserID;
@@ -91,59 +85,10 @@ export function getPaymentDisputeReviewBlockers(review: PaymentDisputeReviewRow)
 	if (review.perks_removed_at) {
 		blockers.push('perks_removed');
 	}
-	if (review.product === 'plutonium' && !underClosureTerms(review, disputedAt)) {
+	if (!underClosureTerms(review, disputedAt)) {
 		blockers.push('before_terms_effective');
 	}
 	return blockers;
-}
-
-function firstPerkRemovalBefore(history: ReadonlyArray<OperatorPassRemovalHistoryRow>, disputedAt: Date): Date | null {
-	let first: Date | null = null;
-	for (const entry of history) {
-		if (entry.removed_at.getTime() <= disputedAt.getTime() && (!first || entry.removed_at < first)) {
-			first = entry.removed_at;
-		}
-	}
-	return first;
-}
-
-function firstOperatorPassRefundAt(
-	purchase: OperatorPassPurchaseRow,
-	units: ReadonlyArray<OperatorPassUnitRow>,
-): Date | null {
-	let first = purchase.refunded_at ?? null;
-	for (const unit of units) {
-		if (unit.end_reason === 'refund' && unit.ended_at && (!first || unit.ended_at < first)) {
-			first = unit.ended_at;
-		}
-	}
-	return first;
-}
-
-export function getOperatorPassDisputeSubject(
-	purchase: OperatorPassPurchaseRow,
-	dispute: Stripe.Dispute,
-	holderRemovals: ReadonlyArray<OperatorPassRemovalHistoryRow>,
-	units: ReadonlyArray<OperatorPassUnitRow>,
-): PaymentDisputeSubject {
-	const disputedAt = purchase.disputed_at ?? new Date(dispute.created * 1000);
-	return {
-		product: 'operator_pass',
-		orderId: purchase.checkout_session_id,
-		invoiceNumber: purchase.invoice_number ?? null,
-		purchaserId: purchase.purchaser_id,
-		isGift: false,
-		paymentIntentId: purchase.payment_intent_id ?? null,
-		amountMinor: purchase.amount_minor,
-		currency: purchase.currency,
-		disputedAt,
-		purchasedAt: purchase.purchased_at ?? null,
-		perksStartedAt: purchase.delivered_at ?? purchase.perks_granted_at ?? null,
-		withdrawalEndsAt: getOperatorPassWithdrawalRightEndsAt(purchase),
-		withdrawnAt: purchase.withdrawn_at ?? null,
-		refundedAt: firstOperatorPassRefundAt(purchase, units),
-		perksRemovedAt: firstPerkRemovalBefore(holderRemovals, disputedAt),
-	};
 }
 
 function getEvidenceDueBy(dispute: Stripe.Dispute): Date | null {
@@ -255,7 +200,6 @@ export class PaymentDisputeReviewService {
 			currency: review.currency,
 			evidenceDueBy: review.evidence_due_by ?? null,
 			blockers: getPaymentDisputeReviewBlockers(review),
-			reviewUrl: `${Config.endpoints.admin}/payment-disputes`,
 		});
 		if (!sent) {
 			Logger.warn({disputeId: review.dispute_id}, 'Failed to email staff about a new payment dispute review');

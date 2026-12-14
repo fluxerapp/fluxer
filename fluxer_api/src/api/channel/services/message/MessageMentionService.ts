@@ -317,7 +317,7 @@ export class MessageMentionService {
 				channelMentionPromise,
 			]);
 			const filteredRoles = canMentionRoles ? roles : roles.filter((role) => role.mentionable);
-			const validUserIds = await this.filterSuppressedSelfMentions({
+			const validUserIds = await this.filterSuppressedMentions({
 				validUsers: users,
 				validUserIds: users.map((u) => u.id),
 				message,
@@ -335,7 +335,7 @@ export class MessageMentionService {
 			channelMentionPromise,
 		]);
 		return {
-			validUserIds: await this.filterSuppressedSelfMentions({
+			validUserIds: await this.filterSuppressedMentions({
 				validUsers,
 				validUserIds,
 				message,
@@ -394,7 +394,7 @@ export class MessageMentionService {
 		});
 	}
 
-	private async filterSuppressedSelfMentions({
+	private async filterSuppressedMentions({
 		validUsers,
 		validUserIds,
 		message,
@@ -406,35 +406,19 @@ export class MessageMentionService {
 		if (validUserIds.length === 0 || message.webhookId != null || message.authorId == null) {
 			return validUserIds;
 		}
-		const author = await this.userRepository.findUnique(message.authorId);
-		if (!author || author.isBot) {
-			return validUserIds;
-		}
-		const authorHasStaffFlag = (author.flags & UserFlags.STAFF) === UserFlags.STAFF;
-		if (authorHasStaffFlag) {
-			return validUserIds;
-		}
-		const staffTargets = validUsers.filter((user) => (user.flags & UserFlags.STAFF) === UserFlags.STAFF);
-		if (staffTargets.length === 0) {
-			return validUserIds;
-		}
-		const suppressedUserIds = new Set<UserID>();
-		const targetSettings = await Promise.all(
-			staffTargets.map(async (targetUser) => ({
-				targetUserId: targetUser.id,
-				settings: await this.userRepository.findSettings(targetUser.id),
-			})),
+		const suppressedUserIds = new Set(
+			validUsers
+				.filter(
+					(user) =>
+						(user.flags & UserFlags.SUPPRESS_UNPRIVILEGED_MENTIONS) === UserFlags.SUPPRESS_UNPRIVILEGED_MENTIONS,
+				)
+				.map((user) => user.id),
 		);
-		for (const {targetUserId, settings} of targetSettings) {
-			if (!settings?.suppressUnprivilegedSelfMentions) {
-				continue;
-			}
-			if (settings.suppressUnprivilegedSelfMentionBypassUserIds.has(author.id)) {
-				continue;
-			}
-			suppressedUserIds.add(targetUserId);
-		}
 		if (suppressedUserIds.size === 0) {
+			return validUserIds;
+		}
+		const author = await this.userRepository.findUnique(message.authorId);
+		if (!author || author.isBot || (author.flags & UserFlags.STAFF) === UserFlags.STAFF) {
 			return validUserIds;
 		}
 		return validUserIds.filter((userId) => !suppressedUserIds.has(userId));

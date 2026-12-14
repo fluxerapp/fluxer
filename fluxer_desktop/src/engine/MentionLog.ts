@@ -6,6 +6,10 @@ import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 
 const MENTION_LOG_KEEP = 200;
 
+function isUserNameRecord(value: unknown): value is Record<string, string> {
+	return isRecord(value) && Object.values(value).every((name) => typeof name === 'string');
+}
+
 function mentionCreatedAt(mention: AccountEngineMention): number {
 	const parsed = Date.parse(mention.timestamp);
 	return Number.isFinite(parsed) ? parsed : 0;
@@ -67,8 +71,10 @@ export class MentionLog {
 			) {
 				continue;
 			}
+			const {mentionedUserNames} = value;
 			mentions.push({
 				...value,
+				mentionedUserNames: isUserNameRecord(mentionedUserNames) ? mentionedUserNames : undefined,
 				messageId,
 				channelId,
 				guildId,

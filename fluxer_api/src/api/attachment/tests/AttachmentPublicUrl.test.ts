@@ -111,15 +111,15 @@ describe('attachment links', () => {
 		});
 	});
 
-	test('links to stored attachments are only sent to the unfurler while the setting is off', () => {
+	test('links to stored attachments are only sent to the unfurler while the setting is off', async () => {
 		const stored = media(`/attachments/${CHANNEL_ID}/${ATTACHMENT_ID}/cat.png`);
 		const proxied = api(`/channels/${CHANNEL_ID}/attachments/${ATTACHMENT_ID}/cat.png?mid=${MESSAGE_ID}`);
 		const content = `${stored}?ex=1&is=2&hm=3 ${proxied} https://example.test/page`;
-		const off = extractURLs(content);
+		const off = await extractURLs(content);
 		expect(off).toContain(stored);
 		expect(off).toContain(proxied);
 		setCachedProxyAttachmentsThroughApi(true);
-		expect(extractURLs(content)).toEqual(['https://example.test/page']);
+		expect(await extractURLs(content)).toEqual(['https://example.test/page']);
 	});
 
 	test('a media link names its message only when the message owns the stored file', () => {

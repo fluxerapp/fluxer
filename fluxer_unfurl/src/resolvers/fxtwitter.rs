@@ -2,9 +2,11 @@
 
 use super::default_helpers::format_timestamp;
 use super::{ResolveContext, Resolver, ResolverResult};
+use crate::allowed_hosts::ANY_HOST;
 use crate::http_fetch;
 use crate::text_limits;
 use crate::types::{EmbedAuthor, EmbedFooter, EmbedMedia, MessageEmbed};
+use fluxer_markdown_parser::escape_markdown;
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 use std::future::Future;
@@ -414,8 +416,14 @@ async fn resolve_status(
     request: &FxStatusRequest,
 ) -> anyhow::Result<ResolverResult> {
     let api_url = fxtwitter_api_url(request);
-    let result =
-        http_fetch::fetch_url(&ctx.http_client, &api_url, API_MAX_BYTES, API_TIMEOUT).await?;
+    let result = http_fetch::fetch_url(
+        &ctx.http_client,
+        &api_url,
+        &ANY_HOST,
+        API_MAX_BYTES,
+        API_TIMEOUT,
+    )
+    .await?;
     if result.status != 200 {
         return Ok(ResolverResult { embeds: vec![] });
     }
@@ -987,18 +995,4 @@ fn linkify_url(url: &str) -> String {
         .or_else(|| url.strip_prefix("http://"))
         .unwrap_or(url);
     format!("[{label}]({url})")
-}
-
-fn escape_markdown(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for ch in text.chars() {
-        if matches!(
-            ch,
-            '\\' | '*' | '_' | '~' | '`' | '|' | '>' | '[' | ']' | '(' | ')' | '.'
-        ) {
-            out.push('\\');
-        }
-        out.push(ch);
-    }
-    out
 }

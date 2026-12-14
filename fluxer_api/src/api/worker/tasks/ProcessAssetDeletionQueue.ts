@@ -2,6 +2,7 @@
 
 import {createGuildID, createRoleID, createUserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
+import {noteFavoriteSourcesGone} from '@app/api/favorites/FavoritesJobs';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {stripAnimationPrefix} from '@app/api/infrastructure/AssetEntitlementUtils';
 import type {IPurgeQueue} from '@app/api/infrastructure/CachePurgeQueue';
@@ -175,6 +176,7 @@ async function processStoredAsset(
 		if (!isNotFound) throw error;
 		Logger.debug({s3Key: item.s3Key}, 'Asset already deleted from S3 (NotFound)');
 	}
+	await noteFavoriteSourcesGone([item.s3Key]);
 	return 'deleted';
 }
 

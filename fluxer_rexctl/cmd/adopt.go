@@ -232,7 +232,7 @@ func (a *adoption) build() error {
 		} else {
 			values[k] = v
 		}
-		if strings.HasPrefix(k, "FLUXER_") && k != rt.EdgeModeVar && !slices.Contains(known, k) {
+		if _, _, override := settings.Override(k); strings.HasPrefix(k, "FLUXER_") && k != rt.EdgeModeVar && !slices.Contains(known, k) && !override {
 			a.unknown = append(a.unknown, k)
 		}
 	}

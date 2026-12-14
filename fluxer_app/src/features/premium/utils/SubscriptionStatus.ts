@@ -10,8 +10,10 @@ import {getStoreOwnedSubscription} from '@app/features/premium/utils/PremiumUtil
 import type {User} from '@app/features/user/models/User';
 import {UserPremiumTypes} from '@fluxer/constants/src/UserConstants';
 import {MS_PER_DAY} from '@fluxer/date_utils/src/DateConstants';
-import type {PremiumStateResponse} from '@fluxer/schema/src/domains/premium/PremiumSchemas';
-import type {PremiumStoreSubscriptionState} from '@fluxer/schema/src/domains/premium/StoreBillingSchemas';
+import type {
+	PremiumStateResponse,
+	PremiumStoreSubscriptionState,
+} from '@fluxer/schema/src/domains/premium/PremiumSchemas';
 
 export interface GracePeriodInfo {
 	isInGracePeriod: boolean;

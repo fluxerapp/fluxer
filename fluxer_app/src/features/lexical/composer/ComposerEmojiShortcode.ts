@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import UnicodeEmojis from '@app/features/expressions/utils/UnicodeEmojis';
-import {$isInsideMarkdownCode} from '@app/features/lexical/composer/ComposerMarkdownHighlight';
+import {$paragraphSourcePosition} from '@app/features/lexical/composer/ComposerMarkdownHighlight';
 import {
 	$captureSelectionOffsets,
 	$getComposerNodeDisplayStart,
 	$selectComposerNodeBoundary,
 	$selectComposerRange,
 } from '@app/features/lexical/composer/composerOffsets';
+import {isInsideMarkdownCode} from '@app/features/lexical/composer/markdownSpans';
 import {$isComposerBlockquoteLineNode} from '@app/features/lexical/composer/nodes/ComposerBlockquoteLineNode';
 import {$createComposerCustomEmojiNode} from '@app/features/lexical/composer/nodes/ComposerCustomEmojiNode';
 import {
@@ -15,7 +16,12 @@ import {
 	$isComposerStandardEmojiNode,
 } from '@app/features/lexical/composer/nodes/ComposerStandardEmojiNode';
 import {$isSyntaxMarkerNode} from '@app/features/lexical/composer/nodes/SyntaxMarkerNode';
-import {findTypedEmojiShortcode, type TypedEmojiMatch} from '@app/features/messaging/utils/markdown/TypedEmojiMatch';
+import {
+	findTypedEmojiShortcode,
+	readTypedEmojiSource,
+	type TypedEmojiMatch,
+	type TypedEmojiSource,
+} from '@app/features/messaging/utils/markdown/TypedEmojiMatch';
 import {isReactionShorthandText} from '@app/features/messaging/utils/ReactionShorthandUtils';
 import type {ResolvedTypedEmoji} from '@app/features/messaging/utils/TypedEmojiShortcodeUtils';
 import {$getRoot, type LexicalEditor, TextNode} from 'lexical';
@@ -54,8 +60,23 @@ interface EmojiToken extends TypedEmojiMatch {
 	surrogate: boolean;
 }
 
-function findNextEmojiToken(text: string, startIndex: number): EmojiToken | null {
-	const shortcode = findTypedEmojiShortcode(text, startIndex);
+interface NodeEmojiSource {
+	typed: TypedEmojiSource;
+	offset: number;
+	length: number;
+}
+
+function findNodeShortcode(nodeSource: NodeEmojiSource, startIndex: number): TypedEmojiMatch | null {
+	const {typed, offset, length} = nodeSource;
+	const match = findTypedEmojiShortcode(typed, offset + startIndex);
+	if (match == null || match.end > offset + length) {
+		return null;
+	}
+	return {start: match.start - offset, end: match.end - offset, name: match.name};
+}
+
+function findNextEmojiToken(nodeSource: NodeEmojiSource, text: string, startIndex: number): EmojiToken | null {
+	const shortcode = findNodeShortcode(nodeSource, startIndex);
 	const surrogate = findUnicodeEmoji(text, startIndex);
 	if (shortcode == null) {
 		return surrogate == null ? null : {...surrogate, surrogate: true};
@@ -72,16 +93,6 @@ interface EmojiTokenEdit {
 	replacement: ResolvedTypedEmoji | string;
 }
 
-function isEscapedAt(text: string, index: number): boolean {
-	let backslashes = 0;
-	let cursor = index - 1;
-	while (cursor >= 0 && text[cursor] === '\\') {
-		backslashes += 1;
-		cursor -= 1;
-	}
-	return backslashes % 2 === 1;
-}
-
 function $convertEmojiShortcode(node: TextNode, resolve: ComposerEmojiResolver, parserFlags?: number): void {
 	if ($isSyntaxMarkerNode(node) || node.hasFormat('code') || isReactionShorthandText($getRoot().getTextContent())) {
 		return;
@@ -90,19 +101,30 @@ function $convertEmojiShortcode(node: TextNode, resolve: ComposerEmojiResolver, 
 	if (parent == null || (parent.getType() !== 'paragraph' && !$isComposerBlockquoteLineNode(parent))) {
 		return;
 	}
+	const position = $paragraphSourcePosition(node);
+	if (position == null) {
+		return;
+	}
 	const text = node.getTextContent();
+	const nodeSource: NodeEmojiSource = {
+		typed: readTypedEmojiSource(position.source, parserFlags),
+		offset: position.offset,
+		length: text.length,
+	};
 	const edits: Array<EmojiTokenEdit> = [];
 	let searchFrom = 0;
 	while (true) {
-		const match = findNextEmojiToken(text, searchFrom);
+		const match = findNextEmojiToken(nodeSource, text, searchFrom);
 		if (match == null) {
 			break;
 		}
 		searchFrom = match.end;
-		if ($isInsideMarkdownCode(node, match.start, match.end, parserFlags)) {
+		if (
+			isInsideMarkdownCode(position.source, position.offset + match.start, position.offset + match.end, parserFlags)
+		) {
 			continue;
 		}
-		if (isEscapedAt(text, match.start)) {
+		if (nodeSource.typed.escapes.has(position.offset + match.start - 1)) {
 			if (match.surrogate) {
 				edits.push({start: match.start, end: match.end, replacement: `:${match.name}:`});
 			}

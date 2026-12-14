@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::{ResolveContext, Resolver, ResolverResult};
+use crate::allowed_hosts::{ANY_HOST, AllowedHosts};
 use crate::http_fetch;
 use crate::media_proxy::MediaProxyClient;
 use crate::network_policy;
@@ -86,6 +87,7 @@ async fn resolve_profile(
     let result = http_fetch::fetch_url(
         &ctx.http_client,
         &api_url,
+        &ANY_HOST,
         256 * 1024,
         Duration::from_secs(5),
     )
@@ -304,6 +306,7 @@ async fn resolve_post(
     let result = http_fetch::fetch_url(
         &ctx.http_client,
         &api_url,
+        &ANY_HOST,
         512 * 1024,
         Duration::from_secs(5),
     )
@@ -699,7 +702,7 @@ async fn process_video_embed(
         return (None, None);
     };
 
-    let service_endpoint = resolve_service_endpoint(&ctx.http_client, did).await;
+    let service_endpoint = resolve_service_endpoint(&ctx.http_client, ctx.allowed_hosts, did).await;
     let direct_url =
         format!("{service_endpoint}/xrpc/com.atproto.sync.getBlob?did={did}&cid={cid}");
     let Ok(meta) = ctx.media_proxy.get_metadata(&direct_url, nsfw_mode).await else {
@@ -940,7 +943,7 @@ async fn resolve_did(client: &reqwest::Client, handle: &str) -> Option<String> {
         "{BLUESKY_API_BASE}/com.atproto.identity.resolveHandle?handle={}",
         urlencoding::encode(handle)
     );
-    let r = http_fetch::fetch_url(client, &url, 128 * 1024, Duration::from_secs(5))
+    let r = http_fetch::fetch_url(client, &url, &ANY_HOST, 128 * 1024, Duration::from_secs(5))
         .await
         .ok()?;
     if r.status != 200 {
@@ -962,21 +965,32 @@ struct DidService {
     service_endpoint: Option<String>,
 }
 
-async fn resolve_service_endpoint(client: &reqwest::Client, did: &str) -> String {
+async fn resolve_service_endpoint(
+    client: &reqwest::Client,
+    allowed_hosts: &AllowedHosts,
+    did: &str,
+) -> String {
     if let Some(cached) = service_endpoint_cache().get(did).await {
         return cached;
     }
-    let did_doc_url = if did.starts_with("did:web:") {
-        format!(
+    let (did_doc_url, did_doc_hosts) = if did.starts_with("did:web:") {
+        let url = format!(
             "https://{}/.well-known/did.json",
             did.split(':').nth(2).unwrap_or_default()
-        )
+        );
+        (url, allowed_hosts)
     } else {
-        format!("https://plc.directory/{did}")
+        (format!("https://plc.directory/{did}"), &ANY_HOST)
     };
     let fallback = "https://bsky.social".to_owned();
-    let Ok(result) =
-        http_fetch::fetch_url(client, &did_doc_url, 256 * 1024, Duration::from_secs(5)).await
+    let Ok(result) = http_fetch::fetch_url(
+        client,
+        &did_doc_url,
+        did_doc_hosts,
+        256 * 1024,
+        Duration::from_secs(5),
+    )
+    .await
     else {
         return fallback;
     };
@@ -993,7 +1007,7 @@ async fn resolve_service_endpoint(client: &reqwest::Client, did: &str) -> String
         .find(|service| service.service_type.as_deref() == Some("AtprotoPersonalDataServer"))
         .and_then(|service| service.service_endpoint);
     let service_endpoint = match candidate {
-        Some(endpoint) if is_safe_service_endpoint(&endpoint).await => endpoint,
+        Some(endpoint) if is_safe_service_endpoint(allowed_hosts, &endpoint).await => endpoint,
         _ => fallback,
     };
     service_endpoint_cache()
@@ -1002,9 +1016,9 @@ async fn resolve_service_endpoint(client: &reqwest::Client, did: &str) -> String
     service_endpoint
 }
 
-async fn is_safe_service_endpoint(endpoint: &str) -> bool {
+async fn is_safe_service_endpoint(allowed_hosts: &AllowedHosts, endpoint: &str) -> bool {
     match network_policy::parse_url(endpoint) {
-        Ok(url) => network_policy::validate_url(&url).await.is_ok(),
+        Ok(url) => allowed_hosts.allows(&url) && network_policy::validate_url(&url).await.is_ok(),
         Err(_) => false,
     }
 }

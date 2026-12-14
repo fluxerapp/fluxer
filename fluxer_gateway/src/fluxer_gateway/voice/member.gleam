@@ -194,56 +194,69 @@ fn sync(step: Step, ctx: Ctx, targets: List(#(VoiceKey, Entry))) -> Step {
     let #(key, value) = pair
     case store.has_key(acc.state.states, key), entry.channel(value) {
       False, _ | True, None -> acc
-      True, Some(channel) -> {
-        let user = voice_key.user(key)
-        let kept =
-          guild_state.has_base_access(ctx, acc.state, user, channel)
-          || {
-            guild_state.is_stage(ctx, channel)
-            && guild_state.can_view_and_connect(ctx, user, channel)
-          }
-        case kept {
-          False ->
-            case entry.is_p2p(value) {
-              True -> connection.remove_one(acc, ctx, key, value)
-              False -> {
-                guild_state.spawn_force_disconnect(acc.state.guild, value)
-                acc
-              }
-            }
-          True -> {
-            let perms =
-              guild_state.voice_permissions(ctx, acc.state, user, channel)
-            let streaming =
-              entry.has(value, voice_state.SelfStream)
-              || entry.has(value, voice_state.SelfVideo)
-            let acc = case !perms.can_stream && streaming {
-              True -> {
-                let cleared =
-                  value
-                  |> entry.set_flag(voice_state.SelfStream, False)
-                  |> entry.set_flag(voice_state.SelfVideo, False)
-                acc
-                |> guild_state.map_state(fn(state) {
-                  State(..state, states: store.put(state.states, key, cleared))
-                })
-                |> guild_state.broadcast(cleared, Some(channel))
-              }
-              False -> acc
-            }
-            push(
-              ctx,
-              acc.state.guild,
-              channel,
-              value,
-              entry.has(value, voice_state.Mute),
-              entry.has(value, voice_state.Deaf),
-              perms,
-            )
-            acc
-          }
-        }
-      }
+      True, Some(channel) -> sync_one(acc, ctx, key, value, channel)
     }
   })
+}
+
+fn sync_one(
+  acc: Step,
+  ctx: Ctx,
+  key: VoiceKey,
+  value: Entry,
+  channel: ChannelId,
+) -> Step {
+  let user = voice_key.user(key)
+  let kept =
+    guild_state.has_base_access(ctx, acc.state, user, channel)
+    || {
+      guild_state.is_stage(ctx, channel)
+      && guild_state.can_view_and_connect(ctx, user, channel)
+    }
+  case kept, entry.is_p2p(value) {
+    False, True -> connection.remove_one(acc, ctx, key, value)
+    False, False -> {
+      guild_state.spawn_force_disconnect(acc.state.guild, value)
+      acc
+    }
+    True, _ -> refresh_kept(acc, ctx, key, value, user, channel)
+  }
+}
+
+fn refresh_kept(
+  acc: Step,
+  ctx: Ctx,
+  key: VoiceKey,
+  value: Entry,
+  user: UserId,
+  channel: ChannelId,
+) -> Step {
+  let perms = guild_state.voice_permissions(ctx, acc.state, user, channel)
+  let streaming =
+    entry.has(value, voice_state.SelfStream)
+    || entry.has(value, voice_state.SelfVideo)
+  let acc = case !perms.can_stream && streaming {
+    True -> {
+      let cleared =
+        value
+        |> entry.set_flag(voice_state.SelfStream, False)
+        |> entry.set_flag(voice_state.SelfVideo, False)
+      acc
+      |> guild_state.map_state(fn(state) {
+        State(..state, states: store.put(state.states, key, cleared))
+      })
+      |> guild_state.broadcast(cleared, Some(channel))
+    }
+    False -> acc
+  }
+  push(
+    ctx,
+    acc.state.guild,
+    channel,
+    value,
+    entry.has(value, voice_state.Mute),
+    entry.has(value, voice_state.Deaf),
+    perms,
+  )
+  acc
 }

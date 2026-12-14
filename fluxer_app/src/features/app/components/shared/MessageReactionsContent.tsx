@@ -6,10 +6,10 @@ import {useHover} from '@app/features/app/hooks/useHover';
 import reactionStyles from '@app/features/channel/components/MessageReactions.module.css';
 import {ReactionImage} from '@app/features/messaging/components/ReactionImage';
 import {
-	emojiEquals,
 	getEmojiName,
 	getEmojiNameWithColons,
 	getReactionKey,
+	type ReactionEmoji,
 	useEmojiURL,
 } from '@app/features/messaging/utils/ReactionUtils';
 import {Avatar} from '@app/features/ui/components/Avatar';
@@ -25,7 +25,7 @@ import {useLingui} from '@lingui/react/macro';
 import {XIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
-import {type MouseEvent, type UIEvent, useCallback} from 'react';
+import {type MouseEvent, type ReactNode, type UIEvent, useCallback} from 'react';
 
 const MESSAGE_DESCRIPTOR = msg({
 	message: '{emojiName}, {reactionCountText}',
@@ -38,80 +38,192 @@ const REMOVE_REACTION_FROM_DESCRIPTOR = msg({
 		'Short label in the shared app message reactions content. Preserve {displayName}; it is inserted by code. Keep the tone plain and specific.',
 });
 
-interface ReactionFilterButtonProps {
-	reaction: MessageReaction;
+export interface CountFilterItem {
+	key: string;
+	count: number;
+	ariaLabel: string;
+	label?: string;
+	tooltip?: string;
+	animated?: boolean;
+	renderIcon?: (isHovering: boolean) => ReactNode;
+}
+
+interface CountFilterButtonProps {
+	item: CountFilterItem;
+	appearance: 'pill' | 'row';
 	isSelected: boolean;
 	onSelect: () => void;
 	onContextMenu?: (event: MouseEvent<HTMLButtonElement>) => void;
 	showTooltip: boolean;
 }
 
-const ReactionFilterButton = observer(
-	({reaction, isSelected, onSelect, onContextMenu, showTooltip}: ReactionFilterButtonProps) => {
-		const {i18n} = useLingui();
+const CountFilterButton = observer(
+	({item, appearance, isSelected, onSelect, onContextMenu, showTooltip}: CountFilterButtonProps) => {
 		const [hoverRef, isHovering] = useHover();
-		const emojiHasAnimatedVariant = reaction.emoji.animated === true;
-		const emojiName = getEmojiName(reaction.emoji);
-		const emojiUrl = useEmojiURL({emoji: reaction.emoji, isHovering});
-		const reactionCountText = plural(
-			{count: reaction.count},
-			{
-				one: '# reaction',
-				other: '# reactions',
-			},
-		);
-		const ariaLabel = i18n._(MESSAGE_DESCRIPTOR, {emojiName, reactionCountText});
+		const icon = item.renderIcon?.(isHovering) ?? null;
 		const button = (
-			<FocusRing offset={-2} data-flx="app.message-reactions-content.reaction-filter-button.focus-ring">
+			<FocusRing offset={-2} data-flx="app.message-reactions-content.count-filter-button.focus-ring">
 				<button
 					type="button"
-					aria-label={ariaLabel}
+					aria-label={item.ariaLabel}
 					aria-pressed={isSelected}
 					onClick={onSelect}
 					onContextMenu={onContextMenu}
-					ref={emojiHasAnimatedVariant ? hoverRef : undefined}
-					className={clsx(
-						reactionStyles.reactionButton,
-						styles.filterButton,
-						isSelected ? styles.filterButtonSelected : styles.filterButtonIdle,
-					)}
-					data-flx="app.message-reactions-content.reaction-filter-button.filter-button.select"
+					ref={item.animated ? hoverRef : undefined}
+					className={
+						appearance === 'pill'
+							? clsx(
+									reactionStyles.reactionButton,
+									styles.filterButton,
+									isSelected ? styles.filterButtonSelected : styles.filterButtonIdle,
+								)
+							: clsx(styles.rowFilterButton, isSelected && styles.rowFilterButtonSelected)
+					}
+					data-flx="app.message-reactions-content.count-filter-button.filter-button.select"
 				>
-					<div
-						className={reactionStyles.reactionInner}
-						data-flx="app.message-reactions-content.reaction-filter-button.div"
-					>
-						{emojiUrl ? (
-							<ReactionImage
-								className={clsx('emoji', reactionStyles.emoji)}
-								src={emojiUrl}
-								alt={emojiName}
-								aria-hidden={true}
-								draggable={false}
-								data-flx="app.message-reactions-content.reaction-filter-button.emoji"
-							/>
-						) : null}
+					{appearance === 'pill' ? (
 						<div
-							className={reactionStyles.countWrapper}
-							data-flx="app.message-reactions-content.reaction-filter-button.div--2"
+							className={reactionStyles.reactionInner}
+							data-flx="app.message-reactions-content.count-filter-button.div"
 						>
-							{reaction.count}
+							{icon}
+							<div
+								className={reactionStyles.countWrapper}
+								data-flx="app.message-reactions-content.count-filter-button.div--2"
+							>
+								{item.count}
+							</div>
 						</div>
-					</div>
+					) : (
+						<>
+							{icon}
+							<span
+								className={styles.rowFilterLabel}
+								data-flx="app.message-reactions-content.count-filter-button.label"
+							>
+								{item.label}
+							</span>
+							<span
+								className={styles.rowFilterCount}
+								data-flx="app.message-reactions-content.count-filter-button.count"
+							>
+								{item.count}
+							</span>
+						</>
+					)}
 				</button>
 			</FocusRing>
 		);
-		if (!showTooltip) {
+		if (!showTooltip || !item.tooltip) {
 			return button;
 		}
 		return (
-			<Tooltip
-				text={getEmojiNameWithColons(reaction.emoji)}
-				position="left"
-				data-flx="app.message-reactions-content.reaction-filter-button.tooltip"
-			>
+			<Tooltip text={item.tooltip} position="left" data-flx="app.message-reactions-content.count-filter-button.tooltip">
 				{button}
 			</Tooltip>
+		);
+	},
+);
+
+interface CountFilterListProps {
+	items: ReadonlyArray<CountFilterItem>;
+	selectedKey: string | null;
+	onSelect: (key: string) => void;
+	variant: 'modal' | 'sheet';
+	appearance?: 'pill' | 'row';
+	onItemLongPress?: (key: string) => void;
+	onItemContextMenu?: (key: string, event: MouseEvent<HTMLButtonElement>) => void;
+}
+
+export const CountFilterList = observer(
+	({
+		items,
+		selectedKey,
+		onSelect,
+		variant,
+		appearance = 'pill',
+		onItemLongPress,
+		onItemContextMenu,
+	}: CountFilterListProps) => {
+		if (items.length === 0) {
+			return null;
+		}
+		const isHorizontal = variant === 'sheet';
+		const listClassName = clsx(
+			styles.filtersList,
+			isHorizontal ? styles.filtersListHorizontal : styles.filtersListVertical,
+			appearance === 'row' && !isHorizontal && styles.filtersListRows,
+		);
+		const itemClassName = clsx(
+			styles.filterItem,
+			isHorizontal ? styles.filterItemHorizontal : styles.filterItemVertical,
+			appearance === 'row' && !isHorizontal && styles.filterItemRow,
+		);
+		return (
+			<Scroller
+				key="message-reactions-filter-scroller"
+				orientation={isHorizontal ? 'horizontal' : 'vertical'}
+				className={styles.filtersScroller}
+				data-flx="app.message-reactions-content.count-filter-list.filters-scroller"
+			>
+				<div className={listClassName} data-flx="app.message-reactions-content.count-filter-list.div">
+					{items.map((item) => {
+						const button = (
+							<CountFilterButton
+								item={item}
+								appearance={appearance}
+								isSelected={item.key === selectedKey}
+								onSelect={() => onSelect(item.key)}
+								onContextMenu={
+									onItemContextMenu
+										? (event: MouseEvent<HTMLButtonElement>) => onItemContextMenu(item.key, event)
+										: undefined
+								}
+								showTooltip={variant === 'modal'}
+								data-flx="app.message-reactions-content.count-filter-list.count-filter-button.select"
+							/>
+						);
+						if (onItemLongPress) {
+							return (
+								<LongPressable
+									key={item.key}
+									className={itemClassName}
+									onLongPress={() => onItemLongPress(item.key)}
+									data-flx="app.message-reactions-content.count-filter-list.long-pressable"
+								>
+									{button}
+								</LongPressable>
+							);
+						}
+						return (
+							<div
+								key={item.key}
+								className={itemClassName}
+								data-flx="app.message-reactions-content.count-filter-list.div--2"
+							>
+								{button}
+							</div>
+						);
+					})}
+				</div>
+			</Scroller>
+		);
+	},
+);
+
+export const ReactionEmojiIcon = observer(
+	({emoji, isHovering, className}: {emoji: ReactionEmoji; isHovering: boolean; className?: string}) => {
+		const emojiUrl = useEmojiURL({emoji, isHovering});
+		if (!emojiUrl) return null;
+		return (
+			<ReactionImage
+				className={clsx('emoji', reactionStyles.emoji, className)}
+				src={emojiUrl}
+				alt={getEmojiName(emoji)}
+				aria-hidden={true}
+				draggable={false}
+				data-flx="app.message-reactions-content.reaction-emoji-icon.emoji"
+			/>
 		);
 	},
 );
@@ -137,65 +249,45 @@ export const MessageReactionsFilters = observer(
 		onReactionLongPress,
 		onReactionContextMenu,
 	}: MessageReactionsFiltersProps) => {
-		if (reactions.length === 0) {
-			return null;
-		}
-		const isHorizontal = variant === 'sheet';
-		const listClassName = clsx(
-			styles.filtersList,
-			isHorizontal ? styles.filtersListHorizontal : styles.filtersListVertical,
+		const {i18n} = useLingui();
+		const byKey = new Map(reactions.map((reaction) => [getReactionKey(messageId, reaction.emoji), reaction]));
+		const items = reactions.map(
+			(reaction): CountFilterItem => ({
+				key: getReactionKey(messageId, reaction.emoji),
+				count: reaction.count,
+				ariaLabel: i18n._(MESSAGE_DESCRIPTOR, {
+					emojiName: getEmojiName(reaction.emoji),
+					reactionCountText: plural({count: reaction.count}, {one: '# reaction', other: '# reactions'}),
+				}),
+				tooltip: getEmojiNameWithColons(reaction.emoji),
+				animated: reaction.emoji.animated === true,
+				renderIcon: (isHovering) => (
+					<ReactionEmojiIcon
+						emoji={reaction.emoji}
+						isHovering={isHovering}
+						data-flx="app.message-reactions-content.message-reactions-filters.reaction-emoji-icon"
+					/>
+				),
+			}),
 		);
-		const itemClassName = clsx(
-			styles.filterItem,
-			isHorizontal ? styles.filterItemHorizontal : styles.filterItemVertical,
-		);
+		const withReaction = (key: string, run: (reaction: MessageReaction) => void) => {
+			const reaction = byKey.get(key);
+			if (reaction) run(reaction);
+		};
 		return (
-			<Scroller
-				key="message-reactions-filter-scroller"
-				orientation={isHorizontal ? 'horizontal' : 'vertical'}
-				className={styles.filtersScroller}
-				data-flx="app.message-reactions-content.message-reactions-filters.filters-scroller"
-			>
-				<div className={listClassName} data-flx="app.message-reactions-content.message-reactions-filters.div">
-					{reactions.map((reaction) => {
-						const isSelected = emojiEquals(reaction.emoji, selectedReaction.emoji);
-						const handleContextMenu = onReactionContextMenu
-							? (event: MouseEvent<HTMLButtonElement>) => onReactionContextMenu(reaction, event)
-							: undefined;
-						const button = (
-							<ReactionFilterButton
-								reaction={reaction}
-								isSelected={isSelected}
-								onSelect={() => onSelectReaction(reaction)}
-								onContextMenu={handleContextMenu}
-								showTooltip={variant === 'modal'}
-								data-flx="app.message-reactions-content.message-reactions-filters.reaction-filter-button.select-reaction"
-							/>
-						);
-						if (onReactionLongPress) {
-							return (
-								<LongPressable
-									key={getReactionKey(messageId, reaction.emoji)}
-									className={itemClassName}
-									onLongPress={() => onReactionLongPress(reaction)}
-									data-flx="app.message-reactions-content.message-reactions-filters.long-pressable"
-								>
-									{button}
-								</LongPressable>
-							);
-						}
-						return (
-							<div
-								key={getReactionKey(messageId, reaction.emoji)}
-								className={itemClassName}
-								data-flx="app.message-reactions-content.message-reactions-filters.div--2"
-							>
-								{button}
-							</div>
-						);
-					})}
-				</div>
-			</Scroller>
+			<CountFilterList
+				items={items}
+				selectedKey={getReactionKey(messageId, selectedReaction.emoji)}
+				onSelect={(key) => withReaction(key, onSelectReaction)}
+				variant={variant}
+				onItemLongPress={onReactionLongPress ? (key) => withReaction(key, onReactionLongPress) : undefined}
+				onItemContextMenu={
+					onReactionContextMenu
+						? (key, event) => withReaction(key, (reaction) => onReactionContextMenu(reaction, event))
+						: undefined
+				}
+				data-flx="app.message-reactions-content.message-reactions-filters.count-filter-list"
+			/>
 		);
 	},
 );

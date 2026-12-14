@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"maps"
 	"net"
 	"os"
@@ -151,7 +152,7 @@ func restartPolicy(inst *instance.Instance) string {
 	return restartUnlessStopped
 }
 
-func ContainerSpec(inst *instance.Instance, version string, env map[string]string) engine.SingleSpec {
+func ContainerSpec(inst *instance.Instance, set *stack.Set, version string, env map[string]string) engine.SingleSpec {
 	s := engine.SingleSpec{
 		Name:        ContainerName(inst),
 		Image:       ImageRef(inst, version),
@@ -174,6 +175,10 @@ func ContainerSpec(inst *instance.Instance, version string, env map[string]strin
 		s.Restart = restartNever
 	}
 	mountData(inst, &s, DataFolder(inst), ContainerData)
+	if size := strings.TrimSpace(inst.State.Settings[settings.TempMemory]); size != "" && settings.ReleaseReads(set, settings.TempMemory) {
+		id := strconv.Itoa(ContainerUID)
+		s.Tmpfs = map[string]string{ContainerData + "/tmp": "size=" + size + ",mode=0700,uid=" + id + ",gid=" + id}
+	}
 	s.Labels[labelSpec] = specHash(s)
 	return s
 }
@@ -192,6 +197,9 @@ func specHash(s engine.SingleSpec) string {
 	}
 	if len(s.ExtraHosts) > 0 {
 		fmt.Fprintf(h, "%q\x00", s.ExtraHosts)
+	}
+	for _, k := range slices.Sorted(maps.Keys(s.Tmpfs)) {
+		fmt.Fprintf(h, "tmpfs %s=%s\x00", k, s.Tmpfs[k])
 	}
 	if s.Network != "" {
 		fmt.Fprintf(h, "%s\x00%s\x00%t\x00", s.Network, s.Address, s.KeepDefault)
@@ -419,7 +427,26 @@ func (r *containerRT) spec(set *stack.Set, version string) (engine.SingleSpec, e
 	if err != nil {
 		return engine.SingleSpec{}, err
 	}
-	return ContainerSpec(r.inst, version, env), nil
+	return ContainerSpec(r.inst, set, version, env), nil
+}
+
+func (r *containerRT) keepAdded(ctx context.Context, e containerEngine, set *stack.Set) error {
+	host := ConfigDir(r.inst) + "/fluxer.env"
+	data, err := os.ReadFile(host)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if err := r.n.KeepAdded(set, host, data, r.u.Warn); err != nil {
+		return err
+	}
+	inside, err := e.ReadSingleFile(ctx, r.name(), containerEnvFile)
+	switch {
+	case errors.Is(err, engine.ErrNoFile):
+		return nil
+	case err != nil:
+		return err
+	}
+	return r.n.KeepAdded(set, "fluxer.env in the container", inside, r.u.Warn)
 }
 
 func (r *containerRT) writeHostCopy(envData []byte) error {
@@ -611,6 +638,9 @@ func (r *containerRT) apply(ctx context.Context, mode applyMode) (containerAppli
 		return a, err
 	}
 	r.n.PinEdgeBind()
+	if err := r.keepAdded(ctx, e, set); err != nil {
+		return a, err
+	}
 	if mode != applyCreate {
 		if err := r.dataGone(); err != nil {
 			return a, err

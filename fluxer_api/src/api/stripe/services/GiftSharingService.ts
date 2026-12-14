@@ -37,7 +37,7 @@ export interface GiftBulkLinkRequest {
 	length: {durationType: GiftCodeDurationType; durationQuantity: number} | null;
 	codes: ReadonlyArray<string> | null;
 	count: number;
-	rules: {guildId: GuildID | null; nonPremiumOnly: boolean};
+	rules: {recipientUserId: UserID | null; guildId: GuildID | null; nonPremiumOnly: boolean};
 	expiresInSeconds: number | null;
 	idempotencyKey: string | null;
 }
@@ -130,10 +130,13 @@ export class GiftSharingService {
 
 	private async createLinksNow(ownerId: UserID, request: GiftBulkLinkRequest): Promise<GiftBulkLinkResult> {
 		const rules: GiftClaimRules = {
-			recipientUserId: null,
+			recipientUserId: request.rules.recipientUserId,
 			recipientGuildId: request.rules.guildId,
 			nonPremiumOnly: request.rules.nonPremiumOnly,
 		};
+		if (rules.recipientUserId !== null) {
+			await this.assertRecipientAllowed(ownerId, rules.recipientUserId);
+		}
 		if (rules.recipientGuildId !== null) {
 			await this.assertOwnerInGuild(ownerId, rules.recipientGuildId);
 		}

@@ -91,6 +91,12 @@ func ComposeYAML(spec engine.SingleSpec, project string, podman bool) []byte {
 			}
 		}
 	}
+	if len(spec.Tmpfs) > 0 {
+		b.WriteString("    tmpfs:\n")
+		for _, k := range slices.Sorted(maps.Keys(spec.Tmpfs)) {
+			fmt.Fprintf(&b, "      - %q\n", k+":"+spec.Tmpfs[k])
+		}
+	}
 	b.WriteString("    volumes:\n")
 	for _, bind := range spec.Binds {
 		fmt.Fprintf(&b, "      - %q\n", bind)
@@ -131,6 +137,7 @@ var plainEnvValue = regexp.MustCompile(`^[A-Za-z0-9_.,:/@+=%-]*$`)
 const (
 	backupScheduleVar = "FLUXER_BACKUP_SCHEDULE"
 	backupKeepVar     = "FLUXER_BACKUP_KEEP"
+	backupSkipVar     = "FLUXER_BACKUP_SKIP"
 )
 
 func envQuote(v string) (string, error) {
@@ -181,6 +188,9 @@ func releaseDiffers(spec engine.SingleSpec, project string, podman bool) []strin
 	}
 	if spec.Volume == "" {
 		out = append(out, "the data folder")
+	}
+	if len(spec.Tmpfs) > 0 {
+		out = append(out, "the temporary files in memory")
 	}
 	return out
 }
@@ -238,6 +248,7 @@ type DetachOptions struct {
 	Rexctl   string
 	Schedule string
 	Keep     int
+	Skip     []string
 }
 
 func Detach(ctx context.Context, r Runtime, o DetachOptions) (Detached, error) {
@@ -271,6 +282,9 @@ func (r *containerRT) detach(ctx context.Context, o DetachOptions) (Detached, er
 		if o.Keep > 0 {
 			env[backupKeepVar] = strconv.Itoa(o.Keep)
 		}
+		if len(o.Skip) > 0 {
+			env[backupSkipVar] = strings.Join(o.Skip, ",")
+		}
 	}
 	envData, err := detachedEnv(env, set)
 	if err != nil {
@@ -283,7 +297,7 @@ func (r *containerRT) detach(ctx context.Context, o DetachOptions) (Detached, er
 		}
 		envData = append(envData, []byte(upgradeCommandVar+"="+q+"\n")...)
 	}
-	spec := ContainerSpec(r.inst, r.inst.State.Release, env)
+	spec := ContainerSpec(r.inst, set, r.inst.State.Release, env)
 	compose := ComposeYAML(spec, r.inst.Project(), r.kind == engine.Podman)
 	out.Differs = releaseDiffers(spec, r.inst.Project(), r.kind == engine.Podman)
 	if _, err := r.push(ctx, e, set); err != nil {
@@ -307,7 +321,7 @@ func (r *containerRT) detach(ctx context.Context, o DetachOptions) (Detached, er
 		_, ferr := written(nil)
 		var serr error
 		if recreate {
-			serr = r.create(bg, e, ContainerSpec(r.inst, r.inst.State.Release, env), set)
+			serr = r.create(bg, e, ContainerSpec(r.inst, set, r.inst.State.Release, env), set)
 		}
 		if serr == nil {
 			serr = e.StartSingle(bg, r.name())

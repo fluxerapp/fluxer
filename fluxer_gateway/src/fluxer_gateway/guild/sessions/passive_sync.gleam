@@ -76,51 +76,54 @@ pub fn tick(state: GuildState) -> GuildState {
         })
       case passive {
         [] -> state
-        _ -> {
-          let messages = last_messages(guild_state.guild_data(state))
-          let voice = guild_handler.voice_states(guild_state.voice(state))
-          let stages = stage_channels(state)
-          let split = !set.is_empty(stages)
-          let plain = case split {
-            True -> list.filter(voice, fn(item) { !in_set(item, stages) })
-            False -> voice
-          }
-          let #(state, counts) = stage_counts(state, stages)
-          let reader = guild_state.perms_reader(state)
-          let #(state, views) =
-            list.fold(passive, #(state, dict.new()), fn(acc, found) {
-              let #(state, views) = acc
-              let capable = split && stage_view.is_capable(found)
-              let key = view_key(reader, entry.user(found))
-              let view_id = case split, capable {
-                False, _ -> key
-                True, True -> <<1, key:bits>>
-                True, False -> <<0, key:bits>>
-              }
-              let view = case dict.get(views, view_id) {
-                Ok(view) -> view
-                Error(Nil) ->
-                  case capable {
-                    True -> new_view(key, messages, voice, counts)
-                    False -> new_view(key, messages, plain, [])
-                  }
-              }
-              let #(state, view) = sync_session(state, found, view)
-              #(state, dict.insert(views, view_id, view))
-            })
-          dict.each(views, fn(_, view) {
-            list.each(view.shared, fn(shared) {
-              case shared.frame {
-                Some(frame) -> relay.send(shared.refs, frame)
-                None -> Nil
-              }
-            })
-          })
-          state
-        }
+        _ -> sync_passive(state, passive)
       }
     }
   }
+}
+
+fn sync_passive(state: GuildState, passive: List(Entry)) -> GuildState {
+  let messages = last_messages(guild_state.guild_data(state))
+  let voice = guild_handler.voice_states(guild_state.voice(state))
+  let stages = stage_channels(state)
+  let split = !set.is_empty(stages)
+  let plain = case split {
+    True -> list.filter(voice, fn(item) { !in_set(item, stages) })
+    False -> voice
+  }
+  let #(state, counts) = stage_counts(state, stages)
+  let reader = guild_state.perms_reader(state)
+  let #(state, views) =
+    list.fold(passive, #(state, dict.new()), fn(acc, found) {
+      let #(state, views) = acc
+      let capable = split && stage_view.is_capable(found)
+      let key = view_key(reader, entry.user(found))
+      let view_id = case split, capable {
+        False, _ -> key
+        True, True -> <<1, key:bits>>
+        True, False -> <<0, key:bits>>
+      }
+      let view = case dict.get(views, view_id), capable {
+        Ok(view), _ -> view
+        Error(Nil), True -> new_view(key, messages, voice, counts)
+        Error(Nil), False -> new_view(key, messages, plain, [])
+      }
+      let #(state, view) = sync_session(state, found, view)
+      #(state, dict.insert(views, view_id, view))
+    })
+  send_shared(views)
+  state
+}
+
+fn send_shared(views: Dict(BitArray, View)) -> Nil {
+  dict.each(views, fn(_, view) {
+    list.each(view.shared, fn(shared) {
+      case shared.frame {
+        Some(frame) -> relay.send(shared.refs, frame)
+        None -> Nil
+      }
+    })
+  })
 }
 
 fn view_key(reader: perms.Reader, user: UserId) -> BitArray {

@@ -58,7 +58,7 @@ function jobIdAgedDays(days: number): bigint {
 
 async function createAgedJob(repository: JobLedgerRepository, days: number): Promise<bigint> {
 	const jobId = jobIdAgedDays(days);
-	await createJob(repository, jobId, 'syncUrlBlocklists');
+	await createJob(repository, jobId, 'syncFileShaBlocklists');
 	return jobId;
 }
 
@@ -197,7 +197,7 @@ describe('JobLedgerRepository listJobs', () => {
 		const succeeded: Array<bigint> = [];
 		for (let index = 1; index <= 450; index += 1) {
 			const jobId = BigInt(index);
-			await createJob(repository, jobId, 'syncUrlBlocklists');
+			await createJob(repository, jobId, 'syncFileShaBlocklists');
 			if (index % 100 === 0) {
 				await repository.markSucceeded(jobId, null);
 				succeeded.push(jobId);

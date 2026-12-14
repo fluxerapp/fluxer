@@ -1071,10 +1071,15 @@
 	.numbers {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
+
+	.numbers:has(> .number:nth-child(4):last-child) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
 }
 
 @container plutonium-page (min-width: 60rem) {
-	.extras {
+	.extras,
+	.numbers:has(> .number:nth-child(4):last-child) {
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}
 }

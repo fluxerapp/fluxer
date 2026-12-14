@@ -189,7 +189,7 @@ These are the outgoing connections in the current release. Inside the instance, 
 
 - The edge connects to Let's Encrypt (`acme-v02.api.letsencrypt.org`) on TCP 443 in bundled mode to get and renew the certificate. Proxy and tunnel mode don't.
 - The voice server connects to `stun.l.google.com` and `stun1.l.google.com` on UDP 19302 while voice is on, to find the machine's public address. To use your own STUN server, point `FLUXER_LIVEKIT_STUN_PRIMARY` and `FLUXER_LIVEKIT_STUN_SECONDARY` at it.
-- Link previews and the media proxy connect to the pages and media people link to, on TCP 80 and 443. List hosts to skip in `FLUXER_API_UNFURL_IGNORED_HOSTS`.
+- Link previews and the media proxy connect to the pages and media people link to, on TCP 80 and 443. List hosts to skip in `FLUXER_API_UNFURL_IGNORED_HOSTS`, or the only hosts to make previews for in [`FLUXER_UNFURL_ALLOWED_HOSTS`](/operator/settings/#fluxer_unfurl_allowed_hosts).
 Every part looks up host addresses through the machine's DNS resolver on port 53.
 
 ### Only when you set them up
@@ -207,7 +207,7 @@ These use TCP 443 unless it says otherwise:
 - The GIF service connects to Klipy's API for GIF search when you set a Klipy API key.
 - Link previews connect to the YouTube Data API (`www.googleapis.com`) when you set a YouTube API key for YouTube links.
 - When you turn on `FLUXER_BREACHED_PASSWORD_CHECK_ENABLED`, the API connects to `api.pwnedpasswords.com` to refuse passwords from known breaches.
-- The worker connects to URLhaus, PhishTank and MalwareBazaar to check posted links and uploads against block lists when you turn on `FLUXER_BLOCKLIST_FEEDS_ENABLED`.
+- The worker connects to MalwareBazaar to check uploads against a block list when you turn on `FLUXER_BLOCKLIST_FEEDS_ENABLED`.
 
 Getting Fluxer is a separate step from running it.
 
@@ -229,7 +229,7 @@ The edge gets its certificate through `HTTPS_PROXY`, but Let's Encrypt still has
 
 If those ports can't be opened to the internet, use proxy or tunnel mode.
 
-Where everything has to go through a proxy, set `FLUXER_LIVEKIT_NODE_IP` and point both STUN settings at a STUN server on your network, and allow the API and worker to connect directly to your SMTP server, SSO provider and S3 store, and to `api.pwnedpasswords.com`, URLhaus, PhishTank and MalwareBazaar when you turn those checks on. With no internet access at all, Fluxer runs, but link previews, images from other sites, GIF search and notifications to the official mobile apps don't work.
+Where everything has to go through a proxy, set `FLUXER_LIVEKIT_NODE_IP` and point both STUN settings at a STUN server on your network, and allow the API and worker to connect directly to your SMTP server, SSO provider and S3 store, and to `api.pwnedpasswords.com` and MalwareBazaar when you turn those checks on. With no internet access at all, Fluxer runs, but link previews, images from other sites, GIF search and notifications to the official mobile apps don't work.
 
 When your network inspects TLS or your SSO provider or mail server uses a certificate from your own authority, give Fluxer that CA certificate. The API and worker load it from `FLUXER_NODE_EXTRA_CA_CERTS`, and the other parts from `SSL_CERT_FILE`.
 

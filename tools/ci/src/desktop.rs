@@ -21,6 +21,7 @@ use crate::release::{
     resolve_commit_sha, validate_desktop_release_descriptor, validate_desktop_release_module_files,
     validate_full_sha,
 };
+use crate::source_maps::upload_sourcemaps;
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use chrono::{DateTime, Utc};
 use clap::{Args, ValueEnum};
@@ -128,6 +129,7 @@ enum DesktopStep {
     UpdateVersion,
     BuildSharedAssets,
     PrepareSharedAssets,
+    UploadSharedAssetSourcemaps,
     RestoreSharedAssets,
     SplitModules,
     PackModules,
@@ -240,6 +242,13 @@ pub async fn run(args: BuildDesktopArgs) -> Result<()> {
         ])),
         DesktopStep::BuildSharedAssets => build_shared_assets_step(),
         DesktopStep::PrepareSharedAssets => prepare_shared_assets_step(),
+        DesktopStep::UploadSharedAssetSourcemaps => {
+            upload_sourcemaps(
+                &desktop_renderer_dir().join("assets"),
+                &require_env("BUILD_VERSION")?,
+            )
+            .await
+        }
         DesktopStep::RestoreSharedAssets => restore_shared_assets_step(),
         DesktopStep::SplitModules => split_modules_step(),
         DesktopStep::PackModules => pack_modules_step(),
@@ -5907,6 +5916,20 @@ fn package_export_target(manifest: &Value, subpath: &str) -> Option<String> {
     })
 }
 
+fn contract_package_root(
+    read: &dyn Fn(&str) -> Result<Option<String>>,
+    package: &str,
+) -> Result<String> {
+    let package_root = format!("fluxer_common/js/fluxer-{}", package.replace('_', "-"));
+    let legacy_root = format!("packages/{package}");
+    if read(&format!("{package_root}/package.json"))?.is_none()
+        && read(&format!("{legacy_root}/package.json"))?.is_some()
+    {
+        return Ok(legacy_root);
+    }
+    Ok(package_root)
+}
+
 fn resolve_contract_specifier(
     read: &dyn Fn(&str) -> Result<Option<String>>,
     importer: &str,
@@ -5919,7 +5942,7 @@ fn resolve_contract_specifier(
         vec![format!("{DESKTOP_CONTRACT_ELECTRON_ROOT}{rest}")]
     } else if let Some(rest) = specifier.strip_prefix(DESKTOP_CONTRACT_PACKAGE_ALIAS) {
         let (package, subpath) = rest.split_once('/').unwrap_or((rest, ""));
-        let package_root = format!("packages/{package}");
+        let package_root = contract_package_root(read, package)?;
         let exported = read(&format!("{package_root}/package.json"))?
             .map(|manifest| {
                 serde_json::from_str::<Value>(&manifest)
@@ -6181,9 +6204,21 @@ impl DesktopContractWorkspace {
             .with_context(|| format!("Failed to compute the shell contract at {base}"))?;
         let head_read = |path: &str| read_worktree_file(&self.root, path);
         let mut changes = Vec::new();
-        for path in git_text(&["diff", "--name-only", base, &self.head])?.lines() {
-            if changes_shell_contract(path, &base_surface, &self.head_surface, &read, &head_read)? {
-                changes.push(path.to_string());
+        for line in git_text(&["diff", "--name-status", "-M", base, &self.head])?.lines() {
+            let mut fields = line.split('\t');
+            if fields.next() == Some("R100") {
+                continue;
+            }
+            for path in fields {
+                if changes_shell_contract(
+                    path,
+                    &base_surface,
+                    &self.head_surface,
+                    &read,
+                    &head_read,
+                )? {
+                    changes.push(path.to_string());
+                }
             }
         }
         self.changes.insert(base.to_string(), changes.clone());
@@ -7070,27 +7105,27 @@ mod tests {
                 "export type * from '@fluxer/desktop_ipc/src/DesktopBridgeTypes';\n",
             ),
             (
-                "packages/desktop_ipc/src/DesktopBridgeTypes.ts",
+                "fluxer_common/js/fluxer-desktop-ipc/src/DesktopBridgeTypes.ts",
                 "export interface A {}\n",
             ),
             (
-                "packages/desktop_ipc/src/ModuleContract.ts",
+                "fluxer_common/js/fluxer-desktop-ipc/src/ModuleContract.ts",
                 "export interface B {}\n",
             ),
             (
-                "packages/record_utils/src/RecordGuards.ts",
+                "fluxer_common/js/fluxer-record-utils/src/RecordGuards.ts",
                 "export const isRecord = 1;\n",
             ),
             (
-                "packages/voice_engine_v2/package.json",
+                "fluxer_common/js/fluxer-voice-engine-v2/package.json",
                 r#"{"name":"@fluxer/voice_engine_v2","exports":{"./bridge":"./src/bridge/index.ts"}}"#,
             ),
             (
-                "packages/voice_engine_v2/src/bridge/index.ts",
+                "fluxer_common/js/fluxer-voice-engine-v2/src/bridge/index.ts",
                 "import type {Frame} from '@fluxer/voice_engine_v2/src/protocol/types';\n",
             ),
             (
-                "packages/voice_engine_v2/src/protocol/types.ts",
+                "fluxer_common/js/fluxer-voice-engine-v2/src/protocol/types.ts",
                 "export interface Frame {}\n",
             ),
             (
@@ -7135,16 +7170,16 @@ mod tests {
             surface.into_iter().collect::<Vec<_>>(),
             vec![
                 "fluxer_app/src/types/electron.d.ts",
+                "fluxer_common/js/fluxer-desktop-ipc/src/DesktopBridgeTypes.ts",
+                "fluxer_common/js/fluxer-desktop-ipc/src/ModuleContract.ts",
+                "fluxer_common/js/fluxer-record-utils/src/RecordGuards.ts",
+                "fluxer_common/js/fluxer-voice-engine-v2/src/bridge/index.ts",
+                "fluxer_common/js/fluxer-voice-engine-v2/src/protocol/types.ts",
                 "fluxer_desktop/src/common/Types.ts",
                 "fluxer_desktop/src/main/LocalAppProtocol.ts",
                 "fluxer_desktop/src/preload/Helper.ts",
                 "fluxer_desktop/src/preload/Lazy.ts",
                 "fluxer_desktop/src/preload/index.ts",
-                "packages/desktop_ipc/src/DesktopBridgeTypes.ts",
-                "packages/desktop_ipc/src/ModuleContract.ts",
-                "packages/record_utils/src/RecordGuards.ts",
-                "packages/voice_engine_v2/src/bridge/index.ts",
-                "packages/voice_engine_v2/src/protocol/types.ts",
             ]
         );
     }
@@ -7276,9 +7311,9 @@ mod tests {
             "fluxer_desktop/src/preload/index.ts",
             "fluxer_desktop/src/preload/LocalAppPreload.ts",
             "fluxer_desktop/src/common/Types.ts",
-            "packages/desktop_ipc/src/ModuleContract.ts",
-            "packages/voice_engine_v2/src/bridge/index.ts",
-            "packages/voice_engine_v2/src/protocol/types.ts",
+            "fluxer_common/js/fluxer-desktop-ipc/src/ModuleContract.ts",
+            "fluxer_common/js/fluxer-voice-engine-v2/src/bridge/index.ts",
+            "fluxer_common/js/fluxer-voice-engine-v2/src/protocol/types.ts",
             "fluxer_app/src/types/electron.d.ts",
         ] {
             assert!(
@@ -7556,13 +7591,13 @@ mod tests {
         ensure_live_shell_carries_contract(&live_shell, &[]).unwrap();
         let error = ensure_live_shell_carries_contract(
             &live_shell,
-            &["packages/desktop_ipc/src/ModuleContract.ts".to_string()],
+            &["fluxer_common/js/fluxer-desktop-ipc/src/ModuleContract.ts".to_string()],
         )
         .unwrap_err()
         .to_string();
         assert!(error.contains("ship a full desktop release"), "{error}");
         assert!(
-            error.contains("packages/desktop_ipc/src/ModuleContract.ts"),
+            error.contains("fluxer_common/js/fluxer-desktop-ipc/src/ModuleContract.ts"),
             "{error}"
         );
     }

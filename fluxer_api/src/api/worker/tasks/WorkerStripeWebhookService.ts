@@ -12,12 +12,8 @@ export function createWorkerStripeService(deps: WorkerDependencies): StripeServi
 		deps.userRepository,
 		deps.gatewayService,
 		deps.guildRepository,
-		deps.guildService,
 		deps.cacheService,
 		deps.billingRepository,
-		null,
-		deps.storeEntitlementService,
-		deps.operatorPassServices,
 	);
 }
 
@@ -35,15 +31,11 @@ export function createWorkerStripeWebhookService(deps: WorkerDependencies, strip
 		deps.cacheService,
 		stripeService.gifts,
 		stripeService.premium,
-		deps.donationRepository,
 		deps.deletionQueueService,
 		deps.premiumStateReconciliationQueueService,
 		deps.adminRepository,
 		deps.snowflakeService,
 		deps.billingRepository,
-		stripeService.refunds,
 		createWorkerEnforcementServices(deps).enforcementService,
-		deps.storeEntitlementService,
-		stripeService.operatorPassFulfilment,
 	);
 }

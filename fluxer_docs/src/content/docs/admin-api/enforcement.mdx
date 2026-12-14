@@ -111,7 +111,7 @@ The notice says the networks were blocked and until when, and never shows an add
 
 ### Review queue
 
-A decision with `automation` set to `automated` waits in the review queue until a person ends it or records a warning, suspension or closure on the same account. Its `decided_by` is the system user, whose ID is 0.
+A decision with `automation` set to `automated` waits in the review queue until a person ends it, changes its reason, or records a warning, suspension or closure on the same account. A closure recorded as `automated` does not take earlier decisions out of the queue. When Fluxer records an automated decision itself, such as a purchase limit after a payment fraud warning, its `decided_by` is the system user, whose ID is 0.
 
 ## Enforcement decision input
 
@@ -121,7 +121,7 @@ Every route that records a decision takes this object as `decision`.
 | --- | --- | --- |
 | reason_code | integer | An enforcement [deletion reason](/admin-api/users/#deletion-reasons) |
 | source | string | `report` after a report, `own_review` otherwise |
-| automation | string | `flagged` when automated tools flagged it first, `none` otherwise |
+| automation<sup>6</sup> | string | `automated` when automated tools decided on their own, `flagged` when automated tools flagged it first, `none` otherwise |
 | report_ids?<sup>1</sup> | array[snowflake] | Reports about the subject that the decision resolves (at most 20) |
 | evidence?<sup>2</sup> | array[object] | `channel_id` and `message_id` of messages the decision relies on (at most 50) |
 | statement?<sup>3</sup> | string | Note to the user, shown in the notice (1-500 characters) |
@@ -137,6 +137,8 @@ Every route that records a decision takes this object as `decision`.
 <sup>4</sup> Required for code 31 (`COPYRIGHT`) and refused for every other code
 
 <sup>5</sup> Both are required for restricted reasons
+
+<sup>6</sup> `automated` is accepted for a closure and a feature limit only. The decision goes to the [review queue](#review-queue)
 
 The `X-Audit-Log-Reason` header is required on every route that takes a decision.
 
@@ -159,6 +161,7 @@ Fluxer checks ACLs before it looks anything up. Evidence needs `message:lookup`,
 - `ENFORCEMENT_STATEMENT_NOT_ALLOWED` when a restricted reason has a statement
 - `ENFORCEMENT_PERMANENT_REQUIRED` when a restricted reason has a temporary suspension
 - `ENFORCEMENT_CONFIRMATIONS_REQUIRED` when a restricted reason is missing a confirmation
+- `ENFORCEMENT_AUTOMATION_NOT_ALLOWED` when `automation` is `automated` for anything other than a closure or a feature limit, or when changing the reason of a decision
 - `ENFORCEMENT_RIGHTS_HOLDER_REQUIRED` when code 31 has no `rights_holder`
 - `ENFORCEMENT_RIGHTS_HOLDER_NOT_ALLOWED` when a `rights_holder` comes with another reason code
 - `ENFORCEMENT_NETWORK_BLOCK_NOT_ALLOWED` when `block_networks` is given with a temporary suspension or a closure not for a broken rule
@@ -194,7 +197,7 @@ A person's suspension or closure notice is sent by email only. Every other notic
 | removed_all_messages | boolean | Whether every message of the account was removed |
 | payment_at | ?ISO8601 timestamp | The charge a payment decision is about |
 | report_ids<sup>1</sup> | array[snowflake] | Linked reports |
-| decided_by | snowflake | The staff member who decided, or 0 for an automated decision |
+| decided_by | snowflake | The staff member who decided, or 0 for a decision Fluxer recorded itself |
 | supersedes | ?snowflake | The decision this one took over from when its reason changed |
 | created_at | ISO8601 timestamp | When the decision was made |
 | status | string | `active` or `ended` |

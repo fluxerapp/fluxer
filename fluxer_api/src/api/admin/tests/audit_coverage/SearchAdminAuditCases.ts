@@ -24,7 +24,7 @@ export const SearchAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 		route: '/admin/search/index-refreshes/:job_id',
 		exempt: true,
 		async prepare() {
-			return {request: {path: '/admin/search/index-refreshes/1501314428688998182'}};
+			return {request: {path: '/admin/search/index-refreshes/1501314400000098182'}};
 		},
 	},
 ];

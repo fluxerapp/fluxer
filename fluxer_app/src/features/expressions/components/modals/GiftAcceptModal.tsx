@@ -60,7 +60,7 @@ export const GiftAcceptModal = observer(function GiftAcceptModal({code, target}:
 	const [isRedeeming, setIsRedeeming] = useState(false);
 	const giftRedeemGate = canPerform(Users.currentUser, TierGatedActions.GIFT_REDEEM);
 	useEffect(() => {
-		if (!giftState) {
+		if (!giftState || Gifts.isStale(giftState)) {
 			void GiftCommands.fetchWithCoalescing(code, target).catch((error) => {
 				logger.warn('Failed to load gift for acceptance', {instanceKey: target.instanceKey, error});
 			});
@@ -79,7 +79,7 @@ export const GiftAcceptModal = observer(function GiftAcceptModal({code, target}:
 		});
 	}, [gift?.created_by]);
 	const creatorTag = creator ? NicknameUtils.getDisplayName(creator) : null;
-	const claimStatus = gift && !gift.redeemed ? getGiftClaimStatus(i18n, gift, Users.currentUser) : null;
+	const claimStatus = gift ? getGiftClaimStatus(i18n, gift, Users.currentUser) : null;
 	const renderRules = (gift: Gift) =>
 		getGiftRuleLines(i18n, gift.rules, {includeAnyone: false}).map((line) => (
 			<span key={line} className={styles.subtitle} data-flx="expressions.gift-accept-modal.rule">
@@ -301,7 +301,8 @@ export const GiftAcceptModal = observer(function GiftAcceptModal({code, target}:
 		);
 	};
 	const isLoading = !giftState || giftState.loading || Users.currentUser == null;
-	const isUnavailable = !isLoading && (giftState.error || !gift || gift.redeemed || claimStatus?.kind === 'blocked');
+	const isUnavailable =
+		!isLoading && (giftState.error || !gift || claimStatus?.kind === 'redeemed' || claimStatus?.kind === 'blocked');
 	const header = <Modal.Header title={<Trans>Gift</Trans>} data-flx="expressions.gift-accept-modal.modal-header" />;
 	const contentClassName = styles.content;
 	let content: ReactNode;
@@ -309,7 +310,7 @@ export const GiftAcceptModal = observer(function GiftAcceptModal({code, target}:
 		content = renderLoading();
 	} else if (giftState.error || !gift) {
 		content = renderError();
-	} else if (gift.redeemed) {
+	} else if (claimStatus?.kind === 'redeemed') {
 		content = renderRedeemed(gift);
 	} else {
 		content = renderGift(gift);

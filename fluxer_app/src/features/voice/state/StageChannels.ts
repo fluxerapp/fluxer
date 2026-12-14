@@ -180,6 +180,7 @@ function isChannelModerator(userId: string, channelId: string): boolean {
 
 class StageChannels {
 	supported = false;
+	everyone = false;
 	private readonly instances = observable.map<string, StageInstance>(undefined, {deep: false});
 	private readonly counts = observable.map<string, StageCounts>(undefined, {deep: false});
 	private readonly guildChannels = new Map<string, Set<string>>();
@@ -245,9 +246,8 @@ class StageChannels {
 		if (!this.supported || !guildId) return false;
 		const guild = Guilds.getGuild(guildId);
 		if (!guild) return false;
-		return (
-			guild.features.has(GuildFeatures.STAGE_CHANNELS) && !guild.features.has(GuildFeatures.STAGE_CHANNELS_DISABLED)
-		);
+		if (guild.features.has(GuildFeatures.STAGE_CHANNELS_DISABLED)) return false;
+		return this.everyone || guild.features.has(GuildFeatures.STAGE_CHANNELS);
 	}
 
 	getInstance(channelId: string | null | undefined): StageInstance | null {
@@ -475,8 +475,9 @@ class StageChannels {
 		};
 	}
 
-	handleGatewayReady(supported: boolean, guilds: ReadonlyArray<GuildReadyData>): void {
+	handleGatewayReady(supported: boolean, everyone: boolean, guilds: ReadonlyArray<GuildReadyData>): void {
 		this.supported = supported;
+		this.everyone = supported && everyone;
 		this.clearEnded();
 		this.instances.clear();
 		this.counts.clear();
@@ -716,6 +717,7 @@ class StageChannels {
 
 	reset(): void {
 		this.supported = false;
+		this.everyone = false;
 		this.joinedStage = null;
 		this.selfPresent = false;
 		this.sentAudience = null;

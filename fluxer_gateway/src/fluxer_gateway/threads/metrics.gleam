@@ -81,6 +81,8 @@ fn thread_event(event: String) -> String {
     | "MESSAGE_REACTION_REMOVE"
     | "MESSAGE_REACTION_REMOVE_ALL"
     | "MESSAGE_REACTION_REMOVE_EMOJI"
+    | "MESSAGE_POLL_VOTE_ADD"
+    | "MESSAGE_POLL_VOTE_REMOVE"
     | "TYPING_START"
     | "CHANNEL_PINS_UPDATE" -> event
     _ -> "other"

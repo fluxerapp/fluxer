@@ -317,6 +317,7 @@ export class AdminUserProfileService {
 		const {users: userRepository, cache: cacheService} = this.deps.apiContext.services;
 		const userId = createUserID(data.user_id);
 		const user = await userRepository.findUniqueAssert(userId);
+		requireGrantedTargetACLs(acls, user.acls);
 		if (!user.isBot && (await getInstanceConfigRepository().usesUniqueUsernames())) {
 			assertNoDiscriminatorChange(data.discriminator, user.discriminator);
 		}

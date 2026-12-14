@@ -8,7 +8,7 @@ edition = "2024"
 cargo-fuzz = true
 
 [dependencies]
-fluxer_common = { path = "../../fluxer_common" }
+fluxer-common = { path = "../../fluxer_common/rs/fluxer-common" }
 libfuzzer-sys = "0.4"
 fluxer-media-proxy = {path = ".."}
 

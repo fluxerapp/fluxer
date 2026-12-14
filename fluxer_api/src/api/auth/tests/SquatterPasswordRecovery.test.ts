@@ -155,7 +155,7 @@ describe('An address someone else registered with a password', () => {
 		expect(user.emailVerified).toBe(false);
 		expect(await getUserRepository().checkIpAuthorized(user.id, SQUATTER_IP)).toBe(true);
 		const oauth = await createBuilder(harness, `Bearer ${grant.token}`).get('/users/@me').executeRaw();
-		expect(oauth.response.status).toBe(HTTP_STATUS.OK);
+		expect(oauth.response.status).toBe(HTTP_STATUS.UNAUTHORIZED);
 
 		await clearTestEmails(harness);
 		await createBuilder(harness, reset.token).post('/users/@me/email-verification/send').body(null).execute();

@@ -17,11 +17,9 @@ fn create(
   recipient: UserId,
   author: Int,
 ) -> Result(MessageCreate, Nil) {
-  case id.user_id(author), raw_json.read(data, decode.dynamic) {
-    Ok(author), Ok(decoded) ->
-      push_server.private_message(decoded, recipient, author)
-    _, _ -> Error(Nil)
-  }
+  raw_json.read(data, decode.dynamic)
+  |> result.replace_error(Nil)
+  |> result.try(push_server.private_message(_, recipient, author))
 }
 
 pub fn direct_message(data: RawJson, recipient: UserId, author: Int) -> Nil {

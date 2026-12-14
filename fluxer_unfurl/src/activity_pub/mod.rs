@@ -61,10 +61,10 @@ pub async fn try_resolve(
     }
 
     let post_id = utils::extract_post_id(url)?;
-    let mastodon_post = fetcher::fetch_mastodon_status(client.http, url, &post_id).await?;
+    let mastodon_post = fetcher::fetch_mastodon_status(client, url, &post_id).await?;
     let mut context = build_context(client, url, apple_touch_icon).await;
     if mastodon_post.in_reply_to_id.is_some() && mastodon_post.in_reply_to_account_id.is_some() {
-        context.in_reply_to = fetch_mastodon_reply_context(client.http, url, &mastodon_post).await;
+        context.in_reply_to = fetch_mastodon_reply_context(client, url, &mastodon_post).await;
     }
     let embeds =
         formatter::format_mastodon_post(&mastodon_post, url, &context, media_proxy, nsfw_mode)
@@ -124,7 +124,7 @@ pub(crate) async fn build_context(
     url: &Url,
     apple_touch_icon: Option<&str>,
 ) -> types::ActivityPubContext {
-    let instance = fetcher::fetch_instance_info(client.http, url).await;
+    let instance = fetcher::fetch_instance_info(client, url).await;
     let clean_host = url
         .host_str()
         .unwrap_or_default()
@@ -188,7 +188,7 @@ async fn fetch_activity_pub_reply_context(
 }
 
 async fn fetch_mastodon_reply_context(
-    client: &reqwest::Client,
+    client: ActivityPubClient<'_>,
     url: &Url,
     post: &types::MastodonPost,
 ) -> Option<types::ActivityPubReplyContext> {

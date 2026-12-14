@@ -51,14 +51,11 @@ import {
 	getReportRepository,
 } from '@app/api/middleware/ServiceSingletons';
 import type {ApplicationRepository} from '@app/api/oauth/repositories/ApplicationRepository';
-import type {OperatorPassDisputeServices} from '@app/api/operator_pass/OperatorPassDisputeBar';
-import type {OperatorPassLabsRoleService} from '@app/api/operator_pass/OperatorPassLabsRole';
 import {
 	PaymentDisputeEnforcementService,
 	queuePaymentDisputeClosures,
 } from '@app/api/payment_disputes/PaymentDisputeEnforcement';
 import type {ReportService} from '@app/api/report/ReportService';
-import type {StoreEntitlementService} from '@app/api/store_billing/StoreEntitlementService';
 import {systemDmsHidden} from '@app/api/user/services/SystemDmMessage';
 import type {UserService} from '@app/api/user/services/UserService';
 import {VoiceJoinTokenRepository} from '@app/api/voice/VoiceJoinTokenRepository';
@@ -110,9 +107,6 @@ export class AdminService {
 		private readonly applicationRepository: ApplicationRepository,
 		private readonly stripe: Stripe | null = null,
 		private readonly jobLedger: JobLedgerRepository,
-		private readonly storeEntitlementService: StoreEntitlementService,
-		private readonly operatorPassServices: OperatorPassDisputeServices | null = null,
-		private readonly labsRoles: Pick<OperatorPassLabsRoleService, 'resyncLabsRoles'> | null = null,
 	) {
 		const {users, gateway, worker, snowflake} = this.apiContext.services;
 		this.auditService = new AdminAuditService(this.adminRepository, snowflake, {
@@ -233,7 +227,6 @@ export class AdminService {
 			oauth2Tokens: getOAuth2TokenRepository(),
 			systemDm,
 			enforcement: this.enforcementService,
-			operatorPass: this.operatorPassServices,
 		});
 		this.userService = new AdminUserService({
 			apiContext: this.apiContext,
@@ -248,11 +241,9 @@ export class AdminService {
 			bulkMessageDeletionQueue: this.bulkMessageDeletionQueue,
 			stripe: this.stripe,
 			reportService: this.reportService,
-			storeEntitlementService: this.storeEntitlementService,
 			reporterResolutionNotifier,
 			enforcement: this.enforcementService,
 			delivery,
-			labsRoles: this.labsRoles,
 		});
 		this.banService = new AdminUserBanService({
 			apiContext: this.apiContext,

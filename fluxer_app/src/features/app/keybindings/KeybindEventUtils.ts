@@ -119,6 +119,13 @@ export const isTextEditingShortcutEvent = (event: KeyboardShortcutEvent): boolea
 	return TEXT_NAVIGATION_KEYS.has(event.key);
 };
 
+export const isLinuxUnicodeEntryEvent = (event: KeyboardShortcutEvent): boolean =>
+	event.ctrlKey &&
+	event.shiftKey &&
+	!event.altKey &&
+	!event.metaKey &&
+	(event.code === 'KeyU' || normalizeKeyboardShortcutKey(event.key) === 'u');
+
 export const shouldAllowLocalShortcutForChannelTextarea = (
 	entry: Pick<KeybindConfig, 'editableFocusBehavior'>,
 	textareaValue: string,

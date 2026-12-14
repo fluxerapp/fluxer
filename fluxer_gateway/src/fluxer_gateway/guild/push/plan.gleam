@@ -162,19 +162,28 @@ fn is_bot(found: Member) -> Bool {
 
 pub fn plan(capture: Capture) -> Plan {
   let direct = message.direct_mention_ids(capture.data)
-  case capture.thread, is_large(capture) {
-    Some(scope), _ -> thread_plan(capture, scope, direct)
-    None, True -> large_plan(capture, direct)
-    None, False -> small_plan(capture, direct)
+  case message.is_poll_result(capture.data), capture.thread, is_large(capture) {
+    True, _, _ -> poll_result_plan(capture.data)
+    False, Some(scope), _ -> thread_plan(capture, scope, direct)
+    False, None, True -> large_plan(capture, direct)
+    False, None, False -> small_plan(capture, direct)
+  }
+}
+
+fn poll_result_plan(data: MessageData) -> Plan {
+  case message.poll_result_owner(data) {
+    Some(owner) -> Explicit([owner])
+    None -> Nothing
   }
 }
 
 pub fn is_light(capture: Capture) -> Bool {
   let data = capture.data
-  case capture.thread, is_large(capture) {
-    Some(_), _ -> data.mention_roles == []
-    None, False -> True
-    None, True ->
+  case message.is_poll_result(data), capture.thread, is_large(capture) {
+    True, _, _ -> True
+    False, Some(_), _ -> data.mention_roles == []
+    False, None, False -> True
+    False, None, True ->
       data.mention_roles == []
       && !data.mention_everyone
       && !data.mention_here
@@ -842,6 +851,7 @@ pub fn build(capture: Capture, routed: Routed, forum: Bool) -> MessageCreate {
 }
 
 fn markdown_context(capture: Capture) -> PreviewContext {
+  let mention_ids = format.rendered_mention_ids(capture.data)
   let nicknames =
     format_members(capture.data)
     |> list.fold(dict.new(), fn(acc, user) {
@@ -865,7 +875,13 @@ fn markdown_context(capture: Capture) -> PreviewContext {
           channel_id,
         )
       },
-      format.channel_mention_ids(capture.data.content),
+      format.sorted_channel_ids(mention_ids),
     )
-  format.markdown_context(capture.data, nicknames, role_names, channel_names)
+  format.markdown_context(
+    capture.data,
+    mention_ids.roles,
+    nicknames,
+    role_names,
+    channel_names,
+  )
 }

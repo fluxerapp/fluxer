@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -228,19 +229,25 @@ func driftLines(drifts []mountDrift) string {
 	return strings.Join(lines, " ")
 }
 
-func checkMountDrift(ctx context.Context, p *engine.Project) error {
-	_, err := checkedMounts(ctx, p)
+func checkMountDrift(ctx context.Context, inst *instance.Instance, p *engine.Project) error {
+	_, err := checkedMounts(ctx, inst, p)
 	return err
 }
 
-func checkedMounts(ctx context.Context, p *engine.Project) ([]migrate.DataMount, error) {
+func driftFix(inst *instance.Instance) string {
+	if inst.State.HandRun != nil {
+		return "Put back the lines in " + filepath.Join(inst.Dir, instance.CustomCompose) + " that mount the data the containers ran on, or the value in " + filepath.Join(inst.Dir, instance.EnvFileName) + " that such a line uses, run docker compose up -d in " + inst.Dir + ", then run " + migrateCommand + " again."
+	}
+	return "Put back the lines in " + instance.CustomCompose + " that mount the data the containers ran on with rexctl config edit --compose, or the setting such a line uses with rexctl config set, then run " + migrateCommand + " again."
+}
+
+func checkedMounts(ctx context.Context, inst *instance.Instance, p *engine.Project) ([]migrate.DataMount, error) {
 	mounts, err := runningMounts(ctx, p)
 	if err != nil {
 		return nil, err
 	}
 	if drifts := mountDrifts(p, mounts); len(drifts) > 0 {
-		return nil, ui.Refused(driftLines(drifts)+" The backup would read the wrong data.",
-			"Put back the lines in "+instance.CustomCompose+" that mount the data the containers ran on, with rexctl config edit --compose, then run "+migrateCommand+" again.")
+		return nil, ui.Refused(driftLines(drifts)+" The backup would read the wrong data.", driftFix(inst))
 	}
 	return mounts, nil
 }

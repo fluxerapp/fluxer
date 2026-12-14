@@ -38,6 +38,7 @@ import Users from '@app/features/user/state/Users';
 import {
 	ChannelTypes,
 	GUILD_TEXT_BASED_CHANNEL_TYPES,
+	MessageTypes,
 	TEXT_BASED_CHANNEL_TYPES,
 } from '@fluxer/constants/src/ChannelConstants';
 import {THREAD_FEATURE_CHANNEL_TYPES, THREAD_ONLY_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
@@ -636,7 +637,10 @@ class ReadStates {
 			return;
 		}
 		const decision = resolveReadStateIncomingMessageDecision({
-			isCurrentUserAuthor: currentUser != null && action.message.author.id === currentUser.id,
+			isCurrentUserAuthor:
+				currentUser != null &&
+				action.message.author.id === currentUser.id &&
+				action.message.type !== MessageTypes.POLL_RESULT,
 			automaticAckEnabled: this.isAutomaticAckEnabled(action.channelId),
 			isAtBottom: Dimension.channelPinnedToEnd(action.channelId),
 			authorBlocked,

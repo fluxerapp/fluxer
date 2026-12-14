@@ -101,7 +101,6 @@ interface AccountScopedSettings {
 	readonly restrictedGuilds: ReadonlyArray<string>;
 	readonly botRestrictedGuilds: ReadonlyArray<string>;
 	readonly staffDmAccessUserIds: ReadonlyArray<string>;
-	readonly suppressUnprivilegedSelfMentionsBypassUserIds: ReadonlyArray<string>;
 	readonly trustedDomains: ReadonlyArray<string>;
 }
 
@@ -115,7 +114,6 @@ const EMPTY_ACCOUNT_SCOPED_SETTINGS: AccountScopedSettings = {
 	restrictedGuilds: [],
 	botRestrictedGuilds: [],
 	staffDmAccessUserIds: [],
-	suppressUnprivilegedSelfMentionsBypassUserIds: [],
 	trustedDomains: [],
 };
 
@@ -171,8 +169,6 @@ export interface UserSettings {
 	sensitiveContentNonFriendDmFilter: number;
 	sensitiveContentGuildFilter: number;
 	allowMatureContentOnIos: boolean;
-	suppressUnprivilegedSelfMentions: boolean;
-	suppressUnprivilegedSelfMentionsBypassUserIds: Array<string>;
 	staffDmAccessUserIds: Array<string>;
 	syncedPreferences: SyncedPreferences;
 }
@@ -385,8 +381,6 @@ class UserSettingsState {
 	sensitiveContentNonFriendDmFilter: number = SensitiveMediaFilterLevel.SHOW;
 	sensitiveContentGuildFilter: number = SensitiveMediaFilterLevel.SHOW;
 	allowMatureContentOnIos: boolean = false;
-	suppressUnprivilegedSelfMentions: boolean = false;
-	suppressUnprivilegedSelfMentionsBypassUserIds: Array<string> = [];
 	staffDmAccessUserIds: Array<string> = [];
 	syncedPreferences: SyncedPreferences = readPersistedSyncedPreferences(SYNCED_PREFERENCES_LOCAL_KEY);
 	private hydrated = false;
@@ -600,7 +594,6 @@ class UserSettingsState {
 				restrictedGuilds: this.restrictedGuilds,
 				botRestrictedGuilds: this.botRestrictedGuilds,
 				staffDmAccessUserIds: this.staffDmAccessUserIds,
-				suppressUnprivilegedSelfMentionsBypassUserIds: this.suppressUnprivilegedSelfMentionsBypassUserIds,
 				trustedDomains: this.trustedDomains,
 			},
 		};
@@ -616,7 +609,6 @@ class UserSettingsState {
 		this.restrictedGuilds = [...settings.restrictedGuilds];
 		this.botRestrictedGuilds = [...settings.botRestrictedGuilds];
 		this.staffDmAccessUserIds = [...settings.staffDmAccessUserIds];
-		this.suppressUnprivilegedSelfMentionsBypassUserIds = [...settings.suppressUnprivilegedSelfMentionsBypassUserIds];
 		this.trustedDomains = [...settings.trustedDomains];
 	}
 
@@ -799,14 +791,6 @@ class UserSettingsState {
 		if (camelCaseSettings.allowMatureContentOnIos !== undefined) {
 			this.allowMatureContentOnIos = camelCaseSettings.allowMatureContentOnIos;
 		}
-		if (camelCaseSettings.suppressUnprivilegedSelfMentions !== undefined) {
-			this.suppressUnprivilegedSelfMentions = camelCaseSettings.suppressUnprivilegedSelfMentions;
-		}
-		if (camelCaseSettings.suppressUnprivilegedSelfMentionsBypassUserIds !== undefined) {
-			this.suppressUnprivilegedSelfMentionsBypassUserIds = [
-				...(camelCaseSettings.suppressUnprivilegedSelfMentionsBypassUserIds ?? []),
-			];
-		}
 		if (camelCaseSettings.staffDmAccessUserIds !== undefined) {
 			this.staffDmAccessUserIds = [...(camelCaseSettings.staffDmAccessUserIds ?? [])];
 		}
@@ -880,8 +864,6 @@ class UserSettingsState {
 			sensitiveContentNonFriendDmFilter: this.sensitiveContentNonFriendDmFilter,
 			sensitiveContentGuildFilter: this.sensitiveContentGuildFilter,
 			allowMatureContentOnIos: this.allowMatureContentOnIos,
-			suppressUnprivilegedSelfMentions: this.suppressUnprivilegedSelfMentions,
-			suppressUnprivilegedSelfMentionsBypassUserIds: [...this.suppressUnprivilegedSelfMentionsBypassUserIds],
 			staffDmAccessUserIds: [...this.staffDmAccessUserIds],
 			syncedPreferences: cloneSyncedPreferences(this.syncedPreferences),
 		};

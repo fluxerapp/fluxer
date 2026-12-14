@@ -89,6 +89,7 @@ import {
 	WebhookTypes,
 } from '@fluxer/constants/src/ChannelConstants';
 import {ContentWarningLevel, clampVoiceChannelBitrate, GuildFeatures} from '@fluxer/constants/src/GuildConstants';
+import {MODERATOR_VOTES_SETTING_CHANNEL_TYPES} from '@fluxer/constants/src/PollConstants';
 import {resolveStageChannelBitrate} from '@fluxer/constants/src/StageConstants';
 import {THREAD_ONLY_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
 import {withImplicitThreadBits} from '@fluxer/constants/src/ThreadPermissionUtils';
@@ -128,6 +129,7 @@ export interface ChannelUpdateData {
 	}> | null;
 	rtc_region?: string | null;
 	rtc_p2p?: boolean;
+	moderators_see_anonymous_votes?: boolean;
 	icon?: string | null;
 	owner_id?: bigint | null;
 	nicks?: Record<string, string | null> | null;
@@ -484,6 +486,10 @@ export class ChannelOperationsService {
 			content_warning_text: resolveContentWarningTextWrite(channel, data),
 			rtc_region: data.rtc_region !== undefined && voiceLike ? data.rtc_region : channel.rtcRegion,
 			rtc_p2p: data.rtc_p2p !== undefined && channel.type === ChannelTypes.GUILD_VOICE ? data.rtc_p2p : channel.rtcP2p,
+			moderators_see_anonymous_votes:
+				data.moderators_see_anonymous_votes !== undefined && MODERATOR_VOTES_SETTING_CHANNEL_TYPES.has(channel.type)
+					? data.moderators_see_anonymous_votes
+					: channel.moderatorsSeeAnonymousVotes,
 			permission_overwrites:
 				permissionOverwrites.size > 0
 					? new Map(

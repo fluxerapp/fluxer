@@ -3,7 +3,7 @@
 import {Logger} from '@app/api/Logger';
 import {phraseBlocklistCache} from '@app/api/middleware/PhraseBlocklistCache';
 import {binaryRequestBodyPaths} from '@app/api/middleware/RequestBodyBinaryFields';
-import {isMultipartUploadRequest} from '@app/api/middleware/RequestBodyLimitMiddleware';
+import {isMultipartUploadRequest, isRawUploadRequest} from '@app/api/middleware/RequestBodyLimitMiddleware';
 import {urlBlocklistCache} from '@app/api/middleware/UrlBlocklistCache';
 import {readRequestJsonBody} from '@app/api/utils/RequestJsonBody';
 import {ContentBlockedError} from '@fluxer/errors/src/domains/content/ContentBlockedError';
@@ -124,7 +124,7 @@ const ContentFilterMiddleware = createMiddleware(async (ctx, next) => {
 	if (shouldSkipContentFilterPath(path)) {
 		return next();
 	}
-	if (isMultipartUploadRequest(ctx)) {
+	if (isMultipartUploadRequest(ctx) || isRawUploadRequest(ctx)) {
 		return next();
 	}
 	const body = await readRequestJsonBody(ctx.req);

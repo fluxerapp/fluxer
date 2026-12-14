@@ -70,27 +70,19 @@ describe('User Settings Validation', () => {
 		const {json} = await updateUserSettings(harness, account.token, {trusted_domains: ['*']});
 		expect(json.trusted_domains).toEqual(['*']);
 	});
-	test('staff users can persist self-mention suppression settings', async () => {
+	test('staff users can persist staff dm access user ids', async () => {
 		const account = await createTestAccount(harness);
 		await setUserFlags(harness, account.userId, UserFlags.STAFF);
 		const {json} = await updateUserSettings(harness, account.token, {
-			suppress_unprivileged_self_mentions: true,
-			suppress_unprivileged_self_mentions_bypass_user_ids: ['123', '456'],
 			staff_dm_access_user_ids: ['789'],
 		});
-		expect(json.suppress_unprivileged_self_mentions).toBe(true);
-		expect(json.suppress_unprivileged_self_mentions_bypass_user_ids).toEqual(['123', '456']);
 		expect(json.staff_dm_access_user_ids).toEqual(['789']);
 	});
-	test('non-staff users cannot persist self-mention suppression settings', async () => {
+	test('non-staff users cannot persist staff dm access user ids', async () => {
 		const account = await createTestAccount(harness);
 		const {json} = await updateUserSettings(harness, account.token, {
-			suppress_unprivileged_self_mentions: true,
-			suppress_unprivileged_self_mentions_bypass_user_ids: ['123', '456'],
 			staff_dm_access_user_ids: ['789'],
 		});
-		expect(json.suppress_unprivileged_self_mentions).toBe(false);
-		expect(json.suppress_unprivileged_self_mentions_bypass_user_ids).toEqual([]);
 		expect(json.staff_dm_access_user_ids).toEqual([]);
 	});
 });

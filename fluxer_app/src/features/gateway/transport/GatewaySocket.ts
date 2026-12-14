@@ -35,6 +35,7 @@ import {
 	GatewayWireReadyState,
 	type GatewayWireTransport,
 } from '@app/features/gateway/transport/GatewayWireTransport';
+import {recordCrashBreadcrumb} from '@app/features/platform/crash_reports/Breadcrumbs';
 import {Logger, LogLevel} from '@app/features/platform/utils/AppLogger';
 import type {GatewayCustomStatusPayload} from '@app/features/user/state/CustomStatus';
 import type {GatewayErrorCode} from '@fluxer/constants/src/GatewayConstants';
@@ -151,6 +152,7 @@ interface GatewaySocketOptions {
 	presence?: GatewayPresence;
 	compression?: CompressionType;
 	identifyFlags?: number;
+	ignoredEvents?: ReadonlyArray<string>;
 	initialGuildId?: string | null;
 	isMobileLayout: () => boolean;
 	geo: () => {latitude: string | null; longitude: string | null};
@@ -1165,6 +1167,7 @@ export class GatewaySocket extends EventEmitter<GatewaySocketEvents> {
 	private sendIdentify(): void {
 		this.log.info('Sending IDENTIFY to gateway');
 		const flags = this.options.identifyFlags ?? 0;
+		const ignoredEvents = this.options.ignoredEvents ?? [];
 		this.sendPayload({
 			op: GatewayOpcodes.IDENTIFY,
 			d: {
@@ -1172,6 +1175,7 @@ export class GatewaySocket extends EventEmitter<GatewaySocketEvents> {
 				properties: this.options.properties,
 				...(this.options.presence && {presence: this.options.presence}),
 				flags,
+				...(ignoredEvents.length > 0 ? {ignored_events: ignoredEvents} : {}),
 				...(this.options.initialGuildId ? {initial_guild_id: this.options.initialGuildId} : {}),
 			},
 		});
@@ -1538,6 +1542,7 @@ export class GatewaySocket extends EventEmitter<GatewaySocketEvents> {
 		if (this.connectionState === nextState) return;
 		const previous = this.connectionState;
 		this.connectionState = nextState;
+		recordCrashBreadcrumb('gateway', nextState.toLowerCase());
 		this.log.debug(`Gateway state ${previous} -> ${nextState}`);
 		this.emitDeferred('stateChange', nextState, previous);
 	}

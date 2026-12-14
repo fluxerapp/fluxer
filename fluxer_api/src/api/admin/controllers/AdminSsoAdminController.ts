@@ -20,8 +20,7 @@ export function AdminSsoAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: 'Admin',
-			description:
-				'Verifies an ID token from the admin sign-on provider and returns an admin panel access token for the Fluxer account in its fluxer_id claim. Only the admin panel calls it, with its OAuth2 client ID and secret as HTTP Basic auth. The account must already have admin:authenticate.',
+			description: 'Exchanges an admin sign-on ID token for an admin panel access token.',
 		}),
 		async (ctx) => {
 			const body = ctx.req.valid('json');

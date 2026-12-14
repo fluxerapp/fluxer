@@ -10,7 +10,7 @@ import {isFluxerIosAppRequest} from '@app/api/utils/SessionClientIdentity';
 import {Validator} from '@app/api/Validator';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
-import {GlobalSearchMessagesRequest} from '@fluxer/schema/src/domains/message/MessageRequestSchemas';
+import {GlobalSearchMessagesRequest, WithSavedQuery} from '@fluxer/schema/src/domains/message/MessageRequestSchemas';
 import {MessageSearchResponse} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 
 export function SearchController(app: HonoApp) {
@@ -21,13 +21,13 @@ export function SearchController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'search_messages',
 			summary: 'Search messages',
-			description:
-				'Searches for messages across guilds and channels accessible to the authenticated user. Bots must supply a context guild or channel and may only use the current scope.',
+			description: 'Searches messages across the guilds and channels the user can access.',
 			responseSchema: MessageSearchResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: 'Search',
 		}),
+		Validator('query', WithSavedQuery),
 		Validator('json', GlobalSearchMessagesRequest),
 		async (ctx) => {
 			const params = ctx.req.valid('json');
@@ -41,9 +41,14 @@ export function SearchController(app: HonoApp) {
 				ctx.req.header('user-agent') ?? null,
 				ctx.req.header('x-fluxer-client-properties') ?? null,
 			);
-			const result = await ctx
-				.get('searchService')
-				.searchMessages({viewer: viewerFromCtx(ctx), userId, iosApp, requestCache, data: params});
+			const result = await ctx.get('searchService').searchMessages({
+				viewer: viewerFromCtx(ctx),
+				userId,
+				iosApp,
+				requestCache,
+				data: params,
+				includeSaved: ctx.req.valid('query').with_saved && !user.isBot,
+			});
 			return ctx.json(result);
 		},
 	);

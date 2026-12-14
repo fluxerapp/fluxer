@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {readPollResult} from '@app/features/messaging/utils/PollUtils';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {MessageFlags, MessageTypes} from '@fluxer/constants/src/ChannelConstants';
@@ -155,6 +156,7 @@ interface StringifyableMessage {
 	mentionEveryone?: boolean;
 	author: {id: string};
 	mentions?: ReadonlyArray<{id: string}>;
+	embeds?: ReadonlyArray<{type?: string | null; fields?: ReadonlyArray<{name: string; value: string}> | null}>;
 }
 
 const getGuildJoinMessagesPlaintext = (i18n: I18n): Array<(username: string) => string> => [
@@ -221,6 +223,10 @@ const STAGE_RAISE_HAND_MESSAGE_DESCRIPTOR = msg({
 const STAGE_TOPIC_MESSAGE_DESCRIPTOR = msg({
 	message: '{username} changed the stage topic to {topic}.',
 	comment: 'Plain text of the system message posted when a stage topic changes. {topic} is the new topic.',
+});
+const POLL_CLOSED_MESSAGE_DESCRIPTOR = msg({
+	message: "{username}'s poll {question} has closed.",
+	comment: 'Plain text of the system message posted when a poll ends. {question} is the poll question.',
 });
 export const SystemMessageUtils = {
 	getGuildJoinMessage(messageId: string, username: React.ReactNode, i18n: I18n): React.ReactElement {
@@ -318,6 +324,11 @@ export const SystemMessageUtils = {
 				return i18n._(STAGE_RAISE_HAND_MESSAGE_DESCRIPTOR, {username});
 			case MessageTypes.STAGE_TOPIC:
 				return i18n._(STAGE_TOPIC_MESSAGE_DESCRIPTOR, {username, topic: message.content});
+			case MessageTypes.POLL_RESULT:
+				return i18n._(POLL_CLOSED_MESSAGE_DESCRIPTOR, {
+					username,
+					question: readPollResult(message.embeds)?.question ?? '',
+				});
 			default:
 				return null;
 		}

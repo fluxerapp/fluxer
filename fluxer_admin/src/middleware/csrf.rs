@@ -9,13 +9,12 @@ use axum::{
 };
 
 use crate::middleware::auth::AuthContext;
-use crate::session::{create_csrf_token, verify_csrf_token};
+use crate::session::{cookie_name, create_csrf_token, verify_csrf_token};
 use crate::state::AppState;
 
 const CSRF_COOKIE_NAME: &str = "csrf_token";
 pub const CSRF_FORM_FIELD: &str = "_csrf";
 const CSRF_HEADER_NAME: &str = "x-csrf-token";
-const HOST_CSRF_COOKIE_NAME: &str = "__Host-csrf_token";
 const MAX_CSRF_FORM_BYTES: usize = 8 * 1024 * 1024;
 
 const IGNORED_PATH_SUFFIXES: &[&str] = &["/oauth2_callback", "/auth/start"];
@@ -35,7 +34,7 @@ pub async fn csrf_protection(
         .map(|ctx| ctx.session.user_id.clone())
         .unwrap_or_default();
 
-    let token = extract_csrf_cookie(&request)
+    let token = extract_csrf_cookie(&request, secure_cookies)
         .filter(|cookie| verify_csrf_token(cookie, &user_id, &secret))
         .unwrap_or_else(|| create_csrf_token(&user_id, &secret));
     request.extensions_mut().insert(CsrfToken(token.clone()));
@@ -75,13 +74,11 @@ pub async fn csrf_protection(
 
     let mut response = next.run(request).await;
 
-    let cookie_name = if secure_cookies {
-        HOST_CSRF_COOKIE_NAME
-    } else {
-        CSRF_COOKIE_NAME
-    };
     let secure = if secure_cookies { "; Secure" } else { "" };
-    let cookie_value = format!("{cookie_name}={token}; Path=/; SameSite=Lax; HttpOnly{secure}");
+    let cookie_value = format!(
+        "{}={token}; Path=/; SameSite=Lax; HttpOnly{secure}",
+        cookie_name(CSRF_COOKIE_NAME, secure_cookies)
+    );
     if let Ok(value) = HeaderValue::from_str(&cookie_value) {
         response.headers_mut().append(header::SET_COOKIE, value);
     }
@@ -96,26 +93,15 @@ pub async fn csrf_protection(
     response
 }
 
-fn extract_csrf_cookie(request: &Request) -> Option<String> {
+fn extract_csrf_cookie(request: &Request, secure: bool) -> Option<String> {
     let cookie_header = request.headers().get(header::COOKIE)?.to_str().ok()?;
-    let mut legacy = None;
-    for pair in cookie_header.split(';') {
-        let pair = pair.trim();
-        if let Some(value) = pair.strip_prefix("__Host-csrf_token=") {
-            let trimmed = value.trim();
-            if !trimmed.is_empty() {
-                return Some(trimmed.to_owned());
-            }
-        } else if let Some(value) = pair.strip_prefix("csrf_token=")
-            && legacy.is_none()
-        {
-            let trimmed = value.trim();
-            if !trimmed.is_empty() {
-                legacy = Some(trimmed.to_owned());
-            }
-        }
-    }
-    legacy
+    let prefix = format!("{}=", cookie_name(CSRF_COOKIE_NAME, secure));
+    cookie_header
+        .split(';')
+        .filter_map(|pair| pair.trim().strip_prefix(&prefix))
+        .map(str::trim)
+        .find(|value| !value.is_empty())
+        .map(str::to_owned)
 }
 
 fn extract_csrf_header(request: &Request) -> Option<String> {
@@ -171,7 +157,7 @@ pub(crate) fn is_same_site_request(headers: &HeaderMap, admin_origin: Option<&st
         .get("sec-fetch-site")
         .and_then(|value| value.to_str().ok())
     {
-        return matches!(site, "same-origin" | "same-site" | "none");
+        return matches!(site, "same-origin" | "none");
     }
     match headers
         .get(header::ORIGIN)

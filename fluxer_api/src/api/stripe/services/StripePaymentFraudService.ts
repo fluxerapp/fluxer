@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {AdminAuditService} from '@app/api/admin/services/AdminAuditService';
-import {createUserID, type UserID} from '@app/api/BrandedTypes';
+import type {UserID} from '@app/api/BrandedTypes';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
-import type {DonationRepository} from '@app/api/donation/DonationRepository';
 import {decisionAuditMetadata, type EnforcementDecisionService} from '@app/api/enforcement/EnforcementDecisionService';
+import {extensionOwnsBillingCustomer} from '@app/api/extension/ExtensionLifecycle';
+import {isExtensionBillingObject} from '@app/api/extension/Extensions';
 import {Logger} from '@app/api/Logger';
 import {getBillingRepository} from '@app/api/middleware/ServiceRegistry';
-import type {OperatorPassFulfilmentService} from '@app/api/operator_pass/OperatorPassFulfilmentService';
 import {distributionRefundMetadata} from '@app/api/stripe/DistributionStripeMetadata';
 import {mirrorBestEffort} from '@app/api/stripe/StripeMirror';
 import {extractId, isMissingOrCancelledSubscriptionError} from '@app/api/stripe/StripeUtils';
@@ -24,14 +24,9 @@ type RadarValueListItemType = RadarValueListCreateParams['item_type'];
 interface StripePaymentFraudServiceDeps {
 	stripe: Stripe | null;
 	userRepository: UserRepository;
-	donationRepository: DonationRepository;
 	cacheService: ICacheService;
 	auditService: AdminAuditService;
 	enforcement: EnforcementDecisionService;
-	operatorPassFulfilment?: Pick<
-		OperatorPassFulfilmentService,
-		'findPurchaseByPaymentIntent' | 'markFraudWarning'
-	> | null;
 }
 
 interface FraudSignalParams {
@@ -48,7 +43,7 @@ interface FraudSignalParams {
 
 interface ResolvedFraudUserTarget {
 	customerId: string | null;
-	kind: 'direct_purchase' | 'donation' | 'gift_purchase' | 'operator_pass_purchase' | 'unknown';
+	kind: 'direct_purchase' | 'gift_purchase' | 'extension' | 'unknown';
 	paymentIntentId: string | null;
 	paymentAt: Date;
 	userId: UserID | null;
@@ -112,16 +107,13 @@ export class StripePaymentFraudService {
 			paymentIntentId,
 			customerId,
 		});
-		if (userTarget.kind === 'operator_pass_purchase' && paymentIntentId) {
-			await this.deps.operatorPassFulfilment?.markFraudWarning(paymentIntentId);
-		}
 		await this.ensureChargeReportedAsFraud(charge.id);
 		await this.ensureFraudulentRefund(charge, warning.id);
 		await this.ensurePaymentMethodBlocked(charge);
-		if (userTarget.kind === 'operator_pass_purchase') {
+		if (userTarget.kind === 'extension') {
 			Logger.info(
 				{chargeId, paymentIntentId, warningId: warning.id},
-				'Stripe early fraud warning on an Operator Pass payment; refunded with no account action',
+				'Stripe early fraud warning on a payment a hook owns, refunded with no account action',
 			);
 			return;
 		}
@@ -238,28 +230,10 @@ export class StripePaymentFraudService {
 		customerId: string | null;
 		paymentIntentId: string | null;
 	}): Promise<ResolvedFraudUserTarget> {
+		if (isExtensionBillingObject(charge.metadata)) {
+			return {customerId, kind: 'extension', paymentIntentId, paymentAt: chargeTime(charge), userId: null};
+		}
 		if (paymentIntentId) {
-			const operatorPassPurchase = await this.deps.operatorPassFulfilment?.findPurchaseByPaymentIntent(paymentIntentId);
-			if (operatorPassPurchase) {
-				return {
-					customerId,
-					kind: 'operator_pass_purchase',
-					paymentIntentId,
-					paymentAt: operatorPassPurchase.purchased_at ?? operatorPassPurchase.created_at,
-					userId: operatorPassPurchase.purchaser_id,
-				};
-			}
-			const purchaserId =
-				charge.metadata?.operator_pass === 'true' ? charge.metadata.operator_pass_purchaser_id : undefined;
-			if (purchaserId && /^\d+$/.test(purchaserId)) {
-				return {
-					customerId,
-					kind: 'operator_pass_purchase',
-					paymentIntentId,
-					paymentAt: chargeTime(charge),
-					userId: createUserID(BigInt(purchaserId)),
-				};
-			}
 			const giftCode = await this.deps.userRepository.findGiftCodeByPaymentIntent(paymentIntentId);
 			if (giftCode) {
 				return {
@@ -282,16 +256,6 @@ export class StripePaymentFraudService {
 			}
 		}
 		if (customerId) {
-			const donationCustomer = await this.deps.donationRepository.findDonorByStripeCustomerId(customerId);
-			if (donationCustomer) {
-				return {
-					customerId,
-					kind: 'donation',
-					paymentIntentId,
-					paymentAt: chargeTime(charge),
-					userId: null,
-				};
-			}
 			const user = await this.deps.userRepository.findByStripeCustomerId(customerId);
 			if (user) {
 				return {
@@ -301,6 +265,9 @@ export class StripePaymentFraudService {
 					paymentAt: chargeTime(charge),
 					userId: user.id,
 				};
+			}
+			if (await extensionOwnsBillingCustomer({customerId, subscriptionId: null})) {
+				return {customerId, kind: 'extension', paymentIntentId, paymentAt: chargeTime(charge), userId: null};
 			}
 		}
 		Logger.error(

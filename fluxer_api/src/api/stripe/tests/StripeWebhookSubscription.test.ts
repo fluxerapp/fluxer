@@ -3,7 +3,6 @@
 import {createTestAccount} from '@app/api/auth/tests/AuthTestUtils';
 import {createUserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
-import {createTestStoreEntitlementService} from '@app/api/store_billing/tests/StoreBillingTestUtils';
 import {ProductType} from '@app/api/stripe/ProductRegistry';
 import {
 	sendStripeWebhook,
@@ -31,8 +30,8 @@ import {HttpResponse, http} from 'msw';
 import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, test} from 'vitest';
 
 const MOCK_PRICES = {
-	monthlyUsd: 'price_monthly_usd',
-	yearlyUsd: 'price_yearly_usd',
+	monthly_usd: 'price_monthly_usd',
+	yearly_usd: 'price_yearly_usd',
 };
 
 describe('Stripe Webhook Subscription Lifecycle', () => {
@@ -78,7 +77,7 @@ describe('Stripe Webhook Subscription Lifecycle', () => {
 			await paymentRepository.createPayment({
 				checkout_session_id: sessionId,
 				user_id: userId,
-				price_id: MOCK_PRICES.monthlyUsd,
+				price_id: MOCK_PRICES.monthly_usd,
 				product_type: ProductType.MONTHLY_SUBSCRIPTION,
 				status: 'completed',
 				is_gift: false,
@@ -133,7 +132,7 @@ describe('Stripe Webhook Subscription Lifecycle', () => {
 			await paymentRepository.createPayment({
 				checkout_session_id: sessionId,
 				user_id: userId,
-				price_id: MOCK_PRICES.monthlyUsd,
+				price_id: MOCK_PRICES.monthly_usd,
 				product_type: ProductType.MONTHLY_SUBSCRIPTION,
 				status: 'completed',
 				is_gift: false,
@@ -196,7 +195,7 @@ describe('Stripe Webhook Subscription Lifecycle', () => {
 			await paymentRepository.createPayment({
 				checkout_session_id: sessionId,
 				user_id: userId,
-				price_id: MOCK_PRICES.monthlyUsd,
+				price_id: MOCK_PRICES.monthly_usd,
 				product_type: ProductType.MONTHLY_SUBSCRIPTION,
 				status: 'completed',
 				is_gift: false,
@@ -245,7 +244,7 @@ describe('Stripe Webhook Subscription Lifecycle', () => {
 			await paymentRepository.createPayment({
 				checkout_session_id: sessionId,
 				user_id: userId,
-				price_id: MOCK_PRICES.monthlyUsd,
+				price_id: MOCK_PRICES.monthly_usd,
 				product_type: ProductType.MONTHLY_SUBSCRIPTION,
 				status: 'completed',
 				is_gift: false,
@@ -325,7 +324,7 @@ describe('Stripe Webhook Subscription Lifecycle', () => {
 			await paymentRepository.createPayment({
 				checkout_session_id: sessionId,
 				user_id: userId,
-				price_id: MOCK_PRICES.monthlyUsd,
+				price_id: MOCK_PRICES.monthly_usd,
 				product_type: ProductType.MONTHLY_SUBSCRIPTION,
 				status: 'completed',
 				is_gift: false,
@@ -368,7 +367,7 @@ describe('Stripe Webhook Subscription Lifecycle', () => {
 									id: 'si_missing_period',
 									object: 'subscription_item',
 									price: {
-										id: MOCK_PRICES.monthlyUsd,
+										id: MOCK_PRICES.monthly_usd,
 										object: 'price',
 										unit_amount: 2500,
 										currency: 'usd',
@@ -407,7 +406,7 @@ describe('Stripe Webhook Subscription Lifecycle', () => {
 			await paymentRepository.createPayment({
 				checkout_session_id: sessionId,
 				user_id: userId,
-				price_id: MOCK_PRICES.monthlyUsd,
+				price_id: MOCK_PRICES.monthly_usd,
 				product_type: ProductType.MONTHLY_SUBSCRIPTION,
 				status: 'completed',
 				is_gift: false,
@@ -458,7 +457,7 @@ describe('Stripe Webhook Subscription Lifecycle', () => {
 			await paymentRepository.createPayment({
 				checkout_session_id: sessionId,
 				user_id: userId,
-				price_id: MOCK_PRICES.monthlyUsd,
+				price_id: MOCK_PRICES.monthly_usd,
 				product_type: ProductType.MONTHLY_SUBSCRIPTION,
 				status: 'completed',
 				is_gift: false,
@@ -500,7 +499,7 @@ describe('Stripe Webhook Subscription Lifecycle', () => {
 			await paymentRepository.createPayment({
 				checkout_session_id: sessionId,
 				user_id: userId,
-				price_id: MOCK_PRICES.monthlyUsd,
+				price_id: MOCK_PRICES.monthly_usd,
 				product_type: ProductType.MONTHLY_SUBSCRIPTION,
 				status: 'completed',
 				is_gift: false,
@@ -604,7 +603,6 @@ describe('Stripe Webhook Subscription Lifecycle', () => {
 			expect(result.received).toBe(true);
 			setWorkerDependenciesForTest({
 				...getWorkerDependencies(),
-				storeEntitlementService: createTestStoreEntitlementService(),
 			});
 			await processPremiumStateReconciliationQueue({}, createTestWorkerHelpers());
 			const afterUser = await userRepository.findUnique(userId);
@@ -646,7 +644,7 @@ describe('Stripe Webhook Subscription Lifecycle', () => {
 			await paymentRepository.createPayment({
 				checkout_session_id: sessionId,
 				user_id: userId,
-				price_id: MOCK_PRICES.monthlyUsd,
+				price_id: MOCK_PRICES.monthly_usd,
 				product_type: ProductType.MONTHLY_SUBSCRIPTION,
 				status: 'completed',
 				is_gift: false,
@@ -700,7 +698,7 @@ describe('Stripe Webhook Subscription Lifecycle', () => {
 			await paymentRepository.createPayment({
 				checkout_session_id: sessionId,
 				user_id: userId,
-				price_id: MOCK_PRICES.yearlyUsd,
+				price_id: MOCK_PRICES.yearly_usd,
 				product_type: ProductType.YEARLY_SUBSCRIPTION,
 				status: 'completed',
 				is_gift: false,
@@ -743,32 +741,6 @@ describe('Stripe Webhook Subscription Lifecycle', () => {
 			expect(afterUser?.premiumGraceEndsAt?.getTime()).toBe(lapseStart.getTime() + 14 * 24 * 60 * 60 * 1000);
 			const {checkHasActivePaidPremium} = await import('@app/api/user/UserHelpers');
 			expect(checkHasActivePaidPremium(afterUser!)).toBe(true);
-		});
-		test('processes donation subscription deletion', async () => {
-			const subscriptionId = 'sub_donor_delete_test';
-			const donorEmail = 'donor-delete@example.com';
-			const {DonationRepository} = await import('@app/api/donation/DonationRepository');
-			const donationRepository = new DonationRepository();
-			await donationRepository.createDonor({
-				email: donorEmail,
-				stripeCustomerId: 'cus_donor_delete_123',
-				businessName: null,
-				taxId: null,
-				taxIdType: null,
-				stripeSubscriptionId: subscriptionId,
-				subscriptionAmountCents: 2500,
-				subscriptionCurrency: 'usd',
-				subscriptionInterval: 'month',
-				subscriptionCurrentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-			});
-			const donorBefore = await donationRepository.findDonorByEmail(donorEmail);
-			expect(donorBefore).not.toBeNull();
-			expect(donorBefore?.stripeSubscriptionId).toBe(subscriptionId);
-			const deleteEvent = createSubscriptionDeletedEvent({subscriptionId});
-			const deleteResult = await sendStripeWebhook(harness, deleteEvent);
-			expect(deleteResult.received).toBe(true);
-			const donorAfter = await donationRepository.findDonorByEmail(donorEmail);
-			expect(donorAfter?.stripeSubscriptionId).toBeNull();
 		});
 	});
 });

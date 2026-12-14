@@ -2,8 +2,9 @@
 
 import {fitMediaWithinBounds} from '@app/features/ui/utils/DimensionUtils';
 import type {MediaDimensions} from '@app/lib/branded-types';
+import {createContext, useContext} from 'react';
 
-interface MediaDimensionConstraints extends MediaDimensions {}
+export interface MediaDimensionConstraints extends MediaDimensions {}
 
 const ATTACHMENT_MAX_WIDTH = 550;
 const ATTACHMENT_MAX_HEIGHT = 350;
@@ -27,8 +28,10 @@ const EMBED_TALL_DIMENSIONS: MediaDimensionConstraints = {
 	maxHeight: EMBED_TALL_MAX_HEIGHT,
 };
 
-export function getAttachmentMediaDimensions(): MediaDimensionConstraints {
-	return ATTACHMENT_DIMENSIONS;
+export const AttachmentMediaDimensionsContext = createContext<MediaDimensionConstraints>(ATTACHMENT_DIMENSIONS);
+
+export function useAttachmentMediaDimensions(): MediaDimensionConstraints {
+	return useContext(AttachmentMediaDimensionsContext);
 }
 
 export function getEmbedMediaDimensions(isTallMedia = false): MediaDimensionConstraints {

@@ -28,12 +28,19 @@ export class MessageSearchResponseMapper {
 		private readonly userCacheService: UserCacheService,
 	) {}
 
-	async mapSearchResultToResponses(
-		messages: Array<Message>,
-		userId: UserID,
-		viewer: ThreadViewer,
-		requestCache: RequestCache,
-	): Promise<{
+	async mapSearchResultToResponses({
+		messages,
+		userId,
+		viewer,
+		requestCache,
+		includeSaved,
+	}: {
+		messages: Array<Message>;
+		userId: UserID;
+		viewer: ThreadViewer;
+		requestCache: RequestCache;
+		includeSaved: boolean;
+	}): Promise<{
 		messages: Array<MessageSearchResultsResponse['messages'][number]>;
 		channels: Array<MessageSearchResultsResponse['channels'][number]>;
 		threads?: Array<ThreadChannelResponse>;
@@ -57,10 +64,9 @@ export class MessageSearchResponseMapper {
 			userId,
 			messages: renderableMessages,
 			channelById,
+			includeSaved,
 		});
-		const searchMessages = maskThreadArtifactsByChannel(viewer, channelById, messageResponses).map(
-			({referenced_message: _referencedMessage, ...searchMessage}) => searchMessage,
-		);
+		const searchMessages = maskThreadArtifactsByChannel(viewer, channelById, messageResponses);
 		const respondedChannelIds = new Set(searchMessages.map((message) => message.channel_id));
 		const respondedChannels = orderedChannelIds
 			.filter((channelId) => respondedChannelIds.has(channelId))

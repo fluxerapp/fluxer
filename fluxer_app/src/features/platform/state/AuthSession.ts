@@ -5,6 +5,7 @@ import type {RuntimeConfigSnapshot} from '@app/features/app/state/RuntimeConfig'
 import type {AccountPresenceIntent, UserData} from '@app/features/auth/state/AccountStorageContract';
 import {getAccountKey} from '@app/features/auth/state/AccountStorageKey';
 import {clearBootState} from '@app/features/boot_state/BootStateBridge';
+import {recordCrashBreadcrumb} from '@app/features/platform/crash_reports/Breadcrumbs';
 import type {AccountScopedWorkSuspension} from '@app/features/platform/state/AccountScopedWork';
 import {AuthSessionAccountCatalog} from '@app/features/platform/state/auth_session/AuthSessionAccountCatalog';
 import {
@@ -616,6 +617,7 @@ export class AuthSessionManager {
 	}
 
 	async switchAccount(accountKey: string, options: AuthSessionSwitchOptions = {}): Promise<void> {
+		recordCrashBreadcrumb('account', 'switched');
 		await this.initialize();
 		await this.prepareStoredAccount(accountKey);
 		await this.lifecycle.switchAccount(accountKey, options);

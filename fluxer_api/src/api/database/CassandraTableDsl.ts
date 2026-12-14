@@ -494,6 +494,15 @@ WHERE ${pk.map((k) => `${k} = :${k}`).join(' AND ')};
 		} as KvQueryMeta<Row>;
 		return prepared(deleteByPkCql, params, kvMeta as KvQueryMeta<Record<string, unknown>>);
 	}
+	const deleteByPkAtCql = `DELETE FROM ${def.name} USING TIMESTAMP :${WRITE_TIMESTAMP_PARAM_NAME} WHERE ${pk.map((k) => `${k} = :${k}`).join(' AND ')};`;
+	function deleteByPkAt(pkValues: Pick<Row, PK>, writeTimestampMicros: bigint): PreparedQuery {
+		const query = deleteByPk(pkValues);
+		return prepared(
+			deleteByPkAtCql,
+			{...query.params, [WRITE_TIMESTAMP_PARAM_NAME]: writeTimestampMicros},
+			query.kvMeta,
+		);
+	}
 	function conditionalDeleteByPk(pkValues: Pick<Row, PK>, expected: Partial<Row>): PreparedQuery {
 		return withConditions(deleteByPk(pkValues), expected);
 	}
@@ -696,6 +705,7 @@ WHERE ${pk.map((k) => `${k} = :${k}`).join(' AND ')};
 		deleteCql,
 		delete: del,
 		deleteByPk,
+		deleteByPkAt,
 		conditionalDeleteByPk,
 		deletePartition,
 		insert,

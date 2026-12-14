@@ -6,6 +6,7 @@ import type {RuntimeConfigSnapshot} from '@app/features/app/state/InstanceSnapsh
 import RuntimeConfig, {describeAPIEndpoint} from '@app/features/app/state/RuntimeConfig';
 import {resolveSnapshotInstanceDomain} from '@app/features/auth/AccountDisplayUtils';
 import styles from '@app/features/auth/flow/InstanceSelector.module.css';
+import {InstanceCertificateNotice} from '@app/features/auth/flow/instance_selector/InstanceCertificateNotice';
 import {
 	deleteKnownInstance,
 	type InstanceInfo,
@@ -21,9 +22,10 @@ import {
 	CONNECTING_TO_INSTANCE_DESCRIPTOR,
 	describeInstanceDiscoveryFailure,
 	INSTANCE_ADDRESS_INVALID_DESCRIPTOR,
+	isCertificateDiscoveryFailure,
 } from '@app/features/auth/flow/instance_selector/InstanceDiscoveryFailure';
 import {InstanceDiscoveryStatusIcon} from '@app/features/auth/flow/instance_selector/InstanceDiscoveryStatusIcon';
-import {InstancePickerRows} from '@app/features/auth/flow/instance_selector/InstancePickerRows';
+import {InstancePickerRows, instanceKeyOrigin} from '@app/features/auth/flow/instance_selector/InstancePickerRows';
 import {InstanceSelectorStatusRow} from '@app/features/auth/flow/instance_selector/InstanceSelectorStatusRow';
 import {
 	INSTANCE_SELECTOR_STEPS,
@@ -41,7 +43,10 @@ import {Button, ButtonVariant} from '@app/features/ui/button/Button';
 import {Input} from '@app/features/ui/components/form/FormInput';
 import {ArrowLeftIcon, ArrowRightIcon} from '@app/features/ui/icons/DirectionalIcons';
 import {SteppedCarousel} from '@app/features/ui/stepped_carousel/SteppedCarousel';
+import {relaunchDesktopApp} from '@app/features/ui/utils/DesktopWindowBehaviorUtils';
+import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
 import {flxElementClassName} from '@app/lib/react';
+import type {DesktopInstanceCertificateProblem} from '@fluxer/desktop_ipc/src/InstanceCertificateContract';
 import type {DesktopKnownInstanceRecord} from '@fluxer/desktop_ipc/src/KnownInstanceContract';
 import {NETWORK_ENDPOINT_INPUT_MAX_BYTES} from '@fluxer/instance_bootstrap/src/NetworkOrigin';
 import {officialMarketingOrigin} from '@fluxer/instance_bootstrap/src/OfficialInstance';
@@ -78,12 +83,40 @@ const FAILED_TO_REMOVE_INSTANCE_DESCRIPTOR = msg({
 	message: 'Failed to remove instance from recent instances',
 	comment: 'Status message shown when a recent instance cannot be removed from the authentication instance selector.',
 });
+const FAILED_TO_TRUST_CERTIFICATE_DESCRIPTOR = msg({
+	message: "Couldn't trust the certificate. Try again.",
+	comment: 'Status message shown when trusting an instance certificate from the instance selector fails.',
+});
+const FAILED_TO_FORGET_CERTIFICATE_DESCRIPTOR = msg({
+	message: "Couldn't forget the trusted certificate. Try again.",
+	comment: 'Status message shown when forgetting a trusted instance certificate from the instance selector fails.',
+});
 const INSTANCE_SELECTION_DESCRIPTOR = msg({
 	message: 'Instance selection',
 	comment: 'Accessible label for the authentication instance selector carousel.',
 });
 
 const logger = new Logger('InstanceSelector');
+
+interface CertificatePrompt {
+	readonly problem: DesktopInstanceCertificateProblem;
+	readonly domain: string;
+	readonly instanceUrl: string;
+	readonly shouldRecordKnownInstance: boolean;
+}
+
+async function inspectCertificateProblem(input: string): Promise<DesktopInstanceCertificateProblem | null> {
+	const api = getElectronAPI()?.desktopInstanceCertificates;
+	if (api == null) {
+		return null;
+	}
+	try {
+		return await api.inspect({input});
+	} catch (error) {
+		logger.warn('Failed to read the instance certificate problem', error);
+		return null;
+	}
+}
 
 interface InstanceDiscoveryRequest {
 	readonly requestId: number;
@@ -207,6 +240,10 @@ export const InstanceSelector = observer(function InstanceSelector({
 	const [discoveryError, setDiscoveryError] = useState<string | null>(null);
 	const [discoveryProgressDomain, setDiscoveryProgressDomain] = useState<string | null>(null);
 	const [knownInstances, setKnownInstances] = useState<ReadonlyArray<InstanceInfo>>([]);
+	const [certificatePrompt, setCertificatePrompt] = useState<CertificatePrompt | null>(null);
+	const [certificateBusy, setCertificateBusy] = useState(false);
+	const [certificateRestartRequired, setCertificateRestartRequired] = useState(false);
+	const [trustedCertificateOrigins, setTrustedCertificateOrigins] = useState<ReadonlySet<string>>(new Set());
 	const inputRef = useRef<HTMLInputElement>(null);
 	const [discoveryRequestOwner] = useState(() => new InstanceDiscoveryRequestOwner());
 	const statusId = useId();
@@ -225,9 +262,27 @@ export const InstanceSelector = observer(function InstanceSelector({
 		},
 		[discoveryRequestOwner],
 	);
+	const refreshTrustedCertificates = useCallback(() => {
+		const api = getElectronAPI()?.desktopInstanceCertificates;
+		if (api == null) {
+			return;
+		}
+		api
+			.list()
+			.then((trusted) => setTrustedCertificateOrigins(new Set(trusted.map((entry) => entry.origin))))
+			.catch((error) => {
+				logger.warn('Failed to read the trusted instance certificates', error);
+			});
+	}, []);
+	const clearCertificatePrompt = useCallback(() => {
+		setCertificatePrompt(null);
+		setCertificateBusy(false);
+		setCertificateRestartRequired(false);
+	}, []);
 	useEffect(() => {
 		refreshKnownInstances(null);
-	}, [refreshKnownInstances]);
+		refreshTrustedCertificates();
+	}, [refreshKnownInstances, refreshTrustedCertificates]);
 	const updateDiscoveryStatus = useCallback(
 		(status: InstanceDiscoveryStatus) => {
 			setDiscoveryStatus(status);
@@ -261,6 +316,7 @@ export const InstanceSelector = observer(function InstanceSelector({
 				updateDiscoveryStatus(InstanceDiscoveryStatus.DISCOVERING);
 				setDiscoveryProgressDomain(displayDomain);
 				setDiscoveryError(null);
+				clearCertificatePrompt();
 				const resolution = await RuntimeConfig.resolveEndpoint({input: submittedUrl, signal});
 				if (!discoveryRequestOwner.isCurrent(requestId)) {
 					return;
@@ -296,13 +352,30 @@ export const InstanceSelector = observer(function InstanceSelector({
 					return;
 				}
 				logger.warn('Instance discovery failed for', displayDomain, error);
+				const problem = isCertificateDiscoveryFailure(error) ? await inspectCertificateProblem(submittedUrl) : null;
+				if (!discoveryRequestOwner.isCurrent(requestId)) {
+					return;
+				}
 				updateDiscoveryStatus(InstanceDiscoveryStatus.ERROR);
+				if (problem != null) {
+					setCertificatePrompt({problem, domain: displayDomain, instanceUrl: submittedUrl, shouldRecordKnownInstance});
+					setDiscoveryError(null);
+					return;
+				}
 				setDiscoveryError(describeInstanceDiscoveryFailure({error, domain: displayDomain, i18n}));
 			} finally {
 				discoveryRequestOwner.complete(request);
 			}
 		},
-		[discoveryRequestOwner, i18n, onChange, onInstanceDiscovered, refreshKnownInstances, updateDiscoveryStatus],
+		[
+			clearCertificatePrompt,
+			discoveryRequestOwner,
+			i18n,
+			onChange,
+			onInstanceDiscovered,
+			refreshKnownInstances,
+			updateDiscoveryStatus,
+		],
 	);
 	const startDiscovery = useCallback(
 		(instanceUrl: string, shouldRecordKnownInstance: boolean) => {
@@ -312,14 +385,56 @@ export const InstanceSelector = observer(function InstanceSelector({
 		},
 		[discoverInstance],
 	);
+	const handleTrustCertificate = useCallback(() => {
+		const api = getElectronAPI()?.desktopInstanceCertificates;
+		if (api == null || certificatePrompt == null || certificateBusy) {
+			return;
+		}
+		const {problem, instanceUrl, shouldRecordKnownInstance} = certificatePrompt;
+		setCertificateBusy(true);
+		api
+			.trust({origin: problem.origin, fingerprint256: problem.certificate.fingerprint256})
+			.then(({restartRequired}) => {
+				refreshTrustedCertificates();
+				if (restartRequired) {
+					setCertificateBusy(false);
+					setCertificateRestartRequired(true);
+					return;
+				}
+				startDiscovery(instanceUrl, shouldRecordKnownInstance);
+			})
+			.catch((error) => {
+				logger.warn('Failed to trust the instance certificate', error);
+				setCertificateBusy(false);
+				setDiscoveryError(i18n._(FAILED_TO_TRUST_CERTIFICATE_DESCRIPTOR));
+			});
+	}, [certificateBusy, certificatePrompt, i18n, refreshTrustedCertificates, startDiscovery]);
+	const handleForgetCertificate = useCallback(
+		(instance: InstanceInfo) => {
+			const api = getElectronAPI()?.desktopInstanceCertificates;
+			if (api == null) {
+				return;
+			}
+			api
+				.forget({input: instance.instanceKey})
+				.then(() => refreshTrustedCertificates())
+				.catch((error) => {
+					logger.warn('Failed to forget the trusted instance certificate', error);
+					updateDiscoveryStatus(InstanceDiscoveryStatus.ERROR);
+					setDiscoveryError(i18n._(FAILED_TO_FORGET_CERTIFICATE_DESCRIPTOR));
+				});
+		},
+		[i18n, refreshTrustedCertificates, updateDiscoveryStatus],
+	);
 	const handleInputChange = useCallback(
 		(event: ChangeEvent<HTMLInputElement>) => {
 			discoveryRequestOwner.cancel();
 			onChange(event.target.value);
 			updateDiscoveryStatus(InstanceDiscoveryStatus.IDLE);
 			setDiscoveryError(null);
+			clearCertificatePrompt();
 		},
-		[discoveryRequestOwner, onChange, updateDiscoveryStatus],
+		[clearCertificatePrompt, discoveryRequestOwner, onChange, updateDiscoveryStatus],
 	);
 	const handleSelectOfficial = useCallback(() => {
 		const origin = officialMarketingOrigin(Config.RELEASE_CHANNEL);
@@ -337,11 +452,15 @@ export const InstanceSelector = observer(function InstanceSelector({
 		(instance: InstanceInfo) => {
 			deleteKnownInstance(instance.instanceKey)
 				.then(() => {
+					if (trustedCertificateOrigins.has(instanceKeyOrigin(instance.instanceKey) ?? '')) {
+						handleForgetCertificate(instance);
+					}
 					setKnownInstances((current) =>
 						current.filter((knownInstance) => knownInstance.instanceKey !== instance.instanceKey),
 					);
 					updateDiscoveryStatus(InstanceDiscoveryStatus.IDLE);
 					setDiscoveryError(null);
+					clearCertificatePrompt();
 					refreshKnownInstances(null);
 				})
 				.catch((error) => {
@@ -350,21 +469,30 @@ export const InstanceSelector = observer(function InstanceSelector({
 					setDiscoveryError(i18n._(FAILED_TO_REMOVE_INSTANCE_DESCRIPTOR));
 				});
 		},
-		[i18n, refreshKnownInstances, updateDiscoveryStatus],
+		[
+			clearCertificatePrompt,
+			handleForgetCertificate,
+			i18n,
+			refreshKnownInstances,
+			trustedCertificateOrigins,
+			updateDiscoveryStatus,
+		],
 	);
 	const handleAddInstance = useCallback(() => {
 		discoveryRequestOwner.cancel();
 		onChange('');
 		updateDiscoveryStatus(InstanceDiscoveryStatus.IDLE);
 		setDiscoveryError(null);
+		clearCertificatePrompt();
 		setStep(InstanceSelectorStep.ADD);
-	}, [discoveryRequestOwner, onChange, updateDiscoveryStatus]);
+	}, [clearCertificatePrompt, discoveryRequestOwner, onChange, updateDiscoveryStatus]);
 	const handleBackToPicker = useCallback(() => {
 		discoveryRequestOwner.cancel();
 		updateDiscoveryStatus(InstanceDiscoveryStatus.IDLE);
 		setDiscoveryError(null);
+		clearCertificatePrompt();
 		setStep(InstanceSelectorStep.PICK);
-	}, [discoveryRequestOwner, updateDiscoveryStatus]);
+	}, [clearCertificatePrompt, discoveryRequestOwner, updateDiscoveryStatus]);
 	const handleSubmit = useCallback(
 		(event: FormEvent<HTMLFormElement>) => {
 			event.preventDefault();
@@ -410,6 +538,18 @@ export const InstanceSelector = observer(function InstanceSelector({
 	const statusMessage = progressMessage ?? discoveryError;
 	const canSubmit = value.trim().length > 0 && value.length <= NETWORK_ENDPOINT_INPUT_MAX_BYTES && !disabled;
 	const placeholder = i18n._(ENTER_INSTANCE_URL_E_G_DESCRIPTOR, {exampleInstanceDomain: EXAMPLE_DOMAIN});
+	const certificateNotice =
+		certificatePrompt == null ? null : (
+			<InstanceCertificateNotice
+				problem={certificatePrompt.problem}
+				domain={certificatePrompt.domain}
+				busy={certificateBusy}
+				restartRequired={certificateRestartRequired}
+				onTrust={handleTrustCertificate}
+				onRestart={() => void relaunchDesktopApp()}
+				data-flx="auth.flow.instance-selector.instance-certificate-notice"
+			/>
+		);
 	const renderStatusActions = (): ReactNode => {
 		if (discoveryStatus === InstanceDiscoveryStatus.IDLE) {
 			return null;
@@ -452,7 +592,10 @@ export const InstanceSelector = observer(function InstanceSelector({
 	let stepContent: ReactNode;
 	if (step === InstanceSelectorStep.PICK) {
 		stepContent = (
-			<flx-auth-instance-selector-pick-step className="flx-element" data-flx="auth.flow.instance-selector.flx-element">
+			<flx-auth-instance-selector-pick-step
+				className={flxElementClassName(styles.pickStep)}
+				data-flx="auth.flow.instance-selector.flx-element"
+			>
 				<InstancePickerRows
 					disabled={disabled}
 					discoveryStatus={discoveryStatus}
@@ -460,6 +603,8 @@ export const InstanceSelector = observer(function InstanceSelector({
 					pinnedInstance={resolveLocalDevelopmentInstance(knownInstances)}
 					onAddInstance={handleAddInstance}
 					onRemoveInstance={handleRemoveKnownInstance}
+					trustedCertificateOrigins={trustedCertificateOrigins}
+					onForgetCertificate={handleForgetCertificate}
 					onSelectOfficial={handleSelectOfficial}
 					onSelectInstance={handleSelectKnown}
 					data-flx="auth.flow.instance-selector.instance-picker-rows"
@@ -470,6 +615,7 @@ export const InstanceSelector = observer(function InstanceSelector({
 					statusMessage={statusMessage}
 					data-flx="auth.flow.instance-selector.instance-selector-status-row"
 				/>
+				{certificateNotice}
 			</flx-auth-instance-selector-pick-step>
 		);
 	} else {
@@ -503,6 +649,7 @@ export const InstanceSelector = observer(function InstanceSelector({
 					statusMessage={progressMessage}
 					data-flx="auth.flow.instance-selector.instance-selector-status-row--2"
 				/>
+				{certificateNotice}
 				<flx-auth-instance-selector-footer
 					className={flxElementClassName(styles.footer)}
 					data-flx="auth.flow.instance-selector.footer"

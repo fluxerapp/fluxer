@@ -22,7 +22,7 @@ func (composeSettings) Supports(key string) (bool, string) {
 	if key == settings.DataFolder {
 		return false, key + " only changes Fluxer in one container. To keep the data on another disk after the move to one container, pass --data-folder to rexctl migrate."
 	}
-	if key == settings.ImageRepository {
+	if key == settings.ImageRepository || key == settings.TempMemory {
 		return false, key + " only changes Fluxer in one container. Move to one container first with rexctl migrate --to docker."
 	}
 	if slices.Contains(settings.ContainerNetworkKeys, key) {

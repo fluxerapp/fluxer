@@ -3,13 +3,12 @@
 import type {UserID} from '@app/api/BrandedTypes';
 import type {BillingRepository} from '@app/api/billing/repositories/BillingRepository';
 import type {UserRow} from '@app/api/database/types/UserTypes';
-import type {DonationRepository} from '@app/api/donation/DonationRepository';
-import type {Donor} from '@app/api/donation/models/Donor';
+import {extensionOwnsBillingCustomer} from '@app/api/extension/ExtensionLifecycle';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {PremiumStateReconciliationQueueService} from '@app/api/infrastructure/PremiumStateReconciliationQueueService';
 import {Logger} from '@app/api/Logger';
 import type {User} from '@app/api/models/User';
-import type {StoreEntitlementService} from '@app/api/store_billing/StoreEntitlementService';
+import {reapplyPremiumSources} from '@app/api/premium/PremiumSources';
 import type {ProductInfo} from '@app/api/stripe/ProductRegistry';
 import {
 	canProvisionPremiumFromSubscriptionStatus,
@@ -23,12 +22,11 @@ import {
 	getPrimarySubscriptionItem,
 	getSubscriptionBillingCycle,
 	getSubscriptionCurrentPeriodStart,
-	getSubscriptionItemPeriodEnd,
 	getSubscriptionPremiumPeriodEnd,
 	getSubscriptionStartDate,
 } from '@app/api/stripe/StripeSubscriptionPeriod';
 import {extractId} from '@app/api/stripe/StripeUtils';
-import {isDonationInvoice, isDonationSubscription} from '@app/api/stripe/services/BillingInvoiceDetails';
+import {isExtensionInvoice, isExtensionSubscription} from '@app/api/stripe/services/BillingInvoiceDetails';
 import type {StripePremiumService} from '@app/api/stripe/services/StripePremiumService';
 import type {StripeSubscriptionReconciler} from '@app/api/stripe/services/StripeSubscriptionReconciler';
 import {shiftGiftExtensionPastPremiumUntil} from '@app/api/user/GiftExtensionShift';
@@ -52,11 +50,9 @@ export class StripeSubscriptionWebhookHandler {
 		private userRepository: UserRepository,
 		private gatewayService: IGatewayService,
 		private premiumService: StripePremiumService,
-		private donationRepository: DonationRepository,
 		private premiumStateReconciliationQueueService: PremiumStateReconciliationQueueService,
 		private reconciler: StripeSubscriptionReconciler,
 		private billingRepository: BillingRepository,
-		private storeEntitlementService: StoreEntitlementService | null = null,
 	) {}
 
 	async handleInvoicePaymentSucceeded(eventId: string, invoice: Stripe.Invoice): Promise<void> {
@@ -75,18 +71,13 @@ export class StripeSubscriptionWebhookHandler {
 			Logger.error({invoiceId: invoice.id, billingReason}, 'No subscription ID found in subscription invoice');
 			throw new StripeError('Invoice missing subscription id');
 		}
-		const donor = await this.donationRepository.findDonorByStripeSubscriptionId(subscriptionId);
-		if (donor) {
-			Logger.debug(
-				{invoiceId: invoice.id, eventId, subscriptionId, donorEmail: donor.email},
-				'Skipping invoice payment for donation subscription',
-			);
-			return;
-		}
-		if (isDonationInvoice(invoice)) {
+		if (
+			isExtensionInvoice(invoice) ||
+			(await this.extensionOwnsUnmappedSubscription(subscriptionId, this.reconciler.getCustomerIdFromInvoice(invoice)))
+		) {
 			Logger.debug(
 				{invoiceId: invoice.id, eventId, subscriptionId},
-				'Skipping invoice payment for donation subscription that has no donor mapping',
+				'Skipping invoice payment for a subscription a hook owns',
 			);
 			return;
 		}
@@ -328,15 +319,18 @@ export class StripeSubscriptionWebhookHandler {
 		});
 	}
 
-	private async isDonationSubscriptionEvent(subscription: Stripe.Subscription): Promise<boolean> {
-		if (isDonationSubscription(subscription)) {
-			return true;
-		}
-		const customerId = extractId(subscription.customer);
-		if (!customerId) {
+	private async extensionOwnsUnmappedSubscription(subscriptionId: string, customerId: string | null): Promise<boolean> {
+		if (await this.userRepository.getSubscriptionInfo(subscriptionId)) {
 			return false;
 		}
-		return (await this.donationRepository.findDonorByStripeCustomerId(customerId)) !== null;
+		return extensionOwnsBillingCustomer({customerId, subscriptionId});
+	}
+
+	private async isExtensionSubscriptionEvent(subscription: Stripe.Subscription): Promise<boolean> {
+		return (
+			isExtensionSubscription(subscription) ||
+			(await this.extensionOwnsUnmappedSubscription(subscription.id, extractId(subscription.customer)))
+		);
 	}
 
 	private async handleInvoiceCollectionIssue(
@@ -347,15 +341,15 @@ export class StripeSubscriptionWebhookHandler {
 		},
 	): Promise<void> {
 		const subscriptionId = this.reconciler.getSubscriptionIdFromInvoice(invoice);
-		if (isDonationInvoice(invoice)) {
-			Logger.debug({invoiceId: invoice.id, subscriptionId}, 'Skipping collection issue for donation invoice');
-			return;
-		}
-		if (subscriptionId && (await this.donationRepository.findDonorByStripeSubscriptionId(subscriptionId))) {
-			Logger.debug(
-				{invoiceId: invoice.id, subscriptionId},
-				'Skipping collection issue for donation subscription invoice',
-			);
+		if (
+			isExtensionInvoice(invoice) ||
+			(subscriptionId &&
+				(await this.extensionOwnsUnmappedSubscription(
+					subscriptionId,
+					this.reconciler.getCustomerIdFromInvoice(invoice),
+				)))
+		) {
+			Logger.debug({invoiceId: invoice.id, subscriptionId}, 'Skipping collection issue for a subscription a hook owns');
 			return;
 		}
 		const targetUser = await this.reconciler.resolveUserForInvoiceReconciliation(invoice, {
@@ -422,19 +416,10 @@ export class StripeSubscriptionWebhookHandler {
 			},
 			'Processing Stripe subscription.updated webhook',
 		);
-		const donor = await this.donationRepository.findDonorByStripeSubscriptionId(subscription.id);
-		if (donor) {
-			Logger.debug(
-				{subscriptionId: subscription.id, donorEmail: donor.email},
-				'Routing subscription update to donor flow',
-			);
-			await this.handleDonationSubscriptionUpdated(subscription, donor);
-			return;
-		}
-		if (await this.isDonationSubscriptionEvent(subscription)) {
+		if (await this.isExtensionSubscriptionEvent(subscription)) {
 			Logger.debug(
 				{subscriptionId: subscription.id, status: subscription.status},
-				'Skipping donation subscription update that has no donor mapping yet',
+				'Skipping an update of a subscription a hook owns',
 			);
 			return;
 		}
@@ -615,28 +600,8 @@ export class StripeSubscriptionWebhookHandler {
 	}
 
 	async handleSubscriptionDeleted(subscription: Stripe.Subscription): Promise<void> {
-		const donor = await this.donationRepository.findDonorByStripeSubscriptionId(subscription.id);
-		if (donor) {
-			if (donor.stripeSubscriptionId === subscription.id) {
-				await this.donationRepository.cancelDonorSubscription(donor.email);
-				Logger.info({subscriptionId: subscription.id}, 'Donation subscription deleted');
-				return;
-			}
-			await this.donationRepository.deleteDonorSubscriptionMapping(subscription.id, donor.email);
-			Logger.info(
-				{
-					subscriptionId: subscription.id,
-					currentSubscriptionId: donor.stripeSubscriptionId,
-				},
-				'Removed stale donation subscription mapping without touching the current donation',
-			);
-			return;
-		}
-		if (await this.isDonationSubscriptionEvent(subscription)) {
-			Logger.debug(
-				{subscriptionId: subscription.id},
-				'Skipping donation subscription deletion that has no donor mapping',
-			);
+		if (await this.isExtensionSubscriptionEvent(subscription)) {
+			Logger.debug({subscriptionId: subscription.id}, 'Skipping the deletion of a subscription a hook owns');
 			return;
 		}
 		const info = await this.userRepository.getSubscriptionInfo(subscription.id);
@@ -705,64 +670,6 @@ export class StripeSubscriptionWebhookHandler {
 			reason: 'subscription_deleted',
 			subscriptionId: subscription.id,
 		});
-	}
-
-	private async handleDonationSubscriptionUpdated(subscription: Stripe.Subscription, donor: Donor): Promise<void> {
-		const isTerminal = TERMINAL_SUBSCRIPTION_STATUSES.has(subscription.status);
-		if (donor.stripeSubscriptionId !== subscription.id) {
-			if (isTerminal) {
-				await this.donationRepository.deleteDonorSubscriptionMapping(subscription.id, donor.email);
-			}
-			Logger.info(
-				{
-					subscriptionId: subscription.id,
-					currentSubscriptionId: donor.stripeSubscriptionId,
-					status: subscription.status,
-				},
-				'Ignoring donation subscription update for a subscription the donor no longer tracks',
-			);
-			return;
-		}
-		if (isTerminal) {
-			await this.donationRepository.cancelDonorSubscription(donor.email);
-			Logger.info(
-				{email: donor.email, subscriptionId: subscription.id, status: subscription.status},
-				'Donation subscription reached a terminal status',
-			);
-			return;
-		}
-		const item = getPrimarySubscriptionItem(subscription);
-		if (!item?.price?.recurring || item.price.unit_amount == null || !item.price.currency) {
-			Logger.error({subscriptionId: subscription.id}, 'Donation subscription update missing pricing details');
-			throw new StripeError('Donation subscription update missing pricing details');
-		}
-		const currentPeriodEnd = getSubscriptionItemPeriodEnd(item);
-		if (!currentPeriodEnd) {
-			Logger.error({subscriptionId: subscription.id}, 'Donation subscription update missing period end');
-			throw new StripeError('Donation subscription update missing period end');
-		}
-		const amountCents = item.price.unit_amount;
-		const currency = item.price.currency;
-		const interval = item.price.recurring.interval;
-		const cancelAt = subscription.cancel_at ? new Date(subscription.cancel_at * 1000) : null;
-		await this.donationRepository.updateDonorSubscription(donor.email, {
-			stripeCustomerId: extractId(subscription.customer) ?? donor.stripeCustomerId,
-			stripeSubscriptionId: subscription.id,
-			subscriptionAmountCents: amountCents,
-			subscriptionCurrency: currency,
-			subscriptionInterval: interval,
-			subscriptionCurrentPeriodEnd: currentPeriodEnd,
-			subscriptionCancelAt: cancelAt,
-			subscriptionStatus: subscription.status,
-		});
-		Logger.debug(
-			{
-				subscriptionId: subscription.id,
-				currentPeriodEnd,
-				status: subscription.status,
-			},
-			'Donation subscription updated',
-		);
 	}
 
 	private async markSubscriptionPaymentIssue(
@@ -884,7 +791,7 @@ export class StripeSubscriptionWebhookHandler {
 	}
 
 	private async restoreStoreEntitlement(userId: UserID): Promise<User | null> {
-		if (!(await this.storeEntitlementService?.reapplyAfterStripeChange(userId))) {
+		if (!(await reapplyPremiumSources(userId))) {
 			return null;
 		}
 		return this.userRepository.findUnique(userId);

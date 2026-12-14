@@ -81,6 +81,7 @@ const (
 	RustProcess     = "rust.process"
 	StorageBackend  = "storage.backend"
 	DataFolder      = "data.folder"
+	TempMemory      = "temp.memory"
 	ImageRepository = "image.repository"
 	KVMode          = "kv.mode"
 	LiveKitEnabled  = "FLUXER_LIVEKIT_ENABLED"
@@ -181,7 +182,7 @@ func buildNamed() []Key {
 	keys := []Key{
 		{Name: Domain, Type: "hostname", Vars: []string{"FLUXER_DOMAIN"}, Validate: validHostname, Takes: "a domain name or IP address, like chat.example.com",
 			Help:    "The domain or IP address Fluxer runs on",
-			Confirm: "Fluxer gets a new certificate for the new domain. Passkeys made for the old domain stop working."},
+			Confirm: "Fluxer gets a new certificate for the new domain. Passkeys made for the old domain stop working unless FLUXER_PASSKEY_RP_ID is set to the old domain first, because an empty value follows the domain. To move people over, set FLUXER_LEGACY_WEB_ORIGINS and FLUXER_PASSKEY_MIGRATION_RP_ID and turn on domain_migration.enabled, as https://docs.fluxer.com/operator/configuration/#move-to-a-new-domain shows."},
 		{Name: EdgeMode, Type: "choice", Options: []string{EdgeBundled, EdgeProxy, EdgeTunnel}, Validate: oneOf(EdgeBundled, EdgeProxy, EdgeTunnel),
 			Help: "Whether Fluxer serves HTTPS itself or runs behind your reverse proxy or a tunnel"},
 		{Name: EdgeBind, Type: "address", Vars: []string{"FLUXER_EDGE_BIND"}, Validate: validBind,
@@ -264,6 +265,9 @@ func buildNamed() []Key {
 		{Name: DataFolder, Type: "folder", Validate: validFolder, Takes: "a full path to an empty folder on this machine, like /mnt/disk/fluxer, or empty for the container engine's volume",
 			Confirm: "rexctl stops Fluxer, copies its data to the new place, checks the copy and starts Fluxer there. The old copy stays until you delete it.",
 			Help:    "The folder on this machine that holds Fluxer's data in its container, or empty to keep it in a volume of the container engine"},
+		{Name: TempMemory, Type: "size", Validate: validSize, Takes: "a size like 512m or 2g, or empty to keep temporary files in the data folder",
+			Confirm: "rexctl creates Fluxer's container again with its temporary files in memory, up to this size. Uploads and tasks that need more temporary space than that fail.",
+			Help:    "How much memory Fluxer's temporary files can use in its container, like 2g, or empty to keep them in the data folder"},
 		{Name: ImageRepository, Type: "repository", Validate: validRepository, Takes: "an image repository without a tag, like localhost/fluxer or registry.example.com/me/fluxer, or empty for ghcr.io/fluxerapp/fluxer",
 			Confirm: "rexctl creates Fluxer's container again from that image, with the same data. When Fluxer doesn't start from it, rexctl goes back to the image it ran before.",
 			Help:    "The repository of the Fluxer image this instance runs, such as localhost/fluxer, without a tag. rexctl adds the release version as the tag. Empty for ghcr.io/fluxerapp/fluxer"},
@@ -364,18 +368,24 @@ func Lookup(set *stack.Set, custom []string, name string, adminSchema []adminapi
 		}
 		return Lookup(set, custom, admin, adminSchema)
 	}
-	if !slices.Contains(set.Vars, name) && !slices.Contains(custom, name) {
+	base := name
+	if _, key, ok := overrideName(set, name); ok {
+		base = key
+	} else if !slices.Contains(set.Vars, name) && !slices.Contains(custom, name) {
+		if strings.HasPrefix(name, OverridePrefix) {
+			return Key{}, unknownOverride(set, name)
+		}
 		return Key{}, unknown(name)
 	}
 	validate := validText
-	switch name {
+	switch base {
 	case TurnServersVar:
 		validate = validTurnServers
 	case SignatureSecretsVar:
 		validate = validSignatureSecrets
 	}
-	secret := SecretName(name)
-	if s, ok := set.Setting(name); ok {
+	secret := SecretName(name) || SecretName(base)
+	if s, ok := set.Setting(base); ok {
 		secret = s.Secret || secret
 	}
 	return Key{Name: name, Kind: Raw, Type: "text", Vars: []string{name}, Secret: secret,
@@ -415,6 +425,9 @@ func releaseReads(set *stack.Set, custom []string, k Key) bool {
 	}
 	if k.Name == DiskProfile {
 		return slices.Contains(set.Vars, stack.SpoolTotalVar)
+	}
+	if k.Name == TempMemory {
+		return slices.Contains(set.Vars, tempMountSince)
 	}
 	for _, v := range k.Vars {
 		if !slices.Contains(set.Vars, v) && !slices.Contains(custom, v) {
@@ -456,6 +469,8 @@ func checkCombination(chosen map[string]string) error {
 	}
 	return nil
 }
+
+const tempMountSince = "FLUXER_UNFURL_ALLOWED_HOSTS"
 
 var dockerOnlyVars = []string{"FLUXER_IMAGE_TAG", "FLUXER_REGISTRY", "FLUXER_REGISTRY_OWNER", "FLUXER_POSTGRES_SHM_SIZE", "FLUXER_WORKER_REPLICAS"}
 

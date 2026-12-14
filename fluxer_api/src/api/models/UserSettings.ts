@@ -5,6 +5,7 @@ import {Config} from '@app/api/Config';
 import type {UserSettingsRow} from '@app/api/database/types/UserTypes';
 import {UserCustomStatus} from '@app/api/models/UserCustomStatus';
 import {UserGuildFolder} from '@app/api/models/UserGuildFolder';
+import {create} from '@bufbuild/protobuf';
 import type {LocaleCode} from '@fluxer/constants/src/Locales';
 import {
 	DEFAULT_GUILD_FOLDER_ICON,
@@ -26,7 +27,12 @@ import {
 	UNCATEGORIZED_FOLDER_ID,
 	UserExplicitContentFilterTypes,
 } from '@fluxer/constants/src/UserConstants';
-import {decodeSyncedPreferences} from '@fluxer/schema/src/domains/user/SyncedPreferencesCodec';
+import {
+	decodeSyncedPreferences,
+	encodeSyncedPreferences,
+	type SyncedPreferences,
+} from '@fluxer/schema/src/domains/user/SyncedPreferencesCodec';
+import {NagbarDismissalsSchema} from '@fluxer/schema/src/gen/fluxer/user/preferences/v1/preferences_pb';
 
 export class UserSettings {
 	readonly userId: UserID;
@@ -66,8 +72,6 @@ export class UserSettings {
 	readonly sensitiveContentNonFriendDmFilter: SensitiveMediaFilterLevelValue;
 	readonly sensitiveContentGuildFilter: SensitiveMediaFilterLevelValue;
 	readonly allowMatureContentOnIos: boolean;
-	readonly suppressUnprivilegedSelfMentions: boolean;
-	readonly suppressUnprivilegedSelfMentionBypassUserIds: Set<UserID>;
 	readonly staffDmAccessUserIds: Set<UserID>;
 	readonly syncedPreferences: string;
 	readonly profilePrivacy: ProfilePrivacyLevel;
@@ -117,9 +121,6 @@ export class UserSettings {
 		this.sensitiveContentGuildFilter = (row.sensitive_content_guild_filter ??
 			SensitiveMediaFilterLevel.SHOW) as SensitiveMediaFilterLevelValue;
 		this.allowMatureContentOnIos = row.allow_mature_content_on_ios ?? false;
-		this.suppressUnprivilegedSelfMentions = row.suppress_unprivileged_self_mentions ?? false;
-		this.suppressUnprivilegedSelfMentionBypassUserIds =
-			row.suppress_unprivileged_self_mentions_bypass_user_ids ?? new Set<UserID>();
 		this.staffDmAccessUserIds = row.staff_dm_access_user_ids ?? new Set<UserID>();
 		this.syncedPreferences = normalizeStoredSyncedPreferences(row.synced_preferences);
 		this.profilePrivacy = (row.profile_privacy ?? ProfilePrivacyLevels.ALL_GUILDS) as ProfilePrivacyLevel;
@@ -168,11 +169,6 @@ export class UserSettings {
 			sensitive_content_non_friend_dm_filter: this.sensitiveContentNonFriendDmFilter,
 			sensitive_content_guild_filter: this.sensitiveContentGuildFilter,
 			allow_mature_content_on_ios: this.allowMatureContentOnIos,
-			suppress_unprivileged_self_mentions: this.suppressUnprivilegedSelfMentions,
-			suppress_unprivileged_self_mentions_bypass_user_ids:
-				this.suppressUnprivilegedSelfMentionBypassUserIds.size > 0
-					? this.suppressUnprivilegedSelfMentionBypassUserIds
-					: null,
 			staff_dm_access_user_ids: this.staffDmAccessUserIds.size > 0 ? this.staffDmAccessUserIds : null,
 			synced_preferences: this.syncedPreferences === '' ? null : this.syncedPreferences,
 			profile_privacy: this.profilePrivacy,
@@ -249,8 +245,6 @@ export class UserSettings {
 			sensitive_content_non_friend_dm_filter: SensitiveMediaFilterLevel.BLOCK,
 			sensitive_content_guild_filter: SensitiveMediaFilterLevel.BLUR,
 			allow_mature_content_on_ios: false,
-			suppress_unprivileged_self_mentions: false,
-			suppress_unprivileged_self_mentions_bypass_user_ids: null,
 			staff_dm_access_user_ids: null,
 			synced_preferences: null,
 			profile_privacy: ProfilePrivacyLevels.ALL_GUILDS,
@@ -263,11 +257,18 @@ export class UserSettings {
 }
 
 function normalizeStoredSyncedPreferences(raw: string | null | undefined): string {
-	if (!raw) return '';
+	let preferences: SyncedPreferences;
 	try {
-		decodeSyncedPreferences(raw);
+		preferences = decodeSyncedPreferences(raw);
 	} catch {
-		return raw;
+		return raw ?? '';
 	}
-	return raw;
+	if (raw && preferences.nagbars?.guildMembershipCta) return raw;
+	return encodeSyncedPreferences(withRetiredNagbarsDismissed(preferences));
+}
+
+export function withRetiredNagbarsDismissed(preferences: SyncedPreferences): SyncedPreferences {
+	preferences.nagbars = preferences.nagbars ?? create(NagbarDismissalsSchema);
+	preferences.nagbars.guildMembershipCta = true;
+	return preferences;
 }

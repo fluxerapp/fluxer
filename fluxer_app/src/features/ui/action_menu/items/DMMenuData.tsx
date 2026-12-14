@@ -29,12 +29,15 @@ import {
 	USER_RECORD_DESCRIPTOR,
 } from '@app/features/devtools/components/debug/RecordDebugModal';
 
+import {
+	addToFavoriteChannelsDescriptor,
+	removeFromFavoriteChannelsDescriptor,
+} from '@app/features/favorites/utils/FavoriteChannelsLabels';
 import {useLeaveGroup} from '@app/features/guild/hooks/useLeaveGroup';
 import type {Guild} from '@app/features/guild/models/Guild';
 import Guilds from '@app/features/guild/state/Guilds';
 import {
 	ADD_NOTE_DESCRIPTOR,
-	ADD_TO_FAVORITES_DESCRIPTOR,
 	ADDED_TO_FAVORITES_TOAST_DESCRIPTOR,
 	CHANGE_FRIEND_NICKNAME_DESCRIPTOR,
 	CHANNEL_DEBUG_DESCRIPTOR,
@@ -46,7 +49,6 @@ import {
 	INVITES_DESCRIPTOR,
 	MARK_AS_READ_DESCRIPTOR,
 	PINNED_DM_DESCRIPTOR,
-	REMOVE_FROM_FAVORITES_DESCRIPTOR,
 	REMOVED_FROM_FAVORITES_TOAST_DESCRIPTOR,
 	SOMETHING_WENT_WRONG_DESCRIPTOR,
 	UNPINNED_DM_DESCRIPTOR,
@@ -489,7 +491,9 @@ export function useDMMenuData(
 								data-flx="ui.action-menu.items.dm-menu-data.groups.favorite-icon"
 							/>
 						),
-						label: isFavorited ? i18n._(REMOVE_FROM_FAVORITES_DESCRIPTOR) : i18n._(ADD_TO_FAVORITES_DESCRIPTOR),
+						label: isFavorited
+							? i18n._(removeFromFavoriteChannelsDescriptor())
+							: i18n._(addToFavoriteChannelsDescriptor()),
 						onClick: handleToggleFavorite,
 					},
 				],

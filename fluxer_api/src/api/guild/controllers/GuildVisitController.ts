@@ -37,8 +37,7 @@ export function GuildVisitController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'visit_invite_guild',
 			summary: 'Visit the guild of an invite',
-			description:
-				'Opens the guild behind an invite without joining it. The visitor can read the channels that @everyone can see, but cannot post, react or see the member list, and other members see no change. Answers with member set to true and no visit when the user is already a member. Visiting does not use up a limited invite. Joining later from the visit uses one.',
+			description: 'Opens the guild of an invite without joining it.',
 			responseSchema: GuildVisitStartResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -64,8 +63,7 @@ export function GuildVisitController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'visit_discovery_guild',
 			summary: 'Visit a discoverable guild',
-			description:
-				'Opens a guild listed in discovery without joining it. Works like visiting through an invite, and answers with Unknown Guild when the guild is not listed.',
+			description: 'Opens a guild listed in discovery without joining it.',
 			responseSchema: GuildVisitStartResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -91,8 +89,7 @@ export function GuildVisitController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_my_guild_visits',
 			summary: 'List guild visits',
-			description:
-				'Lists the guilds the current user is visiting, most recently opened first. A visit ends on its own after 14 days without being opened, or when the invite that started it is deleted or expires.',
+			description: 'Lists the guilds the current user is visiting.',
 			responseSchema: GuildVisitListResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -109,8 +106,7 @@ export function GuildVisitController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'leave_guild_visit',
 			summary: 'Stop visiting a guild',
-			description:
-				'Ends a visit. Every session of the user gets Guild Delete for the guild. Answers 204 even when there was no visit.',
+			description: 'Ends a visit to a guild.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
@@ -130,8 +126,7 @@ export function GuildVisitController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'join_visited_guild',
 			summary: 'Join a visited guild',
-			description:
-				'Turns a visit into membership, with the same checks as joining through the invite or discovery listing that started the visit. The sessions of the user switch the guild to membership in place.',
+			description: 'Turns a guild visit into membership.',
 			responseSchema: GuildResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],

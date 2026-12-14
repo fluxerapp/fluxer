@@ -100,6 +100,26 @@ export function setRole(guildId: string, userId: string, roleId: string, hasRole
 	);
 }
 
+export function setOwnRole(
+	guildId: string,
+	userId: string,
+	roleId: string,
+	hasRole: boolean,
+	onFailure: (error: unknown) => void,
+): void {
+	MemberPendingEdits.submit(
+		guildId,
+		userId,
+		`role:${roleId}`,
+		hasRole,
+		(value) => requestRoleChange(value ? 'add' : 'remove', guildId, ME, roleId),
+		(error) => {
+			logger.error(`Failed to set own role ${roleId} to ${hasRole} in guild ${guildId}:`, error);
+			onFailure(error);
+		},
+	);
+}
+
 export function setVoiceModeration(guildId: string, userId: string, field: 'mute' | 'deaf', value: boolean): void {
 	MemberPendingEdits.submit(
 		guildId,

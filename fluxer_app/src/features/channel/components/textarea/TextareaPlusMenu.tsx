@@ -2,8 +2,12 @@
 
 import * as AccessibilityCommands from '@app/features/accessibility/commands/AccessibilityCommands';
 import Accessibility from '@app/features/accessibility/state/Accessibility';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {openChatGift} from '@app/features/gift/commands/ChatGiftEntry';
-import {CANNOT_SEND_MESSAGES_IN_CHANNEL_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {
+	CANNOT_SEND_MESSAGES_IN_CHANNEL_DESCRIPTOR,
+	CREATE_POLL_DESCRIPTOR,
+} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import Keybind from '@app/features/input/state/InputKeybind';
 import {useCanSendGift} from '@app/features/premium/hooks/useCanSendGift';
 import {CREATE_THREAD_DESCRIPTOR} from '@app/features/threads/utils/ThreadMessageDescriptors';
@@ -15,7 +19,7 @@ import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
 import {KeybindHint} from '@app/features/ui/keybind_hint/KeybindHint';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {GiftIcon, MicrophoneIcon, PaperclipIcon, UploadSimpleIcon} from '@phosphor-icons/react';
+import {ChartBarHorizontalIcon, GiftIcon, MicrophoneIcon, PaperclipIcon, UploadSimpleIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 
 const YOU_DO_NOT_HAVE_PERMISSION_TO_UPLOAD_FILES_DESCRIPTOR = msg({
@@ -46,6 +50,10 @@ const SHOW_GIFS_BUTTON_DESCRIPTOR = msg({
 	message: 'Show GIFs button',
 	comment: 'Plus menu submenu toggle that shows the GIFs button next to the textarea.',
 });
+const SHOW_FAVORITES_BUTTON_DESCRIPTOR = msg({
+	message: 'Show Favorites button',
+	comment: 'Switch that shows the Favorites button next to the message box.',
+});
 const SHOW_MEDIA_BUTTON_DESCRIPTOR = msg({
 	message: 'Show media button',
 	comment: 'Plus menu submenu toggle that shows the saved media (memes) button next to the textarea.',
@@ -72,6 +80,7 @@ interface TextareaPlusMenuProps {
 	onUploadAsFile?: () => void;
 	onSendVoiceMessage?: () => void;
 	onCreateThread?: () => void;
+	onCreatePoll?: () => void;
 }
 
 export const TextareaPlusMenu = observer(
@@ -84,6 +93,7 @@ export const TextareaPlusMenu = observer(
 		onUploadAsFile,
 		onSendVoiceMessage,
 		onCreateThread,
+		onCreatePoll,
 	}: TextareaPlusMenuProps) => {
 		const {i18n} = useLingui();
 		const showGifButton = Accessibility.showGifButton;
@@ -141,6 +151,22 @@ export const TextareaPlusMenu = observer(
 						{i18n._(CREATE_THREAD_DESCRIPTOR)}
 					</MenuItem>
 				)}
+				{onCreatePoll && (
+					<MenuItem
+						icon={
+							<ChartBarHorizontalIcon
+								weight="fill"
+								data-flx="channel.textarea.textarea-plus-menu.chart-bar-horizontal-icon"
+							/>
+						}
+						onClick={onCreatePoll}
+						disabled={!canSendMessages}
+						hint={canSendMessages ? undefined : cannotSendMessagesHint}
+						data-flx="channel.textarea.textarea-plus-menu.menu-item.create-poll"
+					>
+						{i18n._(CREATE_POLL_DESCRIPTOR)}
+					</MenuItem>
+				)}
 				{canSendGift && (
 					<MenuItem
 						icon={<GiftIcon data-flx="channel.textarea.textarea-plus-menu.gift-icon" />}
@@ -182,7 +208,7 @@ export const TextareaPlusMenu = observer(
 									closeOnChange={false}
 									data-flx="channel.textarea.textarea-plus-menu.checkbox-item--2"
 								>
-									{i18n._(SHOW_MEDIA_BUTTON_DESCRIPTOR)}
+									{i18n._(FavoritesRollout.enabled ? SHOW_FAVORITES_BUTTON_DESCRIPTOR : SHOW_MEDIA_BUTTON_DESCRIPTOR)}
 								</CheckboxItem>
 								<CheckboxItem
 									checked={showStickersButton}

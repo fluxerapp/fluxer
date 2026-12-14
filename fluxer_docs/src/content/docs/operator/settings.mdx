@@ -70,6 +70,10 @@ Fluxer creates these on its first start and keeps them in its data folder, so ba
 <dt>`FLUXER_GATEWAY_RPC_AUTH_TOKEN`</dt>
 <dd>The token the api, worker, gateway and push services use to authenticate internal calls to each other. Keep it secret.</dd>
 </div>
+<div class="flx-setting" id="fluxer_media_proxy_internal_keys">
+<dt>`FLUXER_MEDIA_PROXY_INTERNAL_KEYS`</dt>
+<dd>Keys the API and workers use to call the media proxy's internal endpoints, as `id:secret` pairs separated by commas, newest first. The media proxy accepts every key in the list and callers use the first, so you can add a new key, roll, then remove the old one without downtime. When it's empty, Fluxer uses `FLUXER_MEDIA_PROXY_SECRET_KEY`. Keep the value secret.</dd>
+</div>
 <div class="flx-setting" id="fluxer_media_proxy_secret_key">
 <dt>`FLUXER_MEDIA_PROXY_SECRET_KEY`</dt>
 <dd>The key that signs the `/external/` URLs for third-party media, such as link preview images and GIF results. The API also uses it to call the media proxy's internal endpoints. It doesn't sign uploaded attachments, which use `FLUXER_MEDIA_PROXY_ATTACHMENT_URL_SECRETS_BASE64`. Changing it doesn't affect anything stored, but proxy URLs that were already handed out stop working, such as link preview images in clients that are open, until they reload. Keep the value secret.</dd>
@@ -77,6 +81,10 @@ Fluxer creates these on its first start and keeps them in its data folder, so ba
 <div class="flx-setting" id="fluxer_media_proxy_upload_relay_secret_base64">
 <dt>`FLUXER_MEDIA_PROXY_UPLOAD_RELAY_SECRET_BASE64`</dt>
 <dd>The key that signs upload relay tokens, as standard base64 that decodes to at least 32 bytes. Keep it secret.</dd>
+</div>
+<div class="flx-setting" id="fluxer_media_proxy_url_signing_keys">
+<dt>`FLUXER_MEDIA_PROXY_URL_SIGNING_KEYS`</dt>
+<dd>Keys that sign the `/external/` media URLs, as `id:secret` pairs separated by commas, newest first. New URLs use the first key and the media proxy accepts every key in the list, so URLs signed with an older key keep working until you remove it. Saved favorites store signed URLs, so keep old keys listed. When it's empty, Fluxer uses `FLUXER_MEDIA_PROXY_SECRET_KEY`. Keep the value secret.</dd>
 </div>
 <div class="flx-setting" id="fluxer_profile_pseudonym_secret">
 <dt>`FLUXER_PROFILE_PSEUDONYM_SECRET`</dt>
@@ -169,6 +177,10 @@ Every address comes from `FLUXER_DOMAIN`. Set these only for a part on another a
 <dt>`FLUXER_INVITE_ENDPOINT`</dt>
 <dd>The base URL of invite links. When it's empty, Fluxer uses `FLUXER_INVITE_DOMAIN`, or the public host when that is empty, followed by `/invite`.</dd>
 </div>
+<div class="flx-setting" id="fluxer_legacy_web_origins">
+<dt>`FLUXER_LEGACY_WEB_ORIGINS`</dt>
+<dd>Old web app origins that moved to a new origin, as old=new pairs separated by commas, such as `https://old.example.com=https://new.example.com`. Both origins of a pair count as the same web app during the move. The web app on the old origin moves people over once the domain migration is on in the instance config, passkeys registered on the old origin sign in on the new one and push subscriptions of the old origin are replaced. When it's empty, no origin moved.</dd>
+</div>
 <div class="flx-setting" id="fluxer_marketing_endpoint">
 <dt>`FLUXER_MARKETING_ENDPOINT`</dt>
 <dd>The address of the marketing site, which Fluxer allows through CORS and uses in some links. When it's empty, Fluxer uses the public origin.</dd>
@@ -183,7 +195,7 @@ Every address comes from `FLUXER_DOMAIN`. Set these only for a part on another a
 </div>
 <div class="flx-setting" id="fluxer_public_origin">
 <dt>`FLUXER_PUBLIC_ORIGIN`</dt>
-<dd>The origin browsers use to open the instance, as a scheme, host and optional port with no path or trailing slash, such as `https://chat.example.com:8443`. When it's set, the default public addresses of the api, worker and other services come from it. Keep `FLUXER_DOMAIN` set to the same host. The edge site address, the passkey relying party ID, the default sender and VAPID contact addresses and the gateway still use `FLUXER_DOMAIN`.</dd>
+<dd>The origin browsers use to open the instance, as a scheme, host and optional port with no path, such as `https://chat.example.com:8443`. When it's set, the default public addresses of the api, gateway, worker and other services come from it. Keep `FLUXER_DOMAIN` set to the same host. The edge site address, the passkey relying party ID and the default sender and VAPID contact addresses still use `FLUXER_DOMAIN`.</dd>
 </div>
 <div class="flx-setting" id="fluxer_public_scheme">
 <dt>`FLUXER_PUBLIC_SCHEME`</dt>
@@ -372,6 +384,21 @@ Calls connect to the machine on `FLUXER_LIVEKIT_TCP_PORT` and `FLUXER_LIVEKIT_UD
 </div>
 </dl>
 
+## Folders
+
+<dl class="flx-settings">
+<div class="flx-setting" id="fluxer_data_dir">
+<dt>`FLUXER_DATA_DIR`</dt>
+<dd class="flx-setting-default">Default `/var/lib/fluxer`</dd>
+<dd>The folder for the database, uploads, search index, passwords and keys. Create it for the account Fluxer runs as before you start Fluxer. `fluxerd health`, `ps`, `logs` and `ctl` read it from the shell and not from `fluxer.env`. See [Keep data on another disk](/operator/configuration/#keep-data-on-another-disk).</dd>
+</div>
+<div class="flx-setting" id="runtime_directory">
+<dt>`RUNTIME_DIRECTORY`</dt>
+<dd class="flx-setting-default">Default `/run/fluxer`</dd>
+<dd>The folder for Fluxer's sockets. Under systemd, `RuntimeDirectory=` in the unit sets it. Fluxer's sockets go in this folder, and Linux allows at most 107 characters in a socket path. Keep the path at 86 characters or fewer. `fluxerd health`, `ps`, `logs` and `ctl` read it from the shell and not from `fluxer.env`.</dd>
+</div>
+</dl>
+
 ## Backups
 
 Fluxer backs up its database before every upgrade. These add regular backups, which Fluxer keeps in the `backups` folder of its data folder. [Copy them off the machine](/operator/backups/#copy-backups-off-the-machine), because they are on the same disk as the instance.
@@ -396,6 +423,10 @@ Fluxer backs up its database before every upgrade. These add regular backups, wh
 <dt>`FLUXER_BACKUP_SCHEDULE`</dt>
 <dd class="flx-setting-default">Default `off`</dd>
 <dd>How often Fluxer backs itself up into its own data folder, as `daily`, `weekly` or `off`. Fluxer shows a maintenance page while it copies uploads and the search index. On Linux, `rexctl backup schedule` uses a timer on the machine instead, and it sets this one only where the machine has no timer, such as Docker Desktop. `rexctl backup list` copies these backups into rexctl's backup folder, from Fluxer's volume for a container and from Fluxer's data folder for systemd.</dd>
+</div>
+<div class="flx-setting" id="fluxer_backup_skip">
+<dt>`FLUXER_BACKUP_SKIP`</dt>
+<dd>The parts Fluxer leaves out of its own scheduled backups, with commas between them, from `database`, `uploads`, `search`, `valkey`, `nats` and `certificates`. A restore keeps what the instance has for each part a backup leaves out. When Fluxer deletes older scheduled backups, it keeps the newest one that has each part. When it's empty, every scheduled backup has every part.</dd>
 </div>
 </dl>
 
@@ -708,7 +739,7 @@ The admin panel can also save the single sign-on settings, and a value saved the
 </div>
 <div class="flx-setting" id="fluxer_admin_sso_display_name">
 <dt>`FLUXER_ADMIN_SSO_DISPLAY_NAME`</dt>
-<dd>The provider name on the single sign-on button of the admin panel. With `Ferret`, the button says `Sign in with Ferret`. When it's empty, the button says `Sign in with single sign-on`.</dd>
+<dd>The provider name on the single sign-on button of the admin panel. With `Keycloak`, the button says `Sign in with Keycloak`. When it's empty, the button says `Sign in with single sign-on`.</dd>
 </div>
 <div class="flx-setting" id="fluxer_admin_sso_issuer">
 <dt>`FLUXER_ADMIN_SSO_ISSUER`</dt>
@@ -721,6 +752,10 @@ The admin panel can also save the single sign-on settings, and a value saved the
 <div class="flx-setting" id="fluxer_passkey_additional_allowed_origins">
 <dt>`FLUXER_PASSKEY_ADDITIONAL_ALLOWED_ORIGINS`</dt>
 <dd>Every origin where passkeys work, separated by commas. A list you set replaces it and must include the web app origin. Set a list when `FLUXER_APP_ENDPOINT` is on another origin. Each entry is an http or https origin or an Android app, written as `android:apk-key-hash:` followed by its signing certificate's SHA-256 hash in unpadded base64url.</dd>
+</div>
+<div class="flx-setting" id="fluxer_passkey_migration_rp_id">
+<dt>`FLUXER_PASSKEY_MIGRATION_RP_ID`</dt>
+<dd>The passkey relying party ID on the new origins in `FLUXER_LEGACY_WEB_ORIGINS`, such as `new.example.com`. Set `FLUXER_PASSKEY_RP_ID` to the old domain before the move, so passkeys registered there keep working. When it's empty, `FLUXER_PASSKEY_RP_ID` is used.</dd>
 </div>
 <div class="flx-setting" id="fluxer_passkey_rp_id">
 <dt>`FLUXER_PASSKEY_RP_ID`</dt>
@@ -840,6 +875,14 @@ The admin panel can also save the delivery mode, the sender and the SMTP server.
 <div class="flx-setting" id="fluxer_email_reply_to_email">
 <dt>`FLUXER_EMAIL_REPLY_TO_EMAIL`</dt>
 <dd>The address replies go to, sent as the Reply-To header on every email, such as `support@example.com`. When it's empty, Fluxer sends no Reply-To header.</dd>
+</div>
+<div class="flx-setting" id="fluxer_email_sendgrid_webhook_public_key">
+<dt>`FLUXER_EMAIL_SENDGRID_WEBHOOK_PUBLIC_KEY`</dt>
+<dd>The verification key SendGrid shows for a Signed Event Webhook, which Fluxer uses to check bounce, drop and spam report events sent to `/webhooks/sendgrid`. Paste the key as SendGrid shows it. When it's empty, Fluxer turns those webhooks away.</dd>
+</div>
+<div class="flx-setting" id="fluxer_email_smtp_headers">
+<dt>`FLUXER_EMAIL_SMTP_HEADERS`</dt>
+<dd>Extra headers added to every message sent through your SMTP server, as a JSON object that maps header names to string values, such as an `X-SMTPAPI` header for SendGrid. They are not sent when the admin panel points email at a different SMTP host. Core headers such as From, To, Subject and Reply-To can't be set here.</dd>
 </div>
 <div class="flx-setting" id="fluxer_email_smtp_host">
 <dt>`FLUXER_EMAIL_SMTP_HOST`</dt>
@@ -1274,10 +1317,6 @@ The admin panel can also save the delivery mode, the sender and the SMTP server.
 ## API and worker
 
 <dl class="flx-settings">
-<div class="flx-setting" id="fluxer_api_donation_proxy_key">
-<dt>`FLUXER_API_DONATION_PROXY_KEY`</dt>
-<dd>An older way to add one trusted caller that may pass the client address for the donation and purchase rate limits. Fluxer's marketing site uses it. It must be at least 32 characters. Your own instance can leave it empty. Keep it secret.</dd>
-</div>
 <div class="flx-setting" id="fluxer_api_headers_timeout_ms">
 <dt>`FLUXER_API_HEADERS_TIMEOUT_MS`</dt>
 <dd>How long a client may take to send the request line and headers to the API, in milliseconds from 1000 to 3600000. When it's empty, the API uses `30000`. It is capped at `FLUXER_API_REQUEST_TIMEOUT_MS`.</dd>
@@ -1313,6 +1352,15 @@ The admin panel can also save the delivery mode, the sender and the SMTP server.
 <div class="flx-setting" id="fluxer_ip_ban_refresh_interval_ms">
 <dt>`FLUXER_IP_BAN_REFRESH_INTERVAL_MS`</dt>
 <dd>How often the API reloads its IP ban list, in milliseconds. When it's empty, the API uses `300000`. A value of `0` turns the periodic reload off.</dd>
+</div>
+<div class="flx-setting" id="fluxer_operator_socket_enabled">
+<dt>`FLUXER_OPERATOR_SOCKET_ENABLED`</dt>
+<dd class="flx-setting-default">Default `true`</dd>
+<dd>Whether the api listens on its operator socket, which serves admin routes with full access to anyone on the same machine who can open the socket. Use `true` or `false`. Self-hosted instances need it, since `rexctl setup`, the other rexctl admin commands and the `fluxerd` commands that manage accounts and voice all talk to Fluxer through it. With `false`, the api never creates the socket, and the one-time sign-in link for accounts with full admin access can't be made.</dd>
+</div>
+<div class="flx-setting" id="fluxer_payment_dispute_closure_effective_at">
+<dt>`FLUXER_PAYMENT_DISPUTE_CLOSURE_EFFECTIVE_AT`</dt>
+<dd>The time from which staff can find a payment dispute unjustified, as an ISO 8601 instant such as `2026-11-01T16:00:00Z`. Set it to when your terms started to allow closing an account over a dispute. It applies only when both the payment and the dispute are on or after this time. A dispute found unjustified warns the account, and the account is closed if the dispute ends with the money returned. When it's empty, staff can still review disputes and find them justified.</dd>
 </div>
 <div class="flx-setting" id="fluxer_trust_client_ip_header">
 <dt>`FLUXER_TRUST_CLIENT_IP_HEADER`</dt>
@@ -1390,6 +1438,10 @@ Fluxer uses the product name, images, theme colour and status page links set her
 <dt>`FLUXER_DELETION_GRACE_PERIOD_HOURS`</dt>
 <dd>How many hours a deleted account can still be recovered before Fluxer removes it. When it's empty, Fluxer uses `336`, which is 14 days.</dd>
 </div>
+<div class="flx-setting" id="fluxer_discovery_applications_paused">
+<dt>`FLUXER_DISCOVERY_APPLICATIONS_PAUSED`</dt>
+<dd>Whether applications to discovery are paused. Use `true` or `false`. With `true`, communities can't apply to discovery or edit their listing, and the apps show that applications are paused. Listed communities stay listed and can still withdraw. When it's empty, Fluxer uses `false`.</dd>
+</div>
 <div class="flx-setting" id="fluxer_discovery_enabled">
 <dt>`FLUXER_DISCOVERY_ENABLED`</dt>
 <dd>Whether community discovery is on. Use `true` or `false`. With `false`, discovery search, joining from discovery and discovery applications are turned off. When it's empty, Fluxer uses `true`.</dd>
@@ -1426,36 +1478,100 @@ Fluxer uses the product name, images, theme colour and status page links set her
 
 ## Billing
 
-The admin panel can also save whether billing is on, the Stripe keys and the prices. A value saved there is used first, and a saved price list replaces all of `FLUXER_STRIPE_PRICES`.
+The admin panel can also save every billing setting. A value saved there is used first, and a saved price list replaces all of `FLUXER_STRIPE_PRICES`. [Sell a paid tier](/operator/premium/) has the steps.
 
 <dl class="flx-settings">
+<div class="flx-setting" id="fluxer_billing_emails">
+<dt>`FLUXER_BILLING_EMAILS`</dt>
+<dd>Whether Fluxer sends its own billing emails, such as receipts, renewal reminders and failed payment notices. Use `true` or `false`. When it's empty, Fluxer uses `false`.</dd>
+</div>
+<div class="flx-setting" id="fluxer_billing_seller_address">
+<dt>`FLUXER_BILLING_SELLER_ADDRESS`</dt>
+<dd>Your postal address in the seller note of billing emails. Use plain text, or a JSON object of addresses by language or locale with `*` for every other language.</dd>
+</div>
+<div class="flx-setting" id="fluxer_billing_seller_details">
+<dt>`FLUXER_BILLING_SELLER_DETAILS`</dt>
+<dd>A sentence that introduces you as the seller in payment receipts, such as your company name, registration number and registered seat. Use plain text, or a JSON object of sentences by language or locale with `*` for every other language. When it's empty, receipts use the short seller note.</dd>
+</div>
+<div class="flx-setting" id="fluxer_billing_seller_email">
+<dt>`FLUXER_BILLING_SELLER_EMAIL`</dt>
+<dd>The email address that the seller note in billing emails gives for questions about a purchase.</dd>
+</div>
+<div class="flx-setting" id="fluxer_billing_seller_line">
+<dt>`FLUXER_BILLING_SELLER_LINE`</dt>
+<dd>Your seller name, such as your company name and number. Billing emails show a seller note when this, `FLUXER_BILLING_SELLER_ADDRESS` and `FLUXER_BILLING_SELLER_EMAIL` are set. Use plain text, or a JSON object by language or locale with `*` for every other language.</dd>
+</div>
+<div class="flx-setting" id="fluxer_premium_info_url">
+<dt>`FLUXER_PREMIUM_INFO_URL`</dt>
+<dd>A page about your paid tier that the apps link to.</dd>
+</div>
+<div class="flx-setting" id="fluxer_premium_lifetime_gift_codes">
+<dt>`FLUXER_PREMIUM_LIFETIME_GIFT_CODES`</dt>
+<dd>Whether staff can create gift codes that give the paid tier for life. While it's `false`, Remove premium in the admin panel can't end lifetime premium either. Use `true` or `false`. When it's empty, Fluxer uses `true`.</dd>
+</div>
+<div class="flx-setting" id="fluxer_premium_product_name">
+<dt>`FLUXER_PREMIUM_PRODUCT_NAME`</dt>
+<dd>The name of your paid tier in the apps and in emails. When it's empty, Fluxer uses `Premium`.</dd>
+</div>
+<div class="flx-setting" id="fluxer_premium_upi_mandate_description">
+<dt>`FLUXER_PREMIUM_UPI_MANDATE_DESCRIPTION`</dt>
+<dd>The text a buyer sees when they set up a UPI mandate for a subscription in INR. When it's empty, Fluxer uses the product name and the tier name.</dd>
+</div>
+<div class="flx-setting" id="fluxer_stripe_adaptive_pricing">
+<dt>`FLUXER_STRIPE_ADAPTIVE_PRICING`</dt>
+<dd>Whether Stripe may show prices converted to the buyer's local currency. Use `true` or `false`. When it's empty, your Stripe account setting applies.</dd>
+</div>
+<div class="flx-setting" id="fluxer_stripe_automatic_tax">
+<dt>`FLUXER_STRIPE_AUTOMATIC_TAX`</dt>
+<dd>Whether Stripe Tax works out and adds tax at checkout. Use `true` or `false`. When it's empty, Fluxer uses `false`.</dd>
+</div>
+<div class="flx-setting" id="fluxer_stripe_checkout_notices">
+<dt>`FLUXER_STRIPE_CHECKOUT_NOTICES`</dt>
+<dd>Short texts shown above the pay button, as a JSON object. Each key is a two-letter country code or `*` for every country. Add `.subscription` or `.payment` to a key to show the text only for subscriptions or only for one-time purchases.</dd>
+</div>
+<div class="flx-setting" id="fluxer_stripe_country_currencies">
+<dt>`FLUXER_STRIPE_COUNTRY_CURRENCIES`</dt>
+<dd>The currency buyers in each country pay in, as a JSON object of two-letter country codes and currencies, such as `{"SE":"SEK"}`.</dd>
+</div>
+<div class="flx-setting" id="fluxer_stripe_default_currency">
+<dt>`FLUXER_STRIPE_DEFAULT_CURRENCY`</dt>
+<dd>The currency for buyers whose country has no entry in `FLUXER_STRIPE_COUNTRY_CURRENCIES`, such as `USD`. When it's empty, Fluxer uses the first currency in `FLUXER_STRIPE_PRICES` that has a monthly and a yearly price.</dd>
+</div>
 <div class="flx-setting" id="fluxer_stripe_enabled">
 <dt>`FLUXER_STRIPE_ENABLED`</dt>
 <dd>Whether Fluxer sells subscriptions through Stripe. Use `true` or `false`. When it's empty, Fluxer uses `false`.</dd>
+</div>
+<div class="flx-setting" id="fluxer_stripe_gift_max_quantity">
+<dt>`FLUXER_STRIPE_GIFT_MAX_QUANTITY`</dt>
+<dd>The most gifts of one length a buyer can get in one Stripe checkout, from 1 to 99. When it's empty, Fluxer uses 1, which hides the quantity choice.</dd>
 </div>
 <div class="flx-setting" id="fluxer_stripe_legacy_prices">
 <dt>`FLUXER_STRIPE_LEGACY_PRICES`</dt>
 <dd>Stripe price IDs you have retired, as a JSON object with the same keys as `FLUXER_STRIPE_PRICES` and a list of IDs for each. Subscriptions on these prices keep renewing.</dd>
 </div>
+<div class="flx-setting" id="fluxer_stripe_payment_methods">
+<dt>`FLUXER_STRIPE_PAYMENT_METHODS`</dt>
+<dd>The Stripe payment method types for subscription checkout in each currency, as a JSON object such as `{"BRL":["pix"]}`. When a currency has no entry, Stripe picks the methods.</dd>
+</div>
 <div class="flx-setting" id="fluxer_stripe_prices">
 <dt>`FLUXER_STRIPE_PRICES`</dt>
-<dd>Your Stripe price IDs as one JSON object, keyed by plan and currency such as `monthly_usd`.</dd>
+<dd>Your Stripe price IDs as one JSON object. Each key is a plan and a three-letter currency, such as `monthly_usd`. The plans are `monthly`, `yearly`, `gift_1_month`, `gift_6_month` and `gift_1_year`.</dd>
 </div>
 <div class="flx-setting" id="fluxer_stripe_secret_key">
 <dt>`FLUXER_STRIPE_SECRET_KEY`</dt>
 <dd>Your Stripe secret API key. Keep it secret.</dd>
 </div>
+<div class="flx-setting" id="fluxer_stripe_tax_id_collection">
+<dt>`FLUXER_STRIPE_TAX_ID_COLLECTION`</dt>
+<dd>Whether checkout asks buyers for a tax ID, such as a VAT number. Use `true` or `false`. When it's empty, Fluxer uses `false`.</dd>
+</div>
+<div class="flx-setting" id="fluxer_stripe_terms_consent_required">
+<dt>`FLUXER_STRIPE_TERMS_CONSENT_REQUIRED`</dt>
+<dd>Whether buyers have to agree to your terms at checkout. Use `true` or `false`. When it's empty, Fluxer uses `false`.</dd>
+</div>
 <div class="flx-setting" id="fluxer_stripe_webhook_secret">
 <dt>`FLUXER_STRIPE_WEBHOOK_SECRET`</dt>
 <dd>The signing secret of your Stripe webhook. Keep it secret.</dd>
-</div>
-<div class="flx-setting" id="fluxer_visionaries_guild_id">
-<dt>`FLUXER_VISIONARIES_GUILD_ID`</dt>
-<dd>The ID of the community that people who buy Visionary are added to. When it's empty on a self-hosted instance, nobody is added.</dd>
-</div>
-<div class="flx-setting" id="fluxer_visionaries_guild_visionary_role_id">
-<dt>`FLUXER_VISIONARIES_GUILD_VISIONARY_ROLE_ID`</dt>
-<dd>The ID of the role Fluxer gives Visionary buyers in the community set by `FLUXER_VISIONARIES_GUILD_ID`. Set it whenever `FLUXER_VISIONARIES_GUILD_ID` is set.</dd>
 </div>
 </dl>
 
@@ -1496,13 +1612,9 @@ The admin panel can also save the Bluesky settings and keys, and its values win.
 <dt>`FLUXER_AUTH_BLUESKY_TOS_URI`</dt>
 <dd>The terms of service URL Bluesky shows for your instance.</dd>
 </div>
-<div class="flx-setting" id="fluxer_blocklist_feeds_bucket">
-<dt>`FLUXER_BLOCKLIST_FEEDS_BUCKET`</dt>
-<dd>The object store bucket the worker keeps the downloaded link lists and file hashes in. When it's empty, the lists aren't downloaded.</dd>
-</div>
 <div class="flx-setting" id="fluxer_blocklist_feeds_enabled">
 <dt>`FLUXER_BLOCKLIST_FEEDS_ENABLED`</dt>
-<dd>Whether the worker downloads the URLhaus and PhishTank link lists every six hours and the MalwareBazaar file hashes every twelve hours, and checks posted links and uploads against them. Use `true` or `false`. It needs `FLUXER_BLOCKLIST_FEEDS_BUCKET`. When it's empty, this is off on a self-hosted instance.</dd>
+<dd>Whether the worker downloads the MalwareBazaar file hashes every twelve hours and checks uploads against them. Use `true` or `false`. When it's empty, this is off on a self-hosted instance.</dd>
 </div>
 <div class="flx-setting" id="fluxer_breached_password_check_enabled">
 <dt>`FLUXER_BREACHED_PASSWORD_CHECK_ENABLED`</dt>
@@ -1515,6 +1627,10 @@ The admin panel can also save the Bluesky settings and keys, and its values win.
 <div class="flx-setting" id="fluxer_klipy_api_key">
 <dt>`FLUXER_KLIPY_API_KEY`</dt>
 <dd>The Klipy API key for GIF search and Klipy link previews. A key saved in the admin panel is used first. GIF search is off when neither is set. Keep it secret.</dd>
+</div>
+<div class="flx-setting" id="fluxer_unfurl_allowed_hosts">
+<dt>`FLUXER_UNFURL_ALLOWED_HOSTS`</dt>
+<dd>Hostnames, separated by commas, that Fluxer makes link previews for, such as `youtube.com,wikipedia.org`. A link matches when its host is one of these or a subdomain of one. `youtube.com` also allows `www.youtube.com` and `m.youtube.com`, and not `youtu.be`. For any other link Fluxer makes no preview and doesn't connect to its host. Redirects, and the oEmbed, ActivityPub and MediaWiki links of an allowed page, have to go to one of these hosts too, or Fluxer doesn't follow them. With `FLUXER_UNFURL_HOST_REWRITES`, the posted host is the one that needs to be here, and the host Fluxer fetches the link from is allowed for that preview. For sites with a built-in preview, such as YouTube, Bluesky and Hacker News, Fluxer still calls the APIs it uses for them. The media proxy still fetches the images and videos of an allowed page from wherever the page has them. When it's empty, Fluxer makes previews for every link. A change takes effect when the unfurl service restarts.</dd>
 </div>
 <div class="flx-setting" id="fluxer_unfurl_enabled">
 <dt>`FLUXER_UNFURL_ENABLED`</dt>
@@ -1906,3 +2022,7 @@ Every setting also takes its value from a file, such as a Docker or Kubernetes s
 1. Set `NAME_FILE` to the path of the file.
 2. Leave `NAME` unset. Fluxer refuses to start when both have a value.
 3. Let the account Fluxer runs as read the file.
+
+## Settings for one part
+
+To give one part of Fluxer its own value, put `FLUXER_NATIVE_`, the part's name and two underscores before the setting's name. Write the part's name in capitals with `_` for `-`, as in `FLUXER_NATIVE_MEDIA_PROXY__RUST_LOG=debug`. The parts are named as in the settings above, such as `api`, `media-proxy` or `messages`. That part uses this value, and the other parts keep the plain setting. With rexctl, set it with `rexctl config set`.

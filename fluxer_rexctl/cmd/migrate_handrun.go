@@ -139,7 +139,7 @@ func runHandRun(ctx context.Context, app *App, dir string, f *migrateFlags) erro
 			return err
 		}
 	}
-	if names := migrate.Unmovable(staged.State.Settings); len(names) > 0 {
+	if names := migrate.Unmovable(staged.State.Settings, customOnlyVars(staged)); len(names) > 0 {
 		return ui.Refused(fmt.Sprintf("Fluxer in the new layout doesn't use %s from .env.", ui.JoinAnd(names)), fmt.Sprintf("Take %s out of .env, run docker compose up -d in %s, then run this again.", oneOrMany(len(names), "it", "them"), dir))
 	}
 	target := newMoveTarget(app, staged, f)

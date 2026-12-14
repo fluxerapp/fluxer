@@ -3,6 +3,7 @@
 import type {UserID} from '@app/api/BrandedTypes';
 import type {UserRow} from '@app/api/database/types/UserTypes';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import {Logger} from '@app/api/Logger';
 import {
@@ -13,10 +14,9 @@ import {
 	mapGiftDurationMonthsToFields,
 } from '@app/api/models/GiftCode';
 import type {User} from '@app/api/models/User';
-import type {StoreEntitlementService} from '@app/api/store_billing/StoreEntitlementService';
+import {reapplyPremiumSources} from '@app/api/premium/PremiumSources';
 import {getBillingBranding} from '@app/api/stripe/BillingBranding';
 import type {ProductInfo} from '@app/api/stripe/ProductRegistry';
-import {isPastStripeTrialLimit} from '@app/api/stripe/StripeGiftTrialMetadata';
 import {mirrorSubscription} from '@app/api/stripe/StripeMirror';
 import {mintMissingGiftCodes} from '@app/api/stripe/services/GiftCodeMinting';
 import {giftRedeemLockKey} from '@app/api/stripe/services/GiftSharingService';
@@ -24,8 +24,7 @@ import type {StripePremiumService} from '@app/api/stripe/services/StripePremiumS
 import type {GiftTrialExtension, StripeSubscriptionService} from '@app/api/stripe/services/StripeSubscriptionService';
 import {bumpGiftInventory} from '@app/api/user/GiftInventory';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
-import {GIFT_PARKED_SLOT_HOLDER} from '@app/api/user/repositories/VisionarySlotRepository';
-import {checkHasActivePaidPremium, getEffectivePremiumUntil} from '@app/api/user/UserHelpers';
+import {checkHasActivePaidPremium} from '@app/api/user/UserHelpers';
 import {dispatchUserUpdate} from '@app/api/user/UserMappers';
 import {PremiumFlags, UserPremiumTypes} from '@fluxer/constants/src/UserConstants';
 import {CannotRedeemPlutoniumWithVisionaryError} from '@fluxer/errors/src/domains/payment/CannotRedeemPlutoniumWithVisionaryError';
@@ -63,7 +62,6 @@ export class StripeGiftService {
 		private gatewayService: IGatewayService,
 		private premiumService: StripePremiumService,
 		private subscriptionService: StripeSubscriptionService,
-		private storeEntitlementService: StoreEntitlementService | null = null,
 	) {}
 
 	async getGiftCode(input: string): Promise<GiftCode> {
@@ -210,7 +208,6 @@ export class StripeGiftService {
 			});
 			Logger.debug({userId, giftCode: code}, 'Applied gift redemption row update');
 			let stackedOntoStripe = false;
-			let claimedVisionarySlot: number | null = null;
 			try {
 				const premiumType = giftCode.durationQuantity === 0 ? UserPremiumTypes.LIFETIME : UserPremiumTypes.SUBSCRIPTION;
 				Logger.debug({userId, giftCode: code, premiumType}, 'Computed premium type from gift duration');
@@ -251,30 +248,6 @@ export class StripeGiftService {
 					if (stackedSubscription.subscription) {
 						await this.premiumService.recordGiftTrialExtension(userId, stackedSubscription.subscription);
 					}
-				} else if (premiumType === UserPremiumTypes.LIFETIME && giftCode.visionarySequenceNumber != null) {
-					const visionarySequenceNumber = giftCode.visionarySequenceNumber;
-					if (await this.userRepository.reserveVisionarySlot(visionarySequenceNumber, userId)) {
-						claimedVisionarySlot = visionarySequenceNumber;
-						await this.premiumService.grantPremiumFromGiftWithDuration(
-							userId,
-							premiumType,
-							giftCode.durationType,
-							giftCode.durationQuantity,
-							visionarySequenceNumber,
-						);
-					} else {
-						Logger.error(
-							{userId, giftCode: code, visionarySequenceNumber},
-							'Gift visionary number belongs to another account; granting the next free number instead',
-						);
-						await this.premiumService.extendPremiumByGift(
-							userId,
-							premiumType,
-							giftCode.durationType,
-							giftCode.durationQuantity,
-							false,
-						);
-					}
 				} else {
 					Logger.debug(
 						{
@@ -293,7 +266,6 @@ export class StripeGiftService {
 						giftCode.durationQuantity,
 						false,
 					);
-					await this.stopStoreRenewalsPastTrialLimit(userId);
 				}
 				Logger.debug({userId, giftCode: code}, 'Completed entitlement grant path for redeemed gift');
 			} catch (entitlementError: unknown) {
@@ -308,10 +280,6 @@ export class StripeGiftService {
 				}
 				try {
 					await this.userRepository.unredeemGiftCode(code, userId);
-					if (claimedVisionarySlot !== null) {
-						await this.userRepository.unreserveVisionarySlot(claimedVisionarySlot, userId);
-						await this.userRepository.reserveVisionarySlot(claimedVisionarySlot, GIFT_PARKED_SLOT_HOLDER);
-					}
 					await this.cacheService.delete(appliedKey);
 					Logger.warn(
 						{userId, giftCode: code, error: entitlementError},
@@ -327,6 +295,7 @@ export class StripeGiftService {
 			}
 			await this.cacheService.set(`redeemed_gift_codes:${code}`, true, seconds('5 minutes'));
 			await this.cacheService.set(appliedKey, true, seconds('365 days'));
+			emitProductEvent('gift_code.redeemed', {code, user_id: userId.toString()});
 			Logger.debug(
 				{
 					userId,
@@ -612,20 +581,6 @@ export class StripeGiftService {
 		);
 	}
 
-	private async stopStoreRenewalsPastTrialLimit(userId: UserID): Promise<void> {
-		const user = await this.userRepository.findUnique(userId);
-		const giftedUntil = user ? getEffectivePremiumUntil(user) : null;
-		if (
-			!user ||
-			user.stripeSubscriptionId ||
-			!giftedUntil ||
-			!isPastStripeTrialLimit(giftedUntil.getTime(), Date.now())
-		) {
-			return;
-		}
-		await this.storeEntitlementService?.stopGooglePlayRenewals(userId);
-	}
-
 	private hasCurrentSubscriptionState(user: User): boolean {
 		if (user.premiumType !== UserPremiumTypes.SUBSCRIPTION) {
 			return false;
@@ -679,7 +634,7 @@ export class StripeGiftService {
 		Logger.debug({userId: user.id, patch}, 'Clearing stale Stripe identity before premium field fallback');
 		const updatedUser = await this.userRepository.patchUpsert(user.id, patch, user.toRow());
 		await dispatchUserUpdate(this.gatewayService, updatedUser);
-		await this.storeEntitlementService?.reapplyAfterStripeChange(user.id);
+		await reapplyPremiumSources(user.id);
 	}
 
 	private async cancelStripeSubscriptionImmediately(user: User): Promise<void> {

@@ -34,6 +34,7 @@ export interface InstanceHTTPRequest {
 	readonly retries?: number;
 	readonly timeoutMs?: number;
 	readonly signal?: AbortSignal;
+	readonly suppressContentBlockedModal?: boolean;
 }
 
 class InvalidInstanceHTTPTargetError extends Error {
@@ -120,6 +121,7 @@ async function sendInstanceRequest<T>(
 		retries: request.retries,
 		timeoutMs: request.timeoutMs,
 		signal: request.signal,
+		suppressContentBlockedModal: request.suppressContentBlockedModal,
 	};
 	const options: RestRequestOptions = request.body === undefined ? shared : {...shared, body: request.body};
 	return suspension

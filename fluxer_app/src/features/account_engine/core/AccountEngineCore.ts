@@ -21,7 +21,7 @@ import {
 	type AccountEngineMention,
 	type AccountEngineSnapshotCapture,
 	type AccountEngineUser,
-	inlineMentionedUserNames,
+	mentionedUserNames,
 } from '@fluxer/desktop_ipc/src/AccountEngineContract';
 import type {
 	AccountEngineCore,
@@ -413,7 +413,7 @@ class EngineCore implements AccountEngineCore {
 		if (message === null || messageId === null || channelId === null || author === null) {
 			return;
 		}
-		const content = inlineMentionedUserNames(nullableString(message.content) ?? '', message.mentions);
+		const content = nullableString(message.content) ?? '';
 		const mention: AccountEngineMention = {
 			messageId,
 			channelId,
@@ -423,6 +423,7 @@ class EngineCore implements AccountEngineCore {
 			guildName: notification.guildName,
 			author,
 			content: notification.gated ? '' : content.slice(0, ACCOUNT_ENGINE_LIMITS.mentionContentMaxChars),
+			mentionedUserNames: notification.gated ? {} : mentionedUserNames(message.mentions),
 			gated: notification.gated,
 			timestamp: nullableString(message.timestamp) ?? new Date(snowflakeTimestamp(messageId)).toISOString(),
 		};

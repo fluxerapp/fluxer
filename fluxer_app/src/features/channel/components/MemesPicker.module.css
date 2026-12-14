@@ -25,9 +25,6 @@
 	background-color: transparent;
 	color: var(--text-primary-muted);
 	cursor: pointer;
-	transition-property: color, background-color;
-	transition-duration: 200ms;
-	transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .filterPill:hover {

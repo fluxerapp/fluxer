@@ -2,10 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{
-    DistributionPricingResponse, DistributionPricingUpdateRequest, InstanceBillingResponse,
-    InstanceBillingUpdateRequest,
-};
+use super::{InstanceBillingResponse, InstanceBillingUpdateRequest};
 use crate::api::generated::types as generated_types;
 
 pub use generated_types::{
@@ -53,11 +50,16 @@ pub struct InstanceConfigResponse {
     pub experiment_delivery: ExperimentDeliveryConfigResponse,
     #[serde(default)]
     pub billing: InstanceBillingResponse,
-    pub distribution_pricing: DistributionPricingResponse,
     pub auth: AuthConfigResponse,
     pub accounts: AccountsConfigResponse,
     #[serde(default)]
     pub guild_visits: GuildVisitsConfigResponse,
+    #[serde(default)]
+    pub self_assignable_roles: SelfAssignableRolesConfigResponse,
+    #[serde(default)]
+    pub polls: PollsConfigResponse,
+    #[serde(default)]
+    pub favorites: FavoritesConfigResponse,
     #[serde(default)]
     pub stage_channels: StageChannelsConfigResponse,
     #[serde(default)]
@@ -1058,13 +1060,17 @@ pub struct InstanceConfigUpdateRequest {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub billing: Option<InstanceBillingUpdateRequest>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub distribution_pricing: Option<DistributionPricingUpdateRequest>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub auth: Option<AuthConfigUpdateRequest>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub accounts: Option<AccountsConfigUpdateRequest>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub guild_visits: Option<GuildVisitsConfigUpdateRequest>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub self_assignable_roles: Option<SelfAssignableRolesConfigUpdateRequest>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub polls: Option<PollsConfigUpdateRequest>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub favorites: Option<FavoritesConfigUpdateRequest>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stage_channels: Option<StageChannelsConfigUpdateRequest>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1455,6 +1461,138 @@ pub struct GuildVisitsConfigUpdateRequest {
     pub user_salt: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub included_user_ids: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub excluded_user_ids: Option<Vec<String>>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(default)]
+pub struct SelfAssignableRolesConfigResponse {
+    pub enabled: bool,
+    pub user_basis_points: u32,
+    pub user_salt: String,
+    pub included_user_ids: Vec<String>,
+    pub included_guild_ids: Vec<String>,
+    pub excluded_user_ids: Vec<String>,
+}
+
+pub const SELF_ASSIGNABLE_ROLES_DEFAULT_SALT: &str = "self-assignable-roles-v1";
+
+impl Default for SelfAssignableRolesConfigResponse {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            user_basis_points: 0,
+            user_salt: SELF_ASSIGNABLE_ROLES_DEFAULT_SALT.to_owned(),
+            included_user_ids: Vec::new(),
+            included_guild_ids: Vec::new(),
+            excluded_user_ids: Vec::new(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct SelfAssignableRolesConfigUpdateRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user_basis_points: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user_salt: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub included_user_ids: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub included_guild_ids: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub excluded_user_ids: Option<Vec<String>>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(default)]
+pub struct PollsConfigResponse {
+    pub enabled: bool,
+    pub user_basis_points: u32,
+    pub user_salt: String,
+    pub included_user_ids: Vec<String>,
+    pub included_guild_ids: Vec<String>,
+    pub excluded_user_ids: Vec<String>,
+}
+
+pub const POLLS_DEFAULT_SALT: &str = "polls-v1";
+
+impl Default for PollsConfigResponse {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            user_basis_points: 0,
+            user_salt: POLLS_DEFAULT_SALT.to_owned(),
+            included_user_ids: Vec::new(),
+            included_guild_ids: Vec::new(),
+            excluded_user_ids: Vec::new(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct PollsConfigUpdateRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user_basis_points: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user_salt: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub included_user_ids: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub included_guild_ids: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub excluded_user_ids: Option<Vec<String>>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(default)]
+pub struct FavoritesConfigResponse {
+    pub phase: String,
+    pub enabled: bool,
+    pub user_basis_points: u32,
+    pub user_salt: String,
+    pub included_user_ids: Vec<String>,
+    pub included_guild_ids: Vec<String>,
+    pub excluded_user_ids: Vec<String>,
+}
+
+pub const FAVORITES_DEFAULT_SALT: &str = "favorites-client-v1";
+
+pub const FAVORITES_PHASES: [&str; 4] = ["legacy", "shadow", "primary", "final"];
+
+impl Default for FavoritesConfigResponse {
+    fn default() -> Self {
+        Self {
+            phase: FAVORITES_PHASES[0].to_owned(),
+            enabled: false,
+            user_basis_points: 0,
+            user_salt: FAVORITES_DEFAULT_SALT.to_owned(),
+            included_user_ids: Vec::new(),
+            included_guild_ids: Vec::new(),
+            excluded_user_ids: Vec::new(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct FavoritesConfigUpdateRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub phase: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user_basis_points: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user_salt: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub included_user_ids: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub included_guild_ids: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub excluded_user_ids: Option<Vec<String>>,
 }

@@ -541,7 +541,7 @@ mod tests {
             channel_id: CHANNEL_ID.to_owned(),
             message_id: MESSAGE_ID.to_owned(),
             notification: NotificationFields {
-                title: "Elias".to_owned(),
+                title: "Sam".to_owned(),
                 body: "see you tomorrow".to_owned(),
                 icon: "https://media.fluxer.app/avatars/1/a.webp".to_owned(),
                 badge: Some("https://media.fluxer.app/badge.png".to_owned()),

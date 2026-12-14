@@ -183,14 +183,12 @@ fn start(session: SessionRef) -> Result(Subject(Message), Nil) {
       |> process.select_map(call_state.notes(process.self()), noted)
       |> process.select_monitors(Down)
     let table = registry.dm_sessions_table()
-    use Nil <- result.try(case registry.exists(table) {
-      True ->
-        case claim(table, #(key(session), self), 3) {
-          True -> Ok(Nil)
-          False -> Error("dm_session_already_registered")
-        }
-      False -> Ok(Nil)
-    })
+    use Nil <- result.try(
+      case registry.exists(table) && !claim(table, #(key(session), self), 3) {
+        True -> Error("dm_session_already_registered")
+        False -> Ok(Nil)
+      },
+    )
     let session_monitor =
       process.subject_owner(session.inbox)
       |> result.map(process.monitor)

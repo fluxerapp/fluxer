@@ -15,11 +15,6 @@ const MOBILE_APP_NAGBAR_DESCRIPTOR = msg({
 	comment:
 		'Developer / debug surface — keep terse and technical. Label in the developer Nagbar controls panel for the banner that points to the Fluxer app on the App Store and Google Play.',
 });
-const COMMUNITY_MEMBERSHIP_CTA_NAGBAR_DESCRIPTOR = msg({
-	message: 'Community membership CTA nagbar',
-	comment:
-		'Developer / debug surface — keep terse and technical. Label in the developer Nagbar controls panel for the community-membership CTA banner.',
-});
 const CORRUPTED_INSTALLATION_NAGBAR_DESCRIPTOR = msg({
 	message: 'Corrupted installation nagbar',
 	comment:
@@ -272,15 +267,6 @@ export const getNagbarControls = (): Array<NagbarControlDefinition> => [
 		resetKeys: ['forceMobileApp', 'mobileAppDismissed'],
 		actualStatus: USING_ACTUAL_STATE,
 		dismissedKey: 'mobileAppDismissed',
-	}),
-	createNagbarControl({
-		key: 'forceGuildMembershipCta',
-		label: COMMUNITY_MEMBERSHIP_CTA_NAGBAR_DESCRIPTOR,
-		forceKey: 'forceGuildMembershipCta',
-		forceHideKey: 'forceHideGuildMembershipCta',
-		resetKeys: ['forceGuildMembershipCta', 'guildMembershipCtaDismissed'],
-		actualStatus: USING_ACTUAL_STATE,
-		dismissedKey: 'guildMembershipCtaDismissed',
 	}),
 	createNagbarControl({
 		key: 'forceCorruptedInstallation',

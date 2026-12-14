@@ -35,6 +35,7 @@ use axum::{
 };
 use base64::{Engine as _, engine::general_purpose};
 use bytes::Bytes;
+use fluxer_common::media_keys::KeyRing;
 use serde::Deserialize;
 use std::sync::Arc;
 
@@ -155,7 +156,7 @@ pub(in crate::server) async fn metadata_handler(
     headers: HeaderMap,
     request: Request<Body>,
 ) -> Response {
-    if !check_internal_auth(&headers, app.cfg.secret_key.expose()) {
+    if !check_internal_auth(&headers, &app.cfg.internal_keys) {
         return text(StatusCode::UNAUTHORIZED, "Unauthorized");
     }
     let body = match read_limited_body(request).await {
@@ -192,7 +193,7 @@ pub(in crate::server) async fn ingest_handler(
     headers: HeaderMap,
     request: Request<Body>,
 ) -> Response {
-    if !check_internal_auth(&headers, app.cfg.secret_key.expose()) {
+    if !check_internal_auth(&headers, &app.cfg.internal_keys) {
         return text(StatusCode::UNAUTHORIZED, "Unauthorized");
     }
     let body = match read_limited_body(request).await {
@@ -244,7 +245,7 @@ pub(in crate::server) async fn thumbnail_handler(
     headers: HeaderMap,
     request: Request<Body>,
 ) -> Response {
-    if !check_internal_auth(&headers, app.cfg.secret_key.expose()) {
+    if !check_internal_auth(&headers, &app.cfg.internal_keys) {
         return text(StatusCode::UNAUTHORIZED, "Unauthorized");
     }
     let body = match read_limited_body(request).await {
@@ -332,7 +333,7 @@ pub(in crate::server) async fn frames_handler(
     headers: HeaderMap,
     request: Request<Body>,
 ) -> Response {
-    if !check_internal_auth(&headers, app.cfg.secret_key.expose()) {
+    if !check_internal_auth(&headers, &app.cfg.internal_keys) {
         return text(StatusCode::UNAUTHORIZED, "Unauthorized");
     }
     let body = match read_limited_body(request).await {
@@ -377,7 +378,7 @@ pub(in crate::server) async fn sniff_handler(
     headers: HeaderMap,
     request: Request<Body>,
 ) -> Response {
-    if !check_internal_auth(&headers, app.cfg.secret_key.expose()) {
+    if !check_internal_auth(&headers, &app.cfg.internal_keys) {
         return text(StatusCode::UNAUTHORIZED, "Unauthorized");
     }
     let body = match read_limited_body(request).await {
@@ -426,7 +427,7 @@ async fn read_media_source(
     headers: &HeaderMap,
     request: Request<Body>,
 ) -> Result<(MediaInput, Option<String>), Box<Response>> {
-    if !check_internal_auth(headers, app.cfg.secret_key.expose()) {
+    if !check_internal_auth(headers, &app.cfg.internal_keys) {
         return Err(Box::new(text(StatusCode::UNAUTHORIZED, "Unauthorized")));
     }
     let body = read_limited_body(request)
@@ -490,21 +491,11 @@ pub(in crate::server) async fn audio_duration_handler(
     }
 }
 
-fn check_internal_auth(headers: &HeaderMap, secret: &str) -> bool {
-    let Some(auth) = headers
+fn check_internal_auth(headers: &HeaderMap, keys: &KeyRing) -> bool {
+    headers
         .get(header::AUTHORIZATION)
         .and_then(|value| value.to_str().ok())
-    else {
-        return false;
-    };
-    let expected = format!("Bearer {secret}");
-    if auth.len() != expected.len() {
-        return false;
-    }
-    auth.bytes()
-        .zip(expected.bytes())
-        .fold(0u8, |diff, (a, b)| diff | (a ^ b))
-        == 0
+        .is_some_and(|auth| keys.accepts_bearer(auth))
 }
 
 async fn read_limited_body(request: Request<Body>) -> Result<Bytes, StatusCode> {
@@ -606,5 +597,51 @@ mod tests {
         );
         let response = sniff_handler(State(app), wrong_secret, json_request(body.to_owned())).await;
         assert_eq!(StatusCode::UNAUTHORIZED, response.status());
+    }
+
+    #[tokio::test]
+    async fn internal_routes_take_every_internal_key_and_never_a_url_signing_key() {
+        let tmp = tempfile::tempdir().expect("temp storage root");
+        let storage_root = tmp.path().canonicalize().expect("canonical storage root");
+        let new_key = "internal-new-0123456789abcdef0123456789";
+        let old_key = "internal-old-0123456789abcdef0123456789";
+        let url_key = "url-signing-0123456789abcdef0123456789";
+        let cfg = Config::load_from_iter([
+            (
+                "FLUXER_MEDIA_PROXY_SECRET_KEY".to_owned(),
+                url_key.to_owned(),
+            ),
+            (
+                "FLUXER_MEDIA_PROXY_INTERNAL_KEYS".to_owned(),
+                format!("k2:{new_key},k1:{old_key}"),
+            ),
+            (
+                "FLUXER_MEDIA_PROXY_STORAGE_ROOT".to_owned(),
+                storage_root.display().to_string(),
+            ),
+        ])
+        .expect("test config");
+        let app = Arc::new(AppState::for_tests(cfg));
+        store_upload(&app, "x.js", &mpeg_ts_segment(), "text/javascript").await;
+        let body = r#"{"type":"upload","upload_filename":"x.js"}"#;
+        for (key, expected) in [(new_key, true), (old_key, true), (url_key, false)] {
+            let mut headers = HeaderMap::new();
+            headers.insert(
+                header::AUTHORIZATION,
+                HeaderValue::from_str(&format!("Bearer {key}")).expect("header"),
+            );
+            let response = sniff_handler(
+                State(Arc::clone(&app)),
+                headers,
+                json_request(body.to_owned()),
+            )
+            .await;
+            assert_eq!(
+                expected,
+                response.status() != StatusCode::UNAUTHORIZED,
+                "{key}"
+            );
+        }
+        assert_eq!("legacy", app.cfg.url_signing_keys.signing_id());
     }
 }

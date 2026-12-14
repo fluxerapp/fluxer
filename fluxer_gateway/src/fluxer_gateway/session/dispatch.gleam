@@ -161,9 +161,11 @@ fn has_guild_context(event: String, facts: DispatchFacts) -> Bool {
 
 fn ignored(state: State, event: String, facts: DispatchFacts) -> Bool {
   let listed = case event {
-    "MESSAGE_REACTION_ADD_MANY" ->
+    "MESSAGE_REACTION_ADD_MANY"
+    | "MESSAGE_POLL_VOTE_ADD_MANY"
+    | "MESSAGE_POLL_VOTE_REMOVE_MANY" ->
       set.contains(state.ignored, event)
-      || set.contains(state.ignored, "MESSAGE_REACTION_ADD")
+      || set.contains(state.ignored, string.drop_end(event, 5))
     _ -> set.contains(state.ignored, event)
   }
   listed && !{ event == "MESSAGE_CREATE" && is_mentioned(state, facts) }

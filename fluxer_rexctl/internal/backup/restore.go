@@ -447,6 +447,13 @@ func keepBackupNotes(inst, existing *instance.Instance, path string) {
 	if inst.State.MigrateBackup == "" {
 		inst.State.MigrateBackup = existing.State.MigrateBackup
 	}
+	if inst.State.EnvKeys == nil || existing.State.EnvKeys == nil {
+		inst.State.EnvKeys = nil
+	} else {
+		keys := append(slices.Clone(inst.State.EnvKeys), existing.State.EnvKeys...)
+		slices.Sort(keys)
+		inst.State.EnvKeys = slices.Compact(keys)
+	}
 	if r := existing.State.Restored; r != nil && samePath(r.From, path) {
 		inst.State.Restored = r
 	}

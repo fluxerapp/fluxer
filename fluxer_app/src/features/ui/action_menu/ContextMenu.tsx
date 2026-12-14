@@ -12,7 +12,7 @@ import LayerManager from '@app/features/ui/state/LayerManager';
 import {isMobileExperienceEnabled} from '@app/features/ui/utils/MobileExperience';
 import {isScrollbarDragActive} from '@app/features/ui/utils/ScrollbarDragState';
 import {canUseWindowFocusedHoverControls} from '@app/features/ui/utils/WindowFocusInteractionGuard';
-import {wasPointerDownInside} from '@app/lib/overlay/DismissGuard';
+import {isInsideNonDismissingLayer, wasPointerDownInside} from '@app/lib/overlay/DismissGuard';
 import {ContextMenu as BaseContextMenu} from '@base-ui/react/context-menu';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -151,9 +151,13 @@ const RootContextMenuInner: React.FC<RootContextMenuProps> = observer(({contextM
 	}, [contextMenu.id]);
 
 	const handleOpenChange = useCallback(
-		(open: boolean) => {
+		(open: boolean, eventDetails: BaseContextMenu.Root.ChangeEventDetails) => {
 			if (open) {
 				setIsOpen(true);
+				return;
+			}
+			if (isInsideNonDismissingLayer(eventDetails.event?.target ?? null)) {
+				eventDetails.cancel();
 				return;
 			}
 			close();
@@ -619,11 +623,12 @@ interface CheckboxItemProps {
 	children?: React.ReactNode;
 	danger?: boolean;
 	closeOnChange?: boolean;
+	hint?: React.ReactNode;
 }
 
 export const CheckboxItem = React.forwardRef<HTMLDivElement, CheckboxItemProps>(
 	(
-		{label, checked, onCheckedChange, disabled, icon: _icon, children, danger = false, closeOnChange = false},
+		{label, checked, onCheckedChange, disabled, icon: _icon, children, danger = false, closeOnChange = false, hint},
 		forwardedRef,
 	) => {
 		const closeMenu = useContext(ContextMenuCloseContext);
@@ -651,8 +656,25 @@ export const CheckboxItem = React.forwardRef<HTMLDivElement, CheckboxItemProps>(
 				label={label || textValueFromNode(children)}
 				data-flx="ui.action-menu.context-menu.checkbox-item.item"
 			>
-				<div className={styles.itemLabel} data-flx="ui.action-menu.context-menu.checkbox-item.item-label">
-					{children || label}
+				<div
+					className={hint ? styles.itemLabelContainer : styles.itemLabel}
+					data-flx="ui.action-menu.context-menu.checkbox-item.item-label"
+				>
+					{hint ? (
+						<>
+							<div
+								className={styles.itemLabelText}
+								data-flx="ui.action-menu.context-menu.checkbox-item.item-label-text"
+							>
+								{children || label}
+							</div>
+							<div className={styles.itemHint} data-flx="ui.action-menu.context-menu.checkbox-item.item-hint">
+								{hint}
+							</div>
+						</>
+					) : (
+						children || label
+					)}
 				</div>
 				<BaseContextMenu.CheckboxItemIndicator
 					className={styles.checkboxIndicator}

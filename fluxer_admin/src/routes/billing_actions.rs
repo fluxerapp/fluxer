@@ -5,18 +5,19 @@ use crate::{
         client::ApiError,
         types::{
             AppBrandingConfigUpdateRequest, AppPublicConfigUpdateRequest,
+            BILLING_MAX_CHECKOUT_NOTICE_CHARS, BILLING_MAX_CHECKOUT_NOTICES,
             BILLING_MAX_COUNTRY_CURRENCIES, BILLING_MAX_CURRENCIES,
-            BILLING_MAX_LEGACY_PRICES_PER_SLOT, BILLING_MAX_LEGACY_SLOTS, BILLING_PRICE_SLOTS,
-            BillingPriceSet, DISTRIBUTION_PRODUCTS_ALL, DISTRIBUTION_RATE_BPS_MAX,
-            DistributionPricingUpdateRequest, DistributionProduct, DistributionRuleUpdate,
-            GIFT_MAX_QUANTITY_LIMIT, InstanceBillingUpdateRequest, InstanceConfigUpdateRequest,
+            BILLING_MAX_LEGACY_PRICES_PER_SLOT, BILLING_MAX_LEGACY_SLOTS,
+            BILLING_MAX_PAYMENT_METHODS_PER_CURRENCY, BILLING_MAX_SELLER_LINE_CHARS,
+            BILLING_PRICE_SLOTS, BillingPriceSet, GIFT_MAX_QUANTITY_LIMIT,
+            InstanceBillingUpdateRequest, InstanceConfigUpdateRequest,
             PREMIUM_PRODUCT_NAME_MAX_CHARS, TRI_STATE_DEFAULT, TRI_STATE_OFF, TRI_STATE_ON,
         },
     },
     middleware::flash::FlashData,
     utils::forms::MultiValueForm,
 };
-use std::{collections::BTreeMap, num::NonZeroU64};
+use std::collections::BTreeMap;
 
 const PRICE_ID_MAX_CHARS: usize = 255;
 const INFO_URL_MAX_CHARS: usize = 2048;
@@ -80,6 +81,25 @@ pub(super) fn build_billing_update(
     } else {
         None
     };
+    let payment_methods = if form.contains_key("billing_payment_methods") {
+        Some(parse_payment_methods(
+            form.first("billing_payment_methods").unwrap_or(""),
+        )?)
+    } else {
+        None
+    };
+    let checkout_notices = if form.contains_key("billing_checkout_notices") {
+        Some(parse_checkout_notices(
+            form.first("billing_checkout_notices").unwrap_or(""),
+        )?)
+    } else {
+        None
+    };
+    let seller_line = if form.contains_key("billing_seller_line") {
+        Some(parse_seller_line(form.clean("billing_seller_line"))?)
+    } else {
+        None
+    };
     if let Some(Some(prices)) = &prices {
         if let Some(Some(currency)) = &default_currency
             && !prices.contains_key(currency)
@@ -124,6 +144,11 @@ pub(super) fn build_billing_update(
             tax_id_collection: parse_tri_state(form, "billing_tax_id_collection")?,
             terms_consent_required: parse_tri_state(form, "billing_terms_consent_required")?,
             billing_emails: parse_tri_state(form, "billing_billing_emails")?,
+            payment_methods,
+            checkout_notices,
+            adaptive_pricing: parse_tri_state(form, "billing_adaptive_pricing")?,
+            seller_line,
+            lifetime_gift_codes: parse_tri_state(form, "billing_lifetime_gift_codes")?,
         }),
         ..Default::default()
     })
@@ -359,93 +384,97 @@ fn parse_legacy_prices(value: &str) -> Result<Option<BTreeMap<String, Vec<String
     Ok((!legacy.is_empty()).then_some(legacy))
 }
 
-pub(super) fn build_distribution_pricing_update(
-    form: &MultiValueForm,
-) -> Result<InstanceConfigUpdateRequest, String> {
-    let ids = form.values("distribution_id");
-    let column = |key: &str, index: usize| {
-        form.values(key)
-            .get(index)
-            .map(|value| value.trim())
-            .unwrap_or("")
+fn parse_seller_line(value: Option<String>) -> Result<Option<String>, String> {
+    match value {
+        Some(line) if line.chars().count() > BILLING_MAX_SELLER_LINE_CHARS => Err(format!(
+            "Seller line must be at most {BILLING_MAX_SELLER_LINE_CHARS} characters"
+        )),
+        other => Ok(other),
+    }
+}
+
+fn parse_payment_method(value: &str) -> Result<String, String> {
+    let method = value.trim();
+    let valid = (2..=64).contains(&method.len())
+        && method.starts_with(|c: char| c.is_ascii_lowercase())
+        && method
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
+    if valid {
+        Ok(method.to_owned())
+    } else {
+        Err(format!(
+            "Invalid payment method \"{method}\": use a Stripe payment method type such as card or pix"
+        ))
+    }
+}
+
+fn parse_payment_methods(value: &str) -> Result<Option<BTreeMap<String, Vec<String>>>, String> {
+    let mut methods = BTreeMap::new();
+    for line in key_value_lines(value) {
+        let (currency, types) = line?;
+        let currency = parse_currency(currency)?;
+        let mut list: Vec<String> = Vec::new();
+        for method in types.split(',').map(str::trim).filter(|m| !m.is_empty()) {
+            let method = parse_payment_method(method)?;
+            if !list.contains(&method) {
+                list.push(method);
+            }
+        }
+        if list.is_empty() || list.len() > BILLING_MAX_PAYMENT_METHODS_PER_CURRENCY {
+            return Err(format!(
+                "{currency} needs from 1 to {BILLING_MAX_PAYMENT_METHODS_PER_CURRENCY} payment methods"
+            ));
+        }
+        if methods.insert(currency.clone(), list).is_some() {
+            return Err(format!("{currency} has more than one line"));
+        }
+    }
+    if methods.len() > BILLING_MAX_CURRENCIES {
+        return Err(format!(
+            "Payment methods hold at most {BILLING_MAX_CURRENCIES} currencies"
+        ));
+    }
+    Ok((!methods.is_empty()).then_some(methods))
+}
+
+fn parse_notice_key(value: &str) -> Result<String, String> {
+    let (target, kind) = match value.split_once('.') {
+        Some((target, kind)) => (target, Some(kind)),
+        None => (value, None),
     };
-    let mut rules: Vec<DistributionRuleUpdate> = Vec::new();
-    for (index, id) in ids.iter().enumerate() {
-        let id = id.trim();
-        if id.is_empty() {
-            continue;
+    let target = if target == "*" {
+        target.to_owned()
+    } else {
+        parse_country(target)?
+    };
+    match kind {
+        None => Ok(target),
+        Some(kind @ ("subscription" | "payment")) => Ok(format!("{target}.{kind}")),
+        Some(other) => Err(format!(
+            "Invalid notice key suffix \"{other}\": use .subscription or .payment"
+        )),
+    }
+}
+
+fn parse_checkout_notices(value: &str) -> Result<Option<BTreeMap<String, String>>, String> {
+    let mut notices = BTreeMap::new();
+    for line in key_value_lines(value) {
+        let (key, notice) = line?;
+        let key = parse_notice_key(key)?;
+        if notice.is_empty() || notice.chars().count() > BILLING_MAX_CHECKOUT_NOTICE_CHARS {
+            return Err(format!(
+                "The notice for {key} must have from 1 to {BILLING_MAX_CHECKOUT_NOTICE_CHARS} characters"
+            ));
         }
-        let parsed = id.parse().map_err(|_| {
-            format!(
-                "\"{id}\" is not a valid distribution id. Use 1 to 32 lowercase letters, digits or underscores"
-            )
-        })?;
-        if rules.iter().any(|rule| rule.id == parsed) {
-            return Err(format!("{id} appears more than once"));
+        if notices.insert(key.clone(), notice.to_owned()).is_some() {
+            return Err(format!("{key} has more than one notice"));
         }
-        rules.push(DistributionRuleUpdate {
-            rate_bps: parse_distribution_rate(column("distribution_rate", index), id)?,
-            products: parse_distribution_products(column("distribution_products", index), id)?,
-            active: column("distribution_active", index) == TRI_STATE_ON,
-            id: parsed,
-        });
     }
-    Ok(InstanceConfigUpdateRequest {
-        distribution_pricing: Some(DistributionPricingUpdateRequest { rules }),
-        ..Default::default()
-    })
-}
-
-fn parse_distribution_rate(value: &str, id: &str) -> Result<NonZeroU64, String> {
-    let invalid =
-        || format!("Rate for {id} must be a percentage between 0.01 and 30, like 5 or 2.5");
-    let (whole, fraction) = value.split_once('.').unwrap_or((value, ""));
-    if whole.is_empty()
-        || fraction.len() > 2
-        || !whole.bytes().all(|byte| byte.is_ascii_digit())
-        || !fraction.bytes().all(|byte| byte.is_ascii_digit())
-    {
-        return Err(invalid());
+    if notices.len() > BILLING_MAX_CHECKOUT_NOTICES {
+        return Err(format!(
+            "At most {BILLING_MAX_CHECKOUT_NOTICES} checkout notices are allowed"
+        ));
     }
-    let whole: u64 = whole.parse().map_err(|_| invalid())?;
-    let fraction: u64 = format!("{fraction:0<2}").parse().map_err(|_| invalid())?;
-    let bps = whole
-        .checked_mul(100)
-        .and_then(|bps| bps.checked_add(fraction))
-        .filter(|bps| *bps <= DISTRIBUTION_RATE_BPS_MAX)
-        .and_then(NonZeroU64::new)
-        .ok_or_else(invalid)?;
-    Ok(bps)
-}
-
-fn parse_distribution_products(value: &str, id: &str) -> Result<Vec<DistributionProduct>, String> {
-    if value == DISTRIBUTION_PRODUCTS_ALL {
-        return Ok(vec![
-            DistributionProduct::PlutoniumSubscription,
-            DistributionProduct::PlutoniumGift,
-        ]);
-    }
-    value
-        .parse()
-        .map(|product| vec![product])
-        .map_err(|_| format!("Invalid products choice \"{value}\" for {id}"))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::parse_distribution_rate;
-    use std::num::NonZeroU64;
-
-    #[test]
-    fn distribution_rate_reads_percent_into_basis_points() {
-        let bps = |value| parse_distribution_rate(value, "x").map(NonZeroU64::get);
-        assert_eq!(bps("5"), Ok(500));
-        assert_eq!(bps("2.5"), Ok(250));
-        assert_eq!(bps("0.01"), Ok(1));
-        assert_eq!(bps("30"), Ok(3000));
-        assert!(parse_distribution_rate("0", "x").is_err());
-        assert!(parse_distribution_rate("30.01", "x").is_err());
-        assert!(parse_distribution_rate("1.234", "x").is_err());
-        assert!(parse_distribution_rate("-5", "x").is_err());
-    }
+    Ok((!notices.is_empty()).then_some(notices))
 }

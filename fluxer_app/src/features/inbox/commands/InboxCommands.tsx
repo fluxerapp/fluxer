@@ -33,6 +33,12 @@ export function setTab(tab: InboxTab): void {
 	Inbox.setTab(tab);
 }
 
+export function openInboxTab(tab: InboxTab): void {
+	Inbox.setTab(tab);
+	Popout.close('inbox');
+	ComponentBus.dispatchOrBuffer('INBOX_OPEN');
+}
+
 export function closeInboxAndFocusMessage(channelId: string, messageId: string): void {
 	Popout.close('inbox');
 	focusMessageAfterJump(channelId, messageId);

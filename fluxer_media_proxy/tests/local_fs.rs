@@ -14,7 +14,7 @@ use std::{
 
 const VECTORS: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../fluxer_common/src/testdata/filesystem_storage_vectors.json"
+    "/../fluxer_common/rs/fluxer-common/src/testdata/filesystem_storage_vectors.json"
 ));
 
 struct Root {

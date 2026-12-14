@@ -82,7 +82,6 @@ import {
 import {useRovingFocusList} from '@app/features/app/hooks/useRovingFocusList';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {afterBootReveal} from '@app/features/boot_state/BootReveal';
-import BootStateRestore from '@app/features/boot_state/BootStateRestore';
 import {currentUserAreaOverlayHeight, recordUserAreaOverlayHeight} from '@app/features/boot_state/BootViewport';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
@@ -1308,7 +1307,6 @@ const SKELETON_NAGBAR_ROW_SHAPES: Record<NagbarType, SkeletonNagbarRowShape> = {
 	[NagbarType.GIFT_INVENTORY]: {tone: SkeletonNagbarTone.BRAND, hasActions: true},
 	[NagbarType.DESKTOP_DOWNLOAD]: {tone: SkeletonNagbarTone.BRAND, hasActions: true},
 	[NagbarType.MOBILE_APP]: {tone: SkeletonNagbarTone.BRAND, hasActions: true},
-	[NagbarType.GUILD_MEMBERSHIP_CTA]: {tone: SkeletonNagbarTone.BRAND, hasActions: true},
 	[NagbarType.VISIONARY_MFA]: {tone: SkeletonNagbarTone.BRAND, hasActions: true},
 	[NagbarType.VOICE_SESSION_RESTORE]: {tone: SkeletonNagbarTone.VOICE, hasActions: true},
 	[NagbarType.TERMS_ACCEPTANCE]: {tone: SkeletonNagbarTone.LEGAL, hasActions: true},
@@ -2232,16 +2230,7 @@ export const GuildsLayout = observer(({children}: {children: React.ReactNode}) =
 			location.pathname === Routes.YOU ||
 			(Routes.isGuildChannelRoute(location.pathname) && location.pathname.split('/').length === 3));
 	const nagbarConditions = useNagbarConditions();
-	const shownNagbars = useActiveNagbars(nagbarConditions);
-	const restoredViewShown = BootStateRestore.phase === 'stale';
-	const activeNagbars = useMemo(
-		() => (restoredViewShown ? shownNagbars.filter((nagbar) => nagbar.type !== NagbarType.CONNECTION) : shownNagbars),
-		[restoredViewShown, shownNagbars],
-	);
-	const overlayNagbars = useMemo(
-		() => (restoredViewShown ? shownNagbars.filter((nagbar) => nagbar.type === NagbarType.CONNECTION) : []),
-		[restoredViewShown, shownNagbars],
-	);
+	const activeNagbars = useActiveNagbars(nagbarConditions);
 	const skeletonNagbarRows = useMemo(() => activeNagbars.map(createSkeletonNagbarRow), [activeNagbars]);
 	const skeletonNagbarRowKey = useMemo(
 		() => skeletonNagbarRows.map((row) => `${row.tone}:${row.hasActions}:${row.dismissible}`).join(','),
@@ -2302,20 +2291,12 @@ export const GuildsLayout = observer(({children}: {children: React.ReactNode}) =
 		afterBootReveal(preloadMacPermissionsModal);
 	}, []);
 	const shouldShowSidebarDivider = !mobileLayout.enabled;
-	const nagbars = isVoiceCallFullscreenActive ? null : (
-		<>
-			{activeNagbars.length > 0 && (
-				<div className={styles.nagbarStack} data-flx="app.guilds-layout.nagbar-stack">
-					<NagbarContainer nagbars={activeNagbars} data-flx="app.guilds-layout.nagbar-container" />
-				</div>
-			)}
-			{overlayNagbars.length > 0 && (
-				<div className={styles.nagbarOverlay} data-flx="app.guilds-layout.nagbar-overlay">
-					<NagbarContainer nagbars={overlayNagbars} data-flx="app.guilds-layout.nagbar-overlay-container" />
-				</div>
-			)}
-		</>
-	);
+	const nagbars =
+		isVoiceCallFullscreenActive || activeNagbars.length === 0 ? null : (
+			<div className={styles.nagbarStack} data-flx="app.guilds-layout.nagbar-stack">
+				<NagbarContainer nagbars={activeNagbars} data-flx="app.guilds-layout.nagbar-container" />
+			</div>
+		);
 	return (
 		<div
 			ref={layoutRef}

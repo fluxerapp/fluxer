@@ -108,6 +108,7 @@ export function useHoverFloatingTooltip(hoverDelay = 500, placement: Placement =
 		return subscribeTooltipScrollHide(hide);
 	}, [hide, isOpen]);
 	useEffect(() => {
+		if (refs.domReference.current && refs.domReference.current.ownerDocument !== document) return;
 		const referenceHovered = refs.domReference.current?.matches(':hover') ?? false;
 		const floatingHovered = refs.floating.current?.matches(':hover') ?? false;
 		if (isOpen && !keyboardModeEnabled && !referenceHovered && !floatingHovered) {

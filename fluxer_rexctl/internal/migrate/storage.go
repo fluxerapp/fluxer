@@ -236,6 +236,11 @@ func copyStorage(ctx context.Context, imp Importer, args []string, log io.Writer
 	return rep, nil
 }
 
+func CheckImport(ctx context.Context, imp Importer, root string, log io.Writer) error {
+	_, err := copyStorage(ctx, imp, []string{importStorage, "--root", root, "--check"}, log)
+	return err
+}
+
 func (s *StorageStep) Switch(ctx context.Context, r *Run) error {
 	s.prev = previous(r.Host.Settings(), storageOn)
 	r.State.Storage = &Switched{At: r.now(), Runtime: r.Host.Runtime(), Previous: s.prev}
@@ -287,16 +292,14 @@ func (s *StorageStep) Rollback(ctx context.Context, _ *Run) error {
 }
 
 func dropObjects(ctx context.Context, h Host, prev map[string]string, switched bool) error {
-	if err := h.Remove(ctx, storageUsers); err != nil {
-		return err
-	}
-	if err := h.DropData(ctx, stack.ObjectsVolume); err != nil {
-		return err
+	err := h.Remove(ctx, storageUsers)
+	if err == nil {
+		err = h.DropData(ctx, stack.ObjectsVolume)
 	}
 	if !switched {
-		return nil
+		return err
 	}
-	return h.Apply(ctx, prev)
+	return errors.Join(err, h.Apply(ctx, prev))
 }
 
 func OpenWrites(ctx context.Context, h Host, st *State, at time.Time) error {

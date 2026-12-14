@@ -81,7 +81,7 @@ export function GuildMemberSearchController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description: 'Search and filter guild members with pagination support.',
+			description: 'Searches and filters the members of a guild.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;

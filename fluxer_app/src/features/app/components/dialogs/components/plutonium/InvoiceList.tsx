@@ -7,7 +7,7 @@ import {Button} from '@app/features/ui/button/Button';
 import {getFormattedShortDate} from '@app/features/user/utils/DateFormatting';
 import {getCurrentLocale} from '@app/features/user/utils/LocaleUtils';
 import {formatMinorUnitPrice} from '@fluxer/number_utils/src/PriceFormatting';
-import type {BillingDocumentResponse} from '@fluxer/schema/src/domains/billing_documents/BillingDocumentSchemas';
+import type {BillingDocumentResponse} from '@fluxer/schema/src/domains/premium/PremiumSchemas';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';

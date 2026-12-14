@@ -11,6 +11,7 @@ import AccountAccess from '@app/features/auth/state/AccountAccess';
 import Authentication from '@app/features/auth/state/Authentication';
 import {clearBootState} from '@app/features/boot_state/BootStateBridge';
 import Channels from '@app/features/channel/state/Channels';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import ForumPosts from '@app/features/forum/state/ForumPosts';
 import ForumReadState from '@app/features/forum/state/ForumReadState';
 import {scheduleAccountReadyWork} from '@app/features/gateway/events/AccountReadyWork';
@@ -49,6 +50,7 @@ import {
 } from '@app/features/gateway/transport/GatewaySocket';
 import {selectGuildActivationTarget} from '@app/features/gateway/transport/GuildActivationTarget';
 import Messages from '@app/features/messaging/state/MessagingMessages';
+import SavedMessageState from '@app/features/messaging/state/SavedMessageState';
 import Navigation from '@app/features/navigation/state/Navigation';
 import NavigationSideEffects from '@app/features/navigation/state/NavigationSideEffects';
 import SelectedGuild from '@app/features/navigation/state/SelectedGuild';
@@ -69,6 +71,13 @@ import {GatewayCloseCodes, GatewayIdentifyFlags} from '@fluxer/constants/src/Gat
 import {action, actionBound, makeAutoObservable, observableRef, runInAction} from 'mobx';
 
 const logger = new Logger('GatewayConnection');
+const LEGACY_FAVORITES_EVENTS = [
+	'FAVORITE_MEME_CREATE',
+	'FAVORITE_MEME_UPDATE',
+	'FAVORITE_MEME_DELETE',
+	'SAVED_MESSAGE_CREATE',
+	'SAVED_MESSAGE_DELETE',
+];
 
 function gatewayLogName(accountKey: string | null): string {
 	const account = accountKey === null ? null : SessionManager.getAccount(accountKey);
@@ -473,6 +482,10 @@ export class PooledGatewayConnection {
 		identifyFlags |= GatewayIdentifyFlags.CHANNEL_THREADS;
 		identifyFlags |= GatewayIdentifyFlags.GUILD_VISITS;
 		identifyFlags |= GatewayIdentifyFlags.STAGE_CHANNELS;
+		const favoritesEnabled = FavoritesRollout.enabledFor(
+			accountKey === null ? null : (SessionManager.getAccount(accountKey)?.userId ?? null),
+		);
+		if (favoritesEnabled) identifyFlags |= GatewayIdentifyFlags.FAVORITES;
 		const initialGuildId = SelectedGuild.selectedGuildId ?? null;
 		this.guildSubscriptions.recordInitialGuild(initialGuildId);
 		const socket = new GatewaySocket(gatewayUrl, {
@@ -489,6 +502,7 @@ export class PooledGatewayConnection {
 			}),
 			compression,
 			identifyFlags,
+			ignoredEvents: favoritesEnabled ? LEGACY_FAVORITES_EVENTS : [],
 			initialGuildId,
 			isMobileLayout: () => MobileLayout.isMobileLayout(),
 			geo: () => ({latitude: GeoIP.latitude, longitude: GeoIP.longitude}),
@@ -918,6 +932,7 @@ export class PooledGatewayConnection {
 	}
 
 	handleConnectionResumed(): void {
+		SavedMessageState.handleConnectionResumed();
 		this.completeLiveSession();
 	}
 

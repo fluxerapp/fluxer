@@ -3,6 +3,8 @@
 import {EXAMPLE_DOMAIN} from '@app/features/app/config/I18nDisplayConstants';
 import {Channel, type ChannelWire} from '@app/features/channel/models/Channel';
 import {Message} from '@app/features/messaging/models/MessagingMessage';
+import MessageReferences from '@app/features/messaging/state/MessageReferences';
+import SavedMessageState from '@app/features/messaging/state/SavedMessageState';
 import {http} from '@app/features/platform/transport/RestTransport';
 import SearchHistory from '@app/features/search/state/SearchHistory';
 import {addUniqueSearchParam as addUnique, parseQuery} from '@app/features/search/utils/SearchQueryParser';
@@ -210,12 +212,13 @@ export async function searchMessages(
 	if (params.channelId && params.channelId.length > 0) {
 		extraParams.channel_ids = params.channelId;
 	}
+	const asOf = SavedMessageState.beginRead();
 	const response = await http.post<
 		| ApiMessageSearchResponse
 		| {
 				indexing: true;
 		  }
-	>('/search/messages', {body: toApiParams(params, extraParams)});
+	>('/search/messages', {body: toApiParams(params, extraParams), query: SavedMessageState.readQuery});
 	const body = response.body;
 	if (!body) {
 		throw new Error(i18n._(NO_RESPONSE_BODY_RECEIVED_DESCRIPTOR));
@@ -227,8 +230,9 @@ export async function searchMessages(
 	if (searchResponse.threads) {
 		ingestSearchThreads(searchResponse.threads, searchResponse.members ?? []);
 	}
+	MessageReferences.handleMessagesFetchSuccess(searchResponse.messages ?? []);
 	return {
-		messages: searchResponse.messages?.map((msg) => new Message(msg)) ?? [],
+		messages: SavedMessageState.takeMessages(asOf, searchResponse.messages ?? []).map((msg) => new Message(msg)),
 		channels: searchResponse.channels?.map((channel) => new Channel(channel)) ?? [],
 		total: searchResponse.total ?? 0,
 		hitsPerPage: searchResponse.hits_per_page ?? 25,

@@ -8,9 +8,11 @@ import {ChannelHeaderIcon} from '@app/features/channel/components/channel_header
 import {InboxButton, StaffToolsButton} from '@app/features/channel/components/channel_header_components/UtilityButtons';
 import type {Channel} from '@app/features/channel/models/Channel';
 import {
-	ADD_TO_FAVORITES_DESCRIPTOR,
+	addToFavoriteChannelsDescriptor,
+	removeFromFavoriteChannelsDescriptor,
+} from '@app/features/favorites/utils/FavoriteChannelsLabels';
+import {
 	ADDED_TO_FAVORITES_TOAST_DESCRIPTOR,
-	REMOVE_FROM_FAVORITES_DESCRIPTOR,
 	REMOVED_FROM_FAVORITES_TOAST_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import Favorites from '@app/features/messaging/state/Favorites';
@@ -619,7 +621,11 @@ const VoiceCallViewInner = observer(
 								{channel && !isMobile && Accessibility.showFavorites && (
 									<ChannelHeaderIcon
 										icon={FavoriteIcon}
-										label={isFavorited ? i18n._(REMOVE_FROM_FAVORITES_DESCRIPTOR) : i18n._(ADD_TO_FAVORITES_DESCRIPTOR)}
+										label={
+											isFavorited
+												? i18n._(removeFromFavoriteChannelsDescriptor())
+												: i18n._(addToFavoriteChannelsDescriptor())
+										}
 										className={styles.voiceHeaderIconButton}
 										isSelected={isFavorited}
 										onClick={handleToggleFavorite}

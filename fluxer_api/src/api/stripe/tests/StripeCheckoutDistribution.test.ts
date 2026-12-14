@@ -16,14 +16,14 @@ import {afterAll, beforeAll, beforeEach, expect, test} from 'vitest';
 
 const STRIPE_API_BASE = 'https://api.stripe.com';
 const MOCK_PRICES = {
-	monthlyEur: 'price_dist_monthly_eur',
-	yearlyEur: 'price_dist_yearly_eur',
-	gift1MonthEur: 'price_dist_gift_1_month_eur',
-	gift1YearEur: 'price_dist_gift_1_year_eur',
-	monthlyUsd: 'price_dist_monthly_usd',
-	yearlyUsd: 'price_dist_yearly_usd',
-	gift1MonthUsd: 'price_dist_gift_1_month_usd',
-	gift1YearUsd: 'price_dist_gift_1_year_usd',
+	monthly_eur: 'price_dist_monthly_eur',
+	yearly_eur: 'price_dist_yearly_eur',
+	gift_1_month_eur: 'price_dist_gift_1_month_eur',
+	gift_1_year_eur: 'price_dist_gift_1_year_eur',
+	monthly_usd: 'price_dist_monthly_usd',
+	yearly_usd: 'price_dist_yearly_usd',
+	gift_1_month_usd: 'price_dist_gift_1_month_usd',
+	gift_1_year_usd: 'price_dist_gift_1_year_usd',
 };
 
 let harness: ApiTestHarness;
@@ -66,8 +66,8 @@ beforeEach(async () => {
 	createdPrices = [];
 	stripeHandlers = createStripeApiHandlers({
 		prices: {
-			[MOCK_PRICES.monthlyEur]: {unit_amount: 499, currency: 'eur', interval: 'month'},
-			[MOCK_PRICES.monthlyUsd]: {unit_amount: 499, currency: 'usd', interval: 'month'},
+			[MOCK_PRICES.monthly_eur]: {unit_amount: 499, currency: 'eur', interval: 'month'},
+			[MOCK_PRICES.monthly_usd]: {unit_amount: 499, currency: 'usd', interval: 'month'},
 		},
 		subscriptionsListEmpty: true,
 	});
@@ -99,7 +99,7 @@ async function verifiedAccount() {
 async function checkout(token: string, body: Record<string, unknown>) {
 	await createBuilder(harness, token)
 		.post('/stripe/checkout/subscription')
-		.body({price_id: MOCK_PRICES.monthlyUsd, ...body})
+		.body({price_id: MOCK_PRICES.monthly_usd, ...body})
 		.expect(HTTP_STATUS.OK)
 		.execute();
 	return stripeHandlers.spies.createdCheckoutSessions.at(-1) as unknown as {
@@ -120,7 +120,7 @@ test('a marketplace checkout charges the channel price once and tags every recor
 		unit_amount: '526',
 		currency: 'usd',
 		'recurring[interval]': 'month',
-		lookup_key: `dist_ios_marketplace_1_500_${MOCK_PRICES.monthlyUsd}`,
+		lookup_key: `dist_ios_marketplace_1_500_${MOCK_PRICES.monthly_usd}`,
 		'metadata[distribution]': 'ios_marketplace',
 	});
 	expect(session.line_items[0]?.price).toBe('price_channel_1');
@@ -163,7 +163,7 @@ test('a marketplace checkout charges the channel price once and tags every recor
 test('an unknown distribution or a channel price without one pays the standard price', async () => {
 	const account = await verifiedAccount();
 	const unknown = await checkout(account.token, {distribution: 'not_a_channel'});
-	expect(unknown.line_items[0]?.price).toBe(MOCK_PRICES.monthlyUsd);
+	expect(unknown.line_items[0]?.price).toBe(MOCK_PRICES.monthly_usd);
 	expect(unknown.metadata['distribution']).toBeUndefined();
 	expect(createdPrices).toHaveLength(0);
 
@@ -178,6 +178,6 @@ test('an unknown distribution or a channel price without one pays the standard p
 	expect(createdPrices).toHaveLength(1);
 	const second = await verifiedAccount();
 	const stripped = await checkout(second.token, {price_id: 'price_channel_1'});
-	expect(stripped.line_items[0]?.price).toBe(MOCK_PRICES.monthlyUsd);
+	expect(stripped.line_items[0]?.price).toBe(MOCK_PRICES.monthly_usd);
 	expect(stripped.metadata['distribution']).toBeUndefined();
 });

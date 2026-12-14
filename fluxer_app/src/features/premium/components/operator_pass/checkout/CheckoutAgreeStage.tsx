@@ -147,7 +147,12 @@ export const CheckoutAgreeStage = observer(function CheckoutAgreeStage({
 			<p className={styles.note} data-flx="premium.operator-pass-checkout.withdrawal-notice">
 				{withdrawalText}
 			</p>
-			<PurchaseDisclaimer align="left" operatorPass data-flx="premium.operator-pass-checkout.terms-line" />
+			<PurchaseDisclaimer
+				align="left"
+				operatorPass
+				sellerPhone={state.seller_phone}
+				data-flx="premium.operator-pass-checkout.terms-line"
+			/>
 		</div>
 	);
 });

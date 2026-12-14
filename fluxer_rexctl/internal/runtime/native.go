@@ -157,10 +157,10 @@ func (r *nativeRT) wait(ctx context.Context, s *ui.Step, verb string) error {
 }
 
 func NativeWait(ctx context.Context, n *native.Stack, s *ui.Step, verb string) error {
-	return NativeReadyError(n, n.WaitReady(ctx, engine.DefaultReadyTimeout, ShowReadiness(s, verb+" Fluxer")))
+	return NativeReadyError(ctx, n, n.WaitReady(ctx, engine.DefaultReadyTimeout, ShowReadiness(s, verb+" Fluxer")))
 }
 
-func NativeReadyError(n *native.Stack, err error) error {
+func NativeReadyError(ctx context.Context, n *native.Stack, err error) error {
 	if err == nil || errors.Is(err, context.Canceled) {
 		return err
 	}
@@ -169,7 +169,13 @@ func NativeReadyError(n *native.Stack, err error) error {
 	if errors.As(err, &nr) {
 		msg := "Fluxer didn't become ready in time."
 		switch {
-		case nr.Fatal || slices.Contains(nr.Crashing, native.Supervisor):
+		case slices.Contains(nr.Crashing, native.Supervisor):
+			if p, perr := n.CheckConfig(context.WithoutCancel(ctx)); perr == nil && p != nil && !p.Starts {
+				return &ui.ExitError{Code: ui.ExitFailed, Err: err, Tail: []string{p.Reason},
+					Msg: "Fluxer's service keeps stopping, because " + p.Why() + ".", Fix: p.Fix()}
+			}
+			msg = "Fluxer's service keeps stopping."
+		case nr.Fatal:
 			msg = "Fluxer's service keeps stopping."
 		case len(nr.Crashing) == 1:
 			msg = PartOf(nr.Crashing[0]) + " keeps stopping."

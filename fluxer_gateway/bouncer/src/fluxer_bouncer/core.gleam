@@ -1189,61 +1189,64 @@ fn on_begin(
 ) -> Step {
   let move_id = record.move
   let source = move_id.source.node
-  let refuse = fn(reason) {
-    #(state, [ToMover(source, MoveRefused(move_id, reason))])
-  }
-  let bucket = key.bucket_of(record.key)
   case dict.get(state.moves, move_id) {
     Ok(existing) if existing.role == HomeRole -> #(state, [
       ToMover(source, MoveAccepted(move_id)),
     ])
     _ ->
-      case admission(state, bucket) {
-        Error(reason) -> refuse(reason)
-        Ok(Nil) ->
-          case begin_check(state, bucket, record) {
-            Error(reason) -> refuse(reason)
-            Ok(to_epoch) ->
-              case
-                state.buffered >= state.config.budgets.buffer_bytes,
-                blob_store.admit(state.blobs, move_id, bytes_estimate, now_ms)
-              {
-                False, Ok(blobs) -> {
-                  let mirror = case homes_of(state, bucket) {
-                    Ok(homes) -> homes.successor
-                    Error(Nil) -> None
-                  }
-                  let move =
-                    Move(
-                      record: MoveRecord(..record, to_epoch: to_epoch),
-                      bucket: bucket,
-                      role: HomeRole,
-                      mirror: mirror,
-                      admitted_at: now_ms,
-                      frozen_at: None,
-                      buffer: freeze_buffer.new(
-                        state.config.budgets.entity_buffer_bytes,
-                      ),
-                      released: 0,
-                      seal: None,
-                      seal_sent: False,
-                      applied: None,
-                      target_ref: None,
-                      deciding: False,
-                    )
-                  let state = put_move(State(..state, blobs: blobs), move)
-                  #(
-                    state,
-                    list.append(mirror_effects(move, MirrorMove(move.record)), [
-                      ToMover(source, MoveAccepted(move_id)),
-                    ]),
-                  )
-                }
-                _, _ -> refuse(message.Budget)
-              }
-          }
+      case admit_move(state, record, bytes_estimate, now_ms) {
+        Error(reason) -> #(state, [
+          ToMover(source, MoveRefused(move_id, reason)),
+        ])
+        Ok(#(state, move)) -> #(
+          state,
+          list.append(mirror_effects(move, MirrorMove(move.record)), [
+            ToMover(source, MoveAccepted(move_id)),
+          ]),
+        )
       }
   }
+}
+
+fn admit_move(
+  state: State,
+  record: MoveRecord,
+  bytes_estimate: Int,
+  now_ms: Int,
+) -> Result(#(State, Move), Refusal) {
+  let bucket = key.bucket_of(record.key)
+  use Nil <- result.try(admission(state, bucket))
+  use to_epoch <- result.try(begin_check(state, bucket, record))
+  use blobs <- result.try(
+    case
+      state.buffered >= state.config.budgets.buffer_bytes,
+      blob_store.admit(state.blobs, record.move, bytes_estimate, now_ms)
+    {
+      False, Ok(blobs) -> Ok(blobs)
+      _, _ -> Error(message.Budget)
+    },
+  )
+  let mirror = case homes_of(state, bucket) {
+    Ok(homes) -> homes.successor
+    Error(Nil) -> None
+  }
+  let move =
+    Move(
+      record: MoveRecord(..record, to_epoch: to_epoch),
+      bucket: bucket,
+      role: HomeRole,
+      mirror: mirror,
+      admitted_at: now_ms,
+      frozen_at: None,
+      buffer: freeze_buffer.new(state.config.budgets.entity_buffer_bytes),
+      released: 0,
+      seal: None,
+      seal_sent: False,
+      applied: None,
+      target_ref: None,
+      deciding: False,
+    )
+  Ok(#(put_move(State(..state, blobs: blobs), move), move))
 }
 
 fn begin_check(
@@ -1960,17 +1963,20 @@ fn worker_lost(state: State, move: Move, node: Atom, now_ms: Int) -> Step {
         Move(..move, seal: Some(option.unwrap(move.seal, move.released))),
         now_ms,
       )
-    False, True, False ->
-      case blob_store.complete(state.blobs, move_id, Tail) {
-        True -> {
-          let last = freeze_buffer.last_seq(move.buffer)
-          let buffer =
-            freeze_buffer.seal(move.buffer, last) |> result.unwrap(move.buffer)
-          #(put_move(state, Move(..move, buffer: buffer, seal: Some(last))), [])
-        }
-        False -> abort_move(state, move_id, now_ms)
-      }
+    False, True, False -> seal_tail(state, move, move_id, now_ms)
     False, False, _ -> #(state, [])
+  }
+}
+
+fn seal_tail(state: State, move: Move, move_id: MoveId, now_ms: Int) -> Step {
+  case blob_store.complete(state.blobs, move_id, Tail) {
+    True -> {
+      let last = freeze_buffer.last_seq(move.buffer)
+      let buffer =
+        freeze_buffer.seal(move.buffer, last) |> result.unwrap(move.buffer)
+      #(put_move(state, Move(..move, buffer: buffer, seal: Some(last))), [])
+    }
+    False -> abort_move(state, move_id, now_ms)
   }
 }
 
@@ -2034,38 +2040,37 @@ fn retry_writes(state: State, now_ms: Int) -> Step {
     let #(bucket, pending) = entry
     case now_ms - pending.sent_at >= timings(state).request_timeout_ms {
       False -> acc
-      True ->
-        then(acc, fn(state) {
-          case pending.attempts >= write_attempts {
-            True -> lose_write(state, bucket, pending, now_ms)
-            False -> {
-              let pending =
-                Pending(
-                  ..pending,
-                  attempts: pending.attempts + 1,
-                  sent_at: now_ms,
-                )
-              let silent =
-                state.peers
-                |> dict.keys
-                |> list.filter(fn(peer) {
-                  !set.contains(pending.acks, peer)
-                  && !dict.has_key(pending.refused, peer)
-                })
-              #(
-                State(
-                  ..state,
-                  writes: dict.insert(state.writes, bucket, pending),
-                ),
-                list.map(silent, fn(peer) {
-                  ToPeer(peer, write_message(bucket, pending))
-                }),
-              )
-            }
-          }
-        })
+      True -> then(acc, retry_write(_, bucket, pending, now_ms))
     }
   })
+}
+
+fn retry_write(
+  state: State,
+  bucket: BucketId,
+  pending: Pending,
+  now_ms: Int,
+) -> Step {
+  case pending.attempts >= write_attempts {
+    True -> lose_write(state, bucket, pending, now_ms)
+    False -> {
+      let pending =
+        Pending(..pending, attempts: pending.attempts + 1, sent_at: now_ms)
+      let silent =
+        state.peers
+        |> dict.keys
+        |> list.filter(fn(peer) {
+          !set.contains(pending.acks, peer)
+          && !dict.has_key(pending.refused, peer)
+        })
+      #(
+        State(..state, writes: dict.insert(state.writes, bucket, pending)),
+        list.map(silent, fn(peer) {
+          ToPeer(peer, write_message(bucket, pending))
+        }),
+      )
+    }
+  }
 }
 
 fn expire_workers(state: State, now_ms: Int) -> Step {

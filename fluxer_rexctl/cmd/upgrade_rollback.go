@@ -161,8 +161,8 @@ func pickRollback(app *App, eng *upgrade.Engine, inst *instance.Instance, choice
 
 func restoreWhat(c rollbackChoice, now time.Time) string {
 	lost := "Messages, uploads and changes since then will be lost."
-	if c.backup.WithoutUploads() {
-		lost = "Messages and changes since then will be lost. Uploads stay as they are."
+	if c.backup.Lacks(backup.PartUploads) {
+		lost = "Messages and changes since then will be lost. Uploads stay as they are, so files deleted since then stay deleted."
 	}
 	return fmt.Sprintf("This restores the backup from %s, %s ago, on Fluxer %s. %s", backupTime(c.backup.CreatedAt), lostSince(now.Sub(c.backup.CreatedAt)), c.to, lost)
 }

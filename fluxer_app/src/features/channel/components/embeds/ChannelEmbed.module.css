@@ -184,6 +184,7 @@
 
 .embedMedia {
 	grid-column: 1 / 1;
+	max-height: var(--message-media-max-height, none);
 	border-radius: 0.25rem;
 	contain: paint;
 	margin-top: 0.25rem;

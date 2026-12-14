@@ -56,11 +56,18 @@ export function usePooledVideo({
 			void AttachmentUrlRefresher.refresh(src, {force: true});
 		};
 		video.addEventListener('error', refreshOnError, {once: true});
+		const reveal = () => {
+			video.style.visibility = '';
+		};
+		video.style.visibility = 'hidden';
+		video.addEventListener('loadeddata', reveal, {once: true});
 		video.src = playbackSrc;
 		container.appendChild(video);
 		videoPool.registerActive(video);
 		return () => {
 			video.removeEventListener('error', refreshOnError);
+			video.removeEventListener('loadeddata', reveal);
+			video.style.visibility = '';
 			videoPool.unregisterActive(video);
 			videoPool.returnElement(video);
 			if (videoRef.current === video) {

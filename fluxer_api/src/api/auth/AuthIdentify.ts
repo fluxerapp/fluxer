@@ -25,28 +25,30 @@ import {
 	sha256Hex,
 } from '@app/api/auth/AccountCodes';
 import {createMfaTicketResponse, emitLogin, type LoginMfaResult} from '@app/api/auth/AuthLogin';
+import {dispatchWebAuthnCredentialsUpdate} from '@app/api/auth/AuthMfa';
 import {
 	type AccountCreationResult,
 	assertAccountCreationPastSetup,
 	assertRegistrationConsent,
 	assertRegistrationEmailDeliverable,
+	assertRegistrationRateLimitsOpen,
 	assertRequestedProfileAllowed,
 	createAccount,
-	enforceRegistrationRateLimits,
+	enforceSignUpCodeSendLimit,
 	type RegistrationDependencies,
 	resolveInstantAccountAvailabilityFor,
 	resolveRegistrationAccess,
 } from '@app/api/auth/AuthRegistration';
 import * as AuthSession from '@app/api/auth/AuthSession';
-import {revokeAllAuthSessions} from '@app/api/auth/AuthSessionRevocation';
+import {revokeAllAuthSessions, revokeAppGrants} from '@app/api/auth/AuthSessionRevocation';
 import * as AuthUtility from '@app/api/auth/AuthUtility';
 import {checkEmailCode, storeEmailCode} from '@app/api/auth/EmailCodeStore';
-import {confirmEmailOwnership} from '@app/api/auth/EmailOwnership';
+import {RecoveryKitRepository} from '@app/api/auth/services/RecoveryKitRepository';
+import {withoutSsoIdentityTraits} from '@app/api/auth/services/SsoIdentityLinks';
+import {SsoIdentityRepository} from '@app/api/auth/services/SsoIdentityRepository';
 import {resolveWebAuthnSecondFactor} from '@app/api/auth/services/WebAuthnSecondFactor';
 import {createUserID} from '@app/api/BrandedTypes';
 import {getContentMessage} from '@app/api/content_i18n/ContentI18n';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
-import {isBlockedEmailDomain} from '@app/api/infrastructure/activity/SharedLists';
 import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import {
 	REGISTRATION_PENDING_APPROVAL_TRAIT,
@@ -54,10 +56,11 @@ import {
 } from '@app/api/instance/InstanceConfigRepository';
 import {getInstanceProductName} from '@app/api/instance/ProductName';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
-import {getInstanceConfigRepository, getOAuth2TokenRepository} from '@app/api/middleware/ServiceSingletons';
+import {getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
 import type {TierContext} from '@app/api/user/AccountTier';
-import {BELOW_MINIMUM_AGE_TRAIT} from '@app/api/user/UserTraits';
+import {dispatchUserUpdate} from '@app/api/user/UserMappers';
+import {BELOW_MINIMUM_AGE_TRAIT, UserTraits} from '@app/api/user/UserTraits';
 import {extractEmailDomain} from '@app/api/utils/EmailDomainUtils';
 import {lookupGeoip} from '@app/api/utils/IpUtils';
 import {resolveSessionClientInfo} from '@app/api/utils/SessionClientIdentity';
@@ -73,7 +76,6 @@ import {SignInCodeExpiredError} from '@fluxer/errors/src/domains/auth/SignInCode
 import {UnknownSignInTicketError} from '@fluxer/errors/src/domains/auth/UnknownSignInTicketError';
 import {FeatureTemporarilyDisabledError} from '@fluxer/errors/src/domains/core/FeatureTemporarilyDisabledError';
 import {parseAcceptLanguage} from '@fluxer/i18n/src/locale/resolution/AcceptLanguageNegotiation';
-import {getSubnet} from '@fluxer/ip_utils/src/IpAddress';
 import {isCaptchaActive} from '@fluxer/schema/src/domains/admin/CaptchaSchemas';
 import type {IdentifyResponse} from '@fluxer/schema/src/domains/auth/AuthSchemas';
 import {formatGeoipLocation} from '@pkgs/geoip/src/GeoipLookup';
@@ -155,7 +157,6 @@ export async function identify(
 	const owner = await ctx.services.users.findByEmail(identifier);
 	const ownerUsable = owner !== null && !owner.isBot;
 	await ctx.services.users.listWebAuthnCredentials(ownerUsable ? owner.id : UNKNOWN_PASSKEY_OWNER);
-	isBlockedEmailDomain(extractEmailDomain(identifier));
 	const knownRequester = await isKnownRequester(ctx, ownerUsable ? owner : null, params);
 	const requester: RequesterClass = knownRequester ? 'known' : 'unknown';
 	const env = budgetEnvFor(ctx.services, params.request);
@@ -178,11 +179,6 @@ export async function identify(
 		TICKET_TTL_SECONDS,
 	);
 	const registration = ownerUsable ? null : await describeRegistration(ctx, params.registrationUrlCode);
-	void emitActivity('identifier_lookup', identifier, {
-		result: ownerUsable ? 'existing' : 'new',
-		ip: params.clientIp,
-		subnet: getSubnet(params.clientIp),
-	});
 	emitProductEvent('auth.identifier.checked', {outcome: ownerUsable ? 'existing' : 'new'});
 	await waitForFloor(startedAt);
 	let signInMethod: IdentifyResponse['sign_in_method'] = null;
@@ -261,18 +257,17 @@ export async function sendEmailCode(
 		throw new EmailCodeResendCooldownError(Math.ceil((RESEND_COOLDOWN_MS - (now - existing.sent_at)) / 1000));
 	}
 	const steps = await emailSendCaptchaSteps(env, {emailKey, requester, clientIp: params.clientIp});
+	const enforceRegistrationLimits = !ctx.services.config.dev.relaxRegistrationRateLimits;
 	if (purpose === 'sign_up') {
 		await assertAccountCreationPastSetup(ctx, getInstanceConfigRepository(), params.clientIp);
 		await params.captcha(steps ?? 0);
 		await resolveRegistrationAccess(getInstanceConfigRepository(), params.registrationUrlCode, record.identifier);
 		await assertRegistrationEmailDeliverable(record.identifier, ctx.services.emailDnsValidation);
-		if (!existing) {
-			await enforceRegistrationRateLimits(ctx, {
-				enforceRateLimits: !ctx.services.config.dev.relaxRegistrationRateLimits,
-				clientIp: params.clientIp,
-				emailKey: record.identifier,
-			});
-		}
+		await assertRegistrationRateLimitsOpen(ctx, {
+			enforceRateLimits: enforceRegistrationLimits,
+			clientIp: params.clientIp,
+			emailKey: record.identifier.toLowerCase(),
+		});
 	} else if (steps !== null) {
 		await params.captcha(steps);
 	}
@@ -282,6 +277,13 @@ export async function sendEmailCode(
 		clientIp: params.clientIp,
 		userId: record.user_id ?? undefined,
 	});
+	if (purpose === 'sign_up') {
+		await enforceSignUpCodeSendLimit(ctx, {
+			enforceRateLimits: enforceRegistrationLimits,
+			emailKey,
+			clientIp: params.clientIp,
+		});
+	}
 	const expiresAt = new Date(now + CODE_TTL_SECONDS * 1000);
 	const owner = record.user_id ? await ctx.services.users.findUnique(createUserID(BigInt(record.user_id))) : null;
 	if (!owner?.emailBounced) {
@@ -331,11 +333,6 @@ async function assertCodeSignInAllowed(ctx: ApiContext, ticket: IdentifyTicket):
 }
 
 export function emitCodeSent(userId: string | null, purpose: EmailCodePurpose, email: string): void {
-	void emitActivity('email_code_sent', userId ?? email, {
-		user_id: userId,
-		purpose,
-		email_domain: extractEmailDomain(email) ?? '',
-	});
 	emitProductEvent('auth.email_code.sent', {
 		user_id: userId,
 		purpose,
@@ -416,6 +413,11 @@ export async function verifyEmailCode(
 			params.consent,
 		);
 		await assertRequestedProfileAllowed(ctx, deps, {username: params.username, globalName: params.globalName});
+		await assertRegistrationRateLimitsOpen(ctx, {
+			enforceRateLimits: !ctx.services.config.dev.relaxRegistrationRateLimits,
+			clientIp: params.clientIp,
+			emailKey: ticket.identifier.toLowerCase(),
+		});
 	}
 	const record = await consumeCode(ctx, {
 		ticketId: params.ticket,
@@ -437,7 +439,6 @@ export async function verifyEmailCode(
 			request: params.request,
 			clientIp: params.clientIp,
 			requestCache: params.requestCache,
-			source: 'app',
 			tierContext: params.tierContext,
 		});
 		return {kind: 'sign_up', result};
@@ -446,13 +447,32 @@ export async function verifyEmailCode(
 }
 
 async function takeOverUnconfirmedAccount(ctx: ApiContext, user: User): Promise<User> {
-	const {users} = ctx.services;
-	const updated = await confirmEmailOwnership(ctx, user);
+	const {users, gateway, botMfaMirror} = ctx.services;
+	const traits = withoutSsoIdentityTraits(user.traits);
+	traits.delete(UserTraits.PASSKEY);
+	const updated = await users.patchUpsert(
+		user.id,
+		{
+			email_verified: true,
+			email_bounced: false,
+			totp_secret: null,
+			authenticator_types: null,
+			password_hash: null,
+			password_last_changed_at: new Date(),
+			traits: traits.size > 0 ? traits : null,
+		},
+		user.toRow(),
+	);
+	await users.deleteAllWebAuthnCredentials(user.id);
+	await users.deleteAllMfaBackupCodes(user.id);
+	await new SsoIdentityRepository().releaseIdentitiesForUser(user.id);
+	await new RecoveryKitRepository().delete(user.id);
 	await users.deleteAllAuthorizedIps(user.id);
-	const oauth2Tokens = getOAuth2TokenRepository();
-	await oauth2Tokens.deleteAllAccessTokensForUser(user.id);
-	await oauth2Tokens.deleteAllRefreshTokensForUser(user.id);
+	await revokeAppGrants(user.id);
 	await revokeAllAuthSessions(ctx.services, user.id);
+	await dispatchUserUpdate(gateway, updated);
+	await dispatchWebAuthnCredentialsUpdate(ctx, user.id);
+	await botMfaMirror.syncAuthenticatorTypesForOwner(updated);
 	return updated;
 }
 

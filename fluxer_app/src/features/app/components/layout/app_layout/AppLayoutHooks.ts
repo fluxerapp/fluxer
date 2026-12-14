@@ -216,14 +216,6 @@ export const useNagbarConditions = (): NagbarConditions => {
 		if (!user) return false;
 		return user.premiumType === UserPremiumTypes.LIFETIME && !user.mfaEnabled && !nagbarState.visionaryMfaDismissed;
 	})();
-	const canShowGuildMembershipCta = (() => {
-		if (nagbarState.forceHideGuildMembershipCta) return false;
-		if (nagbarState.forceGuildMembershipCta) return true;
-		if (!user) return false;
-		if (isSelfHosted) return false;
-		if (user.accountTier !== 'verified') return false;
-		return !nagbarState.guildMembershipCtaDismissed;
-	})();
 	useInstanceNoticeRefresh();
 	const canShowInstanceNotice = useVisibleInstanceNotice() !== null;
 	void nagbarState.scheduledMaintenanceDismissalVersion;
@@ -386,7 +378,6 @@ export const useNagbarConditions = (): NagbarConditions => {
 		canShowGiftInventory,
 		canShowDesktopDownload,
 		canShowMobileApp,
-		canShowGuildMembershipCta,
 		canShowVisionaryMfa,
 		canShowVoiceSessionRestore,
 		needsTermsAcceptance,
@@ -494,12 +485,6 @@ export const useActiveNagbars = (conditions: NagbarConditions): Array<NagbarStat
 				type: NagbarType.PRICE_ANNOUNCEMENT,
 				priority: 5.5,
 				visible: conditions.canShowPriceAnnouncement,
-				dismissible: true,
-			},
-			{
-				type: NagbarType.GUILD_MEMBERSHIP_CTA,
-				priority: 6,
-				visible: conditions.canShowGuildMembershipCta,
 				dismissible: true,
 			},
 			{

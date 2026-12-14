@@ -15,6 +15,7 @@ import {
 	type GiftRedemptionCountries,
 	NO_GIFT_REDEMPTION_COUNTRIES,
 } from '@app/api/database/types/PaymentTypes';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import {GiftCode, mapGiftCodeDurationToMonths, mapGiftDurationMonthsToFields} from '@app/api/models/GiftCode';
 import {
 	GiftCodes,
@@ -274,6 +275,7 @@ export class GiftCodeRepository {
 
 	async revokeGiftCode(code: string): Promise<void> {
 		await upsertOne(GiftCodes.patchByPk({code}, {revoked_at: Db.set(new Date())}));
+		emitProductEvent('gift_code.revoked', {code});
 	}
 
 	async unrevokeGiftCode(code: string): Promise<void> {

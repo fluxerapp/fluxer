@@ -556,7 +556,6 @@ export const ForwardModal = observer(
 								) : (
 									<Popout
 										position="top-end"
-										animationType="none"
 										offsetMainAxis={8}
 										offsetCrossAxis={0}
 										onOpen={() => setExpressionPickerOpen(true)}

@@ -482,12 +482,18 @@ export class WebhookService {
 			flags: data.flags,
 			nonce: data.nonce,
 			favorite_meme_id: data.favorite_meme_id,
+			favorite_item_id: data.favorite_item_id,
 			sticker_ids: data.sticker_ids,
 			tts: data.tts,
+			poll: data.poll,
 		};
 		const threadName = forumPost?.thread_name;
 		if (threadName !== undefined && !thread) {
-			await this.channelService.messages.send.validateWebhookForumStarter({parent: channel, data: messageData});
+			await this.channelService.messages.send.validateWebhookForumStarter({
+				webhook,
+				parent: channel,
+				data: messageData,
+			});
 			return this.createThreadService().creation.createWebhookForumPost({
 				webhookId: createUserID(BigInt(webhook.id)),
 				parent: channel,
@@ -508,18 +514,7 @@ export class WebhookService {
 		return this.channelService.messages.send.sendWebhookMessage({
 			webhook,
 			thread,
-			data: {
-				content: data.content,
-				embeds: data.embeds,
-				attachments,
-				message_reference: data.message_reference,
-				allowed_mentions: data.allowed_mentions ?? WebhookService.NO_ALLOWED_MENTIONS,
-				flags: data.flags,
-				nonce: data.nonce,
-				favorite_meme_id: data.favorite_meme_id,
-				sticker_ids: data.sticker_ids,
-				tts: data.tts,
-			},
+			data: messageData,
 			username: data.username,
 			avatar,
 			requestCache,

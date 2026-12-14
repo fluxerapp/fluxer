@@ -33,7 +33,7 @@ export function FavoriteMemeController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Saved Media'],
-			description: 'Retrieves all memes saved as favorites by the authenticated user.',
+			description: 'Lists the favorite memes of the current user.',
 		}),
 		async (ctx) => {
 			const memes = await ctx.get('favoriteMemeRequestService').listFavoriteMemes({
@@ -55,7 +55,7 @@ export function FavoriteMemeController(app: HonoApp) {
 			statusCode: 201,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Saved Media'],
-			description: 'Saves a new meme to favorites from a provided URL.',
+			description: 'Saves a meme to favorites from a URL.',
 		}),
 		async (ctx) => {
 			const data = ctx.req.valid('json');
@@ -82,7 +82,7 @@ export function FavoriteMemeController(app: HonoApp) {
 			statusCode: 201,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Saved Media'],
-			description: 'Saves a message attachment as a favorite meme.',
+			description: 'Saves a message attachment to favorite memes.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -107,7 +107,7 @@ export function FavoriteMemeController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Saved Media'],
-			description: 'Retrieves a specific favorite meme by ID.',
+			description: 'Returns a favorite meme by ID.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -133,7 +133,7 @@ export function FavoriteMemeController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Saved Media'],
-			description: 'Updates details of a favorite meme.',
+			description: 'Updates the details of a favorite meme.',
 		}),
 		async (ctx) => {
 			const meme = await ctx.get('favoriteMemeRequestService').updateFavoriteMeme({
@@ -157,7 +157,7 @@ export function FavoriteMemeController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Saved Media'],
-			description: "Removes a favorite meme from the authenticated user's collection.",
+			description: 'Removes a meme from the favorites of the current user.',
 		}),
 		async (ctx) => {
 			await ctx.get('favoriteMemeRequestService').deleteFavoriteMeme({

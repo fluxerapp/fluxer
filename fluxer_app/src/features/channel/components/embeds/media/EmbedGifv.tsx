@@ -2,6 +2,7 @@
 
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {useAnimatedMediaPlaybackAllowed} from '@app/features/app/hooks/useAnimatedMediaPlayback';
+import {useHover} from '@app/features/app/hooks/useHover';
 import {useShouldAnimate} from '@app/features/app/hooks/useShouldAnimate';
 import {AltTextBadge} from '@app/features/channel/components/embeds/AltTextBadge';
 import embedStyles from '@app/features/channel/components/embeds/ChannelEmbed.module.css';
@@ -43,6 +44,7 @@ import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {MediaContextMenu} from '@app/features/ui/action_menu/MediaContextMenu';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
 import * as MediaViewerCommands from '@app/features/ui/commands/MediaViewerCommands';
+import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import MediaViewer, {type MediaViewerItem} from '@app/features/ui/state/MediaViewer';
 import {createCalculator} from '@app/features/ui/utils/DimensionUtils';
 import {msg} from '@lingui/core/macro';
@@ -117,30 +119,27 @@ function useMediaSurfaceInteraction(container: HTMLDivElement | null): {
 	isPointerInside: boolean;
 	hasFocusInside: boolean;
 } {
-	const [isPointerInside, setIsPointerInside] = useState(false);
+	const [hoverRef, isPointerInside] = useHover();
 	const [hasFocusInside, setHasFocusInside] = useState(false);
 	useEffect(() => {
+		hoverRef(container);
 		if (container == null) return;
-		const handleMouseEnter = () => setIsPointerInside(true);
-		const handleMouseLeave = () => setIsPointerInside(false);
 		const handleFocusIn = () => setHasFocusInside(true);
 		const handleFocusOut = (event: FocusEvent) => {
 			const nextTarget = event.relatedTarget;
 			if (nextTarget != null && container.contains(nextTarget as Node)) return;
 			setHasFocusInside(false);
 		};
-		container.addEventListener('mouseenter', handleMouseEnter);
-		container.addEventListener('mouseleave', handleMouseLeave);
 		container.addEventListener('focusin', handleFocusIn);
 		container.addEventListener('focusout', handleFocusOut);
 		return () => {
-			container.removeEventListener('mouseenter', handleMouseEnter);
-			container.removeEventListener('mouseleave', handleMouseLeave);
+			hoverRef(null);
+			setHasFocusInside(false);
 			container.removeEventListener('focusin', handleFocusIn);
 			container.removeEventListener('focusout', handleFocusOut);
 		};
-	}, [container]);
-	return {isPointerInside, hasFocusInside};
+	}, [container, hoverRef]);
+	return {isPointerInside, hasFocusInside: hasFocusInside && KeyboardMode.keyboardModeEnabled};
 }
 
 interface ThumbHashCurtainState {
@@ -369,7 +368,15 @@ const ImagePreviewHandler: FC<ImagePreviewHandlerProps> = observer(
 );
 type GifEmbedShellProps = Pick<
 	GifvEmbedProps,
-	'embedURL' | 'alt' | 'naturalWidth' | 'naturalHeight' | 'message' | 'attachmentId' | 'contentHash' | 'onDelete'
+	| 'embedURL'
+	| 'alt'
+	| 'naturalWidth'
+	| 'naturalHeight'
+	| 'message'
+	| 'attachmentId'
+	| 'embedIndex'
+	| 'contentHash'
+	| 'onDelete'
 > & {
 	type: 'gif' | 'gifv';
 	proxyURL: string;
@@ -403,6 +410,7 @@ const GifEmbedShell = observer(
 		naturalHeight,
 		message,
 		attachmentId,
+		embedIndex,
 		contentHash,
 		onDelete,
 		isPreview,
@@ -442,6 +450,7 @@ const GifEmbedShell = observer(
 						type={type}
 						contentHash={contentHash}
 						attachmentId={attachmentId}
+						embedIndex={embedIndex}
 						defaultName={effectiveDefaultName}
 						defaultAltText={alt ?? undefined}
 						naturalWidth={naturalWidth}
@@ -460,6 +469,7 @@ const GifEmbedShell = observer(
 				proxyURL,
 				contentHash,
 				attachmentId,
+				embedIndex,
 				effectiveDefaultName,
 				alt,
 				naturalWidth,
@@ -721,6 +731,7 @@ export const EmbedGifv: FC<
 				naturalHeight={naturalHeight}
 				message={message}
 				attachmentId={attachmentId}
+				embedIndex={embedIndex}
 				contentHash={contentHash}
 				onDelete={onDelete}
 				isPreview={isPreview}
@@ -974,6 +985,7 @@ export const EmbedGif: FC<
 				naturalHeight={naturalHeight}
 				message={message}
 				attachmentId={attachmentId}
+				embedIndex={embedIndex}
 				contentHash={contentHash}
 				onDelete={onDelete}
 				isPreview={isPreview}

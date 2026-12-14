@@ -194,8 +194,8 @@ mod consent_tests {
             ("FLUXER_INTERNAL_API_ENDPOINT", "http://127.0.0.1:8080"),
             ("FLUXER_GATEWAY_RPC_AUTH_TOKEN", "rpc-token"),
             ("FLUXER_VAPID_EMAIL", "ops@fluxer.com"),
-            ("FLUXER_VAPID_PUBLIC_KEY", "public-key"),
-            ("FLUXER_VAPID_PRIVATE_KEY", "private-key"),
+            ("FLUXER_VAPID_PUBLIC_KEY", "BHIbdKs24FdPkOQS7hbeg3adceLS0IqlKsn71ywEe6kbeopeFFiG3lkvJac7BVqkuk7mxwEa555O2FXV3HLt56w"),
+            ("FLUXER_VAPID_PRIVATE_KEY", "cs24JvXSxHiqJQgkJNocJFAdzJpPmpfU9xD-fDpn3tw"),
             (
                 "FLUXER_PUSH_SERVICE_RELAY_CONSENT_ACCEPTED",
                 if relay_consent_accepted {

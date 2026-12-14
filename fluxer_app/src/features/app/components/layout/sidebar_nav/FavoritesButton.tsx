@@ -7,7 +7,7 @@ import {resolveGuildListIndicatorBarTarget} from '@app/features/app/components/l
 import {useContextMenuHoverState} from '@app/features/app/hooks/useContextMenuHoverState';
 import {useHover} from '@app/features/app/hooks/useHover';
 import {useMergeRefs} from '@app/features/app/hooks/useMergeRefs';
-import {FAVORITES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {favoriteChannelsDescriptor} from '@app/features/favorites/utils/FavoriteChannelsLabels';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import {useLocation} from '@app/features/platform/components/router/RouterReact';
@@ -72,7 +72,7 @@ export const FavoritesButton = observer(({className}: FavoritesButtonProps = {})
 		<Tooltip
 			position="right"
 			size="large"
-			text={i18n._(FAVORITES_DESCRIPTOR)}
+			text={i18n._(favoriteChannelsDescriptor())}
 			data-flx="app.sidebar-nav.favorites-button.tooltip"
 		>
 			<FocusRing
@@ -84,7 +84,7 @@ export const FavoritesButton = observer(({className}: FavoritesButtonProps = {})
 				<button
 					type="button"
 					className={clsx(styles.fluxerButton, contextMenuOpen && styles.contextMenuHover, className)}
-					aria-label={i18n._(FAVORITES_DESCRIPTOR)}
+					aria-label={i18n._(favoriteChannelsDescriptor())}
 					aria-current={isSelected ? 'page' : undefined}
 					data-guild-list-focus-item="true"
 					onClick={handleSelect}

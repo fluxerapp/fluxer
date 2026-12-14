@@ -484,7 +484,7 @@ pub fn handle_buffered_message_creates(
 pub fn private_message(
   data: Dynamic,
   recipient: UserId,
-  author: UserId,
+  author: Int,
 ) -> Result(MessageCreate, Nil) {
   use decoded <- result.try(message.decode_data(data))
   message.private_message(

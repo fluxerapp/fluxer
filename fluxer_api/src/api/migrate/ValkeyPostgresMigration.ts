@@ -34,6 +34,8 @@ export interface ValkeyPostgresMigrationReport {
 	kinds: Array<KVTransferKindDigest>;
 	targetKinds: Array<KVTransferKindDigest>;
 	skipped: number;
+	mismatched: number;
+	mismatchedKeys: Array<string>;
 	ttlMismatches: Array<string>;
 }
 
@@ -42,7 +44,7 @@ export const KV_MIGRATION_USAGE = `usage: MigrateEntrypoint kv [--from-url <valk
   --from-url     the Valkey to copy from, for --to postgres
   --to           postgres copies Valkey into the configured Postgres, valkey copies it back
   --to-url       the Valkey to copy into, for --to valkey
-  --verify-only  compare both sides by key count and sha256 per kind without copying
+  --verify-only  compare both sides key by key without copying
   --replace      empty the fluxer_kvs_* tables or the target Valkey first
   --batch-size   keys per batch, ${KV_MIGRATION_DEFAULT_BATCH_SIZE} by default`;
 
@@ -125,6 +127,8 @@ export async function runValkeyPostgresMigration(
 			kinds: result.source,
 			targetKinds: result.target,
 			skipped: result.skipped,
+			mismatched: result.mismatched,
+			mismatchedKeys: result.mismatchedKeys,
 			ttlMismatches: result.ttlMismatches,
 		};
 	} finally {

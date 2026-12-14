@@ -75,7 +75,6 @@
 	justify-content: center;
 	flex-shrink: 0;
 	height: 2rem;
-	max-width: 12rem;
 	padding: 0 var(--spacing-3);
 	border: none;
 	border-radius: var(--radius-md);
@@ -85,8 +84,6 @@
 	font-weight: 500;
 	cursor: pointer;
 	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
 	transition:
 		background-color var(--transition-fast),
 		color var(--transition-fast);

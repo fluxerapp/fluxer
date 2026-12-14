@@ -2,7 +2,7 @@
 
 import type {ApiContext} from '@app/api/ApiContext';
 import {mapAuthSessionsToResponse} from '@app/api/auth/AuthModel';
-import {revokeAuthSessions} from '@app/api/auth/AuthSessionRevocation';
+import {revokeAllAuthSessions, revokeAuthSessions} from '@app/api/auth/AuthSessionRevocation';
 import * as AuthUtility from '@app/api/auth/AuthUtility';
 import type {UserID} from '@app/api/BrandedTypes';
 import {
@@ -124,6 +124,20 @@ function sameSsoSignIn(session: AuthSession): Pick<CreateAuthSessionParams, 'aut
 	return session.authMethod === 'sso' ? {authMethod: 'sso', signedInAt: session.createdAt} : {};
 }
 
+async function createDerivedAuthSession(
+	ctx: ApiContext,
+	sourceSession: AuthSession,
+	{user, origin}: Pick<CreateAuthSessionParams, 'user' | 'origin'>,
+): Promise<[token: string, AuthSession]> {
+	const [token, authSession] = await createAuthSession(ctx, {user, origin, ...sameSsoSignIn(sourceSession)});
+	const liveSessions = await ctx.services.users.listAuthSessions(authSession.userId);
+	if (!liveSessions.some((session) => session.sessionIdHash.equals(sourceSession.sessionIdHash))) {
+		await deleteAndTerminateAuthSessions(ctx, authSession.userId, [authSession]);
+		throw new InvalidTokenError();
+	}
+	return [token, authSession];
+}
+
 export async function createAdditionalAuthSessionFromToken(
 	ctx: ApiContext,
 	{token, expectedUserId, origin}: CreateAdditionalAuthSessionFromTokenParams,
@@ -140,7 +154,7 @@ export async function createAdditionalAuthSessionFromToken(
 	if (expectedUserId && user.id.toString() !== expectedUserId) {
 		throw new SessionTokenMismatchError();
 	}
-	const [newToken] = await createAuthSession(ctx, {user, origin, ...sameSsoSignIn(existingSession)});
+	const [newToken] = await createDerivedAuthSession(ctx, existingSession, {user, origin});
 	return {token: newToken, userId: user.id.toString()};
 }
 
@@ -200,20 +214,14 @@ export async function replaceCurrentAuthSession(
 	ctx: ApiContext,
 	{user, currentAuthSession, request}: ReplaceCurrentAuthSessionParams,
 ): Promise<ReplaceCurrentAuthSessionResult> {
-	const {users} = ctx.services;
 	const oldAuthSessionIdHash = encodeSessionIdHash(currentAuthSession.sessionIdHash);
-	const authSessions = await users.listAuthSessions(user.id);
-	const otherAuthSessions = authSessions.filter(
-		(authSession) => !authSession.sessionIdHash.equals(currentAuthSession.sessionIdHash),
-	);
-	await deleteAndTerminateAuthSessions(ctx, user.id, otherAuthSessions);
-	const [newToken, newAuthSession] = await createAuthSession(ctx, {
+	await revokeAllAuthSessions(ctx.services, user.id, currentAuthSession.sessionIdHash);
+	const [newToken, newAuthSession] = await createDerivedAuthSession(ctx, currentAuthSession, {
 		user,
 		origin: resolveSessionOrigin(ctx, request),
-		...sameSsoSignIn(currentAuthSession),
 	});
 	const newAuthSessionIdHash = encodeSessionIdHash(newAuthSession.sessionIdHash);
-	await deleteAndTerminateAuthSessions(ctx, user.id, [currentAuthSession]);
+	await revokeAllAuthSessions(ctx.services, user.id, newAuthSession.sessionIdHash);
 	await dispatchAuthSessionChange(ctx, {
 		userId: user.id,
 		oldAuthSessionIdHash,

@@ -19,6 +19,7 @@ fn identify(threads: Bool) -> session.Identify {
       channel_threads: threads,
       guild_visits: False,
       stage_channels: False,
+      favorites: False,
     ),
     ignored_events: [],
     initial_guild_id: None,

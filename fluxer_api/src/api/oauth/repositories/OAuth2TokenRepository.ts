@@ -119,6 +119,13 @@ export class OAuth2TokenRepository {
 		return new OAuth2AccessToken(row);
 	}
 
+	async deleteAccessToken(token: string, userId: UserID): Promise<void> {
+		const batch = new BatchBuilder();
+		batch.addPrepared(OAuth2AccessTokens.deleteByPk({token_: token}));
+		batch.addPrepared(OAuth2AccessTokensByUser.deleteByPk({user_id: userId, token_: token}));
+		await batch.execute();
+	}
+
 	async deleteAllAccessTokensForUser(userId: UserID): Promise<void> {
 		const tokens = await fetchMany<OAuth2AccessTokenByUserRow>(SELECT_ACCESS_TOKENS_BY_USER, {
 			user_id: userId,
@@ -135,12 +142,12 @@ export class OAuth2TokenRepository {
 	}
 
 	async createRefreshToken(data: OAuth2RefreshTokenRow): Promise<OAuth2RefreshToken> {
-		await upsertOne(
-			OAuth2RefreshTokensByUser.insertWithTtl({user_id: data.user_id, token_: data.token_}, REFRESH_TOKEN_TTL_SECONDS),
-		);
 		if (!(await executeConditional(OAuth2RefreshTokens.insertIfNotExistsWithTtl(data, REFRESH_TOKEN_TTL_SECONDS)))) {
 			throw new Error('OAuth2 refresh token already exists');
 		}
+		await upsertOne(
+			OAuth2RefreshTokensByUser.insertWithTtl({user_id: data.user_id, token_: data.token_}, REFRESH_TOKEN_TTL_SECONDS),
+		);
 		return new OAuth2RefreshToken(data);
 	}
 

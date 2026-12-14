@@ -12,6 +12,9 @@ import {Button} from '@app/features/ui/button/Button';
 import {ColorPickerField} from '@app/features/ui/components/form/ColorPickerField';
 import {Input} from '@app/features/ui/components/form/FormInput';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
+import {InfoAlert} from '@app/features/ui/info_alert/InfoAlert';
+import {WarningAlert} from '@app/features/ui/warning_alert/WarningAlert';
+import {SelfAssignableRoleBlock} from '@fluxer/constants/src/SelfAssignableRoleRules';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
 import {MagnifyingGlassIcon, TrashIcon} from '@phosphor-icons/react';
@@ -50,6 +53,22 @@ const MEMBERS_WITH_THE_PERMISSION_CAN_ALWAYS_MENTION_ROLES_DESCRIPTOR = msg({
 	comment:
 		'Helper text under the Allow mentions switch in the role editor. {mentionEveryonePermissionLabel} is the localized name of the Mention Everyone permission and should match its label exactly.',
 });
+const ROLE_IS_SELF_ASSIGNABLE_DESCRIPTOR = msg({
+	message: 'Members can pick this role on the Roles page.',
+	comment:
+		'Info note at the top of the role editor in community settings, shown when the role is listed as a self-assignable role.',
+});
+const SELF_ASSIGNABLE_ROLE_HAS_ELEVATED_PERMISSIONS_DESCRIPTOR = msg({
+	message: "This role is on the Roles page, but members can't pick it while it has moderation permissions.",
+	comment:
+		'Warning at the top of the role editor in community settings when a self-assignable role has moderation or admin permissions, in the community or in a channel. Members no longer see the role on the Roles page.',
+});
+const SELF_ASSIGNABLE_ROLE_ABOVE_MODERATOR_ROLES_DESCRIPTOR = msg({
+	message:
+		"This role is on the Roles page, but members can't pick it until it's below every role with moderation permissions.",
+	comment:
+		'Warning at the top of the role editor in community settings when a self-assignable role is above a role with moderation permissions in the role list. Members no longer see the role on the Roles page.',
+});
 const SEARCH_PERMISSIONS_DESCRIPTOR = msg({
 	message: 'Search permissions',
 	comment: 'Placeholder in the search input above the permission list in the role editor.',
@@ -61,6 +80,8 @@ interface RoleEditorProps {
 	selectedRole: GuildRole | null;
 	selectedRoleWithUpdates: GuildRole | null;
 	selectedRoleLocked: boolean;
+	selectedRoleSelfAssignable: boolean;
+	selectedRoleSelfAssignableBlock: SelfAssignableRoleBlock | null;
 	canManageRoles: boolean;
 	mentionEveryonePermissionLabel: string;
 	permissionSearchQuery: string;
@@ -82,6 +103,8 @@ export const RoleEditor: React.FC<RoleEditorProps> = observer(
 		selectedRole,
 		selectedRoleWithUpdates,
 		selectedRoleLocked,
+		selectedRoleSelfAssignable,
+		selectedRoleSelfAssignableBlock,
 		canManageRoles,
 		mentionEveryonePermissionLabel,
 		permissionSearchQuery,
@@ -142,6 +165,20 @@ export const RoleEditor: React.FC<RoleEditorProps> = observer(
 										</Button>
 									)}
 								</div>
+								{selectedRoleSelfAssignable && selectedRoleSelfAssignableBlock == null && (
+									<InfoAlert data-flx="guild.guild-tabs.guild-roles-tab.role-editor.self-assignable-notice">
+										{i18n._(ROLE_IS_SELF_ASSIGNABLE_DESCRIPTOR)}
+									</InfoAlert>
+								)}
+								{selectedRoleSelfAssignable && selectedRoleSelfAssignableBlock != null && (
+									<WarningAlert data-flx="guild.guild-tabs.guild-roles-tab.role-editor.self-assignable-warning">
+										{i18n._(
+											selectedRoleSelfAssignableBlock === SelfAssignableRoleBlock.ELEVATED_PERMISSIONS
+												? SELF_ASSIGNABLE_ROLE_HAS_ELEVATED_PERMISSIONS_DESCRIPTOR
+												: SELF_ASSIGNABLE_ROLE_ABOVE_MODERATOR_ROLES_DESCRIPTOR,
+										)}
+									</WarningAlert>
+								)}
 								<div className={styles.sectionSubtitle} data-flx="guild.guild-tabs.guild-roles-tab.section-subtitle">
 									<Trans>Display</Trans>
 								</div>

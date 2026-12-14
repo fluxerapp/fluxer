@@ -31,7 +31,7 @@ pub(super) fn external_stream_decision(
     if !allow_stream
         || !content_type_is_trustworthy(content_type)
         || is_svg_content_type(content_type)
-        || content_length.is_some_and(|length| length > constants::MAX_MEDIA_PROXY_BYTES as u64)
+        || content_length.is_some_and(|length| length > constants::MAX_EXTERNAL_STREAM_BYTES as u64)
     {
         return ExternalStreamDecision::Buffer;
     }
@@ -148,14 +148,14 @@ fn guarded_stream(
     let body = Body::from_stream(prefixed);
     match expected_length {
         Some(length) => stream_policy.guard(body, body_length_hint(Some(length))),
-        None => stream_policy.guard_capped(body, constants::MAX_MEDIA_PROXY_BYTES),
+        None => stream_policy.guard_capped(body, constants::MAX_EXTERNAL_STREAM_BYTES),
     }
 }
 
 fn body_length_hint(length: Option<u64>) -> usize {
     length
         .and_then(|length| usize::try_from(length).ok())
-        .unwrap_or(constants::MAX_MEDIA_PROXY_BYTES)
+        .unwrap_or(constants::MAX_EXTERNAL_STREAM_BYTES)
 }
 
 use crate::server::response::media_body_response;

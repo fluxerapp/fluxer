@@ -5,13 +5,10 @@ import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import {UNKNOWN_CHANNEL_DESCRIPTOR} from '@app/features/channel/utils/ChannelMessageDescriptors';
 import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
+import {favoriteChannelsDescriptor} from '@app/features/favorites/utils/FavoriteChannelsLabels';
 import type {Guild} from '@app/features/guild/models/Guild';
 import Guilds from '@app/features/guild/state/Guilds';
-import {
-	DIRECT_MESSAGES_DESCRIPTOR,
-	FAVORITES_DESCRIPTOR,
-	VOICE_CHANNEL_DESCRIPTOR,
-} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {DIRECT_MESSAGES_DESCRIPTOR, VOICE_CHANNEL_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import Favorites from '@app/features/messaging/state/Favorites';
 import SelectedGuild from '@app/features/navigation/state/SelectedGuild';
@@ -343,7 +340,7 @@ export function buildCandidateSets(i18n: I18n): CandidateSets {
 		virtualGuildCandidates.push({
 			type: QuickSwitcherResultTypes.VIRTUAL_GUILD,
 			id: 'favorites',
-			title: i18n._(FAVORITES_DESCRIPTOR),
+			title: i18n._(favoriteChannelsDescriptor()),
 			subtitle: undefined,
 			virtualGuildType: 'favorites',
 			searchValues: ['Favorites', 'Fav', 'Starred', FAVORITES_GUILD_ID],

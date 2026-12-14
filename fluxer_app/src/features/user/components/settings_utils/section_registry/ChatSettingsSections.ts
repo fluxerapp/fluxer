@@ -1,10 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+	COPIES_ON_THIS_COMPUTER_DESCRIPTOR,
+	FAVORITES_DISPLAY_DESCRIPTOR,
+	FAVORITES_TRANSFER_DESCRIPTOR,
+	YOUR_FAVORITES_DESCRIPTOR,
+} from '@app/features/favorites/components/FavoritesMessages';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
+import {
+	FAVORITES_DESCRIPTOR,
 	MEDIA_DESCRIPTOR as MEDIA_2_DESCRIPTOR,
 	STICKERS_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {getPermissionTitleDescriptor} from '@app/features/permissions/utils/PermissionLabelDescriptors';
+import {isDesktop} from '@app/features/ui/utils/NativeUtils';
 import type {SectionDefinition} from '@app/features/user/components/settings_utils/section_registry/SectionRegistryTypes';
 import {
 	COLON_AUTOCOMPLETE_DESCRIPTOR,
@@ -31,6 +40,22 @@ import {
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 
+const EXPORT_KEYWORD_DESCRIPTOR = msg({
+	message: 'Export',
+	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
+});
+const IMPORT_KEYWORD_DESCRIPTOR = msg({
+	message: 'Import',
+	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
+});
+const FOLDER_KEYWORD_DESCRIPTOR = msg({
+	message: 'Folder',
+	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
+});
+const RESTORE_KEYWORD_DESCRIPTOR = msg({
+	message: 'Restore',
+	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
+});
 const REACTIONS_DESCRIPTOR = msg({
 	message: 'Reactions',
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
@@ -239,6 +264,49 @@ export const chatSettingsSections = [
 			TOOLBAR_DESCRIPTOR,
 		],
 		isAdvanced: false,
+		tags: ['chat'],
+	},
+	{
+		id: 'favorites-picker',
+		tabType: 'favorites',
+		label: FAVORITES_DISPLAY_DESCRIPTOR,
+		keywords: [FAVORITES_DESCRIPTOR, SAVED_MEDIA_AUTOCOMPLETE_DESCRIPTOR, COMPOSER_BUTTONS_DESCRIPTOR],
+		isAdvanced: false,
+		isVisible: () => FavoritesRollout.enabled,
+		tags: ['chat'],
+	},
+	{
+		id: 'favorites-copies',
+		tabType: 'favorites',
+		label: COPIES_ON_THIS_COMPUTER_DESCRIPTOR,
+		keywords: [COPIES_ON_THIS_COMPUTER_DESCRIPTOR, FOLDER_KEYWORD_DESCRIPTOR, RESTORE_KEYWORD_DESCRIPTOR],
+		isAdvanced: false,
+		isVisible: () => FavoritesRollout.enabled && isDesktop(),
+		tags: ['chat'],
+	},
+	{
+		id: 'favorites-transfer',
+		tabType: 'favorites',
+		label: FAVORITES_TRANSFER_DESCRIPTOR,
+		keywords: [EXPORT_KEYWORD_DESCRIPTOR, IMPORT_KEYWORD_DESCRIPTOR],
+		isAdvanced: false,
+		isVisible: () => FavoritesRollout.enabled,
+		tags: ['chat'],
+	},
+	{
+		id: 'favorites-library',
+		tabType: 'favorites',
+		label: YOUR_FAVORITES_DESCRIPTOR,
+		keywords: [
+			FAVORITES_DESCRIPTOR,
+			SAVED_MEDIA_AUTOCOMPLETE_DESCRIPTOR,
+			IMAGES_DESCRIPTOR,
+			VIDEOS_DESCRIPTOR,
+			EXPORT_KEYWORD_DESCRIPTOR,
+			IMPORT_KEYWORD_DESCRIPTOR,
+		],
+		isAdvanced: false,
+		isVisible: () => FavoritesRollout.enabled,
 		tags: ['chat'],
 	},
 ] as const satisfies ReadonlyArray<SectionDefinition>;

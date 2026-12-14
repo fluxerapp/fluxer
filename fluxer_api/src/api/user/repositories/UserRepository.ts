@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {ChannelID, GuildID, MessageID, UserID} from '@app/api/BrandedTypes';
+import {isSyntheticUserId} from '@app/api/constants/Core';
 import type {
 	AuthSessionRow,
 	EmailRevertTokenRow,
@@ -38,7 +39,6 @@ import type {User} from '@app/api/models/User';
 import type {UserGuildSettings} from '@app/api/models/UserGuildSettings';
 import type {UserNote} from '@app/api/models/UserNote';
 import type {UserSettings} from '@app/api/models/UserSettings';
-import type {VisionarySlot} from '@app/api/models/VisionarySlot';
 import type {WebAuthnCredential} from '@app/api/models/WebAuthnCredential';
 import {UserEmailOwnershipRepository} from '@app/api/user/repositories/account/crud/UserEmailOwnershipRepository';
 import {
@@ -48,7 +48,10 @@ import {
 
 import {UserGuildRepository} from '@app/api/user/repositories/account/UserGuildRepository';
 import {UserLookupRepository} from '@app/api/user/repositories/account/UserLookupRepository';
-import {AuthSessionRepository} from '@app/api/user/repositories/auth/AuthSessionRepository';
+import {
+	AuthSessionRepository,
+	type DeleteAllAuthSessionsOptions,
+} from '@app/api/user/repositories/auth/AuthSessionRepository';
 import {IpAuthorizationRepository} from '@app/api/user/repositories/auth/IpAuthorizationRepository';
 import {MfaBackupCodeRepository} from '@app/api/user/repositories/auth/MfaBackupCodeRepository';
 import {TokenRepository} from '@app/api/user/repositories/auth/TokenRepository';
@@ -66,7 +69,6 @@ import {
 } from '@app/api/user/repositories/UserChannelRepository';
 import {type RelationshipKey, UserRelationshipRepository} from '@app/api/user/repositories/UserRelationshipRepository';
 import {UserSettingsRepository} from '@app/api/user/repositories/UserSettingsRepository';
-import {VisionarySlotRepository} from '@app/api/user/repositories/VisionarySlotRepository';
 import type {IKVProvider} from '@pkgs/kv_client/src/IKVProvider';
 
 export class UserRepository {
@@ -87,12 +89,12 @@ export class UserRepository {
 	private pushSubscriptionRepository = new PushSubscriptionRepository();
 	private recentMentionRepository = new RecentMentionRepository();
 	private savedMessageRepository = new SavedMessageRepository();
-	private visionarySlotRepository = new VisionarySlotRepository();
 
 	constructor(kv: IKVProvider = getKVClient()) {
 		this.accountRepo = new UserAccountRepository(kv);
 		const findUnique = this.accountRepo.findUnique.bind(this.accountRepo);
-		this.lookupRepo = new UserLookupRepository(findUnique, new UserEmailOwnershipRepository(findUnique, kv));
+		const findStoredUser = async (userId: UserID) => (isSyntheticUserId(userId) ? null : findUnique(userId));
+		this.lookupRepo = new UserLookupRepository(findStoredUser, new UserEmailOwnershipRepository(findUnique, kv));
 		this.ipAuthorizationRepository = new IpAuthorizationRepository(this.accountRepo);
 	}
 
@@ -134,6 +136,10 @@ export class UserRepository {
 
 	async findUnique(userId: UserID): Promise<User | null> {
 		return this.accountRepo.findUnique(userId);
+	}
+
+	async removeStoredSyntheticUser(userId: UserID): Promise<UserRow | null> {
+		return this.accountRepo.removeStoredSyntheticUser(userId);
 	}
 
 	async findUniqueAssert(userId: UserID): Promise<User> {
@@ -286,8 +292,8 @@ export class UserRepository {
 		return this.authSessionRepository.deleteAuthSessions(userId, sessionIdHashes);
 	}
 
-	async deleteAllAuthSessions(userId: UserID): Promise<void> {
-		return this.authSessionRepository.deleteAllAuthSessions(userId);
+	async deleteAllAuthSessions(userId: UserID, options: DeleteAllAuthSessionsOptions): Promise<void> {
+		return this.authSessionRepository.deleteAllAuthSessions(userId, options);
 	}
 
 	async listMfaBackupCodes(userId: UserID): Promise<Array<MfaBackupCode>> {
@@ -620,14 +626,6 @@ export class UserRepository {
 		return this.savedMessageRepository.createSavedMessage(userId, channelId, messageId);
 	}
 
-	async deleteSavedMessage(userId: UserID, messageId: MessageID): Promise<void> {
-		return this.savedMessageRepository.deleteSavedMessage(userId, messageId);
-	}
-
-	async deleteAllSavedMessages(userId: UserID): Promise<void> {
-		return this.savedMessageRepository.deleteAllSavedMessages(userId);
-	}
-
 	async createGiftCode(data: GiftCodeRow): Promise<void> {
 		return this.giftCodeRepository.createGiftCode(data);
 	}
@@ -754,21 +752,5 @@ export class UserRepository {
 
 	async getSubscriptionInfo(subscriptionId: string): Promise<PaymentBySubscriptionRow | null> {
 		return this.paymentRepository.getSubscriptionInfo(subscriptionId);
-	}
-
-	async listVisionarySlots(): Promise<Array<VisionarySlot>> {
-		return this.visionarySlotRepository.listVisionarySlots();
-	}
-
-	async expandVisionarySlots(byCount: number): Promise<void> {
-		return this.visionarySlotRepository.expandVisionarySlots(byCount);
-	}
-
-	async reserveVisionarySlot(slotIndex: number, userId: UserID): Promise<boolean> {
-		return this.visionarySlotRepository.reserveVisionarySlot(slotIndex, userId);
-	}
-
-	async unreserveVisionarySlot(slotIndex: number, userId: UserID): Promise<void> {
-		return this.visionarySlotRepository.unreserveVisionarySlot(slotIndex, userId);
 	}
 }

@@ -18,6 +18,7 @@ import {
 import UnicodeEmojis from '@app/features/expressions/utils/UnicodeEmojis';
 import type {GuildReadyData} from '@app/features/gateway/types/GatewayGuildTypes';
 import GuildList from '@app/features/guild/state/GuildList';
+import {parseMessageMarkdownRefs} from '@app/features/messaging/utils/markdown/MarkdownRefs';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {initializeStore} from '@app/features/platform/utils/StoreInitialization';
 import {makeSyncedField} from '@app/features/user/state/SyncedField';
@@ -50,9 +51,6 @@ export function normalizeEmojiSearchQuery(query: string): string {
 }
 
 const MAX_ALL_EMOJI_CONTEXT_CACHE_SIZE = 4;
-const MESSAGE_CODE_PATTERN = /```[\s\S]*?```|`[^`\n]*`/g;
-const MESSAGE_CUSTOM_EMOJI_PATTERN = /<a?:[\w~+-]+:(\d+)>/g;
-const MESSAGE_EMOJI_SHORTCODE_PATTERN = /:([^\s:]+):(?::skin-tone-[1-5]:)?/g;
 
 export type EmojiUsageHistory = 'general' | 'reaction';
 
@@ -352,46 +350,20 @@ class Emoji {
 		return unicodeEmoji ? getBaseUnicodeEmojiIndex().byUsageName.get(unicodeEmoji.uniqueName) : undefined;
 	}
 
-	private resolveMessageShortcode(channel: Channel | null, emojiName: string): FlatEmoji | undefined {
-		return (
-			this.findBaseUnicodeEmoji(emojiName) ??
-			emojiGuildRegistry.getCustomEmojiByDisplayName(channel?.guildId, emojiName)
-		);
-	}
-
-	private findMessageEmojis(channel: Channel | null, content: string): Array<FlatEmoji> {
+	private findMessageEmojis(content: string): Array<FlatEmoji> {
 		const emojis: Array<FlatEmoji> = [];
-		const text = content
-			.replace(MESSAGE_CODE_PATTERN, ' ')
-			.replace(MESSAGE_CUSTOM_EMOJI_PATTERN, (_match, emojiId: string) => {
-				const emoji = emojiGuildRegistry.getCustomEmojiById(emojiId);
-				if (emoji) emojis.push(emoji);
-				return ' ';
-			});
-		const shortcodePattern = new RegExp(MESSAGE_EMOJI_SHORTCODE_PATTERN.source, 'g');
-		const textPieces: Array<string> = [];
-		let pieceStart = 0;
-		for (let match = shortcodePattern.exec(text); match !== null; match = shortcodePattern.exec(text)) {
-			const emoji = this.resolveMessageShortcode(channel, match[1]);
-			if (!emoji) {
-				shortcodePattern.lastIndex = match.index + match[1].length + 1;
-				continue;
-			}
-			emojis.push(emoji);
-			textPieces.push(text.slice(pieceStart, match.index));
-			pieceStart = shortcodePattern.lastIndex;
-		}
-		textPieces.push(text.slice(pieceStart));
-		const remainingText = textPieces.join(' ');
-		for (const match of UnicodeEmojis.matchEmojiSurrogates(remainingText)) {
-			const emoji = match.name ? this.findBaseUnicodeEmoji(match.name) : undefined;
+		for (const kind of parseMessageMarkdownRefs(content).emojis) {
+			const emoji =
+				kind.kind === 'Custom'
+					? emojiGuildRegistry.getCustomEmojiById(kind.id)
+					: this.findBaseUnicodeEmoji(UnicodeEmojis.getSurrogateName(kind.raw) ?? kind.name);
 			if (emoji) emojis.push(emoji);
 		}
 		return emojis;
 	}
 
 	recordMessageEmojiUses(channel: Channel | null, content: string): void {
-		const usageKeys = this.findMessageEmojis(channel, content)
+		const usageKeys = this.findMessageEmojis(content)
 			.filter((emoji) => checkEmojiAvailability(i18n, emoji, channel).canUse)
 			.map((emoji) => getEmojiUsageKey(emoji));
 		EmojiPicker.recordMessageEmojiUses(usageKeys);

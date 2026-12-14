@@ -2,8 +2,10 @@
 
 import '@fluxer/schema/src/ZodJitless';
 import '@app/app/AbortSignalPolyfill';
-import {resolveDomainMigrationSide} from '@app/features/app/domain_migration/DomainMigrationCore';
-import {runDomainMigrationPreMount} from '@app/features/app/domain_migration/DomainMigrationPreMount';
+import {
+	loadDocumentDomainMigrationSide,
+	runDomainMigrationPreMount,
+} from '@app/features/app/domain_migration/DomainMigrationPreMount';
 import {installRuntimeConfigEffects} from '@app/features/app/state/RuntimeConfigEffects';
 import {captureAccountHandoffFromLocation} from '@app/features/auth/state/AccountHandoffCapture';
 import {whenBootFrameSettled} from '@app/features/boot_state/BootFrameGate';
@@ -37,7 +39,7 @@ async function bootstrap(): Promise<void> {
 	installRuntimeConfigEffects();
 	installImageRetention(document);
 	const passkeyBridgeSide =
-		window.location.pathname === PASSKEY_BRIDGE_PATH ? resolveDomainMigrationSide(window.location.origin) : null;
+		window.location.pathname === PASSKEY_BRIDGE_PATH ? await loadDocumentDomainMigrationSide() : null;
 	if (passkeyBridgeSide !== null) {
 		const {runPasskeyBridge} = await loadAppBootstrap();
 		await runPasskeyBridge(passkeyBridgeSide);

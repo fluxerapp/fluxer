@@ -67,8 +67,8 @@ type NativeSettings struct {
 	Left     []string
 }
 
-func ForNative(compose map[string]string) (NativeSettings, error) {
-	kept, left, refused := forNative(compose)
+func ForNative(compose map[string]string, own []string) (NativeSettings, error) {
+	kept, left, refused := forNative(compose, own)
 	out := NativeSettings{Settings: kept, Left: left}
 	if len(refused) > 0 {
 		return out, fmt.Errorf("%w: Fluxer in the new layout doesn't use %s. Remove them with rexctl config unset %s first", ErrNoNativeEquivalent, strings.Join(refused, ", "), strings.Join(refused, " "))
@@ -76,12 +76,12 @@ func ForNative(compose map[string]string) (NativeSettings, error) {
 	return out, nil
 }
 
-func Unmovable(compose map[string]string) []string {
-	_, _, refused := forNative(compose)
+func Unmovable(compose map[string]string, own []string) []string {
+	_, _, refused := forNative(compose, own)
 	return refused
 }
 
-func forNative(compose map[string]string) (map[string]string, []string, []string) {
+func forNative(compose map[string]string, own []string) (map[string]string, []string, []string) {
 	rest := maps.Clone(compose)
 	maps.DeleteFunc(rest, func(k, v string) bool {
 		return strings.TrimSpace(v) == "" && strings.ToUpper(k) == k && !strings.ContainsAny(k, ".- ")
@@ -91,6 +91,15 @@ func forNative(compose map[string]string) (map[string]string, []string, []string
 	}
 	delete(rest, settings.RustProcess)
 	kept, left, refused := settings.ForNative(settings.NativeSet(stack.EmbeddedRelease()), rest)
+	var others []string
+	for _, name := range refused {
+		if slices.Contains(own, name) {
+			left = append(left, name)
+		} else {
+			others = append(others, name)
+		}
+	}
+	slices.Sort(left)
 	kept[settings.RustProcess] = settings.RustSingle
 	for k, def := range composeDefaults {
 		v := strings.TrimSpace(compose[k])
@@ -99,19 +108,20 @@ func forNative(compose map[string]string) (map[string]string, []string, []string
 		}
 		kept[k] = v
 	}
-	return kept, left, refused
+	return kept, left, others
 }
 
 type DockerStep struct {
 	target    MoveTarget
+	own       []string
 	recorded  State
 	convert   []Option
 	installed bool
 	converted bool
 }
 
-func NewDockerStep(target MoveTarget, recorded State, convert []Option) *DockerStep {
-	return &DockerStep{target: target, recorded: recorded, convert: convert}
+func NewDockerStep(target MoveTarget, recorded State, convert []Option, own []string) *DockerStep {
+	return &DockerStep{target: target, recorded: recorded, convert: convert, own: own}
 }
 
 func (s *DockerStep) Option() Option    { return OptDocker }
@@ -124,7 +134,7 @@ func (s *DockerStep) Preflight(ctx context.Context, r *Run) error {
 	if st := s.recorded.Storage; st != nil && !st.Open() {
 		return errStorageReadOnly
 	}
-	c, err := ForNative(WithModes(r.Host.Settings(), s.convert))
+	c, err := ForNative(WithModes(r.Host.Settings(), s.convert), s.own)
 	if err != nil {
 		return err
 	}
@@ -201,6 +211,7 @@ func (s *DockerStep) Migrate(ctx context.Context, r *Run) error {
 	if err != nil {
 		return err
 	}
+	r.Moved = archive
 	s.installed = true
 	r.State.Docker = &Moving{At: r.now(), Dir: s.target.Dir(), Runtime: s.target.Runtime(), Mounts: s.target.Mounts()}
 	if err := r.record(); err != nil {
@@ -220,7 +231,7 @@ func (s *DockerStep) Migrate(ctx context.Context, r *Run) error {
 func (s *DockerStep) Verify(context.Context, *Run) error { return nil }
 
 func (s *DockerStep) Switch(ctx context.Context, r *Run) error {
-	c, err := ForNative(WithModes(r.Host.Settings(), s.convert))
+	c, err := ForNative(WithModes(r.Host.Settings(), s.convert), s.own)
 	if err != nil {
 		return err
 	}

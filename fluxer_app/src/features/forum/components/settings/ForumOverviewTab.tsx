@@ -5,6 +5,7 @@ import {useFormSubmit} from '@app/features/app/hooks/useFormSubmit';
 import ChannelOverviewTab from '@app/features/channel/components/modals/channel_tabs/ChannelOverviewTab';
 import overviewStyles from '@app/features/channel/components/modals/channel_tabs/ChannelOverviewTab.module.css';
 import {AgeRestrictionSection} from '@app/features/channel/components/modals/channel_tabs/channel_overview_tab/AgeRestrictionSection';
+import {AnonymousVotesSwitch} from '@app/features/channel/components/modals/channel_tabs/channel_overview_tab/AnonymousVotesSwitch';
 import {ContentWarningSection} from '@app/features/channel/components/modals/channel_tabs/channel_overview_tab/ContentWarningSection';
 import {SettingsControlRow} from '@app/features/channel/components/modals/channel_tabs/channel_overview_tab/SettingsControlRow';
 import {SlowmodeControl} from '@app/features/channel/components/modals/channel_tabs/channel_overview_tab/SlowmodeControl';
@@ -30,6 +31,7 @@ import {
 } from '@app/features/forum/utils/ForumChannelUtils';
 import * as D from '@app/features/forum/utils/ForumMessageDescriptors';
 import Guilds from '@app/features/guild/state/Guilds';
+import PollsRollout from '@app/features/messaging/state/PollsRollout';
 import Permission from '@app/features/permissions/state/Permission';
 import {ThreadDefaultsSection} from '@app/features/threads/components/ThreadDefaultsSection';
 import ThreadGuilds from '@app/features/threads/state/ThreadGuilds';
@@ -79,6 +81,7 @@ function remoteValuesFor(forum: Channel): ForumFormInputs {
 		content_warning_text: forum.contentWarningText ?? '',
 		rtc_region: null,
 		rtc_p2p: false,
+		moderators_see_anonymous_votes: forum.moderatorsSeeAnonymousVotes,
 		default_auto_archive_duration: forum.defaultAutoArchiveDuration ?? DEFAULT_THREAD_AUTO_ARCHIVE_DURATION,
 		default_thread_rate_limit_per_user: forum.defaultThreadRateLimitPerUser,
 		default_reaction: getDefaultReaction(forum),
@@ -189,6 +192,9 @@ const ForumOverviewForm = observer(({forum}: {forum: Channel}) => {
 				if (data.require_tag) flags |= ChannelFlags.REQUIRE_TAG;
 				if (media && data.hide_media_download) flags |= ChannelFlags.HIDE_MEDIA_DOWNLOAD_OPTIONS;
 				patch.flags = flags;
+			}
+			if (dirty.moderators_see_anonymous_votes) {
+				patch.moderators_see_anonymous_votes = data.moderators_see_anonymous_votes;
 			}
 			if (dirty.nsfw_override) patch.nsfw_override = data.nsfw_override;
 			if (dirty.content_warning_level) patch.content_warning_level = data.content_warning_level;
@@ -371,6 +377,17 @@ const ForumOverviewForm = observer(({forum}: {forum: Channel}) => {
 						data-flx="forum.settings.forum-overview-tab.forum-overview-form.thread-defaults-section"
 					/>
 				</div>
+				{PollsRollout.isActiveIn(forum.guildId) && (
+					<div
+						className={overviewStyles.settingsGroup}
+						data-flx="forum.settings.forum-overview-tab.forum-overview-form.div--anonymous-votes"
+					>
+						<AnonymousVotesSwitch
+							form={sharedForm}
+							data-flx="forum.settings.forum-overview-tab.forum-overview-form.anonymous-votes-switch"
+						/>
+					</div>
+				)}
 				<div
 					className={overviewStyles.settingsGroup}
 					data-flx="forum.settings.forum-overview-tab.forum-overview-form.div--6"

@@ -6,6 +6,7 @@ import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import type {Gif} from '@app/features/expressions/commands/GifCommands';
 import type {FavoriteMeme} from '@app/features/expressions/models/FavoriteMeme';
 import type {GuildSticker} from '@app/features/expressions/models/GuildSticker';
+import type {FavoriteItem} from '@app/features/favorites/models/FavoriteItem';
 import type {GuildRole} from '@app/features/guild/models/GuildRole';
 import type {GuildMember} from '@app/features/member/models/GuildMember';
 import type {User} from '@app/features/user/models/User';
@@ -40,9 +41,10 @@ export type AutocompleteOption =
 	| AutocompleteMentionRoleOption
 	| AutocompleteSpecialMentionOption
 	| {type: 'channel'; channel: Channel}
+	| {type: 'guildNavigation'; navigation: 'roles'; label: string}
 	| {type: 'emoji'; emoji: FlatEmoji}
 	| {type: 'command'; command: Command}
-	| {type: 'meme'; meme: FavoriteMeme}
+	| {type: 'meme'; meme: FavoriteMeme | FavoriteItem}
 	| {type: 'gif'; gif: Gif}
 	| {type: 'sticker'; sticker: GuildSticker}
 	| {type: 'commandChoice'; choice: {name: string; value: string}; description: string}
@@ -72,9 +74,13 @@ export const isMentionRole = (o: AutocompleteOption): o is AutocompleteMentionRo
 export const isSpecialMention = (o: AutocompleteOption): o is AutocompleteSpecialMentionOption =>
 	o.type === 'mention' && (o.kind === '@everyone' || o.kind === '@here');
 export const isChannel = (o: AutocompleteOption): o is {type: 'channel'; channel: Channel} => o.type === 'channel';
+export const isGuildNavigation = (
+	o: AutocompleteOption,
+): o is {type: 'guildNavigation'; navigation: 'roles'; label: string} => o.type === 'guildNavigation';
 export const isEmoji = (o: AutocompleteOption): o is {type: 'emoji'; emoji: FlatEmoji} => o.type === 'emoji';
 export const isCommand = (o: AutocompleteOption): o is {type: 'command'; command: Command} => o.type === 'command';
-export const isMeme = (o: AutocompleteOption): o is {type: 'meme'; meme: FavoriteMeme} => o.type === 'meme';
+export const isMeme = (o: AutocompleteOption): o is {type: 'meme'; meme: FavoriteMeme | FavoriteItem} =>
+	o.type === 'meme';
 export const isGif = (o: AutocompleteOption): o is {type: 'gif'; gif: Gif} => o.type === 'gif';
 export const isSticker = (o: AutocompleteOption): o is {type: 'sticker'; sticker: GuildSticker} => o.type === 'sticker';
 export const isCommandChoice = (

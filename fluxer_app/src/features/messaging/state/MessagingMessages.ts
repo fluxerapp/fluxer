@@ -643,7 +643,8 @@ class Messages {
 				message.isCurrentUserAuthor() &&
 				message.state === MessageStates.SENT &&
 				message.isUserMessage() &&
-				!message.messageSnapshots
+				!message.messageSnapshots &&
+				message.poll === null
 			);
 		});
 	}
@@ -1290,6 +1291,15 @@ class Messages {
 		const currentUser = Users.getCurrentUser();
 		const isCurrentUser = currentUser?.id === action.userId;
 		if (action.optimistic && !isCurrentUser) return false;
+		const updated = existing.update(action.messageId, (message) => message.withUpdates({}));
+		this.commitMessages(updated);
+		this.notifyChange();
+		return true;
+	}
+
+	handlePollVote(action: {channelId: string; messageId: string}): boolean {
+		const existing = ChannelMessages.get(action.channelId);
+		if (!existing) return false;
 		const updated = existing.update(action.messageId, (message) => message.withUpdates({}));
 		this.commitMessages(updated);
 		this.notifyChange();

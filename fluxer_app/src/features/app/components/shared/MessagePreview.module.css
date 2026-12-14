@@ -43,7 +43,9 @@
 }
 
 .previewCard:hover .actionButtons,
-.previewCard:focus-within .actionButtons {
+.previewCard:focus-within .actionButtons,
+.previewCard[data-context-menu-open] .actionButtons,
+.previewCard:has([data-context-menu-open]) .actionButtons {
 	display: flex;
 }
 

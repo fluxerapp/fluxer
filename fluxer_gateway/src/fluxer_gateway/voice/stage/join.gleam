@@ -179,17 +179,15 @@ fn self_flags(
   case
     next.self_mute == found.self_mute
     && next.self_deaf == found.self_deaf
-    && next.is_mobile == found.is_mobile
+    && next.is_mobile == found.is_mobile,
+    next.session == found.session
   {
-    True ->
-      case next.session == found.session {
-        True -> run
-        False -> {
-          let aud = stage_env.audience(run, env, channel)
-          stage_env.put_audience(run, channel, model.put_listener(aud, next))
-        }
-      }
-    False -> {
+    True, True -> run
+    True, False -> {
+      let aud = stage_env.audience(run, env, channel)
+      stage_env.put_audience(run, channel, model.put_listener(aud, next))
+    }
+    False, _ -> {
       let next = Listener(..next, version: found.version + 1)
       let aud = stage_env.audience(run, env, channel)
       run
@@ -665,15 +663,10 @@ fn take_token(aud: Audience, env: Env, rate: Int) -> Admission {
 }
 
 fn mint_connection() -> ConnectionId {
-  let text =
-    "s"
-    <> {
-      crypto.strong_random_bytes(10)
-      |> bit_array.base16_encode
-      |> string.lowercase
-    }
-  let assert Ok(conn) = voice_key.connection_id(text)
-  conn
+  crypto.strong_random_bytes(10)
+  |> bit_array.base16_encode
+  |> string.lowercase
+  |> voice_key.stage_connection_id
 }
 
 pub fn enqueue(

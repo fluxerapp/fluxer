@@ -493,22 +493,17 @@ fn classify(state: State) -> Classified {
             ownership.Owned -> {
               let now = ownership.served_epoch(guild)
               case
-                ownership.lapsed(served_epoch(state.served, key, handle), now)
+                ownership.lapsed(served_epoch(state.served, key, handle), now),
+                now
               {
-                True ->
+                True, _ ->
                   Classified(..acc, lapsed: [#(key, handle), ..acc.lapsed])
-                False ->
-                  case now {
-                    Ok(current) ->
-                      Classified(
-                        ..acc,
-                        served: dict.insert(acc.served, key, #(
-                          handle.pid,
-                          current,
-                        )),
-                      )
-                    Error(Nil) -> acc
-                  }
+                False, Ok(current) ->
+                  Classified(
+                    ..acc,
+                    served: dict.insert(acc.served, key, #(handle.pid, current)),
+                  )
+                False, Error(Nil) -> acc
               }
             }
           }

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {ApiContext} from '@app/api/ApiContext';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
 import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import {usesUniqueUsernames} from '@app/api/instance/AccountIdentityModeCache';
 import {getDateOfBirthPolicy, getMinimumAge} from '@app/api/instance/AccountsConfigCache';
@@ -12,7 +11,6 @@ import type {User} from '@app/api/models/User';
 import {UserSettings} from '@app/api/models/UserSettings';
 import {scheduleSystemDeletion} from '@app/api/user/AccountCleanup';
 import type {TierContext} from '@app/api/user/AccountTier';
-import {dateOfBirthDigest} from '@app/api/user/DateOfBirthDigest';
 import {executeEntries, type GuildEntryDeps, takePendingEntries} from '@app/api/user/GuildEntry';
 import {reserveDerivedUsername, type UsernameReservation} from '@app/api/user/UniqueUsernames';
 import {mapUserSettingsToResponse, mapUserToPrivateResponse} from '@app/api/user/UserMappers';
@@ -127,12 +125,7 @@ async function releaseUsername(
 		: {username: user.username, discriminator: user.discriminator};
 }
 
-function emitDateOfBirthSet(userId: User['id'], result: AgeBand, dateOfBirth: string | null): void {
-	void emitActivity('date_of_birth_set', userId.toString(), {
-		user_id: userId.toString(),
-		result,
-		date_of_birth_digest: dateOfBirthDigest(dateOfBirth),
-	});
+function emitDateOfBirthSet(userId: User['id'], result: AgeBand): void {
 	emitProductEvent('user.date_of_birth.set', {user_id: userId.toString(), result});
 }
 
@@ -161,7 +154,7 @@ async function handleUnderage(ctx: ApiContext, user: User): Promise<never> {
 			endSessions: true,
 		},
 	);
-	emitDateOfBirthSet(user.id, 'underage', null);
+	emitDateOfBirthSet(user.id, 'underage');
 	throw new AccountBelowMinimumAgeError();
 }
 
@@ -195,7 +188,7 @@ export async function setDateOfBirth(
 		{date_of_birth: dateOfBirth, traits: traits.size > 0 ? traits : null},
 		user.toRow(),
 	);
-	emitDateOfBirthSet(user.id, age >= ADULT_AGE ? 'adult' : 'teen', updated.dateOfBirth);
+	emitDateOfBirthSet(user.id, age >= ADULT_AGE ? 'adult' : 'teen');
 	return await finishDateOfBirthStep(ctx, deps, {...params, user: updated});
 }
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createUserID} from '@app/api/BrandedTypes';
+import {extensionHandlesPaymentDisputes} from '@app/api/extension/Extensions';
 import {OAuth2TokenRepository} from '@app/api/oauth/repositories/OAuth2TokenRepository';
 import {PaymentDisputeEnforcementService} from '@app/api/payment_disputes/PaymentDisputeEnforcement';
 import {PaymentDisputeRepository} from '@app/api/payment_disputes/PaymentDisputeRepository';
@@ -12,6 +13,9 @@ import {ms} from 'itty-time';
 const SWEEP_MIN_CLOSED_AGE_MS = ms('10 minutes');
 
 const closePaymentDisputeAccounts: WorkerTaskHandler = async (payload, helpers) => {
+	if (extensionHandlesPaymentDisputes()) {
+		return;
+	}
 	const deps = getWorkerDependencies();
 	const repository = new PaymentDisputeRepository();
 	const purchaserId = typeof payload.purchaser_id === 'string' ? createUserID(BigInt(payload.purchaser_id)) : null;
@@ -32,7 +36,6 @@ const closePaymentDisputeAccounts: WorkerTaskHandler = async (payload, helpers) 
 		oauth2Tokens: new OAuth2TokenRepository(),
 		systemDm: null,
 		enforcement: enforcementService,
-		operatorPass: deps.operatorPassServices,
 	});
 	const failed = await service.closeWaitingAccounts(reviews);
 	if (failed > 0 && purchaserId) {

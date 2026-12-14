@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Endpoints} from '@app/features/app/constants/Endpoints';
-import {readDomainMigrationDiscovery} from '@app/features/app/domain_migration/DomainMigrationBrowser';
+import {
+	readDomainMigrationDiscovery,
+	readPasskeyMigrationRpId,
+} from '@app/features/app/domain_migration/DomainMigrationBrowser';
 import {ResettableStates} from '@app/features/app/state/ResettableStates';
 import {isPasskeyMigrationOrigin} from '@app/features/auth/passkey_migration/PasskeyMigrationOrigin';
 import {openPasskeyUpdateModal} from '@app/features/auth/passkey_migration/PasskeyUpdateModal';
@@ -9,7 +12,6 @@ import {http} from '@app/features/platform/transport/RestTransport';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import Modal from '@app/features/ui/state/Modal';
 import WebAuthnCredentials from '@app/features/user/state/WebAuthnCredentials';
-import {OFFICIAL_PASSKEY_MIGRATION_RP_ID} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 import type {PasskeyMigrationResponse} from '@fluxer/schema/src/domains/auth/PasskeyMigrationSchemas';
 import {makeAutoObservable, runInAction, when} from 'mobx';
 
@@ -65,7 +67,8 @@ class PasskeyMigration {
 			return;
 		}
 		this.checkedUserId = userId;
-		if (WebAuthnCredentials.credentials.some((credential) => credential.rp_id !== OFFICIAL_PASSKEY_MIGRATION_RP_ID)) {
+		const migrationRpId = readPasskeyMigrationRpId();
+		if (WebAuthnCredentials.credentials.some((credential) => credential.rp_id !== migrationRpId)) {
 			void this.check();
 		}
 	}

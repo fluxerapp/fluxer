@@ -38,8 +38,7 @@ export function OAuthConnectionController(app: HonoApp) {
 			statusCode: 200,
 			security: ['sessionToken'],
 			tags: ['Connections'],
-			description:
-				'Starts connecting an account at one of the OAuth or OpenID Connect providers listed in the instance discovery document under services.connection_providers. Open authorize_url in a browser. The provider sends the browser back to the API, which adds the connection and redirects to the web app.',
+			description: 'Starts connecting an account from an OAuth or OpenID Connect provider.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');

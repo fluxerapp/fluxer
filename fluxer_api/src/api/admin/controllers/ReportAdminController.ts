@@ -113,8 +113,7 @@ export function ReportAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_admin_reports',
 			summary: 'List reports',
-			description:
-				'Lists user and content reports from the report search index with pagination. Without a status filter the list covers reports of every status. A free-text query and the entity, category, reason and resolver filters narrow the results. Every response includes the total, offset and limit of the page. Reporter contact details are redacted unless the caller also holds REPORT_VIEW_REPORTER_PII. Requires REPORT_VIEW permission.',
+			description: 'Lists reports with search and filters. Requires the REPORT_VIEW permission.',
 			responseSchema: AdminReportListResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -150,8 +149,7 @@ export function ReportAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_admin_report_groups',
 			summary: 'List reports grouped by target',
-			description:
-				'Lists reports from the report search index in groups, one group per reported target: an account together with the messages it sent, a webhook, a community, or a message whose author is unknown. Takes the same filters as GET /admin/reports, and each group counts only the reports that match them. asc puts the group with the oldest report first. Each group has its report and reporter counts, its categories and reasons, its most reported messages and a sample report. Pass target_key to GET /admin/reports to list the reports of a group. Requires REPORT_VIEW permission.',
+			description: 'Lists reports grouped by reported target. Requires the REPORT_VIEW permission.',
 			responseSchema: AdminReportGroupListResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -187,8 +185,7 @@ export function ReportAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'resolve_admin_reports',
 			summary: 'Resolve several reports',
-			description:
-				'Resolves up to 100 reports with the same resolution, outcome and public comment, one after another, exactly as PATCH /admin/reports/{report_id} resolves one: each report gets its own audit log entry and each reporter their own notice. A report that is already resolved is left as it was. The result lists what happened to each report. Requires REPORT_RESOLVE permission.',
+			description: 'Resolves several reports with the same outcome. Requires the REPORT_RESOLVE permission.',
 			responseSchema: ResolveReportsResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -216,8 +213,7 @@ export function ReportAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_admin_report_reasons',
 			summary: 'List report reasons',
-			description:
-				'Lists every reason key a report filed through a report flow can carry, with its English label, whether it is a highest-priority reason, and the legacy category it maps to for message, user and community reports. Requires REPORT_VIEW permission.',
+			description: 'Lists every report reason with its label. Requires the REPORT_VIEW permission.',
 			responseSchema: AdminReportReasonsResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -243,8 +239,7 @@ export function ReportAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_admin_report',
 			summary: 'Get report',
-			description:
-				'Retrieves detailed information about a specific report including content, reporter, reason, the message context and profile snapshot captured when it was filed, and its internal notes. Requires REPORT_VIEW permission.',
+			description: 'Returns a report with its context and notes. Requires the REPORT_VIEW permission.',
 			responseSchema: ReportAdminResponseSchema,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -276,8 +271,7 @@ export function ReportAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'update_admin_report',
 			summary: 'Update report',
-			description:
-				'Moves a report to the resolved status. resolution is required. actioned also needs the outcome for the reported item, and no_violation sets the outcome no_violation. duplicate needs duplicate_of and takes the outcome stored on that report. The reporter is told the outcome: an account reporter by system DM and email, a Digital Services Act notifier by email. The system DM is left out when the instance has direct messages turned off. A duplicate of a report with no outcome yet is resolved without telling the reporter. notify_reporter false leaves the public comment out of that notice. Nothing is sent when the reporter account is deleted, or barred from reporting when the report was filed. Creates an audit log entry. Requires REPORT_RESOLVE permission.',
+			description: 'Resolves a report and notifies the reporter. Requires the REPORT_RESOLVE permission.',
 			responseSchema: ResolveReportResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -310,8 +304,7 @@ export function ReportAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_admin_report_notes',
 			summary: 'List report notes',
-			description:
-				'Lists the internal notes on a report, oldest first. Notes are staff only and are deleted with the report. Requires REPORT_VIEW permission.',
+			description: 'Lists the internal notes on a report. Requires the REPORT_VIEW permission.',
 			responseSchema: ReportNoteListResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -338,8 +331,7 @@ export function ReportAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'annotate_admin_report',
 			summary: 'Add a note to a report',
-			description:
-				'Appends an internal note to a report. Notes are staff only, never change and are deleted with the report. Creates audit log entry. Requires REPORT_RESOLVE permission.',
+			description: 'Adds an internal note to a report. Requires the REPORT_RESOLVE permission.',
 			responseSchema: ReportNoteResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -369,8 +361,7 @@ export function ReportAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'set_admin_report_legal_hold',
 			summary: 'Set report legal hold',
-			description:
-				'Places or clears a legal hold on a report. A report is deleted together with its stored evidence when its retention period ends, unless a hold that ends later is in place, and a held report cannot be deleted through DELETE /admin/reports/{report_id} either. A hold needs an end time in the future and a reason. A null legal_hold_until clears the hold. Creates an audit log entry. Requires REPORT_RESOLVE permission.',
+			description: 'Places or clears a legal hold on a report. Requires the REPORT_RESOLVE permission.',
 			responseSchema: ReportLegalHoldResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -419,8 +410,7 @@ export function ReportAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'delete_admin_report',
 			summary: 'Delete report',
-			description:
-				'Deletes a report now: its record with the captured message context and profile snapshot, its notes, its stored evidence copies, its search index entry, and the duplicate-report reservation it holds for the reporter. An evidence copy that another report also uses is kept. A report under a legal hold that has not ended is refused with REPORT_UNDER_LEGAL_HOLD. This cannot be undone. Creates an audit log entry. Requires REPORT_DELETE permission.',
+			description: 'Permanently deletes a report and its evidence. Requires the REPORT_DELETE permission.',
 			responseSchema: null,
 			statusCode: 204,
 			security: 'adminApiKey',

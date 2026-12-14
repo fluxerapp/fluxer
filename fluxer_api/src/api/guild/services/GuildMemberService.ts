@@ -8,7 +8,7 @@ import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository'
 import {GuildMemberAuditService} from '@app/api/guild/services/member/GuildMemberAuditService';
 import {GuildMemberEventService} from '@app/api/guild/services/member/GuildMemberEventService';
 import {GuildMemberOperationsService} from '@app/api/guild/services/member/GuildMemberOperationsService';
-import {GuildMemberRoleService} from '@app/api/guild/services/member/GuildMemberRoleService';
+import {GuildMemberRoleService, type PickedRoleSection} from '@app/api/guild/services/member/GuildMemberRoleService';
 import {
 	type GuildMemberRoleWriteLocks,
 	withGuildMemberRoleWriteLock,
@@ -22,7 +22,6 @@ import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {Guild} from '@app/api/models/Guild';
 import type {GuildMember} from '@app/api/models/GuildMember';
-import {recordOperatorPassLabsDeparture} from '@app/api/operator_pass/OperatorPassLabsRole';
 import type {TierContext} from '@app/api/user/AccountTier';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
@@ -41,31 +40,36 @@ export class GuildMemberService {
 		roleId: RoleID;
 		requestCache: RequestCache;
 		auditLogReason?: string | null;
+		selfAssignable?: boolean;
 		mutate: () => Promise<void>;
 	}): Promise<void> {
-		const {actorId: userId, targetId, guildId, roleId, requestCache, auditLogReason, mutate} = params;
+		const {actorId: userId, targetId, guildId, roleId, requestCache, auditLogReason, selfAssignable, mutate} = params;
 		const targetMember = await this.guildRepository.getMember(guildId, targetId);
 		if (!targetMember) throw new UnknownGuildMemberError();
 		const previousSnapshot = this.auditService.serializeMemberForAudit(targetMember);
 		const role = await this.guildRepository.getRole(roleId, guildId);
 		await mutate();
 		const updatedMember = await this.guildRepository.getMember(guildId, targetId);
-		if (updatedMember) {
-			await this.eventService.dispatchGuildMemberUpdate({guildId, member: updatedMember, requestCache});
-			await this.refreshMemberSearchIndex(updatedMember);
-			await this.guildAuditLogService.record({
-				guildId,
-				userId,
-				action: AuditLogActionType.MEMBER_ROLE_UPDATE,
-				targetId: targetId,
-				auditLogReason: auditLogReason ?? null,
-				metadata: role ? {role_name: role.name} : undefined,
-				changes: this.guildAuditLogService.computeChanges(
-					previousSnapshot,
-					this.auditService.serializeMemberForAudit(updatedMember),
-				),
-			});
-		}
+		if (!updatedMember) return;
+		const changes = this.guildAuditLogService.computeChanges(
+			previousSnapshot,
+			this.auditService.serializeMemberForAudit(updatedMember),
+		);
+		await this.eventService.dispatchGuildMemberUpdate({guildId, member: updatedMember, requestCache});
+		if (selfAssignable && changes.length === 0) return;
+		await this.refreshMemberSearchIndex(updatedMember);
+		await this.guildAuditLogService.record({
+			guildId,
+			userId,
+			action: AuditLogActionType.MEMBER_ROLE_UPDATE,
+			targetId: targetId,
+			auditLogReason: auditLogReason ?? null,
+			metadata: {
+				...(role ? {role_name: role.name} : {}),
+				...(selfAssignable ? {self_assignable: 'true'} : {}),
+			},
+			changes,
+		});
 	}
 
 	private async refreshMemberSearchIndex(member: GuildMember): Promise<void> {
@@ -287,6 +291,49 @@ export class GuildMemberService {
 		});
 	}
 
+	async selfAddMemberRole(
+		params: {
+			userId: UserID;
+			guildId: GuildID;
+			roleId: RoleID;
+			section: PickedRoleSection;
+			requestCache: RequestCache;
+		},
+		auditLogReason?: string | null,
+	): Promise<void> {
+		await this.applyRoleChange({
+			...params,
+			actorId: params.userId,
+			targetId: params.userId,
+			auditLogReason,
+			selfAssignable: true,
+			mutate: () =>
+				this.roleService.systemAddMemberRole(
+					{targetId: params.userId, guildId: params.guildId, roleId: params.roleId},
+					{keepTemporary: true, section: params.section},
+				),
+		});
+	}
+
+	async selfRemoveMemberRole(
+		params: {userId: UserID; guildId: GuildID; roleId: RoleID; requestCache: RequestCache},
+		auditLogReason?: string | null,
+	): Promise<void> {
+		await this.applyRoleChange({
+			...params,
+			actorId: params.userId,
+			targetId: params.userId,
+			auditLogReason,
+			selfAssignable: true,
+			mutate: () =>
+				this.roleService.systemRemoveMemberRole({
+					targetId: params.userId,
+					guildId: params.guildId,
+					roleId: params.roleId,
+				}),
+		});
+	}
+
 	async removeMemberRole(
 		params: {
 			userId: UserID;
@@ -317,13 +364,11 @@ export class GuildMemberService {
 		const targetMember = await this.guildRepository.getMember(guildId, targetId);
 		if (!targetMember) throw new UnknownGuildMemberError();
 		await this.operationsService.removeMember(params);
-		await recordOperatorPassLabsDeparture(guildId, targetId, 'kicked');
 		await this.finishMemberKick({guildId, targetId, actorId: userId}, auditLogReason ?? null);
 	}
 
 	async removeMemberAsSystem(params: {targetId: UserID; guildId: GuildID}): Promise<void> {
 		await this.operationsService.removeMemberAsSystem(params);
-		await recordOperatorPassLabsDeparture(params.guildId, params.targetId, 'kicked');
 		await this.finishMemberKick({...params, actorId: SYSTEM_USER_ID}, null);
 	}
 
@@ -393,6 +438,10 @@ export class GuildMemberService {
 		return this.operationsService.addUserToGuild(params, this.eventService);
 	}
 
+	async restoreGatewayMember(params: {userId: UserID; guildId: GuildID; requestCache: RequestCache}): Promise<boolean> {
+		return this.operationsService.restoreGatewayMember(params, this.eventService);
+	}
+
 	async leaveGuild(
 		params: {
 			userId: UserID;
@@ -404,7 +453,6 @@ export class GuildMemberService {
 		const member = await this.guildRepository.getMember(guildId, userId);
 		if (!member) throw new UnknownGuildMemberError();
 		await this.operationsService.leaveGuild(params);
-		await recordOperatorPassLabsDeparture(guildId, userId, 'left');
 		const guild = await this.guildRepository.findUnique(guildId);
 		const searchIndexOptions = this.getMemberSearchIndexOptions(guild);
 		if (searchIndexOptions) {

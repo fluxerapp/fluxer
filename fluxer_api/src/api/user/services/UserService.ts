@@ -12,7 +12,6 @@ import type {KVAccountDeletionQueueService} from '@app/api/infrastructure/KVAcco
 import type {KVBulkMessageDeletionQueueService} from '@app/api/infrastructure/KVBulkMessageDeletionQueueService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
-import type {OperatorPassServices} from '@app/api/middleware/OperatorPassServiceFactory';
 import {UserAccountService} from '@app/api/user/services/UserAccountService';
 import {UserChannelService} from '@app/api/user/services/UserChannelService';
 import type {UserContactChangeLogService} from '@app/api/user/services/UserContactChangeLogService';
@@ -41,7 +40,6 @@ export class UserService {
 		contactChangeLogService: UserContactChangeLogService,
 		connectionRepository: ConnectionRepository,
 		limitConfigService: LimitConfigService,
-		operatorPassServices: Pick<OperatorPassServices, 'holdingService' | 'roleService'> | null,
 	) {
 		this.accountService = new UserAccountService(
 			apiContext,
@@ -54,14 +52,8 @@ export class UserService {
 			contactChangeLogService,
 			connectionRepository,
 			limitConfigService,
-			operatorPassServices?.roleService ?? null,
 		);
-		this.relationshipService = new UserRelationshipService(
-			apiContext,
-			userPermissionUtils,
-			limitConfigService,
-			operatorPassServices,
-		);
+		this.relationshipService = new UserRelationshipService(apiContext, userPermissionUtils, limitConfigService);
 		this.channelService = new UserChannelService(
 			apiContext,
 			channelService,

@@ -145,7 +145,7 @@
   {
     "key": "app_public.branding.premium_product_name",
     "type": "string",
-    "help": "Name of the paid tier in the apps, which is Plutonium while unset",
+    "help": "Name of the paid tier in the apps, which is Premium while unset",
     "nullable": true
   },
   {
@@ -240,6 +240,12 @@
     "help": "The captcha gets twice as hard for each batch of this many accounts created from a display name in the past hour"
   },
   {
+    "key": "billing.adaptive_pricing",
+    "type": "boolean",
+    "help": "Whether Stripe may show prices converted to the buyer's local currency. When unset, your Stripe account setting applies",
+    "nullable": true
+  },
+  {
     "key": "billing.automatic_tax",
     "type": "boolean",
     "help": "Whether Stripe works out and adds tax at checkout",
@@ -249,6 +255,12 @@
     "key": "billing.billing_emails",
     "type": "boolean",
     "help": "Whether your instance sends its own billing emails, such as receipts, renewal reminders and refund notices",
+    "nullable": true
+  },
+  {
+    "key": "billing.checkout_notices",
+    "type": "json",
+    "help": "Short text shown above the pay button, by two-letter country code or * for every country. Add .subscription or .payment to a key to show it only for subscriptions or one-time purchases",
     "nullable": true
   },
   {
@@ -282,9 +294,27 @@
     "nullable": true
   },
   {
+    "key": "billing.lifetime_gift_codes",
+    "type": "boolean",
+    "help": "Whether staff can create gift codes that give the paid tier for life",
+    "nullable": true
+  },
+  {
+    "key": "billing.payment_methods",
+    "type": "json",
+    "help": "Stripe payment method types for subscription checkout by currency, such as {\"BRL\":[\"pix\"]}. Currencies without an entry use the methods Stripe picks",
+    "nullable": true
+  },
+  {
     "key": "billing.prices",
     "type": "json",
     "help": "Stripe price IDs by currency for the monthly and yearly plans and the one-month, six-month and one-year gifts",
+    "nullable": true
+  },
+  {
+    "key": "billing.seller_line",
+    "type": "string",
+    "help": "Seller details shown in billing emails and next to the purchase button, such as your company name and number",
     "nullable": true
   },
   {
@@ -346,7 +376,7 @@
   {
     "key": "domain_migration.enabled",
     "type": "boolean",
-    "help": "Whether fluxer.com moves people from its old web app domain to the new one, which does nothing on a self-hosted instance"
+    "help": "Whether people move from the old web app origins in FLUXER_LEGACY_WEB_ORIGINS to the new ones, which does nothing while that setting is empty"
   },
   {
     "key": "domain_migration.excluded_user_ids",
@@ -397,6 +427,77 @@
     "key": "experiment_delivery.poll_jitter_percent",
     "type": "integer",
     "help": "Most that each app shifts a check earlier or later, as a percentage of the poll interval"
+  },
+  {
+    "key": "favorites.backfill_users_per_second",
+    "type": "integer",
+    "help": "Rate of the background backfill sweep"
+  },
+  {
+    "key": "favorites.enabled",
+    "type": "boolean",
+    "help": "Whether anyone can use Favorites. While false, every client shows Saved Media and favourite GIFs and the Favorites routes refuse"
+  },
+  {
+    "key": "favorites.excluded_user_ids",
+    "type": "list",
+    "help": "People who can never use Favorites, checked before the included lists"
+  },
+  {
+    "key": "favorites.included_guild_ids",
+    "type": "list",
+    "help": "Communities whose members can always use Favorites in primary or final"
+  },
+  {
+    "key": "favorites.included_user_ids",
+    "type": "list",
+    "help": "People who can always use Favorites in primary or final"
+  },
+  {
+    "key": "favorites.inline_backfill_limit",
+    "type": "integer",
+    "help": "Users with at most this many saved items are brought into Favorites during the request"
+  },
+  {
+    "key": "favorites.legacy_view_limit",
+    "type": "integer",
+    "help": "Newest Saved Media items shown to clients that only know Saved Media"
+  },
+  {
+    "key": "favorites.phase",
+    "type": "string",
+    "help": "legacy: Saved Media and favourite GIFs as before. shadow: legacy is the truth and every change is copied into Favorites. primary: Favorites is the truth and backed up Saved Media is written back. final: Favorites only",
+    "options": [
+      "legacy",
+      "shadow",
+      "primary",
+      "final"
+    ]
+  },
+  {
+    "key": "favorites.ram_hysteresis",
+    "type": "integer",
+    "help": "How far below ram_limit a collection returns to local mode"
+  },
+  {
+    "key": "favorites.ram_limit",
+    "type": "integer",
+    "help": "Items a client keeps in memory before server mode"
+  },
+  {
+    "key": "favorites.search_scan_limit",
+    "type": "integer",
+    "help": "Items scanned when search is off or unavailable"
+  },
+  {
+    "key": "favorites.user_basis_points",
+    "type": "integer",
+    "help": "Share of people who can use Favorites in primary or final, in basis points where 10000 is everyone"
+  },
+  {
+    "key": "favorites.user_salt",
+    "type": "string",
+    "help": "Text mixed into the rollout pick, where a new value picks a different set of people"
   },
   {
     "key": "gateway_rollout.gateway_dispatch_relay_max_queue",
@@ -739,6 +840,36 @@
     "help": "Name of the community created when this change turns on single_community_enabled, or the product name when left out"
   },
   {
+    "key": "polls.enabled",
+    "type": "boolean",
+    "help": "Whether polls can be created at all. While false, nobody can create polls, even in POLLS guilds"
+  },
+  {
+    "key": "polls.excluded_user_ids",
+    "type": "list",
+    "help": "People who can never use polls, checked before the included lists"
+  },
+  {
+    "key": "polls.included_guild_ids",
+    "type": "list",
+    "help": "Communities whose members can always use polls"
+  },
+  {
+    "key": "polls.included_user_ids",
+    "type": "list",
+    "help": "People who can always use polls"
+  },
+  {
+    "key": "polls.user_basis_points",
+    "type": "integer",
+    "help": "Share of people who can use polls, in basis points where 10000 is everyone"
+  },
+  {
+    "key": "polls.user_salt",
+    "type": "string",
+    "help": "Text mixed into the rollout pick, where a new value picks a different set of people"
+  },
+  {
     "key": "push_relay.relay_consent_accepted",
     "type": "boolean",
     "help": "Whether you accept the push relay privacy notice, which the Fluxer mobile apps need to get notifications from your instance"
@@ -762,6 +893,36 @@
       "approval",
       "closed"
     ]
+  },
+  {
+    "key": "self_assignable_roles.enabled",
+    "type": "boolean",
+    "help": "Whether self-assignable roles can be set up at all. While false, nobody can set them up, even in SELF_ASSIGNABLE_ROLES guilds"
+  },
+  {
+    "key": "self_assignable_roles.excluded_user_ids",
+    "type": "list",
+    "help": "People who can never set up self-assignable roles, checked before the included list"
+  },
+  {
+    "key": "self_assignable_roles.included_guild_ids",
+    "type": "list",
+    "help": "Guilds whose members can always set up self-assignable roles"
+  },
+  {
+    "key": "self_assignable_roles.included_user_ids",
+    "type": "list",
+    "help": "People who can always set up self-assignable roles"
+  },
+  {
+    "key": "self_assignable_roles.user_basis_points",
+    "type": "integer",
+    "help": "Share of people who can set up self-assignable roles, in basis points where 10000 is everyone"
+  },
+  {
+    "key": "self_assignable_roles.user_salt",
+    "type": "string",
+    "help": "Text mixed into the rollout pick, where a new value picks a different set of people"
   },
   {
     "key": "sso.allowed_domains",

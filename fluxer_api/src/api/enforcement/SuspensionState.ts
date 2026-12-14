@@ -48,10 +48,11 @@ async function cancelHolderDeletionAndSuspend(
 
 const SESSION_REVOKE_ATTEMPTS = 3;
 
-async function revokeSessionsOfSuspendedUser(services: ApiContext['services'], userId: UserID): Promise<void> {
+async function revokeSessionsOfSuspendedUser(services: ApiContext['services'], user: User): Promise<void> {
 	for (let attempt = 1; ; attempt++) {
 		try {
-			await revokeAllAuthSessions(services, userId);
+			await revokeAllAuthSessions(services, user.id);
+			if (user.isBot) await services.gateway.terminateAllSessionsForUser({userId: user.id});
 			return;
 		} catch (error) {
 			if (attempt >= SESSION_REVOKE_ATTEMPTS) throw error;
@@ -78,7 +79,7 @@ export async function applySuspension(
 		);
 		updated = (await users.updateFlags(user.id, (flags) => flags | UserFlags.DISABLED)) ?? suspended;
 	}
-	await revokeSessionsOfSuspendedUser(apiContext.services, user.id);
+	await revokeSessionsOfSuspendedUser(apiContext.services, user);
 	await propagateUserUpdate(userUpdateDeps, user, updated);
 	return updated;
 }

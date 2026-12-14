@@ -4,7 +4,7 @@ import {createHmac, randomBytes} from 'node:crypto';
 import type {ApplicationID, UserID} from '@app/api/BrandedTypes';
 import type {ApplicationRepository} from '@app/api/oauth/repositories/ApplicationRepository';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
-import {canOwnerRunBots} from '@app/api/user/UserHelpers';
+import {canOwnerRunBots, isSignInRefused} from '@app/api/user/UserHelpers';
 import {randomBase64Url} from '@app/api/utils/SecretHash';
 import {hashStoredSecret, type StoredSecretVerifier} from '@app/api/utils/StoredSecret';
 
@@ -16,7 +16,8 @@ type BotTokenRejectionReason =
 	| 'unknown_application'
 	| 'no_bot_token'
 	| 'secret_mismatch'
-	| 'owner_cannot_run_bots';
+	| 'owner_cannot_run_bots'
+	| 'bot_sign_in_refused';
 
 type BotTokenCheckResult = {ok: true; userId: UserID} | {ok: false; reason: BotTokenRejectionReason};
 
@@ -73,12 +74,14 @@ export class BotAuthService {
 		if (application.botUserId === null || !application.botTokenHash) {
 			return {ok: false, reason: 'no_bot_token'};
 		}
-		const [isValid, owner] = await Promise.all([
+		const [isValid, owner, botUser] = await Promise.all([
 			this.verifyBotSecret(applicationId, token, secret, application.botTokenHash),
 			this.users.findUnique(application.ownerUserId),
+			this.users.findUnique(application.botUserId),
 		]);
 		if (!isValid) return {ok: false, reason: 'secret_mismatch'};
 		if (owner && !canOwnerRunBots(owner)) return {ok: false, reason: 'owner_cannot_run_bots'};
+		if (botUser && isSignInRefused(botUser)) return {ok: false, reason: 'bot_sign_in_refused'};
 		return {ok: true, userId: application.botUserId};
 	}
 

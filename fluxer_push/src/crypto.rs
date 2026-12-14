@@ -34,8 +34,8 @@ const EPHEMERAL_KEY_TRIES: usize = 4;
 
 #[derive(Debug, Error)]
 pub enum CryptoError {
-    #[error("subscription key is not base64")]
-    InvalidSubscriptionKey,
+    #[error("key is not base64")]
+    InvalidKeyEncoding,
     #[error("subscription public key is not an uncompressed P-256 point")]
     InvalidPeerKey,
     #[error("private key is not a P-256 key")]
@@ -59,7 +59,7 @@ pub fn decode_subscription_key(value: &str) -> Result<Vec<u8>, CryptoError> {
     BASE64_URL_SAFE_NO_PAD
         .decode(trimmed)
         .or_else(|_| BASE64_STANDARD_NO_PAD.decode(trimmed))
-        .map_err(|_| CryptoError::InvalidSubscriptionKey)
+        .map_err(|_| CryptoError::InvalidKeyEncoding)
 }
 
 pub fn parse_p256_private_scalar(value: &str) -> Result<SigningKey, CryptoError> {

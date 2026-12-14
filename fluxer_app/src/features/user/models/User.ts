@@ -13,11 +13,13 @@ import {
 	localCredentialKindOf,
 } from '@fluxer/constants/src/AccountTierConstants';
 import {resolveAccountTier, resolveVerificationNeed} from '@fluxer/constants/src/AccountTierRules';
+import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
 import type {LimitKey} from '@fluxer/constants/src/LimitConfigMetadata';
 import {
 	type MentionReplyPreference,
 	ProfileFieldPrivacyFlags,
 	PublicUserFlags,
+	readMentionReplyFlags,
 	UserAuthenticatorTypes,
 	UserPremiumTypes,
 } from '@fluxer/constants/src/UserConstants';
@@ -146,6 +148,7 @@ export class User {
 	readonly mentionFlags: MentionReplyPreference;
 	readonly avatarColor: number | null | undefined;
 	private readonly _isStaff: boolean | undefined;
+	private readonly _acls: ReadonlyArray<string> | undefined;
 	private readonly _email: string | null | undefined;
 	private readonly _emailBounced: boolean | undefined;
 	private readonly _accountLimited: boolean | undefined;
@@ -197,16 +200,17 @@ export class User {
 	constructor(user: WireUser, options?: UserRecordOptions) {
 		this.instanceId = options?.instanceId ?? RuntimeConfig.localInstanceDomain;
 		this.id = user.id;
-		this.username = user.username;
-		this.discriminator = user.discriminator;
+		this.username = String(user.username ?? '');
+		this.discriminator = String(user.discriminator ?? '');
 		this.globalName = user.global_name ?? null;
 		this.avatar = user.avatar;
 		this.bot = user.bot ?? false;
 		this.system = user.system ?? false;
 		this.flags = user.flags;
-		this.mentionFlags = user.mention_flags ?? 0;
+		this.mentionFlags = readMentionReplyFlags(user);
 		this.avatarColor = hasKey(user, 'avatar_color') ? user.avatar_color : undefined;
 		this._isStaff = hasKey(user, 'is_staff') ? user.is_staff : undefined;
+		this._acls = hasKey(user, 'acls') ? Object.freeze([...(user.acls ?? [])]) : undefined;
 		this._email = hasKey(user, 'email') ? (user.email ?? null) : undefined;
 		this._emailBounced = hasKey(user, 'email_bounced') ? user.email_bounced : undefined;
 		this._accountLimited = hasKey(user, 'account_limited') ? user.account_limited : undefined;
@@ -410,10 +414,15 @@ export class User {
 			bot: u.bot ?? this.bot,
 			system: u.system ?? this.system,
 			flags: u.flags ?? this.flags,
-			mention_flags: hasKey(u, 'mention_flags') ? u.mention_flags : this.mentionFlags || undefined,
+			mention_reply_flags:
+				hasKey(u, 'mention_reply_flags') || hasKey(u, 'mention_flags')
+					? readMentionReplyFlags(u) || undefined
+					: this.mentionFlags || undefined,
 		};
 		const isStaff = pickField(this._isStaff, u, 'is_staff', opts);
 		if (isStaff !== undefined) result.is_staff = isStaff;
+		const acls = pickField(this._acls, u, 'acls', opts);
+		if (acls !== undefined) result.acls = acls;
 		const avatarColor = pickField(this.avatarColor, u, 'avatar_color', opts);
 		if (avatarColor !== undefined) result.avatar_color = avatarColor ?? null;
 		const email = pickField(this._email, u, 'email', opts);
@@ -609,6 +618,10 @@ export class User {
 		return this.resolveRuntimeLimit('max_favorite_memes', DEFAULT_STOCK_LIMITS.max_favorite_memes);
 	}
 
+	get maxFavoriteTags(): number {
+		return this.resolveRuntimeLimit('max_favorite_tags', DEFAULT_STOCK_LIMITS.max_favorite_tags);
+	}
+
 	get maxFavoriteMemeTags(): number {
 		return this.resolveRuntimeLimit('max_favorite_meme_tags', DEFAULT_STOCK_LIMITS.max_favorite_meme_tags);
 	}
@@ -634,6 +647,10 @@ export class User {
 
 	isStaff(): boolean {
 		return this._isStaff ?? (this.flags & PublicUserFlags.STAFF) !== 0;
+	}
+
+	hasAdminAcl(acl: string): boolean {
+		return this._acls?.includes(acl) === true || this._acls?.includes(AdminACLs.WILDCARD) === true;
 	}
 
 	isClaimed(): boolean {
@@ -716,6 +733,7 @@ export class User {
 			this.flags === other.flags &&
 			this.mentionFlags === other.mentionFlags &&
 			this._isStaff === other._isStaff &&
+			arraysShallowEqual(this._acls, other._acls) &&
 			this._email === other._email &&
 			this._emailBounced === other._emailBounced &&
 			this._accountLimited === other._accountLimited &&
@@ -777,13 +795,14 @@ export class User {
 			bot: this.bot,
 			system: this.system,
 			flags: this.flags,
-			mention_flags: this.mentionFlags || undefined,
+			mention_reply_flags: this.mentionFlags || undefined,
 		};
 		const privateFields: Record<string, unknown> = {};
 		const setOptional = <K extends keyof UserPrivate>(key: K, value: UserPrivate[K] | undefined): void => {
 			if (value !== undefined) privateFields[key as string] = value;
 		};
 		setOptional('is_staff', this._isStaff);
+		setOptional('acls', this._acls);
 		setOptional('email', this._email);
 		setOptional('email_bounced', this._emailBounced);
 		setOptional('account_limited', this._accountLimited);

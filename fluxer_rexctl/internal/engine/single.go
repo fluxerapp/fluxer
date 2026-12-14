@@ -58,10 +58,12 @@ type SingleSpec struct {
 	Stdin        bool
 	User         string
 	Binds        []string
+	Tmpfs        map[string]string
 	HostNetwork  bool
 	CapDrop      []string
 	CapAdd       []string
 	SecurityOpt  []string
+	GroupAdd     []string
 	ExtraHosts   []string
 	Network      string
 	Address      string
@@ -169,7 +171,7 @@ func createOptions(s SingleSpec) (client.ContainerCreateOptions, error) {
 		cfg.AttachStdin, cfg.OpenStdin, cfg.StdinOnce = true, true, true
 		cfg.AttachStdout, cfg.AttachStderr = true, true
 	}
-	hc := &container.HostConfig{Sysctls: s.Sysctls, Binds: s.Binds, CapDrop: s.CapDrop, CapAdd: s.CapAdd, SecurityOpt: s.SecurityOpt, ExtraHosts: s.ExtraHosts}
+	hc := &container.HostConfig{Sysctls: s.Sysctls, Binds: s.Binds, Tmpfs: s.Tmpfs, CapDrop: s.CapDrop, CapAdd: s.CapAdd, SecurityOpt: s.SecurityOpt, GroupAdd: s.GroupAdd, ExtraHosts: s.ExtraHosts}
 	var nc *network.NetworkingConfig
 	switch {
 	case s.HostNetwork:

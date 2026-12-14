@@ -27,6 +27,11 @@ export interface ProfileBadgeEnvironment {
 	builtInImages: BuiltInBadgeImages;
 }
 
+export interface ProfileBadgeHolder {
+	since: Date;
+	count: number;
+}
+
 export interface VisibleOperatorPass {
 	since: Date | null;
 	count: number | null;

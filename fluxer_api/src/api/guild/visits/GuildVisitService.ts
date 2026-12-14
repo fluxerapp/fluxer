@@ -26,7 +26,6 @@ import {
 	resolveGuildVisitorAccess,
 	toVisitorChannelModel,
 } from '@app/api/guild/visits/GuildVisitorAccess';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
 import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
@@ -214,12 +213,6 @@ export class GuildVisitService {
 		await this.gatewayService.startVisit({userId: user.id, guildId, operator: source === GuildVisitSources.OPERATOR});
 		const tier = getAccountTier(user);
 		guildVisitStartTotal.inc(`source="${activitySource(source)}",tier="${tier}"`);
-		void emitActivity('guild_visit_started', user.id.toString(), {
-			user_id: user.id.toString(),
-			guild_id: guildId.toString(),
-			source: activitySource(source),
-			tier,
-		});
 		emitProductEvent('guild.visit.started', {
 			user_id: user.id.toString(),
 			guild_id: guildId.toString(),

@@ -25,6 +25,7 @@ pub static DEV_ENV_FILE: LazyLock<PathBuf> =
 pub static DEV_LOCAL_ENV_FILE: LazyLock<PathBuf> =
     LazyLock::new(|| ROOT.join("config/env/local.env"));
 pub static ROOT_LOCAL_ENV_FILE: LazyLock<PathBuf> = LazyLock::new(|| ROOT.join(".env.local"));
+pub static ENVRC_FILE: LazyLock<PathBuf> = LazyLock::new(|| ROOT.join(".envrc"));
 pub static TARGET_DIR: LazyLock<PathBuf> = LazyLock::new(|| ROOT.join("target"));
 pub static DESKTOP_DIR: LazyLock<PathBuf> = LazyLock::new(|| ROOT.join("fluxer_desktop"));
 pub static GATEWAY_CONFIG_DIR: LazyLock<PathBuf> =
@@ -42,6 +43,14 @@ pub fn ensure_state_dirs() -> Result<()> {
             .with_context(|| format!("failed to create {}", path.display()))?;
     }
     Ok(())
+}
+
+pub fn ensure_envrc() -> Result<()> {
+    if ENVRC_FILE.exists() {
+        return Ok(());
+    }
+    std::fs::write(ENVRC_FILE.as_path(), "source_env config/env/envrc\n")
+        .with_context(|| format!("failed to write {}", ENVRC_FILE.display()))
 }
 
 pub fn ensure_writable_dev_paths() -> Result<()> {

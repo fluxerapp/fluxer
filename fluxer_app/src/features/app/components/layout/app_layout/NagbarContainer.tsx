@@ -12,7 +12,6 @@ import {DesktopNotificationNagbar} from '@app/features/app/components/layout/app
 import {DomainMovedNagbar} from '@app/features/app/components/layout/app_layout/nagbars/DomainMovedNagbar';
 import {EmailVerificationNagbar} from '@app/features/app/components/layout/app_layout/nagbars/EmailVerificationNagbar';
 import {GiftInventoryNagbar} from '@app/features/app/components/layout/app_layout/nagbars/GiftInventoryNagbar';
-import {GuildMembershipCtaNagbar} from '@app/features/app/components/layout/app_layout/nagbars/GuildMembershipCtaNagbar';
 import {InstanceNoticeNagbar} from '@app/features/app/components/layout/app_layout/nagbars/InstanceNoticeNagbar';
 import {LegacyPriceOptInNagbar} from '@app/features/app/components/layout/app_layout/nagbars/LegacyPriceOptInNagbar';
 import {MobileAppNagbar} from '@app/features/app/components/layout/app_layout/nagbars/MobileAppNagbar';
@@ -83,7 +82,6 @@ const NAGBARS: Record<NagbarType, NagbarEntry> = {
 	[NagbarType.GIFT_INVENTORY]: {Component: GiftInventoryNagbar, premium: true},
 	[NagbarType.DESKTOP_DOWNLOAD]: {Component: DesktopDownloadNagbar},
 	[NagbarType.MOBILE_APP]: {Component: MobileAppNagbar},
-	[NagbarType.GUILD_MEMBERSHIP_CTA]: {Component: GuildMembershipCtaNagbar},
 	[NagbarType.VISIONARY_MFA]: {Component: VisionaryMfaNagbar, premium: true},
 	[NagbarType.VOICE_SESSION_RESTORE]: {Component: VoiceSessionRestoreNagbar},
 	[NagbarType.SOFTWARE_ENCODER]: {Component: SoftwareEncoderNagbar},

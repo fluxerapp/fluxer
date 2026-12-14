@@ -16,6 +16,7 @@ use crate::{
         htmx,
     },
     routes::auth::extract_cookie,
+    session::cookie_name,
     state::AppState,
     templates,
     templates::pages::reports_list::ReportsView,
@@ -146,9 +147,13 @@ async fn reports_list(
     let chosen_view = query.view.as_deref().and_then(ReportsView::parse);
     let view = chosen_view
         .or_else(|| {
-            extract_cookie(&headers, REPORTS_VIEW_COOKIE)
-                .as_deref()
-                .and_then(ReportsView::parse)
+            extract_cookie(
+                &headers,
+                REPORTS_VIEW_COOKIE,
+                state.config().secure_cookies(),
+            )
+            .as_deref()
+            .and_then(ReportsView::parse)
         })
         .unwrap_or(ReportsView::Grouped);
     let mut response = match view {
@@ -166,7 +171,8 @@ const REPORTS_VIEW_COOKIE: &str = "admin_reports_view";
 fn remember_reports_view(response: &mut Response, view: ReportsView, secure: bool) {
     let secure_flag = if secure { "; Secure" } else { "" };
     let cookie = format!(
-        "{REPORTS_VIEW_COOKIE}={}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000{secure_flag}",
+        "{}={}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000{secure_flag}",
+        cookie_name(REPORTS_VIEW_COOKIE, secure),
         view.as_str()
     );
     if let Ok(value) = HeaderValue::from_str(&cookie) {

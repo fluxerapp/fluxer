@@ -5,6 +5,7 @@ import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import * as Modal from '@app/features/app/components/dialogs/Modal';
 import FavoriteGif from '@app/features/expressions/state/FavoriteGif';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import Guilds from '@app/features/guild/state/Guilds';
 import Inbox from '@app/features/inbox/state/Inbox';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
@@ -164,6 +165,7 @@ export const AutoSendGifsControl = observer(() => {
 
 export const SaveGifFavoritesControl = observer(() => {
 	const {i18n} = useLingui();
+	if (FavoritesRollout.enabled) return null;
 	return (
 		<Switch
 			ariaLabel={i18n._(SAVE_GIF_FAVORITES_AS_SAVED_MEDIA_DESCRIPTOR)}
@@ -402,12 +404,14 @@ const ExpressionAutocompleteContent = observer(() => {
 				onChange={(value) => AccessibilityCommands.update({showStickersInExpressionAutocomplete: value})}
 				data-flx="user.advanced-settings-tab.switch-group-item.stickers"
 			/>
-			<SwitchGroupItem
-				label={i18n._(SHOW_SAVED_MEDIA_IN_EXPRESSION_AUTOCOMPLETE_DESCRIPTOR)}
-				value={Accessibility.showMemesInExpressionAutocomplete}
-				onChange={(value) => AccessibilityCommands.update({showMemesInExpressionAutocomplete: value})}
-				data-flx="user.advanced-settings-tab.switch-group-item.saved-media"
-			/>
+			{!FavoritesRollout.enabled && (
+				<SwitchGroupItem
+					label={i18n._(SHOW_SAVED_MEDIA_IN_EXPRESSION_AUTOCOMPLETE_DESCRIPTOR)}
+					value={Accessibility.showMemesInExpressionAutocomplete}
+					onChange={(value) => AccessibilityCommands.update({showMemesInExpressionAutocomplete: value})}
+					data-flx="user.advanced-settings-tab.switch-group-item.saved-media"
+				/>
+			)}
 		</SwitchGroup>
 	);
 });
@@ -422,12 +426,14 @@ const InputButtonsContent = observer(() => {
 				onChange={(value) => AccessibilityCommands.update({showGifButton: value})}
 				data-flx="user.advanced-settings-tab.switch-group-item.gif-button"
 			/>
-			<SwitchGroupItem
-				label={i18n._(SHOW_MEDIA_BUTTON_DESCRIPTOR)}
-				value={Accessibility.showMemesButton}
-				onChange={(value) => AccessibilityCommands.update({showMemesButton: value})}
-				data-flx="user.advanced-settings-tab.switch-group-item.media-button"
-			/>
+			{!FavoritesRollout.enabled && (
+				<SwitchGroupItem
+					label={i18n._(SHOW_MEDIA_BUTTON_DESCRIPTOR)}
+					value={Accessibility.showMemesButton}
+					onChange={(value) => AccessibilityCommands.update({showMemesButton: value})}
+					data-flx="user.advanced-settings-tab.switch-group-item.media-button"
+				/>
+			)}
 			<SwitchGroupItem
 				label={i18n._(SHOW_STICKERS_BUTTON_DESCRIPTOR)}
 				value={Accessibility.showStickersButton}

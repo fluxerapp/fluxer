@@ -15,6 +15,10 @@ import * as FavoriteMemeCommands from '@app/features/expressions/commands/Favori
 import {AddFavoriteMemeModal} from '@app/features/expressions/components/modals/AddFavoriteMemeModal';
 import FavoriteMemes from '@app/features/expressions/state/FavoriteMemes';
 import * as FavoriteMemeUtils from '@app/features/expressions/utils/FavoriteMemeUtils';
+import {useFavoriteToggle} from '@app/features/favorites/hooks/useFavoriteToggle';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
+import {autoFavoriteName, kindOfContentType} from '@app/features/favorites/utils/FavoriteAutofill';
+import {attachmentFavoriteTarget} from '@app/features/favorites/utils/FavoriteTargets';
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import {useDeleteAttachment} from '@app/features/messaging/hooks/useDeleteAttachment';
 import {useMatureMedia} from '@app/features/messaging/hooks/useMatureMedia';
@@ -182,9 +186,35 @@ export const AttachmentGridItem: FC<AttachmentGridItemProps> = observer(
 			enabled: shouldLoadMedia && !isAudio,
 		});
 		const memes = FavoriteMemes.memes;
-		const isFavorited = attachment.content_hash
-			? memes.some((meme) => meme.contentHash === attachment.content_hash)
-			: false;
+		const favoritesEnabled = FavoritesRollout.enabled;
+		const defaultName = useMemo(
+			() => FavoriteMemeUtils.deriveDefaultNameFromAttachment(i18n, attachment),
+			[i18n.locale, attachment],
+		);
+		const favoriteTarget = useMemo(
+			() =>
+				favoritesEnabled
+					? attachmentFavoriteTarget(attachment, {
+							channelId: message?.channelId,
+							messageId: message?.id,
+							isGifv,
+							...autoFavoriteName(i18n, {
+								kind: isGifv ? 'gif' : kindOfContentType(attachment.content_type),
+								attachmentTitle: attachment.title,
+								description: attachment.description,
+								filename: attachment.filename,
+								authorName: message?.author?.displayName ?? null,
+							}),
+							altText: attachment.description ?? null,
+							forwarded: snapshotIndex !== undefined,
+						})
+					: null,
+			[favoritesEnabled, attachment, message?.channelId, message?.id, message?.author, isGifv, snapshotIndex, i18n],
+		);
+		const {toggle: toggleFavoriteItem, isFavorited: favoriteIsFavorited} = useFavoriteToggle(favoriteTarget);
+		const legacyFavorited =
+			attachment.content_hash != null && memes.some((meme) => meme.contentHash === attachment.content_hash);
+		const isFavorited = favoritesEnabled ? favoriteIsFavorited : legacyFavorited;
 		const viewerWarmItem = useMemo(() => attachmentToViewerItem(attachment), [attachment]);
 		const {scheduleViewerWarm, cancelViewerWarm} = useMediaViewerHoverWarm(viewerWarmItem, {
 			allowAnimated: shouldAnimateGif,
@@ -220,6 +250,10 @@ export const AttachmentGridItem: FC<AttachmentGridItemProps> = observer(
 		const handleFavoriteClick = useCallback(
 			async (e: MouseEvent) => {
 				e.stopPropagation();
+				if (favoritesEnabled) {
+					toggleFavoriteItem();
+					return;
+				}
 				if (!message?.channelId || !message?.id) return;
 				if (isFavorited && attachment.content_hash) {
 					const meme = memes.find((m) => m.contentHash === attachment.content_hash);
@@ -241,7 +275,7 @@ export const AttachmentGridItem: FC<AttachmentGridItemProps> = observer(
 					);
 				}
 			},
-			[message, attachment, isFavorited, memes, i18n],
+			[message, attachment, isFavorited, memes, i18n, favoritesEnabled, toggleFavoriteItem],
 		);
 		const handleDownloadClick = useCallback(
 			(e: MouseEvent) => {
@@ -341,10 +375,6 @@ export const AttachmentGridItem: FC<AttachmentGridItemProps> = observer(
 			...style,
 			...(targetAspectRatio ? {aspectRatio: targetAspectRatio} : {}),
 		};
-		const defaultName = useMemo(
-			() => FavoriteMemeUtils.deriveDefaultNameFromAttachment(i18n, attachment),
-			[i18n.locale, attachment],
-		);
 		return wrapSpoiler(
 			<>
 				<MediaContainer

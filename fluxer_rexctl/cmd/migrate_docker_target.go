@@ -56,6 +56,7 @@ type moveBase struct {
 	force     bool
 	hosts     []string
 	project   string
+	archive   string
 }
 
 func (t *moveBase) Dir() string                 { return t.dir }
@@ -208,7 +209,7 @@ func (t *moveBase) checkOldLayout(ctx context.Context) error {
 		return err
 	}
 	t.hosts = r.hosts
-	if t.mounts, err = checkedMounts(ctx, t.live); err != nil {
+	if t.mounts, err = checkedMounts(ctx, t.inst, t.live); err != nil {
 		return err
 	}
 	if storage {
@@ -503,9 +504,10 @@ func (t *moveBase) open(chosen map[string]string) (*instance.Instance, error) {
 	t.keepHosts(target)
 	target.State.BackupDir = cmpDir(t.inst.State.BackupDir, t.inst.BackupDir())
 	target.State.KeepBackups = t.inst.State.KeepBackups
+	target.State.BackupSkip = slices.Clone(t.inst.State.BackupSkip)
 	target.State.AdminImport = t.inst.State.AdminImport
 	target.State.NotifyURL = t.inst.State.NotifyURL
-	target.State.MovedFrom = &instance.MovedFrom{Dir: t.inst.Dir, At: time.Now().UTC().Truncate(time.Second), Firewall: slices.Clone(t.inst.State.Firewall), Backup: t.inst.State.MigrateBackup}
+	target.State.MovedFrom = &instance.MovedFrom{Dir: t.inst.Dir, At: time.Now().UTC().Truncate(time.Second), Firewall: slices.Clone(t.inst.State.Firewall), Backup: cmp.Or(t.archive, t.inst.State.MigrateBackup)}
 	for _, p := range t.inst.State.Firewall {
 		if !slices.Contains(target.State.Firewall, p) {
 			target.State.Firewall = append(target.State.Firewall, p)
@@ -755,6 +757,7 @@ func (t *nativeTarget) Install(ctx context.Context) error {
 }
 
 func (t *nativeTarget) Restore(ctx context.Context, archive string) error {
+	t.archive = archive
 	target, err := instance.Find(t.dir)
 	if err != nil {
 		return err
@@ -805,6 +808,9 @@ func (t *containerTarget) Preflight(ctx context.Context, chosen map[string]strin
 		return err
 	}
 	if err := t.preflight(ctx, chosen); err != nil {
+		return err
+	}
+	if err := t.checkSpace(ctx); err != nil {
 		return err
 	}
 	if t.compose {
@@ -942,6 +948,7 @@ func (t *containerTarget) opened(ctx context.Context) (*instance.Instance, rt.Ru
 }
 
 func (t *containerTarget) Restore(ctx context.Context, archive string) error {
+	t.archive = archive
 	target, r, err := t.opened(ctx)
 	if err != nil {
 		return err

@@ -21,6 +21,7 @@ export const SystemMessage = observer(
 		iconClassname,
 		message,
 		messageContent,
+		additionalContent,
 		timeOnly = false,
 	}: {
 		icon: Icon;
@@ -28,6 +29,7 @@ export const SystemMessage = observer(
 		iconClassname?: string;
 		message: Message;
 		messageContent: React.ReactNode;
+		additionalContent?: React.ReactNode;
 		timeOnly?: boolean;
 	}) => {
 		const {i18n} = useLingui();
@@ -75,9 +77,12 @@ export const SystemMessage = observer(
 						>
 							{messageContent}
 						</div>
-						{showReactions && (
+						{(additionalContent || showReactions) && (
 							<div className={styles.container} data-flx="channel.system-message.container">
-								<MessageReactions message={message} data-flx="channel.system-message.message-reactions" />
+								{additionalContent}
+								{showReactions && (
+									<MessageReactions message={message} data-flx="channel.system-message.message-reactions" />
+								)}
 							</div>
 						)}
 					</div>
@@ -107,9 +112,12 @@ export const SystemMessage = observer(
 						{formattedDate}
 					</TimestampWithTooltip>
 				</div>
-				{showReactions && (
+				{(additionalContent || showReactions) && (
 					<div className={styles.container} data-flx="channel.system-message.container--2">
-						<MessageReactions message={message} data-flx="channel.system-message.message-reactions--2" />
+						{additionalContent}
+						{showReactions && (
+							<MessageReactions message={message} data-flx="channel.system-message.message-reactions--2" />
+						)}
 					</div>
 				)}
 			</>

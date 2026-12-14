@@ -219,22 +219,6 @@
     ]
   },
   {
-    "name": "FLUXER_API_DONATION_PROXY_KEY",
-    "readers": [
-      "admin",
-      "api",
-      "gateway",
-      "gifs",
-      "media-proxy",
-      "messages",
-      "push",
-      "snowflakes",
-      "unfurl",
-      "users"
-    ],
-    "secret": true
-  },
-  {
     "name": "FLUXER_API_EMBEDDED_WORKER",
     "default": "false",
     "readers": [
@@ -885,7 +869,73 @@
     ]
   },
   {
-    "name": "FLUXER_BLOCKLIST_FEEDS_BUCKET",
+    "name": "FLUXER_BACKUP_SKIP",
+    "readers": [
+      "backups"
+    ]
+  },
+  {
+    "name": "FLUXER_BILLING_EMAILS",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ]
+  },
+  {
+    "name": "FLUXER_BILLING_SELLER_ADDRESS",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ]
+  },
+  {
+    "name": "FLUXER_BILLING_SELLER_DETAILS",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ]
+  },
+  {
+    "name": "FLUXER_BILLING_SELLER_EMAIL",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ]
+  },
+  {
+    "name": "FLUXER_BILLING_SELLER_LINE",
     "readers": [
       "admin",
       "api",
@@ -1203,6 +1253,21 @@
   },
   {
     "name": "FLUXER_DELETION_GRACE_PERIOD_HOURS",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ]
+  },
+  {
+    "name": "FLUXER_DISCOVERY_APPLICATIONS_PAUSED",
     "readers": [
       "admin",
       "api",
@@ -1571,6 +1636,36 @@
   },
   {
     "name": "FLUXER_EMAIL_REPLY_TO_EMAIL",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ]
+  },
+  {
+    "name": "FLUXER_EMAIL_SENDGRID_WEBHOOK_PUBLIC_KEY",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ]
+  },
+  {
+    "name": "FLUXER_EMAIL_SMTP_HEADERS",
     "readers": [
       "admin",
       "api",
@@ -2528,7 +2623,8 @@
     "name": "FLUXER_MEDIA_PROXY_ATTACHMENT_URL_SECRETS_BASE64",
     "readers": [
       "api",
-      "media-proxy"
+      "media-proxy",
+      "messages"
     ],
     "secret": true
   },
@@ -2551,6 +2647,22 @@
     "readers": [
       "media-proxy"
     ]
+  },
+  {
+    "name": "FLUXER_MEDIA_PROXY_INTERNAL_KEYS",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ],
+    "secret": true
   },
   {
     "name": "FLUXER_MEDIA_PROXY_MAX_ENCODE_DURATION_MS",
@@ -2776,6 +2888,22 @@
     "secret": true
   },
   {
+    "name": "FLUXER_MEDIA_PROXY_URL_SIGNING_KEYS",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ],
+    "secret": true
+  },
+  {
     "name": "FLUXER_MEDIA_PROXY_WORKER_QUEUE_CAPACITY",
     "readers": [
       "media-proxy"
@@ -2916,6 +3044,13 @@
     ]
   },
   {
+    "name": "FLUXER_OPERATOR_SOCKET_ENABLED",
+    "default": "true",
+    "readers": [
+      "api"
+    ]
+  },
+  {
     "name": "FLUXER_PASSKEY_ADDITIONAL_ALLOWED_ORIGINS",
     "default": "${FLUXER_PUBLIC_ORIGIN:-${FLUXER_PUBLIC_SCHEME:-https}://${FLUXER_DOMAIN:-}}",
     "readers": [
@@ -2964,6 +3099,21 @@
   },
   {
     "name": "FLUXER_PASSKEY_RP_NAME",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ]
+  },
+  {
+    "name": "FLUXER_PAYMENT_DISPUTE_CLOSURE_EFFECTIVE_AT",
     "readers": [
       "admin",
       "api",
@@ -3291,6 +3441,66 @@
     "sized": "4MB",
     "readers": [
       "postgres"
+    ]
+  },
+  {
+    "name": "FLUXER_PREMIUM_INFO_URL",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ]
+  },
+  {
+    "name": "FLUXER_PREMIUM_LIFETIME_GIFT_CODES",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ]
+  },
+  {
+    "name": "FLUXER_PREMIUM_PRODUCT_NAME",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ]
+  },
+  {
+    "name": "FLUXER_PREMIUM_UPI_MANDATE_DESCRIPTION",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
     ]
   },
   {
@@ -4295,6 +4505,81 @@
     ]
   },
   {
+    "name": "FLUXER_STRIPE_ADAPTIVE_PRICING",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ]
+  },
+  {
+    "name": "FLUXER_STRIPE_AUTOMATIC_TAX",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ]
+  },
+  {
+    "name": "FLUXER_STRIPE_CHECKOUT_NOTICES",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ]
+  },
+  {
+    "name": "FLUXER_STRIPE_COUNTRY_CURRENCIES",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ]
+  },
+  {
+    "name": "FLUXER_STRIPE_DEFAULT_CURRENCY",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ]
+  },
+  {
     "name": "FLUXER_STRIPE_ENABLED",
     "readers": [
       "admin",
@@ -4310,7 +4595,37 @@
     ]
   },
   {
+    "name": "FLUXER_STRIPE_GIFT_MAX_QUANTITY",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ]
+  },
+  {
     "name": "FLUXER_STRIPE_LEGACY_PRICES",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ]
+  },
+  {
+    "name": "FLUXER_STRIPE_PAYMENT_METHODS",
     "readers": [
       "admin",
       "api",
@@ -4354,6 +4669,36 @@
       "users"
     ],
     "secret": true
+  },
+  {
+    "name": "FLUXER_STRIPE_TAX_ID_COLLECTION",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ]
+  },
+  {
+    "name": "FLUXER_STRIPE_TERMS_CONSENT_REQUIRED",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users"
+    ]
   },
   {
     "name": "FLUXER_STRIPE_WEBHOOK_SECRET",
@@ -4508,6 +4853,12 @@
     ]
   },
   {
+    "name": "FLUXER_UNFURL_ALLOWED_HOSTS",
+    "readers": [
+      "unfurl"
+    ]
+  },
+  {
     "name": "FLUXER_UNFURL_ENABLED",
     "default": "true",
     "readers": [
@@ -4656,36 +5007,6 @@
   },
   {
     "name": "FLUXER_VAPID_PUBLIC_KEY",
-    "readers": [
-      "admin",
-      "api",
-      "gateway",
-      "gifs",
-      "media-proxy",
-      "messages",
-      "push",
-      "snowflakes",
-      "unfurl",
-      "users"
-    ]
-  },
-  {
-    "name": "FLUXER_VISIONARIES_GUILD_ID",
-    "readers": [
-      "admin",
-      "api",
-      "gateway",
-      "gifs",
-      "media-proxy",
-      "messages",
-      "push",
-      "snowflakes",
-      "unfurl",
-      "users"
-    ]
-  },
-  {
-    "name": "FLUXER_VISIONARIES_GUILD_VISIONARY_ROLE_ID",
     "readers": [
       "admin",
       "api",

@@ -10,8 +10,7 @@ import Accounts from '@app/features/auth/state/Accounts';
 import OtherAccountsInbox from '@app/features/inbox/state/OtherAccountsInbox';
 import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
 import styles from '@app/features/messaging/components/popouts/inbox/OtherAccountsInboxSection.module.css';
-import {getParserFlagsForContext} from '@app/features/messaging/utils/markdown/MarkdownParserFlags';
-import {parseAndRenderToPlaintext} from '@app/features/messaging/utils/markdown/Plaintext';
+import {renderPlaintextWithUserNames} from '@app/features/notification/utils/MessageNotificationPreview';
 import {switchToOtherAccount} from '@app/features/search/commands/QuickSwitcherCommands';
 import {
 	OtherAccountAvatar,
@@ -127,7 +126,6 @@ const DIRECT_MESSAGE_DESCRIPTOR = msg({
 });
 
 const COLLAPSED_AVATAR_LIMIT = 5;
-const MENTION_PREVIEW_FLAGS = getParserFlagsForContext(MarkdownContext.STANDARD_WITHOUT_JUMBO);
 const ROW_SELECTOR = '[data-other-accounts-row]';
 const GROUPS_SELECTOR = '[data-other-accounts-groups]';
 
@@ -166,13 +164,18 @@ function mentionAvatarURL(accountKey: string, mention: AccountEngineMention): st
 function mentionPreview(mention: AccountEngineMention, i18n: I18n): string {
 	if (mention.gated) return i18n._(SENSITIVE_MESSAGE_PREVIEW_DESCRIPTOR);
 	if (mention.content.length === 0) return '';
-	return parseAndRenderToPlaintext(mention.content, MENTION_PREVIEW_FLAGS, {
-		channelId: mention.channelId,
-		preserveMarkdown: true,
-		includeEmojiNames: true,
-		resolveFromStores: false,
-		i18n,
-	});
+	return renderPlaintextWithUserNames(
+		mention.content,
+		MarkdownContext.STANDARD_WITHOUT_JUMBO,
+		mention.mentionedUserNames,
+		{
+			channelId: mention.channelId,
+			preserveMarkdown: true,
+			includeEmojiNames: true,
+			resolveFromStores: false,
+			i18n,
+		},
+	);
 }
 
 function moveRowFocus(event: React.KeyboardEvent<HTMLElement>): void {

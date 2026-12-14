@@ -586,6 +586,24 @@ async function assertFreeInodes(
 	}
 }
 
+async function assertImportFits(
+	root: string,
+	plans: ReadonlyArray<BucketPlan>,
+	output: MigrationOutput,
+): Promise<void> {
+	await assertLongNames(root);
+	await assertFreeSpace(
+		root,
+		plans.reduce((sum, plan) => sum + plan.bytes, 0),
+	);
+	await assertFreeInodes(
+		root,
+		plans.reduce((sum, plan) => sum + plan.objects, 0),
+		plans.reduce((sum, plan) => sum + plan.directories, 0),
+		output,
+	);
+}
+
 export async function migrateS3ToFilesystem(params: {
 	options: S3FilesystemMigrationOptions;
 	source: StorageMigrationSource;
@@ -685,11 +703,7 @@ async function importInto(
 		output.info(`${bucket}: ${plan.objects} objects, ${plan.bytes} bytes`);
 	}
 	if (options.check) {
-		await assertLongNames(options.root);
-		await assertFreeSpace(
-			options.root,
-			plans.reduce((sum, plan) => sum + plan.bytes, 0),
-		);
+		await assertImportFits(options.root, plans, output);
 		return {
 			root: options.root,
 			verified: true,
@@ -709,17 +723,7 @@ async function importInto(
 		};
 	}
 	if (!options.verifyOnly) {
-		await assertLongNames(options.root);
-		await assertFreeSpace(
-			options.root,
-			plans.reduce((sum, plan) => sum + plan.bytes, 0),
-		);
-		await assertFreeInodes(
-			options.root,
-			plans.reduce((sum, plan) => sum + plan.objects, 0),
-			plans.reduce((sum, plan) => sum + plan.directories, 0),
-			output,
-		);
+		await assertImportFits(options.root, plans, output);
 		for (const plan of plans) {
 			await copyBucket(plan, source, target, options, buckets, now, skipped, output);
 		}

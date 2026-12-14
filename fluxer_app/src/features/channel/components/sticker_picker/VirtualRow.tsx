@@ -83,8 +83,8 @@ const StickerButton: React.FC<StickerButtonProps> = React.memo(
 					}}
 					onClick={handleStickerClick}
 					onContextMenu={handleContextMenu}
-					onMouseEnter={() => {
-						interactionHandlers.onMouseEnter();
+					onMouseEnter={(event) => {
+						interactionHandlers.onMouseEnter(event);
 						handleHover(sticker, stickerRowIndex, columnIndex);
 					}}
 					onMouseLeave={() => {

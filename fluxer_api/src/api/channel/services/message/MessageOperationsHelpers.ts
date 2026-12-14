@@ -2,16 +2,31 @@
 
 import {createHash} from 'node:crypto';
 import type {ChannelID, MessageID, UserID} from '@app/api/BrandedTypes';
-import {createAttachmentID, createChannelID, createMemeID, createMessageID} from '@app/api/BrandedTypes';
+import {
+	createAttachmentID,
+	createChannelID,
+	createFavoriteItemID,
+	createMemeID,
+	createMessageID,
+	type FavoriteItemID,
+} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import {MESSAGE_NONCE_TTL, makeAttachmentCdnKey} from '@app/api/channel/services/message/MessageHelpers';
+import type {FavoriteItemRow} from '@app/api/database/types/FavoritesTypes';
 import type {MessageAttachment} from '@app/api/database/types/MessageTypes';
 import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
+import {isGifvItem, storedFileKey} from '@app/api/favorites/FavoriteItem';
+import {favoritesActiveForUser, favoritesIsTruth} from '@app/api/favorites/FavoritesConfig';
+import {getFavorites} from '@app/api/favorites/FavoritesModule';
+import {FavoriteSourceGoneError, sourceStorageKey, streamFavoriteSource} from '@app/api/favorites/FavoritesService';
 import type {IMediaService} from '@app/api/infrastructure/IMediaService';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
 import {type IStorageService, isStorageObjectMissing} from '@app/api/infrastructure/IStorageService';
 import {Logger} from '@app/api/Logger';
+import {resolveAttachmentMaxFileSize} from '@app/api/limits/AttachmentFileSizeLimit';
+import {fileShaCache} from '@app/api/middleware/FileShaCache';
+import {getLimitConfigService} from '@app/api/middleware/ServiceSingletons';
 import type {FavoriteMeme} from '@app/api/models/FavoriteMeme';
 import type {Message} from '@app/api/models/Message';
 import type {User} from '@app/api/models/User';
@@ -21,7 +36,10 @@ import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {UnknownMessageError} from '@fluxer/errors/src/domains/channel/UnknownMessageError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import {ThrottledError} from '@fluxer/errors/src/domains/core/ThrottledError';
+import {FavoriteItemUnavailableError} from '@fluxer/errors/src/domains/favorites/FavoriteItemUnavailableError';
+import {FavoritesUnavailableError} from '@fluxer/errors/src/domains/favorites/FavoritesUnavailableError';
 import type {ICacheService} from '@pkgs/cache/src/ICacheService';
+import mime from 'mime';
 
 interface MessageOperationsHelpersDeps {
 	channelRepository: ChannelRepository;
@@ -36,6 +54,11 @@ const ANIMATION_PROBE_CONTENT_TYPES = new Set(['image/webp', 'image/apng', 'imag
 const MESSAGE_NONCE_CLAIM_TTL_SECONDS = 10;
 const MESSAGE_NONCE_WAIT_MS = 30_000;
 const MESSAGE_NONCE_POLL_MS = 100;
+
+function favoritesFallbackFilename(item: FavoriteItemRow): string {
+	const extension = (item.content_type && mime.getExtension(item.content_type)) || 'bin';
+	return `favorite.${extension}`;
+}
 
 function messageNonceKey(userId: UserID, nonce: string): string {
 	return `message-nonce:${userId}:${nonce}`;
@@ -187,11 +210,17 @@ export class MessageOperationsHelpers {
 		user,
 		channelId,
 		favoriteMemeId,
+		viaFavorites = false,
 	}: {
 		user: User;
 		channelId: ChannelID;
 		favoriteMemeId: bigint;
+		viaFavorites?: boolean;
 	}): Promise<MessageAttachment> {
+		if (viaFavorites && !(await favoritesActiveForUser(user.id))) throw new FavoritesUnavailableError();
+		if (viaFavorites || (favoritesIsTruth() && (await getFavorites().legacy.backfilled(user.id)))) {
+			return this.processFavoriteItem({user, channelId, itemId: createFavoriteItemID(favoriteMemeId), viaFavorites});
+		}
 		const memeId = createMemeID(favoriteMemeId);
 		const favoriteMeme = await this.deps.favoriteMemeRepository.findById(user.id, memeId);
 		if (!favoriteMeme) {
@@ -216,6 +245,7 @@ export class MessageOperationsHelpers {
 		}
 		const needsAnimationProbe =
 			!favoriteMeme.isGifv &&
+			favoriteMeme.gifProvider === null &&
 			favoriteMeme.contentType !== 'image/gif' &&
 			favoriteMeme.contentType !== 'image/apng' &&
 			ANIMATION_PROBE_CONTENT_TYPES.has(favoriteMeme.contentType);
@@ -252,6 +282,89 @@ export class MessageOperationsHelpers {
 		};
 	}
 
+	private async processFavoriteItem({
+		user,
+		channelId,
+		itemId,
+		viaFavorites,
+	}: {
+		user: User;
+		channelId: ChannelID;
+		itemId: FavoriteItemID;
+		viaFavorites: boolean;
+	}): Promise<MessageAttachment> {
+		const field = viaFavorites ? 'favorite_item_id' : 'favorite_meme_id';
+		const unavailable = () =>
+			viaFavorites
+				? new FavoriteItemUnavailableError()
+				: InputValidationError.fromCode(field, ValidationErrorCodes.FAVORITE_MEME_NOT_FOUND);
+		const favorites = getFavorites().service;
+		const item = await favorites.repository.getItem(user.id, itemId);
+		if (!item) throw InputValidationError.fromCode(field, ValidationErrorCodes.FAVORITE_MEME_NOT_FOUND);
+		if (item.kind === 'link') throw unavailable();
+		const attachmentId = createAttachmentID(await this.deps.snowflakeService.generate());
+		const filename = item.stored_filename ?? item.filename ?? favoritesFallbackFilename(item);
+		const destKey = makeAttachmentCdnKey(channelId, attachmentId, filename);
+		const sourceKey = storedFileKey(item) ?? (await favorites.readableSourceKey(item));
+		if (sourceKey === null && sourceStorageKey(item) !== null) throw unavailable();
+		try {
+			if (sourceKey) {
+				await this.deps.storageService.copyObject({
+					sourceBucket: Config.s3.buckets.cdn,
+					sourceKey,
+					destinationBucket: Config.s3.buckets.cdn,
+					destinationKey: destKey,
+					newContentType: item.content_type ?? undefined,
+				});
+			} else {
+				await streamFavoriteSource(
+					this.deps.storageService,
+					this.deps.mediaService,
+					item,
+					destKey,
+					resolveAttachmentMaxFileSize(getLimitConfigService().getConfigSnapshot(), {user}),
+				);
+			}
+		} catch (error) {
+			if (isStorageObjectMissing(error) || error instanceof FavoriteSourceGoneError) {
+				await favorites.markUnavailable(item);
+				throw unavailable();
+			}
+			throw error;
+		}
+		const metadata = await this.deps.mediaService
+			.getMetadata({type: 's3', bucket: Config.s3.buckets.cdn, key: destKey, nsfw: 'allow'})
+			.catch(() => null);
+		const sentHash = metadata?.content_hash ?? item.content_hash;
+		if (sentHash && fileShaCache.isBanned(sentHash)) {
+			await this.deps.storageService.deleteObject(Config.s3.buckets.cdn, destKey).catch(() => undefined);
+			throw unavailable();
+		}
+		const contentType = metadata?.content_type ?? item.content_type ?? 'application/octet-stream';
+		let flags = 0;
+		if (isGifvItem(item) || metadata?.animated === true || contentType === 'image/gif') {
+			flags |= MessageAttachmentFlags.IS_ANIMATED;
+		}
+		if (item.nsfw === true || metadata?.nsfw === true) flags |= MessageAttachmentFlags.CONTAINS_EXPLICIT_MEDIA;
+		void favorites.recordUse(user.id, item);
+		return {
+			attachment_id: attachmentId,
+			filename,
+			size: metadata ? BigInt(metadata.size) : (item.stored_size ?? item.size ?? 0n),
+			title: null,
+			description: item.alt_text,
+			width: metadata?.width ?? item.width,
+			height: metadata?.height ?? item.height,
+			content_type: contentType,
+			content_hash: metadata?.content_hash ?? item.content_hash,
+			placeholder: item.placeholder ?? metadata?.placeholder ?? null,
+			flags,
+			duration: item.duration,
+			nsfw: flags & MessageAttachmentFlags.CONTAINS_EXPLICIT_MEDIA ? true : null,
+			waveform: null,
+		};
+	}
+
 	private async probeFavoriteMemeMetadata(favoriteMeme: FavoriteMeme) {
 		try {
 			return await this.deps.mediaService.getMetadata({
@@ -274,7 +387,7 @@ export class MessageOperationsHelpers {
 	}
 
 	private isFavoriteMemeAnimated(favoriteMeme: FavoriteMeme, metadata: {animated?: boolean | null} | null): boolean {
-		if (favoriteMeme.isGifv) return true;
+		if (favoriteMeme.isGifv || favoriteMeme.gifProvider !== null) return true;
 		if (favoriteMeme.contentType === 'image/gif' || favoriteMeme.contentType === 'image/apng') return true;
 		if (!ANIMATION_PROBE_CONTENT_TYPES.has(favoriteMeme.contentType)) return false;
 		return metadata?.animated === true;

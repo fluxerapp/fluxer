@@ -39,6 +39,10 @@ pub const dispatch_ms = "fluxer_gateway_guild_dispatch_ms"
 
 pub const member_list_ops = "fluxer_gateway_guild_member_list_ops_total"
 
+pub const member_lookups = "fluxer_gateway_guild_member_lookups_total"
+
+pub const member_lookup_results = ["restored", "not_member", "error", "limited"]
+
 pub const member_list_ranges = "fluxer_gateway_guild_member_list_ranges_total"
 
 pub const member_list_ms = "fluxer_gateway_guild_member_list_ms"
@@ -374,7 +378,7 @@ fn family_index(event: String) -> Int {
     "GUILD_MEMBER_LIST_UPDATE" -> 5
     "WEBHOOKS_UPDATE" -> 8
     "GUILD_EMOJIS_UPDATE" | "GUILD_STICKERS_UPDATE" -> 11
-    "MESSAGE_REACTION_" <> _ -> 2
+    "MESSAGE_REACTION_" <> _ | "MESSAGE_POLL_VOTE_" <> _ -> 2
     "MESSAGE_" <> _ -> 1
     "GUILD_MEMBER" <> _ -> 6
     "GUILD_ROLE_" <> _ -> 7

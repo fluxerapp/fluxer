@@ -56,9 +56,6 @@
 	font-weight: 600;
 	font-size: 0.875rem;
 	line-height: 1.25rem;
-	transition:
-		color 0.1s ease,
-		background-color 0.1s ease;
 	cursor: pointer;
 }
 
@@ -82,6 +79,7 @@
 .content {
 	position: relative;
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	grid-template-rows: 1fr auto;
 	overflow: hidden;
 	background-color: var(--background-primary);

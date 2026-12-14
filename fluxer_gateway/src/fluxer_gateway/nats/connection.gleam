@@ -6,6 +6,7 @@ import fluxer_gateway/nats/address.{type Address}
 import fluxer_gateway/nats/metrics as nats_metrics
 import fluxer_gateway/nats/protocol.{type ServerOp}
 import gleam/bit_array
+import gleam/bool
 import gleam/bytes_tree.{type BytesTree}
 import gleam/dict.{type Dict}
 import gleam/dynamic.{type Dynamic}
@@ -592,18 +593,16 @@ pub fn publish(
   payload: BitArray,
 ) -> Result(Nil, PublishFailure) {
   let size = bit_array.byte_size(payload)
-  case size > connection.max_payload {
-    True -> Error(TooLarge(size:, max: connection.max_payload))
-    False ->
-      case
-        write(connection.socket, protocol.publish(subject, reply_to, payload))
-      {
-        True -> {
-          nats_metrics.sent(size)
-          Ok(Nil)
-        }
-        False -> Error(WriteFailed("socket write failed"))
-      }
+  use <- bool.guard(
+    size > connection.max_payload,
+    Error(TooLarge(size:, max: connection.max_payload)),
+  )
+  case write(connection.socket, protocol.publish(subject, reply_to, payload)) {
+    True -> {
+      nats_metrics.sent(size)
+      Ok(Nil)
+    }
+    False -> Error(WriteFailed("socket write failed"))
   }
 }
 

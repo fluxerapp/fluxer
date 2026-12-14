@@ -452,14 +452,17 @@ fn local_ready() -> Bool {
 
 fn send_to(target: Node, message: Message) -> Result(Nil, Nil) {
   case target == node.self() {
-    True ->
-      case local_ready() {
-        True -> Ok(process.send(process.named_subject(name()), message))
-        False -> Error(Nil)
-      }
+    True -> send_local(message)
     False ->
       remote.send_named(target, name(), message)
       |> result.replace_error(Nil)
+  }
+}
+
+fn send_local(message: Message) -> Result(Nil, Nil) {
+  case local_ready() {
+    True -> Ok(process.send(process.named_subject(name()), message))
+    False -> Error(Nil)
   }
 }
 

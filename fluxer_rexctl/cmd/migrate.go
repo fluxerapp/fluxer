@@ -227,6 +227,9 @@ func runMigrate(ctx context.Context, app *App, f *migrateFlags) error {
 	if err := managed(inst); err != nil {
 		return err
 	}
+	if err := migrateDrift(app, inst); err != nil {
+		return err
+	}
 	switch {
 	case f.OpenWrites:
 		return runOpenWrites(ctx, app, inst)
@@ -343,6 +346,17 @@ func runMigrate(ctx context.Context, app *App, f *migrateFlags) error {
 	return err
 }
 
+func migrateDrift(app *App, inst *instance.Instance) error {
+	if !legacyCompose(inst) {
+		return nil
+	}
+	r, err := instance.Drift(inst)
+	if err != nil {
+		return ui.Wrap(err, "rexctl can't check Fluxer's files.", "Check that you can read "+inst.Dir+", then try again.")
+	}
+	return driftRefusal(r.Err())
+}
+
 func movedNotCleaned(inst *instance.Instance) bool {
 	moved := inst.Moved()
 	return moved != nil && !moved.CleanedUp
@@ -350,6 +364,9 @@ func movedNotCleaned(inst *instance.Instance) bool {
 
 func migratePlan(inst *instance.Instance, steps []migrate.Step) []ui.PlanItem {
 	items := []ui.PlanItem{{Verb: ui.PlanCreate, Text: "Back up your instance", Detail: inst.BackupDir()}}
+	if rt.KindOf(inst) != rt.Native {
+		items[0] = backupWithoutUploads(inst)
+	}
 	for _, s := range steps {
 		item := ui.PlanItem{Verb: ui.PlanChange, Text: s.Option().Title()}
 		switch w := s.Writers(); {
@@ -361,6 +378,10 @@ func migratePlan(inst *instance.Instance, steps []migrate.Step) []ui.PlanItem {
 		items = append(items, item)
 	}
 	return append(items, ui.PlanItem{Verb: ui.PlanRun, Text: "Start Fluxer and check that it works", Detail: "if it doesn't, rexctl puts everything back"})
+}
+
+func backupWithoutUploads(inst *instance.Instance) ui.PlanItem {
+	return ui.PlanItem{Verb: ui.PlanCreate, Text: "Back up your instance without uploads", Detail: "to " + inst.BackupDir() + ", and rexctl migrate doesn't change the uploads"}
 }
 
 func keepMigrateBackup(inst *instance.Instance, path string) error {
@@ -398,7 +419,7 @@ func executeMigrate(ctx context.Context, app *App, inst *instance.Instance, step
 		return nil, migrate.State{}, ui.Wrap(err, "Couldn't read what rexctl migrate changed before.", "Check that you can read "+inst.Dir+", then try again.")
 	}
 	if ch, ok := host.(*composeHost); ok {
-		if err := checkMountDrift(ctx, ch.p); err != nil {
+		if err := checkMountDrift(ctx, inst, ch.p); err != nil {
 			return nil, migrate.State{}, err
 		}
 	}
@@ -424,7 +445,7 @@ func executeMigrate(ctx context.Context, app *App, inst *instance.Instance, step
 	case errors.As(err, &fail) && fail.Rollback == nil && r.Backup != "" && (ctx.Err() != nil || errors.Is(err, context.Canceled)):
 		return r, migrate.State{}, &ui.ExitError{Code: ui.ExitInterrupted, Msg: "Stopped the change before it finished. rexctl put your instance back as it was.", Fix: "The backup from before the change is " + r.Backup + ".", Err: err}
 	case errors.As(err, &fail) && fail.Rollback == nil && r.Backup != "":
-		return r, migrate.State{}, ui.Wrap(err, "The change didn't work, and rexctl put your instance back as it was. "+migrateReason(fail.Err), seaweedFSFix(inst, fail.Err)+"The backup from before the change is "+r.Backup+".")
+		return r, migrate.State{}, withLogs(ui.Wrap(err, "The change didn't work, and rexctl put your instance back as it was. "+migrateReason(fail.Err), seaweedFSFix(inst, fail.Err)+"The backup from before the change is "+r.Backup+"."), fail.Err)
 	case errors.As(err, &fail) && r.Backup != "":
 		msg := "The change didn't work, and rexctl couldn't put everything back. " + migrateReason(fail.Err)
 		fix := "Run " + migrateCommand + " again to finish going back, or restore the backup from before the change with rexctl restore " + r.Backup + "."
@@ -433,7 +454,7 @@ func executeMigrate(ctx context.Context, app *App, inst *instance.Instance, step
 			msg += " " + om.Msg
 			fix = om.Fix
 		}
-		return r, migrate.State{}, ui.Wrap(err, msg, fix)
+		return r, migrate.State{}, withLogs(ui.Wrap(err, msg, fix), fail.Err)
 	case errors.As(err, &fail) && fail.Phase == migrate.PhasePreflight && errors.As(fail.Err, &refused):
 		return r, migrate.State{}, refused
 	case errors.As(err, &fail) && fail.Phase == migrate.PhasePreflight:
@@ -455,6 +476,14 @@ func executeMigrate(ctx context.Context, app *App, inst *instance.Instance, step
 		return r, st, ui.Wrap(err, "Made the changes, but couldn't record them.", "Check that you can write to "+r.Host.Dir()+".")
 	}
 	return r, st, nil
+}
+
+func withLogs(out *ui.ExitError, cause error) *ui.ExitError {
+	var inner *ui.ExitError
+	if errors.As(cause, &inner) {
+		out.Tail, out.LogPath = inner.Tail, inner.LogPath
+	}
+	return out
 }
 
 func oneWayError(err error, fail *migrate.Failure, oldDir, dir string, interrupted bool) error {
@@ -943,15 +972,9 @@ func runCleanUp(ctx context.Context, app *App, inst *instance.Instance, confirm 
 	if err != nil {
 		return err
 	}
-	list, err := backup.List(inst.BackupDir())
+	newest, err := newestFullBackup(inst)
 	if err != nil {
 		return err
-	}
-	var newest time.Time
-	for _, b := range list {
-		if b.CreatedAt.After(newest) && !b.WithoutUploads() && !b.Partial() {
-			newest = b.CreatedAt
-		}
 	}
 	old := migrate.OldDataOf(st, newest)
 	if len(old) == 0 {
@@ -959,6 +982,20 @@ func runCleanUp(ctx context.Context, app *App, inst *instance.Instance, confirm 
 		return nil
 	}
 	return app.Locked(ctx, inst, func() error { return cleanUpOld(ctx, app, inst, &st, old, newest, confirm) })
+}
+
+func newestFullBackup(inst *instance.Instance) (time.Time, error) {
+	list, err := backup.List(inst.BackupDir())
+	if err != nil {
+		return time.Time{}, err
+	}
+	var newest time.Time
+	for _, b := range list {
+		if b.CreatedAt.After(newest) && !b.WithoutUploads() && !b.Partial() {
+			newest = b.CreatedAt
+		}
+	}
+	return newest, nil
 }
 
 func cleanUpOld(ctx context.Context, app *App, inst *instance.Instance, st *migrate.State, old []migrate.OldData, newest time.Time, confirm string) error {
@@ -1110,7 +1147,7 @@ func combinedDiff(ctx context.Context, app *App, inst *instance.Instance, m migr
 func migrateInventory(ctx context.Context, app *App, inst *instance.Instance, runtime migrate.Runtime, done []migrate.Option, chosen map[string]string) (migrate.Inventory, error) {
 	if runtime == migrate.Native {
 		if runtimeOf(inst) == migrate.Compose {
-			c, _ := migrate.ForNative(chosen)
+			c, _ := migrate.ForNative(chosen, customOnlyVars(inst))
 			chosen = c.Settings
 		}
 		return migrate.NativeInventory(migrate.NativeChildren(done, chosen)), nil

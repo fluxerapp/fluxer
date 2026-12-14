@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {clearTestEmails, createTestAccount, listTestEmails} from '@app/api/auth/tests/AuthTestUtils';
+import {createTestAccount} from '@app/api/auth/tests/AuthTestUtils';
 import {createUserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import {upsertOne} from '@app/api/database/CassandraQueryExecution';
 import {getPaymentDisputeRepository} from '@app/api/middleware/ServiceSingletons';
-import {seedOpenPaymentDisputeReview} from '@app/api/store_billing/tests/StoreBillingTestUtils';
 import {ProductType} from '@app/api/stripe/ProductRegistry';
 import {
 	createTestPayment,
+	seedOpenPaymentDisputeReview,
 	sendStripeWebhook,
 	sendStripeWebhookExpectStripeError,
 	sendStripeWebhookRaw,
@@ -32,34 +32,34 @@ import {MS_PER_DAY} from '@fluxer/date_utils/src/DateConstants';
 import {afterAll, afterEach, assert, beforeAll, beforeEach, describe, expect, test} from 'vitest';
 
 const MOCK_PRICES = {
-	monthlyUsd: 'price_monthly_usd',
-	monthlyEur: 'price_monthly_eur',
-	monthlyBrl: 'price_monthly_brl',
-	monthlyInr: 'price_monthly_inr',
-	monthlyPln: 'price_monthly_pln',
-	monthlyTry: 'price_monthly_try',
-	yearlyUsd: 'price_yearly_usd',
-	yearlyEur: 'price_yearly_eur',
-	yearlyBrl: 'price_yearly_brl',
-	yearlyInr: 'price_yearly_inr',
-	yearlyPln: 'price_yearly_pln',
-	yearlyTry: 'price_yearly_try',
+	monthly_usd: 'price_monthly_usd',
+	monthly_eur: 'price_monthly_eur',
+	monthly_brl: 'price_monthly_brl',
+	monthly_inr: 'price_monthly_inr',
+	monthly_pln: 'price_monthly_pln',
+	monthly_try: 'price_monthly_try',
+	yearly_usd: 'price_yearly_usd',
+	yearly_eur: 'price_yearly_eur',
+	yearly_brl: 'price_yearly_brl',
+	yearly_inr: 'price_yearly_inr',
+	yearly_pln: 'price_yearly_pln',
+	yearly_try: 'price_yearly_try',
 	visionaryUsd: 'price_visionary_usd',
 	visionaryEur: 'price_visionary_eur',
 	giftVisionaryUsd: 'price_gift_visionary_usd',
 	giftVisionaryEur: 'price_gift_visionary_eur',
-	gift1MonthUsd: 'price_gift_1_month_usd',
-	gift1MonthEur: 'price_gift_1_month_eur',
-	gift1MonthBrl: 'price_gift_1_month_brl',
-	gift1MonthInr: 'price_gift_1_month_inr',
-	gift1MonthPln: 'price_gift_1_month_pln',
-	gift1MonthTry: 'price_gift_1_month_try',
-	gift1YearUsd: 'price_gift_1_year_usd',
-	gift1YearEur: 'price_gift_1_year_eur',
-	gift1YearBrl: 'price_gift_1_year_brl',
-	gift1YearInr: 'price_gift_1_year_inr',
-	gift1YearPln: 'price_gift_1_year_pln',
-	gift1YearTry: 'price_gift_1_year_try',
+	gift_1_month_usd: 'price_gift_1_month_usd',
+	gift_1_month_eur: 'price_gift_1_month_eur',
+	gift_1_month_brl: 'price_gift_1_month_brl',
+	gift_1_month_inr: 'price_gift_1_month_inr',
+	gift_1_month_pln: 'price_gift_1_month_pln',
+	gift_1_month_try: 'price_gift_1_month_try',
+	gift_1_year_usd: 'price_gift_1_year_usd',
+	gift_1_year_eur: 'price_gift_1_year_eur',
+	gift_1_year_brl: 'price_gift_1_year_brl',
+	gift_1_year_inr: 'price_gift_1_year_inr',
+	gift_1_year_pln: 'price_gift_1_year_pln',
+	gift_1_year_try: 'price_gift_1_year_try',
 };
 
 describe('StripeWebhookService - checkout.session.completed', () => {
@@ -99,7 +99,7 @@ describe('StripeWebhookService - checkout.session.completed', () => {
 			await paymentRepository.createPayment({
 				checkout_session_id: sessionId,
 				user_id: createUserID(BigInt(account.userId)),
-				price_id: MOCK_PRICES.monthlyUsd,
+				price_id: MOCK_PRICES.monthly_usd,
 				product_type: ProductType.MONTHLY_SUBSCRIPTION,
 				status: 'pending',
 				is_gift: false,
@@ -132,7 +132,7 @@ describe('StripeWebhookService - checkout.session.completed', () => {
 			await paymentRepository.createPayment({
 				checkout_session_id: sessionId,
 				user_id: createUserID(BigInt(account.userId)),
-				price_id: MOCK_PRICES.monthlyUsd,
+				price_id: MOCK_PRICES.monthly_usd,
 				product_type: ProductType.MONTHLY_SUBSCRIPTION,
 				status: 'pending',
 				is_gift: false,
@@ -175,7 +175,7 @@ describe('StripeWebhookService - checkout.session.completed', () => {
 			await paymentRepository.createPayment({
 				checkout_session_id: sessionId,
 				user_id: createUserID(BigInt(account.userId)),
-				price_id: MOCK_PRICES.monthlyUsd,
+				price_id: MOCK_PRICES.monthly_usd,
 				product_type: ProductType.MONTHLY_SUBSCRIPTION,
 				status: 'pending',
 				is_gift: false,
@@ -201,7 +201,7 @@ describe('StripeWebhookService - checkout.session.completed', () => {
 			const sessionId = 'cs_missing_price';
 			const paymentRepository = new PaymentRepository();
 			await createTestPayment(harness, userId, sessionId, {
-				priceId: MOCK_PRICES.monthlyUsd,
+				priceId: MOCK_PRICES.monthly_usd,
 				productType: ProductType.MONTHLY_SUBSCRIPTION,
 			});
 			const payment = await paymentRepository.getPaymentByCheckoutSession(sessionId);
@@ -228,7 +228,7 @@ describe('StripeWebhookService - checkout.session.completed', () => {
 				sessionId,
 				metadata: {
 					user_id: account.userId,
-					price_id: MOCK_PRICES.monthlyUsd,
+					price_id: MOCK_PRICES.monthly_usd,
 					product_type: ProductType.MONTHLY_SUBSCRIPTION,
 					eu_withdrawal_waiver_accepted_at: timestamp,
 				},
@@ -256,7 +256,7 @@ describe('StripeWebhookService - checkout.session.completed', () => {
 			await new PaymentRepository().createPayment({
 				checkout_session_id: sessionId,
 				user_id: userId,
-				price_id: MOCK_PRICES.monthlyUsd,
+				price_id: MOCK_PRICES.monthly_usd,
 				product_type: ProductType.MONTHLY_SUBSCRIPTION,
 				status: 'pending',
 				is_gift: false,
@@ -284,7 +284,7 @@ describe('StripeWebhookService - checkout.session.completed', () => {
 			await paymentRepository.createPayment({
 				checkout_session_id: sessionId,
 				user_id: createUserID(BigInt(account.userId)),
-				price_id: MOCK_PRICES.monthlyBrl,
+				price_id: MOCK_PRICES.monthly_brl,
 				product_type: ProductType.MONTHLY_SUBSCRIPTION,
 				status: 'pending',
 				is_gift: false,
@@ -327,7 +327,7 @@ describe('StripeWebhookService - checkout.session.completed', () => {
 			await paymentRepository.createPayment({
 				checkout_session_id: sessionId,
 				user_id: createUserID(BigInt(account.userId)),
-				price_id: MOCK_PRICES.monthlyUsd,
+				price_id: MOCK_PRICES.monthly_usd,
 				product_type: ProductType.MONTHLY_SUBSCRIPTION,
 				status: 'pending',
 				is_gift: false,
@@ -350,7 +350,7 @@ describe('StripeWebhookService - checkout.session.completed', () => {
 			await paymentRepository.createPayment({
 				checkout_session_id: 'cs_duplicate_checkout_delivery_1',
 				user_id: createUserID(BigInt(account.userId)),
-				price_id: MOCK_PRICES.monthlyUsd,
+				price_id: MOCK_PRICES.monthly_usd,
 				product_type: ProductType.MONTHLY_SUBSCRIPTION,
 				status: 'pending',
 				is_gift: false,
@@ -412,7 +412,7 @@ describe('StripeWebhookService - checkout.session.completed', () => {
 			await paymentRepository.createPayment({
 				checkout_session_id: sessionId,
 				user_id: createUserID(BigInt(account.userId)),
-				price_id: MOCK_PRICES.monthlyUsd,
+				price_id: MOCK_PRICES.monthly_usd,
 				product_type: ProductType.MONTHLY_SUBSCRIPTION,
 				status: 'completed',
 				is_gift: false,
@@ -482,7 +482,7 @@ describe('StripeWebhookService - checkout.session.completed', () => {
 			await paymentRepository.createPayment({
 				checkout_session_id: sessionId,
 				user_id: createUserID(BigInt(account.userId)),
-				price_id: MOCK_PRICES.gift1MonthUsd,
+				price_id: MOCK_PRICES.gift_1_month_usd,
 				product_type: ProductType.GIFT_1_MONTH,
 				status: 'pending',
 				is_gift: true,
@@ -503,35 +503,6 @@ describe('StripeWebhookService - checkout.session.completed', () => {
 				.get('/users/@me')
 				.execute();
 			expect(user.premium_type).toBe(UserPremiumTypes.NONE);
-		});
-	});
-	describe('donation checkout', () => {
-		test('handles donation without email gracefully', async () => {
-			const eventData = createCheckoutCompletedEvent({
-				metadata: {is_donation: 'true'},
-			});
-			await sendStripeWebhookExpectStripeError(harness, eventData);
-		});
-		test('records donation with valid email and subscription', async () => {
-			await clearTestEmails(harness);
-			const donationEmail = 'donor@example.com';
-			const eventData = createCheckoutCompletedEvent({
-				customerId: 'cus_donation_1',
-				subscriptionId: 'sub_donation_1',
-				metadata: {is_donation: 'true', donation_email: donationEmail},
-			});
-			const result = await sendStripeWebhook(harness, eventData);
-			expect(result.received).toBe(true);
-			const {DonationRepository} = await import('@app/api/donation/DonationRepository');
-			const donationRepository = new DonationRepository();
-			const donor = await donationRepository.findDonorByEmail(donationEmail);
-			expect(donor).not.toBeNull();
-			expect(donor?.stripeCustomerId).toBe('cus_donation_1');
-			expect(donor?.stripeSubscriptionId).toBe('sub_donation_1');
-			const emails = await listTestEmails(harness, {recipient: donationEmail});
-			const confirmationEmail = emails.find((e) => e.type === 'donation_confirmation');
-			expect(confirmationEmail).toBeDefined();
-			expect(confirmationEmail?.to).toBe(donationEmail);
 		});
 	});
 });

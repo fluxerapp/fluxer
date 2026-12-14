@@ -92,9 +92,9 @@ const HELP_CENTER_BUTTON_IN_THE_SIDEBAR_DESCRIPTOR = msg({
 	comment: 'Settings search entry description. One-line summary of what the setting controls.',
 });
 const PLUTONIUM_BUTTON_IN_THE_DM_LIST_DESCRIPTOR = msg({
-	message: 'Plutonium button in the direct messages list',
+	message: '{premiumProductName} button in the direct messages list',
 	comment:
-		'Settings search entry description. One-line summary of what the setting controls. Plutonium is the product name.',
+		'Settings search entry description. One-line summary of what the setting controls. Preserve {premiumProductName}; it is inserted by code.',
 });
 const DOWNLOAD_BUTTON_IN_THE_SIDEBAR_DESCRIPTOR = msg({
 	message: 'Download app button in the sidebar',

@@ -200,15 +200,13 @@ pub fn listener_left(
   session: String,
   user: UserId,
 ) -> Run {
-  case stage_env.large(env) && !present(run, env, session, user, channel) {
+  case
+    stage_env.large(env)
+    && !present(run, env, session, user, channel)
+    && !set.contains(stage_env.audience(run, env, channel).watchers, session)
+  {
     False -> run
-    True ->
-      case
-        set.contains(stage_env.audience(run, env, channel).watchers, session)
-      {
-        True -> run
-        False -> sync(run, env, session, channel, [])
-      }
+    True -> sync(run, env, session, channel, [])
   }
 }
 

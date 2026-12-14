@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {type ChannelID, createGuildID, createUserID, type MessageID, type UserID} from '@app/api/BrandedTypes';
+import type {ChannelID, MessageID, UserID} from '@app/api/BrandedTypes';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import type {MessageUpdateRequest} from '@app/api/channel/MessageTypes';
 import type {AuthenticatedChannel} from '@app/api/channel/services/AuthenticatedChannel';
 import type {CrosspostPropagation} from '@app/api/channel/services/message/CrosspostPropagation';
-import {emitMessageUpdated} from '@app/api/channel/services/message/MessageActivity';
 import type {MessageChannelAuthService} from '@app/api/channel/services/message/MessageChannelAuthService';
 import type {MessageEmbedAttachmentResolver} from '@app/api/channel/services/message/MessageEmbedAttachmentResolver';
 import {dispatchMessageUpdateBroadcast} from '@app/api/channel/services/message/MessageGatewayDispatch';
@@ -215,17 +214,6 @@ export class MessageEditService {
 		await this.deps.crosspostPropagation.propagateEdit(updatedMessage);
 		if (user && ((data.content !== undefined && data.content !== message.content) || hasNewAttachments)) {
 			const delivered = !(dmRecipientId !== null && isDirectDeliverySuppressed(user));
-			emitMessageUpdated({
-				user,
-				message: updatedMessage,
-				channel,
-				guildId: guild?.id ? createGuildID(BigInt(guild.id)) : null,
-				guildOwnerId: guild?.owner_id ? createUserID(BigInt(guild.owner_id)) : null,
-				dmRecipientId,
-				channelHadMessages: true,
-				delivered,
-				userRepository: this.deps.userRepository,
-			});
 			emitProductEvent(
 				'message.updated',
 				{

@@ -238,7 +238,6 @@ export const EditingMessageInput = observer(
 						/>
 					),
 					position: 'top-end',
-					animationType: 'none',
 					offsetCrossAxis: 16,
 					onOpen: () => setExpressionPickerOpen(true),
 					onClose: () => setExpressionPickerOpen(false),

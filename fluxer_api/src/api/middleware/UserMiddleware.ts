@@ -7,7 +7,6 @@ import * as AuthSession from '@app/api/auth/AuthSession';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import {recordRefusedCredential} from '@app/api/infrastructure/events/RequestOutcomeCounts';
 import {Logger} from '@app/api/Logger';
-import {hashRequestToken, recordAuthFailure} from '@app/api/middleware/RequestErrorTelemetry';
 import {getApplicationRepository} from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
 import type {HonoEnv} from '@app/api/types/HonoEnv';
@@ -32,6 +31,7 @@ const SKIP_PATHS = new Set([
 	'/voice/join',
 	'/voice/node',
 	'/webhooks/sweego',
+	'/webhooks/sendgrid',
 	'/webhooks/app-store',
 	'/webhooks/google-play',
 ]);
@@ -111,7 +111,6 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 	}
 	const rawAuthHeader = ctx.req.header('Authorization');
 	const parsed = parseAuthHeader(rawAuthHeader);
-	const resolvedClientIp = getRequestClientIp(ctx);
 	ctx.set('oauthBearerApplicationId', undefined);
 	ctx.set('oauthBearerAllowed', false);
 	ctx.set('oauthBearerScopes', undefined);
@@ -130,7 +129,6 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 	}
 	if (!parsed) {
 		if (rawAuthHeader) {
-			recordAuthFailure(resolvedClientIp, hashRequestToken(rawAuthHeader));
 			recordRefusedCredential(ctx, rawAuthHeader);
 		} else if (isAttachmentMediaRequest(ctx.req.method, ctx.req.path)) {
 			await authenticateAttachmentMediaToken(ctx);
@@ -138,7 +136,6 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 		return next();
 	}
 	const {token, type} = parsed;
-	const tokenHash = hashRequestToken(token);
 	ctx.set('authToken', token);
 	if (type === 'session') {
 		const apiContext = ctx.get('apiContext');
@@ -151,7 +148,6 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 				ctx.set('authTokenType', 'session');
 				setUserInContext(ctx, user, true);
 			} else {
-				recordAuthFailure(resolvedClientIp, tokenHash);
 				recordRefusedCredential(ctx, token);
 				if (user) {
 					void AuthSession.revokeToken(apiContext, token).catch((error: unknown) => {
@@ -160,7 +156,6 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 				}
 			}
 		} else {
-			recordAuthFailure(resolvedClientIp, tokenHash);
 			recordRefusedCredential(ctx, token);
 		}
 		await next();
@@ -185,7 +180,6 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 			await next();
 			return;
 		}
-		recordAuthFailure(resolvedClientIp, tokenHash);
 		recordRefusedCredential(ctx, token);
 		await next();
 		return;
@@ -200,7 +194,6 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 				setUserInContext(ctx, botUser, true);
 			}
 		} else {
-			recordAuthFailure(resolvedClientIp, tokenHash);
 			recordRefusedCredential(ctx, token);
 		}
 		await next();
@@ -222,11 +215,9 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 				ctx.set('adminApiKeyId', apiKey.keyId);
 				setUserInContext(ctx, user, false);
 			} else if (user) {
-				recordAuthFailure(resolvedClientIp, tokenHash);
 				recordRefusedCredential(ctx, token);
 			}
 		} else {
-			recordAuthFailure(resolvedClientIp, tokenHash);
 			recordRefusedCredential(ctx, token);
 		}
 		await next();

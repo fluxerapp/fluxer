@@ -168,12 +168,12 @@ class MessageReferences {
 		return reference.message_id ?? undefined;
 	}
 
-	private resolveReferenceTarget(message: WireMessage, fallbackChannelId: string): boolean {
+	private resolveReferenceTarget(message: WireMessage): boolean {
 		const refMessageId = this.resolvableReferenceMessageId(message);
 		if (!refMessageId) {
 			return false;
 		}
-		const refChannelId = message.message_reference?.channel_id ?? fallbackChannelId;
+		const refChannelId = message.message_reference?.channel_id ?? message.channel_id;
 		this.addReference(refChannelId, refMessageId, message.channel_id, message.id);
 		if (!('referenced_message' in message)) {
 			return false;
@@ -186,7 +186,7 @@ class MessageReferences {
 	}
 
 	handleMessageCreate(message: WireMessage, _optimistic: boolean): void {
-		this.resolveReferenceTarget(message, message.channel_id);
+		this.resolveReferenceTarget(message);
 	}
 
 	handleMessageDelete(channelId: string, messageId: string): void {
@@ -213,9 +213,9 @@ class MessageReferences {
 		}
 	}
 
-	handleMessagesFetchSuccess(channelId: string, messages: Array<WireMessage>): void {
+	handleMessagesFetchSuccess(messages: ReadonlyArray<WireMessage>): void {
 		for (const message of messages) {
-			this.resolveReferenceTarget(message, channelId);
+			this.resolveReferenceTarget(message);
 		}
 	}
 
@@ -235,7 +235,7 @@ class MessageReferences {
 			}
 		}
 		if (newRefMessageId) {
-			this.resolveReferenceTarget(message, message.channel_id);
+			this.resolveReferenceTarget(message);
 		}
 	}
 

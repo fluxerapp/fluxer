@@ -40,6 +40,9 @@ const DLQ_MIN_BYTES = 8 * 1024 * 1024;
 const DLQ_PUBLISH_TIMEOUT_MS = 5000;
 const DUPLICATE_WINDOW_MS = 2 * 60 * 1000;
 const STREAM_FULL_ERR_CODES = new Set([10023, 10077]);
+const DUPLICATE_IN_FLIGHT_ERR_CODE = 10158;
+const DUPLICATE_IN_FLIGHT_RETRIES = 5;
+const DUPLICATE_IN_FLIGHT_BACKOFF_MS = 20;
 const STREAM_NO_STORAGE_ERR_CODE = 10047;
 const STREAM_NAME_IN_USE_ERR_CODE = 10058;
 const STREAM_NOT_FOUND_ERR_CODE = 10059;
@@ -497,17 +500,23 @@ export class JetStreamWorkerQueue {
 			created_at: new Date().toISOString(),
 		});
 		const msgID = options?.jobKey ? `${taskType}:${options.jobKey}` : randomUUID();
-		try {
-			const ack = await js.publish(subject, body, {
-				msgID,
-			});
-			return {seq: `${ack.seq}`, duplicate: ack.duplicate === true};
-		} catch (error) {
-			const rejection = describeStreamRejection(error);
-			if (rejection === null) {
-				throw error;
+		for (let attempt = 0; ; attempt++) {
+			try {
+				const ack = await js.publish(subject, body, {
+					msgID,
+				});
+				return {seq: `${ack.seq}`, duplicate: ack.duplicate === true};
+			} catch (error) {
+				if (jsErrorCode(error) === DUPLICATE_IN_FLIGHT_ERR_CODE && attempt < DUPLICATE_IN_FLIGHT_RETRIES) {
+					await new Promise((resolve) => setTimeout(resolve, DUPLICATE_IN_FLIGHT_BACKOFF_MS * 2 ** attempt));
+					continue;
+				}
+				const rejection = describeStreamRejection(error);
+				if (rejection === null) {
+					throw error;
+				}
+				throw new WorkerQueueOverflowError(taskType, rejection);
 			}
-			throw new WorkerQueueOverflowError(taskType, rejection);
 		}
 	}
 

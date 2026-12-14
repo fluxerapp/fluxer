@@ -5,7 +5,6 @@ import {isDesktopLocalAppDocument} from '@app/features/platform/DesktopLocalAppR
 import {isChromiumBrowser} from '@app/features/ui/utils/NativeUtils';
 
 const DEFAULT_CHUNK_LENGTH = 180;
-const URL_PATTERN = /https?:\/\/([^/\s]+)[^\s]*/g;
 const LOW_QUALITY_VOICE_NAMES = new Set([
 	'albert',
 	'bad news',
@@ -49,10 +48,6 @@ export function nativeApiPresent(): boolean {
 
 export function nativeHasVoices(): boolean {
 	return synthesisSupported && getVoices().length > 0;
-}
-
-function stripUrlsToDomain(text: string): string {
-	return text.replace(URL_PATTERN, (_match, domain) => domain);
 }
 
 function truncateAtWordBoundary(text: string, maxLength: number): string {
@@ -120,10 +115,7 @@ function chunkText(text: string, maxChunkLength: number): Array<string> {
 }
 
 function prepareTextForSpeech(text: string, maxLength?: number): string {
-	let processed = stripUrlsToDomain(text);
-	processed = normaliseText(processed);
-	processed = capTextAtWordBoundary(processed, maxLength);
-	return processed;
+	return capTextAtWordBoundary(normaliseText(text), maxLength);
 }
 
 export function createUtteranceTexts(

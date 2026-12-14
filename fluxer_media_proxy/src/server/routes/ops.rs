@@ -34,7 +34,9 @@ pub(in crate::server) async fn metrics_port_handler(State(app): State<Arc<AppSta
 }
 
 fn metrics_response(app: &AppState) -> Response {
-    let mut response = Response::new(Body::from(app.metrics.render()));
+    let mut body = app.metrics.render();
+    render_key_matches(&mut body, app);
+    let mut response = Response::new(Body::from(body));
     http_headers::add_security_headers(response.headers_mut());
     response.headers_mut().insert(
         header::CONTENT_TYPE,
@@ -44,6 +46,21 @@ fn metrics_response(app: &AppState) -> Response {
         .headers_mut()
         .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     response
+}
+
+const KEY_MATCHES_METRIC: &str = "fluxer_media_proxy_key_matches_total";
+
+fn render_key_matches(out: &mut String, app: &AppState) {
+    out.push_str("# TYPE fluxer_media_proxy_key_matches_total counter\n");
+    app.cfg
+        .internal_keys
+        .render_matches(out, KEY_MATCHES_METRIC, "internal")
+        .and_then(|()| {
+            app.cfg
+                .url_signing_keys
+                .render_matches(out, KEY_MATCHES_METRIC, "url")
+        })
+        .expect("writing key metrics to a String cannot fail");
 }
 
 use fluxer_common::metrics::is_loopback_peer;

@@ -4,7 +4,7 @@ import ScreenReader from '@app/features/accessibility/state/ScreenReader';
 import SystemLocale from '@app/features/i18n/state/SystemLocale';
 import {attachExternalLinkInterceptor} from '@app/features/messaging/utils/ExternalLinkUtils';
 import {startDeepLinkHandling} from '@app/features/navigation/utils/DeepLinkUtils';
-import {ensureAutostartDefaultEnabled} from '@app/features/platform/utils/Autostart';
+import {ensureAutostartDefault} from '@app/features/platform/utils/Autostart';
 import {startDesktopJumpListBridge} from '@app/features/platform/utils/DesktopJumpListBridge';
 import {startDesktopLocaleBridge} from '@app/features/platform/utils/DesktopLocaleBridge';
 import {
@@ -18,7 +18,7 @@ import {useEffect} from 'react';
 export function useAppPlatformBridges(): void {
 	useEffect(() => {
 		if (!isDesktop()) return;
-		void ensureAutostartDefaultEnabled();
+		void ensureAutostartDefault();
 		void getDesktopWindowBehaviorSettings();
 		return attachMiddleClickAutoscrollPasteGuard(window);
 	}, []);

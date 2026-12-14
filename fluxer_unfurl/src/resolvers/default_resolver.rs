@@ -57,6 +57,7 @@ async fn resolve_html(ctx: &ResolveContext<'_>) -> anyhow::Result<ResolverResult
     let result = http_fetch::fetch_url_maybe_body(
         &ctx.http_client,
         ctx.url.as_str(),
+        ctx.allowed_hosts,
         http_fetch::DEFAULT_HTML_MAX_BYTES,
         http_fetch::DEFAULT_TIMEOUT,
         |head| {
@@ -106,6 +107,7 @@ async fn resolve_html(ctx: &ResolveContext<'_>) -> anyhow::Result<ResolverResult
         http_client: ctx.http_client.clone(),
         nsfw_mode: ctx.nsfw_mode,
         media_proxy: ctx.media_proxy,
+        allowed_hosts: ctx.allowed_hosts,
         self_hosted: ctx.self_hosted,
         hosted_media_base: ctx.hosted_media_base.clone(),
         youtube_api_key: ctx.youtube_api_key.clone(),

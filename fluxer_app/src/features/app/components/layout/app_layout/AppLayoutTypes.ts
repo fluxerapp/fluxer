@@ -20,7 +20,6 @@ export const NagbarType = {
 	GIFT_INVENTORY: 'gift-inventory',
 	DESKTOP_DOWNLOAD: 'desktop-download',
 	MOBILE_APP: 'mobile-app',
-	GUILD_MEMBERSHIP_CTA: 'guild-membership-cta',
 	VISIONARY_MFA: 'visionary-mfa',
 	VOICE_SESSION_RESTORE: 'voice-session-restore',
 	TERMS_ACCEPTANCE: 'terms-acceptance',
@@ -62,7 +61,6 @@ export interface NagbarConditions {
 	canShowGiftInventory: boolean;
 	canShowDesktopDownload: boolean;
 	canShowMobileApp: boolean;
-	canShowGuildMembershipCta: boolean;
 	canShowVisionaryMfa: boolean;
 	canShowVoiceSessionRestore: boolean;
 	needsTermsAcceptance: boolean;

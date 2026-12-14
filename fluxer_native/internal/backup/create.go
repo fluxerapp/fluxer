@@ -304,7 +304,16 @@ func Create(ctx context.Context, t Target, sup Supervisor, opts CreateOptions) (
 		m.Database = DumpName
 	}
 
-	if sup != nil && len(volumes) > 0 {
+	live, paused := liveVolumes(volumes)
+	m.Volumes = []string{}
+	if len(live) > 0 {
+		progress(StageVolumes)
+		if err := addVolumes(w, t.Layout, m, live); err != nil {
+			return "", err
+		}
+	}
+
+	if sup != nil && len(paused) > 0 {
 		progress(StageStopping)
 		if err := sup.Maintenance(ctx, true); err != nil {
 			return "", fmt.Errorf("backup: showing the maintenance page: %w", err)
@@ -327,7 +336,7 @@ func Create(ctx context.Context, t Target, sup Supervisor, opts CreateOptions) (
 		}
 	}
 
-	if sup != nil && slices.Contains(volumes, natsVolume) {
+	if sup != nil && slices.Contains(paused, natsVolume) {
 		if err := sup.JetStream(ctx, spec.ActionStop); err != nil {
 			return "", fmt.Errorf("backup: pausing JetStream: %w", err)
 		}
@@ -338,14 +347,11 @@ func Create(ctx context.Context, t Target, sup Supervisor, opts CreateOptions) (
 		}()
 	}
 
-	progress(StageVolumes)
-	m.Volumes = []string{}
-	for _, name := range volumes {
-		i := slices.IndexFunc(volumeDirs, func(v volumeDirEntry) bool { return v.name == name })
-		if err := w.addTree(volumeDirs[i].dir(t.Layout), VolumesPrefix+name, volumeDirs[i].skip); err != nil {
+	if len(paused) > 0 {
+		progress(StageVolumes)
+		if err := addVolumes(w, t.Layout, m, paused); err != nil {
 			return "", err
 		}
-		m.Volumes = append(m.Volumes, name)
 	}
 
 	if err := w.finish(m); err != nil {
@@ -361,6 +367,28 @@ func Create(ctx context.Context, t Target, sup Supervisor, opts CreateOptions) (
 	ok = true
 	syncDir(dir)
 	return final, nil
+}
+
+func liveVolumes(volumes []string) (live, paused []string) {
+	for _, name := range volumes {
+		if name == spec.ObjectsVolume {
+			live = append(live, name)
+		} else {
+			paused = append(paused, name)
+		}
+	}
+	return live, paused
+}
+
+func addVolumes(w *archiveWriter, l spec.Layout, m *Manifest, names []string) error {
+	for _, name := range names {
+		i := slices.IndexFunc(volumeDirs, func(v volumeDirEntry) bool { return v.name == name })
+		if err := w.addTree(volumeDirs[i].dir(l), VolumesPrefix+name, volumeDirs[i].skip); err != nil {
+			return err
+		}
+		m.Volumes = append(m.Volumes, name)
+	}
+	return nil
 }
 
 func syncDir(dir string) {

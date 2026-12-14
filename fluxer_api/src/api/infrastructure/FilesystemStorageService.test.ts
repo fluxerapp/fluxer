@@ -47,7 +47,7 @@ const vectors = JSON.parse(
 	fs.readFileSync(
 		path.resolve(
 			path.dirname(fileURLToPath(import.meta.url)),
-			'../../../../fluxer_common/src/testdata/filesystem_storage_vectors.json',
+			'../../../../fluxer_common/rs/fluxer-common/src/testdata/filesystem_storage_vectors.json',
 		),
 		'utf8',
 	),

@@ -23,6 +23,20 @@ export const LEGACY_ORIGIN = 'https://web.fluxer.app';
 export const LEGACY_RP_ID = 'localhost';
 export const TARGET_RP_ID = 'fluxer.com';
 
+export async function withoutMovedWebOrigins(callback: () => Promise<void>): Promise<void> {
+	const original = process.env.FLUXER_LEGACY_WEB_ORIGINS;
+	process.env.FLUXER_LEGACY_WEB_ORIGINS = '';
+	try {
+		await callback();
+	} finally {
+		if (original === undefined) {
+			delete process.env.FLUXER_LEGACY_WEB_ORIGINS;
+		} else {
+			process.env.FLUXER_LEGACY_WEB_ORIGINS = original;
+		}
+	}
+}
+
 export interface PasskeyCredentialListItem {
 	id: string;
 	name: string;

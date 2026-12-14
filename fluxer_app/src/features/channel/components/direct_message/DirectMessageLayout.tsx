@@ -8,6 +8,7 @@ import styles from '@app/features/channel/components/direct_message/DirectMessag
 import {DMList} from '@app/features/channel/components/direct_message/DirectMessageList';
 import {DMFriendsView} from '@app/features/channel/components/direct_message/DMFriendsView';
 import {EmptyStateView} from '@app/features/channel/components/friends/EmptyStateView';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {DIRECT_MESSAGES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {RecentMentionsPage} from '@app/features/messaging/components/pages/RecentMentionsPage';
 import {SavedMessagesPage} from '@app/features/messaging/components/pages/SavedMessagesPage';
@@ -44,6 +45,8 @@ export const DMLayout = observer(({children}: DMLayoutProps) => {
 	const directMessagesDisabled = RuntimeConfig.directMessagesDisabled;
 	const isVoiceCallFullscreenActive = VoiceCallFullscreen.isActive;
 	const viewAccountKey = Users.viewAccountKey;
+	const isInboxPage =
+		FavoritesRollout.enabled && (location.pathname === Routes.BOOKMARKS || location.pathname === Routes.MENTIONS);
 	const renderContent = () => {
 		if (location.pathname === Routes.BOOKMARKS) {
 			return <SavedMessagesPage data-flx="channel.direct-message.dm-layout.render-content.saved-messages-page" />;
@@ -97,7 +100,7 @@ export const DMLayout = observer(({children}: DMLayoutProps) => {
 		);
 	}
 	if (mobileLayout.enabled) {
-		if (channelId || !children) {
+		if (!isInboxPage && (channelId || !children)) {
 			return (
 				<>
 					<nav

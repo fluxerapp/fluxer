@@ -29,10 +29,16 @@ export interface EngineInitMessage {
 	readonly trustedCertificates: ReadonlyArray<string>;
 }
 
+export interface EngineTrustedCertificate {
+	readonly fingerprint256: string;
+	readonly authorityPem: string | null;
+}
+
 export interface AdmittedGateway {
 	readonly url: string;
 	readonly address: string | null;
 	readonly proxy: string | null;
+	readonly pinnedCertificate: EngineTrustedCertificate | null;
 }
 
 export type HostToEngineMessage =
@@ -47,6 +53,7 @@ export type HostToEngineMessage =
 			readonly url: string | null;
 			readonly address: string | null;
 			readonly proxy: string | null;
+			readonly pinnedCertificate: EngineTrustedCertificate | null;
 			readonly error: string | null;
 	  }
 	| {

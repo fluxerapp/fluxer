@@ -36,7 +36,6 @@ import {isIMEComposing} from '@app/features/messaging/utils/IMECompositionUtils'
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import Permission from '@app/features/permissions/state/Permission';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
-import {isPrimaryModifierPressed} from '@app/features/platform/utils/PlatformHelpers';
 import SearchHistory, {
 	SEARCH_HISTORY_DISPLAY_LIMIT,
 	type SearchHistoryEntry,
@@ -47,6 +46,7 @@ import {
 } from '@app/features/search/utils/SearchPrivacyUtils';
 import {getSearchableGuildChannels, matchSearchDateWords} from '@app/features/search/utils/SearchQueryParser';
 import type {SearchSegment} from '@app/features/search/utils/SearchSegmentManager';
+import {rankSearchSuggestions} from '@app/features/search/utils/SearchTextMatching';
 import type {MessageSearchScope, SearchFilterOption} from '@app/features/search/utils/SearchUtils';
 import {getSearchFilterOptions} from '@app/features/search/utils/SearchUtils';
 import StreamerMode from '@app/features/streamer_mode/state/StreamerMode';
@@ -250,17 +250,6 @@ export function useMessageSearchAutocomplete({
 		return ComponentBus.subscribe('MESSAGE_SEARCH_OPEN', () => {
 			openSearchInput();
 		});
-	}, [openSearchInput]);
-	useEffect(() => {
-		const handleGlobalKeydown = (event: KeyboardEvent) => {
-			const isFind = (event.key === 'f' || event.key === 'F') && isPrimaryModifierPressed(event);
-			if (!isFind) return;
-			event.preventDefault();
-			event.stopPropagation();
-			openSearchInput();
-		};
-		document.addEventListener('keydown', handleGlobalKeydown, true);
-		return () => document.removeEventListener('keydown', handleGlobalKeydown, true);
 	}, [openSearchInput]);
 	useEffect(() => {
 		suppressAutoOpenRef.current = suppressAutoOpen;
@@ -546,7 +535,11 @@ export function useMessageSearchAutocomplete({
 					return opt.syntax.toLowerCase().includes(currentWordLower);
 				});
 				const MAX_TYPED_FILTERS = 15;
-				return currentWord ? filtered.slice(0, MAX_TYPED_FILTERS) : filtered;
+				if (!currentWord) return filtered;
+				const ranked = currentWord.startsWith('-')
+					? filtered
+					: rankSearchSuggestions(filtered, currentWord, (opt) => [opt.key, opt.syntax]);
+				return ranked.slice(0, MAX_TYPED_FILTERS);
 			}
 			case 'history': {
 				return [...SearchHistory.search(currentWord, historyKey)].slice(0, SEARCH_HISTORY_DISPLAY_LIMIT);
@@ -564,11 +557,12 @@ export function useMessageSearchAutocomplete({
 			case 'values': {
 				if (!currentFilter?.values) return [];
 				const searchTerm = currentWord.slice(currentFilter.syntax.length);
-				const matches = matchSorter(currentFilter.values, searchTerm, {
-					keys: ['value', 'label', 'description'],
-				});
-				const matchValues = new Set(matches.map((option) => option.value));
-				return currentFilter.values.filter((option) => matchValues.has(option.value));
+				return rankSearchSuggestions(
+					currentFilter.values,
+					searchTerm,
+					(option) => [option.value, option.label],
+					(option) => (option.description ? [option.description] : []),
+				);
 			}
 			case 'date': {
 				const dateTerm = currentFilter == null ? '' : currentWord.slice(currentFilter.syntax.length).trim();

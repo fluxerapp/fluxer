@@ -9,7 +9,7 @@ use fluxer_markdown_parser::ParserFlags;
 use fluxer_markdown_parser::plaintext::{
     Names, PlaintextOptions, canonical_id, parse_and_render_plaintext,
 };
-use md_plaintext::{PreviewContext, render_push_preview};
+use md_plaintext::{MarkdownSurface, PreviewContext, render_push_preview};
 
 const REGRESSION_MAX: f64 = 1.05;
 
@@ -136,7 +136,13 @@ fn main() {
     let mut c = Criterion::default().configure_from_args();
     let mut group = c.benchmark_group("md_preview_2k");
     group.bench_function("md_plaintext", |b| {
-        b.iter(|| render_push_preview(black_box(content.as_bytes()), black_box(native.clone())))
+        b.iter(|| {
+            render_push_preview(
+                black_box(content.as_bytes()),
+                MarkdownSurface::Message,
+                black_box(native.clone()),
+            )
+        })
     });
     group.bench_function("original_path", |b| {
         b.iter(|| original_path(black_box(content.as_bytes()), black_box(context.as_bytes())))
@@ -152,11 +158,13 @@ fn main() {
     group.finish();
     c.final_summary();
 
-    let same = render_push_preview(content.as_bytes(), native.clone()).ok()
+    let same = render_push_preview(content.as_bytes(), MarkdownSurface::Message, native.clone())
+        .ok()
         == original_path(content.as_bytes(), context.as_bytes());
     let ours = median_ns(2_001, || {
         black_box(render_push_preview(
             black_box(content.as_bytes()),
+            MarkdownSurface::Message,
             black_box(native.clone()),
         ))
         .ok();

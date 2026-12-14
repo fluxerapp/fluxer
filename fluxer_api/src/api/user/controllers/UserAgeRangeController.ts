@@ -40,8 +40,7 @@ export function UserAgeRangeController(app: HonoApp) {
 			statusCode: 200,
 			security: ['sessionToken'],
 			tags: ['Users'],
-			description:
-				'Removes the stored age range with the time it was received. After that, media in 18+ channels is blurred by default again in regions where that applies. The date of birth and settings do not change. When no age range is stored, the request still succeeds. Returns the updated user.',
+			description: 'Removes the stored age range from the current user and returns the updated user.',
 		}),
 		async (ctx) => {
 			return ctx.json(mapUserToPrivateResponse(await removeAgeRange(ctx.get('apiContext'), ctx.get('user'))));

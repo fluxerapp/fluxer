@@ -18,6 +18,8 @@ import {
 	useExpressionPickerHeaderPortal,
 } from '@app/features/expressions/components/popouts/ExpressionPickerPopout';
 import FavoriteGif from '@app/features/expressions/state/FavoriteGif';
+import FavoriteItems from '@app/features/favorites/state/FavoriteItems';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {downloadTextFile} from '@app/features/platform/utils/DownloadFile';
 import {modal, push} from '@app/features/ui/commands/ModalCommands';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
@@ -83,10 +85,11 @@ export const GifPickerView = observer(({onClose, selectGif}: GifPickerProps = {}
 			jumpToStartEdge();
 		}
 	}, [store.loading, store.shouldRenderSearchResults, store.searchTerm, jumpToStartEdge]);
+	const favoritesEnabled = FavoritesRollout.enabled;
 	useEffect(() => {
-		if (!store.isShowingFavorites || FavoriteGif.totalCount === 0) return;
+		if (favoritesEnabled || !store.isShowingFavorites || FavoriteGif.totalCount === 0) return;
 		void FavoriteGifCommands.refreshFavoriteGifPreviews();
-	}, [store.isShowingFavorites, FavoriteGif.totalCount]);
+	}, [favoritesEnabled, store.isShowingFavorites, FavoriteGif.totalCount]);
 	const handleOpenImport = useCallback(() => {
 		push(
 			modal(() => (
@@ -104,8 +107,8 @@ export const GifPickerView = observer(({onClose, selectGif}: GifPickerProps = {}
 		<GifPickerHeader
 			store={store}
 			inputRef={searchInputRef}
-			onOpenImport={isSelectionMode ? undefined : handleOpenImport}
-			onExportFavorites={isSelectionMode ? undefined : handleExportFavorites}
+			onOpenImport={isSelectionMode || favoritesEnabled ? undefined : handleOpenImport}
+			onExportFavorites={isSelectionMode || favoritesEnabled ? undefined : handleExportFavorites}
 			canExportFavorites={FavoriteGif.totalCount > 0}
 			data-flx="channel.pickers.gif.gif-picker-view.gif-picker-header"
 		/>
@@ -182,7 +185,10 @@ export const GifPickerView = observer(({onClose, selectGif}: GifPickerProps = {}
 			</div>
 		);
 	}
-	if (store.isShowingFavorites && FavoriteGif.totalCount === 0) {
+	const favoriteGifCount = favoritesEnabled
+		? FavoriteItems.items.filter((item) => item.kind === 'gif').length
+		: FavoriteGif.totalCount;
+	if (store.isShowingFavorites && favoriteGifCount === 0) {
 		return (
 			<div className={styles.gifPickerContainer} data-flx="channel.pickers.gif.gif-picker-view.gif-picker-container--3">
 				{headerElement}

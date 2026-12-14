@@ -68,6 +68,7 @@ pub type HeldReaction {
     reaction: ReactionFacts,
     channel: Int,
     message: Int,
+    answer: Option(Int),
     exclude: Option(String),
     decorated: JsonTree,
     event_facts: EventFacts,
@@ -326,14 +327,18 @@ fn holdable(
       exclude,
     )
   let found = {
-    use <- bool.guard(!event.is_reaction(name), Error(Nil))
+    use <- bool.guard(!event.has_session_id(name), Error(Nil))
     use <- bool.guard(scope != thread_dispatch.Unscoped, Error(Nil))
     use payload <- result.try(guild_threads.uniform(name, decorated))
     let message = send.message(state, name, payload)
     case message {
-      session.GuildDispatch(payload: raw, facts:, ..) ->
-        case facts.detail {
-          dispatch_facts.Reaction(
+      session.GuildDispatch(payload: raw, facts:, ..) -> {
+        let reaction = case facts.detail {
+          dispatch_facts.Reaction(found) -> Ok(found)
+          _ -> event.poll_vote_facts(name, payload)
+        }
+        case reaction {
+          Ok(
             dispatch_facts.ReactionFacts(
               channel: Some(channel),
               message: Some(message_id),
@@ -347,6 +352,7 @@ fn holdable(
               reaction:,
               channel:,
               message: message_id,
+              answer: event.poll_answer(name, payload),
               exclude:,
               decorated:,
               event_facts:,
@@ -354,6 +360,7 @@ fn holdable(
             ))
           _ -> Error(Nil)
         }
+      }
       _ -> Error(Nil)
     }
   }

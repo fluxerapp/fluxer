@@ -352,6 +352,8 @@ var volumeDirs = map[string]string{
 	"edge-data":        "edge",
 }
 
+func VolumeDirName(volume string) string { return volumeDirs[volume] }
+
 func (s *Stack) DataDir(volume string) (string, bool) {
 	name, ok := volumeDirs[volume]
 	if !ok {
@@ -532,6 +534,7 @@ func (s *Stack) Files(set *stack.Set, oldSecrets map[string]string) (envData, se
 	if envData, err = envfile.MarshalRaw(env); err != nil {
 		return nil, nil, err
 	}
+	s.Inst.State.EnvKeys = slices.Sorted(maps.Keys(env))
 	for _, k := range fluxerdSecrets() {
 		if _, ok := secrets[k]; !ok && oldSecrets[k] != "" {
 			secrets[k] = oldSecrets[k]
@@ -671,6 +674,13 @@ func (s *Stack) Prepare(ctx context.Context, set *stack.Set) error {
 func (s *Stack) Apply(ctx context.Context, set *stack.Set, warn func(msg, fix string), mode ApplyMode) (Applied, error) {
 	return s.apply(ctx, func() (Rendered, error) {
 		s.PinEdgeBind()
+		data, err := os.ReadFile(s.EnvFile())
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return Rendered{}, err
+		}
+		if err := s.KeepAdded(set, s.EnvFile(), data, warn); err != nil {
+			return Rendered{}, err
+		}
 		return s.Render(set)
 	}, warn, mode)
 }

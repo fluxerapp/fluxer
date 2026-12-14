@@ -4,8 +4,11 @@ import Channels from '@app/features/channel/state/Channels';
 import UnicodeEmojis from '@app/features/expressions/utils/UnicodeEmojis';
 import Guilds from '@app/features/guild/state/Guilds';
 import {HIDDEN_SPOILER_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
 import {formatTimestamp} from '@app/features/messaging/utils/markdown/DateFormatter';
-import {TimestampStyle} from '@app/features/messaging/utils/markdown/parser/Enums';
+import {parseMarkdownContent} from '@app/features/messaging/utils/markdown/MarkdownParseCache';
+import {markdownChildNodes} from '@app/features/messaging/utils/markdown/MarkdownRefs';
+import type {EmojiNode, LinkNode, MentionNode, Node} from '@app/features/messaging/utils/markdown/parser/Nodes';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import type {I18n} from '@lingui/core';
@@ -50,33 +53,6 @@ const SAID_DESCRIPTOR = msg({
 	comment:
 		'TTS sentence spoken for a normal message. {authorName} is the author display name, {formatted} is the speakable message body.',
 });
-const TTS_STYLE_MAP: Record<string, TimestampStyle> = {
-	t: TimestampStyle.ShortTime,
-	T: TimestampStyle.LongTime,
-	d: TimestampStyle.ShortDate,
-	D: TimestampStyle.LongDate,
-	f: TimestampStyle.ShortDateTime,
-	F: TimestampStyle.LongDateTime,
-	R: TimestampStyle.RelativeTime,
-};
-const USER_MENTION_PATTERN = /<@!?(\d+)>/g;
-const ROLE_MENTION_PATTERN = /<@&(\d+)>/g;
-const CHANNEL_MENTION_PATTERN = /<#(\d+)>/g;
-const CUSTOM_EMOJI_PATTERN = /<a?:([^:]+):\d+>/g;
-const SPOILER_PATTERN = /\|\|[^|]+\|\|/g;
-const SLASH_COMMAND_PATTERN = /<\/([^:]+):\d+>/g;
-const TIMESTAMP_PATTERN = /<t:(\d+)(?::([tTdDfFR]))?>/g;
-const CODE_BLOCK_PATTERN = /```[\s\S]*?```/g;
-const INLINE_CODE_PATTERN = /`([^`\n]+)`/g;
-const MASKED_LINK_PATTERN = /\[([^\]]+)\]\([^)]+\)/g;
-const BOLD_ITALIC_PATTERN = /\*{3}([\s\S]+?)\*{3}/g;
-const BOLD_PATTERN = /\*{2}([\s\S]+?)\*{2}/g;
-const UNDERLINE_PATTERN = /__([\s\S]+?)__/g;
-const STRIKETHROUGH_PATTERN = /~~([\s\S]+?)~~/g;
-const ITALIC_PATTERN = /\*([\s\S]+?)\*/g;
-const BLOCKQUOTE_PATTERN = /^>\s?/gm;
-const HEADER_PATTERN = /^(?:-#|#{1,3})\s+/gm;
-
 function formatUserMention(userId: string, guildId: string | null, i18n: I18n): string {
 	const user = Users.getUser(userId);
 	if (!user) {
@@ -102,50 +78,90 @@ function formatChannelMention(channelId: string, i18n: I18n): string {
 	return channel?.name ?? i18n._(UNKNOWN_CHANNEL_DESCRIPTOR);
 }
 
-function formatTimestampForTts(timestamp: number, style: string | undefined, i18n: I18n): string {
-	const resolvedStyle = (style ? TTS_STYLE_MAP[style] : undefined) ?? TimestampStyle.ShortDateTime;
-	return formatTimestamp(timestamp, resolvedStyle, i18n);
+function formatEmojiForTts(node: EmojiNode, i18n: I18n): string {
+	if (node.kind.kind === 'Custom') {
+		return ` ${i18n._(EMOJI_DESCRIPTOR, {emojiName: node.kind.name})} `;
+	}
+	const [baseName] = (UnicodeEmojis.getSurrogateName(node.kind.raw) ?? node.kind.name).split('::');
+	return ` ${baseName.replaceAll('_', ' ')} `;
 }
 
-function replaceUnicodeEmojiWithNames(text: string): string {
-	let result = '';
-	let cursor = 0;
-	for (const match of UnicodeEmojis.matchEmojiSurrogates(text)) {
-		if (match.name == null) {
-			continue;
-		}
-		const [baseName] = match.name.split('::');
-		result += `${text.slice(cursor, match.start)} ${baseName.replace(/_/g, ' ')} `;
-		cursor = match.end;
+function formatLinkForTts(node: LinkNode, guildId: string | null, i18n: I18n): string {
+	if (node.text) {
+		return formatNodeForTts(node.text, guildId, i18n);
 	}
-	return result + text.slice(cursor);
+	try {
+		const url = new URL(node.url);
+		return url.protocol === 'http:' || url.protocol === 'https:' ? url.host : node.url;
+	} catch {
+		return node.url;
+	}
+}
+
+function formatMentionForTts(node: MentionNode, guildId: string | null, i18n: I18n): string {
+	const {kind} = node;
+	switch (kind.kind) {
+		case 'User':
+			return formatUserMention(kind.id, guildId, i18n);
+		case 'Role':
+			return formatRoleMention(kind.id, guildId, i18n);
+		case 'Channel':
+			return formatChannelMention(kind.id, i18n);
+		case 'Command': {
+			const commandName = [kind.name, kind.subcommandGroup, kind.subcommand].filter(Boolean).join(' ');
+			return i18n._(SLASH_DESCRIPTOR, {commandName});
+		}
+		case 'Everyone':
+			return '@everyone';
+		case 'Here':
+			return '@here';
+		default:
+			return '';
+	}
+}
+
+function formatNodesForTts(nodes: ReadonlyArray<Node>, guildId: string | null, i18n: I18n): string {
+	return nodes.map((node) => formatNodeForTts(node, guildId, i18n)).join('');
+}
+
+function formatNodeForTts(node: Node, guildId: string | null, i18n: I18n): string {
+	switch (node.type) {
+		case 'Text':
+			return node.content;
+		case 'InlineCode':
+			return node.content;
+		case 'CodeBlock':
+			return ` ${i18n._(CODE_BLOCK_DESCRIPTOR)} `;
+		case 'Spoiler':
+			return ` ${i18n._(HIDDEN_SPOILER_DESCRIPTOR)} `;
+		case 'Mention':
+			return formatMentionForTts(node, guildId, i18n);
+		case 'Emoji':
+			return formatEmojiForTts(node, i18n);
+		case 'Timestamp':
+			return formatTimestamp(node.timestamp, node.style, i18n);
+		case 'Link':
+			return formatLinkForTts(node, guildId, i18n);
+		case 'List':
+			return ` ${node.items.map((item) => formatNodesForTts(item.children, guildId, i18n)).join(' ')} `;
+		case 'Table':
+		case 'TableRow':
+			return ` ${markdownChildNodes(node)
+				.map((child) => formatNodeForTts(child, guildId, i18n))
+				.join(' ')} `;
+		case 'Blockquote':
+		case 'Heading':
+		case 'Subtext':
+		case 'Alert':
+			return ` ${formatNodesForTts(node.children, guildId, i18n)} `;
+		default:
+			return formatNodesForTts(markdownChildNodes(node), guildId, i18n);
+	}
 }
 
 export function formatContentForTts(content: string, guildId: string | null, i18n: I18n): string {
-	let formatted = content;
-	formatted = formatted.replace(CODE_BLOCK_PATTERN, ` ${i18n._(CODE_BLOCK_DESCRIPTOR)} `);
-	formatted = formatted.replace(SPOILER_PATTERN, i18n._(HIDDEN_SPOILER_DESCRIPTOR));
-	formatted = formatted.replace(USER_MENTION_PATTERN, (_match, userId) => formatUserMention(userId, guildId, i18n));
-	formatted = formatted.replace(ROLE_MENTION_PATTERN, (_match, roleId) => formatRoleMention(roleId, guildId, i18n));
-	formatted = formatted.replace(CHANNEL_MENTION_PATTERN, (_match, channelId) => formatChannelMention(channelId, i18n));
-	formatted = formatted.replace(CUSTOM_EMOJI_PATTERN, (_match, emojiName) => i18n._(EMOJI_DESCRIPTOR, {emojiName}));
-	formatted = replaceUnicodeEmojiWithNames(formatted);
-	formatted = formatted.replace(SLASH_COMMAND_PATTERN, (_match, commandName) =>
-		i18n._(SLASH_DESCRIPTOR, {commandName}),
-	);
-	formatted = formatted.replace(TIMESTAMP_PATTERN, (_match, timestamp, style) =>
-		formatTimestampForTts(Number.parseInt(timestamp, 10), style, i18n),
-	);
-	formatted = formatted.replace(INLINE_CODE_PATTERN, '$1');
-	formatted = formatted.replace(MASKED_LINK_PATTERN, '$1');
-	formatted = formatted.replace(BOLD_ITALIC_PATTERN, '$1');
-	formatted = formatted.replace(BOLD_PATTERN, '$1');
-	formatted = formatted.replace(UNDERLINE_PATTERN, '$1');
-	formatted = formatted.replace(STRIKETHROUGH_PATTERN, '$1');
-	formatted = formatted.replace(ITALIC_PATTERN, '$1');
-	formatted = formatted.replace(BLOCKQUOTE_PATTERN, '');
-	formatted = formatted.replace(HEADER_PATTERN, '');
-	return formatted.replace(/\s+/g, ' ').trim();
+	const {nodes} = parseMarkdownContent({content, context: MarkdownContext.STANDARD_WITH_JUMBO});
+	return formatNodesForTts(nodes, guildId, i18n).replace(/\s+/g, ' ').trim();
 }
 
 export function formatMessageForTts(

@@ -557,7 +557,12 @@ export class AccountEngine {
 		if (response.type !== 'admitResult' || !response.ok || response.url === null) {
 			throw new Error(response.type === 'admitResult' ? (response.error ?? 'Admission refused') : 'Admission refused');
 		}
-		return {url: response.url, address: response.address, proxy: response.proxy};
+		return {
+			url: response.url,
+			address: response.address,
+			proxy: response.proxy,
+			pinnedCertificate: response.pinnedCertificate,
+		};
 	}
 
 	private hostRequest(message: Extract<EngineToHostMessage, {type: 'admit' | 'http'}>): Promise<HostToEngineMessage> {

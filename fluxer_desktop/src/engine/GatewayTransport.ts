@@ -3,8 +3,11 @@
 import type {LookupAddress} from 'node:dns';
 import {createRequire} from 'node:module';
 import {isIP, type LookupFunction, type Socket} from 'node:net';
+import {rootCertificates, type TLSSocket} from 'node:tls';
 import {errorMessage} from '@electron/common/ErrorMessage';
-import {Agent, type buildConnector, Client, type Dispatcher, Pool, ProxyAgent, WebSocket} from 'undici';
+import {verifyPinnedPeer} from '@electron/common/PinnedCertificate';
+import type {EngineTrustedCertificate} from '@electron/engine/HostProtocol';
+import {Agent, buildConnector, Client, type Dispatcher, Pool, ProxyAgent, Socks5ProxyAgent, WebSocket} from 'undici';
 
 const GATEWAY_CLOSE_GRACE_MS = 5_000;
 
@@ -25,6 +28,7 @@ interface GatewayTransportConnectRequest {
 	readonly url: string;
 	readonly address: string | null;
 	readonly proxy: string | null;
+	readonly pinnedCertificate: EngineTrustedCertificate | null;
 	readonly onEvent: (event: GatewayTransportEvent) => void;
 }
 
@@ -108,6 +112,18 @@ function pinnedLookup(address: string): LookupFunction {
 	};
 }
 
+function socketTrackingConnector(sockets: Set<Socket>, connect: buildConnector.connector): buildConnector.connector {
+	return (connectOpts, callback) =>
+		connect(connectOpts, (...args) => {
+			const socket = args[1];
+			if (socket != null) {
+				sockets.add(socket);
+				socket.once('close', () => sockets.delete(socket));
+			}
+			callback(...args);
+		});
+}
+
 function socketTrackingFactory(sockets: Set<Socket>): (origin: string | URL, opts: object) => Dispatcher {
 	return (origin, opts) =>
 		new Pool(origin, {
@@ -116,18 +132,85 @@ function socketTrackingFactory(sockets: Set<Socket>): (origin: string | URL, opt
 				const {connect} = clientOpts as {connect: buildConnector.connector};
 				return new Client(clientOrigin, {
 					...clientOpts,
-					connect: (connectOpts, callback) =>
-						connect(connectOpts, (...args) => {
-							const socket = args[1];
-							if (socket != null) {
-								sockets.add(socket);
-								socket.once('close', () => sockets.delete(socket));
-							}
-							callback(...args);
-						}),
+					connect: socketTrackingConnector(sockets, connect),
 				});
 			},
 		});
+}
+
+function isSocksProxy(proxy: string): boolean {
+	return new URL(proxy).protocol === 'socks5:';
+}
+
+function pinnedCertificateConnector(
+	fingerprint256: string,
+	connect: buildConnector.connector,
+): buildConnector.connector {
+	return (connectOpts, callback) =>
+		connect(connectOpts, (...args) => {
+			const socket = args[1];
+			if (socket == null || connectOpts.protocol !== 'https:') {
+				callback(...args);
+				return;
+			}
+			const failure = verifyPinnedPeer(socket as TLSSocket, fingerprint256, connectOpts.hostname);
+			if (failure !== null) {
+				socket.destroy();
+				callback(failure, null);
+				return;
+			}
+			callback(null, socket);
+		});
+}
+
+interface GatewayDispatcherOptions {
+	readonly proxy: string | null;
+	readonly address: string | null;
+	readonly pinnedCertificate: EngineTrustedCertificate | null;
+	readonly trust: {readonly ca?: Array<string>};
+	readonly sockets: Set<Socket>;
+	readonly factory: (origin: string | URL, opts: object) => Dispatcher;
+}
+
+function gatewayDispatcher({
+	proxy,
+	address,
+	pinnedCertificate,
+	trust,
+	sockets,
+	factory,
+}: GatewayDispatcherOptions): Dispatcher {
+	if (pinnedCertificate !== null) {
+		if (proxy !== null) {
+			throw new Error('A gateway whose certificate is trusted only for its instance needs a direct connection');
+		}
+		const lookup = address === null ? {} : {lookup: pinnedLookup(address)};
+		const authorityPem = pinnedCertificate.authorityPem;
+		if (authorityPem !== null) {
+			return new Agent({factory, connect: {...lookup, ca: [...(trust.ca ?? rootCertificates), authorityPem]}});
+		}
+		const connect = buildConnector({...trust, ...lookup, rejectUnauthorized: false, maxCachedSessions: 0});
+		return new Agent({
+			factory,
+			connect: pinnedCertificateConnector(pinnedCertificate.fingerprint256, connect),
+		});
+	}
+	if (proxy === null) {
+		return new Agent({
+			factory,
+			connect: {
+				...(address === null ? {} : {lookup: pinnedLookup(address)}),
+				...trust,
+			},
+		});
+	}
+	if (isSocksProxy(proxy)) {
+		return new Socks5ProxyAgent(proxy, {
+			requestTls: trust,
+			connect: socketTrackingConnector(sockets, buildConnector({})),
+		});
+	}
+	return new ProxyAgent({uri: proxy, proxyTunnel: true, requestTls: trust, proxyTls: trust, factory});
 }
 
 interface WebSocketGatewayTransportOptions {
@@ -137,19 +220,10 @@ interface WebSocketGatewayTransportOptions {
 function createWebSocketGatewayTransport(options: WebSocketGatewayTransportOptions = {}): GatewayTransportFactory {
 	const trustedCertificates = options.trustedCertificates ?? [];
 	const trust = trustedCertificates.length > 0 ? {ca: [...trustedCertificates]} : {};
-	return ({url, address, proxy, onEvent}) => {
+	return ({url, address, proxy, pinnedCertificate, onEvent}) => {
 		const sockets = new Set<Socket>();
 		const factory = socketTrackingFactory(sockets);
-		const dispatcher: Dispatcher =
-			proxy === null
-				? new Agent({
-						factory,
-						connect: {
-							...(address === null ? {} : {lookup: pinnedLookup(address)}),
-							...trust,
-						},
-					})
-				: new ProxyAgent({uri: proxy, proxyTunnel: true, requestTls: trust, proxyTls: trust, factory});
+		const dispatcher = gatewayDispatcher({proxy, address, pinnedCertificate, trust, sockets, factory});
 		let terminated = false;
 		let closeGraceTimer: ReturnType<typeof setTimeout> | null = null;
 		const finish = (event: GatewayTransportEvent): void => {
@@ -243,7 +317,8 @@ export function resolveGatewayTransport({
 		if (addon.connect !== null) {
 			const native = createNativeGatewayTransport(addon.connect);
 			return {
-				factory: (request) => (request.proxy === null ? native(request) : websocket(request)),
+				factory: (request) =>
+					request.proxy === null && request.pinnedCertificate === null ? native(request) : websocket(request),
 				kind: 'native',
 				loadError: null,
 			};

@@ -378,6 +378,8 @@ export const EmbedImage: FC<EmbedImageProps> = observer(
 			proxyURL: animated ? src : undefined,
 			naturalWidth: animated ? naturalWidth : undefined,
 			naturalHeight: animated ? naturalHeight : undefined,
+			favoriteSrc: originalSrc,
+			favoriteProxySrc: src,
 		});
 		const resolvedContainerStyle: React.CSSProperties = {
 			...containerStyle,

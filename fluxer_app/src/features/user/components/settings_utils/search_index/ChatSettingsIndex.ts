@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {
 	HIDE_MUTED_CHANNELS_DESCRIPTOR,
 	MARK_AS_READ_DESCRIPTOR,
@@ -59,7 +60,7 @@ const SEND_ANIMATION_DESCRIPTOR = msg({
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
 });
 const AUTOMATICALLY_SEND_GIFS_FROM_THE_PICKER_WITHOUT_CONFIRMATION_DESCRIPTOR = msg({
-	message: 'Automatically send GIFs from the picker without confirmation',
+	message: 'Automatically send GIFs and favorites from the pickers without confirmation',
 	comment: 'Settings search entry description. One-line summary of what the settings search entry controls.',
 });
 
@@ -502,6 +503,7 @@ export const chatSettingsIndex: Array<SearchableSettingDescriptor> = [
 		description: CHOOSE_HOW_STARRED_GIF_FAVORITES_ARE_STORED_DESCRIPTOR,
 		audience: 'advanced',
 		tags: ['chat', 'media'],
+		isVisible: () => !FavoritesRollout.enabled,
 	},
 	{
 		id: 'chat-settings-media-buttons',

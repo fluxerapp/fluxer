@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {type ChannelID, createMessageID, type MessageID, type UserID} from '@app/api/BrandedTypes';
-import {deleteOneOrMany, fetchMany, fetchOne, upsertOne} from '@app/api/database/CassandraQueryExecution';
+import {fetchMany, fetchOne, upsertOne} from '@app/api/database/CassandraQueryExecution';
 import type {SavedMessageRow} from '@app/api/database/types/UserTypes';
 import {SavedMessage} from '@app/api/models/SavedMessage';
 import {SavedMessages} from '@app/api/Tables';
@@ -55,13 +55,5 @@ export class SavedMessageRepository {
 		};
 		await upsertOne(SavedMessages.upsertAll(savedMessageRow));
 		return new SavedMessage(savedMessageRow);
-	}
-
-	async deleteSavedMessage(userId: UserID, messageId: MessageID): Promise<void> {
-		await deleteOneOrMany(SavedMessages.deleteByPk({user_id: userId, message_id: messageId}));
-	}
-
-	async deleteAllSavedMessages(userId: UserID): Promise<void> {
-		await deleteOneOrMany(SavedMessages.delete({where: SavedMessages.where.eq('user_id')}).bind({user_id: userId}));
 	}
 }

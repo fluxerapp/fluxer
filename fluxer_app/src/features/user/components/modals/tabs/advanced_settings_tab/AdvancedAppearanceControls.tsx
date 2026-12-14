@@ -4,6 +4,7 @@ import * as AccessibilityCommands from '@app/features/accessibility/commands/Acc
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import HiddenGuildListButtons from '@app/features/guild/state/HiddenGuildListButtons';
 import HiddenPlutoniumButton from '@app/features/premium/state/HiddenPlutoniumButton';
+import {getPremiumProductName} from '@app/features/premium/utils/PremiumUtils';
 import WindowsFont from '@app/features/theme/state/WindowsFont';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import {SwitchGroup, SwitchGroupItem} from '@app/features/ui/components/SwitchGroup';
@@ -130,7 +131,7 @@ export const PlutoniumButtonControl = observer(() => {
 	const {i18n} = useLingui();
 	return (
 		<Switch
-			ariaLabel={i18n._(SHOW_PLUTONIUM_BUTTON_DESCRIPTOR)}
+			ariaLabel={i18n._(SHOW_PLUTONIUM_BUTTON_DESCRIPTOR, {premiumProductName: getPremiumProductName()})}
 			value={!HiddenPlutoniumButton.hidden}
 			onChange={(value) => (value ? HiddenPlutoniumButton.show() : HiddenPlutoniumButton.hide())}
 			compact

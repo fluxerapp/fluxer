@@ -36,7 +36,7 @@ func Promised(set *stack.Set, custom []byte, k settings.Key) []string {
 	switch k.Name {
 	case settings.EngineHost:
 		return nil
-	case settings.EdgeMode, settings.IPv6, settings.ImagesRegistry, settings.StorageEndpoint, settings.VoiceBundled, settings.DataFolder, settings.ImageRepository:
+	case settings.EdgeMode, settings.IPv6, settings.ImagesRegistry, settings.StorageEndpoint, settings.VoiceBundled, settings.DataFolder, settings.ImageRepository, settings.TempMemory:
 		return slices.Clone(stack.Services)
 	case settings.MemoryProfile:
 		return settings.Services(set, custom, append(stack.ProfileKeys(set), stack.SizingKeys()...))
@@ -122,7 +122,7 @@ func Prepare(inst *instance.Instance, changes map[string]*string) (*Prepared, er
 			}
 		}
 		current, had := st.Settings[name]
-		broken := brokenVAPID(st, name)
+		broken := brokenVAPID(st, name) || unsetSecret(st, name)
 		repairs = repairs && (broken || had && validate(k, current) != nil)
 		if v == nil {
 			delete(next, name)
@@ -175,6 +175,13 @@ func Prepare(inst *instance.Instance, changes map[string]*string) (*Prepared, er
 
 func searchSetting(name string) bool {
 	return name == stack.MeilisearchBundledVar || name == stack.SearchURLVar || name == stack.SearchEngineVar
+}
+
+func unsetSecret(st *instance.State, name string) bool {
+	if v, ok := st.Settings[name]; ok {
+		return secrets.IsUnset(v)
+	}
+	return secrets.IsUnset(st.Secrets[name])
 }
 
 func brokenVAPID(st *instance.State, name string) bool {

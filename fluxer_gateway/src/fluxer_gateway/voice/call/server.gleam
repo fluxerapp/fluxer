@@ -1380,22 +1380,20 @@ fn join_session(
     Error(Nil) -> False
   }
   let candidate = state.put_entry(call, value)
-  case same_member && same_connection {
-    True ->
-      case current == Ok(value) {
-        True -> #(Running(server), Ok(Nil))
-        False -> {
-          let next = state.replace_entry(call, value)
-          case join_violation(next, max) {
-            Error(reason) -> #(Running(server), Error(reason))
-            Ok(Nil) -> {
-              sync_counts(call, next)
-              #(continue(server, publish_update(next)), Ok(Nil))
-            }
-          }
+  let rejoin = same_member && same_connection
+  case rejoin, rejoin && current == Ok(value) {
+    True, True -> #(Running(server), Ok(Nil))
+    True, False -> {
+      let next = state.replace_entry(call, value)
+      case join_violation(next, max) {
+        Error(reason) -> #(Running(server), Error(reason))
+        Ok(Nil) -> {
+          sync_counts(call, next)
+          #(continue(server, publish_update(next)), Ok(Nil))
         }
       }
-    False ->
+    }
+    False, _ ->
       case join_violation(candidate, max) {
         Error(reason) -> #(Running(server), Error(reason))
         Ok(Nil) -> {
@@ -1811,19 +1809,7 @@ fn publish_rings(call: Call, users: List(UserId)) -> Nil {
           |> list.map(id.user_id_to_int)
           |> push_recipients.known_blocked
         list.each(users, fn(user) {
-          let others = list.filter(recipients, fn(other) { other != user })
-          let suppressed = case
-            others,
-            dict.get(blocked, id.user_id_to_int(user))
-          {
-            [], _ -> False
-            _, Error(Nil) -> True
-            _, Ok(ids) ->
-              list.all(others, fn(other) {
-                list.contains(ids, id.user_id_to_int(other))
-              })
-          }
-          case suppressed {
+          case ring_suppressed(recipients, blocked, user) {
             True -> Nil
             False -> {
               let _ =
@@ -1833,13 +1819,7 @@ fn publish_rings(call: Call, users: List(UserId)) -> Nil {
                   message:,
                   started_at_ms: started,
                   expires_at_ms: started + ring_timeout_ms(),
-                  caller: option.map(caller, fn(found) {
-                    job.Caller(
-                      id: id.user_id_to_int(found.id),
-                      name: found.name,
-                      avatar: found.avatar,
-                    )
-                  }),
+                  caller: option.map(caller, ring_caller),
                 )
               Nil
             }
@@ -1849,6 +1829,30 @@ fn publish_rings(call: Call, users: List(UserId)) -> Nil {
       Nil
     }
   }
+}
+
+fn ring_suppressed(
+  recipients: List(UserId),
+  blocked: Dict(Int, List(Int)),
+  user: UserId,
+) -> Bool {
+  let others = list.filter(recipients, fn(other) { other != user })
+  case others, dict.get(blocked, id.user_id_to_int(user)) {
+    [], _ -> False
+    _, Error(Nil) -> True
+    _, Ok(ids) ->
+      list.all(others, fn(other) {
+        list.contains(ids, id.user_id_to_int(other))
+      })
+  }
+}
+
+fn ring_caller(found: Caller) -> job.Caller {
+  job.Caller(
+    id: id.user_id_to_int(found.id),
+    name: found.name,
+    avatar: found.avatar,
+  )
 }
 
 fn to_recipients(call: Call, event: String, payload: RawJson) -> Nil {

@@ -1,9 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {type BudgetEnv, budgetEnvFor} from '@app/api/auth/AccountBudgets';
-import {createChannelID, createGuildID, createInviteCode, createMessageID, createUserID} from '@app/api/BrandedTypes';
+import {
+	createChannelID,
+	createGuildID,
+	createInviteCode,
+	createMessageID,
+	createSavedMessageItemID,
+	createUserID,
+} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
+import {favoritesActiveForUser} from '@app/api/favorites/FavoritesConfig';
 import {Logger} from '@app/api/Logger';
 import type {User} from '@app/api/models/User';
 import {
@@ -20,8 +28,11 @@ import {
 } from '@app/api/report/LimitedReporterPolicy';
 import {ReportStatus, reportStatusToString} from '@app/api/report/ReportModels';
 import type {ReportFlowRecord, ReportService} from '@app/api/report/ReportService';
-import {assertTierAllows, getAccountTier, NO_TIER_CONTEXT} from '@app/api/user/AccountTier';
+import {decodeSnapshot} from '@app/api/saved_messages/SavedMessageSnapshot';
+import {SavedMessageStore} from '@app/api/saved_messages/SavedMessageStore';
+import {assertTierAllows, NO_TIER_CONTEXT} from '@app/api/user/AccountTier';
 import {TierGatedActions} from '@fluxer/constants/src/AccountTierConstants';
+import {UnknownFavoriteItemError} from '@fluxer/errors/src/domains/favorites/UnknownFavoriteItemError';
 import {requireClientIp} from '@fluxer/ip_utils/src/ClientIp';
 import type {
 	ReportFlowGuildSubmissionRequest,
@@ -98,6 +109,14 @@ export class ReportRequestService {
 		);
 	}
 
+	private async savedCopy(user: User, itemId: bigint) {
+		const item = await SavedMessageStore.getItem(user.id, createSavedMessageItemID(itemId));
+		const row = item ? await SavedMessageStore.getSnapshot(user.id, item.item_id) : null;
+		const snapshot = row ? decodeSnapshot(row.snapshot) : null;
+		if (!item || !snapshot) throw new UnknownFavoriteItemError();
+		return {item, snapshot};
+	}
+
 	async reportUser({user, data, request}: ReportUserRequestContext<ReportUserRequest>): Promise<ReportResponse> {
 		const urgent = isUrgentLegacyCategory('user', data.category);
 		return this.admitAndStore(user, request, {type: 'user', id: BigInt(data.user_id)}, urgent, () =>
@@ -140,6 +159,18 @@ export class ReportRequestService {
 		viewer: ThreadViewer;
 	}): Promise<ReportResponse> {
 		const flow = this.resolveInAppFlow(user, 'message', data, locale);
+		if (data.saved_item_id !== undefined && (await favoritesActiveForUser(user.id))) {
+			const saved = await this.savedCopy(user, data.saved_item_id);
+			return this.admitAndStore(user, request, {type: 'message', id: saved.item.message_id}, flow.urgent, () =>
+				this.reportService.reportSavedMessage(
+					this.createReporter(user, flow.urgent),
+					saved.snapshot,
+					{guildId: saved.item.guild_id, channelId: saved.item.channel_id, messageId: saved.item.message_id},
+					flow.category,
+					flow.record,
+				),
+			);
+		}
 		return this.admitAndStore(user, request, {type: 'message', id: BigInt(data.message_id)}, flow.urgent, () =>
 			this.reportService.reportMessage(
 				this.createReporter(user, flow.urgent),
@@ -283,7 +314,6 @@ export class ReportRequestService {
 			email: user.email,
 			fullLegalName: null,
 			countryOfResidence: null,
-			tier: getAccountTier(user),
 			urgent,
 		};
 	}

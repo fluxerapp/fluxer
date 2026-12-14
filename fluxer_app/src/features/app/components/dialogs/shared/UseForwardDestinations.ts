@@ -30,6 +30,7 @@ import Guilds from '@app/features/guild/state/Guilds';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import type {ForwardMediaSelection} from '@app/features/messaging/commands/MessageCommands';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
+import {getEffectiveChannelMatureContent} from '@app/features/messaging/utils/ContentWarningUtils';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import Permission from '@app/features/permissions/state/Permission';
 import {formatPermissionLabel} from '@app/features/permissions/utils/PermissionUtils';
@@ -234,9 +235,10 @@ function resolveForwardMediaNeeds(
 
 function canReceiveAgeRestrictedMedia(channel: Channel): boolean {
 	if (channel.type === ChannelTypes.DM_PERSONAL_NOTES) return true;
-	if (channel.nsfw) return true;
-	if (channel.guildId == null) return false;
-	return Guilds.getGuild(channel.guildId)?.nsfwLevel === GuildNSFWLevel.AGE_RESTRICTED;
+	if (channel.guildId == null) return channel.nsfw;
+	const guild = Guilds.getGuild(channel.guildId);
+	if (guild?.nsfwLevel === GuildNSFWLevel.AGE_RESTRICTED) return true;
+	return getEffectiveChannelMatureContent(channel, guild);
 }
 
 function resolveAgeRestrictedDisableReason(

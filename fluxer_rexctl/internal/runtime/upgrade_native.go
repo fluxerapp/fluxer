@@ -108,9 +108,18 @@ func (u nativeUpgrades) Sizes(ctx context.Context, to *release.Release, backup s
 	} else if n := treeSize(u.r.n.ReleaseDir(u.r.inst.State.Release)); n > 0 {
 		download = int64(n)
 	}
-	if backup == settings.BackupOff {
+	switch backup {
+	case settings.BackupOff:
 		saved = 0
-	} else {
+	case settings.BackupWithoutUploads:
+		size := treeSize(u.r.n.Root())
+		for _, v := range uploadsVolumes {
+			if dir, ok := u.r.n.DataDir(v); ok {
+				size -= min(treeSize(dir), size)
+			}
+		}
+		saved = int64(size)
+	default:
 		saved = int64(treeSize(u.r.n.Root()))
 	}
 	return download, saved

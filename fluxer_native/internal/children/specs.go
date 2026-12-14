@@ -290,7 +290,7 @@ func Prepare(ctx context.Context, c Config, specs []spec.Child) error {
 			return fmt.Errorf("%s is empty, so the bundled %s cannot start", key, svc)
 		}
 	}
-	if err := os.RemoveAll(c.Layout.TmpRoot()); err != nil {
+	if err := emptyDir(c.Layout.TmpRoot()); err != nil {
 		return err
 	}
 	dirs := []string{c.Layout.NATSDir(), c.Layout.EdgeDir(), c.Layout.PGSocketDir()}
@@ -322,6 +322,28 @@ func Prepare(ctx context.Context, c Config, specs []spec.Child) error {
 		}
 	}
 	return PreparePostgres(ctx, c)
+}
+
+func emptyDir(dir string) error {
+	ents, err := os.ReadDir(dir)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	for _, e := range ents {
+		p := filepath.Join(dir, e.Name())
+		if err := os.RemoveAll(p); err != nil {
+			if !e.IsDir() {
+				return err
+			}
+			if err := emptyDir(p); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func Refresh(c Config, specs []spec.Child) ([]string, error) {

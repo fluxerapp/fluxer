@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import MemesPicker from '@app/features/emoji/state/MemesPicker';
 import type {Gif} from '@app/features/expressions/commands/GifCommands';
 import type {FavoriteMeme} from '@app/features/expressions/models/FavoriteMeme';
 import type {GuildSticker} from '@app/features/expressions/models/GuildSticker';
 import * as GifSlugUtils from '@app/features/expressions/utils/GifSlugUtils';
+import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
+import type {FavoriteItem} from '@app/features/favorites/models/FavoriteItem';
+import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
+import {favoriteItemLink} from '@app/features/favorites/utils/FavoriteTargets';
 import {UploadingAttachment} from '@app/features/messaging/models/UploadingAttachment';
 import AttachmentUrlRefresher from '@app/features/messaging/state/AttachmentUrlRefresher';
 import {isApiAttachmentUrl} from '@app/features/messaging/utils/ApiAttachmentUrl';
@@ -100,6 +105,13 @@ export const useTextareaExpressionHandlers = ({
 			const insertMemeUrl = async () => {
 				appendText(await AttachmentUrlRefresher.refresh(meme.url));
 			};
+			const sendMemeLink = async () => {
+				const link = await AttachmentUrlRefresher.refresh(meme.url);
+				if (channelId != null && !ActiveComposer.accepts(channelId)) return;
+				MemesPicker.recordMemeUse(meme.id);
+				if (autoSend) sendOptimisticMessage({content: link}, {hasAttachments: false});
+				else appendText(link);
+			};
 			const providerShareUrl =
 				meme.gifProvider && meme.gifSlug ? GifSlugUtils.buildShareUrl(meme.gifProvider, meme.gifSlug) : null;
 			if (providerShareUrl) {
@@ -108,6 +120,8 @@ export const useTextareaExpressionHandlers = ({
 				} else {
 					appendText(providerShareUrl);
 				}
+			} else if (FavoritesRollout.enabled) {
+				void sendMemeLink();
 			} else if (autoSend || isApiAttachmentUrl(meme.url)) {
 				const uploadingAttachment = UploadingAttachment.fromDescriptor({
 					filename: meme.filename,
@@ -124,6 +138,21 @@ export const useTextareaExpressionHandlers = ({
 			}
 		};
 		return ComponentBus.subscribe('FAVORITE_MEME_SELECT', handleFavoriteMemeSelect);
+	}, [appendText, sendOptimisticMessage, enabled, channelId]);
+	useEffect(() => {
+		const handleFavoriteItemSelect = async (payload?: unknown) => {
+			if (!enabled || (channelId != null && !ActiveComposer.accepts(channelId))) return;
+			const {item, autoSend} = (payload ?? {}) as {item?: FavoriteItem; autoSend?: boolean};
+			if (!item) return;
+			const link = await AttachmentUrlRefresher.refresh(favoriteItemLink(item));
+			if (channelId != null && !ActiveComposer.accepts(channelId)) return;
+			if (!item.optimistic) FavoriteItemCommands.recordUse(item);
+			if (autoSend) sendOptimisticMessage({content: link}, {hasAttachments: false});
+			else appendText(link);
+		};
+		return ComponentBus.subscribe('FAVORITE_ITEM_SELECT', (payload) => {
+			void handleFavoriteItemSelect(payload);
+		});
 	}, [appendText, sendOptimisticMessage, enabled, channelId]);
 	useEffect(() => {
 		const handleInsertMention = (payload?: unknown) => {

@@ -25,8 +25,7 @@ export function AttachmentController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'sessionToken'],
 			tags: ['Messages'],
-			description:
-				'Reissues the expiring signature on attachment URLs. Returns one entry per requested URL, in the order they were requested, each pairing the URL exactly as it was sent with a freshly signed copy. A URL that is not an attachment URL of this instance is returned unchanged. No membership or existence check is performed. When the instance serves attachments through the API, the refreshed URL points at the API and has no signature.',
+			description: 'Returns freshly signed copies of attachment URLs.',
 		}),
 		async (ctx) => {
 			const urls = ctx.req.valid('json').attachment_urls;

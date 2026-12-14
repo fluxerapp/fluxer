@@ -28,6 +28,7 @@ const INPUT_SLICE_SIZE = 500;
 const VALIDATION_CHUNK_SIZE = 25;
 const DELETION_CHUNK_SIZE = 10;
 const STATUS_TTL_SECONDS = seconds('1 hour');
+const FAILED_IDS_SHOWN = 20;
 const messageShredTask: WorkerTaskHandler = async (payload, helpers) => {
 	const data = PayloadSchema.parse(payload);
 	helpers.logger.debug({payload: data}, 'Processing messageShred task');
@@ -39,6 +40,7 @@ const messageShredTask: WorkerTaskHandler = async (payload, helpers) => {
 	let skippedCount = 0;
 	let processedCount = 0;
 	let totalValidCount = 0;
+	const failed: Array<string> = [];
 	const persistStatus = async (
 		status: 'in_progress' | 'completed' | 'failed',
 		extra?: {
@@ -121,7 +123,7 @@ const messageShredTask: WorkerTaskHandler = async (payload, helpers) => {
 			totalValidCount += deletableChunk.length;
 			await persistStatus('in_progress');
 			for (const deletionChunk of chunkArray(deletableChunk, DELETION_CHUNK_SIZE)) {
-				await Promise.all(
+				const results = await Promise.allSettled(
 					deletionChunk.map(
 						async ({channelId, messageId, message}: {channelId: ChannelID; messageId: MessageID; message: Message}) => {
 							await purgeMessageAttachments(message, storageService, purgeQueue);
@@ -129,13 +131,29 @@ const messageShredTask: WorkerTaskHandler = async (payload, helpers) => {
 						},
 					),
 				);
-				processedCount += deletionChunk.length;
+				const deleted = deletionChunk.filter((entry, index) => {
+					const result = results[index]!;
+					if (result.status === 'fulfilled') {
+						return true;
+					}
+					failed.push(`${entry.channelId}/${entry.messageId}`);
+					helpers.logger.error(
+						{error: result.reason, jobId: data.job_id, channelId: entry.channelId, messageId: entry.messageId},
+						'Failed to delete a message in a message shred job',
+					);
+					return false;
+				});
+				processedCount += deleted.length;
+				if (deleted.length === 0) {
+					await persistStatus('in_progress');
+					continue;
+				}
 				await deleteMessageSearchDocuments(
-					deletionChunk.map(({messageId}) => messageId),
+					deleted.map(({messageId}) => messageId),
 					{context: {source: 'message_shred', jobId: data.job_id}},
 				);
 				const messagesByChannel = new Map<ChannelID, Array<Message>>();
-				for (const {channelId, message} of deletionChunk) {
+				for (const {channelId, message} of deleted) {
 					const channelMessages = messagesByChannel.get(channelId) ?? [];
 					channelMessages.push(message);
 					messagesByChannel.set(channelId, channelMessages);
@@ -157,8 +175,26 @@ const messageShredTask: WorkerTaskHandler = async (payload, helpers) => {
 			}
 		}
 	};
-	for (const entriesSlice of chunkArray(data.entries, INPUT_SLICE_SIZE)) {
-		await processSlice(entriesSlice);
+	try {
+		for (const entriesSlice of chunkArray(data.entries, INPUT_SLICE_SIZE)) {
+			await processSlice(entriesSlice);
+		}
+	} catch (error) {
+		const reason = error instanceof Error ? error.message : String(error);
+		await persistStatus('failed', {
+			failed_at: new Date().toISOString(),
+			error: `Stopped after deleting ${processedCount} of ${totalValidCount} messages: ${reason}`.slice(0, 4000),
+		});
+		throw error;
+	}
+	if (failed.length > 0) {
+		const shown = failed.slice(0, FAILED_IDS_SHOWN).join(', ');
+		const more = failed.length > FAILED_IDS_SHOWN ? ` and ${failed.length - FAILED_IDS_SHOWN} more` : '';
+		await persistStatus('failed', {
+			failed_at: new Date().toISOString(),
+			error: `Could not delete ${failed.length} of ${totalValidCount} messages (channel/message): ${shown}${more}`,
+		});
+		return;
 	}
 	await persistStatus('completed', {
 		completed_at: new Date().toISOString(),

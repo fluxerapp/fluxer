@@ -21,14 +21,6 @@ const STAFF_DM_ACCESS_FAILED_MESSAGE_DESCRIPTOR = msg({
 	message: 'Something went wrong while saving this setting. Please try again in a moment.',
 	comment: 'Body of the error modal shown when toggling staff DM access fails.',
 });
-const MENTION_BYPASS_FAILED_TITLE_DESCRIPTOR = msg({
-	message: "Couldn't update mention suppression bypass",
-	comment: 'Title of the error modal shown when toggling mention suppression bypass fails.',
-});
-const MENTION_BYPASS_FAILED_MESSAGE_DESCRIPTOR = msg({
-	message: 'Something went wrong while saving this setting. Please try again in a moment.',
-	comment: 'Body of the error modal shown when toggling mention suppression bypass fails.',
-});
 
 function showStaffControlErrorModal(title: string, message: string, flxKey: string): void {
 	ModalCommands.push(modal(() => <GenericErrorModal title={title} message={message} data-flx={flxKey} />));
@@ -36,10 +28,6 @@ function showStaffControlErrorModal(title: string, message: string, flxKey: stri
 const ALLOW_DIRECT_MESSAGES_WITH_THIS_USER_DESCRIPTOR = msg({
 	message: 'Allow direct messages with this user',
 	comment: 'Staff-only setting that allows the current staff member and selected user to exchange direct messages.',
-});
-const BYPASS_MENTION_SUPPRESSION_DESCRIPTOR = msg({
-	message: 'Bypass mention suppression',
-	comment: 'Setting label that bypasses mention suppression for the current user.',
 });
 
 interface StaffUserControlsMenuItemsProps {
@@ -70,7 +58,6 @@ function toggleUserIdList(userIds: ReadonlyArray<string>, userId: string, enable
 export const StaffUserControlsMenuItems: React.FC<StaffUserControlsMenuItemsProps> = observer(({user}) => {
 	const {i18n} = useLingui();
 	const staffDmAccessUserIds = UserSettings.staffDmAccessUserIds;
-	const mentionBypassUserIds = UserSettings.suppressUnprivilegedSelfMentionsBypassUserIds;
 	const handleStaffDmAccessChange = useCallback(
 		(checked: boolean) => {
 			void UserSettingsCommands.update({
@@ -85,36 +72,13 @@ export const StaffUserControlsMenuItems: React.FC<StaffUserControlsMenuItemsProp
 		},
 		[staffDmAccessUserIds, user.id, i18n],
 	);
-	const handleMentionBypassChange = useCallback(
-		(checked: boolean) => {
-			void UserSettingsCommands.update({
-				suppressUnprivilegedSelfMentionsBypassUserIds: toggleUserIdList(mentionBypassUserIds, user.id, checked),
-			}).catch(() => {
-				showStaffControlErrorModal(
-					i18n._(MENTION_BYPASS_FAILED_TITLE_DESCRIPTOR),
-					i18n._(MENTION_BYPASS_FAILED_MESSAGE_DESCRIPTOR),
-					'ui.action-menu.items.staff-user-controls-menu-items.mention-bypass.generic-error-modal',
-				);
-			});
-		},
-		[mentionBypassUserIds, user.id, i18n],
-	);
 	return (
-		<>
-			<CheckboxItem
-				checked={staffDmAccessUserIds.includes(user.id)}
-				onCheckedChange={handleStaffDmAccessChange}
-				data-flx="ui.action-menu.items.staff-user-controls-menu-items.checkbox-item"
-			>
-				{i18n._(ALLOW_DIRECT_MESSAGES_WITH_THIS_USER_DESCRIPTOR)}
-			</CheckboxItem>
-			<CheckboxItem
-				checked={mentionBypassUserIds.includes(user.id)}
-				onCheckedChange={handleMentionBypassChange}
-				data-flx="ui.action-menu.items.staff-user-controls-menu-items.checkbox-item--2"
-			>
-				{i18n._(BYPASS_MENTION_SUPPRESSION_DESCRIPTOR)}
-			</CheckboxItem>
-		</>
+		<CheckboxItem
+			checked={staffDmAccessUserIds.includes(user.id)}
+			onCheckedChange={handleStaffDmAccessChange}
+			data-flx="ui.action-menu.items.staff-user-controls-menu-items.checkbox-item"
+		>
+			{i18n._(ALLOW_DIRECT_MESSAGES_WITH_THIS_USER_DESCRIPTOR)}
+		</CheckboxItem>
 	);
 });

@@ -30,6 +30,7 @@ export const DEFAULT_REQUEST_BODY_LIMIT = jsonAssetBodyLimit({[largestJsonAssetK
 
 const routeBodyLimits = new WeakMap<object, number>();
 const multipartUploadRoutes = new WeakSet<object>();
+const rawUploadRoutes = new WeakSet<object>();
 const limiters = new Map<number, MiddlewareHandler>();
 
 export function RequestBodyLimit(maxBytes: number): MiddlewareHandler<HonoEnv> {
@@ -45,6 +46,14 @@ export function MultipartUploadRoute(): MiddlewareHandler<HonoEnv> {
 		await next();
 	};
 	multipartUploadRoutes.add(marker);
+	return marker;
+}
+
+export function RawUploadRoute(): MiddlewareHandler<HonoEnv> {
+	const marker: MiddlewareHandler<HonoEnv> = async (_ctx, next) => {
+		await next();
+	};
+	rawUploadRoutes.add(marker);
 	return marker;
 }
 
@@ -74,6 +83,10 @@ export function isMultipartUploadRequest(ctx: Context<HonoEnv>): boolean {
 	);
 }
 
+export function isRawUploadRequest(ctx: Context<HonoEnv>): boolean {
+	return matchedRouteHandlers(ctx).some((handler) => rawUploadRoutes.has(handler));
+}
+
 function limiterFor(maxSize: number): MiddlewareHandler {
 	let limiter = limiters.get(maxSize);
 	if (!limiter) {
@@ -95,7 +108,7 @@ export const RequestBodyLimitMiddleware = createMiddleware<HonoEnv>(async (ctx, 
 		await next();
 		return;
 	}
-	if (isMultipartUploadRequest(ctx)) {
+	if (isMultipartUploadRequest(ctx) || isRawUploadRequest(ctx)) {
 		setRequestMetricsClass(ctx, 'upload');
 		await next();
 		return;

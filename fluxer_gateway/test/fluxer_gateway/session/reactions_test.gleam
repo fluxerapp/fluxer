@@ -5,6 +5,7 @@ import fluxer_gateway/core/raw_json
 import fluxer_gateway/session/reactions.{Buffered}
 import gleam/bit_array
 import gleam/list
+import gleam/option.{Some}
 import gleam/string
 import gleeunit/should
 
@@ -69,4 +70,17 @@ pub fn remove_without_match_is_not_cancelled_test() {
   let held = reactions.new() |> hold(reaction("1", "2", "a"))
   reactions.cancel(held, facts(reaction("1", "2", "b")))
   |> should.equal(Error(Nil))
+}
+
+pub fn vote_batch_lists_user_and_answer_test() {
+  let payload =
+    reactions.vote_batch([
+      #(facts(reaction("1", "2", "a")), Some(3)),
+      #(facts(reaction("1", "4", "a")), Some(5)),
+    ])
+  let assert Ok(text) = bit_array.to_string(raw_json.to_bits(payload))
+  text
+  |> should.equal(
+    "{\"channel_id\":\"10\",\"message_id\":\"1\",\"votes\":[{\"user_id\":\"2\",\"answer_id\":3},{\"user_id\":\"4\",\"answer_id\":5}]}",
+  )
 }

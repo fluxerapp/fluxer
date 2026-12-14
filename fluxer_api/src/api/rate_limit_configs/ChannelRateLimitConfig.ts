@@ -88,6 +88,26 @@ export const ChannelRateLimitConfigs = {
 		bucket: 'channel:reactions::channel_id',
 		config: {limit: 30, windowMs: ms('10 seconds')},
 	} as RouteRateLimitConfig,
+	CHANNEL_POLL_VOTES: {
+		bucket: 'channel:poll_votes::channel_id',
+		config: {limit: 30, windowMs: ms('10 seconds')},
+	} as RouteRateLimitConfig,
+	CHANNEL_POLL_VOTE_EVENTS: {
+		bucket: 'channel:poll_vote_events::channel_id',
+		config: {limit: 30, windowMs: ms('10 seconds'), exemptFromGlobal: true},
+	} as RouteRateLimitConfig,
+	CHANNEL_POLL_MESSAGE_VOTES: {
+		bucket: 'channel:poll_votes:message::channel_id::message_id',
+		config: {limit: 5, windowMs: ms('5 seconds'), exemptFromGlobal: true},
+	} as RouteRateLimitConfig,
+	CHANNEL_POLL_VOTERS: {
+		bucket: 'channel:poll_voters::channel_id',
+		config: {limit: 50, windowMs: ms('10 seconds')},
+	} as RouteRateLimitConfig,
+	CHANNEL_POLL_EXPIRE: {
+		bucket: 'channel:poll_expire::channel_id',
+		config: {limit: 5, windowMs: ms('10 seconds')},
+	} as RouteRateLimitConfig,
 	CHANNEL_CALL_GET: {
 		bucket: 'channel:call:get::channel_id',
 		config: {limit: 60, windowMs: ms('10 seconds')},

@@ -190,6 +190,10 @@
 				{
 					"name": "missing_attachments",
 					"type": "frozen<list<message_attachment>>"
+				},
+				{
+					"name": "poll",
+					"type": "frozen<message_poll>"
 				}
 			]
 		},
@@ -531,6 +535,86 @@
 			]
 		},
 		{
+			"name": "message_poll",
+			"fields": [
+				{
+					"name": "question",
+					"type": "frozen<message_poll_media>"
+				},
+				{
+					"name": "answers",
+					"type": "frozen<list<message_poll_answer>>"
+				},
+				{
+					"name": "expiry",
+					"type": "timestamp"
+				},
+				{
+					"name": "allow_multiselect",
+					"type": "boolean"
+				},
+				{
+					"name": "layout_type",
+					"type": "int"
+				},
+				{
+					"name": "anonymous_voting",
+					"type": "boolean"
+				},
+				{
+					"name": "results_visibility",
+					"type": "int"
+				},
+				{
+					"name": "moderators_see_votes",
+					"type": "boolean"
+				}
+			]
+		},
+		{
+			"name": "message_poll_answer",
+			"fields": [
+				{
+					"name": "answer_id",
+					"type": "int"
+				},
+				{
+					"name": "poll_media",
+					"type": "frozen<message_poll_media>"
+				}
+			]
+		},
+		{
+			"name": "message_poll_emoji",
+			"fields": [
+				{
+					"name": "id",
+					"type": "bigint"
+				},
+				{
+					"name": "name",
+					"type": "text"
+				},
+				{
+					"name": "animated",
+					"type": "boolean"
+				}
+			]
+		},
+		{
+			"name": "message_poll_media",
+			"fields": [
+				{
+					"name": "text",
+					"type": "text"
+				},
+				{
+					"name": "emoji",
+					"type": "frozen<message_poll_emoji>"
+				}
+			]
+		},
+		{
 			"name": "message_reference",
 			"fields": [
 				{
@@ -652,6 +736,44 @@
 				{
 					"name": "deny_",
 					"type": "bigint"
+				}
+			]
+		},
+		{
+			"name": "self_assignable_role",
+			"fields": [
+				{
+					"name": "role_id",
+					"type": "bigint"
+				},
+				{
+					"name": "description",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "self_assignable_role_section",
+			"fields": [
+				{
+					"name": "section_id",
+					"type": "bigint"
+				},
+				{
+					"name": "content",
+					"type": "text"
+				},
+				{
+					"name": "roles",
+					"type": "frozen<list<self_assignable_role>>"
+				},
+				{
+					"name": "max_roles",
+					"type": "int"
+				},
+				{
+					"name": "required_role_ids",
+					"type": "list<bigint>"
 				}
 			]
 		}
@@ -3214,6 +3336,10 @@
 				{
 					"name": "rtc_p2p",
 					"type": "boolean"
+				},
+				{
+					"name": "moderators_see_anonymous_votes",
+					"type": "boolean"
 				}
 			],
 			"primary_key": "((channel_id, soft_deleted))",
@@ -3391,141 +3517,6 @@
 				}
 			],
 			"primary_key": "((hi_user_id, lo_user_id), channel_id)",
-			"options": ""
-		},
-		{
-			"name": "donor_magic_link_tokens",
-			"columns": [
-				{
-					"name": "token_",
-					"type": "text"
-				},
-				{
-					"name": "donor_email",
-					"type": "text"
-				},
-				{
-					"name": "expires_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "used_at",
-					"type": "timestamp"
-				}
-			],
-			"primary_key": "((token_))",
-			"options": "default_time_to_live = 900 AND gc_grace_seconds = 864000 AND compaction = {'class': 'TimeWindowCompactionStrategy', 'compaction_window_unit': 'HOURS', 'compaction_window_size': '1'}"
-		},
-		{
-			"name": "donor_magic_link_tokens_by_email",
-			"columns": [
-				{
-					"name": "donor_email",
-					"type": "text"
-				},
-				{
-					"name": "token_",
-					"type": "text"
-				}
-			],
-			"primary_key": "((donor_email), token_)",
-			"options": "default_time_to_live = 900 AND gc_grace_seconds = 864000 AND compaction = {'class': 'TimeWindowCompactionStrategy', 'compaction_window_unit': 'HOURS', 'compaction_window_size': '1'}"
-		},
-		{
-			"name": "donors",
-			"columns": [
-				{
-					"name": "email",
-					"type": "text"
-				},
-				{
-					"name": "stripe_customer_id",
-					"type": "text"
-				},
-				{
-					"name": "business_name",
-					"type": "text"
-				},
-				{
-					"name": "tax_id",
-					"type": "text"
-				},
-				{
-					"name": "tax_id_type",
-					"type": "text"
-				},
-				{
-					"name": "stripe_subscription_id",
-					"type": "text"
-				},
-				{
-					"name": "subscription_amount_cents",
-					"type": "int"
-				},
-				{
-					"name": "subscription_currency",
-					"type": "text"
-				},
-				{
-					"name": "subscription_interval",
-					"type": "text"
-				},
-				{
-					"name": "subscription_current_period_end",
-					"type": "timestamp"
-				},
-				{
-					"name": "subscription_cancel_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "subscription_status",
-					"type": "text"
-				},
-				{
-					"name": "created_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "updated_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "version",
-					"type": "int"
-				}
-			],
-			"primary_key": "((email))",
-			"options": ""
-		},
-		{
-			"name": "donors_by_stripe_customer_id",
-			"columns": [
-				{
-					"name": "stripe_customer_id",
-					"type": "text"
-				},
-				{
-					"name": "email",
-					"type": "text"
-				}
-			],
-			"primary_key": "((stripe_customer_id), email)",
-			"options": ""
-		},
-		{
-			"name": "donors_by_stripe_subscription_id",
-			"columns": [
-				{
-					"name": "stripe_subscription_id",
-					"type": "text"
-				},
-				{
-					"name": "email",
-					"type": "text"
-				}
-			],
-			"primary_key": "((stripe_subscription_id), email)",
 			"options": ""
 		},
 		{
@@ -5122,6 +5113,10 @@
 				{
 					"name": "planned_join_waves_until",
 					"type": "timestamp"
+				},
+				{
+					"name": "self_assignable_role_sections",
+					"type": "frozen<list<self_assignable_role_section>>"
 				}
 			],
 			"primary_key": "((guild_id))",
@@ -5947,6 +5942,119 @@
 			"options": ""
 		},
 		{
+			"name": "message_poll_votes",
+			"columns": [
+				{
+					"name": "channel_id",
+					"type": "bigint"
+				},
+				{
+					"name": "bucket",
+					"type": "int"
+				},
+				{
+					"name": "message_id",
+					"type": "bigint"
+				},
+				{
+					"name": "answer_id",
+					"type": "int"
+				},
+				{
+					"name": "user_id",
+					"type": "bigint"
+				},
+				{
+					"name": "created_at",
+					"type": "timestamp"
+				}
+			],
+			"primary_key": "((channel_id, bucket), message_id, answer_id, user_id)",
+			"options": ""
+		},
+		{
+			"name": "message_poll_vote_counts",
+			"columns": [
+				{
+					"name": "channel_id",
+					"type": "bigint"
+				},
+				{
+					"name": "bucket",
+					"type": "int"
+				},
+				{
+					"name": "message_id",
+					"type": "bigint"
+				},
+				{
+					"name": "cutoff",
+					"type": "timestamp"
+				},
+				{
+					"name": "answer_id",
+					"type": "int"
+				},
+				{
+					"name": "delta",
+					"type": "counter"
+				}
+			],
+			"primary_key": "((channel_id, bucket), message_id, cutoff, answer_id)",
+			"options": ""
+		},
+		{
+			"name": "message_poll_state",
+			"columns": [
+				{
+					"name": "channel_id",
+					"type": "bigint"
+				},
+				{
+					"name": "bucket",
+					"type": "int"
+				},
+				{
+					"name": "message_id",
+					"type": "bigint"
+				},
+				{
+					"name": "cutoff",
+					"type": "timestamp"
+				},
+				{
+					"name": "backfilled",
+					"type": "boolean"
+				},
+				{
+					"name": "base",
+					"type": "map<text, int>"
+				},
+				{
+					"name": "removed",
+					"type": "set<text>"
+				},
+				{
+					"name": "removed_version",
+					"type": "int"
+				},
+				{
+					"name": "finalized",
+					"type": "boolean"
+				},
+				{
+					"name": "final_counts",
+					"type": "map<int, int>"
+				},
+				{
+					"name": "result_message_id",
+					"type": "bigint"
+				}
+			],
+			"primary_key": "((channel_id, bucket), message_id)",
+			"options": ""
+		},
+		{
 			"name": "message_report_submissions_by_reporter",
 			"columns": [
 				{
@@ -6047,6 +6155,10 @@
 				{
 					"name": "embeds",
 					"type": "frozen<list<message_embed>>"
+				},
+				{
+					"name": "poll",
+					"type": "frozen<message_poll>"
 				},
 				{
 					"name": "sticker_items",
@@ -6156,6 +6268,300 @@
 			],
 			"primary_key": "((guild_id), channel_id)",
 			"options": "default_time_to_live = 0"
+		},
+		{
+			"name": "favorites_buckets",
+			"columns": [
+				{
+					"name": "user_id",
+					"type": "bigint"
+				},
+				{
+					"name": "bucket",
+					"type": "int"
+				}
+			],
+			"primary_key": "((user_id), bucket)",
+			"options": "CLUSTERING ORDER BY (bucket DESC)"
+		},
+		{
+			"name": "favorites_sources",
+			"columns": [
+				{
+					"name": "attachment_id",
+					"type": "bigint"
+				},
+				{
+					"name": "user_id",
+					"type": "bigint"
+				},
+				{
+					"name": "item_id",
+					"type": "bigint"
+				}
+			],
+			"primary_key": "((attachment_id), user_id, item_id)",
+			"options": ""
+		},
+		{
+			"name": "favorites_files",
+			"columns": [
+				{
+					"name": "user_id",
+					"type": "bigint"
+				},
+				{
+					"name": "attachment_id",
+					"type": "bigint"
+				},
+				{
+					"name": "item_id",
+					"type": "bigint"
+				},
+				{
+					"name": "filename",
+					"type": "text"
+				}
+			],
+			"primary_key": "((user_id, attachment_id))",
+			"options": ""
+		},
+		{
+			"name": "favorite_items",
+			"columns": [
+				{
+					"name": "user_id",
+					"type": "bigint"
+				},
+				{
+					"name": "bucket",
+					"type": "int"
+				},
+				{
+					"name": "item_id",
+					"type": "bigint"
+				},
+				{
+					"name": "kind",
+					"type": "text"
+				},
+				{
+					"name": "surfaces",
+					"type": "int"
+				},
+				{
+					"name": "status",
+					"type": "text"
+				},
+				{
+					"name": "source_type",
+					"type": "text"
+				},
+				{
+					"name": "source_url",
+					"type": "text"
+				},
+				{
+					"name": "source_channel_id",
+					"type": "bigint"
+				},
+				{
+					"name": "source_message_id",
+					"type": "bigint"
+				},
+				{
+					"name": "source_attachment_id",
+					"type": "bigint"
+				},
+				{
+					"name": "source_embed_index",
+					"type": "int"
+				},
+				{
+					"name": "source_embed_media",
+					"type": "text"
+				},
+				{
+					"name": "provider",
+					"type": "text"
+				},
+				{
+					"name": "provider_slug",
+					"type": "text"
+				},
+				{
+					"name": "name",
+					"type": "text"
+				},
+				{
+					"name": "alt_text",
+					"type": "text"
+				},
+				{
+					"name": "tags",
+					"type": "list<text>"
+				},
+				{
+					"name": "search_terms",
+					"type": "list<text>"
+				},
+				{
+					"name": "filename",
+					"type": "text"
+				},
+				{
+					"name": "content_type",
+					"type": "text"
+				},
+				{
+					"name": "content_hash",
+					"type": "text"
+				},
+				{
+					"name": "size",
+					"type": "bigint"
+				},
+				{
+					"name": "width",
+					"type": "int"
+				},
+				{
+					"name": "height",
+					"type": "int"
+				},
+				{
+					"name": "duration",
+					"type": "int"
+				},
+				{
+					"name": "is_gifv",
+					"type": "boolean"
+				},
+				{
+					"name": "nsfw",
+					"type": "boolean"
+				},
+				{
+					"name": "placeholder",
+					"type": "text"
+				},
+				{
+					"name": "proxy_url",
+					"type": "text"
+				},
+				{
+					"name": "media_formats",
+					"type": "text"
+				},
+				{
+					"name": "dedupe_keys",
+					"type": "set<text>"
+				},
+				{
+					"name": "stored_attachment_id",
+					"type": "bigint"
+				},
+				{
+					"name": "stored_filename",
+					"type": "text"
+				},
+				{
+					"name": "stored_size",
+					"type": "bigint"
+				},
+				{
+					"name": "stored_expires_at",
+					"type": "timestamp"
+				},
+				{
+					"name": "favorited_at",
+					"type": "timestamp"
+				},
+				{
+					"name": "last_used_at",
+					"type": "timestamp"
+				},
+				{
+					"name": "use_count",
+					"type": "int"
+				},
+				{
+					"name": "updated_at",
+					"type": "timestamp"
+				}
+			],
+			"primary_key": "((user_id, bucket), item_id)",
+			"options": "CLUSTERING ORDER BY (item_id DESC)"
+		},
+		{
+			"name": "favorites_keys",
+			"columns": [
+				{
+					"name": "user_id",
+					"type": "bigint"
+				},
+				{
+					"name": "dedupe_key",
+					"type": "text"
+				},
+				{
+					"name": "item_id",
+					"type": "bigint"
+				}
+			],
+			"primary_key": "((user_id, dedupe_key))",
+			"options": ""
+		},
+		{
+			"name": "favorites_state",
+			"columns": [
+				{
+					"name": "user_id",
+					"type": "bigint"
+				},
+				{
+					"name": "state_epoch",
+					"type": "bigint"
+				},
+				{
+					"name": "lease_owner",
+					"type": "text"
+				},
+				{
+					"name": "lease_until",
+					"type": "timestamp"
+				},
+				{
+					"name": "backfill_version",
+					"type": "int"
+				},
+				{
+					"name": "backfilled_at",
+					"type": "timestamp"
+				},
+				{
+					"name": "item_count",
+					"type": "bigint"
+				},
+				{
+					"name": "mode",
+					"type": "text"
+				},
+				{
+					"name": "collection_version",
+					"type": "bigint"
+				},
+				{
+					"name": "search_dirty",
+					"type": "boolean"
+				},
+				{
+					"name": "gif_mirror_hash",
+					"type": "text"
+				}
+			],
+			"primary_key": "((user_id))",
+			"options": ""
 		},
 		{
 			"name": "user_recovery_kits",
@@ -6325,1077 +6731,6 @@
 			],
 			"primary_key": "((user_id), token_)",
 			"options": "CLUSTERING ORDER BY (token_ DESC) AND default_time_to_live = 2592000 AND gc_grace_seconds = 864000 AND compaction = {'class': 'TimeWindowCompactionStrategy', 'compaction_window_unit': 'DAYS', 'compaction_window_size': '1'}"
-		},
-		{
-			"name": "operator_pass_certificates",
-			"columns": [
-				{
-					"name": "pass_id",
-					"type": "text"
-				},
-				{
-					"name": "version",
-					"type": "int"
-				},
-				{
-					"name": "number",
-					"type": "int"
-				},
-				{
-					"name": "purchase_id",
-					"type": "text"
-				},
-				{
-					"name": "holder_name",
-					"type": "text"
-				},
-				{
-					"name": "issued_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "paid_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "phase",
-					"type": "text"
-				},
-				{
-					"name": "terms_version",
-					"type": "text"
-				},
-				{
-					"name": "sha256",
-					"type": "text"
-				},
-				{
-					"name": "pdf",
-					"type": "blob"
-				},
-				{
-					"name": "source",
-					"type": "text"
-				},
-				{
-					"name": "cancelled_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "reissue_reason",
-					"type": "text"
-				},
-				{
-					"name": "link_token",
-					"type": "text"
-				}
-			],
-			"primary_key": "((pass_id), version)",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_certificates_by_purchase",
-			"columns": [
-				{
-					"name": "purchase_id",
-					"type": "text"
-				},
-				{
-					"name": "pass_id",
-					"type": "text"
-				}
-			],
-			"primary_key": "((purchase_id), pass_id)",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_certificate_numbers",
-			"columns": [
-				{
-					"name": "number",
-					"type": "int"
-				},
-				{
-					"name": "pass_id",
-					"type": "text"
-				}
-			],
-			"primary_key": "((number))",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_certificate_links",
-			"columns": [
-				{
-					"name": "token_",
-					"type": "text"
-				},
-				{
-					"name": "pass_id",
-					"type": "text"
-				}
-			],
-			"primary_key": "((token_))",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_purchases",
-			"columns": [
-				{
-					"name": "checkout_session_id",
-					"type": "text"
-				},
-				{
-					"name": "purchaser_id",
-					"type": "bigint"
-				},
-				{
-					"name": "quantity",
-					"type": "int"
-				},
-				{
-					"name": "status",
-					"type": "text"
-				},
-				{
-					"name": "phase",
-					"type": "text"
-				},
-				{
-					"name": "amount_minor",
-					"type": "int"
-				},
-				{
-					"name": "currency",
-					"type": "text"
-				},
-				{
-					"name": "quote_honored",
-					"type": "boolean"
-				},
-				{
-					"name": "payment_intent_id",
-					"type": "text"
-				},
-				{
-					"name": "invoice_id",
-					"type": "text"
-				},
-				{
-					"name": "subscription_id",
-					"type": "text"
-				},
-				{
-					"name": "created_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "completed_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "refunded_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "version",
-					"type": "int"
-				},
-				{
-					"name": "waiver_consent_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "waiver_consent_version",
-					"type": "text"
-				},
-				{
-					"name": "waiver_consent_text",
-					"type": "text"
-				},
-				{
-					"name": "waiver_consent_ip",
-					"type": "text"
-				},
-				{
-					"name": "waiver_consent_user_agent",
-					"type": "text"
-				},
-				{
-					"name": "wall_name",
-					"type": "text"
-				},
-				{
-					"name": "wall_opt_out",
-					"type": "boolean"
-				},
-				{
-					"name": "withdrawal_country",
-					"type": "text"
-				},
-				{
-					"name": "withdrawal_days",
-					"type": "int"
-				},
-				{
-					"name": "withdrawal_rule_version",
-					"type": "text"
-				},
-				{
-					"name": "fraud_warning_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "stripe_terms_consent",
-					"type": "text"
-				},
-				{
-					"name": "operator_pass_terms_version",
-					"type": "text"
-				},
-				{
-					"name": "purchased_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "withdrawal_ends_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "perks_granted_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "confirmation_sent_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "withdrawn_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "withdrawal_name",
-					"type": "text"
-				},
-				{
-					"name": "withdrawal_refund_id",
-					"type": "text"
-				},
-				{
-					"name": "withdrawal_channel",
-					"type": "text"
-				},
-				{
-					"name": "withdrawal_receipts_owed",
-					"type": "map<text, text>"
-				},
-				{
-					"name": "invoice_number",
-					"type": "text"
-				},
-				{
-					"name": "invoice_document_id",
-					"type": "bigint"
-				},
-				{
-					"name": "dispute_id",
-					"type": "text"
-				},
-				{
-					"name": "dispute_reason",
-					"type": "text"
-				},
-				{
-					"name": "dispute_status",
-					"type": "text"
-				},
-				{
-					"name": "disputed_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "dispute_closed_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "certificate_names",
-					"type": "list<text>"
-				},
-				{
-					"name": "age_confirmed_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "delivered_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "delivery_recorded_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "welcome_sent_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "welcome_skipped_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "refusal_reason",
-					"type": "text"
-				},
-				{
-					"name": "charge_id",
-					"type": "text"
-				},
-				{
-					"name": "business_buyer",
-					"type": "boolean"
-				},
-				{
-					"name": "holder_had_pass",
-					"type": "boolean"
-				},
-				{
-					"name": "labs_greeting",
-					"type": "boolean"
-				},
-				{
-					"name": "preview_label",
-					"type": "text"
-				}
-			],
-			"primary_key": "((checkout_session_id))",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_purchases_by_payment_intent",
-			"columns": [
-				{
-					"name": "payment_intent_id",
-					"type": "text"
-				},
-				{
-					"name": "checkout_session_id",
-					"type": "text"
-				}
-			],
-			"primary_key": "((payment_intent_id))",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_purchases_by_purchaser",
-			"columns": [
-				{
-					"name": "purchaser_id",
-					"type": "bigint"
-				},
-				{
-					"name": "checkout_session_id",
-					"type": "text"
-				}
-			],
-			"primary_key": "((purchaser_id), checkout_session_id)",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_waitlist",
-			"columns": [
-				{
-					"name": "email",
-					"type": "text"
-				},
-				{
-					"name": "entry_id",
-					"type": "text"
-				},
-				{
-					"name": "status",
-					"type": "text"
-				},
-				{
-					"name": "locale",
-					"type": "text"
-				},
-				{
-					"name": "country_code",
-					"type": "text"
-				},
-				{
-					"name": "created_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "updated_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "confirmed_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "unsubscribed_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "consent_ip",
-					"type": "text"
-				},
-				{
-					"name": "verify_token_hash",
-					"type": "text"
-				},
-				{
-					"name": "verify_expires_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "sale_email_sent_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "price_feedback",
-					"type": "text"
-				},
-				{
-					"name": "currency",
-					"type": "text"
-				},
-				{
-					"name": "followup_picks",
-					"type": "set<text>"
-				},
-				{
-					"name": "followup_about",
-					"type": "set<text>"
-				},
-				{
-					"name": "followup_other_text",
-					"type": "text"
-				},
-				{
-					"name": "followup_answered_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "version",
-					"type": "int"
-				}
-			],
-			"primary_key": "((email))",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_waitlist_by_entry_id",
-			"columns": [
-				{
-					"name": "entry_id",
-					"type": "text"
-				},
-				{
-					"name": "email",
-					"type": "text"
-				}
-			],
-			"primary_key": "((entry_id))",
-			"options": ""
-		},
-		{
-			"name": "operator_passes",
-			"columns": [
-				{
-					"name": "user_id",
-					"type": "bigint"
-				},
-				{
-					"name": "granted_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "source",
-					"type": "text"
-				},
-				{
-					"name": "pass_count",
-					"type": "int"
-				},
-				{
-					"name": "checkout_session_id",
-					"type": "text"
-				},
-				{
-					"name": "payment_intent_id",
-					"type": "text"
-				},
-				{
-					"name": "amount_minor",
-					"type": "int"
-				},
-				{
-					"name": "currency",
-					"type": "text"
-				},
-				{
-					"name": "waiver_consent_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "waiver_consent_version",
-					"type": "text"
-				},
-				{
-					"name": "waiver_consent_ip",
-					"type": "text"
-				},
-				{
-					"name": "waiver_consent_user_agent",
-					"type": "text"
-				},
-				{
-					"name": "version",
-					"type": "int"
-				},
-				{
-					"name": "paused_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "terms_version",
-					"type": "text"
-				},
-				{
-					"name": "terms_accepted_at",
-					"type": "timestamp"
-				}
-			],
-			"primary_key": "((user_id))",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_removals",
-			"columns": [
-				{
-					"name": "user_id",
-					"type": "bigint"
-				},
-				{
-					"name": "removal_state",
-					"type": "text"
-				},
-				{
-					"name": "rule",
-					"type": "text"
-				},
-				{
-					"name": "facts",
-					"type": "text"
-				},
-				{
-					"name": "automated",
-					"type": "boolean"
-				},
-				{
-					"name": "serious",
-					"type": "boolean"
-				},
-				{
-					"name": "removed_until",
-					"type": "timestamp"
-				},
-				{
-					"name": "notice_sent_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "removed_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "admin_user_id",
-					"type": "bigint"
-				},
-				{
-					"name": "created_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "updated_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "version",
-					"type": "int"
-				}
-			],
-			"primary_key": "((user_id))",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_removal_history",
-			"columns": [
-				{
-					"name": "user_id",
-					"type": "bigint"
-				},
-				{
-					"name": "removed_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "removed_until",
-					"type": "timestamp"
-				},
-				{
-					"name": "rule",
-					"type": "text"
-				},
-				{
-					"name": "facts",
-					"type": "text"
-				},
-				{
-					"name": "automated",
-					"type": "boolean"
-				},
-				{
-					"name": "serious",
-					"type": "boolean"
-				},
-				{
-					"name": "notice_sent_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "admin_user_id",
-					"type": "bigint"
-				},
-				{
-					"name": "ended_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "end_reason",
-					"type": "text"
-				}
-			],
-			"primary_key": "((user_id), removed_at)",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_wall_entries",
-			"columns": [
-				{
-					"name": "user_id",
-					"type": "bigint"
-				},
-				{
-					"name": "name",
-					"type": "text"
-				},
-				{
-					"name": "quote",
-					"type": "text"
-				},
-				{
-					"name": "opted_out",
-					"type": "boolean"
-				},
-				{
-					"name": "keep_as_is",
-					"type": "boolean"
-				},
-				{
-					"name": "release_list_opt_in",
-					"type": "boolean"
-				},
-				{
-					"name": "hidden",
-					"type": "boolean"
-				},
-				{
-					"name": "legal_hold",
-					"type": "boolean"
-				},
-				{
-					"name": "left_wall_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "username_declined",
-					"type": "boolean"
-				},
-				{
-					"name": "live_revision_id",
-					"type": "bigint"
-				},
-				{
-					"name": "live_name",
-					"type": "text"
-				},
-				{
-					"name": "live_avatar",
-					"type": "text"
-				},
-				{
-					"name": "live_business",
-					"type": "boolean"
-				},
-				{
-					"name": "pending_revision_id",
-					"type": "bigint"
-				},
-				{
-					"name": "pending_name",
-					"type": "text"
-				},
-				{
-					"name": "pending_avatar",
-					"type": "text"
-				},
-				{
-					"name": "pending_source",
-					"type": "text"
-				},
-				{
-					"name": "pending_since",
-					"type": "timestamp"
-				},
-				{
-					"name": "declined_revision_id",
-					"type": "bigint"
-				},
-				{
-					"name": "declined_name",
-					"type": "text"
-				},
-				{
-					"name": "declined_avatar",
-					"type": "text"
-				},
-				{
-					"name": "decline_reason",
-					"type": "text"
-				},
-				{
-					"name": "decline_note",
-					"type": "text"
-				},
-				{
-					"name": "decline_statement_id",
-					"type": "text"
-				},
-				{
-					"name": "reviewed_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "reviewed_by",
-					"type": "bigint"
-				},
-				{
-					"name": "listed_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "delivered_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "release_published_year",
-					"type": "int"
-				},
-				{
-					"name": "release_published_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "release_erased_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "updated_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "version",
-					"type": "int"
-				}
-			],
-			"primary_key": "((user_id))",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_wall_revisions",
-			"columns": [
-				{
-					"name": "user_id",
-					"type": "bigint"
-				},
-				{
-					"name": "revision_id",
-					"type": "bigint"
-				},
-				{
-					"name": "name",
-					"type": "text"
-				},
-				{
-					"name": "avatar",
-					"type": "text"
-				},
-				{
-					"name": "business",
-					"type": "boolean"
-				},
-				{
-					"name": "source",
-					"type": "text"
-				},
-				{
-					"name": "created_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "created_by",
-					"type": "bigint"
-				}
-			],
-			"primary_key": "((user_id), revision_id)",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_wall_decisions",
-			"columns": [
-				{
-					"name": "user_id",
-					"type": "bigint"
-				},
-				{
-					"name": "decision_id",
-					"type": "bigint"
-				},
-				{
-					"name": "revision_id",
-					"type": "bigint"
-				},
-				{
-					"name": "kind",
-					"type": "text"
-				},
-				{
-					"name": "decided_by",
-					"type": "bigint"
-				},
-				{
-					"name": "decided_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "reason",
-					"type": "text"
-				},
-				{
-					"name": "note",
-					"type": "text"
-				},
-				{
-					"name": "statement_id",
-					"type": "text"
-				},
-				{
-					"name": "username_declined",
-					"type": "boolean"
-				}
-			],
-			"primary_key": "((user_id), decision_id)",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_wall_audit_logs",
-			"columns": [
-				{
-					"name": "user_id",
-					"type": "bigint"
-				},
-				{
-					"name": "log_id",
-					"type": "bigint"
-				}
-			],
-			"primary_key": "((user_id), log_id)",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_wall_avatar_refs",
-			"columns": [
-				{
-					"name": "avatar",
-					"type": "text"
-				},
-				{
-					"name": "user_id",
-					"type": "bigint"
-				}
-			],
-			"primary_key": "((avatar), user_id)",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_wall_tombstones",
-			"columns": [
-				{
-					"name": "token_",
-					"type": "bigint"
-				},
-				{
-					"name": "left_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "purged_at",
-					"type": "timestamp"
-				}
-			],
-			"primary_key": "((token_))",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_wall_state",
-			"columns": [
-				{
-					"name": "id",
-					"type": "text"
-				},
-				{
-					"name": "wall_version",
-					"type": "bigint"
-				},
-				{
-					"name": "frozen",
-					"type": "boolean"
-				},
-				{
-					"name": "frozen_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "frozen_by",
-					"type": "bigint"
-				},
-				{
-					"name": "frozen_snapshot",
-					"type": "text"
-				},
-				{
-					"name": "published_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "version",
-					"type": "int"
-				}
-			],
-			"primary_key": "((id))",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_wall_events",
-			"columns": [
-				{
-					"name": "user_id",
-					"type": "bigint"
-				},
-				{
-					"name": "occurred_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "event_id",
-					"type": "text"
-				},
-				{
-					"name": "kind",
-					"type": "text"
-				},
-				{
-					"name": "name",
-					"type": "text"
-				},
-				{
-					"name": "reason",
-					"type": "text"
-				},
-				{
-					"name": "cause",
-					"type": "text"
-				},
-				{
-					"name": "purchase_id",
-					"type": "text"
-				},
-				{
-					"name": "release_year",
-					"type": "int"
-				},
-				{
-					"name": "release_tag",
-					"type": "text"
-				},
-				{
-					"name": "actor_id",
-					"type": "bigint"
-				},
-				{
-					"name": "pass_count",
-					"type": "int"
-				},
-				{
-					"name": "first_pass_at",
-					"type": "timestamp"
-				}
-			],
-			"primary_key": "((user_id), occurred_at, event_id)",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_releases",
-			"columns": [
-				{
-					"name": "year",
-					"type": "int"
-				},
-				{
-					"name": "tag",
-					"type": "text"
-				},
-				{
-					"name": "released_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "published_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "published_by",
-					"type": "bigint"
-				},
-				{
-					"name": "cutoff_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "names",
-					"type": "list<text>"
-				},
-				{
-					"name": "erased_names",
-					"type": "list<text>"
-				}
-			],
-			"primary_key": "((year))",
-			"options": ""
 		},
 		{
 			"name": "payment_dispute_reviews",
@@ -7852,6 +7187,52 @@
 			"options": ""
 		},
 		{
+			"name": "poll_expiries",
+			"columns": [
+				{
+					"name": "minute_bucket",
+					"type": "int"
+				},
+				{
+					"name": "expires_at",
+					"type": "timestamp"
+				},
+				{
+					"name": "message_id",
+					"type": "bigint"
+				},
+				{
+					"name": "channel_id",
+					"type": "bigint"
+				}
+			],
+			"primary_key": "((minute_bucket), expires_at, message_id)",
+			"options": ""
+		},
+		{
+			"name": "poll_votes_by_user",
+			"columns": [
+				{
+					"name": "user_id",
+					"type": "bigint"
+				},
+				{
+					"name": "channel_id",
+					"type": "bigint"
+				},
+				{
+					"name": "message_id",
+					"type": "bigint"
+				},
+				{
+					"name": "guild_id",
+					"type": "bigint"
+				}
+			],
+			"primary_key": "((user_id), channel_id, message_id)",
+			"options": ""
+		},
+		{
 			"name": "private_channels",
 			"columns": [
 				{
@@ -8141,6 +7522,25 @@
 			"options": "CLUSTERING ORDER BY (source_user_id ASC, type ASC)"
 		},
 		{
+			"name": "replies_by_referenced_message",
+			"columns": [
+				{
+					"name": "channel_id",
+					"type": "bigint"
+				},
+				{
+					"name": "referenced_message_id",
+					"type": "bigint"
+				},
+				{
+					"name": "reply_id",
+					"type": "bigint"
+				}
+			],
+			"primary_key": "((channel_id, referenced_message_id), reply_id)",
+			"options": ""
+		},
+		{
 			"name": "saved_messages",
 			"columns": [
 				{
@@ -8158,194 +7558,52 @@
 				{
 					"name": "saved_at",
 					"type": "timestamp"
+				},
+				{
+					"name": "item_id",
+					"type": "bigint"
 				}
 			],
 			"primary_key": "((user_id), message_id)",
 			"options": "CLUSTERING ORDER BY (message_id DESC)"
 		},
 		{
-			"name": "store_account_tokens",
-			"columns": [
-				{
-					"name": "token_",
-					"type": "text"
-				},
-				{
-					"name": "user_id",
-					"type": "bigint"
-				},
-				{
-					"name": "created_at",
-					"type": "timestamp"
-				}
-			],
-			"primary_key": "((token_))",
-			"options": ""
-		},
-		{
-			"name": "store_account_tokens_by_user",
+			"name": "saved_message_items",
 			"columns": [
 				{
 					"name": "user_id",
 					"type": "bigint"
 				},
 				{
-					"name": "token_",
-					"type": "text"
+					"name": "bucket",
+					"type": "int"
 				},
 				{
-					"name": "created_at",
-					"type": "timestamp"
-				}
-			],
-			"primary_key": "((user_id))",
-			"options": ""
-		},
-		{
-			"name": "store_purchases",
-			"columns": [
-				{
-					"name": "store_key",
-					"type": "text"
-				},
-				{
-					"name": "id",
+					"name": "item_id",
 					"type": "bigint"
 				},
 				{
-					"name": "provider",
-					"type": "text"
-				},
-				{
-					"name": "kind",
-					"type": "text"
-				},
-				{
-					"name": "slot",
-					"type": "text"
-				},
-				{
-					"name": "environment",
-					"type": "text"
-				},
-				{
-					"name": "app_id",
-					"type": "text"
-				},
-				{
-					"name": "product_id",
-					"type": "text"
-				},
-				{
-					"name": "base_plan_id",
-					"type": "text"
-				},
-				{
-					"name": "store_reference",
-					"type": "text"
-				},
-				{
-					"name": "latest_transaction_id",
-					"type": "text"
-				},
-				{
-					"name": "app_transaction_id",
-					"type": "text"
-				},
-				{
-					"name": "user_id",
+					"name": "guild_id",
 					"type": "bigint"
 				},
 				{
-					"name": "bound_at",
-					"type": "timestamp"
+					"name": "channel_id",
+					"type": "bigint"
 				},
 				{
-					"name": "released_at",
-					"type": "timestamp"
+					"name": "message_id",
+					"type": "bigint"
 				},
 				{
-					"name": "account_token",
+					"name": "name",
 					"type": "text"
 				},
 				{
-					"name": "ownership_type",
-					"type": "text"
+					"name": "tags",
+					"type": "set<text>"
 				},
 				{
-					"name": "state",
-					"type": "text"
-				},
-				{
-					"name": "store_state",
-					"type": "text"
-				},
-				{
-					"name": "entitled",
-					"type": "boolean"
-				},
-				{
-					"name": "expires_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "grace_ends_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "auto_renew",
-					"type": "boolean"
-				},
-				{
-					"name": "auto_renew_product_id",
-					"type": "text"
-				},
-				{
-					"name": "started_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "purchased_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "revoked_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "revocation_reason",
-					"type": "text"
-				},
-				{
-					"name": "linked_store_key",
-					"type": "text"
-				},
-				{
-					"name": "superseded_by_store_key",
-					"type": "text"
-				},
-				{
-					"name": "acknowledged",
-					"type": "boolean"
-				},
-				{
-					"name": "gift_code",
-					"type": "text"
-				},
-				{
-					"name": "region",
-					"type": "text"
-				},
-				{
-					"name": "last_event_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "synced_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "created_at",
+					"name": "saved_at",
 					"type": "timestamp"
 				},
 				{
@@ -8353,30 +7611,53 @@
 					"type": "timestamp"
 				},
 				{
-					"name": "version",
-					"type": "int"
+					"name": "has_snapshot",
+					"type": "boolean"
+				},
+				{
+					"name": "search_dirty",
+					"type": "boolean"
 				}
 			],
-			"primary_key": "((store_key))",
-			"options": ""
+			"primary_key": "((user_id, bucket), item_id)",
+			"options": "CLUSTERING ORDER BY (item_id DESC)"
 		},
 		{
-			"name": "store_purchases_by_user",
+			"name": "saved_message_item_buckets",
 			"columns": [
 				{
 					"name": "user_id",
 					"type": "bigint"
 				},
 				{
-					"name": "store_key",
+					"name": "bucket",
+					"type": "int"
+				}
+			],
+			"primary_key": "((user_id), bucket)",
+			"options": "CLUSTERING ORDER BY (bucket DESC)"
+		},
+		{
+			"name": "saved_message_snapshots",
+			"columns": [
+				{
+					"name": "user_id",
+					"type": "bigint"
+				},
+				{
+					"name": "item_id",
+					"type": "bigint"
+				},
+				{
+					"name": "snapshot",
 					"type": "text"
 				},
 				{
-					"name": "created_at",
+					"name": "snapshot_at",
 					"type": "timestamp"
 				}
 			],
-			"primary_key": "((user_id), store_key)",
+			"primary_key": "((user_id, item_id))",
 			"options": ""
 		},
 		{
@@ -9193,14 +8474,6 @@
 					"type": "int"
 				},
 				{
-					"name": "suppress_unprivileged_self_mentions",
-					"type": "boolean"
-				},
-				{
-					"name": "suppress_unprivileged_self_mentions_bypass_user_ids",
-					"type": "set<bigint>"
-				},
-				{
 					"name": "staff_dm_access_user_ids",
 					"type": "set<bigint>"
 				},
@@ -9637,21 +8910,6 @@
 			"options": ""
 		},
 		{
-			"name": "visionary_slots",
-			"columns": [
-				{
-					"name": "slot_index",
-					"type": "int"
-				},
-				{
-					"name": "user_id",
-					"type": "bigint"
-				}
-			],
-			"primary_key": "((slot_index))",
-			"options": ""
-		},
-		{
 			"name": "voice_regions",
 			"columns": [
 				{
@@ -10079,22 +9337,10 @@
 			"options": ""
 		},
 		{
-			"name": "operator_pass_units",
+			"name": "premium_sources",
 			"columns": [
 				{
-					"name": "pass_id",
-					"type": "text"
-				},
-				{
-					"name": "purchase_id",
-					"type": "text"
-				},
-				{
-					"name": "buyer_id",
-					"type": "bigint"
-				},
-				{
-					"name": "holder_id",
+					"name": "user_id",
 					"type": "bigint"
 				},
 				{
@@ -10102,582 +9348,89 @@
 					"type": "text"
 				},
 				{
-					"name": "status",
-					"type": "text"
-				},
-				{
-					"name": "transferable",
-					"type": "boolean"
-				},
-				{
-					"name": "delivered_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "first_delivered_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "paused_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "ended_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "end_reason",
-					"type": "text"
-				},
-				{
-					"name": "withdrawal_country",
-					"type": "text"
-				},
-				{
-					"name": "withdrawal_days",
+					"name": "premium_type",
 					"type": "int"
 				},
 				{
-					"name": "version",
-					"type": "int"
-				}
-			],
-			"primary_key": "((pass_id))",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_units_by_holder",
-			"columns": [
-				{
-					"name": "holder_id",
-					"type": "bigint"
-				},
-				{
-					"name": "pass_id",
-					"type": "text"
-				}
-			],
-			"primary_key": "((holder_id), pass_id)",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_units_by_purchase",
-			"columns": [
-				{
-					"name": "purchase_id",
-					"type": "text"
-				},
-				{
-					"name": "pass_id",
-					"type": "text"
-				}
-			],
-			"primary_key": "((purchase_id), pass_id)",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_offers",
-			"columns": [
-				{
-					"name": "offer_id",
-					"type": "text"
-				},
-				{
-					"name": "pass_id",
-					"type": "text"
-				},
-				{
-					"name": "sender_id",
-					"type": "bigint"
-				},
-				{
-					"name": "recipient_id",
-					"type": "bigint"
-				},
-				{
-					"name": "status",
-					"type": "text"
-				},
-				{
-					"name": "created_at",
+					"name": "until",
 					"type": "timestamp"
 				},
 				{
-					"name": "accepted_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "completes_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "ended_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "wall_name",
+					"name": "billing_cycle",
 					"type": "text"
 				},
 				{
-					"name": "wall_opt_out",
+					"name": "will_cancel",
 					"type": "boolean"
 				},
 				{
-					"name": "terms_version",
+					"name": "grace_ends_at",
+					"type": "timestamp"
+				},
+				{
+					"name": "provider",
 					"type": "text"
 				},
 				{
-					"name": "version",
-					"type": "int"
-				},
-				{
-					"name": "labs_greeting",
-					"type": "boolean"
+					"name": "updated_at",
+					"type": "timestamp"
 				}
 			],
-			"primary_key": "((offer_id))",
+			"primary_key": "((user_id), source)",
 			"options": ""
 		},
 		{
-			"name": "operator_pass_offers_by_user",
+			"name": "user_badge_sources",
 			"columns": [
 				{
 					"name": "user_id",
 					"type": "bigint"
 				},
 				{
-					"name": "offer_id",
-					"type": "text"
-				}
-			],
-			"primary_key": "((user_id), offer_id)",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_unit_events",
-			"columns": [
-				{
-					"name": "pass_id",
+					"name": "source",
 					"type": "text"
 				},
 				{
-					"name": "occurred_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "event_id",
-					"type": "text"
-				},
-				{
-					"name": "kind",
-					"type": "text"
-				},
-				{
-					"name": "payment_id",
-					"type": "text"
-				},
-				{
-					"name": "purchase_id",
-					"type": "text"
-				},
-				{
-					"name": "sender_id",
+					"name": "badge_id",
 					"type": "bigint"
 				},
 				{
-					"name": "recipient_id",
-					"type": "bigint"
-				},
-				{
-					"name": "offer_id",
-					"type": "text"
-				},
-				{
-					"name": "country",
-					"type": "text"
-				},
-				{
-					"name": "days",
-					"type": "int"
-				},
-				{
-					"name": "rule_version",
-					"type": "text"
-				},
-				{
-					"name": "reason",
-					"type": "text"
-				}
-			],
-			"primary_key": "((pass_id), occurred_at, event_id)",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_visionary_activations",
-			"columns": [
-				{
-					"name": "user_id",
-					"type": "bigint"
-				},
-				{
-					"name": "visionary_since",
-					"type": "timestamp"
-				},
-				{
-					"name": "visionary_sequence",
-					"type": "int"
-				},
-				{
-					"name": "activated_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "terms_version",
-					"type": "text"
-				},
-				{
-					"name": "terms_box_text",
-					"type": "text"
-				},
-				{
-					"name": "age_confirmed_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "consent_ip",
-					"type": "text"
-				},
-				{
-					"name": "consent_user_agent",
-					"type": "text"
-				},
-				{
-					"name": "pass_id",
-					"type": "text"
-				},
-				{
-					"name": "certificate_number",
-					"type": "int"
-				},
-				{
-					"name": "completed_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "ended_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "end_reason",
-					"type": "text"
-				},
-				{
-					"name": "notice_emailed_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "notice_skip_reason",
-					"type": "text"
-				},
-				{
-					"name": "notice_dm_sent_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "version",
-					"type": "int"
-				}
-			],
-			"primary_key": "((user_id))",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_labs_members",
-			"columns": [
-				{
-					"name": "user_id",
-					"type": "bigint"
-				},
-				{
-					"name": "greeting",
-					"type": "boolean"
-				},
-				{
-					"name": "added_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "left_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "left_reason",
-					"type": "text"
-				},
-				{
-					"name": "greeted_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "greeting_message_id",
-					"type": "bigint"
-				}
-			],
-			"primary_key": "((user_id))",
-			"options": ""
-		},
-		{
-			"name": "operator_pass_labs_greetings",
-			"columns": [
-				{
-					"name": "bucket",
-					"type": "text"
-				},
-				{
-					"name": "user_id",
-					"type": "bigint"
-				},
-				{
-					"name": "queued_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "message_id",
-					"type": "bigint"
-				}
-			],
-			"primary_key": "((bucket), user_id)",
-			"options": ""
-		},
-		{
-			"name": "billing_document_numbers",
-			"columns": [
-				{
-					"name": "series",
+					"name": "label",
 					"type": "text"
 				},
 				{
 					"name": "number",
-					"type": "bigint"
+					"type": "int"
 				},
 				{
-					"name": "last_number",
-					"type": "bigint"
-				},
-				{
-					"name": "source_key",
-					"type": "text"
-				},
-				{
-					"name": "document_id",
-					"type": "bigint"
+					"name": "hidden",
+					"type": "boolean"
 				}
 			],
-			"primary_key": "((series), number)",
+			"primary_key": "((user_id), source, badge_id)",
 			"options": ""
 		},
 		{
-			"name": "billing_documents",
-			"columns": [
-				{
-					"name": "document_id",
-					"type": "bigint"
-				},
-				{
-					"name": "series",
-					"type": "text"
-				},
-				{
-					"name": "number",
-					"type": "bigint"
-				},
-				{
-					"name": "display_number",
-					"type": "text"
-				},
-				{
-					"name": "kind",
-					"type": "text"
-				},
-				{
-					"name": "flow",
-					"type": "text"
-				},
-				{
-					"name": "layout",
-					"type": "text"
-				},
-				{
-					"name": "issued_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "supply_date",
-					"type": "text"
-				},
-				{
-					"name": "period_start",
-					"type": "timestamp"
-				},
-				{
-					"name": "period_end",
-					"type": "timestamp"
-				},
-				{
-					"name": "currency",
-					"type": "text"
-				},
-				{
-					"name": "total_minor",
-					"type": "bigint"
-				},
-				{
-					"name": "tax_minor",
-					"type": "bigint"
-				},
-				{
-					"name": "tax_lines",
-					"type": "text"
-				},
-				{
-					"name": "sek_tax_minor",
-					"type": "bigint"
-				},
-				{
-					"name": "fx_rate",
-					"type": "text"
-				},
-				{
-					"name": "fx_date",
-					"type": "text"
-				},
-				{
-					"name": "buyer",
-					"type": "text"
-				},
-				{
-					"name": "seller",
-					"type": "text"
-				},
-				{
-					"name": "language",
-					"type": "text"
-				},
-				{
-					"name": "original_document_id",
-					"type": "bigint"
-				},
-				{
-					"name": "original_number",
-					"type": "text"
-				},
-				{
-					"name": "reason",
-					"type": "text"
-				},
-				{
-					"name": "source_key",
-					"type": "text"
-				},
-				{
-					"name": "stripe_refs",
-					"type": "text"
-				},
-				{
-					"name": "user_id",
-					"type": "bigint"
-				},
-				{
-					"name": "donor_email_hash",
-					"type": "text"
-				},
-				{
-					"name": "content",
-					"type": "text"
-				},
-				{
-					"name": "content_sha256",
-					"type": "text"
-				},
-				{
-					"name": "pdf",
-					"type": "blob"
-				},
-				{
-					"name": "pdf_sha256",
-					"type": "text"
-				},
-				{
-					"name": "render_version",
-					"type": "text"
-				},
-				{
-					"name": "emailed_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "archived_at",
-					"type": "timestamp"
-				}
-			],
-			"primary_key": "((document_id))",
-			"options": ""
-		},
-		{
-			"name": "billing_documents_by_source",
-			"columns": [
-				{
-					"name": "source_key",
-					"type": "text"
-				},
-				{
-					"name": "document_id",
-					"type": "bigint"
-				},
-				{
-					"name": "series",
-					"type": "text"
-				},
-				{
-					"name": "number",
-					"type": "bigint"
-				}
-			],
-			"primary_key": "((source_key))",
-			"options": ""
-		},
-		{
-			"name": "billing_documents_by_user",
+			"name": "user_extension_data",
 			"columns": [
 				{
 					"name": "user_id",
 					"type": "bigint"
 				},
 				{
-					"name": "issued_at",
-					"type": "timestamp"
-				},
-				{
-					"name": "document_id",
-					"type": "bigint"
-				}
-			],
-			"primary_key": "((user_id), issued_at, document_id)",
-			"options": "CLUSTERING ORDER BY (issued_at DESC, document_id DESC)"
-		},
-		{
-			"name": "billing_documents_by_month",
-			"columns": [
-				{
-					"name": "month",
+					"name": "extension",
 					"type": "text"
 				},
 				{
-					"name": "document_id",
-					"type": "bigint"
+					"name": "data",
+					"type": "text"
+				},
+				{
+					"name": "updated_at",
+					"type": "timestamp"
 				}
 			],
-			"primary_key": "((month), document_id)",
+			"primary_key": "((user_id), extension)",
 			"options": ""
 		},
 		{

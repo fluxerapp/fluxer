@@ -11,6 +11,7 @@ import {showChannelErrorModal} from '@app/features/channel/components/alerts/Cha
 import {VoiceRegionsLoadFailedModal} from '@app/features/channel/components/alerts/VoiceRegionsLoadFailedModal';
 import styles from '@app/features/channel/components/modals/channel_tabs/ChannelOverviewTab.module.css';
 import {AgeRestrictionSection} from '@app/features/channel/components/modals/channel_tabs/channel_overview_tab/AgeRestrictionSection';
+import {AnonymousVotesSwitch} from '@app/features/channel/components/modals/channel_tabs/channel_overview_tab/AnonymousVotesSwitch';
 import {
 	ChannelOverviewTopicEditor,
 	type ChannelOverviewTopicEditorHandle,
@@ -34,6 +35,7 @@ import {
 	ANNOUNCEMENT_CHANNEL_DESCRIPTOR,
 	TRY_AGAIN_IN_A_MOMENT_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
+import PollsRollout from '@app/features/messaging/state/PollsRollout';
 import Permission from '@app/features/permissions/state/Permission';
 import {failureCode, failureMessage} from '@app/features/platform/utils/ResponseInspection';
 import {ThreadDefaultsSection} from '@app/features/threads/components/ThreadDefaultsSection';
@@ -61,6 +63,7 @@ import {
 } from '@fluxer/constants/src/ChannelConstants';
 import {ContentWarningLevel} from '@fluxer/constants/src/GuildConstants';
 import {VOICE_CHANNEL_CONNECTION_LIMIT_DEFAULT} from '@fluxer/constants/src/LimitConstants';
+import {MODERATOR_VOTES_SETTING_CHANNEL_TYPES} from '@fluxer/constants/src/PollConstants';
 import {STAGE_LIMITS} from '@fluxer/constants/src/StageConstants';
 import {
 	DEFAULT_THREAD_AUTO_ARCHIVE_DURATION,
@@ -164,12 +167,18 @@ const ChannelOverviewTab: React.FC<{channelId: string}> = observer(({channelId})
 			voice_connection_limit: VOICE_CHANNEL_CONNECTION_LIMIT_DEFAULT,
 			rtc_region: null,
 			rtc_p2p: false,
+			moderators_see_anonymous_votes: false,
 		},
 	});
 	const threadDefaultsActive =
 		channel != null &&
 		TEXT_THREAD_PARENT_CHANNEL_TYPES.has(channel.type) &&
 		ThreadGuilds.isActive(guildId) &&
+		canManageChannel;
+	const anonymousVotesSettingActive =
+		channel != null &&
+		MODERATOR_VOTES_SETTING_CHANNEL_TYPES.has(channel.type) &&
+		PollsRollout.isActiveIn(guildId) &&
 		canManageChannel;
 	const remoteValues: FormInputs | null = channel
 		? {
@@ -192,6 +201,7 @@ const ChannelOverviewTab: React.FC<{channelId: string}> = observer(({channelId})
 				voice_connection_limit: channel.voiceConnectionLimit ?? VOICE_CHANNEL_CONNECTION_LIMIT_DEFAULT,
 				rtc_region: channel.rtcRegion ?? null,
 				rtc_p2p: channel.rtcP2p,
+				moderators_see_anonymous_votes: channel.moderatorsSeeAnonymousVotes,
 			}
 		: null;
 	useEffect(() => {
@@ -291,6 +301,9 @@ const ChannelOverviewTab: React.FC<{channelId: string}> = observer(({channelId})
 					}
 				}
 			}
+			if (anonymousVotesSettingActive && dirty.moderators_see_anonymous_votes) {
+				updateData.moderators_see_anonymous_votes = data.moderators_see_anonymous_votes;
+			}
 			if (threadDefaultsActive) {
 				if (dirty.default_auto_archive_duration) {
 					updateData.default_auto_archive_duration = data.default_auto_archive_duration;
@@ -345,6 +358,7 @@ const ChannelOverviewTab: React.FC<{channelId: string}> = observer(({channelId})
 							}
 						: {}),
 					rtc_p2p: data.rtc_p2p,
+					moderators_see_anonymous_votes: data.moderators_see_anonymous_votes,
 				});
 				ToastCommands.createToast({type: 'success', children: <Trans>Channel updated</Trans>});
 			};
@@ -491,6 +505,17 @@ const ChannelOverviewTab: React.FC<{channelId: string}> = observer(({channelId})
 								data-flx="channel.channel-tabs.channel-overview-tab.announcement-controller"
 							/>
 						)}
+					</div>
+				)}
+				{anonymousVotesSettingActive && (
+					<div
+						className={styles.settingsGroup}
+						data-flx="channel.channel-tabs.channel-overview-tab.settings-group--anonymous-votes"
+					>
+						<AnonymousVotesSwitch
+							form={form}
+							data-flx="channel.channel-tabs.channel-overview-tab.anonymous-votes-switch"
+						/>
 					</div>
 				)}
 				{threadDefaultsActive && (

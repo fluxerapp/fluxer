@@ -398,9 +398,21 @@ fn zstd_decompress<'a>(
 }
 
 #[rustler::nif(schedule = "DirtyCpu")]
-fn md_render_push_preview<'a>(env: Env<'a>, content: Term<'a>, context: Term<'a>) -> Term<'a> {
+fn md_render_push_preview<'a>(
+    env: Env<'a>,
+    content: Term<'a>,
+    surface: Term<'a>,
+    context: Term<'a>,
+) -> Term<'a> {
     guard(env, || {
-        md_plaintext::nifs::render_push_preview(env, content, context)
+        md_plaintext::nifs::render_push_preview(env, content, surface, context)
+    })
+}
+
+#[rustler::nif(schedule = "DirtyCpu")]
+fn md_extract_mention_ids<'a>(env: Env<'a>, content: Term<'a>) -> Term<'a> {
+    guard(env, || {
+        md_plaintext::nifs::extract_mention_ids(env, content)
     })
 }
 

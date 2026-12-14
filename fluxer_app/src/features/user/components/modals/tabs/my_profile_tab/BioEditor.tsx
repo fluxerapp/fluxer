@@ -147,7 +147,6 @@ export const BioEditor = observer(
 		) : (
 			<Popout
 				position="bottom-end"
-				animationType="none"
 				offsetMainAxis={8}
 				offsetCrossAxis={0}
 				onOpen={() => onEmojiPickerOpenChange(true)}

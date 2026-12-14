@@ -6,7 +6,6 @@ import {formatTimestamp} from '@app/features/messaging/utils/markdown/DateFormat
 import {
 	AlertType,
 	EmojiKind,
-	GuildNavKind,
 	MentionKind,
 	NodeType,
 	TableAlignment,
@@ -38,6 +37,8 @@ import {Logger} from '@app/features/platform/utils/AppLogger';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {ROLES_PAGE_MENTION_PLAIN_TEXT} from '@fluxer/constants/src/GuildConstants';
+import {isBareLink} from '@fluxer/markdown_parser/ts/ResolveLinkUrl';
 import type {ChannelMention} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
@@ -206,6 +207,9 @@ function renderNodeToPlaintext(node: Node, options: PlaintextRenderOptions): str
 			const linkNode = node as LinkNode;
 			if (linkNode.text) {
 				const linkText = renderNodeToPlaintext(linkNode.text, options);
+				if (isBareLink(linkText, linkNode.url)) {
+					return linkText;
+				}
 				if (options.preserveMarkdown) {
 					return `[${linkText}](${linkNode.url})`;
 				}
@@ -425,28 +429,8 @@ function renderMentionToPlaintext(node: MentionNode, options: PlaintextRenderOpt
 			}
 			return commandName;
 		}
-		case MentionKind.GuildNavigation: {
-			const {navigationType} = kind;
-			switch (navigationType) {
-				case GuildNavKind.Customize:
-					return '#customize';
-				case GuildNavKind.Browse:
-					return '#browse';
-				case GuildNavKind.Guide:
-					return '#guide';
-				case GuildNavKind.LinkedRoles: {
-					const linkedRolesId = (
-						kind as {
-							navigationType: 'LinkedRoles';
-							id?: string;
-						}
-					).id;
-					return linkedRolesId ? `#linked-roles:${linkedRolesId}` : '#linked-roles';
-				}
-				default:
-					return `#${navigationType}`;
-			}
-		}
+		case MentionKind.GuildNavigation:
+			return ROLES_PAGE_MENTION_PLAIN_TEXT;
 		default:
 			return `@${options.i18n._(UNKNOWN_MENTION_LABEL)}`;
 	}

@@ -4,6 +4,7 @@ import gleam/dict.{type Dict}
 import gleam/dynamic.{type Dynamic}
 import gleam/list
 import gleam/result
+import gleam/set.{type Set}
 import gleam/string
 
 const max_content_bytes = 16_384
@@ -26,19 +27,61 @@ pub type PreviewContext {
 type Names =
   List(#(Int, String))
 
+type Surface {
+  MessageSurface
+  EmbedSurface
+}
+
+pub type MentionIds {
+  MentionIds(roles: Set(Int), channels: Set(Int))
+}
+
 @external(erlang, "fluxer_gateway@nif", "md_render_push_preview")
 fn render_nif(
   content: String,
+  surface: Surface,
   context: #(Bool, Bool, Bool, Bool, Names, Names, Names),
 ) -> Result(String, Dynamic)
 
+@external(erlang, "fluxer_gateway@nif", "md_extract_mention_ids")
+fn mention_ids_nif(content: String) -> Result(#(List(Int), List(Int)), Dynamic)
+
 pub fn preview(content: String, context: PreviewContext) -> String {
+  render(content, MessageSurface, context)
+}
+
+pub fn embed_preview(content: String, context: PreviewContext) -> String {
+  render(content, EmbedSurface, context)
+}
+
+fn render(
+  content: String,
+  surface: Surface,
+  context: PreviewContext,
+) -> String {
   case string.code_unit_size(content) <= max_content_bytes {
     False -> strip_to_safe(content)
     True ->
-      render_nif(content, native(context))
+      render_nif(content, surface, native(context))
       |> result.lazy_unwrap(fn() { strip_to_safe(content) })
   }
+}
+
+pub fn mention_ids(contents: List(String)) -> MentionIds {
+  list.fold(contents, MentionIds(set.new(), set.new()), fn(acc, content) {
+    case string.code_unit_size(content) <= max_content_bytes {
+      False -> acc
+      True ->
+        case mention_ids_nif(content) {
+          Ok(#(roles, channels)) ->
+            MentionIds(
+              roles: set.union(acc.roles, set.from_list(roles)),
+              channels: set.union(acc.channels, set.from_list(channels)),
+            )
+          Error(_) -> acc
+        }
+    }
+  })
 }
 
 fn native(

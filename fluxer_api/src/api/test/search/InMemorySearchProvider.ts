@@ -648,4 +648,12 @@ export class InMemorySearchProvider implements ISearchProvider {
 	getThreadSearchService(): IThreadSearchService {
 		return this.threads;
 	}
+
+	getFavoritesSearchService(): null {
+		return null;
+	}
+
+	getSavedMessageSearchService(): null {
+		return null;
+	}
 }

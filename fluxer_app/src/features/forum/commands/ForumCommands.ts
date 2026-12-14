@@ -33,6 +33,7 @@ export interface ForumChannelPatch {
 	default_tag_setting?: string | null;
 	available_tags?: ReadonlyArray<ForumTagInput>;
 	flags?: number;
+	moderators_see_anonymous_votes?: boolean;
 }
 
 interface ForumPostInput {

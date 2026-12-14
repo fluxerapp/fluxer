@@ -23,14 +23,14 @@ export const DAY_SECONDS = 24 * 60 * 60;
 type StripeObject = {id: string} & Record<string, unknown>;
 
 export const BILLING_EMAIL_PRICES = {
-	monthlyUsd: 'price_monthly_usd',
-	monthlyEur: 'price_monthly_eur',
-	yearlyUsd: 'price_yearly_usd',
-	yearlyEur: 'price_yearly_eur',
-	gift1MonthUsd: 'price_gift_1_month_usd',
-	gift1MonthEur: 'price_gift_1_month_eur',
-	gift1YearUsd: 'price_gift_1_year_usd',
-	gift1YearEur: 'price_gift_1_year_eur',
+	monthly_usd: 'price_monthly_usd',
+	monthly_eur: 'price_monthly_eur',
+	yearly_usd: 'price_yearly_usd',
+	yearly_eur: 'price_yearly_eur',
+	gift_1_month_usd: 'price_gift_1_month_usd',
+	gift_1_month_eur: 'price_gift_1_month_eur',
+	gift_1_year_usd: 'price_gift_1_year_usd',
+	gift_1_year_eur: 'price_gift_1_year_eur',
 };
 
 export function unixNow(): number {
@@ -73,7 +73,6 @@ export interface InvoiceOptions {
 	attemptCount?: number;
 	nextPaymentAttempt?: number | null;
 	intentStatus?: string;
-	invoicePdf?: boolean;
 }
 
 function defaultNextAttempt(paid: boolean, now: number): number | null {
@@ -108,7 +107,7 @@ export function stripeInvoice(options: InvoiceOptions): StripeObject {
 		created: now,
 		status_transitions: {paid_at: paid ? now : null, finalized_at: now},
 		hosted_invoice_url: `https://invoice.stripe.com/i/${options.id}`,
-		invoice_pdf: options.invoicePdf ? `https://pay.stripe.com/invoice/${options.id}/pdf` : null,
+		invoice_pdf: null,
 		total_taxes: taxes,
 		metadata: options.metadata ?? {},
 		parent:
@@ -121,7 +120,7 @@ export function stripeInvoice(options: InvoiceOptions): StripeObject {
 							metadata: options.subscriptionMetadata ?? {},
 						},
 					},
-		lines: {object: 'list', data: options.lines ?? [invoiceLine(BILLING_EMAIL_PRICES.monthlyUsd)], has_more: false},
+		lines: {object: 'list', data: options.lines ?? [invoiceLine(BILLING_EMAIL_PRICES.monthly_usd)], has_more: false},
 		payments: {
 			object: 'list',
 			data: [
@@ -174,7 +173,7 @@ export type SubscriptionPatch = Parameters<StripeApiHandlers['put']['subscriptio
 export function plutoniumSubscription(customerId: string, patch: SubscriptionPatch = {}): SubscriptionPatch {
 	return {
 		customer: customerId,
-		price_id: BILLING_EMAIL_PRICES.yearlyUsd,
+		price_id: BILLING_EMAIL_PRICES.yearly_usd,
 		unit_amount: 4999,
 		currency: 'usd',
 		interval: 'year',
@@ -230,13 +229,13 @@ export function invoicePreview(options: {
 			has_more: false,
 			data: [
 				{
-					...invoiceLine(BILLING_EMAIL_PRICES.yearlyUsd, {amount: options.amountDue, days: 365}),
+					...invoiceLine(BILLING_EMAIL_PRICES.yearly_usd, {amount: options.amountDue, days: 365}),
 					period: {start: options.chargeAt, end: options.chargeAt + 365 * DAY_SECONDS},
 					quantity: 1,
 					discount_amounts: options.discount ? [{amount: options.discount.amount, discount: options.discount.id}] : [],
 					pricing: {
 						type: 'price_details',
-						price_details: {price: BILLING_EMAIL_PRICES.yearlyUsd, product: 'prod_test'},
+						price_details: {price: BILLING_EMAIL_PRICES.yearly_usd, product: 'prod_test'},
 						unit_amount_decimal: String(unitAmount),
 					},
 				},
@@ -304,7 +303,7 @@ export function billingEmailTestContext() {
 		await payments.createPayment({
 			checkout_session_id: checkoutSessionId,
 			user_id: createUserID(BigInt(account.userId)),
-			price_id: BILLING_EMAIL_PRICES.monthlyUsd,
+			price_id: BILLING_EMAIL_PRICES.monthly_usd,
 			product_type: ProductType.MONTHLY_SUBSCRIPTION,
 			status: 'completed',
 			is_gift: false,

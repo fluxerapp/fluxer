@@ -381,6 +381,7 @@ Files a report about a message from the reporter's answers to the `in_app` messa
 | revision_hash | string | The [revision hash](#revision-hash) of the flow the reporter answered (1-64 characters) |
 | steps | array[[report flow step](#report-flow-step-object) object] | The answered screens in walk order (1-16 steps) |
 | locale? | string | The language tag the reporter saw the flow in (1-35 characters) |
+| saved_item_id? | snowflake | One of the reporter's own [bookmarks](/http-api/favorites/#bookmarked-messages) of this message. The report then uses the saved copy, and the reporter doesn't need to be able to read the message any more |
 
 ### Response
 
@@ -390,6 +391,7 @@ Files a report about a message from the reporter's answers to the `in_app` messa
 | 400 | [error response](/http-api/#error-response) | `INVALID_REPORT_FLOW_ANSWERS` when the answers don't fit the current flow |
 | 400 | [error response](/http-api/#error-response) | `UNCLAIMED_ACCOUNT_CANNOT_SUBMIT_REPORTS` for an unclaimed account while `interaction_tier` is `legacy` |
 | 400 | [error response](/http-api/#error-response) | `CANNOT_REPORT_OWN_MESSAGE` when the reporter wrote the message |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_FAVORITE_ITEM` when `saved_item_id` isn't one of the reporter's bookmarks with a saved copy |
 | 403 | [error response](/http-api/#error-response) | `REPORT_EMAIL_VERIFICATION_REQUIRED` for an unverified email while `interaction_tier` is `legacy` |
 | 403 | [error response](/http-api/#error-response) | `REPORT_BANNED` when the account is banned from reporting |
 | 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` when the reporter can't view the channel |

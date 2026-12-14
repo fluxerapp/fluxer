@@ -7,7 +7,6 @@ import {createApiContext} from '@app/api/CreateApiContext';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import type {ChannelService} from '@app/api/channel/services/ChannelService';
 import type {ConnectionRepository} from '@app/api/connection/ConnectionRepository';
-import {DonationRepository} from '@app/api/donation/DonationRepository';
 import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
 import type {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
@@ -32,7 +31,6 @@ import type {InstanceConfigRepository} from '@app/api/instance/InstanceConfigRep
 import {Logger} from '@app/api/Logger';
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import {createGuildStackServices} from '@app/api/middleware/GuildStackServiceFactory';
-import {createOperatorPassServices, type OperatorPassServices} from '@app/api/middleware/OperatorPassServiceFactory';
 import {
 	ensureVoiceResourcesInitialized,
 	getGatewayService,
@@ -79,11 +77,8 @@ import {
 } from '@app/api/middleware/ServiceSingletons';
 import type {ApplicationRepository} from '@app/api/oauth/repositories/ApplicationRepository';
 import type {OAuth2TokenRepository} from '@app/api/oauth/repositories/OAuth2TokenRepository';
-import {OperatorPassRepository} from '@app/api/operator_pass/OperatorPassRepository';
 import type {ReadStateService} from '@app/api/read_state/ReadStateService';
 import type {ReportRepository} from '@app/api/report/ReportRepository';
-import type {StoreEntitlementService} from '@app/api/store_billing/StoreEntitlementService';
-import {createStoreEntitlementService} from '@app/api/store_billing/StoreEntitlementServiceFactory';
 import {getStripeClient} from '@app/api/stripe/StripeClient';
 import {PaymentRepository} from '@app/api/user/repositories/PaymentRepository';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
@@ -140,12 +135,8 @@ export interface WorkerDependencies {
 	liveKitService: ILiveKitService;
 	channelService: ChannelService;
 	guildAuditLogService: GuildAuditLogService;
-	donationRepository: DonationRepository;
-	operatorPassRepository: OperatorPassRepository;
-	operatorPassServices: OperatorPassServices;
 	guildService: GuildService;
 	billingRepository: BillingRepository;
-	storeEntitlementService: StoreEntitlementService;
 	stripe: Stripe | null;
 }
 
@@ -162,8 +153,6 @@ export async function initializeWorkerDependencies(snowflakeService: ISnowflakeS
 	const adminArchiveRepository = getAdminArchiveRepository();
 	const reportRepository = getReportRepository();
 	const paymentRepository = new PaymentRepository();
-	const donationRepository = new DonationRepository();
-	const operatorPassRepository = new OperatorPassRepository();
 	const userHarvestRepository = new UserHarvestRepository();
 	const connectionRepository = getConnectionRepository();
 	const cacheService = getCacheService();
@@ -193,7 +182,7 @@ export async function initializeWorkerDependencies(snowflakeService: ISnowflakeS
 	const deletionQueueService = getKVAccountDeletionQueue();
 	const bulkMessageDeletionQueueService = getKVBulkMessageDeletionQueue();
 	const premiumStateReconciliationQueueService = getPremiumStateReconciliationQueueService();
-	const deletionEligibilityService = new UserDeletionEligibilityService(kvClient, operatorPassRepository);
+	const deletionEligibilityService = new UserDeletionEligibilityService(kvClient);
 	await ensureVoiceResourcesInitialized();
 	const voiceRoomStore = getVoiceRoomStoreInstance();
 	const liveKitService = getLiveKitServiceInstance();
@@ -229,15 +218,6 @@ export async function initializeWorkerDependencies(snowflakeService: ISnowflakeS
 		voiceAvailabilityService,
 	});
 	const billingRepository = new BillingRepository(kvClient);
-	const storeEntitlementService = createStoreEntitlementService({
-		userRepository,
-		userCacheService,
-		gatewayService,
-		kvClient,
-		snowflakeService,
-		premiumStateReconciliationQueueService,
-	});
-	let operatorPassServices: OperatorPassServices | undefined;
 	Logger.info('Worker dependencies initialized successfully');
 	return {
 		kvClient,
@@ -280,23 +260,7 @@ export async function initializeWorkerDependencies(snowflakeService: ISnowflakeS
 		liveKitService,
 		channelService,
 		guildService,
-		donationRepository,
-		operatorPassRepository,
-		get operatorPassServices() {
-			operatorPassServices ??= createOperatorPassServices({
-				operatorPassRepository,
-				userRepository,
-				guildRepository,
-				guildService,
-				channelRepository,
-				channelService,
-				emailService,
-				gatewayService,
-			});
-			return operatorPassServices;
-		},
 		billingRepository,
-		storeEntitlementService,
 		guildAuditLogService,
 		get stripe() {
 			return getStripeClient();

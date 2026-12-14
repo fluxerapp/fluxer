@@ -37,7 +37,7 @@ export function EnforcementAdminController(app: HonoApp) {
 			security: 'adminApiKey',
 			tags: 'Admin',
 			description:
-				'Lists the addresses the account used in the last 30 days, most recent first, with how many other accounts that are not suspended or closed were last active on each. These are the addresses block_networks accepts on the suspend and close routes. Requires USER_VIEW_IP permission.',
+				'Lists the recent addresses of an account that a suspension or closure can block. Requires the USER_VIEW_IP permission.',
 		}),
 		async (ctx) => {
 			const {user_id: userId} = ctx.req.valid('param');
@@ -64,7 +64,7 @@ export function EnforcementAdminController(app: HonoApp) {
 			security: 'adminApiKey',
 			tags: 'Admin',
 			description:
-				'Lists the enforcement decisions about one user or community, newest first, without notes or evidence. With review_queue=true it lists the automated decisions waiting for a person instead, such as purchase limits after a chargeback. A person takes one out of the queue by ending it or by recording a warning, suspension or closure on the same account. Report IDs are empty without REPORT_VIEW. Requires ENFORCEMENT_VIEW permission.',
+				'Lists enforcement decisions for a user or guild, or the review queue. Requires the ENFORCEMENT_VIEW permission.',
 		}),
 		async (ctx) => {
 			const query = ctx.req.valid('query');
@@ -101,7 +101,7 @@ export function EnforcementAdminController(app: HonoApp) {
 			security: 'adminApiKey',
 			tags: 'Admin',
 			description:
-				'Returns one enforcement decision with its notes, evidence and the notice the holder sees now. Evidence content and profile values are null without MESSAGE_LOOKUP, and report IDs are empty without REPORT_VIEW. Requires ENFORCEMENT_VIEW permission.',
+				'Returns an enforcement decision with its notes and evidence. Requires the ENFORCEMENT_VIEW permission.',
 		}),
 		async (ctx) => {
 			const {decision_id: decisionId} = ctx.req.valid('param');
@@ -128,8 +128,7 @@ export function EnforcementAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: 'adminApiKey',
 			tags: 'Admin',
-			description:
-				'Appends an internal note to an enforcement decision. Notes are staff only, never change and expire with the evidence after a year. Creates audit log entry. Requires ENFORCEMENT_ANNOTATE permission.',
+			description: 'Adds an internal note to an enforcement decision. Requires the ENFORCEMENT_ANNOTATE permission.',
 		}),
 		async (ctx) => {
 			const {decision_id: decisionId} = ctx.req.valid('param');
@@ -153,8 +152,7 @@ export function EnforcementAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: 'adminApiKey',
 			tags: 'Admin',
-			description:
-				'Ends an active decision as lifted or reversed, undoes what can be undone and emails the holder. Ending a suspension lifts it, and returns 409 when a later decision replaced it. Warnings, removals and suspensions that ended as expired can only be reversed. Creates audit log entry. Requires ENFORCEMENT_VIEW permission plus the permission of the route that made the decision, such as USER_TEMP_BAN for a suspension or USER_UPDATE_FLAGS for a warning.',
+			description: 'Lifts or reverses an active enforcement decision.',
 		}),
 		async (ctx) => {
 			const {decision_id: decisionId} = ctx.req.valid('param');
@@ -176,8 +174,7 @@ export function EnforcementAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: 'adminApiKey',
 			tags: 'Admin',
-			description:
-				'Replaces an active decision about a user with a new decision that has a new reason, and returns the new decision. The new reason is checked like a new decision of the same kind. The restriction never lapses. The new decision keeps the suspension end, deletion date, limit and network blocks of the old one, and the old decision ends as superseded. The holder gets one notice with the new reason and a new appeal deadline, and no notice that the old decision ended. Decisions from a payment dispute, about a community, or replaced by a later decision cannot be changed. Creates audit log entry. Requires ENFORCEMENT_VIEW permission plus the permission of the route that made the decision, such as USER_TEMP_BAN for a suspension or USER_DELETE for a closure.',
+			description: 'Replaces an active enforcement decision with one that has a new reason.',
 		}),
 		async (ctx) => {
 			const {decision_id: decisionId} = ctx.req.valid('param');

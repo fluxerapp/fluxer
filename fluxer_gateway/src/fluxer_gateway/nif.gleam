@@ -331,7 +331,11 @@ pub fn zstd_decompress(_decompressor: a0, _data: a1, _max_size: a2) -> r {
   nif_error("nif_not_loaded")
 }
 
-pub fn md_render_push_preview(_content: a0, _context: a1) -> r {
+pub fn md_render_push_preview(_content: a0, _surface: a1, _context: a2) -> r {
+  nif_error("nif_not_loaded")
+}
+
+pub fn md_extract_mention_ids(_content: a0) -> r {
   nif_error("nif_not_loaded")
 }
 

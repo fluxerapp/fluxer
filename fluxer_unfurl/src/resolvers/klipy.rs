@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::{ResolveContext, Resolver, ResolverResult};
+use crate::allowed_hosts::ANY_HOST;
 use crate::http_fetch;
 use crate::types::{EmbedMedia, EmbedProvider, MessageEmbed};
 use std::future::Future;
@@ -122,6 +123,7 @@ async fn resolve_media_via_api(
             http_fetch::fetch_url(
                 &ctx.http_client,
                 url.as_str(),
+                &ANY_HOST,
                 KLIPY_API_MAX_BYTES,
                 KLIPY_API_TIMEOUT,
             )

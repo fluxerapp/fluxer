@@ -486,28 +486,14 @@ fn send_member_lists(
         let session_ids = dict.get(index, thread_id) |> result.unwrap([])
         let #(targets, _) =
           list.fold(session_ids, #([], access.new_memo()), fn(acc, session_id) {
-            case viewers.get(threads, session_id) {
-              Some(viewer) ->
-                case list.contains(viewer.member_lists, thread_id) {
-                  True -> {
-                    let #(granted, memo) =
-                      access.view_access(
-                        threads,
-                        ctx,
-                        viewer.session.user,
-                        entry,
-                        None,
-                        acc.1,
-                      )
-                    case granted {
-                      True -> #([viewer.session, ..acc.0], memo)
-                      False -> #(acc.0, memo)
-                    }
-                  }
-                  False -> acc
-                }
-              None -> acc
-            }
+            add_member_list_target(
+              threads,
+              ctx,
+              entry,
+              thread_id,
+              acc,
+              session_id,
+            )
           })
         case targets {
           [] -> Nil
@@ -522,6 +508,40 @@ fn send_member_lists(
       }
     }
   })
+}
+
+fn add_member_list_target(
+  threads: ThreadStore,
+  ctx: Context,
+  entry: thread.Thread,
+  thread_id: Int,
+  acc: #(List(SessionRef), access.Memo),
+  session_id: String,
+) -> #(List(SessionRef), access.Memo) {
+  case viewers.get(threads, session_id) {
+    Some(viewer) ->
+      case list.contains(viewer.member_lists, thread_id) {
+        True -> add_if_granted(threads, ctx, entry, viewer, acc)
+        False -> acc
+      }
+    None -> acc
+  }
+}
+
+fn add_if_granted(
+  threads: ThreadStore,
+  ctx: Context,
+  entry: thread.Thread,
+  viewer: Viewer,
+  acc: #(List(SessionRef), access.Memo),
+) -> #(List(SessionRef), access.Memo) {
+  let #(targets, memo) = acc
+  let #(granted, memo) =
+    access.view_access(threads, ctx, viewer.session.user, entry, None, memo)
+  case granted {
+    True -> #([viewer.session, ..targets], memo)
+    False -> #(targets, memo)
+  }
 }
 
 fn send_member_list(
