@@ -39,9 +39,11 @@ There is no limit on how many items you can favorite. Each item takes up to `max
 | is_gifv | boolean | Whether the media is animated |
 | media | ?map[string, [GIF media format](/http-api/memes/#gif-media-format-object) object] | The provider formats of a GIF |
 | source | [favorite source](#favorite-source-object) object | Where the item came from |
-| send_as | string | `attachment`: send it with `favorite_item_id` in [Create message](/http-api/messages/#create-message). `link`: put `url` in the message. Stickers and links are always `link` |
+| send_as | string | Always `link`. Put the provider share link in the message for provider GIFs, and `url` for everything else |
 | status | string | `ready`, `resolving` while Fluxer fills in details, or `unavailable` when the original is gone and Fluxer has no copy |
 | stored | boolean | Whether Fluxer keeps the file, for uploaded files, saved media from before Favorites and restored files |
+| kept_until | ?ISO8601 timestamp | When the kept file expires if the favorite isn't sent. Sending it near that date keeps it longer. Null when there is no kept file or no expiry |
+| copy_expired | boolean | Whether the kept file expired and was removed. An expired item with no other source has `status` `unavailable` until the file is uploaded again |
 | size | integer | The size in bytes, 0 while unknown |
 | favorited_at | ISO8601 timestamp | When the item was favorited |
 | last_used_at | ?ISO8601 timestamp | When the item was last sent |

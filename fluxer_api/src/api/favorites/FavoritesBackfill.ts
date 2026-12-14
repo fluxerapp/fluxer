@@ -12,6 +12,7 @@ import {
 	favoritesShadowsLegacy,
 	getFavoritesConfig,
 } from '@app/api/favorites/FavoritesConfig';
+import {favoriteCopyGraceFloor} from '@app/api/favorites/FavoritesCopyDecay';
 import {
 	diffGifEntries,
 	type FavoritesGifSync,
@@ -284,6 +285,7 @@ export class FavoritesBackfillRunner {
 				await lease.assertHeld();
 				await this.service.repository.writeMany(queries.slice(i, i + WRITE_CHUNK));
 			}
+			await this.service.trackCopies(fresh, favoriteCopyGraceFloor());
 			for (const row of gone) {
 				await lease.assertHeld();
 				await this.service.repository.deleteItem(row);

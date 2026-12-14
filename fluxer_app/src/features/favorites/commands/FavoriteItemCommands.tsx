@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {Endpoints} from '@app/features/app/constants/Endpoints';
 import {ResettableStates} from '@app/features/app/state/ResettableStates';
 import MemesPicker from '@app/features/emoji/state/MemesPicker';
@@ -607,7 +608,9 @@ export function recordUse(item: FavoriteItem): void {
 }
 
 export function send(item: FavoriteItem, options: {shiftKey: boolean; autoSend?: boolean; onClose?: () => void}): void {
-	const {shiftKey, autoSend = true, onClose} = options;
-	ComponentBus.dispatch('FAVORITE_ITEM_SELECT', {item, autoSend: autoSend && !shiftKey});
+	if (item.isUnavailable) return;
+	const {shiftKey, onClose} = options;
+	const autoSend = options.autoSend ?? Accessibility.autoSendKlipyGifs !== shiftKey;
+	ComponentBus.dispatch('FAVORITE_ITEM_SELECT', {item, autoSend});
 	if (!shiftKey) onClose?.();
 }

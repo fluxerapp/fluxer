@@ -318,15 +318,20 @@ export class FavoritesRepository {
 		return executeConditional(FavoritesState.conditionalDeleteByPk({user_id: userId}, {state_epoch: expectedEpoch}));
 	}
 
+	async stateUsersAfter(after: UserID | null): Promise<Array<UserID>> {
+		const rows = await fetchMany<{user_id: UserID}>(
+			after === null ? STATE_USERS_FIRST.bind({}) : STATE_USERS_AFTER.bind({after_user_id: after}),
+		);
+		return rows.map((row) => row.user_id);
+	}
+
 	async *walkStateUsers(): AsyncGenerator<Array<UserID>> {
 		let after: UserID | null = null;
 		for (;;) {
-			const rows: Array<{user_id: UserID}> = await fetchMany<{user_id: UserID}>(
-				after === null ? STATE_USERS_FIRST.bind({}) : STATE_USERS_AFTER.bind({after_user_id: after}),
-			);
-			if (rows.length === 0) return;
-			yield rows.map((row) => row.user_id);
-			after = rows.at(-1)!.user_id;
+			const userIds = await this.stateUsersAfter(after);
+			if (userIds.length === 0) return;
+			yield userIds;
+			after = userIds.at(-1)!;
 		}
 	}
 

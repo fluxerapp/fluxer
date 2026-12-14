@@ -88,13 +88,6 @@ function itemUrl(row: FavoriteItemRow): string {
 	return storedFileUrl(row) ?? sourceUrl(row);
 }
 
-function sendAs(row: FavoriteItemRow): 'attachment' | 'link' {
-	if (row.kind === 'link' || row.kind === 'sticker') return 'link';
-	if (row.provider && row.provider_slug) return 'link';
-	if (hasStoredFile(row)) return 'attachment';
-	return row.source_type === 'attachment' ? 'attachment' : 'link';
-}
-
 export function isGifvItem(row: Pick<FavoriteItemRow, 'is_gifv' | 'kind'>): boolean {
 	return row.is_gifv === true || row.kind === 'gif';
 }
@@ -138,9 +131,11 @@ export function mapFavoriteItemToResponse(row: FavoriteItemRow): FavoriteItemRes
 			slug: row.provider_slug ?? null,
 			url: row.source_url ? sourceUrl(row) : null,
 		},
-		send_as: sendAs(row),
+		send_as: 'link',
 		status: row.status as FavoriteItemStatus,
 		stored: hasStoredFile(row),
+		kept_until: hasStoredFile(row) ? (row.stored_expires_at?.toISOString() ?? null) : null,
+		copy_expired: !hasStoredFile(row) && row.stored_expires_at !== null,
 		size: itemSize(row),
 		favorited_at: row.favorited_at.toISOString(),
 		last_used_at: row.last_used_at?.toISOString() ?? null,

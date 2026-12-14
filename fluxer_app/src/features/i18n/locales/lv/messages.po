@@ -2349,6 +2349,11 @@ msgstr "{name} gaida"
 msgid "{name}, asked to go on stage"
 msgstr "{name}, saņēma uzaicinājumu uz skatuvi"
 
+#. Accessible label of a tile in the Favorites tab whose kept file expired. name is the item name.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "{name}, copy expired"
+msgstr "{name}, kopijas derīgums beidzies"
+
 #. Accessible label of a tile in the Favorites tab whose original file is no longer available. name is the item name.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "{name}, file missing"
@@ -6905,13 +6910,13 @@ msgstr "Automātiski sūtīt animācijas"
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Automatically send GIFs from the picker without confirmation"
-msgstr "Automātiski sūtīt GIF no atlasītāja bez apstiprinājuma"
+msgid "Automatically send GIFs and favorites from the pickers without confirmation"
+msgstr "Automātiski sūtīt GIF un izlases vienumus no atlasītājiem bez apstiprinājuma"
 
 #. Settings search entry label. Names the settings search entry in the settings UI.
 #: src/features/user/utils/UserMessageDescriptors.ts
-msgid "Automatically send GIFs when selected"
-msgstr "Automātiski sūtīt GIF pēc atlasīšanas"
+msgid "Automatically send GIFs and favorites when selected"
+msgstr "Automātiski sūtīt GIF un izlases vienumus pēc atlasīšanas"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -11687,6 +11692,11 @@ msgstr "Kopēt emocijzīmes URL"
 msgid "Copy endpoint"
 msgstr "Kopēt galapunktu"
 
+#. Shown on a favorite whose kept file expired because it was not sent for a long time. Used on tiles, in lists and in the details line.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Copy expired"
+msgstr "Kopijas derīgums beidzies"
+
 #. Media context menu action that copies the URL of the file attachment.
 #: src/features/ui/action_menu/items/MediaMenuData.tsx
 msgid "Copy file link"
@@ -12048,6 +12058,11 @@ msgstr "Neizdevās bloķēt šo lietotāju. Mēģini vēlreiz."
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
 msgid "Couldn't block user"
 msgstr "Neizdevās bloķēt lietotāju"
+
+#. Toast shown when sending a favorite whose kept file expired, and uploading the copy on this computer again did not work. name is the item name.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Couldn't bring back {name}. Its copy has expired."
+msgstr "Neizdevās atgūt {name}. Tā kopijas derīgums ir beidzies."
 
 #. Title of the error modal shown when cancelling an outgoing friend request fails.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
@@ -22637,6 +22652,11 @@ msgstr "Pēc atlaišanas vēl īsu brīdi turpināt pārraidi."
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
 msgid "Keep window dimensions and placement between reloads"
 msgstr "Saglabāt loga izmērus un novietojumu starp pārlādēm"
+
+#. Shown in the favorite editor for a file Fluxer keeps. date is the day the file expires if it is not sent, such as 12 Mar 2027.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Kept until {date}, sending it keeps it longer"
+msgstr "Glabā līdz {date}, nosūtot to glabā ilgāk"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -40748,6 +40768,11 @@ msgstr "Tajā ir sensitīvs saturs."
 msgid "This conversation is no longer available."
 msgstr "Šī saruna vairs nav pieejama."
 
+#. Tooltip and toast on a favorite whose kept file expired. It cannot be sent until the file is uploaded again.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "This copy has expired. You can remove it or upload it again."
+msgstr "Šīs kopijas derīgums ir beidzies. Varat to noņemt vai augšupielādēt vēlreiz."
+
 #. Problem shown in the quick CSS editor on a line with a CSS syntax error.
 #: src/features/theme_settings/editor/CssLint.ts
 msgid "This CSS can't be parsed."
@@ -43857,6 +43882,11 @@ msgstr "Augšupielādē pielāgotu skaņu, kas tiek atskaņota automātiski, kad
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Upload a file"
 msgstr "Augšupielādēt failu"
+
+#. Button on a favorite whose kept file expired. It opens a file picker to upload the same file again.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Upload again"
+msgstr "Augšupielādēt vēlreiz"
 
 #. Helper text under the role icon label in the community role editor.
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleIconField.tsx

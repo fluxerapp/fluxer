@@ -34,6 +34,7 @@ import * as KlipyUtils from '@app/features/expressions/utils/KlipyUtils';
 import {useFavoritesRemote} from '@app/features/favorites/hooks/useFavoritesRemote';
 import {FavoriteItem} from '@app/features/favorites/models/FavoriteItem';
 import FavoriteItems, {filterFavoriteItems, mergeFavoritesResults} from '@app/features/favorites/state/FavoriteItems';
+import FavoritesCopies from '@app/features/favorites/state/FavoritesCopies';
 import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import Guilds from '@app/features/guild/state/Guilds';
 import {shouldShowSelfAssignableRolesEntry} from '@app/features/guild/utils/SelfAssignableRoles';
@@ -724,8 +725,8 @@ export function useLexicalAutocomplete({
 				return;
 			}
 			if (isMeme(option) && option.meme instanceof FavoriteItem) {
-				ComponentBus.dispatch('FAVORITE_ITEM_SELECT', {item: option.meme, autoSend: true});
 				handle.clear();
+				FavoritesCopies.sendItem(option.meme, {shiftKey: false});
 				return;
 			}
 			if (isMeme(option)) {

@@ -2353,6 +2353,11 @@ msgstr "{name} está à espera"
 msgid "{name}, asked to go on stage"
 msgstr "{name}, convite para o palco pendente"
 
+#. Accessible label of a tile in the Favorites tab whose kept file expired. name is the item name.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "{name}, copy expired"
+msgstr "{name}, cópia expirada"
+
 #. Accessible label of a tile in the Favorites tab whose original file is no longer available. name is the item name.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "{name}, file missing"
@@ -6909,13 +6914,13 @@ msgstr "Enviar animações automaticamente"
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Automatically send GIFs from the picker without confirmation"
-msgstr "Enviar GIFs do seletor automaticamente, sem confirmação"
+msgid "Automatically send GIFs and favorites from the pickers without confirmation"
+msgstr "Enviar GIFs e favoritos dos seletores automaticamente, sem confirmação"
 
 #. Settings search entry label. Names the settings search entry in the settings UI.
 #: src/features/user/utils/UserMessageDescriptors.ts
-msgid "Automatically send GIFs when selected"
-msgstr "Enviar GIFs automaticamente ao selecionar"
+msgid "Automatically send GIFs and favorites when selected"
+msgstr "Enviar GIFs e favoritos automaticamente ao selecionar"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -11691,6 +11696,11 @@ msgstr "Copiar URL do emoji"
 msgid "Copy endpoint"
 msgstr "Copiar endpoint"
 
+#. Shown on a favorite whose kept file expired because it was not sent for a long time. Used on tiles, in lists and in the details line.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Copy expired"
+msgstr "Cópia expirada"
+
 #. Media context menu action that copies the URL of the file attachment.
 #: src/features/ui/action_menu/items/MediaMenuData.tsx
 msgid "Copy file link"
@@ -12052,6 +12062,11 @@ msgstr "Não foi possível bloquear este utilizador. Tenta novamente."
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
 msgid "Couldn't block user"
 msgstr "Não foi possível bloquear o utilizador"
+
+#. Toast shown when sending a favorite whose kept file expired, and uploading the copy on this computer again did not work. name is the item name.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Couldn't bring back {name}. Its copy has expired."
+msgstr "Não foi possível recuperar {name}. A cópia expirou."
 
 #. Title of the error modal shown when cancelling an outgoing friend request fails.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
@@ -22641,6 +22656,11 @@ msgstr "Continuar a transmitir durante um breve momento depois de soltar."
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
 msgid "Keep window dimensions and placement between reloads"
 msgstr "Manter as dimensões e a posição da janela entre recarregamentos"
+
+#. Shown in the favorite editor for a file Fluxer keeps. date is the day the file expires if it is not sent, such as 12 Mar 2027.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Kept until {date}, sending it keeps it longer"
+msgstr "Guardado até {date}, enviá-lo mantém-no mais tempo"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -40752,6 +40772,11 @@ msgstr "Tem conteúdo sensível."
 msgid "This conversation is no longer available."
 msgstr "Esta conversa já não está disponível."
 
+#. Tooltip and toast on a favorite whose kept file expired. It cannot be sent until the file is uploaded again.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "This copy has expired. You can remove it or upload it again."
+msgstr "Esta cópia expirou. Pode removê-la ou carregá-la de novo."
+
 #. Problem shown in the quick CSS editor on a line with a CSS syntax error.
 #: src/features/theme_settings/editor/CssLint.ts
 msgid "This CSS can't be parsed."
@@ -43861,6 +43886,11 @@ msgstr "Carrega um som personalizado que toca automaticamente quando entras num 
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Upload a file"
 msgstr "Carregar um ficheiro"
+
+#. Button on a favorite whose kept file expired. It opens a file picker to upload the same file again.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Upload again"
+msgstr "Carregar de novo"
 
 #. Helper text under the role icon label in the community role editor.
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleIconField.tsx

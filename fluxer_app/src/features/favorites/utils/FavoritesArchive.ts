@@ -252,7 +252,7 @@ function parseManifestItem(raw: unknown, tagLimit: number): FavoritesManifestIte
 			slug: stringOrNull(source.slug, 300),
 			url: isHttpUrl(sourceUrl) ? sourceUrl : null,
 		},
-		send_as: value.send_as === 'attachment' ? 'attachment' : 'link',
+		send_as: 'link',
 		favorited_at: favoritedAt && !Number.isNaN(Date.parse(favoritedAt)) ? favoritedAt : new Date().toISOString(),
 	};
 }

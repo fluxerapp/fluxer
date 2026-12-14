@@ -2355,6 +2355,11 @@ msgstr "{name} väntar"
 msgid "{name}, asked to go on stage"
 msgstr "{name}, ombedd att gå upp på scenen"
 
+#. Accessible label of a tile in the Favorites tab whose kept file expired. name is the item name.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "{name}, copy expired"
+msgstr "{name}, kopian har gått ut"
+
 #. Accessible label of a tile in the Favorites tab whose original file is no longer available. name is the item name.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "{name}, file missing"
@@ -6911,13 +6916,13 @@ msgstr "Skicka animeringar automatiskt"
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Automatically send GIFs from the picker without confirmation"
-msgstr "Skicka GIF:ar automatiskt från väljaren utan bekräftelse"
+msgid "Automatically send GIFs and favorites from the pickers without confirmation"
+msgstr "Skicka GIF:ar och favoriter automatiskt från väljarna utan bekräftelse"
 
 #. Settings search entry label. Names the settings search entry in the settings UI.
 #: src/features/user/utils/UserMessageDescriptors.ts
-msgid "Automatically send GIFs when selected"
-msgstr "Skicka GIF:ar automatiskt när de väljs"
+msgid "Automatically send GIFs and favorites when selected"
+msgstr "Skicka GIF:ar och favoriter automatiskt när de väljs"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -11693,6 +11698,11 @@ msgstr "Kopiera emoji-URL"
 msgid "Copy endpoint"
 msgstr "Kopiera slutpunkt"
 
+#. Shown on a favorite whose kept file expired because it was not sent for a long time. Used on tiles, in lists and in the details line.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Copy expired"
+msgstr "Kopian har gått ut"
+
 #. Media context menu action that copies the URL of the file attachment.
 #: src/features/ui/action_menu/items/MediaMenuData.tsx
 msgid "Copy file link"
@@ -12054,6 +12064,11 @@ msgstr "Det gick inte att blockera den här användaren. Försök igen."
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
 msgid "Couldn't block user"
 msgstr "Kunde inte blockera användare"
+
+#. Toast shown when sending a favorite whose kept file expired, and uploading the copy on this computer again did not work. name is the item name.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Couldn't bring back {name}. Its copy has expired."
+msgstr "Det gick inte att få tillbaka {name}. Kopian har gått ut."
 
 #. Title of the error modal shown when cancelling an outgoing friend request fails.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
@@ -22643,6 +22658,11 @@ msgstr "Fortsätt sända en kort stund efter att knappen släppts."
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
 msgid "Keep window dimensions and placement between reloads"
 msgstr "Behåll fönstrets storlek och placering mellan omladdningar"
+
+#. Shown in the favorite editor for a file Fluxer keeps. date is the day the file expires if it is not sent, such as 12 Mar 2027.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Kept until {date}, sending it keeps it longer"
+msgstr "Sparas till {date}, och sparas längre när du skickar den"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -40754,6 +40774,11 @@ msgstr "Det här innehåller känsligt innehåll."
 msgid "This conversation is no longer available."
 msgstr "Den här konversationen är inte längre tillgänglig."
 
+#. Tooltip and toast on a favorite whose kept file expired. It cannot be sent until the file is uploaded again.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "This copy has expired. You can remove it or upload it again."
+msgstr "Den här kopian har gått ut. Du kan ta bort den eller ladda upp den igen."
+
 #. Problem shown in the quick CSS editor on a line with a CSS syntax error.
 #: src/features/theme_settings/editor/CssLint.ts
 msgid "This CSS can't be parsed."
@@ -43863,6 +43888,11 @@ msgstr "Ladda upp ett anpassat ljud som spelas automatiskt när du går med i en
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Upload a file"
 msgstr "Ladda upp en fil"
+
+#. Button on a favorite whose kept file expired. It opens a file picker to upload the same file again.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Upload again"
+msgstr "Ladda upp igen"
 
 #. Helper text under the role icon label in the community role editor.
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleIconField.tsx

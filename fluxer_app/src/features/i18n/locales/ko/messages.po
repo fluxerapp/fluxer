@@ -2355,6 +2355,11 @@ msgstr "{name}님이 기다리고 있습니다"
 msgid "{name}, asked to go on stage"
 msgstr "{name}님, 스테이지에 초대됨"
 
+#. Accessible label of a tile in the Favorites tab whose kept file expired. name is the item name.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "{name}, copy expired"
+msgstr "{name}, 사본 만료됨"
+
 #. Accessible label of a tile in the Favorites tab whose original file is no longer available. name is the item name.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "{name}, file missing"
@@ -6911,13 +6916,13 @@ msgstr "애니메이션 자동 전송"
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Automatically send GIFs from the picker without confirmation"
-msgstr "GIF 선택기에서 확인 없이 자동 전송"
+msgid "Automatically send GIFs and favorites from the pickers without confirmation"
+msgstr "선택기에서 GIF와 즐겨찾기를 확인 없이 자동 전송"
 
 #. Settings search entry label. Names the settings search entry in the settings UI.
 #: src/features/user/utils/UserMessageDescriptors.ts
-msgid "Automatically send GIFs when selected"
-msgstr "선택 시 GIF 자동 전송"
+msgid "Automatically send GIFs and favorites when selected"
+msgstr "선택 시 GIF와 즐겨찾기 자동 전송"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -11693,6 +11698,11 @@ msgstr "이모지 URL 복사"
 msgid "Copy endpoint"
 msgstr "엔드포인트 복사"
 
+#. Shown on a favorite whose kept file expired because it was not sent for a long time. Used on tiles, in lists and in the details line.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Copy expired"
+msgstr "사본 만료됨"
+
 #. Media context menu action that copies the URL of the file attachment.
 #: src/features/ui/action_menu/items/MediaMenuData.tsx
 msgid "Copy file link"
@@ -12054,6 +12064,11 @@ msgstr "이 사용자를 차단할 수 없습니다. 다시 시도해 주세요.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
 msgid "Couldn't block user"
 msgstr "사용자를 차단할 수 없습니다"
+
+#. Toast shown when sending a favorite whose kept file expired, and uploading the copy on this computer again did not work. name is the item name.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Couldn't bring back {name}. Its copy has expired."
+msgstr "{name}을(를) 되살리지 못했습니다. 사본이 만료되었습니다."
 
 #. Title of the error modal shown when cancelling an outgoing friend request fails.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
@@ -22643,6 +22658,11 @@ msgstr "버튼을 놓은 후에도 잠시 동안 전송을 유지합니다."
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
 msgid "Keep window dimensions and placement between reloads"
 msgstr "다시 로드해도 창 크기와 위치 유지"
+
+#. Shown in the favorite editor for a file Fluxer keeps. date is the day the file expires if it is not sent, such as 12 Mar 2027.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Kept until {date}, sending it keeps it longer"
+msgstr "{date}까지 보관, 보내면 더 오래 보관됩니다"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -40754,6 +40774,11 @@ msgstr "민감한 콘텐츠가 포함되어 있습니다."
 msgid "This conversation is no longer available."
 msgstr "이 대화는 더 이상 이용할 수 없습니다."
 
+#. Tooltip and toast on a favorite whose kept file expired. It cannot be sent until the file is uploaded again.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "This copy has expired. You can remove it or upload it again."
+msgstr "이 사본은 만료되었습니다. 삭제하거나 다시 업로드할 수 있습니다."
+
 #. Problem shown in the quick CSS editor on a line with a CSS syntax error.
 #: src/features/theme_settings/editor/CssLint.ts
 msgid "This CSS can't be parsed."
@@ -43863,6 +43888,11 @@ msgstr "음성 채널에 참여할 때 자동으로 재생되는 맞춤 사운�
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Upload a file"
 msgstr "파일 업로드"
+
+#. Button on a favorite whose kept file expired. It opens a file picker to upload the same file again.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Upload again"
+msgstr "다시 업로드"
 
 #. Helper text under the role icon label in the community role editor.
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleIconField.tsx

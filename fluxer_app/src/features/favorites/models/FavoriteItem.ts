@@ -46,9 +46,10 @@ export class FavoriteItem {
 	readonly isGifv: boolean;
 	readonly media: FavoriteItemWire['media'];
 	readonly source: FavoriteItemWire['source'];
-	readonly sendAs: FavoriteItemWire['send_as'];
 	readonly status: FavoriteItemWire['status'];
 	readonly stored: boolean;
+	readonly keptUntil: number | null;
+	readonly copyExpired: boolean;
 	readonly contentHash: string | null;
 	readonly size: number | null;
 	readonly favoritedAt: number;
@@ -79,9 +80,10 @@ export class FavoriteItem {
 		this.isGifv = wire.is_gifv;
 		this.media = wire.media;
 		this.source = wire.source;
-		this.sendAs = wire.send_as;
 		this.status = wire.status;
 		this.stored = wire.stored;
+		this.keptUntil = wire.kept_until ? Date.parse(wire.kept_until) : null;
+		this.copyExpired = wire.copy_expired && wire.status === 'unavailable';
 		this.contentHash = wire.content_hash;
 		this.size = wire.size;
 		this.favoritedAt = Date.parse(wire.favorited_at);

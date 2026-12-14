@@ -60,7 +60,7 @@ const SEND_ANIMATION_DESCRIPTOR = msg({
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
 });
 const AUTOMATICALLY_SEND_GIFS_FROM_THE_PICKER_WITHOUT_CONFIRMATION_DESCRIPTOR = msg({
-	message: 'Automatically send GIFs from the picker without confirmation',
+	message: 'Automatically send GIFs and favorites from the pickers without confirmation',
 	comment: 'Settings search entry description. One-line summary of what the settings search entry controls.',
 });
 

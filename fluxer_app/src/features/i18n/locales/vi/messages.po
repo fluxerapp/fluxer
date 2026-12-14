@@ -2355,6 +2355,11 @@ msgstr "{name} đang chờ"
 msgid "{name}, asked to go on stage"
 msgstr "{name}, được mời lên sân khấu"
 
+#. Accessible label of a tile in the Favorites tab whose kept file expired. name is the item name.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "{name}, copy expired"
+msgstr "{name}, bản sao đã hết hạn"
+
 #. Accessible label of a tile in the Favorites tab whose original file is no longer available. name is the item name.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "{name}, file missing"
@@ -6911,13 +6916,13 @@ msgstr "Tự động gửi ảnh động"
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Automatically send GIFs from the picker without confirmation"
-msgstr "Tự động gửi ảnh GIF từ bộ chọn mà không cần xác nhận"
+msgid "Automatically send GIFs and favorites from the pickers without confirmation"
+msgstr "Tự động gửi ảnh GIF và mục yêu thích từ bộ chọn mà không cần xác nhận"
 
 #. Settings search entry label. Names the settings search entry in the settings UI.
 #: src/features/user/utils/UserMessageDescriptors.ts
-msgid "Automatically send GIFs when selected"
-msgstr "Tự động gửi ảnh GIF khi được chọn"
+msgid "Automatically send GIFs and favorites when selected"
+msgstr "Tự động gửi ảnh GIF và mục yêu thích khi được chọn"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -11693,6 +11698,11 @@ msgstr "Sao chép URL biểu tượng cảm xúc"
 msgid "Copy endpoint"
 msgstr "Sao chép điểm cuối"
 
+#. Shown on a favorite whose kept file expired because it was not sent for a long time. Used on tiles, in lists and in the details line.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Copy expired"
+msgstr "Bản sao đã hết hạn"
+
 #. Media context menu action that copies the URL of the file attachment.
 #: src/features/ui/action_menu/items/MediaMenuData.tsx
 msgid "Copy file link"
@@ -12054,6 +12064,11 @@ msgstr "Không thể chặn người dùng này. Vui lòng thử lại."
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
 msgid "Couldn't block user"
 msgstr "Không thể chặn người dùng"
+
+#. Toast shown when sending a favorite whose kept file expired, and uploading the copy on this computer again did not work. name is the item name.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Couldn't bring back {name}. Its copy has expired."
+msgstr "Không thể lấy lại {name}. Bản sao đã hết hạn."
 
 #. Title of the error modal shown when cancelling an outgoing friend request fails.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
@@ -22643,6 +22658,11 @@ msgstr "Tiếp tục truyền trong một khoảng thời gian ngắn sau khi nh
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
 msgid "Keep window dimensions and placement between reloads"
 msgstr "Giữ nguyên kích thước và vị trí cửa sổ sau khi tải lại"
+
+#. Shown in the favorite editor for a file Fluxer keeps. date is the day the file expires if it is not sent, such as 12 Mar 2027.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Kept until {date}, sending it keeps it longer"
+msgstr "Được giữ đến {date}, gửi đi sẽ giữ lâu hơn"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -40754,6 +40774,11 @@ msgstr "Phần này có chứa nội dung nhạy cảm."
 msgid "This conversation is no longer available."
 msgstr "Cuộc trò chuyện này không còn khả dụng."
 
+#. Tooltip and toast on a favorite whose kept file expired. It cannot be sent until the file is uploaded again.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "This copy has expired. You can remove it or upload it again."
+msgstr "Bản sao này đã hết hạn. Bạn có thể xóa hoặc tải lên lại."
+
 #. Problem shown in the quick CSS editor on a line with a CSS syntax error.
 #: src/features/theme_settings/editor/CssLint.ts
 msgid "This CSS can't be parsed."
@@ -43863,6 +43888,11 @@ msgstr "Tải lên âm thanh tùy chỉnh phát tự động khi bạn tham gia 
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Upload a file"
 msgstr "Tải tệp lên"
+
+#. Button on a favorite whose kept file expired. It opens a file picker to upload the same file again.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Upload again"
+msgstr "Tải lên lại"
 
 #. Helper text under the role icon label in the community role editor.
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleIconField.tsx

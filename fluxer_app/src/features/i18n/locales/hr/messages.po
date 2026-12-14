@@ -2355,6 +2355,11 @@ msgstr "{name} čeka"
 msgid "{name}, asked to go on stage"
 msgstr "{name}, ima poziv na pozornicu"
 
+#. Accessible label of a tile in the Favorites tab whose kept file expired. name is the item name.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "{name}, copy expired"
+msgstr "{name}, kopija je istekla"
+
 #. Accessible label of a tile in the Favorites tab whose original file is no longer available. name is the item name.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "{name}, file missing"
@@ -6911,13 +6916,13 @@ msgstr "Automatsko slanje animacija"
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Automatically send GIFs from the picker without confirmation"
-msgstr "Automatski šalji GIF-ove iz birača bez potvrde"
+msgid "Automatically send GIFs and favorites from the pickers without confirmation"
+msgstr "Automatski šalji GIF-ove i favorite iz birača bez potvrde"
 
 #. Settings search entry label. Names the settings search entry in the settings UI.
 #: src/features/user/utils/UserMessageDescriptors.ts
-msgid "Automatically send GIFs when selected"
-msgstr "Automatski pošalji GIF-ove kad su odabrani"
+msgid "Automatically send GIFs and favorites when selected"
+msgstr "Automatski pošalji GIF-ove i favorite kad su odabrani"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -11693,6 +11698,11 @@ msgstr "Kopiraj URL emojija"
 msgid "Copy endpoint"
 msgstr "Kopiraj krajnju točku"
 
+#. Shown on a favorite whose kept file expired because it was not sent for a long time. Used on tiles, in lists and in the details line.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Copy expired"
+msgstr "Kopija je istekla"
+
 #. Media context menu action that copies the URL of the file attachment.
 #: src/features/ui/action_menu/items/MediaMenuData.tsx
 msgid "Copy file link"
@@ -12054,6 +12064,11 @@ msgstr "Nije moguće blokirati ovog korisnika. Pokušajte ponovno."
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
 msgid "Couldn't block user"
 msgstr "Nije moguće blokirati korisnika"
+
+#. Toast shown when sending a favorite whose kept file expired, and uploading the copy on this computer again did not work. name is the item name.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Couldn't bring back {name}. Its copy has expired."
+msgstr "{name} nije moguće vratiti. Kopija je istekla."
 
 #. Title of the error modal shown when cancelling an outgoing friend request fails.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
@@ -22643,6 +22658,11 @@ msgstr "Nastavi s prijenosom još nakratko nakon otpuštanja tipke."
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
 msgid "Keep window dimensions and placement between reloads"
 msgstr "Zadrži dimenzije i položaj prozora nakon ponovnog učitavanja"
+
+#. Shown in the favorite editor for a file Fluxer keeps. date is the day the file expires if it is not sent, such as 12 Mar 2027.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Kept until {date}, sending it keeps it longer"
+msgstr "Čuva se do {date}, slanjem se čuva dulje"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -40754,6 +40774,11 @@ msgstr "Ovo sadrži osjetljiv sadržaj."
 msgid "This conversation is no longer available."
 msgstr "Ovaj razgovor više nije dostupan."
 
+#. Tooltip and toast on a favorite whose kept file expired. It cannot be sent until the file is uploaded again.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "This copy has expired. You can remove it or upload it again."
+msgstr "Ova kopija je istekla. Možete je ukloniti ili ponovno prenijeti."
+
 #. Problem shown in the quick CSS editor on a line with a CSS syntax error.
 #: src/features/theme_settings/editor/CssLint.ts
 msgid "This CSS can't be parsed."
@@ -43863,6 +43888,11 @@ msgstr "Prenesite prilagođeni zvuk koji se automatski reproducira kada se pridr
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Upload a file"
 msgstr "Prenesi datoteku"
+
+#. Button on a favorite whose kept file expired. It opens a file picker to upload the same file again.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Upload again"
+msgstr "Ponovno prenesi"
 
 #. Helper text under the role icon label in the community role editor.
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleIconField.tsx

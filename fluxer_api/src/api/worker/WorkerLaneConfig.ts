@@ -102,6 +102,7 @@ const LANE_CONFIG = {
 		tasks: [
 			'expireAttachments',
 			'reconcileAttachmentDecay',
+			'backfillFavoriteCopyDecay',
 			'expireReportSnapshots',
 			'expireStaleJobs',
 			'indexChannelMessages',

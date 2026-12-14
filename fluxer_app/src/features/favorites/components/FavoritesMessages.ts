@@ -74,6 +74,34 @@ export const NAMED_FILE_MISSING_DESCRIPTOR = msg({
 	comment:
 		'Accessible label of a tile in the Favorites tab whose original file is no longer available. name is the item name.',
 });
+export const COPY_EXPIRED_DESCRIPTOR = msg({
+	message: 'Copy expired',
+	comment:
+		'Shown on a favorite whose kept file expired because it was not sent for a long time. Used on tiles, in lists and in the details line.',
+});
+export const NAMED_COPY_EXPIRED_DESCRIPTOR = msg({
+	message: '{name}, copy expired',
+	comment: 'Accessible label of a tile in the Favorites tab whose kept file expired. name is the item name.',
+});
+export const COPY_EXPIRED_HINT_DESCRIPTOR = msg({
+	message: 'This copy has expired. You can remove it or upload it again.',
+	comment:
+		'Tooltip and toast on a favorite whose kept file expired. It cannot be sent until the file is uploaded again.',
+});
+export const RESTORE_EXPIRED_FAILED_DESCRIPTOR = msg({
+	message: "Couldn't bring back {name}. Its copy has expired.",
+	comment:
+		'Toast shown when sending a favorite whose kept file expired, and uploading the copy on this computer again did not work. name is the item name.',
+});
+export const KEPT_UNTIL_DESCRIPTOR = msg({
+	message: 'Kept until {date}, sending it keeps it longer',
+	comment:
+		'Shown in the favorite editor for a file Fluxer keeps. date is the day the file expires if it is not sent, such as 12 Mar 2027.',
+});
+export const UPLOAD_AGAIN_DESCRIPTOR = msg({
+	message: 'Upload again',
+	comment: 'Button on a favorite whose kept file expired. It opens a file picker to upload the same file again.',
+});
 export const FAVORITE_META_DESCRIPTOR = msg({
 	message: '{kind}, {detail}',
 	comment:

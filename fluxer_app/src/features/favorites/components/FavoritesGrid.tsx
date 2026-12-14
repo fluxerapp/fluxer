@@ -23,10 +23,13 @@ import {
 	previewOf,
 } from '@app/features/favorites/components/FavoriteDisplay';
 import {
+	COPY_EXPIRED_DESCRIPTOR,
+	COPY_EXPIRED_HINT_DESCRIPTOR,
 	FILE_MISSING_DESCRIPTOR,
 	FIRST_FAVORITE_TEXT_DESCRIPTOR,
 	FIRST_FAVORITE_TITLE_DESCRIPTOR,
 	GOT_IT_DESCRIPTOR,
+	NAMED_COPY_EXPIRED_DESCRIPTOR,
 	NAMED_FILE_MISSING_DESCRIPTOR,
 	OPEN_FAVORITES_DESCRIPTOR,
 	RESTORE_ITEM_DESCRIPTOR,
@@ -46,6 +49,7 @@ import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {usePrefersReducedMotion} from '@app/features/ui/hooks/usePrefersReducedMotion';
 import {KeybindHint} from '@app/features/ui/keybind_hint/KeybindHint';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
+import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {isInsideNonDismissingLayer} from '@app/lib/overlay/DismissGuard';
 import {FAVORITE_NAME_MAX_LENGTH, type FavoriteKind} from '@fluxer/schema/src/domains/favorites/FavoritesSchemas';
@@ -132,10 +136,11 @@ const TileMedia = observer(
 			playbackStartTime: item.kind === 'video' && item.duration ? item.duration / 2 : 0,
 		});
 		if (item.isUnavailable) {
-			if (localPreview) {
+			const expiredHere = item.copyExpired && !FavoritesCopies.sendsFromLocalCopy(item);
+			if (localPreview && !expiredHere) {
 				return (
 					<div
-						className={clsx(styles.tileMedia, styles.missing)}
+						className={clsx(styles.tileMedia, !item.copyExpired && styles.missing)}
 						data-flx="favorites.favorites-grid.tile-media.missing"
 					>
 						<img src={localPreview} alt="" data-flx="favorites.favorites-grid.tile-media.local-copy" />
@@ -150,10 +155,21 @@ const TileMedia = observer(
 							className={styles.placeholderIcon}
 							data-flx="favorites.favorites-grid.broken-icon"
 						/>
-						{!FavoritesCopies.canRestore(item) && (
-							<span className={styles.placeholderLabel} data-flx="favorites.favorites-grid.file-missing">
-								{i18n._(FILE_MISSING_DESCRIPTOR)}
-							</span>
+						{expiredHere ? (
+							<Tooltip
+								text={i18n._(COPY_EXPIRED_HINT_DESCRIPTOR)}
+								data-flx="favorites.favorites-grid.copy-expired-tooltip"
+							>
+								<span className={styles.placeholderLabel} data-flx="favorites.favorites-grid.copy-expired">
+									{i18n._(COPY_EXPIRED_DESCRIPTOR)}
+								</span>
+							</Tooltip>
+						) : (
+							!FavoritesCopies.canRestore(item) && (
+								<span className={styles.placeholderLabel} data-flx="favorites.favorites-grid.file-missing">
+									{i18n._(FILE_MISSING_DESCRIPTOR)}
+								</span>
+							)
 						)}
 					</div>
 				</div>
@@ -402,10 +418,14 @@ const FavoriteTile = observer(
 			if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) return;
 			tileRef.current?.focus({preventScroll: true});
 		}, [focused]);
-		const canRestore = FavoritesCopies.canRestore(item);
+		const sendsFromLocalCopy = FavoritesCopies.sendsFromLocalCopy(item);
+		const canRestore = FavoritesCopies.canRestore(item) && !item.copyExpired;
+		const sending = FavoritesCopies.isSending(item.id);
 		let label = i18n._(SEND_FAVORITE_DESCRIPTOR, {name: item.name});
 		if (canRestore) label = i18n._(RESTORE_ITEM_DESCRIPTOR, {name: item.name});
-		else if (item.isUnavailable) label = i18n._(NAMED_FILE_MISSING_DESCRIPTOR, {name: item.name});
+		else if (item.copyExpired && !sendsFromLocalCopy) label = i18n._(NAMED_COPY_EXPIRED_DESCRIPTOR, {name: item.name});
+		else if (item.isUnavailable && !sendsFromLocalCopy)
+			label = i18n._(NAMED_FILE_MISSING_DESCRIPTOR, {name: item.name});
 		const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
 			if (renaming || event.target !== event.currentTarget) return;
 			const action = favoriteItemKeyAction(event);
@@ -421,7 +441,12 @@ const FavoriteTile = observer(
 					ref={tileRef}
 					role="button"
 					tabIndex={0}
-					className={clsx(styles.tile, focused && styles.tileFocused, item.optimistic && styles.tileOptimistic)}
+					className={clsx(
+						styles.tile,
+						focused && styles.tileFocused,
+						(item.optimistic || sending) && styles.tileOptimistic,
+					)}
+					aria-busy={sending || undefined}
 					style={{position, top, left, right, width, height}}
 					data-grid-item={itemKey}
 					data-favorite-id={item.id}
@@ -673,9 +698,9 @@ export const FavoritesGrid = observer(
 			[],
 		);
 		const checkSuspension = useCallback(() => QuickSwitcher.isOpen || latest.current.suspended, []);
-		const selectItemKey = useCallback((itemKey: string) => {
+		const selectItemKey = useCallback((itemKey: string, shiftKey: boolean) => {
 			const item = latest.current.itemByKey.get(itemKey);
-			if (item) latest.current.onActivate(item, false);
+			if (item) latest.current.onActivate(item, shiftKey);
 		}, []);
 		const handleContentSize = useCallback((size: number) => setContentSize(size), []);
 		return (

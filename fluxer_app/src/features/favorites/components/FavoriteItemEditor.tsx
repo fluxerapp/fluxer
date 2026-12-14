@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
-import {favoriteMetaLine, formatAddedDate} from '@app/features/favorites/components/FavoriteDisplay';
+import {favoriteKeptLine, favoriteMetaLine, formatAddedDate} from '@app/features/favorites/components/FavoriteDisplay';
 import {
 	ADDED_ON_DESCRIPTOR,
 	ALT_TEXT_DESCRIPTOR,
@@ -11,10 +11,12 @@ import {
 	REMOVE_FROM_FAVORITES_DESCRIPTOR,
 	TAGS_DESCRIPTOR,
 	TAGS_PLACEHOLDER_DESCRIPTOR,
+	UPLOAD_AGAIN_DESCRIPTOR,
 } from '@app/features/favorites/components/FavoritesMessages';
 import styles from '@app/features/favorites/components/FavoritesSettings.module.css';
 import type {FavoriteItem} from '@app/features/favorites/models/FavoriteItem';
 import FavoriteItems from '@app/features/favorites/state/FavoriteItems';
+import FavoritesCopies from '@app/features/favorites/state/FavoritesCopies';
 import {parseTags, sameTags} from '@app/features/favorites/utils/FavoriteTags';
 import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
 import {BottomSheet} from '@app/features/ui/bottom_sheet/BottomSheet';
@@ -94,6 +96,7 @@ export const FavoriteItemEditor = observer(
 		};
 		const origin = item.sourceMessageLink;
 		const added = formatAddedDate(item);
+		const kept = favoriteKeptLine(i18n, item);
 		return (
 			<div className={clsx(styles.editor, compact && styles.editorCompact)} data-flx="favorites.settings.editor">
 				<div className={styles.editorFields} data-flx="favorites.settings.editor.fields">
@@ -127,6 +130,7 @@ export const FavoriteItemEditor = observer(
 						<span className={styles.editorMeta} data-flx="favorites.settings.editor.meta">
 							{compact && <span data-flx="favorites.settings.editor.meta.kind">{favoriteMetaLine(i18n, item)}</span>}
 							<span data-flx="favorites.settings.editor.meta.added">{i18n._(ADDED_ON_DESCRIPTOR, {date: added})}</span>
+							{kept && <span data-flx="favorites.settings.editor.meta.kept">{kept}</span>}
 						</span>
 						<span className={styles.editorActions} data-flx="favorites.settings.editor.actions">
 							{origin && (
@@ -137,6 +141,16 @@ export const FavoriteItemEditor = observer(
 									data-flx="favorites.settings.editor.jump"
 								>
 									{i18n._(JUMP_TO_MESSAGE_DESCRIPTOR)}
+								</Button>
+							)}
+							{item.copyExpired && !FavoritesCopies.sendsFromLocalCopy(item) && (
+								<Button
+									variant="secondary"
+									small
+									onClick={() => void FavoritesCopies.uploadAgain(item)}
+									data-flx="favorites.settings.editor.upload-again"
+								>
+									{i18n._(UPLOAD_AGAIN_DESCRIPTOR)}
 								</Button>
 							)}
 							<Button

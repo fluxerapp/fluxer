@@ -2,6 +2,7 @@
 
 import {Readable} from 'node:stream';
 import type {ReadableStream as WebReadableStream} from 'node:stream/web';
+import {ownAttachmentLocation} from '@app/api/attachment/AttachmentPublicUrl';
 import {
 	type AttachmentID,
 	createAttachmentID,
@@ -15,6 +16,7 @@ import {
 import {Config} from '@app/api/Config';
 import type {ChannelService} from '@app/api/channel/services/ChannelService';
 import {makeAttachmentCdnKey} from '@app/api/channel/services/message/MessageHelpers';
+import {createMessageResponseDataService} from '@app/api/channel/services/message/MessageResponseDataService';
 import {Db} from '@app/api/database/CassandraTypes';
 import type {FavoriteItemRow, FavoritesSourceRow, FavoritesStateRow} from '@app/api/database/types/FavoritesTypes';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
@@ -28,7 +30,8 @@ import {
 	referencedAttachmentId,
 	storedFileKey,
 } from '@app/api/favorites/FavoriteItem';
-import {favoritesIsTruth, getFavoritesConfig} from '@app/api/favorites/FavoritesConfig';
+import {favoritesIsTruth, favoritesIsWritten, getFavoritesConfig} from '@app/api/favorites/FavoritesConfig';
+import {FavoritesCopyDecay, favoriteCopyGraceFloor} from '@app/api/favorites/FavoritesCopyDecay';
 import {
 	enqueueFavoritesGifMirror,
 	enqueueFavoritesReindex,
@@ -75,6 +78,8 @@ import {FavoriteFileMismatchError} from '@fluxer/errors/src/domains/favorites/Fa
 import {FavoriteItemUnavailableError} from '@fluxer/errors/src/domains/favorites/FavoriteItemUnavailableError';
 import {UnknownFavoriteItemError} from '@fluxer/errors/src/domains/favorites/UnknownFavoriteItemError';
 import {FluxerError} from '@fluxer/errors/src/FluxerError';
+import {MESSAGE_MARKDOWN_PARSER_FLAGS} from '@fluxer/markdown_parser/ts/ParserFlags';
+import {resolveLinkUrl} from '@fluxer/markdown_parser/ts/ResolveLinkUrl';
 import type {
 	FavoriteItemListResponse,
 	FavoriteKind,
@@ -94,6 +99,7 @@ import mime from 'mime';
 const EVENT_BATCH = 100;
 const RESYNC_THRESHOLD = 200;
 const LIST_SCAN_LIMIT = 5000;
+const MAX_TOUCHED_URLS = 10;
 const BOOT_PAGE = 500;
 const SOURCE_CHECK_CONCURRENCY = 8;
 
@@ -203,6 +209,7 @@ export function emptyItemRow(userId: UserID, itemId: FavoriteItemID, favoritedAt
 		stored_attachment_id: null,
 		stored_filename: null,
 		stored_size: null,
+		stored_expires_at: null,
 		favorited_at: favoritedAt,
 		last_used_at: null,
 		use_count: 0,
@@ -212,6 +219,7 @@ export function emptyItemRow(userId: UserID, itemId: FavoriteItemID, favoritedAt
 
 export class FavoritesService {
 	readonly mediaFinder: MessageMediaFinder;
+	readonly copyDecay = new FavoritesCopyDecay();
 
 	constructor(private readonly deps: FavoritesServiceDeps) {
 		this.mediaFinder = new MessageMediaFinder(deps.gifService);
@@ -322,6 +330,7 @@ export class FavoritesService {
 			current: input.kind ?? null,
 		});
 		if (row.kind === 'link' && row.status === 'resolving') row.status = 'ready';
+		if (hasStoredFile(row)) row.stored_expires_at = await this.copyDecay.track(row);
 		await this.deps.repository.writeItem(row, keys);
 		const winner = keys.length > 0 ? await this.deps.repository.findKey(user.id, keys[0]!) : itemId;
 		if (winner !== null && winner !== itemId) {
@@ -677,6 +686,7 @@ export class FavoritesService {
 			stored_attachment_id: attachmentId,
 			stored_filename: filename,
 			stored_size: BigInt(metadata.size),
+			stored_expires_at: null,
 			content_type: metadata.content_type,
 			content_hash: metadata.content_hash,
 			size: current.size ?? BigInt(metadata.size),
@@ -685,6 +695,7 @@ export class FavoritesService {
 			status: 'ready',
 			updated_at: new Date(),
 		};
+		next.stored_expires_at = await this.copyDecay.track(next);
 		await this.deps.repository.writeMany(
 			this.deps.repository.storedFileWrites({user_id: userId, item_id: itemId, attachment_id: attachmentId, filename}),
 		);
@@ -692,6 +703,7 @@ export class FavoritesService {
 			stored_attachment_id: Db.set(attachmentId),
 			stored_filename: Db.set(filename),
 			stored_size: Db.set(next.stored_size),
+			stored_expires_at: Db.set(next.stored_expires_at),
 			content_type: Db.set(next.content_type),
 			content_hash: Db.set(next.content_hash),
 			size: Db.set(next.size),
@@ -881,6 +893,7 @@ export class FavoritesService {
 
 	private async removeRows(rows: ReadonlyArray<FavoriteItemRow>): Promise<void> {
 		for (const row of rows) {
+			await this.copyDecay.forget(row);
 			await this.deleteStoredObject(row);
 			await this.deps.repository.deleteItem(row);
 		}
@@ -910,6 +923,88 @@ export class FavoritesService {
 			.patchItem(userId, row.item_id, {last_used_at: Db.set(now), use_count: Db.set((row.use_count ?? 0) + 1)})
 			.catch((error) => Logger.warn({error}, 'Failed to record favorite use'));
 		this.index({...row, last_used_at: now});
+	}
+
+	async touchSentCopies(userId: UserID, content: string | null | undefined): Promise<void> {
+		if (!content?.includes(':') || !favoritesIsWritten()) return;
+		const storageChannelId = userIdToChannelId(userId);
+		const attachmentIds = new Set<AttachmentID>();
+		const [refs] = await createMessageResponseDataService().analyzeContents([content], MESSAGE_MARKDOWN_PARSER_FLAGS);
+		for (const link of refs?.links.slice(0, MAX_TOUCHED_URLS) ?? []) {
+			const url = link.escaped ? null : resolveLinkUrl(link.raw_url, link.text_plain ?? '');
+			const location = url === null ? null : ownAttachmentLocation(url);
+			if (location !== null && location.channelId === storageChannelId) attachmentIds.add(location.attachmentId);
+		}
+		for (const attachmentId of attachmentIds) {
+			const file = await this.deps.repository.getFile(userId, attachmentId);
+			if (!file) continue;
+			const row = await this.deps.repository.getItem(userId, file.item_id);
+			if (!row || row.stored_attachment_id !== attachmentId) continue;
+			await this.recordUse(userId, row);
+			const keptUntil =
+				row.stored_expires_at === null
+					? await this.copyDecay.track(row, favoriteCopyGraceFloor())
+					: await this.copyDecay.renew(row);
+			if (keptUntil !== null) await this.setCopyExpiry(row, keptUntil);
+		}
+	}
+
+	async trackCopies(rows: ReadonlyArray<FavoriteItemRow>, floor: Date): Promise<number> {
+		let tracked = 0;
+		for (const row of rows) {
+			if (!hasStoredFile(row) || row.stored_expires_at !== null) continue;
+			const keptUntil = await this.copyDecay.track(row, floor);
+			if (keptUntil === null) continue;
+			await this.deps.repository.patchItem(row.user_id, row.item_id, {stored_expires_at: Db.set(keptUntil)});
+			tracked++;
+		}
+		return tracked;
+	}
+
+	private async setCopyExpiry(row: FavoriteItemRow, keptUntil: Date): Promise<void> {
+		const next: FavoriteItemRow = {...row, stored_expires_at: keptUntil};
+		await this.deps.repository.patchItem(row.user_id, row.item_id, {stored_expires_at: Db.set(keptUntil)});
+		const state = await this.deps.state.touchCollection(row.user_id);
+		await this.dispatch(row.user_id, 'FAVORITE_ITEM_UPDATE', {
+			item: mapFavoriteItemToResponse(next),
+			version: state.collection_version!.toString(),
+		});
+	}
+
+	async expireStoredCopy(userId: UserID, attachmentId: AttachmentID): Promise<boolean> {
+		const file = await this.deps.repository.getFile(userId, attachmentId);
+		if (!file) return false;
+		const row = await this.deps.repository.getItem(userId, file.item_id);
+		if (!row || row.stored_attachment_id !== attachmentId) {
+			await this.deps.repository.deleteStoredFile(userId, attachmentId);
+			return false;
+		}
+		const fallsBack = row.kind === 'link' || (row.provider !== null && row.provider_slug !== null) || !!row.source_url;
+		const next: FavoriteItemRow = {
+			...row,
+			stored_attachment_id: null,
+			stored_filename: null,
+			stored_size: null,
+			status: fallsBack ? 'resolving' : 'unavailable',
+			updated_at: new Date(),
+		};
+		await this.deps.repository.patchItem(userId, row.item_id, {
+			stored_attachment_id: Db.clear(),
+			stored_filename: Db.clear(),
+			stored_size: Db.clear(),
+			status: Db.set(next.status),
+			updated_at: Db.set(next.updated_at),
+		});
+		await this.deps.repository.deleteStoredFile(userId, attachmentId);
+		this.index(next);
+		const state = await this.deps.state.touchCollection(userId);
+		await this.dispatch(userId, 'FAVORITE_ITEM_UPDATE', {
+			item: mapFavoriteItemToResponse(next),
+			version: state.collection_version!.toString(),
+		});
+		await this.afterLegacyMemeUpdate(next);
+		if (fallsBack) enqueueFavoritesResolve(userId, row.item_id);
+		return true;
 	}
 
 	async markUnavailable(row: FavoriteItemRow): Promise<void> {
