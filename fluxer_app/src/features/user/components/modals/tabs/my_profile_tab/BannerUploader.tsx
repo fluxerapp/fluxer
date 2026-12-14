@@ -321,7 +321,7 @@ export const BannerUploader = observer(
 									variant="secondary"
 									small={true}
 									onClick={() => onBannerModeChange('inherit')}
-									disabled={disabled}
+									disabled={radioGroupDisabled}
 									data-flx="user.my-profile-tab.banner-uploader.button.banner-mode-change"
 								>
 									<Trans>Remove banner</Trans>
