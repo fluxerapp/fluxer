@@ -126,7 +126,6 @@ const LANE_CONFIG = {
 			'removeThreadMembershipsForGuildMember',
 			'syncThreadSearchDocument',
 			'backfillThreadSearch',
-			'backfillStageRequestToSpeak',
 			'backfillSendPolls',
 			'syncDiscoveryIndex',
 			'syncFileShaBlocklists',

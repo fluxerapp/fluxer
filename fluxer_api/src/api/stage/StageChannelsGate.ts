@@ -18,10 +18,9 @@ export function getCachedStageChannelsConfig(): StageChannelsConfig {
 }
 
 export function guildHasStageChannels(features: Iterable<string> | null | undefined): boolean {
-	if (!cachedConfig.enabled || features == null) return false;
+	if (features == null) return false;
 	const set = features instanceof Set ? features : new Set(features);
-	if (set.has(GuildFeatures.STAGE_CHANNELS_DISABLED)) return false;
-	return cachedConfig.everyone || set.has(GuildFeatures.STAGE_CHANNELS);
+	return !set.has(GuildFeatures.STAGE_CHANNELS_DISABLED);
 }
 
 export function assertGuildHasStageChannels(features: Iterable<string> | null | undefined): void {

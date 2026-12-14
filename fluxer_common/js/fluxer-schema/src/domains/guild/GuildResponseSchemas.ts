@@ -132,12 +132,12 @@ export const GuildFeatureSchema = withOpenApiType(
 				'PLANNED_JOIN_WAVES',
 				'Guild expects large planned waves of new members. Invites are not paused after a raid',
 			],
-			[GuildFeatures.STAGE_CHANNELS, 'STAGE_CHANNELS', 'Guild can create and run stage channels'],
 			[
-				GuildFeatures.STAGE_CHANNELS_DISABLED,
-				'STAGE_CHANNELS_DISABLED',
-				'Guild cannot create or run stage channels, even when they are on for everyone',
+				GuildFeatures.STAGE_CHANNELS,
+				'STAGE_CHANNELS',
+				'Deprecated and has no effect: every guild without STAGE_CHANNELS_DISABLED has stage channels',
 			],
+			[GuildFeatures.STAGE_CHANNELS_DISABLED, 'STAGE_CHANNELS_DISABLED', 'Guild cannot create or run stage channels'],
 			[
 				GuildFeatures.SELF_ASSIGNABLE_ROLES,
 				'SELF_ASSIGNABLE_ROLES',

@@ -7,6 +7,7 @@ import {createBuilder} from '@app/api/test/TestRequestBuilder';
 import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {SystemChannelFlags} from '@fluxer/constants/src/GuildConstants';
 import {VOICE_CHANNEL_USER_LIMIT_MAX} from '@fluxer/constants/src/LimitConstants';
+import {STAGE_LIMITS} from '@fluxer/constants/src/StageConstants';
 import type {ChannelResponse} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
 import type {GuildResponse} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
 import {afterAll, beforeAll, beforeEach, describe, expect, test} from 'vitest';
@@ -190,7 +191,7 @@ describe('Guild Template Import', () => {
 		expect(announcementsChannel?.type).toBe(ChannelTypes.GUILD_ANNOUNCEMENT);
 		expect(announcementsChannel?.parent_id).toBe(categoryChannel?.id ?? null);
 		expect(stageChannel).toBeDefined();
-		expect(stageChannel?.type).toBe(ChannelTypes.GUILD_VOICE);
+		expect(stageChannel?.type).toBe(ChannelTypes.GUILD_STAGE_VOICE);
 		expect(stageChannel?.parent_id).toBe(categoryChannel?.id ?? null);
 		const forumChannel = channels.find((channel) => channel.name === 'help');
 		expect(mediaChannel?.type).toBe(ChannelTypes.GUILD_MEDIA);
@@ -211,16 +212,27 @@ describe('Guild Template Import', () => {
 				template: buildMinimalTemplate({
 					channels: [
 						{id: 6001, type: ChannelTypes.GUILD_TEXT, name: 'general', position: 0, rate_limit_per_user: 30},
-						{id: 6002, type: 13, name: 'town-hall', position: 1, user_limit: 10_000},
-						{id: 6003, type: ChannelTypes.GUILD_VOICE, name: 'lounge', position: 2, voice_connection_limit: 100},
+						{id: 6002, type: 13, name: 'town-hall', position: 1, user_limit: 20_000},
+						{
+							id: 6003,
+							type: ChannelTypes.GUILD_VOICE,
+							name: 'lounge',
+							position: 2,
+							user_limit: 500,
+							voice_connection_limit: 100,
+						},
 					],
 				}),
 			})
 			.execute();
 		const channels = await getGuildChannels(harness, account.token, guild.id);
 		expect(channels.find((channel) => channel.name === 'general')?.rate_limit_per_user).toBe(30);
-		expect(channels.find((channel) => channel.name === 'town-hall')?.user_limit).toBe(VOICE_CHANNEL_USER_LIMIT_MAX);
-		expect(channels.find((channel) => channel.name === 'lounge')?.voice_connection_limit).toBe(100);
+		const townHall = channels.find((channel) => channel.name === 'town-hall');
+		const lounge = channels.find((channel) => channel.name === 'lounge');
+		expect(townHall?.type).toBe(ChannelTypes.GUILD_STAGE_VOICE);
+		expect(townHall?.user_limit).toBe(STAGE_LIMITS.MAX_USER_LIMIT);
+		expect(lounge?.user_limit).toBe(VOICE_CHANNEL_USER_LIMIT_MAX);
+		expect(lounge?.voice_connection_limit).toBe(100);
 	});
 	test('accepts channels shaped like a full template export', async () => {
 		const account = await createTestAccount(harness);

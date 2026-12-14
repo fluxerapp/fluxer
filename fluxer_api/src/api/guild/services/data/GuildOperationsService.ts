@@ -57,7 +57,6 @@ import {
 	voiceLikeChannelConnectionLimit,
 	voiceLikeChannelUserLimit,
 } from '@app/api/stage/StageChannelFields';
-import {guildHasStageChannels} from '@app/api/stage/StageChannelsGate';
 import {
 	Channels,
 	ChannelsByGuild,
@@ -1107,7 +1106,7 @@ export class GuildOperationsService {
 				throw new GuildTemplateInvalidError();
 			}
 			seenChannelKeys.add(channelKey);
-			const fluxerType = mapOtherPlatformTemplateChannelType(channel.type, guildHasStageChannels([]));
+			const fluxerType = mapOtherPlatformTemplateChannelType(channel.type);
 			if (fluxerType == null) {
 				skippedOtherPlatformChannelTypes.add(channel.type);
 				continue;
