@@ -6,7 +6,7 @@ description: Stage instance objects and the routes that start, change, read and 
 
 import RouteHeader from '@/components/RouteHeader.astro';
 
-A stage instance is a live event in a [stage channel](/voice/#stage-channels). A stage channel has at most one instance, and the stage is live while it has one. Every route here returns 403 `STAGE_CHANNELS_UNAVAILABLE` when stage channels are off on the instance or [for the guild](/http-api/guilds/#guild-features), 404 `UNKNOWN_CHANNEL` when the channel doesn't exist, and 400 `CHANNEL_MUST_BE_STAGE` when the channel isn't a stage channel.
+A stage instance is a live event in a [stage channel](/voice/#stage-channels). A stage channel has at most one instance, and the stage is live while it has one. Every route here returns 403 `STAGE_CHANNELS_UNAVAILABLE` when the guild has `STAGE_CHANNELS_DISABLED` ([guild features](/http-api/guilds/#guild-features)), 404 `UNKNOWN_CHANNEL` when the channel doesn't exist, and 400 `CHANNEL_MUST_BE_STAGE` when the channel isn't a stage channel.
 
 ## Stage instance object
 
@@ -72,7 +72,7 @@ Starts a stage and returns its [stage instance object](#stage-instance-object). 
 | 400 | [error response](/http-api/#error-response) | `STAGE_ALREADY_OPEN` when the channel already has a stage instance |
 | 400 | [error response](/http-api/#error-response) | `STAGE_PRIVACY_LEVEL_UNSUPPORTED` when `privacy_level` is `1` |
 | 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` when the caller isn't a stage moderator, or sends `send_start_notification` without `MENTION_EVERYONE` |
-| 403 | [error response](/http-api/#error-response) | `STAGE_CHANNELS_UNAVAILABLE` when stage channels are off for the guild |
+| 403 | [error response](/http-api/#error-response) | `STAGE_CHANNELS_UNAVAILABLE` when the guild has `STAGE_CHANNELS_DISABLED` |
 | 404 | [error response](/http-api/#error-response) | `UNKNOWN_GUILD_SCHEDULED_EVENT` when `guild_scheduled_event_id` is set |
 | 503 | [error response](/http-api/#error-response) | `STAGE_UNAVAILABLE` when the Gateway couldn't start the stage. Try again later |
 

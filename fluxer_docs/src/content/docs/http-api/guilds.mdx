@@ -389,8 +389,8 @@ Only the [Admin API](/admin-api/guilds/) sets these bits.
 | PARTNERED | Guild has partnered status |
 | PLANNED_JOIN_WAVES | Guild expects large planned waves of new members. Invites aren't paused after a raid |
 | POLLS<sup>7</sup> | Members can create [polls](/http-api/polls/) in the guild even outside the `polls` [experiment](/http-api/experiments/#polls-assignment-object), as long as the experiment is on |
-| STAGE_CHANNELS<sup>6</sup> | Guild can create and use [stage channels](/voice/#stage-channels) |
-| STAGE_CHANNELS_DISABLED<sup>6</sup> | Stage channels are off for the guild, even where the instance turns them on for every guild |
+| STAGE_CHANNELS | Deprecated and has no effect. Every guild without `STAGE_CHANNELS_DISABLED` has [stage channels](/voice/#stage-channels) |
+| STAGE_CHANNELS_DISABLED<sup>6</sup> | Guild can't create or use [stage channels](/voice/#stage-channels) |
 | RAID_DETECTED | Set together with `INVITES_DISABLED` while invites are paused after a raid |
 | SELF_ASSIGNABLE_ROLES | Anyone who manages the guild can set up [self-assignable role sections](#self-assignable-role-section-object) and turn on `SELF_ASSIGNABLE_ROLES_ENABLED`, even when the [self-assignable roles experiment](/http-api/experiments/#self-assignable-roles-assignment-object) leaves them out, as long as the experiment is on |
 | SELF_ASSIGNABLE_ROLES_ENABLED<sup>3</sup> | Members can give themselves the roles in the guild's self-assignable role sections |
@@ -417,7 +417,7 @@ Only the [Admin API](/admin-api/guilds/) sets these bits.
 
 <sup>5</sup> Guild and channel routes return 403 `MISSING_ACCESS`
 
-<sup>6</sup> Set by instance staff. Without stage channels, stage routes and joins return `STAGE_CHANNELS_UNAVAILABLE`
+<sup>6</sup> Set by instance staff. Stage routes and joins in the guild return `STAGE_CHANNELS_UNAVAILABLE`
 
 <sup>7</sup> Set by instance staff
 

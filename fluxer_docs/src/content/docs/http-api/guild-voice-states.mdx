@@ -90,7 +90,7 @@ Raising a hand needs a live stage. Invites also work before the stage starts and
 | 400 | [error response](/http-api/#error-response) | `STAGE_SPEAKERS_FULL` when the stage has 50 speakers and open invites |
 | 400 | [error response](/http-api/#error-response) | `STAGE_REQUEST_QUEUE_FULL` when 1,000 hands are already raised |
 | 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` when you lack `REQUEST_TO_SPEAK` to raise your hand, or have an active timeout and try to speak or raise your hand |
-| 403 | [error response](/http-api/#error-response) | `STAGE_CHANNELS_UNAVAILABLE` when stage channels are off for the guild |
+| 403 | [error response](/http-api/#error-response) | `STAGE_CHANNELS_UNAVAILABLE` when the guild has `STAGE_CHANNELS_DISABLED` |
 | 404 | [error response](/http-api/#error-response) | `UNKNOWN_CHANNEL` when the channel doesn't exist in the guild |
 | 404 | [error response](/http-api/#error-response) | `UNKNOWN_STAGE_INSTANCE` when you raise your hand and no stage is live |
 | 429 | [error response](/http-api/#error-response) | `RATE_LIMITED` when you raised your hand less than 2 seconds ago |
@@ -124,7 +124,7 @@ Invites a member to speak, makes a bot a speaker, or moves a member to the audie
 | 400 | [error response](/http-api/#error-response) | `USER_NOT_IN_STAGE` when the member isn't connected to the channel |
 | 400 | [error response](/http-api/#error-response) | `STAGE_SPEAKERS_FULL` when the stage has 50 speakers and open invites |
 | 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` when you have neither `MUTE_MEMBERS` nor `MODERATE_STAGE` in the channel, or the member has an active timeout and you send `suppress: false` |
-| 403 | [error response](/http-api/#error-response) | `STAGE_CHANNELS_UNAVAILABLE` when stage channels are off for the guild |
+| 403 | [error response](/http-api/#error-response) | `STAGE_CHANNELS_UNAVAILABLE` when the guild has `STAGE_CHANNELS_DISABLED` |
 | 404 | [error response](/http-api/#error-response) | `UNKNOWN_CHANNEL` when the channel doesn't exist in the guild |
 | 404 | [error response](/http-api/#error-response) | `UNKNOWN_USER` when the member doesn't exist |
 | 503 | [error response](/http-api/#error-response) | `STAGE_UNAVAILABLE` when the Gateway didn't respond |
