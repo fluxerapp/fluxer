@@ -28,6 +28,7 @@ const NO_SUCH_USER =
 	/does ?n[o']t exist|dosn.t exist|user unknown|unknown (user|recipient)|address unknown|no such (user|recipient|mailbox|person)|nosuchuser|mailbox not found|user not found|recipient not found|mailbox unavailable|invalid (mailbox|recipient)|recipient not available|no mailbox here|unrouteable/i;
 const BAD_DOMAIN =
 	/dns error|failed to resolve|domain name not found|nxdomain|no mx|host not found|domain (does not exist|not found)/i;
+const PROTON_RECIPIENT_POLICY = /policy reasons related to the recipient/i;
 const MAILBOX_FULL = /mailbox (is )?full|quota exceeded|over ?quota|insufficient (system )?storage|out of storage/i;
 const POLICY = /spam|polic(y|ies)|block|blacklist|denylist|reputation|dmarc|not allowed|refused|prohibited/i;
 const TEMPORARY =
@@ -56,6 +57,7 @@ export function classifyBounce(details: string, responseCode?: number | null): E
 	if (DISABLED_ACCOUNT.test(reason)) return 'disabled_account';
 	if (NO_SUCH_USER.test(reason)) return 'no_such_user';
 	if (status === '5.2.2' || MAILBOX_FULL.test(reason)) return 'mailbox_full';
+	if (status === '5.6.0' && PROTON_RECIPIENT_POLICY.test(reason)) return 'disabled_account';
 	if (TEMPORARY.test(reason)) return 'temporary';
 	if (status?.startsWith('5.7.') || status === '5.6.0' || POLICY.test(reason)) return 'policy';
 	if (status === '5.2.1') return 'disabled_account';
