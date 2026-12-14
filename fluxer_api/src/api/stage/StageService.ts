@@ -13,7 +13,7 @@ import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService'
 import {Logger} from '@app/api/Logger';
 import type {Channel} from '@app/api/models/Channel';
 import {endAllStagesForGuild, endStageForDeletedChannel} from '@app/api/stage/StageChannelLifecycle';
-import {assertGuildHasStageChannels, getCachedStageChannelsConfig} from '@app/api/stage/StageChannelsGate';
+import {assertGuildHasStageChannels} from '@app/api/stage/StageChannelsGate';
 import type {StageInstanceRepository} from '@app/api/stage/StageInstanceRepository';
 import type {StageMessageService} from '@app/api/stage/StageMessageService';
 import type {StageRelayClient} from '@app/api/stage/StageRelayClient';
@@ -99,7 +99,6 @@ export class StageService {
 	constructor(private readonly deps: StageServiceDependencies) {}
 
 	async listGuildInstances(guildId: GuildID): Promise<Array<StageInstanceResponse>> {
-		if (!getCachedStageChannelsConfig().enabled) return [];
 		try {
 			return (await this.deps.repository.listByGuild(guildId)).map(mapStageInstanceToResponse);
 		} catch (error) {

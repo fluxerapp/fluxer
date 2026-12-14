@@ -1772,27 +1772,22 @@ pub const STAGE_CHANNELS_LIMITS: &[StageChannelsLimit] = &[
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(default)]
 pub struct StageChannelsConfigResponse {
-    pub enabled: bool,
-    pub everyone: bool,
-    pub shards_enabled: bool,
     #[serde(flatten)]
-    pub limits: std::collections::BTreeMap<String, u32>,
+    pub limits: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 impl StageChannelsConfigResponse {
     pub fn limit(&self, limit: &StageChannelsLimit) -> u32 {
-        self.limits.get(limit.key).copied().unwrap_or(limit.default)
+        self.limits
+            .get(limit.key)
+            .and_then(serde_json::Value::as_u64)
+            .and_then(|value| u32::try_from(value).ok())
+            .unwrap_or(limit.default)
     }
 }
 
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct StageChannelsConfigUpdateRequest {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub enabled: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub everyone: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub shards_enabled: Option<bool>,
     #[serde(flatten)]
     pub limits: std::collections::BTreeMap<&'static str, u32>,
 }

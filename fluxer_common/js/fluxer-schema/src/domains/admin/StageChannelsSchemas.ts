@@ -4,15 +4,6 @@ import {STAGE_LIMITS} from '@fluxer/constants/src/StageConstants';
 import {z} from 'zod';
 
 const stageChannelsConfigFields = {
-	enabled: z.boolean().describe('Whether stage channels can be created, started and joined on this instance'),
-	everyone: z
-		.boolean()
-		.describe(
-			'Whether every guild without STAGE_CHANNELS_DISABLED has stage channels, used once stages are on for everyone',
-		),
-	shards_enabled: z
-		.boolean()
-		.describe('Whether stage listeners above the origin room capacity are placed in shard rooms behind the relay'),
 	max_participants: z
 		.number()
 		.int()
@@ -96,9 +87,6 @@ const stageChannelsConfigFields = {
 };
 
 export const StageChannelsConfigSchema = z.object({
-	enabled: stageChannelsConfigFields.enabled.default(false),
-	everyone: stageChannelsConfigFields.everyone.default(false),
-	shards_enabled: stageChannelsConfigFields.shards_enabled.default(false),
 	max_participants: stageChannelsConfigFields.max_participants.default(STAGE_LIMITS.DEFAULT_MAX_PARTICIPANTS),
 	guild_audience_max: stageChannelsConfigFields.guild_audience_max.default(100_000),
 	max_speakers: stageChannelsConfigFields.max_speakers.default(STAGE_LIMITS.MAX_SPEAKERS),

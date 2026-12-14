@@ -331,12 +331,7 @@ pub(super) fn build_stage_channels_update(
         }
     }
     Ok(InstanceConfigUpdateRequest {
-        stage_channels: Some(StageChannelsConfigUpdateRequest {
-            enabled: Some(form.bool_value("stage_channels_enabled")),
-            everyone: Some(form.bool_value("stage_channels_everyone")),
-            shards_enabled: Some(form.bool_value("stage_channels_shards_enabled")),
-            limits,
-        }),
+        stage_channels: Some(StageChannelsConfigUpdateRequest { limits }),
         ..Default::default()
     })
 }

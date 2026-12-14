@@ -54,7 +54,6 @@ import {
 import type {User} from '@app/api/models/User';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
 import {enqueueSavedMessagesBackfillSweep} from '@app/api/saved_messages/SavedMessageJobs';
-import {queueStageRequestToSpeakBackfill} from '@app/api/stage/StagePermissionBackfill';
 import {mergeDistributionRules} from '@app/api/stripe/DistributionPricing';
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
 import {scheduleSystemDeletion} from '@app/api/user/AccountCleanup';
@@ -773,9 +772,6 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 		async (patch, {instanceConfigRepository}) => {
 			const landed = await instanceConfigRepository.updateStageChannelsConfig(patch);
 			await getNatsConfigPublisher().publish('config.stage.channels', 'stage_channels_config', landed);
-			if (landed.enabled && landed.everyone) {
-				await queueStageRequestToSpeakBackfill(getKVClient(), getWorkerService());
-			}
 		},
 	),
 	favorites: createInstanceConfigSectionApplier(

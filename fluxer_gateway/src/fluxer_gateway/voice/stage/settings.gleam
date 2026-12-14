@@ -12,19 +12,8 @@ fn int_env(key: String, default: Int) -> Int {
   get_env(atom.create("fluxer_gateway"), atom.create(key), default)
 }
 
-pub fn enabled() -> Bool {
-  stage_channels.current().enabled
-}
-
-pub fn everyone() -> Bool {
-  stage_channels.current().everyone
-}
-
 pub fn available(facts: GuildFacts) -> Bool {
-  let config = stage_channels.current()
-  config.enabled
-  && !guild.has_feature(facts, "STAGE_CHANNELS_DISABLED")
-  && { config.everyone || guild.has_feature(facts, "STAGE_CHANNELS") }
+  !guild.has_feature(facts, "STAGE_CHANNELS_DISABLED")
 }
 
 pub fn max_participants() -> Int {
