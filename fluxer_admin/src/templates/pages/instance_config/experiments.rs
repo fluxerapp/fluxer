@@ -344,11 +344,6 @@ pub(super) fn stage_channels_section(
     config_form: ConfigForm<'_>,
     stage_channels: &StageChannelsConfigResponse,
 ) -> Markup {
-    let status = match (stage_channels.enabled, stage_channels.everyone) {
-        (false, _) => ("Off", BadgeVariant::Default),
-        (true, false) => ("Communities with STAGE_CHANNELS", BadgeVariant::Info),
-        (true, true) => ("Every community", BadgeVariant::Success),
-    };
     let values: Vec<String> = STAGE_CHANNELS_LIMITS
         .iter()
         .map(|limit| stage_channels.limit(limit).to_string())
@@ -359,38 +354,12 @@ pub(super) fn stage_channels_section(
         .collect();
     section_card_with_description(
         "Stage channels",
-        "Who can create and run stages, and the limits that keep large stages cheap. \
-         A community with STAGE_CHANNELS_DISABLED never has stages.",
+        "Limits that keep large stages cheap. Every community has stages unless it has \
+         STAGE_CHANNELS_DISABLED. Large audiences spread over audience rooms when the relay is healthy.",
         html! {
             form method="post" action={(base) "/instance-config?action=update_stage_channels"} {
                 (config_form.fields())
                 div class="space-y-6" {
-                    div class="flex flex-wrap items-center gap-2" {
-                        (badge(status.0, status.1))
-                    }
-                    div class="flex flex-col gap-3" {
-                        (Checkbox {
-                            name: "stage_channels_enabled",
-                            value: "true",
-                            label: "Allow stage channels on this instance",
-                            checked: stage_channels.enabled,
-                            enabled: true,
-                        }.render())
-                        (Checkbox {
-                            name: "stage_channels_everyone",
-                            value: "true",
-                            label: "Every community, not only those with STAGE_CHANNELS",
-                            checked: stage_channels.everyone,
-                            enabled: true,
-                        }.render())
-                        (Checkbox {
-                            name: "stage_channels_shards_enabled",
-                            value: "true",
-                            label: "Spread large audiences over audience rooms through the relay",
-                            checked: stage_channels.shards_enabled,
-                            enabled: true,
-                        }.render())
-                    }
                     div class="grid grid-cols-1 gap-4 sm:grid-cols-2" {
                         @for (index, limit) in STAGE_CHANNELS_LIMITS.iter().enumerate() {
                             (NumberField {
