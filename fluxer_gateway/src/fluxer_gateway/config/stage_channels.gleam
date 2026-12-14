@@ -18,8 +18,6 @@ import logging
 
 pub type StageChannelsConfig {
   StageChannelsConfig(
-    enabled: Bool,
-    everyone: Bool,
     max_participants: Int,
     guild_audience_max: Int,
     max_speakers: Int,
@@ -103,8 +101,6 @@ fn start() -> Result(actor.Started(Nil), actor.StartError) {
 
 pub fn default_config() -> StageChannelsConfig {
   StageChannelsConfig(
-    enabled: False,
-    everyone: False,
     max_participants: 50_000,
     guild_audience_max: 100_000,
     max_speakers: 50,
@@ -134,8 +130,6 @@ pub fn decoder() -> Decoder(StageChannelsConfig) {
   let int = fn(key, default, next) {
     decode.optional_field(key, default, decode.int, next)
   }
-  use enabled <- decode.optional_field("enabled", d.enabled, decode.bool)
-  use everyone <- decode.optional_field("everyone", d.everyone, decode.bool)
   use max_participants <- int("max_participants", d.max_participants)
   use guild_audience_max <- int("guild_audience_max", d.guild_audience_max)
   use max_speakers <- int("max_speakers", d.max_speakers)
@@ -157,8 +151,6 @@ pub fn decoder() -> Decoder(StageChannelsConfig) {
   use moderator_grace_ms <- int("moderator_grace_ms", d.moderator_grace_ms)
   use watch_coalesce_ms <- int("watch_coalesce_ms", d.watch_coalesce_ms)
   decode.success(StageChannelsConfig(
-    enabled:,
-    everyone:,
     max_participants:,
     guild_audience_max:,
     max_speakers:,
@@ -308,12 +300,7 @@ fn store(config: StageChannelsConfig, source: String) -> Nil {
       put_config(FluxerGatewayStageChannelsConfig, config)
       logging.log(
         logging.Notice,
-        "Stage channels config updated from "
-          <> source
-          <> ": enabled="
-          <> string.inspect(config.enabled)
-          <> " everyone="
-          <> string.inspect(config.everyone),
+        "Stage channels config updated from " <> source,
       )
     }
   }
