@@ -8,7 +8,6 @@ import fluxer_gateway/core/presence.{type Presence}
 import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/gateway/sharding
 import fluxer_gateway/session/payload
-import fluxer_gateway/voice/stage/settings as stage_settings
 import gleam/dict.{type Dict}
 import gleam/dynamic/decode.{type Decoder}
 import gleam/json.{type Json}
@@ -197,12 +196,8 @@ pub fn user_decoder() -> Decoder(#(Int, RawJson)) {
 }
 
 fn stage_fields() -> List(#(String, RawJson)) {
-  case stage_settings.enabled(), stage_settings.everyone() {
-    False, _ -> []
-    True, False -> [#("stage_channels", raw_json.from_json(json.bool(True)))]
-    True, True -> [
-      #("stage_channels", raw_json.from_json(json.bool(True))),
-      #("stage_channels_everyone", raw_json.from_json(json.bool(True))),
-    ]
-  }
+  [
+    #("stage_channels", raw_json.from_json(json.bool(True))),
+    #("stage_channels_everyone", raw_json.from_json(json.bool(True))),
+  ]
 }
