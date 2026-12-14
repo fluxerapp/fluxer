@@ -219,7 +219,7 @@ The body is a [guild member update object](#guild-member-update-object).
 | 400 | [error response](/http-api/#error-response) | `INVALID_ROLE_ID` for the everyone role, or `CHANNEL_DOES_NOT_EXIST` or `CHANNEL_MUST_BE_VOICE` for `channel_id`, which accepts a voice or stage channel |
 | 400 | [error response](/http-api/#error-response) | For a move into a stage, `STAGE_FULL` when the stage or the guild's stages are at the instance limit, or `STAGE_CLIENT_UNSUPPORTED` when a moved connection belongs to a session without [stage support](/voice/#client-support) |
 | 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` for a missing permission or role check, a target with ADMINISTRATOR, or a timeout on yourself |
-| 403 | [error response](/http-api/#error-response) | `CONTENT_BLOCKED` for blocked profile text, or `STAGE_CHANNELS_UNAVAILABLE` for a move into a stage while stages are off |
+| 403 | [error response](/http-api/#error-response) | `CONTENT_BLOCKED` for blocked profile text, or `STAGE_CHANNELS_UNAVAILABLE` for a move into a stage in a guild with `STAGE_CHANNELS_DISABLED` |
 
 Fluxer sends [Guild Member Update](/gateway/events/#guild-member-update). If the member joined through an [invite](/http-api/invites/#invite-object) with `temporary` set, a non-empty `roles` makes their membership permanent.
 

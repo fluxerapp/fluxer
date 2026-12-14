@@ -25,7 +25,7 @@ A guild channel is a channel or category in a guild. These endpoints list, creat
 
 <sup>1</sup> Accepted only from a bot or a session that declares the [`channel_threads` client capability](/http-api/threads/#client-capability). Any other caller gets 400 `INVALID_FORM_BODY`
 
-<sup>2</sup> Accepted only from a bot or a session that declares the `stage_channels` capability, in a guild where [stage channels](/voice/#stage-channels) are on. Otherwise the request returns 403 `STAGE_CHANNELS_UNAVAILABLE`, or 400 `INVALID_FORM_BODY` for a caller without the capability
+<sup>2</sup> Accepted only from a bot or a session that declares the `stage_channels` capability, in a guild without `STAGE_CHANNELS_DISABLED` ([stage channels](/voice/#stage-channels)). Otherwise the request returns 403 `STAGE_CHANNELS_UNAVAILABLE`, or 400 `INVALID_FORM_BODY` for a caller without the capability
 
 ## Create permission overwrite object
 

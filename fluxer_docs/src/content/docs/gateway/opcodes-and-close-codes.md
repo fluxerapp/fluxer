@@ -67,7 +67,7 @@ A refused voice join or update gets one of these codes. Show the user why it fai
 | `VOICE_TOKEN_FAILED` | Failed to obtain voice token | Fluxer couldn't issue a voice token. Try the join again later |
 | `STAGE_FULL` | This stage is full | The stage is at its `user_limit` or the instance limit, or the guild's stages are at the instance's audience limit |
 | `STAGE_CLIENT_UNSUPPORTED` | Update your app to join stages | The session joined a stage channel without the `STAGE_CHANNELS` [session flag](/gateway/commands/#session-flags) |
-| `STAGE_CHANNELS_UNAVAILABLE` | Stage channels aren't available in this community | Stage channels are off on the instance or for the guild |
+| `STAGE_CHANNELS_UNAVAILABLE` | Stage channels aren't available in this community | The guild has `STAGE_CHANNELS_DISABLED` |
 
 Fluxer drops other invalid updates with no Gateway Error, such as an unknown or foreign `connection_id`, a `viewer_stream_keys` entry that doesn't match the update, or a channel or member that doesn't exist.
 

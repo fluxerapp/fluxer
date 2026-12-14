@@ -1047,16 +1047,6 @@
     "help": "Interval between stage count updates in small guilds"
   },
   {
-    "key": "stage_channels.enabled",
-    "type": "boolean",
-    "help": "Whether stage channels can be created, started and joined on this instance"
-  },
-  {
-    "key": "stage_channels.everyone",
-    "type": "boolean",
-    "help": "Whether every guild without STAGE_CHANNELS_DISABLED has stage channels, used once stages are on for everyone"
-  },
-  {
     "key": "stage_channels.guild_audience_max",
     "type": "integer",
     "help": "Most listeners across all stages of one guild"
@@ -1115,11 +1105,6 @@
     "key": "stage_channels.shard_size",
     "type": "integer",
     "help": "Listeners per shard room"
-  },
-  {
-    "key": "stage_channels.shards_enabled",
-    "type": "boolean",
-    "help": "Whether stage listeners above the origin room capacity are placed in shard rooms behind the relay"
   },
   {
     "key": "stage_channels.token_batch_ms",

@@ -21,10 +21,8 @@ import {emitGuildUpdated} from '@app/api/infrastructure/events/DomainEvents';
 import type {CustomBadgeCatalog} from '@app/api/instance/custom_badges/CustomBadgeCatalog';
 import {Logger} from '@app/api/Logger';
 import {getGatewayService} from '@app/api/middleware/ServiceRegistry';
-import {getChannelRepository} from '@app/api/middleware/ServiceSingletons';
 import {endAllStagesForGuild} from '@app/api/stage/StageChannelLifecycle';
 import {guildHasStageChannels} from '@app/api/stage/StageChannelsGate';
-import {backfillGuildRequestToSpeak} from '@app/api/stage/StagePermissionBackfill';
 import {getStageInstanceRepository} from '@app/api/stage/StageSingletons';
 import {DiscoveryApplicationStatus} from '@fluxer/constants/src/DiscoveryConstants';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
@@ -165,14 +163,6 @@ export class AdminGuildUpdateService {
 		const had = guildHasStageChannels(before);
 		const has = guildHasStageChannels(after);
 		try {
-			if (!before.has(GuildFeatures.STAGE_CHANNELS) && after.has(GuildFeatures.STAGE_CHANNELS)) {
-				await backfillGuildRequestToSpeak({
-					guildId,
-					guildRepository: this.deps.guildRepository,
-					channelRepository: getChannelRepository(),
-					gatewayService: getGatewayService(),
-				});
-			}
 			if (had && !has) {
 				await endAllStagesForGuild({
 					guildId,

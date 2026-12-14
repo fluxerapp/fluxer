@@ -9,7 +9,6 @@ import {mapGuildFeatures} from '@app/api/guild/GuildFeatureUtils';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import {Logger} from '@app/api/Logger';
-import {getCachedStageChannelsConfig} from '@app/api/stage/StageChannelsGate';
 import {getStageInstanceRepository} from '@app/api/stage/StageSingletons';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {MEDIA_PROXY_ICON_SIZE_DEFAULT} from '@fluxer/constants/src/MediaProxyAssetSizes';
@@ -34,7 +33,6 @@ interface AdminGuildLookupServiceDeps {
 async function listStageInstancesForAdmin(
 	guildId: GuildID,
 ): Promise<Array<{id: string; channel_id: string; topic: string}>> {
-	if (!getCachedStageChannelsConfig().enabled) return [];
 	try {
 		const rows = await getStageInstanceRepository().listByGuild(guildId);
 		return rows.map((row) => ({id: row.id.toString(), channel_id: row.channel_id.toString(), topic: row.topic}));
