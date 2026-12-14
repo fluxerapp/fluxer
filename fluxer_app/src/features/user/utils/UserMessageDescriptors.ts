@@ -370,7 +370,7 @@ export const CONFIRM_BEFORE_JOINING_VOICE_CHANNELS_DESCRIPTOR = msg({
 });
 
 export const AUTOMATICALLY_SEND_GIFS_WHEN_SELECTED_DESCRIPTOR = msg({
-	message: 'Automatically send GIFs when selected',
+	message: 'Automatically send GIFs and favorites when selected',
 	comment: 'Settings search entry label. Names the settings search entry in the settings UI.',
 });
 

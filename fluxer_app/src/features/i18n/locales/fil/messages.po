@@ -6905,13 +6905,13 @@ msgstr "Awtomatikong ipadala ang mga animation"
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Automatically send GIFs from the picker without confirmation"
-msgstr "Awtomatikong ipadala ang mga GIF mula sa picker nang walang kumpirmasyon"
+msgid "Automatically send GIFs and favorites from the pickers without confirmation"
+msgstr "Awtomatikong ipadala ang mga GIF at paborito mula sa mga picker nang walang kumpirmasyon"
 
 #. Settings search entry label. Names the settings search entry in the settings UI.
 #: src/features/user/utils/UserMessageDescriptors.ts
-msgid "Automatically send GIFs when selected"
-msgstr "Awtomatikong ipadala ang mga GIF kapag pinili"
+msgid "Automatically send GIFs and favorites when selected"
+msgstr "Awtomatikong ipadala ang mga GIF at paborito kapag pinili"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts

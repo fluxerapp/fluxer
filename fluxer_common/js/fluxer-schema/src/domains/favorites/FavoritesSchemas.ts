@@ -191,7 +191,7 @@ export const FavoriteItemResponse = z.object({
 	is_gifv: z.boolean(),
 	media: z.record(z.string(), GifMediaFormat).nullable(),
 	source: FavoriteSourceResponse,
-	send_as: z.enum(['attachment', 'link']).describe('Send with favorite_item_id, or put the link in the message'),
+	send_as: z.literal('link').describe('Always link. Clients put the link in the message'),
 	status: FavoriteItemStatus,
 	stored: z.boolean().describe('Whether the file is kept by Fluxer, for saved media copies and restored files'),
 	size: NonNegativeSafeIntegerType.describe('Size in bytes, 0 while unknown'),

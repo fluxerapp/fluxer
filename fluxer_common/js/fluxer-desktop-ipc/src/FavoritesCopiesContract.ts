@@ -46,7 +46,7 @@ export interface FavoritesManifestItem {
 	content_type: string | null;
 	url: string;
 	source: FavoritesManifestSource;
-	send_as: 'attachment' | 'link';
+	send_as: 'link';
 	favorited_at: string;
 }
 

@@ -33759,8 +33759,8 @@
 					},
 					"send_as": {
 						"type": "string",
-						"enum": ["attachment", "link"],
-						"description": "Send with favorite_item_id, or put the link in the message"
+						"const": "link",
+						"description": "Always link. Clients put the link in the message"
 					},
 					"status": {"$ref": "#/components/schemas/FavoriteItemStatus"},
 					"stored": {

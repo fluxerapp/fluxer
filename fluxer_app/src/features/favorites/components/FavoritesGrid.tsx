@@ -673,9 +673,9 @@ export const FavoritesGrid = observer(
 			[],
 		);
 		const checkSuspension = useCallback(() => QuickSwitcher.isOpen || latest.current.suspended, []);
-		const selectItemKey = useCallback((itemKey: string) => {
+		const selectItemKey = useCallback((itemKey: string, shiftKey: boolean) => {
 			const item = latest.current.itemByKey.get(itemKey);
-			if (item) latest.current.onActivate(item, false);
+			if (item) latest.current.onActivate(item, shiftKey);
 		}, []);
 		const handleContentSize = useCallback((size: number) => setContentSize(size), []);
 		return (

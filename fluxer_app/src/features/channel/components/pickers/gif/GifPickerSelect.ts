@@ -30,7 +30,7 @@ export function selectGifPickerGif(gif: FavoriteAwareGif, options: GifPickerSele
 	const lookup = gif.favoriteGifLookup;
 	const favoriteItem = lookup?.itemId ? FavoriteItems.get(lookup.itemId) : null;
 	if (favoriteItem) {
-		FavoriteItemCommands.send(favoriteItem, {shiftKey, autoSend, onClose});
+		FavoriteItemCommands.send(favoriteItem, {shiftKey, onClose});
 		return;
 	}
 	if (lookup) {

@@ -682,7 +682,7 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 	const handleHover = useCallback((item: FavoriteItem | null) => setActiveKey(item?.renderKey ?? null), []);
 	const actionsFor = useCallback(
 		(item: FavoriteItem): FavoriteItemActions => ({
-			onSend: () => FavoriteItemCommands.send(item, {shiftKey: false, onClose}),
+			onSend: () => FavoriteItemCommands.send(item, {shiftKey: false, autoSend: true, onClose}),
 			onRename: () => startRename(item),
 			onEditTags: () => startTags(item),
 		}),

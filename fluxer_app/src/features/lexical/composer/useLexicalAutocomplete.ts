@@ -31,6 +31,7 @@ import type {GuildSticker} from '@app/features/expressions/models/GuildSticker';
 import FavoriteMemes from '@app/features/expressions/state/FavoriteMemes';
 import {filterStickersForAutocomplete} from '@app/features/expressions/utils/ExpressionPermissionUtils';
 import * as KlipyUtils from '@app/features/expressions/utils/KlipyUtils';
+import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
 import {useFavoritesRemote} from '@app/features/favorites/hooks/useFavoritesRemote';
 import {FavoriteItem} from '@app/features/favorites/models/FavoriteItem';
 import FavoriteItems, {filterFavoriteItems, mergeFavoritesResults} from '@app/features/favorites/state/FavoriteItems';
@@ -724,8 +725,8 @@ export function useLexicalAutocomplete({
 				return;
 			}
 			if (isMeme(option) && option.meme instanceof FavoriteItem) {
-				ComponentBus.dispatch('FAVORITE_ITEM_SELECT', {item: option.meme, autoSend: true});
 				handle.clear();
+				FavoriteItemCommands.send(option.meme, {shiftKey: false});
 				return;
 			}
 			if (isMeme(option)) {

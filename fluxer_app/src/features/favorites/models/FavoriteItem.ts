@@ -46,7 +46,6 @@ export class FavoriteItem {
 	readonly isGifv: boolean;
 	readonly media: FavoriteItemWire['media'];
 	readonly source: FavoriteItemWire['source'];
-	readonly sendAs: FavoriteItemWire['send_as'];
 	readonly status: FavoriteItemWire['status'];
 	readonly stored: boolean;
 	readonly contentHash: string | null;
@@ -79,7 +78,6 @@ export class FavoriteItem {
 		this.isGifv = wire.is_gifv;
 		this.media = wire.media;
 		this.source = wire.source;
-		this.sendAs = wire.send_as;
 		this.status = wire.status;
 		this.stored = wire.stored;
 		this.contentHash = wire.content_hash;

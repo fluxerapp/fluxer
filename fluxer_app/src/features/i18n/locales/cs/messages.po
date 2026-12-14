@@ -6911,13 +6911,13 @@ msgstr "Automaticky odesílat animace"
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Automatically send GIFs from the picker without confirmation"
-msgstr "Automaticky odesílat GIFy z výběru bez potvrzení"
+msgid "Automatically send GIFs and favorites from the pickers without confirmation"
+msgstr "Automaticky odesílat GIFy a oblíbené z výběru bez potvrzení"
 
 #. Settings search entry label. Names the settings search entry in the settings UI.
 #: src/features/user/utils/UserMessageDescriptors.ts
-msgid "Automatically send GIFs when selected"
-msgstr "Automaticky odesílat GIFy po výběru"
+msgid "Automatically send GIFs and favorites when selected"
+msgstr "Automaticky odesílat GIFy a oblíbené po výběru"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts

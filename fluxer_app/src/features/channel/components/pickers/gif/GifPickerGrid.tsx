@@ -118,7 +118,7 @@ export const GifPickerGrid = observer(
 			}
 		}, [store]);
 		const handleSelectByKey = useCallback(
-			(itemKey: string) => {
+			(itemKey: string, shiftKey: boolean) => {
 				const item = itemByKey.get(itemKey);
 				if (!item || item.type === 'skeleton') return;
 				if (item.type === 'category') {
@@ -133,7 +133,7 @@ export const GifPickerGrid = observer(
 				}
 				selectGifPickerGif(item.gif, {
 					searchTerm: store.searchTerm,
-					shiftKey: false,
+					shiftKey,
 					autoSend: autoSendKlipyGifs,
 					selectGif,
 					onClose,
@@ -152,8 +152,8 @@ export const GifPickerGrid = observer(
 				scrollTop={scrollTop}
 				onContentSizeChange={onContentSizeChange}
 				checkSuspension={() => QuickSwitcher.isOpen}
-				onSelectItemKey={(key) => {
-					handleSelectByKey(key);
+				onSelectItemKey={(key, shiftKey) => {
+					handleSelectByKey(key, shiftKey);
 				}}
 				tileKeyOf={(item) => item.key}
 				tileHeightOf={(item, _index, laneWidth) => {

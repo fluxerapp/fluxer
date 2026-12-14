@@ -6905,13 +6905,13 @@ msgstr "অ্যানিমেশন স্বয়ংক্রিয়ভ�
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Automatically send GIFs from the picker without confirmation"
-msgstr "পিকার থেকে GIF নিশ্চিত না করেই স্বয়ংক্রিয়ভাবে পাঠান"
+msgid "Automatically send GIFs and favorites from the pickers without confirmation"
+msgstr "পিকার থেকে GIF ও প্রিয় আইটেম নিশ্চিত না করেই স্বয়ংক্রিয়ভাবে পাঠান"
 
 #. Settings search entry label. Names the settings search entry in the settings UI.
 #: src/features/user/utils/UserMessageDescriptors.ts
-msgid "Automatically send GIFs when selected"
-msgstr "বেছে নিলেই GIF স্বয়ংক্রিয়ভাবে পাঠান"
+msgid "Automatically send GIFs and favorites when selected"
+msgstr "বেছে নিলেই GIF ও প্রিয় আইটেম স্বয়ংক্রিয়ভাবে পাঠান"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
