@@ -411,7 +411,7 @@ export const AvatarUploader = observer(
 									variant="secondary"
 									small={true}
 									onClick={() => onAvatarModeChange('inherit')}
-									disabled={disabled}
+									disabled={radioGroupDisabled}
 									data-flx="user.my-profile-tab.avatar-uploader.button.avatar-mode-change"
 								>
 									<Trans>Remove avatar</Trans>

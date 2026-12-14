@@ -870,16 +870,16 @@ export class GuildMemberOperationsService {
 			0,
 		);
 		if (hasGuildProfileCustomization === 0) {
-			if (data.avatar !== undefined) {
+			if (data.avatar) {
 				data.avatar = undefined;
 			}
-			if (data.banner !== undefined) {
+			if (data.banner) {
 				data.banner = undefined;
 			}
-			if (data.bio !== undefined) {
+			if (data.bio) {
 				data.bio = undefined;
 			}
-			if (data.accent_color !== undefined) {
+			if (data.accent_color != null) {
 				data.accent_color = undefined;
 			}
 		}
