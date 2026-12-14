@@ -44126,8 +44126,8 @@
 					"People with an invite or a discovery listing can read channels that @everyone can see without joining",
 					"Members who aren't friends can't use the guild as a shared guild for direct messages",
 					"Guild expects large planned waves of new members. Invites are not paused after a raid",
-					"Guild can create and run stage channels",
-					"Guild cannot create or run stage channels, even when they are on for everyone",
+					"Deprecated and has no effect: every guild without STAGE_CHANNELS_DISABLED has stage channels",
+					"Guild cannot create or run stage channels",
 					"Guild can set up self-assignable role sections and turn on SELF_ASSIGNABLE_ROLES_ENABLED, even when the self_assignable_roles experiment leaves out the member making the change",
 					"Members can add and remove the roles in self_assignable_role_sections on themselves",
 					"Everyone who can send polls in the guild can create them while the polls experiment is on"
