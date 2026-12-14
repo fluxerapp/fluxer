@@ -5,8 +5,8 @@ import type {FavoriteAwareGif} from '@app/features/channel/components/pickers/gi
 import type {Gif} from '@app/features/expressions/commands/GifCommands';
 import * as GifCommands from '@app/features/expressions/commands/GifCommands';
 import * as GifSlugUtils from '@app/features/expressions/utils/GifSlugUtils';
-import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
 import FavoriteItems from '@app/features/favorites/state/FavoriteItems';
+import FavoritesCopies from '@app/features/favorites/state/FavoritesCopies';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 
 interface GifPickerSelectOptions {
@@ -30,7 +30,7 @@ export function selectGifPickerGif(gif: FavoriteAwareGif, options: GifPickerSele
 	const lookup = gif.favoriteGifLookup;
 	const favoriteItem = lookup?.itemId ? FavoriteItems.get(lookup.itemId) : null;
 	if (favoriteItem) {
-		FavoriteItemCommands.send(favoriteItem, {shiftKey, onClose});
+		FavoritesCopies.sendItem(favoriteItem, {shiftKey, onClose});
 		return;
 	}
 	if (lookup) {

@@ -27,6 +27,7 @@ import {
 	favoritesWritesThroughToLegacy,
 	getFavoritesConfig,
 } from '@app/api/favorites/FavoritesConfig';
+import {favoriteCopyGraceFloor} from '@app/api/favorites/FavoritesCopyDecay';
 import type {FavoriteResult, FavoriteSource, FavoritesService} from '@app/api/favorites/FavoritesService';
 import {isBackfilled} from '@app/api/favorites/FavoritesStateStore';
 import {Logger} from '@app/api/Logger';
@@ -246,6 +247,7 @@ export class FavoritesLegacyBridge {
 				filename: meme.filename,
 			}),
 		);
+		await service.trackCopies([row], favoriteCopyGraceFloor());
 		await service.stateStore.touchCollection(meme.userId, {itemDelta: 1});
 		service.index(row);
 	}

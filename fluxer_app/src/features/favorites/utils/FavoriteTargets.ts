@@ -174,6 +174,8 @@ export function buildOptimisticWire(target: FavoriteTarget, nonce: string, favor
 		send_as: 'link',
 		status: 'resolving',
 		stored: false,
+		kept_until: null,
+		copy_expired: false,
 		size: 0,
 		favorited_at: favoritedAt,
 		last_used_at: null,

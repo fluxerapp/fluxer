@@ -9,6 +9,7 @@ import bulkDeleteMessagesForUsers from '@app/api/worker/tasks/admin_bulk/BulkDel
 import bulkScheduleUserDeletion from '@app/api/worker/tasks/admin_bulk/BulkScheduleUserDeletion';
 import bulkUpdateGuildFeatures from '@app/api/worker/tasks/admin_bulk/BulkUpdateGuildFeatures';
 import bulkUpdateUserFlags from '@app/api/worker/tasks/admin_bulk/BulkUpdateUserFlags';
+import backfillFavoriteCopyDecay from '@app/api/worker/tasks/BackfillFavoriteCopyDecay';
 import batchGuildAuditLogMessageDeletes from '@app/api/worker/tasks/BatchGuildAuditLogMessageDeletes';
 import bulkDeleteSelfMessagesImmediate from '@app/api/worker/tasks/BulkDeleteSelfMessagesImmediate';
 import bulkDeleteUserMessages from '@app/api/worker/tasks/BulkDeleteUserMessages';
@@ -159,6 +160,7 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	processPendingBulkMessageDeletions,
 	processPremiumStateReconciliationQueue,
 	reconcileAttachmentDecay,
+	backfillFavoriteCopyDecay,
 	reconcileUserPayments,
 	prunePostgresKvTtl,
 	sweepFilesystemStorage,

@@ -3,14 +3,20 @@
 import {ResettableStates} from '@app/features/app/state/ResettableStates';
 import {LimitResolver} from '@app/features/app/utils/LimitResolverAdapter';
 import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
+import {
+	COPY_EXPIRED_HINT_DESCRIPTOR,
+	RESTORE_EXPIRED_FAILED_DESCRIPTOR,
+} from '@app/features/favorites/components/FavoritesMessages';
 import type {FavoriteItem, FavoriteItemWire} from '@app/features/favorites/models/FavoriteItem';
 import FavoriteItems from '@app/features/favorites/state/FavoriteItems';
 import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {archivePathFor, fetchableFileUrl, manifestItemFor} from '@app/features/favorites/utils/FavoritesFiles';
+import {openFilePicker} from '@app/features/messaging/utils/FilePickerUtils';
 import {favoritesLocalCopiesKey} from '@app/features/platform/state/AppStorageKeys';
 import SessionManager from '@app/features/platform/state/AuthSession';
 import AppStorage from '@app/features/platform/state/PersistentStorage';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
 import {ATTACHMENT_MAX_SIZE_NON_PREMIUM} from '@fluxer/constants/src/LimitConstants';
 import {
@@ -20,7 +26,7 @@ import {
 	type FavoritesCopiesSyncItem,
 	OFF_STATUS,
 } from '@fluxer/desktop_ipc/src/FavoritesCopiesContract';
-import type {I18n} from '@lingui/core';
+import {type I18n, i18n} from '@lingui/core';
 import {computed, makeAutoObservable, reaction, runInAction, when} from 'mobx';
 
 const SYNC_DELAY_MS = 1500;
@@ -48,6 +54,8 @@ class FavoritesCopiesState {
 	status: FavoritesCopiesStatus = OFF_STATUS;
 	defaultFolder: string | null = null;
 	restoring: {done: number; total: number} | null = null;
+	sendingIds: Set<string> = new Set();
+	restoreFailedIds: Set<string> = new Set();
 	private configuredFor: string | null = null;
 	private syncTimer: ReturnType<typeof setTimeout> | null = null;
 	private syncGeneration = 0;
@@ -115,6 +123,58 @@ class FavoritesCopiesState {
 
 	canRestore(item: FavoriteItem): boolean {
 		return item.isUnavailable && this.hasLocalCopy(item.id);
+	}
+
+	sendsFromLocalCopy(item: FavoriteItem): boolean {
+		return item.copyExpired && this.hasLocalCopy(item.id) && !this.restoreFailedIds.has(item.id);
+	}
+
+	isSending(itemId: string): boolean {
+		return this.sendingIds.has(itemId);
+	}
+
+	sendItem(item: FavoriteItem, options: {shiftKey: boolean; autoSend?: boolean; onClose?: () => void}): void {
+		if (!item.isUnavailable) {
+			FavoriteItemCommands.send(item, options);
+			return;
+		}
+		if (this.sendsFromLocalCopy(item)) {
+			void this.restoreAndSend(item, options);
+			return;
+		}
+		if (item.copyExpired) ToastCommands.error(i18n._(COPY_EXPIRED_HINT_DESCRIPTOR));
+	}
+
+	async uploadAgain(item: FavoriteItem): Promise<void> {
+		const [file] = await openFilePicker({accept: item.contentType || undefined});
+		if (!file) return;
+		const outcome = await FavoriteItemCommands.restoreFile(
+			i18n,
+			item,
+			{data: new Uint8Array(await file.arrayBuffer()), name: file.name, contentType: file.type},
+			{maxBytes: maxUploadBytes()},
+		);
+		if (outcome === 'restored') runInAction(() => this.restoreFailedIds.delete(item.id));
+	}
+
+	private async restoreAndSend(
+		item: FavoriteItem,
+		options: {shiftKey: boolean; autoSend?: boolean; onClose?: () => void},
+	): Promise<void> {
+		if (this.sendingIds.has(item.id)) return;
+		this.sendingIds.add(item.id);
+		try {
+			const outcome = await this.restore(i18n, item, true);
+			const restored = FavoriteItems.get(item.id);
+			if ((outcome === 'restored' || outcome === 'unchanged') && restored && !restored.isUnavailable) {
+				FavoriteItemCommands.send(restored, options);
+				return;
+			}
+			runInAction(() => this.restoreFailedIds.add(item.id));
+			ToastCommands.error(i18n._(RESTORE_EXPIRED_FAILED_DESCRIPTOR, {name: item.name}));
+		} finally {
+			runInAction(() => this.sendingIds.delete(item.id));
+		}
 	}
 
 	start(): void {
@@ -329,6 +389,8 @@ class FavoritesCopiesState {
 		this.restoreGeneration++;
 		this.clearPreviews();
 		this.restoring = null;
+		this.sendingIds = new Set();
+		this.restoreFailedIds = new Set();
 		this.status = OFF_STATUS;
 	}
 }

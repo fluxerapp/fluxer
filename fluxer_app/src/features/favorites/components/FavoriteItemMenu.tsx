@@ -13,6 +13,7 @@ import {
 	RESTORE_DESCRIPTOR,
 	SEND_DESCRIPTOR,
 	SHOW_IN_FOLDER_DESCRIPTOR,
+	UPLOAD_AGAIN_DESCRIPTOR,
 } from '@app/features/favorites/components/FavoritesMessages';
 import {useFavoriteToggle} from '@app/features/favorites/hooks/useFavoriteToggle';
 import type {FavoriteItem} from '@app/features/favorites/models/FavoriteItem';
@@ -45,6 +46,7 @@ import {
 	StarIcon,
 	TagIcon,
 	TrashIcon,
+	UploadSimpleIcon,
 } from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 
@@ -87,7 +89,7 @@ function downloadType(item: FavoriteItem): 'image' | 'gif' | 'video' | 'audio' |
 function entriesFor(i18n: I18n, item: FavoriteItem, actions: FavoriteItemActions): Array<FavoriteMenuEntry> {
 	const entries: Array<FavoriteMenuEntry> = [];
 	const hasLocal = FavoritesCopies.hasLocalCopy(item.id);
-	if (actions.onSend && !item.isUnavailable) {
+	if (actions.onSend && (!item.isUnavailable || FavoritesCopies.sendsFromLocalCopy(item))) {
 		entries.push({
 			key: 'send',
 			group: 1,
@@ -159,7 +161,15 @@ function entriesFor(i18n: I18n, item: FavoriteItem, actions: FavoriteItemActions
 			},
 		});
 	}
-	if (FavoritesCopies.canRestore(item)) {
+	if (item.copyExpired && !FavoritesCopies.sendsFromLocalCopy(item)) {
+		entries.push({
+			key: 'upload-again',
+			group: 2,
+			label: i18n._(UPLOAD_AGAIN_DESCRIPTOR),
+			icon: <UploadSimpleIcon weight="bold" size={20} data-flx="favorites.favorite-item-menu.upload-icon" />,
+			onClick: () => void FavoritesCopies.uploadAgain(item),
+		});
+	} else if (FavoritesCopies.canRestore(item)) {
 		entries.push({
 			key: 'restore',
 			group: 2,

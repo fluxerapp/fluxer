@@ -48,6 +48,8 @@ export class FavoriteItem {
 	readonly source: FavoriteItemWire['source'];
 	readonly status: FavoriteItemWire['status'];
 	readonly stored: boolean;
+	readonly keptUntil: number | null;
+	readonly copyExpired: boolean;
 	readonly contentHash: string | null;
 	readonly size: number | null;
 	readonly favoritedAt: number;
@@ -80,6 +82,8 @@ export class FavoriteItem {
 		this.source = wire.source;
 		this.status = wire.status;
 		this.stored = wire.stored;
+		this.keptUntil = wire.kept_until ? Date.parse(wire.kept_until) : null;
+		this.copyExpired = wire.copy_expired && wire.status === 'unavailable';
 		this.contentHash = wire.content_hash;
 		this.size = wire.size;
 		this.favoritedAt = Date.parse(wire.favorited_at);

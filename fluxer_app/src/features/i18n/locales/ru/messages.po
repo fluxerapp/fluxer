@@ -2355,6 +2355,11 @@ msgstr "{name} ждёт"
 msgid "{name}, asked to go on stage"
 msgstr "{name}, приглашение на сцену"
 
+#. Accessible label of a tile in the Favorites tab whose kept file expired. name is the item name.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "{name}, copy expired"
+msgstr "{name}, срок копии истёк"
+
 #. Accessible label of a tile in the Favorites tab whose original file is no longer available. name is the item name.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "{name}, file missing"
@@ -11693,6 +11698,11 @@ msgstr "Копировать ссылку на эмодзи"
 msgid "Copy endpoint"
 msgstr "Копировать конечную точку"
 
+#. Shown on a favorite whose kept file expired because it was not sent for a long time. Used on tiles, in lists and in the details line.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Copy expired"
+msgstr "Срок копии истёк"
+
 #. Media context menu action that copies the URL of the file attachment.
 #: src/features/ui/action_menu/items/MediaMenuData.tsx
 msgid "Copy file link"
@@ -12054,6 +12064,11 @@ msgstr "Не удалось заблокировать пользователя.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
 msgid "Couldn't block user"
 msgstr "Не удалось заблокировать пользователя"
+
+#. Toast shown when sending a favorite whose kept file expired, and uploading the copy on this computer again did not work. name is the item name.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Couldn't bring back {name}. Its copy has expired."
+msgstr "Не удалось вернуть {name}. Срок его копии истёк."
 
 #. Title of the error modal shown when cancelling an outgoing friend request fails.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
@@ -22643,6 +22658,11 @@ msgstr "Продолжает передавать звук ещё немного
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
 msgid "Keep window dimensions and placement between reloads"
 msgstr "Сохранять размер и положение окна при перезапуске"
+
+#. Shown in the favorite editor for a file Fluxer keeps. date is the day the file expires if it is not sent, such as 12 Mar 2027.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Kept until {date}, sending it keeps it longer"
+msgstr "Хранится до {date}, отправка продлевает срок"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -40754,6 +40774,11 @@ msgstr "Содержит деликатный контент."
 msgid "This conversation is no longer available."
 msgstr "Эта переписка больше недоступна."
 
+#. Tooltip and toast on a favorite whose kept file expired. It cannot be sent until the file is uploaded again.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "This copy has expired. You can remove it or upload it again."
+msgstr "Срок этой копии истёк. Её можно удалить или загрузить снова."
+
 #. Problem shown in the quick CSS editor on a line with a CSS syntax error.
 #: src/features/theme_settings/editor/CssLint.ts
 msgid "This CSS can't be parsed."
@@ -43863,6 +43888,11 @@ msgstr "Загрузите пользовательский звук, котор
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Upload a file"
 msgstr "Загрузить файл"
+
+#. Button on a favorite whose kept file expired. It opens a file picker to upload the same file again.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Upload again"
+msgstr "Загрузить снова"
 
 #. Helper text under the role icon label in the community role editor.
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleIconField.tsx

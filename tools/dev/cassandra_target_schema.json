@@ -6470,6 +6470,10 @@
 					"type": "bigint"
 				},
 				{
+					"name": "stored_expires_at",
+					"type": "timestamp"
+				},
+				{
 					"name": "favorited_at",
 					"type": "timestamp"
 				},

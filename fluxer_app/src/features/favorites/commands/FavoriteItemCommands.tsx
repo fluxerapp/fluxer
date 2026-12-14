@@ -608,6 +608,7 @@ export function recordUse(item: FavoriteItem): void {
 }
 
 export function send(item: FavoriteItem, options: {shiftKey: boolean; autoSend?: boolean; onClose?: () => void}): void {
+	if (item.isUnavailable) return;
 	const {shiftKey, onClose} = options;
 	const autoSend = options.autoSend ?? Accessibility.autoSendKlipyGifs !== shiftKey;
 	ComponentBus.dispatch('FAVORITE_ITEM_SELECT', {item, autoSend});

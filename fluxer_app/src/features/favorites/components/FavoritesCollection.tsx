@@ -662,11 +662,11 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 	const activate = useCallback(
 		(item: FavoriteItem, shiftKey: boolean) => {
 			if (hintId !== null) dismissHint();
-			if (item.isUnavailable) {
+			if (item.isUnavailable && !item.copyExpired) {
 				if (FavoritesCopies.canRestore(item)) void FavoritesCopies.restore(i18n, item);
 				return;
 			}
-			FavoriteItemCommands.send(item, {shiftKey, onClose});
+			FavoritesCopies.sendItem(item, {shiftKey, onClose});
 		},
 		[hintId, dismissHint, i18n, onClose],
 	);
@@ -682,7 +682,7 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 	const handleHover = useCallback((item: FavoriteItem | null) => setActiveKey(item?.renderKey ?? null), []);
 	const actionsFor = useCallback(
 		(item: FavoriteItem): FavoriteItemActions => ({
-			onSend: () => FavoriteItemCommands.send(item, {shiftKey: false, autoSend: true, onClose}),
+			onSend: () => FavoritesCopies.sendItem(item, {shiftKey: false, autoSend: true, onClose}),
 			onRename: () => startRename(item),
 			onEditTags: () => startTags(item),
 		}),

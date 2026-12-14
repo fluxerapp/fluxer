@@ -49,6 +49,7 @@ import type {MessageAttachment, MessageEmbed, MessageReference} from '@app/api/d
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
 import {accountPollsActive, webhookPollsActive} from '@app/api/experiment/PollsGate';
 import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
+import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {GatewayChannelMention, IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
@@ -1035,6 +1036,11 @@ export class MessageSendService {
 					void enqueueDeferredEmbeds().catch((error) => {
 						Logger.warn({error, messageId: messageId.toString()}, 'Failed to enqueue deferred embed extraction');
 					});
+					void Promise.resolve()
+						.then(() => getFavorites().service.touchSentCopies(user.id, data.content))
+						.catch((error) => {
+							Logger.warn({error, messageId: messageId.toString()}, 'Failed to keep sent favorite copies');
+						});
 					if (authChannel.thread) enqueueThreadSearchSync(channel.id, {activity: true});
 					if (channel.indexedAt != null && !suppressDmRecipientDelivery) {
 						this.deps.searchService.indexMessage(message, user.isBot);

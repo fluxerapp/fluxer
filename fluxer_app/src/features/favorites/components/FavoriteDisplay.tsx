@@ -5,8 +5,10 @@ import {formatDuration} from '@app/features/channel/components/pickers/memes/Med
 import {isProviderPageUrl} from '@app/features/expressions/utils/GifSlugUtils';
 import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
 import {
+	COPY_EXPIRED_DESCRIPTOR,
 	FAVORITE_META_DESCRIPTOR,
 	FILE_MISSING_DESCRIPTOR,
+	KEPT_UNTIL_DESCRIPTOR,
 	KIND_SINGULAR,
 	LOAD_STALE_DESCRIPTOR,
 } from '@app/features/favorites/components/FavoritesMessages';
@@ -15,6 +17,7 @@ import settingsStyles from '@app/features/favorites/components/FavoritesSettings
 import {useLocalCopyPreview} from '@app/features/favorites/hooks/useLocalCopyPreview';
 import type {FavoriteItem} from '@app/features/favorites/models/FavoriteItem';
 import FavoriteItems from '@app/features/favorites/state/FavoriteItems';
+import FavoritesCopies from '@app/features/favorites/state/FavoritesCopies';
 import {favoriteFileSize} from '@app/features/favorites/utils/FavoriteFileSize';
 import {TRY_AGAIN_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import Keybind from '@app/features/input/state/InputKeybind';
@@ -300,8 +303,14 @@ function hostOf(url: string | null): string | null {
 	}
 }
 
+function unavailableLine(i18n: I18n, item: FavoriteItem): string | null {
+	if (!item.isUnavailable || FavoritesCopies.sendsFromLocalCopy(item)) return null;
+	return i18n._(item.copyExpired ? COPY_EXPIRED_DESCRIPTOR : FILE_MISSING_DESCRIPTOR);
+}
+
 export function favoriteMetaLine(i18n: I18n, item: FavoriteItem): string {
-	if (item.isUnavailable) return i18n._(FILE_MISSING_DESCRIPTOR);
+	const unavailable = unavailableLine(i18n, item);
+	if (unavailable) return unavailable;
 	const kind = i18n._(KIND_SINGULAR[item.kind]);
 	let detail: string | null = null;
 	if (item.kind === 'link') detail = hostOf(item.source.url ?? item.url);
@@ -310,10 +319,21 @@ export function favoriteMetaLine(i18n: I18n, item: FavoriteItem): string {
 }
 
 export function favoritePickerMetaLine(i18n: I18n, item: FavoriteItem): string {
-	if (item.isUnavailable) return i18n._(FILE_MISSING_DESCRIPTOR);
+	const unavailable = unavailableLine(i18n, item);
+	if (unavailable) return unavailable;
 	const kind = i18n._(KIND_SINGULAR[item.kind]);
 	const detail = item.kind === 'link' ? hostOf(item.source.url ?? item.url) : item.tags.slice(0, 3).join(', ');
 	return detail ? i18n._(FAVORITE_META_DESCRIPTOR, {kind, detail}) : kind;
+}
+
+export function favoriteKeptLine(i18n: I18n, item: FavoriteItem): string | null {
+	if (item.keptUntil === null) return null;
+	const date = new Date(item.keptUntil).toLocaleDateString(getFormattingLocale(), {
+		day: 'numeric',
+		month: 'short',
+		year: 'numeric',
+	});
+	return i18n._(KEPT_UNTIL_DESCRIPTOR, {date});
 }
 
 export function formatAddedDate(item: FavoriteItem): string {

@@ -194,6 +194,11 @@ export const FavoriteItemResponse = z.object({
 	send_as: z.literal('link').describe('Always link. Clients put the link in the message'),
 	status: FavoriteItemStatus,
 	stored: z.boolean().describe('Whether the file is kept by Fluxer, for saved media copies and restored files'),
+	kept_until: z.iso
+		.datetime()
+		.nullable()
+		.describe('When the kept file expires unless the favorite is sent again, null when there is no expiry'),
+	copy_expired: z.boolean().describe('Whether the kept file expired and was removed'),
 	size: NonNegativeSafeIntegerType.describe('Size in bytes, 0 while unknown'),
 	favorited_at: z.iso.datetime(),
 	last_used_at: z.iso.datetime().nullable(),

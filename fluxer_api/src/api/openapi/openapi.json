@@ -33767,6 +33767,18 @@
 						"type": "boolean",
 						"description": "Whether the file is kept by Fluxer, for saved media copies and restored files"
 					},
+					"kept_until": {
+						"anyOf": [
+							{
+								"type": "string",
+								"format": "date-time",
+								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+							},
+							{"type": "null"}
+						],
+						"description": "When the kept file expires unless the favorite is sent again, null when there is no expiry"
+					},
+					"copy_expired": {"type": "boolean", "description": "Whether the kept file expired and was removed"},
 					"size": {
 						"description": "Size in bytes, 0 while unknown",
 						"$ref": "#/components/schemas/NonNegativeSafeIntegerType"
@@ -33808,6 +33820,8 @@
 					"send_as",
 					"status",
 					"stored",
+					"kept_until",
+					"copy_expired",
 					"size",
 					"favorited_at",
 					"last_used_at"

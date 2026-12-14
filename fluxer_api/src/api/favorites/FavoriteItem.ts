@@ -134,6 +134,8 @@ export function mapFavoriteItemToResponse(row: FavoriteItemRow): FavoriteItemRes
 		send_as: 'link',
 		status: row.status as FavoriteItemStatus,
 		stored: hasStoredFile(row),
+		kept_until: hasStoredFile(row) ? (row.stored_expires_at?.toISOString() ?? null) : null,
+		copy_expired: !hasStoredFile(row) && row.stored_expires_at !== null,
 		size: itemSize(row),
 		favorited_at: row.favorited_at.toISOString(),
 		last_used_at: row.last_used_at?.toISOString() ?? null,

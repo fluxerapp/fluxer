@@ -38,6 +38,7 @@ export interface FavoriteItemRow {
 	stored_attachment_id: AttachmentID | null;
 	stored_filename: string | null;
 	stored_size: bigint | null;
+	stored_expires_at: Date | null;
 	favorited_at: Date;
 	last_used_at: Date | null;
 	use_count: number | null;
@@ -80,6 +81,7 @@ export const FAVORITE_ITEM_COLUMNS = [
 	'stored_attachment_id',
 	'stored_filename',
 	'stored_size',
+	'stored_expires_at',
 	'favorited_at',
 	'last_used_at',
 	'use_count',
