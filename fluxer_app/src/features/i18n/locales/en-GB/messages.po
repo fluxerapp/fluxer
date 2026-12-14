@@ -42177,6 +42177,11 @@ msgstr "Total parsing time:"
 msgid "TOTP"
 msgstr "TOTP"
 
+#. Status text in the security key PIN modal shown after the PIN is sent, while the app waits for the user to touch the key. Keep the tone plain and specific.
+#: src/features/auth/components/modals/PasskeyPinModal.tsx
+msgid "Touch your security key to continue."
+msgstr ""
+
 #. Subtitle under the activity-log page title.
 #: src/features/guild/components/modals/guild_tabs/GuildAuditLogTab.tsx
 msgid "Track moderator actions across the community."
