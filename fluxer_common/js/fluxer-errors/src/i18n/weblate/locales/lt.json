@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Prieš įjungdami el. laiškų siuntimą, įveskite SMTP serverį.",
 	"admin_and_system.test_harness_disabled": "Testavimo sistema išjungta.",
 	"admin_and_system.test_harness_forbidden": "Testavimo sistema uždrausta.",
+	"admin_and_system.too_many_allowed_domains": "Šiame sąraše gali būti ne daugiau kaip {max, plural, one {# domenas} few {# domenai} many {# domeno} other {# domenų}}.",
 	"admin_and_system.update_failed": "Nepavyko atnaujinti išteklio. Bandykite dar kartą.",
 	"admin_and_system.user_must_be_bot_for_system_user": "Naudotojas turi būti botas, kad jį būtų galima pažymėti kaip sistemos naudotoją.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Paskyras galima patvirtinti patvirtintu el. pašto adresu tik tol, kol įjungtas el. laiškų siuntimas.",

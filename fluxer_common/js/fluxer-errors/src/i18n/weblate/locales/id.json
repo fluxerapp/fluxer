@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Masukkan server SMTP sebelum mengaktifkan pengiriman email.",
 	"admin_and_system.test_harness_disabled": "Test harness dinonaktifkan.",
 	"admin_and_system.test_harness_forbidden": "Test harness dilarang.",
+	"admin_and_system.too_many_allowed_domains": "Daftar ini bisa berisi maksimal {max} domain.",
 	"admin_and_system.update_failed": "Tidak bisa memperbarui sumber daya. Coba lagi.",
 	"admin_and_system.user_must_be_bot_for_system_user": "Pengguna harus berupa bot agar bisa ditandai sebagai pengguna sistem.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Akun hanya bisa diverifikasi dengan email yang sudah dikonfirmasi selama pengiriman email aktif.",

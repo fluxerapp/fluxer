@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Pirms ieslēdz e-pasta piegādi, ievadi SMTP serveri.",
 	"admin_and_system.test_harness_disabled": "Testa vide ir atspējota.",
 	"admin_and_system.test_harness_forbidden": "Testa vide nav atļauta.",
+	"admin_and_system.too_many_allowed_domains": "Šajā sarakstā var būt ne vairāk kā {max, plural, zero {# domēnu} one {# domēns} other {# domēni}}.",
 	"admin_and_system.update_failed": "Neizdevās atjaunināt resursu. Mēģini vēlreiz.",
 	"admin_and_system.user_must_be_bot_for_system_user": "Lai lietotāju atzīmētu kā sistēmas lietotāju, tam jābūt botam.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Kontus var verificēt ar apstiprinātu e-pastu tikai tad, kad e-pasta piegāde ir ieslēgta.",

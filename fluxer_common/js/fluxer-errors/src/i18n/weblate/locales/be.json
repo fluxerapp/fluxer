@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Укажыце SMTP-сервер, перш чым уключаць дастаўку лістоў.",
 	"admin_and_system.test_harness_disabled": "Тэставая сістэма адключана.",
 	"admin_and_system.test_harness_forbidden": "Тэставая сістэма забаронена.",
+	"admin_and_system.too_many_allowed_domains": "У гэтым спісе можа быць не больш за {max, plural, one {# дамен} few {# дамены} many {# даменаў} other {# дамена}}.",
 	"admin_and_system.update_failed": "Не ўдалося абнавіць рэсурс. Паспрабуйце яшчэ раз.",
 	"admin_and_system.user_must_be_bot_for_system_user": "Карыстальнік мусіць быць ботам, каб яго можна было пазначыць як сістэмнага.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Пацвярджаць уліковыя запісы пацверджанай поштай можна, толькі пакуль уключана дастаўка лістоў.",

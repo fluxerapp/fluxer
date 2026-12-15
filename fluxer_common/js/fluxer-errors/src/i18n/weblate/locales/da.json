@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Angiv en SMTP-server, før du slår afsendelse af e-mail til.",
 	"admin_and_system.test_harness_disabled": "Testmiljøet er deaktiveret.",
 	"admin_and_system.test_harness_forbidden": "Adgang til testmiljøet er ikke tilladt.",
+	"admin_and_system.too_many_allowed_domains": "Denne liste kan højst have {max, plural, one {# domæne} other {# domæner}}.",
 	"admin_and_system.update_failed": "Ressourcen kunne ikke opdateres. Prøv igen.",
 	"admin_and_system.user_must_be_bot_for_system_user": "Brugeren skal være en bot for at kunne markeres som systembruger.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Konti kan kun bekræftes med en bekræftet e-mailadresse, mens udsendelse af e-mails er slået til.",

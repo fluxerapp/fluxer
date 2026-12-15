@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "ईमेल भेजना चालू करने से पहले SMTP सर्वर डालें।",
 	"admin_and_system.test_harness_disabled": "टेस्ट हार्नेस बंद है।",
 	"admin_and_system.test_harness_forbidden": "टेस्ट हार्नेस की अनुमति नहीं है।",
+	"admin_and_system.too_many_allowed_domains": "इस सूची में ज़्यादा से ज़्यादा {max, plural, one {# डोमेन} other {# डोमेन}} हो सकते हैं।",
 	"admin_and_system.update_failed": "रिसोर्स अपडेट नहीं किया जा सका। कृपया फिर से कोशिश करें।",
 	"admin_and_system.user_must_be_bot_for_system_user": "सिस्टम यूज़र के रूप में मार्क किए जाने के लिए यूज़र का बॉट होना ज़रूरी है।",
 	"admin_and_system.verification_basis_requires_email_delivery": "ईमेल भेजना चालू होने पर ही अकाउंट को पुष्टि किए गए ईमेल से वेरिफ़ाई किया जा सकता है।",

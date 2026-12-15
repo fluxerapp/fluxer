@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Hãy nhập máy chủ SMTP trước khi bật gửi email.",
 	"admin_and_system.test_harness_disabled": "Tính năng test harness đã bị tắt.",
 	"admin_and_system.test_harness_forbidden": "Tính năng test harness bị cấm.",
+	"admin_and_system.too_many_allowed_domains": "Danh sách này có thể có tối đa {max} tên miền.",
 	"admin_and_system.update_failed": "Không thể cập nhật tài nguyên. Vui lòng thử lại.",
 	"admin_and_system.user_must_be_bot_for_system_user": "Người dùng phải là bot mới được đánh dấu là người dùng hệ thống.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Chỉ có thể xác minh tài khoản bằng email đã xác nhận khi tính năng gửi email đang bật.",

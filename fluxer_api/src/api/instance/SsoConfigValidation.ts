@@ -43,6 +43,7 @@ export function getSsoRequestUrlPolicy(): RequestUrlPolicy {
 }
 const DOMAIN_LABEL_REGEX = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const SsoAllowedDomainsSchema = InstanceConfigResponse.shape.sso.shape.allowed_domains;
+const RegistrationAllowedEmailDomainsSchema = InstanceConfigResponse.shape.registration.shape.allowed_email_domains;
 const TrustedDomainsSchema = InstanceConfigResponse.shape.app_public.shape.branding.shape.trusted_domains;
 
 function normalizeOptionalSsoString(value: string | null): string | null {
@@ -102,6 +103,10 @@ export function normalizeAllowedEmailDomains(domains: unknown, field = 'allowed_
 	return normalizeDomainList(SsoAllowedDomainsSchema, domains, field, false);
 }
 
+export function normalizeRegistrationAllowedEmailDomains(domains: unknown, field: string): Array<string> {
+	return normalizeDomainList(RegistrationAllowedEmailDomainsSchema, domains, field, false);
+}
+
 export function normalizeTrustedDomains(domains: unknown, field: string): Array<string> {
 	return normalizeDomainList(TrustedDomainsSchema, domains, field, true);
 }
@@ -113,7 +118,15 @@ function normalizeDomainList(
 	allowWildcard: boolean,
 ): Array<string> {
 	const result = schema.safeParse(domains);
-	if (!result.success) throw InputValidationError.fromCode(field, ValidationErrorCodes.INVALID_FORMAT);
+	if (!result.success) {
+		const tooBig = result.error.issues.find((issue) => issue.code === 'too_big' && issue.path.length === 0);
+		if (tooBig?.code === 'too_big') {
+			throw InputValidationError.fromCode(field, ValidationErrorCodes.TOO_MANY_ALLOWED_DOMAINS, {
+				max: Number(tooBig.maximum),
+			});
+		}
+		throw InputValidationError.fromCode(field, ValidationErrorCodes.INVALID_FORMAT);
+	}
 	const normalized = new Set<string>();
 	for (const rawDomain of result.data) {
 		const entry = rawDomain.trim();

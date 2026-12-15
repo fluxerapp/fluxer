@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "ใส่เซิร์ฟเวอร์ SMTP ก่อนเปิดการส่งอีเมล",
 	"admin_and_system.test_harness_disabled": "ปิดใช้งาน test harness แล้ว",
 	"admin_and_system.test_harness_forbidden": "ไม่อนุญาตให้ใช้ test harness",
+	"admin_and_system.too_many_allowed_domains": "รายการนี้มีโดเมนได้ไม่เกิน {max} รายการ",
 	"admin_and_system.update_failed": "ไม่สามารถอัปเดตทรัพยากรได้ โปรดลองอีกครั้ง",
 	"admin_and_system.user_must_be_bot_for_system_user": "ผู้ใช้ต้องเป็นบอทจึงจะสามารถระบุว่าเป็นผู้ใช้ระบบได้",
 	"admin_and_system.verification_basis_requires_email_delivery": "บัญชีจะยืนยันด้วยอีเมลที่ยืนยันแล้วได้เฉพาะเมื่อเปิดการส่งอีเมลอยู่",

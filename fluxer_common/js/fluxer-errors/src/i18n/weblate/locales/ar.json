@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "أدخل خادم SMTP قبل تشغيل إرسال البريد الإلكتروني.",
 	"admin_and_system.test_harness_disabled": "أداة الاختبار معطلة.",
 	"admin_and_system.test_harness_forbidden": "أداة الاختبار محظورة.",
+	"admin_and_system.too_many_allowed_domains": "الحد الأقصى لعدد النطاقات في هذه القائمة هو {max}.",
 	"admin_and_system.update_failed": "لم نتمكن من تحديث المورد. حاول مرة أخرى.",
 	"admin_and_system.user_must_be_bot_for_system_user": "يجب أن يكون المستخدم بوتًا ليتم تحديده كمستخدم نظام.",
 	"admin_and_system.verification_basis_requires_email_delivery": "لا يمكن التحقق من الحسابات ببريد إلكتروني مؤكَّد إلا أثناء تفعيل إرسال البريد الإلكتروني.",

@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "이메일 발송을 켜기 전에 SMTP 서버를 입력하세요.",
 	"admin_and_system.test_harness_disabled": "테스트 하네스가 비활성화되었습니다.",
 	"admin_and_system.test_harness_forbidden": "테스트 하네스 사용이 금지되어 있습니다.",
+	"admin_and_system.too_many_allowed_domains": "이 목록에는 도메인을 최대 {max}개까지 넣을 수 있어요.",
 	"admin_and_system.update_failed": "리소스를 업데이트하지 못했습니다. 다시 시도해 주세요.",
 	"admin_and_system.user_must_be_bot_for_system_user": "시스템 사용자로 표시하려면 해당 사용자가 봇이어야 합니다.",
 	"admin_and_system.verification_basis_requires_email_delivery": "이메일 발송이 켜져 있을 때만 확인된 이메일로 계정을 인증할 수 있습니다.",

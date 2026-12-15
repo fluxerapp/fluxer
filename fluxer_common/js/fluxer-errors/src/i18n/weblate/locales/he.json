@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "יש להזין שרת SMTP לפני הפעלת שליחת האימיילים.",
 	"admin_and_system.test_harness_disabled": "כלי הבדיקה מושבת.",
 	"admin_and_system.test_harness_forbidden": "השימוש בכלי הבדיקה אסור.",
+	"admin_and_system.too_many_allowed_domains": "הרשימה יכולה לכלול עד {max, plural, one {דומיין אחד} other {# דומיינים}}.",
 	"admin_and_system.update_failed": "לא הצלחנו לעדכן את המשאב. יש לנסות שוב.",
 	"admin_and_system.user_must_be_bot_for_system_user": "המשתמש חייב להיות בוט כדי להיות מוגדר כמשתמש מערכת.",
 	"admin_and_system.verification_basis_requires_email_delivery": "אפשר לאמת חשבונות באמצעות אימייל מאושר רק כששליחת האימיילים פעילה.",

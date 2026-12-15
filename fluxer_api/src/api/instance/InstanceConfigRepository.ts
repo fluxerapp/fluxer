@@ -62,7 +62,10 @@ import {setCachedConfiguredLegalUrls} from '@app/api/instance/LegalUrls';
 import {getDefaultProductName, setCachedProductName} from '@app/api/instance/ProductName';
 import {enqueueRegistrationApprovalNotice} from '@app/api/instance/RegistrationApprovalNotice';
 import {isSetupTokenEnforced} from '@app/api/instance/SetupToken';
-import {normalizeAllowedEmailDomains} from '@app/api/instance/SsoConfigValidation';
+import {
+	normalizeAllowedEmailDomains,
+	normalizeRegistrationAllowedEmailDomains,
+} from '@app/api/instance/SsoConfigValidation';
 import {Logger} from '@app/api/Logger';
 import {isStoredLimitConfig} from '@app/api/limits/LimitConfigValidation';
 import {setCachedStageChannelsConfig} from '@app/api/stage/StageChannelsGate';
@@ -3441,7 +3444,7 @@ export class InstanceConfigRepository {
 				admin_registration_urls_enabled:
 					config.admin_registration_urls_enabled ?? current.admin_registration_urls_enabled,
 				allowed_email_domains: config.allowed_email_domains
-					? normalizeAllowedEmailDomains(config.allowed_email_domains, 'allowed_email_domains')
+					? normalizeRegistrationAllowedEmailDomains(config.allowed_email_domains, 'allowed_email_domains')
 					: current.allowed_email_domains,
 			});
 		});

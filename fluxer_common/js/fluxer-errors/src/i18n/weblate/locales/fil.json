@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Maglagay ng SMTP server bago i-on ang pagpapadala ng email.",
 	"admin_and_system.test_harness_disabled": "Naka-disable ang test harness.",
 	"admin_and_system.test_harness_forbidden": "Bawal ang test harness.",
+	"admin_and_system.too_many_allowed_domains": "Hanggang {max, plural, one {# domain} other {# domain}} lang ang puwede sa listahang ito.",
 	"admin_and_system.update_failed": "Hindi namin ma-update ang resource. Pakisubukan ulit.",
 	"admin_and_system.user_must_be_bot_for_system_user": "Dapat bot ang user para mamarkahan bilang system user.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Puwede lang ma-verify ang mga account gamit ang kumpirmadong email habang naka-on ang pagpapadala ng email.",

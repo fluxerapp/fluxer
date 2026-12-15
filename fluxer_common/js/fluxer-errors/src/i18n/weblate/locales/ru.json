@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Укажите SMTP-сервер, прежде чем включать отправку писем.",
 	"admin_and_system.test_harness_disabled": "Тестовый стенд отключён.",
 	"admin_and_system.test_harness_forbidden": "Тестовый стенд запрещён.",
+	"admin_and_system.too_many_allowed_domains": "В этом списке может быть не больше {max, plural, one {# домена} few {# доменов} many {# доменов} other {# домена}}.",
 	"admin_and_system.update_failed": "Не удалось обновить ресурс. Попробуйте ещё раз.",
 	"admin_and_system.user_must_be_bot_for_system_user": "Пользователь должен быть ботом, чтобы отметить его как системного пользователя.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Подтверждать аккаунты по подтверждённой почте можно, только пока отправка писем включена.",

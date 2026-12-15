@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Въведи SMTP сървър, преди да включиш изпращането на имейли.",
 	"admin_and_system.test_harness_disabled": "Тестовата система е деактивирана.",
 	"admin_and_system.test_harness_forbidden": "Тестовата система е забранена.",
+	"admin_and_system.too_many_allowed_domains": "Този списък може да съдържа най-много {max, plural, one {# домейн} other {# домейна}}.",
 	"admin_and_system.update_failed": "Не успяхме да актуализираме ресурса. Опитай отново.",
 	"admin_and_system.user_must_be_bot_for_system_user": "Потребителят трябва да бъде бот, за да бъде маркиран като системен потребител.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Акаунтите могат да се потвърждават с потвърден имейл само докато изпращането на имейли е включено.",

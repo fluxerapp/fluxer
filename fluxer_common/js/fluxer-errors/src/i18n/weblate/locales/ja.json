@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "メール送信を有効にする前に、SMTPサーバーを入力してください。",
 	"admin_and_system.test_harness_disabled": "テストハーネスは無効です。",
 	"admin_and_system.test_harness_forbidden": "テストハーネスは禁止されています。",
+	"admin_and_system.too_many_allowed_domains": "このリストに登録できるドメインは{max}個までです。",
 	"admin_and_system.update_failed": "リソースを更新できませんでした。もう一度お試しください。",
 	"admin_and_system.user_must_be_bot_for_system_user": "システムユーザーとしてマークするには、ユーザーはボットである必要があります。",
 	"admin_and_system.verification_basis_requires_email_delivery": "確認済みのメールアドレスでアカウントを認証できるのは、メール送信が有効な間だけです。",

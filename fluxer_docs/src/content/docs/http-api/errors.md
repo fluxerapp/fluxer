@@ -711,6 +711,7 @@ These are the values of `code` inside `errors`.
 | `TICKET_ALREADY_COMPLETED` | This ticket has already been completed |
 | `TIMEOUT_CANNOT_EXCEED_365_DAYS` | Timeout can't be longer than {maxDays} days from now |
 | `TOO_LARGE` | Synced preferences exceed {max_bytes} bytes |
+| `TOO_MANY_ALLOWED_DOMAINS` | This list can have up to {max} domains |
 | `TOO_MANY_EMBEDS` | Too many embeds |
 | `TOO_MANY_FILES` | Too many files |
 | `TOO_MANY_POLL_ANSWERS` | A poll can have up to {max} answers |

@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Εισαγάγετε διακομιστή SMTP πριν ενεργοποιήσετε την αποστολή email.",
 	"admin_and_system.test_harness_disabled": "Το περιβάλλον δοκιμών είναι απενεργοποιημένο.",
 	"admin_and_system.test_harness_forbidden": "Η πρόσβαση στο περιβάλλον δοκιμών απαγορεύεται.",
+	"admin_and_system.too_many_allowed_domains": "Αυτή η λίστα μπορεί να έχει έως {max, plural, one {# τομέα} other {# τομείς}}.",
 	"admin_and_system.update_failed": "Δεν μπορέσαμε να ενημερώσουμε τον πόρο. Δοκιμάστε ξανά.",
 	"admin_and_system.user_must_be_bot_for_system_user": "Ο χρήστης πρέπει να είναι bot για να οριστεί ως χρήστης συστήματος.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Οι λογαριασμοί επαληθεύονται με επιβεβαιωμένο email μόνο όσο η αποστολή email είναι ενεργή.",

@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Podaj serwer SMTP, zanim włączysz wysyłanie e-maili.",
 	"admin_and_system.test_harness_disabled": "Środowisko testowe wyłączone.",
 	"admin_and_system.test_harness_forbidden": "Środowisko testowe zabronione.",
+	"admin_and_system.too_many_allowed_domains": "Ta lista może mieć najwyżej {max, plural, one {# domenę} few {# domeny} many {# domen} other {# domeny}}.",
 	"admin_and_system.update_failed": "Nie udało się zaktualizować zasobu. Spróbuj jeszcze raz.",
 	"admin_and_system.user_must_be_bot_for_system_user": "Użytkownik musi być botem, aby mógł być oznaczony jako użytkownik systemowy.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Konta można weryfikować potwierdzonym adresem e-mail tylko wtedy, gdy wysyłanie e-maili jest włączone.",
