@@ -106,6 +106,20 @@
 	z-index: 2;
 }
 
+.overflowOverlay {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background-color: rgba(0, 0, 0, 0.6);
+	color: var(--text-on-dark);
+	font-size: 1.75rem;
+	font-weight: 600;
+	pointer-events: none;
+	z-index: 2;
+}
+
 .playButton {
 	display: flex;
 	align-items: center;

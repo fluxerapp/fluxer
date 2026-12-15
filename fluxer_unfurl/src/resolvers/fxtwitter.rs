@@ -20,7 +20,7 @@ const FXTWITTER_FOOTER_ICON: &str = "https://assets.fxembed.com/logos/fxtwitter6
 const FXTWITTER_API_BASE: &str = "https://api.fxtwitter.com";
 const API_MAX_BYTES: usize = 512 * 1024;
 const API_TIMEOUT: Duration = Duration::from_secs(8);
-const MAX_GALLERY_IMAGES: usize = 10;
+const MAX_GALLERY_IMAGES: usize = 20;
 
 const FXTWITTER_HOSTS: &[&str] = &["fxtwitter.com", "fixupx.com", "twittpr.com", "xfixup.com"];
 const DIRECT_MEDIA_EXTENSIONS: &[&str] = &["mp4", "png", "jpg", "jpeg", "gif", "gifv"];

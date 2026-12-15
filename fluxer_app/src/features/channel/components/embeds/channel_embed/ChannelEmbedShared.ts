@@ -21,7 +21,7 @@ import {useMemo} from 'react';
 
 export const logger = new Logger('Embed');
 export const THUMBNAIL_SIZE = 80;
-const MAX_GALLERY_MEDIA = 10;
+const MAX_GALLERY_MEDIA = 20;
 const EMBED_PADDING_X = 12;
 const EMBED_LEFT_BORDER_WIDTH = 4;
 const EMBED_RIGHT_BORDER_WIDTH = 1;
