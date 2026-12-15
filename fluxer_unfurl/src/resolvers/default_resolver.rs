@@ -21,7 +21,7 @@ use std::future::Future;
 use std::pin::Pin;
 use url::Url;
 
-const MAX_GALLERY_IMAGES: usize = 10;
+const MAX_GALLERY_IMAGES: usize = 20;
 
 const PLAYER_HOSTS: [&str; 12] = [
     "youtube.com",

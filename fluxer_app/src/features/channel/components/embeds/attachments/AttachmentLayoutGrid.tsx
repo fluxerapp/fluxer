@@ -4,7 +4,7 @@ import {
 	AttachmentGridItem,
 	type LayoutType,
 } from '@app/features/channel/components/embeds/attachments/AttachmentGridItem';
-import {getMosaicTileBox} from '@app/features/channel/components/MessageAttachmentUtils';
+import {getMosaicTileBox, MAX_MOSAIC_TILES} from '@app/features/channel/components/MessageAttachmentUtils';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import {getMosaicMediaDimensions} from '@app/features/messaging/utils/MediaDimensionConfig';
 import styles from '@app/features/theme/styles/AttachmentLayoutGrid.module.css';
@@ -42,7 +42,9 @@ function getLayoutConfig(count: number): LayoutConfig {
 
 export const AttachmentLayoutGrid: FC<AttachmentLayoutGridProps> = observer(
 	({attachments, message, isPreview, snapshotIndex}) => {
-		const count = attachments.length;
+		const tiles = attachments.slice(0, MAX_MOSAIC_TILES);
+		const count = tiles.length;
+		const hiddenCount = attachments.length - count;
 		const config = getLayoutConfig(count);
 		const mosaicWidth = getMosaicMediaDimensions().maxWidth;
 		const tileAspectRatio = (index: number) => getMosaicTileBox(count, index, mosaicWidth).aspectRatio;
@@ -54,8 +56,8 @@ export const AttachmentLayoutGrid: FC<AttachmentLayoutGridProps> = observer(
 				>
 					<div className={styles.sevenHero} data-flx="channel.embeds.attachments.attachment-layout-grid.seven-hero">
 						<AttachmentGridItem
-							key={attachments[0].id}
-							attachment={attachments[0]}
+							key={tiles[0].id}
+							attachment={tiles[0]}
 							targetAspectRatio={tileAspectRatio(0)}
 							message={message}
 							mediaAttachments={attachments}
@@ -65,7 +67,7 @@ export const AttachmentLayoutGrid: FC<AttachmentLayoutGridProps> = observer(
 						/>
 					</div>
 					<div className={styles.sevenGrid} data-flx="channel.embeds.attachments.attachment-layout-grid.seven-grid">
-						{attachments.slice(1, 7).map((attachment, index) => (
+						{tiles.slice(1, 7).map((attachment, index) => (
 							<AttachmentGridItem
 								key={attachment.id}
 								attachment={attachment}
@@ -91,7 +93,7 @@ export const AttachmentLayoutGrid: FC<AttachmentLayoutGridProps> = observer(
 						className={styles.eightTopRow}
 						data-flx="channel.embeds.attachments.attachment-layout-grid.eight-top-row"
 					>
-						{attachments.slice(0, 2).map((attachment, index) => (
+						{tiles.slice(0, 2).map((attachment, index) => (
 							<AttachmentGridItem
 								key={attachment.id}
 								attachment={attachment}
@@ -108,7 +110,7 @@ export const AttachmentLayoutGrid: FC<AttachmentLayoutGridProps> = observer(
 						className={styles.eightBottomGrid}
 						data-flx="channel.embeds.attachments.attachment-layout-grid.eight-bottom-grid"
 					>
-						{attachments.slice(2, 8).map((attachment, index) => (
+						{tiles.slice(2, 8).map((attachment, index) => (
 							<AttachmentGridItem
 								key={attachment.id}
 								attachment={attachment}
@@ -132,8 +134,8 @@ export const AttachmentLayoutGrid: FC<AttachmentLayoutGridProps> = observer(
 				>
 					<div className={styles.tenHero} data-flx="channel.embeds.attachments.attachment-layout-grid.ten-hero">
 						<AttachmentGridItem
-							key={attachments[0].id}
-							attachment={attachments[0]}
+							key={tiles[0].id}
+							attachment={tiles[0]}
 							targetAspectRatio={tileAspectRatio(0)}
 							message={message}
 							mediaAttachments={attachments}
@@ -143,7 +145,7 @@ export const AttachmentLayoutGrid: FC<AttachmentLayoutGridProps> = observer(
 						/>
 					</div>
 					<div className={styles.tenGrid} data-flx="channel.embeds.attachments.attachment-layout-grid.ten-grid">
-						{attachments.slice(1, 10).map((attachment, index) => (
+						{tiles.slice(1, 10).map((attachment, index) => (
 							<AttachmentGridItem
 								key={attachment.id}
 								attachment={attachment}
@@ -152,6 +154,7 @@ export const AttachmentLayoutGrid: FC<AttachmentLayoutGridProps> = observer(
 								mediaAttachments={attachments}
 								isPreview={isPreview}
 								snapshotIndex={snapshotIndex}
+								overflowCount={attachment === tiles[MAX_MOSAIC_TILES - 1] ? hiddenCount : 0}
 								data-flx="channel.embeds.attachments.attachment-layout-grid.attachment-grid-item--6"
 							/>
 						))}
@@ -161,7 +164,7 @@ export const AttachmentLayoutGrid: FC<AttachmentLayoutGridProps> = observer(
 		}
 		return (
 			<div className={config.gridClassName} data-flx="channel.embeds.attachments.attachment-layout-grid.div">
-				{attachments.map((attachment, index) => (
+				{tiles.map((attachment, index) => (
 					<AttachmentGridItem
 						key={attachment.id}
 						attachment={attachment}

@@ -106,10 +106,11 @@ export interface AttachmentGridItemProps {
 	isPreview?: boolean;
 	snapshotIndex?: number;
 	targetAspectRatio?: string;
+	overflowCount?: number;
 }
 
 export const AttachmentGridItem: FC<AttachmentGridItemProps> = observer(
-	({attachment, style, message, mediaAttachments, isPreview, snapshotIndex, targetAspectRatio}) => {
+	({attachment, style, message, mediaAttachments, isPreview, snapshotIndex, targetAspectRatio, overflowCount = 0}) => {
 		const {i18n} = useLingui();
 		const messageViewContext = useMaybeMessageViewContext();
 		const attachmentMediaType = determineMediaType(attachment);
@@ -495,6 +496,15 @@ export const AttachmentGridItem: FC<AttachmentGridItemProps> = observer(
 										data-flx="channel.embeds.attachments.attachment-grid-item.play-icon"
 									/>
 								</div>
+							</div>
+						)}
+						{overflowCount > 0 && (
+							<div
+								className={styles.overflowOverlay}
+								aria-hidden="true"
+								data-flx="channel.embeds.attachments.attachment-grid-item.overflow-overlay"
+							>
+								+{overflowCount}
 							</div>
 						)}
 					</div>

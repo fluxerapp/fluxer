@@ -22,7 +22,7 @@ import * as UnfurlerUtils from '@app/api/utils/UnfurlerUtils';
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
 import {WorkerQueueOverflowError} from '@app/api/worker/WorkerQueueOverflowError';
 import {EmbedMediaFlags} from '@fluxer/constants/src/ChannelConstants';
-import {MAX_EMBEDS_PER_MESSAGE} from '@fluxer/constants/src/LimitConstants';
+import {MAX_UNFURLED_EMBEDS_PER_MESSAGE} from '@fluxer/constants/src/LimitConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import type {MessageEmbedChildResponse, MessageEmbedResponse} from '@fluxer/schema/src/domains/message/EmbedSchemas';
@@ -120,9 +120,9 @@ export class EmbedService {
 				hasUncachedUrls = true;
 			}
 			orderedEmbeds.push(...result.embeds);
-			if (orderedEmbeds.length >= MAX_EMBEDS_PER_MESSAGE) {
+			if (orderedEmbeds.length >= MAX_UNFURLED_EMBEDS_PER_MESSAGE) {
 				return {
-					embeds: orderedEmbeds.slice(0, MAX_EMBEDS_PER_MESSAGE),
+					embeds: orderedEmbeds.slice(0, MAX_UNFURLED_EMBEDS_PER_MESSAGE),
 					hasUncachedUrls,
 				};
 			}

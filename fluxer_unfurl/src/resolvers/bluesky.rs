@@ -19,7 +19,7 @@ use url::Url;
 const BLUESKY_COLOR: u32 = 0x1185FE;
 const BLUESKY_ICON: &str = "https://bsky.app/static/apple-touch-icon.png";
 const BLUESKY_API_BASE: &str = "https://api.bsky.app/xrpc";
-const MAX_GALLERY_IMAGES: usize = 10;
+const MAX_GALLERY_IMAGES: usize = 20;
 const SERVICE_ENDPOINT_CACHE_TTL: Duration = Duration::from_secs(60 * 60);
 
 pub struct BlueskyResolver;
