@@ -78,6 +78,21 @@ func (p *Project) pullMissing(ctx context.Context, onEvent func(Event)) error {
 	return nil
 }
 
+func (p *Project) ensureImage(ctx context.Context, ref string) error {
+	_, found, err := p.Engine.LocalImage(ctx, ref)
+	if err != nil || found {
+		return err
+	}
+	c, err := p.Engine.conn()
+	if err != nil {
+		return err
+	}
+	if err := pullOne(ctx, c, ref, "Image "+ref, func(Event) {}); err != nil {
+		return &Error{Op: "pull", Class: ClassOf(&Error{Op: "pull", Err: err}), Images: []string{ref}, Err: err}
+	}
+	return nil
+}
+
 func registryHost(ref string) string {
 	named, err := reference.ParseNormalizedNamed(ref)
 	if err != nil {
