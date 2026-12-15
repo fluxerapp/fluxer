@@ -207,15 +207,11 @@ struct ImageEntry {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct BskyImageView {
+    #[serde(alias = "thumbnail")]
     thumb: Option<String>,
     fullsize: Option<String>,
     alt: Option<String>,
     aspect_ratio: Option<BskyAspectRatio>,
-}
-
-#[derive(Debug, Deserialize)]
-struct BskyImagesView {
-    images: Option<Vec<BskyImageView>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -614,25 +610,39 @@ async fn process_embed_images(ctx: &ResolveContext<'_>, embed: &Value) -> Vec<Em
 
 fn collect_image_entries(embed: &Value) -> Vec<ImageEntry> {
     let mut entries = Vec::new();
-    if embed_type(embed) == Some("app.bsky.embed.images#view") {
+    if is_image_media(embed) {
         add_image_entries(embed, &mut entries);
     }
     if embed_type(embed) == Some("app.bsky.embed.recordWithMedia#view")
-        && embed_type(&embed["media"]) == Some("app.bsky.embed.images#view")
+        && is_image_media(&embed["media"])
     {
         add_image_entries(&embed["media"], &mut entries);
     }
     entries
 }
 
+fn is_image_media(embed: &Value) -> bool {
+    matches!(
+        embed_type(embed),
+        Some("app.bsky.embed.images#view") | Some("app.bsky.embed.gallery#view")
+    )
+}
+
 fn add_image_entries(embed: &Value, entries: &mut Vec<ImageEntry>) {
-    let Ok(images_view) = serde_json::from_value::<BskyImagesView>(embed.clone()) else {
-        return;
+    let images = match embed_type(embed) {
+        Some("app.bsky.embed.gallery#view") => embed.get("items"),
+        _ => embed.get("images"),
     };
-    let Some(images) = images_view.images else {
+    let Some(images) = images.and_then(Value::as_array) else {
         return;
     };
     for image in images {
+        if embed_type(image).is_some_and(|item_type| !item_type.ends_with("#viewImage")) {
+            continue;
+        }
+        let Ok(image) = serde_json::from_value::<BskyImageView>(image.clone()) else {
+            continue;
+        };
         let Some(url) = image.fullsize.or(image.thumb) else {
             continue;
         };
@@ -772,6 +782,7 @@ fn extract_embedded_record_media(record: &BskyEmbeddedRecord) -> Option<&Value> 
         matches!(
             embed_type(candidate),
             Some("app.bsky.embed.images#view")
+                | Some("app.bsky.embed.gallery#view")
                 | Some("app.bsky.embed.video#view")
                 | Some("app.bsky.embed.external#view")
         )
