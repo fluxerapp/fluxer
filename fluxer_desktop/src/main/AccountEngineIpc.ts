@@ -166,6 +166,7 @@ async function engineHttp(
 		headers: {
 			Authorization: entry.record.token,
 			Accept: 'application/json',
+			Origin: apiOrigin,
 			...(body === null ? {} : {'Content-Type': 'application/json'}),
 		},
 		method,
