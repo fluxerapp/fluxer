@@ -56,6 +56,9 @@ voice:
   nodePorts:
     tcp: 30881
     udp: 30882
+  advertisedPorts:
+    tcp: 0
+    udp: 0
   service:
     annotations: {}
     loadBalancerIP: ""

@@ -34,7 +34,7 @@ Uploads and WebSockets go through the same address. ingress-nginx, which stopped
 
 `voice.mode` decides where calls run.
 
-- `bundled`, the default, runs LiveKit in the same pod, with signalling through the web address and media on TCP 7881 and UDP 7882.
+- `bundled`, the default, runs LiveKit in the same pod, with signalling through the web address and media on TCP 7881 and UDP 7882 unless `voice.advertisedPorts` sets other ports.
 - `external` runs no LiveKit in the pod and opens no voice ports. Run LiveKit yourself, with its Docker image, its binary or its own Helm chart, and add it under "Voice servers" in the admin panel with its endpoint, API key and API secret.
 - `off` turns voice and video off.
 
@@ -43,6 +43,20 @@ With `bundled`, `voice.expose` decides how clients connect to the media ports.
 - `hostPort`, the default, opens both ports on the node that runs the pod. Fluxer finds the node's public address over STUN. Only one pod per node can hold those ports. A second Fluxer release on the same node, or the running LiveKit of a 0.x release, leaves the new pod Pending. A namespace that enforces Pod Security `baseline` or `restricted` refuses host ports, and the pod never starts there. Use `loadBalancer` or `nodePort` in these cases.
 - `loadBalancer` puts both ports on a second LoadBalancer Service, `<fullname>-voice`, which needs a load balancer that takes TCP and UDP on one Service. Set `voice.service.loadBalancerIP` or `voice.publicIP` to its external address.
 - `nodePort` uses `voice.nodePorts.tcp` and `voice.nodePorts.udp` on every node, and voice tells clients those ports. Give each release on a cluster its own pair.
+
+Behind a tunnel such as playit.gg or ngrok, or a router that forwards ports, clients send media to an address and ports that the tunnel gives you. Set `voice.publicIP` to that address and `voice.advertisedPorts.tcp` and `voice.advertisedPorts.udp` to its TCP and UDP ports. The pod listens on these ports too, as LiveKit only tells clients the ports it listens on. Where the tunnel points depends on `voice.expose`:
+
+- With `hostPort`, the node opens the same ports. Point the tunnel at them on the node.
+- With `loadBalancer`, the voice Service opens the same ports. Point the tunnel at them on its address.
+- With `nodePort`, point the tunnel at `voice.nodePorts` on a node. The voice Service sends that traffic on to the pod's ports.
+
+```yaml
+voice:
+  publicIP: 203.0.113.25
+  advertisedPorts:
+    tcp: 41881
+    udp: 41882
+```
 
 ## Settings and secrets
 
@@ -235,6 +249,8 @@ kubectl -n fluxer delete secret fluxer-env fluxer-unfurl-env
 | `voice.publicIP` | The public address clients send media to. Empty uses `voice.service.loadBalancerIP` with `loadBalancer`, then `domain` when it is an IP address and the edge and voice both use `hostPort`, then STUN | `""` |
 | `voice.nodePorts.tcp` | The TCP node port with `nodePort` | `30881` |
 | `voice.nodePorts.udp` | The UDP node port with `nodePort` | `30882` |
+| `voice.advertisedPorts.tcp` | The TCP port clients send media to, and the pod listens on, behind a tunnel or port forward. `0` uses 7881, or `voice.nodePorts.tcp` with `nodePort` | `0` |
+| `voice.advertisedPorts.udp` | The UDP port clients send media to, and the pod listens on, behind a tunnel or port forward. `0` uses 7882, or `voice.nodePorts.udp` with `nodePort` | `0` |
 | `voice.service.annotations` | Annotations on the voice Service | `{}` |
 | `voice.service.loadBalancerIP` | A fixed address for the voice LoadBalancer Service | `""` |
 | `backup.schedule` | `daily` or `weekly` backups inside Fluxer. Empty turns them off | `""` |
