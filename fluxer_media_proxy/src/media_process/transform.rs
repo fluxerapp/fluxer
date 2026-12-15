@@ -448,7 +448,7 @@ pub fn transform_image(
     } else if sniffed.mime == "image/jpeg" {
         ""
     } else {
-        "access=sequential,fail=true"
+        "fail=true"
     };
     let loaded = load_image(input, loader_options)?;
     let loaded = normalize_vips_image_to_uchar(media_limits, loaded)?;
