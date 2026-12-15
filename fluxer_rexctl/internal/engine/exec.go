@@ -301,6 +301,9 @@ func (p *Project) runHelper(ctx context.Context, c client.APIClient, image strin
 	if err := p.removeHelpers(ctx, c); err != nil {
 		return err
 	}
+	if err := p.ensureImage(ctx, image); err != nil {
+		return err
+	}
 	created, err := c.ContainerCreate(context.WithoutCancel(ctx), client.ContainerCreateOptions{
 		Config: &container.Config{
 			Image:        image,
