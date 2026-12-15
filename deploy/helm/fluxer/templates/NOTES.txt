@@ -48,9 +48,10 @@ Traffic goes to Fluxer through the HTTPRoute {{ $fullname }}.
 Nothing routes traffic to Fluxer yet. Send it to port 8080 of the Service {{ $fullname }}.
 {{- end }}
 {{- if eq $v.voice.mode "bundled" }}
+{{- $voice := include "fluxer.voicePorts" . | fromJson }}
 {{- if eq $v.voice.expose "hostPort" }}
 
-Voice uses TCP 7881 and UDP 7882 on the node that runs the pod. The pod stays Pending on a node where something else holds those ports, such as another Fluxer release or the LiveKit of a 0.x release. A namespace that enforces Pod Security baseline or restricted refuses host ports, and the pod never starts there. Set voice.expose to loadBalancer or nodePort in either case.
+Voice uses TCP {{ $voice.tcp }} and UDP {{ $voice.udp }} on the node that runs the pod. The pod stays Pending on a node where something else holds those ports, such as another Fluxer release or the LiveKit of a 0.x release. A namespace that enforces Pod Security baseline or restricted refuses host ports, and the pod never starts there. Set voice.expose to loadBalancer or nodePort in either case.
 {{- else if eq $v.voice.expose "loadBalancer" }}
 
 Voice uses the Service {{ $fullname }}-voice.{{ if not (or $v.voice.publicIP $v.voice.service.loadBalancerIP) }} Calls connect once voice.service.loadBalancerIP or voice.publicIP holds its external address.{{ end }}

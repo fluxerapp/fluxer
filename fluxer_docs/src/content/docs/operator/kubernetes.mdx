@@ -163,6 +163,7 @@ The `helm upgrade` commands that change a value on this page first put the chart
 | `voice.mode` | `bundled` | `bundled` in the pod, `external` for [voice servers](/operator/voice-servers/) only, or `off` |
 | `voice.expose` | `hostPort` | `hostPort`, `loadBalancer` or `nodePort` |
 | `voice.publicIP` | | The public address clients send media to. Empty uses `voice.service.loadBalancerIP` with `voice.expose=loadBalancer`, then `domain` when it is an IP address and the edge and voice both use `hostPort`, then STUN. |
+| `voice.advertisedPorts.tcp` and `voice.advertisedPorts.udp` | `0` | The ports clients send media to behind a tunnel or port forward. The pod listens on them too. `0` keeps 7881 and 7882, or `voice.nodePorts` with `nodePort`. |
 | `persistence.size` | `20Gi` | Size of the data volume |
 | `persistence.storageClass` | | StorageClass of the data volume. Empty uses the default. |
 | `config` | `{}` | Any [setting](/operator/settings/), spelled as in `fluxer.env` |
@@ -303,6 +304,20 @@ A namespace that enforces Pod Security `baseline` or `restricted` refuses host p
 ### Load balancer
 
 Use `loadBalancer` in namespaces that enforce Pod Security. It needs a load balancer that takes TCP and UDP on one Service. Set `voice.publicIP` to its address.
+
+### Behind a tunnel or port forward
+
+With a tunnel such as playit.gg or ngrok, or a router that forwards ports, clients send media to the address and ports the tunnel gives you. Set `voice.publicIP` to that address and `voice.advertisedPorts` to its ports.
+
+```yaml
+voice:
+  publicIP: 203.0.113.25
+  advertisedPorts:
+    tcp: 41881
+    udp: 41882
+```
+
+The pod listens on these ports too, as LiveKit only tells clients the ports it listens on. With `hostPort` and `loadBalancer`, point the tunnel at the same ports. With `nodePort`, point it at `voice.nodePorts`.
 
 ### UDP buffers
 

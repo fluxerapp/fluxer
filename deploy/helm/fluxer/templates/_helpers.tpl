@@ -46,11 +46,14 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 
 {{- define "fluxer.voicePorts" -}}
-{{- if eq .Values.voice.expose "nodePort" }}
-{{- dict "tcp" (int .Values.voice.nodePorts.tcp) "udp" (int .Values.voice.nodePorts.udp) | toJson }}
-{{- else }}
-{{- dict "tcp" 7881 "udp" 7882 | toJson }}
+{{- $v := .Values.voice }}
+{{- $tcp := 7881 }}
+{{- $udp := 7882 }}
+{{- if eq $v.expose "nodePort" }}
+{{- $tcp = int $v.nodePorts.tcp }}
+{{- $udp = int $v.nodePorts.udp }}
 {{- end }}
+{{- dict "tcp" (int $v.advertisedPorts.tcp | default $tcp) "udp" (int $v.advertisedPorts.udp | default $udp) | toJson }}
 {{- end }}
 
 {{- define "fluxer.config" -}}
@@ -66,8 +69,8 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
   "FLUXER_LIVEKIT_ENABLED" "voice.mode"
   "FLUXER_LIVEKIT_BUNDLED" "voice.mode"
   "FLUXER_LIVEKIT_NODE_IP" "voice.publicIP"
-  "FLUXER_LIVEKIT_TCP_PORT" "voice.nodePorts"
-  "FLUXER_LIVEKIT_UDP_PORT" "voice.nodePorts"
+  "FLUXER_LIVEKIT_TCP_PORT" "voice.advertisedPorts"
+  "FLUXER_LIVEKIT_UDP_PORT" "voice.advertisedPorts"
   "FLUXER_BACKUP_SCHEDULE" "backup.schedule"
   "FLUXER_BACKUP_KEEP" "backup.keep"
   "FLUXER_BACKUP_HOUR" "backup.hour"
@@ -104,9 +107,12 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- if and (not $nodeIP) (include "fluxer.ipDomain" .) (not $onNode) }}
 {{- $_ := set $c "FLUXER_LIVEKIT_USE_EXTERNAL_IP" "true" }}
 {{- end }}
-{{- if eq $v.voice.expose "nodePort" }}
-{{- $_ := set $c "FLUXER_LIVEKIT_TCP_PORT" (toString $v.voice.nodePorts.tcp) }}
-{{- $_ := set $c "FLUXER_LIVEKIT_UDP_PORT" (toString $v.voice.nodePorts.udp) }}
+{{- $voice := include "fluxer.voicePorts" . | fromJson }}
+{{- if ne (int $voice.tcp) 7881 }}
+{{- $_ := set $c "FLUXER_LIVEKIT_TCP_PORT" (toString $voice.tcp) }}
+{{- end }}
+{{- if ne (int $voice.udp) 7882 }}
+{{- $_ := set $c "FLUXER_LIVEKIT_UDP_PORT" (toString $voice.udp) }}
 {{- end }}
 {{- end }}
 {{- with $v.backup.schedule }}
@@ -188,6 +194,19 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 {{- if and (eq .Values.edge.expose "hostPort") (eq (include "fluxer.edgeMode" .) "proxy") }}
 {{- fail "edge.expose is hostPort, which only opens ports 80 and 443 in bundled mode. Set edge.mode to bundled, or leave edge.expose at loadBalancer." }}
+{{- end }}
+{{- if eq .Values.voice.mode "bundled" }}
+{{- $voice := include "fluxer.voicePorts" . | fromJson }}
+{{- $taken := list 8080 }}
+{{- if eq (include "fluxer.edgeMode" .) "bundled" }}
+{{- $taken = list 80 443 }}
+{{- end }}
+{{- if has (int $voice.tcp) (concat $taken (list 14222 15432 16379 17700 17880 18080 18081 18082 18083 18084 18085 18090 18091 18092 18093 18094 19333 19334 19335)) }}
+{{- fail (printf "voice.advertisedPorts.tcp is %d, which Fluxer already uses in the pod. Pick another TCP port." (int $voice.tcp)) }}
+{{- end }}
+{{- if and (eq (int $voice.udp) 443) (eq (include "fluxer.edgeMode" .) "bundled") .Values.edge.loadBalancer.http3 }}
+{{- fail "voice.advertisedPorts.udp is 443, which HTTP/3 already uses in the pod. Pick another UDP port." }}
+{{- end }}
 {{- end }}
 {{- $old := lookup "apps/v1" "Deployment" .Release.Namespace "edge" }}
 {{- if and $old (eq (dig "metadata" "labels" "app.kubernetes.io/instance" "" $old) .Release.Name) (eq (dig "metadata" "labels" "app.kubernetes.io/part-of" "" $old) "fluxer") }}

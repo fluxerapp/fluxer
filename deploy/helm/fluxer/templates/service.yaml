@@ -88,13 +88,13 @@ spec:
       targetPort: voice-tcp
       protocol: TCP
       {{- if eq $v.voice.expose "nodePort" }}
-      nodePort: {{ $voice.tcp }}
+      nodePort: {{ int $v.voice.nodePorts.tcp }}
       {{- end }}
     - name: voice-udp
       port: {{ $voice.udp }}
       targetPort: voice-udp
       protocol: UDP
       {{- if eq $v.voice.expose "nodePort" }}
-      nodePort: {{ $voice.udp }}
+      nodePort: {{ int $v.voice.nodePorts.udp }}
       {{- end }}
 {{- end }}
