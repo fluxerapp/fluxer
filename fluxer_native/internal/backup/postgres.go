@@ -172,7 +172,7 @@ func (t Target) StartPostgres(ctx context.Context, sock string) (*PostgresServer
 	ctx, cancel := context.WithTimeout(ctx, postgresReadyTimeout)
 	defer cancel()
 	for {
-		ready := exec.CommandContext(ctx, t.pgTool("pg_isready"), "-q", "-h", sock, "-p", strconv.Itoa(spec.PortPostgres))
+		ready := exec.CommandContext(ctx, t.pgTool("pg_isready"), "-q", "-h", sock, "-p", strconv.Itoa(spec.PortPostgres), "-U", t.pgUser(), "-d", t.pgDatabase())
 		if ready.Run() == nil {
 			return s, nil
 		}
