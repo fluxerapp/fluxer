@@ -21,11 +21,6 @@ import {StageLiveSlot, stageLiveScopeClassName} from '@app/features/app/componen
 import {StageSidebarGroup} from '@app/features/app/components/layout/StageSidebarSummary';
 import {type DragItem, DragItemType, type DropResult} from '@app/features/app/components/layout/types/DndTypes';
 import {
-	type ChannelListScrollAnchor,
-	readChannelListScrollAnchor,
-	restoreChannelListScrollAnchor,
-} from '@app/features/app/components/layout/utils/ChannelListScrollAnchor';
-import {
 	shouldShowCategoryWhenHidingMutedChannels,
 	shouldShowChannelInCollapsedCategory,
 	shouldShowChannelWhenHidingMutedChannels,
@@ -89,7 +84,6 @@ import {useLingui} from '@lingui/react/macro';
 import {type Icon, ShieldIcon, UsersIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import type {MotionValue} from 'framer-motion';
-import {compareStructural, reaction} from 'mobx';
 import {observer} from 'mobx-react-lite';
 import React, {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {useDragLayer} from 'react-dnd';
@@ -248,19 +242,6 @@ const GuildPageRow: React.FC<GuildPageRowProps> = ({icon: RowIcon, name, selecte
 	);
 };
 
-function getCollapsedCategoryIds(guildId: string): Array<string> {
-	const overrides = UserGuildSettings.getSettingsForScope(guildId).channel_overrides;
-	const ids: Array<string> = [];
-	for (const [channelId, override] of Object.entries(overrides)) {
-		if (override.collapsed) ids.push(channelId);
-	}
-	return ids.sort();
-}
-
-function isScrolledToBottom(scrollTop: number, scrollHeight: number, offsetHeight: number): boolean {
-	return scrollTop > 0 && scrollHeight - (scrollTop + offsetHeight) <= 8;
-}
-
 export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelListContentProps) => {
 	const threadsActive = ThreadGuilds.isActive(guild.id);
 	const {i18n} = useLingui();
@@ -324,30 +305,18 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 	const handleRolesClick = useCallback(() => {
 		openSelfAssignableRolesPage(guild.id);
 	}, [guild.id]);
-	const collapsedCategoryIds = getCollapsedCategoryIds(guild.id);
-	const collapsedCategoryKey = collapsedCategoryIds.join(',');
-	const collapsedCategories = new Set(collapsedCategoryIds);
-	const pendingScrollAnchorRef = useRef<ChannelListScrollAnchor | null>(null);
-	useEffect(
-		() =>
-			reaction(
-				() => getCollapsedCategoryIds(guild.id),
-				(next, previous) => {
-					const viewport = scrollerRef.current?.getViewportElement();
-					if (!viewport) return;
-					pendingScrollAnchorRef.current = readChannelListScrollAnchor(viewport, next.length > previous.length);
-				},
-				{equals: compareStructural},
-			),
-		[guild.id],
-	);
-	useLayoutEffect(() => {
-		const anchor = pendingScrollAnchorRef.current;
-		pendingScrollAnchorRef.current = null;
-		const viewport = scrollerRef.current?.getViewportElement();
-		if (!anchor || !viewport) return;
-		restoreChannelListScrollAnchor(viewport, anchor);
-	}, [collapsedCategoryKey]);
+	const collapsedCategories = useMemo(() => {
+		const overrides = userGuildSettings?.channel_overrides;
+		if (!overrides) return null;
+		let collapsed: Set<string> | null = null;
+		for (const channelId in overrides) {
+			if (overrides[channelId as keyof typeof overrides].collapsed) {
+				if (!collapsed) collapsed = new Set<string>();
+				collapsed.add(channelId);
+			}
+		}
+		return collapsed;
+	}, [userGuildSettings]);
 	const toggleCategory = useCallback(
 		(categoryId: string) => {
 			UserGuildSettingsCommands.toggleChannelCollapsed(guild.id, categoryId);
@@ -401,7 +370,7 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 			const scrollTop = event.currentTarget.scrollTop;
 			const scrollHeight = event.currentTarget.scrollHeight;
 			const offsetHeight = event.currentTarget.offsetHeight;
-			stickToBottomRef.current = isScrolledToBottom(scrollTop, scrollHeight, offsetHeight);
+			stickToBottomRef.current = scrollHeight - (scrollTop + offsetHeight) <= 8;
 			scrollY.set(scrollTop);
 			pendingScrollTopRef.current = scrollTop;
 			if (scrollPersistRafRef.current != null) return;
@@ -424,15 +393,10 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 			}
 		};
 	}, [guild.id]);
-	const handleResize = useCallback((_entry: ResizeObserverEntry, type: 'container' | 'content') => {
-		const scroller = scrollerRef.current;
-		const viewport = scroller?.getViewportElement();
-		if (!scroller || !viewport) return;
-		if (type === 'container' && stickToBottomRef.current) {
-			scroller.jumpToEndEdge({animate: false});
-			return;
+	const handleResize = useCallback((_entry: ResizeObserverEntry, _type: 'container' | 'content') => {
+		if (stickToBottomRef.current && scrollerRef.current) {
+			scrollerRef.current.jumpToEndEdge({animate: false});
 		}
-		stickToBottomRef.current = isScrolledToBottom(viewport.scrollTop, viewport.scrollHeight, viewport.offsetHeight);
 	}, []);
 	useLayoutEffect(() => {
 		const {scrollTop} = Dimension.guildDimensionsFor(guild.id);
@@ -478,7 +442,7 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 	};
 	const resolvedGroups: Array<ResolvedChannelGroup> = [];
 	for (const group of channelGroups) {
-		const isCollapsed = group.category ? collapsedCategories.has(group.category.id) : false;
+		const isCollapsed = group.category ? (collapsedCategories?.has(group.category.id) ?? false) : false;
 		const isNullSpace = !group.category;
 		const isCategoryMuted = group.category
 			? UserGuildSettings.isChannelDirectlyMuted(guild.id, group.category.id)
