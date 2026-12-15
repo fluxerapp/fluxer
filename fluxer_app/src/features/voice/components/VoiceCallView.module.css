@@ -912,7 +912,7 @@
 }
 
 .voiceRoot.pointerActive,
-.voiceRoot:not(.voiceCallFullscreen):focus-within,
+.voiceRoot:not(.voiceCallFullscreen):has(:focus-visible),
 .voiceRoot.contextMenuActive,
 .voiceRoot.keyboardModeActive,
 .voiceRoot.interactionActive {
