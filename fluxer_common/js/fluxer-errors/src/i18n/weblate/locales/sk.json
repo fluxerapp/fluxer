@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Pred zapnutím doručovania e-mailov zadaj server SMTP.",
 	"admin_and_system.test_harness_disabled": "Testovacie prostredie je vypnuté.",
 	"admin_and_system.test_harness_forbidden": "Testovacie prostredie je zakázané.",
+	"admin_and_system.too_many_allowed_domains": "Tento zoznam môže mať najviac {max, plural, one {# doménu} few {# domény} many {# domény} other {# domén}}.",
 	"admin_and_system.update_failed": "Zdroj sa nepodarilo aktualizovať. Skús to znova.",
 	"admin_and_system.user_must_be_bot_for_system_user": "Aby mohol byť používateľ označený ako systémový, musí to byť bot.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Účty možno overovať potvrdeným e-mailom, len keď je doručovanie e-mailov zapnuté.",

@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Ange en SMTP-server innan du slår på e-postutskick.",
 	"admin_and_system.test_harness_disabled": "Testverktyget är inaktiverat.",
 	"admin_and_system.test_harness_forbidden": "Testverktyget är inte tillåtet.",
+	"admin_and_system.too_many_allowed_domains": "Listan kan ha högst {max, plural, one {# domän} other {# domäner}}.",
 	"admin_and_system.update_failed": "Det gick inte att uppdatera resursen. Försök igen.",
 	"admin_and_system.user_must_be_bot_for_system_user": "Användaren måste vara en bot för att markeras som en systemanvändare.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Konton kan bara verifieras med en bekräftad e-postadress medan e-postutskick är påslaget.",

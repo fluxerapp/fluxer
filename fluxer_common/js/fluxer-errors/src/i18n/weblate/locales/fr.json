@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Indiquez un serveur SMTP avant d’activer l’envoi d’e-mails.",
 	"admin_and_system.test_harness_disabled": "Le banc de test est désactivé.",
 	"admin_and_system.test_harness_forbidden": "Le banc de test est interdit.",
+	"admin_and_system.too_many_allowed_domains": "Cette liste peut contenir jusqu'à {max, plural, one {# domaine} other {# domaines}}.",
 	"admin_and_system.update_failed": "Impossible de mettre à jour la ressource. Réessayez.",
 	"admin_and_system.user_must_be_bot_for_system_user": "L’utilisateur doit être un bot pour être marqué comme utilisateur système.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Les comptes ne peuvent être vérifiés par une adresse e-mail confirmée que si l’envoi d’e-mails est activé.",

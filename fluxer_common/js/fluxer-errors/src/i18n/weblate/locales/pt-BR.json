@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Informe um servidor SMTP antes de ativar o envio de e-mails.",
 	"admin_and_system.test_harness_disabled": "A ferramenta de teste está desativada.",
 	"admin_and_system.test_harness_forbidden": "O uso da ferramenta de teste não é permitido.",
+	"admin_and_system.too_many_allowed_domains": "Esta lista pode ter até {max, plural, one {# domínio} other {# domínios}}.",
 	"admin_and_system.update_failed": "Não foi possível atualizar o recurso. Tente novamente.",
 	"admin_and_system.user_must_be_bot_for_system_user": "O usuário deve ser um bot para ser marcado como usuário de sistema.",
 	"admin_and_system.verification_basis_requires_email_delivery": "As contas só podem ser verificadas por um e-mail confirmado enquanto o envio de e-mails estiver ativado.",

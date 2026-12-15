@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Anna SMTP-palvelin, ennen kuin otat sähköpostien lähetyksen käyttöön.",
 	"admin_and_system.test_harness_disabled": "Testausympäristö on poistettu käytöstä.",
 	"admin_and_system.test_harness_forbidden": "Testausympäristö on kielletty.",
+	"admin_and_system.too_many_allowed_domains": "Tässä luettelossa voi olla enintään {max, plural, one {# verkkotunnus} other {# verkkotunnusta}}.",
 	"admin_and_system.update_failed": "Resurssia ei voitu päivittää. Yritä uudelleen.",
 	"admin_and_system.user_must_be_bot_for_system_user": "Käyttäjän on oltava botti, jotta sen voi merkitä järjestelmäkäyttäjäksi.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Tilejä voi vahvistaa vahvistetulla sähköpostiosoitteella vain, kun sähköpostien lähetys on käytössä.",

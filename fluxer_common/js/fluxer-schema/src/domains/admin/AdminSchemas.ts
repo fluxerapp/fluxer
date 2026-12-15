@@ -593,7 +593,11 @@ export const GenerateGiftCodesRequest = z.object({
 
 export type GenerateGiftCodesRequest = z.infer<typeof GenerateGiftCodesRequest>;
 
-const SsoAllowedDomainsSchema = z.array(z.string()).max(100);
+const SsoAllowedDomainsSchema = z.array(z.string()).max(100, ValidationErrorCodes.TOO_MANY_ALLOWED_DOMAINS);
+
+const RegistrationAllowedEmailDomainsSchema = z
+	.array(z.string())
+	.max(1000, ValidationErrorCodes.TOO_MANY_ALLOWED_DOMAINS);
 
 const SSO_BUTTON_LABEL_MAX_LENGTH = 64;
 
@@ -652,7 +656,7 @@ const SsoConfigResponse = z.object({
 const InstanceRegistrationConfigResponse = z.object({
 	mode: InstanceRegistrationModeSchema,
 	admin_registration_urls_enabled: z.boolean(),
-	allowed_email_domains: SsoAllowedDomainsSchema.describe(
+	allowed_email_domains: RegistrationAllowedEmailDomainsSchema.describe(
 		'Email domains that public sign-ups and email changes must use, where an empty list allows any domain',
 	),
 });
@@ -1221,7 +1225,7 @@ export const InstanceConfigUpdateRequest = z.object({
 				.boolean()
 				.optional()
 				.describe('Whether registration links that admins made still create accounts'),
-			allowed_email_domains: SsoAllowedDomainsSchema.optional(),
+			allowed_email_domains: RegistrationAllowedEmailDomainsSchema.optional(),
 		})
 		.nullish(),
 	sso: z

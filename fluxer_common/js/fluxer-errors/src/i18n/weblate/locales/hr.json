@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Unesite SMTP poslužitelj prije nego što uključite slanje e-pošte.",
 	"admin_and_system.test_harness_disabled": "Testni sustav je onemogućen.",
 	"admin_and_system.test_harness_forbidden": "Testni sustav je zabranjen.",
+	"admin_and_system.too_many_allowed_domains": "Ovaj popis može imati najviše {max, plural, one {# domenu} few {# domene} other {# domena}}.",
 	"admin_and_system.update_failed": "Nismo mogli ažurirati resurs. Pokušajte ponovno.",
 	"admin_and_system.user_must_be_bot_for_system_user": "Korisnik mora biti bot da bi bio označen kao sustavski korisnik.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Računi se mogu potvrditi potvrđenom e-poštom samo dok je slanje e-pošte uključeno.",

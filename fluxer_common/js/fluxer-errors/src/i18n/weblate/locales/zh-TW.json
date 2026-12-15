@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "開啟郵件寄送前，請先填寫 SMTP 伺服器。",
 	"admin_and_system.test_harness_disabled": "測試工具已停用。",
 	"admin_and_system.test_harness_forbidden": "禁止使用測試工具。",
+	"admin_and_system.too_many_allowed_domains": "此清單最多只能有 {max} 個網域。",
 	"admin_and_system.update_failed": "我們無法更新資源。請再試一次。",
 	"admin_and_system.user_must_be_bot_for_system_user": "使用者必須是機器人才能標記為系統使用者。",
 	"admin_and_system.verification_basis_requires_email_delivery": "只有在電子郵件傳送開啟時，才能透過已確認的電子郵件驗證帳號。",

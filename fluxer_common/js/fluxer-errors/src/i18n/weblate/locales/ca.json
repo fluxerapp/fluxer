@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Introdueix un servidor SMTP abans d'activar l'enviament de correus.",
 	"admin_and_system.test_harness_disabled": "El banc de proves està desactivat.",
 	"admin_and_system.test_harness_forbidden": "El banc de proves no està permès.",
+	"admin_and_system.too_many_allowed_domains": "Aquesta llista pot tenir fins a {max, plural, one {# domini} other {# dominis}}.",
 	"admin_and_system.update_failed": "No s'ha pogut actualitzar el recurs. Torna-ho a provar.",
 	"admin_and_system.user_must_be_bot_for_system_user": "L'usuari ha de ser un bot per marcar-lo com a usuari del sistema.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Els comptes només es poden verificar amb una adreça electrònica confirmada mentre l'enviament de correus està activat.",

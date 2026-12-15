@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Inserisci un server SMTP prima di attivare l'invio delle email.",
 	"admin_and_system.test_harness_disabled": "Ambiente di test disattivato.",
 	"admin_and_system.test_harness_forbidden": "Ambiente di test vietato.",
+	"admin_and_system.too_many_allowed_domains": "Questo elenco può avere al massimo {max, plural, one {# dominio} other {# domini}}.",
 	"admin_and_system.update_failed": "Non è stato possibile aggiornare la risorsa. Riprova.",
 	"admin_and_system.user_must_be_bot_for_system_user": "L'utente deve essere un bot per essere contrassegnato come utente di sistema.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Gli account possono essere verificati tramite un'email confermata solo mentre l'invio di email è attivo.",

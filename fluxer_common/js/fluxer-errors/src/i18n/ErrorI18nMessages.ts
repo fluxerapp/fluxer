@@ -120,6 +120,8 @@ export const ERROR_I18N_MESSAGES = {
 	'admin_and_system.smtp_host_required': 'Enter an SMTP server before turning on email delivery.',
 	'admin_and_system.test_harness_disabled': 'Test harness is disabled.',
 	'admin_and_system.test_harness_forbidden': 'Test harness is forbidden.',
+	'admin_and_system.too_many_allowed_domains':
+		'This list can have up to {max, plural, one {# domain} other {# domains}}.',
 	'admin_and_system.update_failed': "We couldn't update the resource. Please try again.",
 	'admin_and_system.user_must_be_bot_for_system_user': 'User must be a bot to be marked as a system user.',
 	'attachments_and_uploads.attachment_must_be_image':

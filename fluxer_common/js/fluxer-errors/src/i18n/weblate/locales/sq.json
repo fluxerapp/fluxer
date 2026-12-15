@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Shkruaj një server SMTP para se të aktivizosh dërgimin e emaileve.",
 	"admin_and_system.test_harness_disabled": "Mjedisi i testimit është çaktivizuar.",
 	"admin_and_system.test_harness_forbidden": "Mjedisi i testimit nuk lejohet.",
+	"admin_and_system.too_many_allowed_domains": "Kjo listë mund të ketë deri në {max, plural, one {# domen} other {# domene}}.",
 	"admin_and_system.update_failed": "Burimi nuk u përditësua dot. Provo përsëri.",
 	"admin_and_system.user_must_be_bot_for_system_user": "Përdoruesi duhet të jetë bot që të shënohet si përdorues sistemi.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Llogaritë mund të verifikohen me një email të konfirmuar vetëm kur dërgimi i emaileve është aktiv.",

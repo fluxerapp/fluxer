@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Gib einen SMTP-Server ein, bevor du den E-Mail-Versand einschaltest.",
 	"admin_and_system.test_harness_disabled": "Test-Harness ist deaktiviert.",
 	"admin_and_system.test_harness_forbidden": "Test-Harness ist verboten.",
+	"admin_and_system.too_many_allowed_domains": "Diese Liste kann höchstens {max, plural, one {# Domain} other {# Domains}} enthalten.",
 	"admin_and_system.update_failed": "Wir konnten die Ressource nicht aktualisieren. Bitte versuche es erneut.",
 	"admin_and_system.user_must_be_bot_for_system_user": "Nur ein Bot kann als Systemnutzer markiert werden.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Accounts können nur über eine bestätigte E-Mail-Adresse verifiziert werden, solange der E-Mail-Versand aktiv ist.",

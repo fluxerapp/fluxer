@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Skriv inn en SMTP-server før du slår på sending av e-post.",
 	"admin_and_system.test_harness_disabled": "Testrammeverket er deaktivert.",
 	"admin_and_system.test_harness_forbidden": "Testrammeverket er ikke tillatt.",
+	"admin_and_system.too_many_allowed_domains": "Denne listen kan ha opptil {max, plural, one {# domene} other {# domener}}.",
 	"admin_and_system.update_failed": "Vi kunne ikke oppdatere ressursen. Prøv igjen.",
 	"admin_and_system.user_must_be_bot_for_system_user": "Brukeren må være en bot for å bli merket som en systembruker.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Kontoer kan bare bekreftes med en bekreftet e-postadresse mens utsending av e-post er slått på.",

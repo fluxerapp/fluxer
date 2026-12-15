@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Vul een SMTP-server in voordat je het verzenden van e-mail aanzet.",
 	"admin_and_system.test_harness_disabled": "Testfunctionaliteit is uitgeschakeld.",
 	"admin_and_system.test_harness_forbidden": "Testfunctionaliteit is verboden.",
+	"admin_and_system.too_many_allowed_domains": "Deze lijst kan maximaal {max, plural, one {# domein} other {# domeinen}} bevatten.",
 	"admin_and_system.update_failed": "We konden het item niet bijwerken. Probeer het opnieuw.",
 	"admin_and_system.user_must_be_bot_for_system_user": "Gebruiker moet een bot zijn om als systeemgebruiker te worden gemarkeerd.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Accounts kunnen alleen via een bevestigd e-mailadres geverifieerd worden zolang e-mail versturen aan staat.",

@@ -16186,7 +16186,7 @@
 							"mode": {"allOf": [{"$ref": "#/components/schemas/InstanceRegistrationModeSchema"}]},
 							"admin_registration_urls_enabled": {"type": "boolean"},
 							"allowed_email_domains": {
-								"maxItems": 100,
+								"maxItems": 1000,
 								"type": "array",
 								"items": {"type": "string"},
 								"description": "Email domains that public sign-ups and email changes must use, where an empty list allows any domain"
@@ -16935,7 +16935,7 @@
 								"description": "Whether registration links that admins made still create accounts",
 								"type": "boolean"
 							},
-							"allowed_email_domains": {"maxItems": 100, "type": "array", "items": {"type": "string"}}
+							"allowed_email_domains": {"maxItems": 1000, "type": "array", "items": {"type": "string"}}
 						}
 					},
 					"sso": {

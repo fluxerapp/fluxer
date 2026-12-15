@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "ইমেইল পাঠানো চালু করার আগে একটি SMTP সার্ভার লিখুন।",
 	"admin_and_system.test_harness_disabled": "টেস্ট হারনেস বন্ধ আছে।",
 	"admin_and_system.test_harness_forbidden": "টেস্ট হারনেসের অনুমতি নেই।",
+	"admin_and_system.too_many_allowed_domains": "এই তালিকায় সর্বোচ্চ {max, plural, one {#টি ডোমেইন} other {#টি ডোমেইন}} থাকতে পারে।",
 	"admin_and_system.update_failed": "আমরা রিসোর্সটি আপডেট করতে পারিনি। আবার চেষ্টা করুন।",
 	"admin_and_system.user_must_be_bot_for_system_user": "সিস্টেম ব্যবহারকারী হিসেবে চিহ্নিত করতে ব্যবহারকারীটিকে বট হতে হবে।",
 	"admin_and_system.verification_basis_requires_email_delivery": "ইমেইল পাঠানো চালু থাকলেই শুধু নিশ্চিত করা ইমেইল দিয়ে অ্যাকাউন্ট যাচাই করা যায়।",

@@ -165,6 +165,7 @@ export const ErrorCodeToI18nKey = {
 	[APIErrorCodes.INVALID_FORM_BODY]: 'admin_and_system.invalid_form_body',
 	[ValidationErrorCodes.INVALID_FORMAT]: 'admin_and_system.invalid_format',
 	[ValidationErrorCodes.INVALID_ALLOWED_DOMAIN]: 'admin_and_system.invalid_allowed_domain',
+	[ValidationErrorCodes.TOO_MANY_ALLOWED_DOMAINS]: 'admin_and_system.too_many_allowed_domains',
 	[ValidationErrorCodes.INVALID_BASE64_FORMAT]: 'admin_and_system.invalid_format',
 	[ValidationErrorCodes.INVALID_EMAIL_FORMAT]: 'email.invalid_format',
 	[ValidationErrorCodes.INVALID_EMAIL_LOCAL_PART]: 'email.invalid_format',

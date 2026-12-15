@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Ingresa un servidor SMTP antes de activar el envío de correos.",
 	"admin_and_system.test_harness_disabled": "El entorno de prueba está desactivado.",
 	"admin_and_system.test_harness_forbidden": "No se permite usar el entorno de prueba.",
+	"admin_and_system.too_many_allowed_domains": "Esta lista puede tener hasta {max, plural, one {# dominio} other {# dominios}}.",
 	"admin_and_system.update_failed": "No se pudo actualizar el recurso. Inténtalo de nuevo.",
 	"admin_and_system.user_must_be_bot_for_system_user": "El usuario debe ser un bot para ser marcado como usuario del sistema.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Las cuentas solo se pueden verificar con un correo confirmado mientras el envío de correos esté activado.",

@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Вкажіть SMTP-сервер, перш ніж вмикати надсилання листів.",
 	"admin_and_system.test_harness_disabled": "Тестову систему вимкнено.",
 	"admin_and_system.test_harness_forbidden": "Тестову систему заборонено.",
+	"admin_and_system.too_many_allowed_domains": "У цьому списку може бути не більше {max, plural, one {# домену} few {# доменів} many {# доменів} other {# домену}}.",
 	"admin_and_system.update_failed": "Не вдалося оновити ресурс. Спробуйте ще раз.",
 	"admin_and_system.user_must_be_bot_for_system_user": "Користувач має бути ботом, щоб його можна було позначити як системного користувача.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Підтверджувати облікові записи підтвердженою поштою можна, лише поки надсилання листів увімкнене.",

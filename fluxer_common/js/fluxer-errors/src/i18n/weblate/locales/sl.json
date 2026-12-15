@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Preden vklopiš pošiljanje e-pošte, vnesi strežnik SMTP.",
 	"admin_and_system.test_harness_disabled": "Testno okolje je onemogočeno.",
 	"admin_and_system.test_harness_forbidden": "Testno okolje ni dovoljeno.",
+	"admin_and_system.too_many_allowed_domains": "Ta seznam ima lahko največ {max, plural, one {# domeno} two {# domeni} few {# domene} other {# domen}}.",
 	"admin_and_system.update_failed": "Vira nismo mogli posodobiti. Poskusi znova.",
 	"admin_and_system.user_must_be_bot_for_system_user": "Uporabnik mora biti bot, da ga je mogoče označiti kot sistemskega uporabnika.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Račune je mogoče preveriti s potrjenim e-poštnim naslovom samo, ko je pošiljanje e-pošte vklopljeno.",

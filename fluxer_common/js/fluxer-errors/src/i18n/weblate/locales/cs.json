@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Než zapnete odesílání e-mailů, zadejte SMTP server.",
 	"admin_and_system.test_harness_disabled": "Testovací prostředí je vypnuté.",
 	"admin_and_system.test_harness_forbidden": "Přístup k testovacímu prostředí je zakázán.",
+	"admin_and_system.too_many_allowed_domains": "Tento seznam může mít nejvýš {max, plural, one {# doménu} few {# domény} many {# domény} other {# domén}}.",
 	"admin_and_system.update_failed": "Nepodařilo se aktualizovat zdroj. Zkuste to znovu.",
 	"admin_and_system.user_must_be_bot_for_system_user": "Uživatel musí být bot, aby mohl být označen jako systémový uživatel.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Účty lze ověřovat potvrzeným e-mailem jen tehdy, když je odesílání e-mailů zapnuté.",

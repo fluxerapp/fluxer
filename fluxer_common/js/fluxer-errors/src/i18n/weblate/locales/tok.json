@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "",
 	"admin_and_system.test_harness_disabled": "",
 	"admin_and_system.test_harness_forbidden": "",
+	"admin_and_system.too_many_allowed_domains": "",
 	"admin_and_system.update_failed": "",
 	"admin_and_system.user_must_be_bot_for_system_user": "",
 	"admin_and_system.verification_basis_requires_email_delivery": "",

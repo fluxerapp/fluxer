@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "Mielőtt bekapcsolod az e-mail-küldést, add meg az SMTP-szervert.",
 	"admin_and_system.test_harness_disabled": "A tesztkeretrendszer ki van kapcsolva.",
 	"admin_and_system.test_harness_forbidden": "A tesztkeretrendszer használata nem engedélyezett.",
+	"admin_and_system.too_many_allowed_domains": "Ez a lista legfeljebb {max, plural, one {# domaint} other {# domaint}} tartalmazhat.",
 	"admin_and_system.update_failed": "Nem sikerült frissíteni az erőforrást. Próbáld újra.",
 	"admin_and_system.user_must_be_bot_for_system_user": "Csak botfelhasználó jelölhető meg rendszerfelhasználóként.",
 	"admin_and_system.verification_basis_requires_email_delivery": "A fiókokat csak addig lehet megerősített e-mail-címmel hitelesíteni, amíg az e-mail-küldés be van kapcsolva.",

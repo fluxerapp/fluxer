@@ -94,6 +94,7 @@
 	"admin_and_system.smtp_host_required": "E-posta gönderimini açmadan önce bir SMTP sunucusu girin.",
 	"admin_and_system.test_harness_disabled": "Test altyapısı devre dışı.",
 	"admin_and_system.test_harness_forbidden": "Test altyapısı yasak.",
+	"admin_and_system.too_many_allowed_domains": "Bu liste en fazla {max, plural, one {# alan adı} other {# alan adı}} içerebilir.",
 	"admin_and_system.update_failed": "Kaynağı güncelleyemedik. Lütfen tekrar deneyin.",
 	"admin_and_system.user_must_be_bot_for_system_user": "Kullanıcı, sistem kullanıcısı olarak işaretlenmek için bot olmalı.",
 	"admin_and_system.verification_basis_requires_email_delivery": "Hesaplar, yalnızca e-posta gönderimi açıkken onaylanmış bir e-postayla doğrulanabilir.",
