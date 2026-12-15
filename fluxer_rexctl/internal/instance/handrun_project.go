@@ -63,7 +63,7 @@ func (h *HandRunFolder) sharedProject(ctx context.Context, e *engine.Engine, pro
 	}
 	var other []string
 	for _, svc := range projects[i].Services {
-		if !slices.Contains(stack.Services, svc) {
+		if !stack.IsFluxerService(svc) {
 			other = append(other, svc)
 		}
 	}

@@ -170,7 +170,7 @@ func (h *HandRunFolder) readShared(ctx context.Context, e *engine.Engine, others
 	s.Services = slices.Sorted(maps.Keys(own.Model.Services))
 	var foreign []string
 	for _, name := range slices.Concat(s.Services, slices.Sorted(maps.Keys(own.Model.DisabledServices))) {
-		if !slices.Contains(stack.Services, name) {
+		if !stack.IsFluxerService(name) {
 			foreign = append(foreign, name)
 		}
 	}
