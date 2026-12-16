@@ -398,8 +398,7 @@ export const LexicalChannelTextareaContent = observer(
 			(emoji: FlatEmoji, shiftKey?: boolean): boolean => {
 				const didInsert = insertComposerEmoji(handleRef.current, emoji, {reactionShorthand: true});
 				if (didInsert && !shiftKey) {
-					ExpressionPicker.close();
-					PopoutCommands.close(`expression-picker-${channel.id}`);
+					ExpressionPicker.closeFor(channel.id);
 				}
 				return didInsert;
 			},
@@ -769,7 +768,7 @@ export const LexicalChannelTextareaContent = observer(
 			enabled: !textareaInputDisabled,
 			channelId: draftChannelId ?? channel.id,
 		});
-		const {expressionPickerOpen, closeExpressionPicker, handleExpressionPickerTabToggle, selectedTab} =
+		const {expressionPickerOpen, closeExpressionPicker, toggleExpressionPicker, selectedTab} =
 			useTextareaExpressionPicker({
 				channelId: channel.id,
 				onEmojiSelect: handleEmojiSelect,
@@ -1528,7 +1527,7 @@ export const LexicalChannelTextareaContent = observer(
 									hasAttachments={uploadAttachments.length > 0}
 									expressionPickerTriggerRef={expressionPickerTriggerRef}
 									invisibleExpressionPickerTriggerRef={invisibleExpressionPickerTriggerRef}
-									onExpressionPickerToggle={handleExpressionPickerTabToggle}
+									onExpressionPickerToggle={toggleExpressionPicker}
 									onSubmit={handleSubmit}
 									channelId={channel.id}
 									data-flx="channel.lexical-channel-textarea-content.textarea-buttons.submit"

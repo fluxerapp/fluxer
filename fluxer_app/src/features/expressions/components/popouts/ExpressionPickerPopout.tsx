@@ -230,19 +230,6 @@ export const ExpressionPickerPopout = observer(
 		}, [i18n.locale, visibleTabs, RuntimeConfig.gifEnabled, favoritesEnabled]);
 
 		const selectedTab = ExpressionPicker.selectedTab;
-		const setSelectedTab = useCallback(
-			(tab: ExpressionPickerTabType) => {
-				if (tab === selectedTab) {
-					return;
-				}
-
-				const pickerChannelId = ExpressionPicker.channelId;
-				if (pickerChannelId) {
-					ExpressionPicker.toggle(pickerChannelId, tab);
-				}
-			},
-			[selectedTab],
-		);
 		const selectedCategory = categories.find((category) => category.type === selectedTab) || categories[0];
 		const containerRef = useRef<HTMLDivElement>(null);
 		const tabRefs = useRef<Map<ExpressionPickerTabType, HTMLButtonElement>>(new Map());
@@ -285,7 +272,7 @@ export const ExpressionPickerPopout = observer(
 				const nextCategory = categories[nextIndex];
 				if (nextCategory == null) return;
 				const nextTab = nextCategory.type;
-				setSelectedTab(nextTab);
+				ExpressionPicker.setTab(nextTab);
 				const ownerWindow = event.currentTarget.ownerDocument.defaultView;
 				if (ownerWindow == null) return;
 				ownerWindow.requestAnimationFrame(() => {
@@ -293,7 +280,7 @@ export const ExpressionPickerPopout = observer(
 					if (nextTabElement != null) nextTabElement.focus();
 				});
 			},
-			[categories, setSelectedTab],
+			[categories],
 		);
 		const showTabs = categories.length > 1;
 		const isRoleIconPicker = roleIconGuildId !== undefined;
@@ -338,7 +325,7 @@ export const ExpressionPickerPopout = observer(
 												aria-selected={isSelected}
 												tabIndex={isSelected ? 0 : -1}
 												className={clsx(styles.tab, isSelected ? styles.tabActive : styles.tabInactive)}
-												onClick={() => setSelectedTab(category.type)}
+												onClick={() => ExpressionPicker.setTab(category.type)}
 												onKeyDown={(event) => handleTabKeyDown(event, category.type)}
 												data-flx="expressions.expression-picker-popout.tab.button"
 											>
