@@ -5,14 +5,15 @@ import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import type {ExpressionPickerTabType} from '@app/features/expressions/components/popouts/ExpressionPickerPopout';
 import {ExpressionPickerPopout} from '@app/features/expressions/components/popouts/ExpressionPickerPopout';
 import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
+import {useLatestRef} from '@app/features/messaging/components/modals/media_modal/pan_zoom/useLatestRef';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import * as PopoutCommands from '@app/features/ui/commands/PopoutCommands';
 import {openPopout} from '@app/features/ui/popover/PopoverPopout';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import Popout from '@app/features/ui/state/Popout';
-import {autorun, reaction} from 'mobx';
+import {reaction} from 'mobx';
 import type React from 'react';
-import {useCallback, useEffect, useState, useSyncExternalStore} from 'react';
+import {useCallback, useEffect, useState} from 'react';
 
 interface UseTextareaExpressionPickerOptions {
 	channelId: string;
@@ -23,6 +24,11 @@ interface UseTextareaExpressionPickerOptions {
 	enabled?: boolean;
 }
 
+function isExpressionPickerTabClick(event?: Event): boolean {
+	if (event === undefined || !(event.target instanceof Element)) return false;
+	return event.target.closest('[data-expression-picker-tab]') !== null;
+}
+
 export const useTextareaExpressionPicker = ({
 	channelId,
 	onEmojiSelect,
@@ -31,154 +37,104 @@ export const useTextareaExpressionPicker = ({
 	textareaRef,
 	enabled = true,
 }: UseTextareaExpressionPickerOptions) => {
-	const [expressionPickerOpen, setExpressionPickerOpen] = useState(false);
-	const selectedTab = useSyncExternalStore(
-		(listener) => {
-			const dispose = autorun(listener);
-			return () => dispose();
-		},
-		() => ExpressionPicker.selectedTab,
-	);
-	const mobileLayout = MobileLayout;
+	const [sheetOpen, setSheetOpen] = useState(false);
+	const onEmojiSelectRef = useLatestRef(onEmojiSelect);
+	const mobileLayoutEnabled = MobileLayout.enabled;
 	const favoritesEnabled = FavoritesRollout.enabled;
-	const getExpressionPickerPopoutKey = useCallback(() => `expression-picker-${channelId}`, [channelId]);
-	const closeExpressionPicker = useCallback(() => {
-		const popoutKey = getExpressionPickerPopoutKey();
-		PopoutCommands.close(popoutKey);
-		ExpressionPicker.close();
-		setExpressionPickerOpen(false);
-	}, [getExpressionPickerPopoutKey]);
-	const openExpressionPicker = useCallback(
+	const toggleExpressionPicker = useCallback(
 		(tab: ExpressionPickerTabType) => {
 			if (!enabled) return;
-			const triggerElement = expressionPickerTriggerRef.current || invisibleExpressionPickerTriggerRef.current;
-			if (!triggerElement) return;
-			const popoutKey = getExpressionPickerPopoutKey();
-			ExpressionPicker.open(channelId, tab);
-			openPopout(
-				triggerElement,
-				{
-					render: ({onClose}) => (
-						<ExpressionPickerPopout
-							channelId={channelId}
-							onEmojiSelect={onEmojiSelect}
-							onClose={onClose}
-							data-flx="messaging.use-textarea-expression-picker.open-expression-picker.expression-picker-popout"
-						/>
-					),
-					position: 'top-end',
-					offsetCrossAxis: 16,
-					onOpen: () => setExpressionPickerOpen(true),
-					onClose: closeExpressionPicker,
-					onCloseRequest: (event) => {
-						if (!event) return true;
-						const target = event.target as HTMLElement;
-						const tabElement = target.closest('[data-expression-picker-tab]');
-						if (tabElement) {
-							const clickedTab = tabElement.getAttribute('data-expression-picker-tab');
-							if (clickedTab && clickedTab !== selectedTab) {
-								return false;
-							}
-						}
-						return true;
-					},
-					returnFocusRef: textareaRef,
-					disableBackdrop: true,
-				},
-				popoutKey,
-			);
-		},
-		[
-			channelId,
-			selectedTab,
-			onEmojiSelect,
-			getExpressionPickerPopoutKey,
-			closeExpressionPicker,
-			expressionPickerTriggerRef,
-			invisibleExpressionPickerTriggerRef,
-			textareaRef,
-			enabled,
-		],
-	);
-	const handleExpressionPickerTabToggle = useCallback(
-		(tab: ExpressionPickerTabType) => {
-			if (!enabled) return;
-			if (mobileLayout.enabled) {
+			if (mobileLayoutEnabled) {
 				ExpressionPicker.open(channelId, tab);
-				setExpressionPickerOpen(true);
+				setSheetOpen(true);
 				return;
 			}
-			const popoutKey = getExpressionPickerPopoutKey();
-			const isOpen = Popout.isOpen(popoutKey);
-			const isSameTab = ExpressionPicker.selectedTab === tab;
-			if (isOpen && isSameTab) {
-				closeExpressionPicker();
-			} else if (!isOpen) {
-				openExpressionPicker(tab);
-			} else {
-				ExpressionPicker.setTab(tab);
-			}
+			ExpressionPicker.toggle(channelId, tab);
 		},
-		[
-			mobileLayout.enabled,
-			channelId,
-			getExpressionPickerPopoutKey,
-			closeExpressionPicker,
-			openExpressionPicker,
-			enabled,
-		],
+		[channelId, enabled, mobileLayoutEnabled],
 	);
 	useEffect(() => {
 		if (!enabled) {
-			closeExpressionPicker();
+			ExpressionPicker.closeFor(channelId);
+			setSheetOpen(false);
 			return;
 		}
-		if (mobileLayout.enabled) {
+		if (mobileLayoutEnabled) {
 			if (!favoritesEnabled) return;
-			return reaction(
-				() => ExpressionPicker.isOpen && ExpressionPicker.channelId === channelId,
-				(open) => setExpressionPickerOpen(open),
-				{fireImmediately: true},
-			);
+			return reaction(() => ExpressionPicker.isOpenFor(channelId), setSheetOpen, {fireImmediately: true});
 		}
-		const dispose = autorun(() => {
-			const {isOpen, channelId: storeChannelId, selectedTab} = ExpressionPicker;
-			if (storeChannelId !== channelId) return;
-			const popoutKey = getExpressionPickerPopoutKey();
-			const isPopoutOpen = Popout.isOpen(popoutKey);
-			if (isOpen && !isPopoutOpen) {
-				openExpressionPicker(selectedTab);
-			} else if (!isOpen && isPopoutOpen) {
-				closeExpressionPicker();
-			}
-		});
-		return () => dispose();
+		const popoutKey = `expression-picker-${channelId}`;
+		const disposeStore = reaction(
+			() => ExpressionPicker.isOpenFor(channelId),
+			(open) => {
+				if (!open) {
+					PopoutCommands.close(popoutKey);
+					return;
+				}
+				let triggerElement: HTMLElement | null = expressionPickerTriggerRef.current;
+				if (triggerElement === null) triggerElement = invisibleExpressionPickerTriggerRef.current;
+				if (triggerElement === null) {
+					ExpressionPicker.closeFor(channelId);
+					return;
+				}
+				openPopout(
+					triggerElement,
+					{
+						render: ({onClose}) => (
+							<ExpressionPickerPopout
+								channelId={channelId}
+								onEmojiSelect={(emoji, shiftKey) => onEmojiSelectRef.current(emoji, shiftKey)}
+								onClose={onClose}
+								data-flx="messaging.use-textarea-expression-picker.open-expression-picker.expression-picker-popout"
+							/>
+						),
+						position: 'top-end',
+						offsetCrossAxis: 16,
+						onCloseRequest: (event) => !isExpressionPickerTabClick(event),
+						returnFocusRef: textareaRef,
+						disableBackdrop: true,
+					},
+					popoutKey,
+				);
+			},
+			{fireImmediately: true},
+		);
+		const disposePopout = reaction(
+			() => Popout.isOpen(popoutKey),
+			(popoutOpen) => {
+				if (!popoutOpen) ExpressionPicker.closeFor(channelId);
+			},
+		);
+		return () => {
+			ExpressionPicker.closeFor(channelId);
+			disposeStore();
+			disposePopout();
+		};
 	}, [
 		channelId,
-		getExpressionPickerPopoutKey,
-		openExpressionPicker,
-		closeExpressionPicker,
-		mobileLayout.enabled,
 		enabled,
+		mobileLayoutEnabled,
 		favoritesEnabled,
+		onEmojiSelectRef,
+		expressionPickerTriggerRef,
+		invisibleExpressionPickerTriggerRef,
+		textareaRef,
 	]);
 	useEffect(() => {
-		const unsubscribe = ComponentBus.subscribe('EXPRESSION_PICKER_TAB_TOGGLE', (payload?: unknown) => {
+		return ComponentBus.subscribe('EXPRESSION_PICKER_TAB_TOGGLE', (payload?: unknown) => {
 			const data = payload as {channelId?: string; tab?: ExpressionPickerTabType} | undefined;
-			if (!enabled) return;
 			if (!data || data.channelId !== channelId || !data.tab) return;
-			handleExpressionPickerTabToggle(data.tab);
+			toggleExpressionPicker(data.tab);
 		});
-		return () => unsubscribe();
-	}, [channelId, handleExpressionPickerTabToggle, enabled]);
+	}, [channelId, toggleExpressionPicker]);
 	const closeExpressionPickerSheet = useCallback(() => {
-		if (favoritesEnabled) closeExpressionPicker();
-		else setExpressionPickerOpen(false);
-	}, [favoritesEnabled, closeExpressionPicker]);
+		if (favoritesEnabled) ExpressionPicker.closeFor(channelId);
+		setSheetOpen(false);
+	}, [favoritesEnabled, channelId]);
 	return {
-		expressionPickerOpen,
+		expressionPickerOpen: mobileLayoutEnabled ? sheetOpen : ExpressionPicker.isOpenFor(channelId),
 		closeExpressionPicker: closeExpressionPickerSheet,
-		handleExpressionPickerTabToggle,
-		selectedTab,
+		toggleExpressionPicker,
+		selectedTab: ExpressionPicker.selectedTab,
 	};
 };
