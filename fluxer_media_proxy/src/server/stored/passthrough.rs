@@ -50,15 +50,32 @@ pub(in crate::server) enum PassthroughDisposition<'a> {
 }
 
 impl PassthroughDisposition<'_> {
-    fn requested_download(&self) -> bool {
-        matches!(
-            self,
+    fn serves_original_svg(&self, headers: &HeaderMap) -> bool {
+        match self {
+            Self::None => false,
             Self::Attachment {
-                requested_download: true,
-                ..
-            }
-        )
+                requested_download, ..
+            } => *requested_download || is_document_navigation(headers),
+        }
     }
+
+    fn picks_svg_by_fetch_dest(&self, app: &AppState) -> bool {
+        app.cfg.mode == DeploymentMode::Mp && matches!(self, Self::Attachment { .. })
+    }
+}
+
+fn is_document_navigation(headers: &HeaderMap) -> bool {
+    headers
+        .get("sec-fetch-dest")
+        .is_some_and(|value| value.as_bytes().eq_ignore_ascii_case(b"document"))
+}
+
+fn vary_on_fetch_dest(mut response: Response) -> Response {
+    response.headers_mut().insert(
+        header::VARY,
+        HeaderValue::from_static(http_headers::VARY_ON_FETCH_DEST),
+    );
+    response
 }
 
 pub(in crate::server) async fn serve_stored_raw(
@@ -90,7 +107,8 @@ pub(in crate::server) async fn serve_stored_passthrough_stream(
     if method == Method::HEAD {
         return serve_stored_passthrough_head(app, bucket, key, headers, &disposition).await;
     }
-    let rasterizes_svg = app.cfg.mode == DeploymentMode::Mp && !disposition.requested_download();
+    let rasterizes_svg =
+        app.cfg.mode == DeploymentMode::Mp && !disposition.serves_original_svg(headers);
     if rasterizes_svg && image_extension_from_filename(key) == Some(AssetExtension::Svg) {
         if let Err(err) = app.store.head_object(bucket, key).await {
             return storage_error_response(key, err);
@@ -120,14 +138,18 @@ pub(in crate::server) async fn serve_stored_passthrough_stream(
         Ok(value) => value,
         Err(err) => return storage_error_response(key, err),
     };
-    streaming_media_response(StreamingMediaResponse {
+    let response = streaming_media_response(StreamingMediaResponse {
         method,
         object,
         total_len,
         content_type: &content_type,
         disposition: passthrough_disposition_header(&disposition, &content_type),
         stream_policy: DownloadStreamPolicy::for_passthrough(app.cfg.socket_io_timeout_ms),
-    })
+    });
+    if disposition.picks_svg_by_fetch_dest(app) && is_svg_content_type(&content_type) {
+        return vary_on_fetch_dest(response);
+    }
+    response
 }
 
 async fn serve_stored_passthrough_head(
@@ -142,11 +164,9 @@ async fn serve_stored_passthrough_head(
         Err(err) => return storage_error_response(key, err),
     };
     let content_type = passthrough_content_type(&head.content_type, key);
-    if app.cfg.mode == DeploymentMode::Mp
-        && !disposition.requested_download()
-        && (is_svg_content_type(&content_type)
-            || image_extension_from_filename(key) == Some(AssetExtension::Svg))
-    {
+    let is_svg = is_svg_content_type(&content_type)
+        || image_extension_from_filename(key) == Some(AssetExtension::Svg);
+    if is_svg && app.cfg.mode == DeploymentMode::Mp && !disposition.serves_original_svg(headers) {
         return serve_stored_passthrough_svg(app, Method::HEAD, bucket, key, disposition).await;
     }
     let total_len = match usize::try_from(head.content_length) {
@@ -159,15 +179,33 @@ async fn serve_stored_passthrough_head(
         range::RangeSelection::Partial(byte_range) => Some(byte_range),
         range::RangeSelection::Unsatisfiable => return unsatisfiable_response(total_len),
     };
-    passthrough_head_response(
+    let response = passthrough_head_response(
         &content_type,
         total_len,
         byte_range,
         passthrough_disposition_header(disposition, &content_type),
-    )
+    );
+    if is_svg && disposition.picks_svg_by_fetch_dest(app) {
+        return vary_on_fetch_dest(response);
+    }
+    response
 }
 
 async fn serve_stored_passthrough_svg(
+    app: &Arc<AppState>,
+    method: Method,
+    bucket: &str,
+    key: &str,
+    disposition: &PassthroughDisposition<'_>,
+) -> Response {
+    let response = rasterize_stored_svg(app, method, bucket, key, disposition).await;
+    if disposition.picks_svg_by_fetch_dest(app) {
+        return vary_on_fetch_dest(response);
+    }
+    response
+}
+
+async fn rasterize_stored_svg(
     app: &Arc<AppState>,
     method: Method,
     bucket: &str,

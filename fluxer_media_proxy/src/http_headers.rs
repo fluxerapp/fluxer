@@ -97,6 +97,8 @@ pub fn add_media_headers(
     }
 }
 
+pub const VARY_ON_FETCH_DEST: &str = "Accept-Encoding, Sec-Fetch-Dest";
+
 pub fn add_unsatisfiable_headers(headers: &mut HeaderMap, size: usize) {
     add_security_headers(headers);
     headers.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
