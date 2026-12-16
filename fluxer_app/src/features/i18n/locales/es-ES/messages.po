@@ -41333,6 +41333,16 @@ msgstr "Esta encuesta ha terminado."
 msgid "This poll only allows one answer."
 msgstr "Esta encuesta solo permite una respuesta."
 
+#. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a closed forum post. A post is a topic thread in a forum channel.
+#: src/features/threads/utils/ThreadMessageDescriptors.ts
+msgid "This post is closed. Reopen it to edit messages."
+msgstr ""
+
+#. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a forum post that moderators locked. A post is a topic thread in a forum channel.
+#: src/features/threads/utils/ThreadMessageDescriptors.ts
+msgid "This post is locked."
+msgstr ""
+
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "This purchase is not eligible for a refund."
 msgstr "Esta compra no se puede reembolsar."
@@ -41526,10 +41536,20 @@ msgstr "Este tema carga imágenes de sitios en los que no confías. Marca los si
 msgid "This theme may have been removed or the link is invalid."
 msgstr "Puede que este tema se haya eliminado o que el enlace no sea válido."
 
+#. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a closed thread.
+#: src/features/threads/utils/ThreadMessageDescriptors.ts
+msgid "This thread is closed. Reopen it to edit messages."
+msgstr ""
+
 #. Notice above the composer of an archived thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "This thread is closed. Sending a message will open it again."
 msgstr "Este hilo está cerrado. Enviar un mensaje lo reabrirá."
+
+#. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a thread that moderators locked.
+#: src/features/threads/utils/ThreadMessageDescriptors.ts
+msgid "This thread is locked."
+msgstr ""
 
 #. Barrier shown instead of the composer in a locked thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts

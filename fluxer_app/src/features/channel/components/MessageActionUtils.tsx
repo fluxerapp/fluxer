@@ -9,6 +9,7 @@ import Channels from '@app/features/channel/state/Channels';
 import {isSystemDmChannel} from '@app/features/channel/utils/ChannelUtils';
 import type {UnicodeEmoji} from '@app/features/emoji/types/EmojiTypes';
 import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
+import {getPostForum} from '@app/features/forum/utils/ForumChannelUtils';
 import Guilds from '@app/features/guild/state/Guilds';
 import GuildVerification from '@app/features/guild/state/GuildVerification';
 import {UNPIN_MESSAGE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
@@ -36,7 +37,13 @@ import * as ReadStateCommands from '@app/features/read_state/commands/ReadStateC
 import Relationships from '@app/features/relationship/state/Relationships';
 import ChannelThreads from '@app/features/threads/state/ChannelThreads';
 import ThreadGuilds from '@app/features/threads/state/ThreadGuilds';
-import {canCreateThreadIn, canWriteInThread} from '@app/features/threads/utils/ThreadActionRules';
+import {canCreateThreadIn, canWriteInThread, threadWriteDenial} from '@app/features/threads/utils/ThreadActionRules';
+import {
+	POST_CLOSED_EDIT_BLOCKED_DESCRIPTOR,
+	POST_LOCKED_EDIT_BLOCKED_DESCRIPTOR,
+	THREAD_CLOSED_EDIT_BLOCKED_DESCRIPTOR,
+	THREAD_LOCKED_EDIT_BLOCKED_DESCRIPTOR,
+} from '@app/features/threads/utils/ThreadMessageDescriptors';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
@@ -45,6 +52,7 @@ import MobileLayout from '@app/features/ui/state/MobileLayout';
 import Users from '@app/features/user/state/Users';
 import {blockIfAccountLimited} from '@app/features/user/utils/AccountLimitUtils';
 import TtsUtils from '@app/features/voice/utils/VoiceTtsUtils';
+import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {
 	ChannelTypes,
 	isMessageTypeDeletable,
@@ -55,6 +63,7 @@ import {
 } from '@fluxer/constants/src/ChannelConstants';
 import {GuildOperations} from '@fluxer/constants/src/GuildConstants';
 import {TEXT_THREAD_PARENT_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
+import type {ThreadDenial} from '@fluxer/constants/src/ThreadPermissionUtils';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 
@@ -167,12 +176,36 @@ export function triggerAddReaction(message: Message): boolean {
 	return true;
 }
 
+export type MessageEditBlock = typeof APIErrorCodes.THREAD_ARCHIVED | typeof APIErrorCodes.THREAD_LOCKED;
+
+export function isMessageEditBlock(code: string | null | undefined): code is MessageEditBlock {
+	return code === APIErrorCodes.THREAD_ARCHIVED || code === APIErrorCodes.THREAD_LOCKED;
+}
+
+export function getMessageEditBlockText(i18n: I18n, channel: Channel, block: MessageEditBlock): string {
+	const post = getPostForum(channel) !== undefined;
+	if (block === APIErrorCodes.THREAD_LOCKED) {
+		return i18n._(post ? POST_LOCKED_EDIT_BLOCKED_DESCRIPTOR : THREAD_LOCKED_EDIT_BLOCKED_DESCRIPTOR);
+	}
+	return i18n._(post ? POST_CLOSED_EDIT_BLOCKED_DESCRIPTOR : THREAD_CLOSED_EDIT_BLOCKED_DESCRIPTOR);
+}
+
+function threadEditDenial(channel: Channel): ThreadDenial | null {
+	if (!channel.isThread()) return null;
+	const denial = threadWriteDenial(channel, 'edit');
+	if (denial === APIErrorCodes.THREAD_ARCHIVED && !canWriteInThread(channel, 'send')) {
+		return APIErrorCodes.THREAD_LOCKED;
+	}
+	return denial;
+}
+
 export interface MessagePermissions {
 	channel: Channel;
 	isDM: boolean;
 	canSendMessages: boolean;
 	canAddReactions: boolean;
 	canEditMessage: boolean;
+	editBlock: MessageEditBlock | null;
 	canDeleteMessage: boolean;
 	canDeleteAttachment: boolean;
 	canPinMessage: boolean;
@@ -237,8 +270,14 @@ function getMessagePermissionsForChannel(message: Message, channel: Channel): Me
 				Permission.can(Permissions.ADD_REACTIONS, {channelId: message.channelId}) &&
 				passesVerification &&
 				!isCurrentUserTimedOut));
-	const canEditMessage =
-		!interactionsBlocked && !sendMessageDisabled && message.isCurrentUserAuthor() && message.poll === null;
+	const canEditMessageInChannel =
+		!interactionsBlocked &&
+		!sendMessageDisabled &&
+		message.isCurrentUserAuthor() &&
+		message.isUserMessage() &&
+		!message.messageSnapshots &&
+		message.poll === null;
+	const editDenial = canEditMessageInChannel ? threadEditDenial(channel) : null;
 	const canDeleteMessage =
 		!interactionsBlocked &&
 		messageTypeDeletable &&
@@ -281,7 +320,8 @@ function getMessagePermissionsForChannel(message: Message, channel: Channel): Me
 		isDM,
 		canSendMessages,
 		canAddReactions: canAddReactions && (!isThread || canWriteInThread(channel, 'react')),
-		canEditMessage: canEditMessage && (!isThread || canWriteInThread(channel, 'edit')),
+		canEditMessage: canEditMessageInChannel && editDenial === null,
+		editBlock: isMessageEditBlock(editDenial) ? editDenial : null,
 		canDeleteMessage,
 		canDeleteAttachment,
 		canPinMessage: canPinMessage && (!isThread || canWriteInThread(channel, 'pin')),
@@ -408,7 +448,7 @@ export function createMessageActionHandlers(
 		pinMessage();
 	};
 	const handleEditMessage = () => {
-		startMessageEdit(message);
+		startMessageEdit(message, sourceChannel);
 		onClose?.();
 	};
 	const handleEndPoll = () => {
@@ -469,8 +509,8 @@ export function createMessageActionHandlers(
 	};
 }
 
-export function startMessageEdit(message: Message): void {
-	if (message.messageSnapshots) {
+export function startMessageEdit(message: Message, sourceChannel?: Channel | null): void {
+	if (!getMessagePermissions(message, sourceChannel)?.canEditMessage) {
 		return;
 	}
 	if (MobileLayout.isEnabled()) {

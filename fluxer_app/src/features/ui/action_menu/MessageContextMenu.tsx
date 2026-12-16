@@ -466,6 +466,29 @@ export const MessageContextMenu: React.FC<MessageContextMenuProps> = observer(
 		const renderDataMenuItem = useCallback(
 			(menuItem: MenuItemType | undefined, key?: React.Key, labelOverride?: string) => {
 				if (!menuItem) return null;
+				if (menuItem.disabled && menuItem.subtext) {
+					return (
+						<Tooltip
+							key={key ?? menuItem.id ?? menuItem.label}
+							text={menuItem.subtext}
+							maxWidth="xl"
+							data-flx="ui.action-menu.message-context-menu.render-data-menu-item.tooltip"
+						>
+							<div data-flx="ui.action-menu.message-context-menu.render-data-menu-item.div">
+								<MenuItem
+									icon={menuItem.icon}
+									onClick={menuItem.onClick}
+									disabled={true}
+									shortcut={menuItem.shortcut}
+									closeOnSelect={false}
+									data-flx="ui.action-menu.message-context-menu.render-data-menu-item.menu-item.disabled"
+								>
+									{labelOverride ?? menuItem.label}
+								</MenuItem>
+							</div>
+						</Tooltip>
+					);
+				}
 				return (
 					<MenuItem
 						key={key ?? menuItem.id ?? menuItem.label}

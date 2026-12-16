@@ -41333,6 +41333,16 @@ msgstr "Cuộc thăm dò này đã kết thúc."
 msgid "This poll only allows one answer."
 msgstr "Cuộc thăm dò này chỉ cho phép chọn một câu trả lời."
 
+#. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a closed forum post. A post is a topic thread in a forum channel.
+#: src/features/threads/utils/ThreadMessageDescriptors.ts
+msgid "This post is closed. Reopen it to edit messages."
+msgstr ""
+
+#. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a forum post that moderators locked. A post is a topic thread in a forum channel.
+#: src/features/threads/utils/ThreadMessageDescriptors.ts
+msgid "This post is locked."
+msgstr ""
+
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "This purchase is not eligible for a refund."
 msgstr "Giao dịch mua này không đủ điều kiện để được hoàn tiền."
@@ -41526,10 +41536,20 @@ msgstr "Chủ đề này tải hình ảnh từ các trang web bạn chưa tin c
 msgid "This theme may have been removed or the link is invalid."
 msgstr "Chủ đề này có thể đã bị gỡ hoặc liên kết không hợp lệ."
 
+#. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a closed thread.
+#: src/features/threads/utils/ThreadMessageDescriptors.ts
+msgid "This thread is closed. Reopen it to edit messages."
+msgstr ""
+
 #. Notice above the composer of an archived thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "This thread is closed. Sending a message will open it again."
 msgstr "Luồng này đã đóng. Gửi tin nhắn sẽ mở lại luồng."
+
+#. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a thread that moderators locked.
+#: src/features/threads/utils/ThreadMessageDescriptors.ts
+msgid "This thread is locked."
+msgstr ""
 
 #. Barrier shown instead of the composer in a locked thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts

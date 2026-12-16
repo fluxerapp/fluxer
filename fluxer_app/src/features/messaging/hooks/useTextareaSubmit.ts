@@ -3,6 +3,7 @@
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {accountOwnsActiveView} from '@app/features/auth/state/AccountViewOwnership';
 import * as ChannelStickerCommands from '@app/features/channel/commands/ChannelStickerCommands';
+import {getMessageEditBlockText, getMessagePermissions} from '@app/features/channel/components/MessageActionUtils';
 import ChannelSticker from '@app/features/channel/state/ChannelSticker';
 import Channels from '@app/features/channel/state/Channels';
 import * as CommandUtils from '@app/features/devtools/utils/CommandUtils';
@@ -42,6 +43,7 @@ import Permission from '@app/features/permissions/state/Permission';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import Presence from '@app/features/presence/state/Presence';
 import RollingTypingSender from '@app/features/typing/rolling/RollingTypingSender';
+import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import * as FormUtils from '@app/lib/forms';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {GuildOperations} from '@fluxer/constants/src/GuildConstants';
@@ -553,7 +555,10 @@ export const useTextareaSubmit = ({
 		}
 		if (replaceCommand) {
 			const lastMessage = Messages.getLastEditableMessage(channelId);
-			if (lastMessage) {
+			const permissions = lastMessage ? getMessagePermissions(lastMessage) : null;
+			if (permissions?.editBlock) {
+				ToastCommands.error(getMessageEditBlockText(i18n, permissions.channel, permissions.editBlock));
+			} else if (lastMessage && permissions?.canEditMessage) {
 				const newContent = ReplaceCommandUtils.executeReplaceCommand(lastMessage.content, replaceCommand);
 				if (newContent !== lastMessage.content) {
 					MessageCommands.confirmPublishedMessageEdit(i18n, lastMessage, () => {

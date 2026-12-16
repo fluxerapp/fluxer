@@ -32,6 +32,7 @@ import {
 	getMentionTitle,
 	MentionEveryonePopout,
 } from '@app/features/channel/components/MentionEveryonePopout';
+import {getMessagePermissions} from '@app/features/channel/components/MessageActionUtils';
 import {MessageCharacterCounter} from '@app/features/channel/components/MessageCharacterCounter';
 import {SlashCommandParamBar} from '@app/features/channel/components/SlashCommandParamBar';
 import {SlowmodeIndicator} from '@app/features/channel/components/SlowmodeIndicator';
@@ -1010,7 +1011,7 @@ export const LexicalChannelTextareaContent = observer(
 				return false;
 			}
 			const message = Messages.getLastEditableMessage(channel.id);
-			if (!message) {
+			if (!message || !getMessagePermissions(message, channel)?.canEditMessage) {
 				return false;
 			}
 			MessageCommands.startEdit(channel.id, message.id, message.content);
