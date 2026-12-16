@@ -40,6 +40,12 @@ interface ResolveUsernameChangeResult {
 	discriminator: number;
 }
 
+const RANDOM_DISCRIMINATOR_BLOCKED_DIGITS = '88';
+
+const RANDOM_DISCRIMINATOR_BLOCKED: ReadonlyArray<number> = Array.from({length: 9999}, (_, index) => index + 1).filter(
+	(discriminator) => discriminator.toString().padStart(4, '0').includes(RANDOM_DISCRIMINATOR_BLOCKED_DIGITS),
+);
+
 class UsernameNotAvailableError extends BadRequestError {
 	constructor() {
 		super({code: APIErrorCodes.USERNAME_NOT_AVAILABLE});
@@ -193,6 +199,9 @@ export class DiscriminatorService {
 			for (const reservedDiscriminator of NON_SELF_HOSTED_RESERVED_DISCRIMINATORS) {
 				allTaken.add(reservedDiscriminator);
 			}
+		}
+		for (const blockedDiscriminator of RANDOM_DISCRIMINATOR_BLOCKED) {
+			allTaken.add(blockedDiscriminator);
 		}
 		if (allTaken.size >= 9999) {
 			return -1;
