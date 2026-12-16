@@ -145,7 +145,10 @@ function measureElementOffset(element: HTMLElement, axis: ScrollAxis, container:
 	const containerRect = container.getBoundingClientRect();
 	const scrollPos = axis === 'horizontal' ? container.scrollLeft : container.scrollTop;
 	const delta = axis === 'horizontal' ? elementRect.left - containerRect.left : elementRect.top - containerRect.top;
-	return scrollPos + delta;
+	const layoutSize = axis === 'horizontal' ? container.offsetWidth : container.offsetHeight;
+	const renderedSize = axis === 'horizontal' ? containerRect.width : containerRect.height;
+	const scale = layoutSize > 0 && renderedSize > 0 ? renderedSize / layoutSize : 1;
+	return scrollPos + delta / scale;
 }
 
 interface SpringConfig {
