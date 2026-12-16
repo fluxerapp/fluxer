@@ -6061,6 +6061,11 @@ msgstr "Âm thanh ứng dụng hiện không khả dụng trên Linux."
 msgid "App audio isn't available right now on Windows."
 msgstr "Âm thanh ứng dụng hiện không khả dụng trên Windows."
 
+#. Settings section label for choosing the font used for text across the app. Also used as a search synonym in the settings search bar.
+#: src/features/user/utils/UserMessageDescriptors.ts
+msgid "App font"
+msgstr ""
+
 #. Label for the icon branding image in the setup wizard.
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
 msgid "App icon"
@@ -34654,11 +34659,6 @@ msgstr "Xem ai đã chọn từng câu trả lời trong các cuộc thăm dò �
 msgid "Seek preview"
 msgstr "Xem trước vị trí tua"
 
-#. Settings search synonym. Segoe UI is the name of the Windows system font and must not be translated.
-#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
-msgid "Segoe UI"
-msgstr "Segoe UI"
-
 #. Button that turns on selecting several favorites at once.
 #. Hover action on a device card that selects the device without starting the stream.
 #: src/features/favorites/components/FavoritesLibrary.tsx
@@ -36573,11 +36573,6 @@ msgstr "Hiển thị nút tắt nội dung nhúng"
 #: src/features/user/components/modals/tabs/DesktopSettingsTab.tsx
 msgid "Show system tray icon"
 msgstr "Hiện biểu tượng trên khay hệ thống"
-
-#. Settings search entry description. One-line summary of what the setting controls. Fluxer Sans is a font name and must not be translated.
-#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
-msgid "Show text in Fluxer Sans, the previous default font, instead of the Windows system font"
-msgstr "Hiển thị văn bản bằng Fluxer Sans, phông chữ mặc định trước đây, thay vì phông chữ hệ thống của Windows"
 
 #. Desktop setting description under the colored tray icon toggle on Windows and Linux.
 #: src/features/user/components/modals/tabs/DesktopSettingsTab.tsx
@@ -38852,11 +38847,6 @@ msgstr "Chuyển tài khoản"
 msgid "Switch accounts"
 msgstr "Chuyển tài khoản"
 
-#. Nagbar button that opens the setting for switching the app font back to Fluxer Sans. Fluxer Sans is a font name and must not be translated.
-#: src/features/app/components/layout/app_layout/nagbars/WindowsFontNagbar.tsx
-msgid "Switch back to Fluxer Sans"
-msgstr "Chuyển về Fluxer Sans"
-
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Switch back to the last account"
@@ -39133,6 +39123,11 @@ msgstr "Tin nhắn trực tiếp hệ thống không thể tổ chức cuộc g�
 #: src/features/channel/components/channel_header_components/CallButtons.tsx
 msgid "System DMs cannot host voice calls"
 msgstr "Tin nhắn trực tiếp hệ thống không thể tổ chức cuộc gọi thoại"
+
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
+msgid "System font"
+msgstr ""
 
 #. Regional format option that uses the date, time and number settings of the device or browser. Keep it concise.
 #: src/features/user/components/modals/tabs/LanguageTab.tsx
@@ -39435,11 +39430,6 @@ msgstr "Định dạng văn bản"
 #: src/features/theme_settings/components/DesktopWindowSection.tsx
 msgid "Text is rendered with grayscale antialiasing instead of ClearType while transparency is enabled, so it will look softer."
 msgstr "Chữ sẽ được hiển thị với khử răng cưa thang độ xám thay vì ClearType khi bật trong suốt, vì vậy chữ sẽ trông mềm mại hơn."
-
-#. Nagbar message shown once to existing Windows users after the default app font changed to the Windows system font. Fluxer Sans is a font name and must not be translated.
-#: src/features/app/components/layout/app_layout/nagbars/WindowsFontNagbar.tsx
-msgid "Text on Windows now uses the system font. You can switch back to Fluxer Sans in settings."
-msgstr "Chữ trên Windows giờ đã dùng phông chữ hệ thống. Bạn có thể chuyển lại về Fluxer Sans trong cài đặt."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -42853,6 +42843,11 @@ msgid "Typed URL in the message text"
 msgstr "URL được nhập trong nội dung tin nhắn"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
+msgid "Typeface"
+msgstr ""
+
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Typing"
 msgstr "Đang nhập"
@@ -44340,11 +44335,6 @@ msgstr "Sử dụng nhãn dán bên ngoài"
 msgid "Use filters or enter keywords to find messages"
 msgstr "Dùng bộ lọc hoặc nhập từ khóa để tìm tin nhắn"
 
-#. Toggle label and settings search entry for showing app text in the Fluxer Sans font instead of the Windows system font. Fluxer Sans is a font name and must not be translated.
-#: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
-msgid "Use Fluxer Sans on Windows"
-msgstr "Sử dụng Fluxer Sans trên Windows"
-
 #. Short label in the banner uploader. Keep it concise. Keep the tone plain and specific.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Use global profile"
@@ -44405,6 +44395,11 @@ msgstr "Dùng nhãn dán từ các cộng đồng khác với {premiumProductNam
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Use stickers from other communities."
 msgstr "Sử dụng nhãn dán từ các cộng đồng khác."
+
+#. Switch label in the App font settings section. When on, app text uses the device's own interface font, such as Segoe UI on Windows or San Francisco on macOS.
+#: src/features/user/utils/UserMessageDescriptors.ts
+msgid "Use system font"
+msgstr ""
 
 #. Switch label in Settings > Themes on the desktop app, also used as its settings search entry. When on, the account uses the theme shared by every account in the desktop app.
 #: src/features/theme_settings/utils/ThemeSettingsMessageDescriptors.ts
@@ -44706,6 +44701,11 @@ msgstr "Lượt dùng"
 #: src/features/user/components/modals/tabs/notifications_tab/Notifications.tsx
 msgid "Uses the OS notification center. For per-channel/per-community controls, right-click a community icon and open notification settings."
 msgstr "Sử dụng trung tâm thông báo của hệ điều hành. Để kiểm soát thông báo cho từng kênh/cộng đồng, nhấp chuột phải vào biểu tượng cộng đồng và mở cài đặt thông báo."
+
+#. Description under the Use system font switch. Also the settings search description for the App font section. Fluxer Sans is a font name and must not be translated.
+#: src/features/user/utils/UserMessageDescriptors.ts
+msgid "Uses your device's interface font instead of Fluxer Sans."
+msgstr ""
 
 #: src/features/invite/components/InviteListItem.tsx
 msgid "Uses:"

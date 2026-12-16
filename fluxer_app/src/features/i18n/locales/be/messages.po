@@ -6059,6 +6059,11 @@ msgstr "Гук праграмы цяпер недаступны ў Linux."
 msgid "App audio isn't available right now on Windows."
 msgstr "Гук праграмы цяпер недаступны ў Windows."
 
+#. Settings section label for choosing the font used for text across the app. Also used as a search synonym in the settings search bar.
+#: src/features/user/utils/UserMessageDescriptors.ts
+msgid "App font"
+msgstr ""
+
 #. Label for the icon branding image in the setup wizard.
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
 msgid "App icon"
@@ -34652,11 +34657,6 @@ msgstr "Бачыць, хто за які адказ прагаласаваў у 
 msgid "Seek preview"
 msgstr "Папярэдні прагляд пры перамотцы"
 
-#. Settings search synonym. Segoe UI is the name of the Windows system font and must not be translated.
-#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
-msgid "Segoe UI"
-msgstr "Segoe UI"
-
 #. Button that turns on selecting several favorites at once.
 #. Hover action on a device card that selects the device without starting the stream.
 #: src/features/favorites/components/FavoritesLibrary.tsx
@@ -36571,11 +36571,6 @@ msgstr "Паказваць кнопку хавання ўбудаванняў"
 #: src/features/user/components/modals/tabs/DesktopSettingsTab.tsx
 msgid "Show system tray icon"
 msgstr "Паказваць значок у сістэмным трэі"
-
-#. Settings search entry description. One-line summary of what the setting controls. Fluxer Sans is a font name and must not be translated.
-#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
-msgid "Show text in Fluxer Sans, the previous default font, instead of the Windows system font"
-msgstr "Паказваць тэкст шрыфтам Fluxer Sans, ранейшым прадвызначаным, замест сістэмнага шрыфту Windows"
 
 #. Desktop setting description under the colored tray icon toggle on Windows and Linux.
 #: src/features/user/components/modals/tabs/DesktopSettingsTab.tsx
@@ -38850,11 +38845,6 @@ msgstr "Пераключыць уліковы запіс"
 msgid "Switch accounts"
 msgstr "Пераключыць уліковы запіс"
 
-#. Nagbar button that opens the setting for switching the app font back to Fluxer Sans. Fluxer Sans is a font name and must not be translated.
-#: src/features/app/components/layout/app_layout/nagbars/WindowsFontNagbar.tsx
-msgid "Switch back to Fluxer Sans"
-msgstr "Вярнуць Fluxer Sans"
-
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Switch back to the last account"
@@ -39131,6 +39121,11 @@ msgstr "У сістэмных прыватных чатах нельга пра�
 #: src/features/channel/components/channel_header_components/CallButtons.tsx
 msgid "System DMs cannot host voice calls"
 msgstr "У сістэмных прыватных чатах нельга праводзіць галасавыя выклікі"
+
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
+msgid "System font"
+msgstr ""
 
 #. Regional format option that uses the date, time and number settings of the device or browser. Keep it concise.
 #: src/features/user/components/modals/tabs/LanguageTab.tsx
@@ -39433,11 +39428,6 @@ msgstr "Фарматаванне тэксту"
 #: src/features/theme_settings/components/DesktopWindowSection.tsx
 msgid "Text is rendered with grayscale antialiasing instead of ClearType while transparency is enabled, so it will look softer."
 msgstr "Пакуль уключана празрыстасць, тэкст згладжваецца ў адценнях шэрага замест ClearType, таму выглядае мякчэй."
-
-#. Nagbar message shown once to existing Windows users after the default app font changed to the Windows system font. Fluxer Sans is a font name and must not be translated.
-#: src/features/app/components/layout/app_layout/nagbars/WindowsFontNagbar.tsx
-msgid "Text on Windows now uses the system font. You can switch back to Fluxer Sans in settings."
-msgstr "Тэкст у Windows цяпер выкарыстоўвае сістэмны шрыфт. Вярнуцца да Fluxer Sans можна ў наладах."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -42851,6 +42841,11 @@ msgid "Typed URL in the message text"
 msgstr "URL, набраны ў тэксце паведамлення"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
+msgid "Typeface"
+msgstr ""
+
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Typing"
 msgstr "Набор тэксту"
@@ -44338,11 +44333,6 @@ msgstr "Выкарыстоўваць знешнія стыкеры"
 msgid "Use filters or enter keywords to find messages"
 msgstr "Выкарыстоўвайце фільтры або ўводзьце ключавыя словы, каб знаходзіць паведамленні"
 
-#. Toggle label and settings search entry for showing app text in the Fluxer Sans font instead of the Windows system font. Fluxer Sans is a font name and must not be translated.
-#: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
-msgid "Use Fluxer Sans on Windows"
-msgstr "Выкарыстоўваць Fluxer Sans у Windows"
-
 #. Short label in the banner uploader. Keep it concise. Keep the tone plain and specific.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Use global profile"
@@ -44403,6 +44393,11 @@ msgstr "Выкарыстоўвайце стыкеры з іншых супола
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Use stickers from other communities."
 msgstr "Выкарыстоўваць стыкеры з іншых суполак."
+
+#. Switch label in the App font settings section. When on, app text uses the device's own interface font, such as Segoe UI on Windows or San Francisco on macOS.
+#: src/features/user/utils/UserMessageDescriptors.ts
+msgid "Use system font"
+msgstr ""
 
 #. Switch label in Settings > Themes on the desktop app, also used as its settings search entry. When on, the account uses the theme shared by every account in the desktop app.
 #: src/features/theme_settings/utils/ThemeSettingsMessageDescriptors.ts
@@ -44704,6 +44699,11 @@ msgstr "Выкарыстанні"
 #: src/features/user/components/modals/tabs/notifications_tab/Notifications.tsx
 msgid "Uses the OS notification center. For per-channel/per-community controls, right-click a community icon and open notification settings."
 msgstr "Выкарыстоўвае цэнтр апавяшчэнняў АС. Каб наладжваць апавяшчэнні для асобных каналаў або суполак, націсніце правай кнопкай мышы на значок суполкі і адкрыйце налады апавяшчэнняў."
+
+#. Description under the Use system font switch. Also the settings search description for the App font section. Fluxer Sans is a font name and must not be translated.
+#: src/features/user/utils/UserMessageDescriptors.ts
+msgid "Uses your device's interface font instead of Fluxer Sans."
+msgstr ""
 
 #: src/features/invite/components/InviteListItem.tsx
 msgid "Uses:"

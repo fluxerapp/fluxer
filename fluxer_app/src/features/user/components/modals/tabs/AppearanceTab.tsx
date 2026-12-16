@@ -13,6 +13,7 @@ import {
 	HdrTabContent,
 	shouldShowHdrSettings,
 } from '@app/features/user/components/modals/tabs/appearance_tab/AppearanceTabHdrTab';
+import {AppFontTabContent} from '@app/features/user/components/modals/tabs/appearance_tab/AppFontTab';
 import {ChannelListTabContent} from '@app/features/user/components/modals/tabs/appearance_tab/ChannelListTab';
 import {InterfaceTabContent} from '@app/features/user/components/modals/tabs/appearance_tab/InterfaceTab';
 import {
@@ -33,6 +34,7 @@ import {
 	MESSAGES_3_DESCRIPTOR as MESSAGES_DESCRIPTOR,
 } from '@app/features/user/components/settings_utils/section_registry/SharedDescriptors';
 import {
+	APP_FONT_DESCRIPTOR,
 	HIGH_DYNAMIC_RANGE_DESCRIPTOR,
 	INTERFACE_DESCRIPTOR,
 	STREAMER_MODE_DESCRIPTOR,
@@ -71,6 +73,10 @@ const AppearanceSections = observer(() => {
 					<AppZoomLevelTabContent data-flx="user.appearance-tab.app-zoom-level-tab-content" />
 				</SettingsSection>
 			) : null}
+
+			<SettingsSection id="app-font" title={i18n._(APP_FONT_DESCRIPTOR)} data-flx="user.appearance-tab.app-font">
+				<AppFontTabContent data-flx="user.appearance-tab.app-font-tab-content" />
+			</SettingsSection>
 
 			<SettingsSection id="messages" title={i18n._(MESSAGES_DESCRIPTOR)} data-flx="user.appearance-tab.messages">
 				<MessagesTabContent data-flx="user.appearance-tab.messages-tab-content" />

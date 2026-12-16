@@ -32,11 +32,10 @@ import {
 	shouldShowPremiumFeatures,
 } from '@app/features/premium/utils/PremiumUtils';
 import StreamerMode from '@app/features/streamer_mode/state/StreamerMode';
-import WindowsFont, {WINDOWS_FONT_CHANGED_AT_MS} from '@app/features/theme/state/WindowsFont';
 import ThemeSettingsState from '@app/features/theme_settings/state/ThemeSettingsState';
 import Nagbar from '@app/features/ui/state/Nagbar';
 import {isUnclaimedNagbarSnoozed} from '@app/features/ui/state/UnclaimedNagbarSnooze';
-import {hasUnavailableElectronNativeContext, isDesktop, isNativeWindows} from '@app/features/ui/utils/NativeUtils';
+import {hasUnavailableElectronNativeContext, isDesktop} from '@app/features/ui/utils/NativeUtils';
 import {isStandalonePwa} from '@app/features/ui/utils/PwaUtils';
 import StatusPage from '@app/features/user/state/StatusPage';
 import UserSettings from '@app/features/user/state/UserSettings';
@@ -274,12 +273,6 @@ export const useNagbarConditions = (): NagbarConditions => {
 	})();
 	const canShowSoftwareEncoder = SoftwareEncoderWarning.showWarning;
 	const canShowStreamerMode = StreamerMode.shouldShowNagbar;
-	const canShowWindowsFont =
-		isNativeWindows() &&
-		user != null &&
-		user.createdAt.getTime() < WINDOWS_FONT_CHANGED_AT_MS &&
-		!WindowsFont.useFluxerSans &&
-		!WindowsFont.nagbarDismissed;
 	let canShowDomainMoved: boolean;
 	if (nagbarState.forceHideDomainMoved) {
 		canShowDomainMoved = false;
@@ -384,7 +377,6 @@ export const useNagbarConditions = (): NagbarConditions => {
 		canShowSoftwareEncoder,
 		canShowStreamerMode,
 		canShowDomainMoved,
-		canShowWindowsFont,
 		canShowCustomCssOff: ThemeSettingsState.customCssOff,
 	};
 };
@@ -527,12 +519,6 @@ export const useActiveNagbars = (conditions: NagbarConditions): Array<NagbarStat
 				type: NagbarType.DOMAIN_MOVED,
 				priority: 3,
 				visible: conditions.canShowDomainMoved,
-				dismissible: true,
-			},
-			{
-				type: NagbarType.WINDOWS_FONT,
-				priority: 4.5,
-				visible: conditions.canShowWindowsFont,
 				dismissible: true,
 			},
 			{

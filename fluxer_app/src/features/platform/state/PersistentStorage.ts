@@ -23,6 +23,7 @@ import {
 } from '@app/features/platform/state/PersistentStorageBackend';
 import {PersistentStorageWriteQueue} from '@app/features/platform/state/PersistentStorageWriteQueue';
 import {
+	APP_FONT_PREBOOT_MIRROR_STORAGE_KEY,
 	GATEWAY_PREBOOT_SESSION_STORAGE_KEY,
 	isRawStorageArea,
 	PREBOOT_MIRROR_KEYS,
@@ -92,6 +93,7 @@ const RAW_ONLY_APP_STORAGE_KEYS: ReadonlySet<string> = new Set([
 	AppStorageKey.AUTH_SESSION_USER_ID,
 	GATEWAY_PREBOOT_SESSION_STORAGE_KEY,
 	ZOOM_PREBOOT_MIRROR_STORAGE_KEY,
+	APP_FONT_PREBOOT_MIRROR_STORAGE_KEY,
 	'runtimeConfig',
 	'AccountManager',
 ]);
