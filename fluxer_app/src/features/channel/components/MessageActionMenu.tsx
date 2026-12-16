@@ -4,6 +4,7 @@ import {
 	canReportMessage,
 	createMessageActionHandlers,
 	getEffectiveContent,
+	getMessageEditBlockText,
 	isClientSystemMessage,
 	isEmbedsSuppressed,
 	type MessageActionHandlers,
@@ -339,12 +340,16 @@ export const useMessageActionMenuData = (
 					onClick: () => openCreateThread(permissions.channel, message.id),
 				});
 			}
-			if (message.isCurrentUserAuthor() && message.isUserMessage() && !message.messageSnapshots && !message.poll) {
+			if (permissions?.canEditMessage || permissions?.editBlock) {
 				interactionActions.push({
 					id: messageActionMenuItemIds.edit,
 					icon: <EditMessageIcon size={20} data-flx="channel.message-action-menu.groups.edit-message-icon" />,
 					label: i18n._(EDIT_MESSAGE_DESCRIPTOR),
 					onClick: handlers.handleEditMessage,
+					disabled: permissions.editBlock !== null,
+					subtext: permissions.editBlock
+						? getMessageEditBlockText(i18n, permissions.channel, permissions.editBlock)
+						: undefined,
 					shortcut: <KeybindHint action="message_edit" data-flx="channel.message-action-menu.groups.keybind-hint--5" />,
 				});
 			}

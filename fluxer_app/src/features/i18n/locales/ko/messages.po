@@ -41333,6 +41333,16 @@ msgstr "이 투표는 종료되었어요."
 msgid "This poll only allows one answer."
 msgstr "이 투표는 답변을 하나만 고를 수 있어요."
 
+#. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a closed forum post. A post is a topic thread in a forum channel.
+#: src/features/threads/utils/ThreadMessageDescriptors.ts
+msgid "This post is closed. Reopen it to edit messages."
+msgstr ""
+
+#. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a forum post that moderators locked. A post is a topic thread in a forum channel.
+#: src/features/threads/utils/ThreadMessageDescriptors.ts
+msgid "This post is locked."
+msgstr ""
+
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "This purchase is not eligible for a refund."
 msgstr "이 구매는 환불 대상이 아닙니다."
@@ -41526,10 +41536,20 @@ msgstr "이 테마는 신뢰하지 않은 사이트에서 이미지를 불러옵
 msgid "This theme may have been removed or the link is invalid."
 msgstr "테마가 삭제되었거나 링크가 유효하지 않습니다."
 
+#. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a closed thread.
+#: src/features/threads/utils/ThreadMessageDescriptors.ts
+msgid "This thread is closed. Reopen it to edit messages."
+msgstr ""
+
 #. Notice above the composer of an archived thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "This thread is closed. Sending a message will open it again."
 msgstr "이 스레드는 닫혔습니다. 메시지를 보내면 다시 열립니다."
+
+#. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a thread that moderators locked.
+#: src/features/threads/utils/ThreadMessageDescriptors.ts
+msgid "This thread is locked."
+msgstr ""
 
 #. Barrier shown instead of the composer in a locked thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts

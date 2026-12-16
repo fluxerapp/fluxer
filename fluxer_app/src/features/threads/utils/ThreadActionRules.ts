@@ -8,6 +8,7 @@ import GuildMembers from '@app/features/member/state/GuildMembers';
 import Permission from '@app/features/permissions/state/Permission';
 import ThreadGuilds from '@app/features/threads/state/ThreadGuilds';
 import ThreadMemberships from '@app/features/threads/state/ThreadMemberships';
+import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {TEXT_THREAD_PARENT_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
 import {
@@ -22,6 +23,7 @@ import {
 	type ThreadActor,
 	type ThreadActorContext,
 	type ThreadCreateKind,
+	type ThreadDenial,
 	type ThreadPatch,
 	type ThreadWriteAction,
 	threadPatchRequirement,
@@ -92,9 +94,13 @@ export function canStartThreadIn(parent: Channel): boolean {
 	);
 }
 
-export function canWriteInThread(thread: Channel, action: ThreadWriteAction): boolean {
+export function threadWriteDenial(thread: Channel, action: ThreadWriteAction): ThreadDenial | null {
 	const ctx = getThreadActorContext(thread);
-	return ctx != null && threadWriteBlock(action, ctx) === null;
+	return ctx == null ? APIErrorCodes.MISSING_ACCESS : threadWriteBlock(action, ctx);
+}
+
+export function canWriteInThread(thread: Channel, action: ThreadWriteAction): boolean {
+	return threadWriteDenial(thread, action) === null;
 }
 
 export function canPatchThread(thread: Channel, patch: ThreadPatch): boolean {

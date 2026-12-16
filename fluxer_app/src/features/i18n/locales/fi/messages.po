@@ -41333,6 +41333,16 @@ msgstr "Tämä kysely on päättynyt."
 msgid "This poll only allows one answer."
 msgstr "Tässä kyselyssä voi valita vain yhden vastauksen."
 
+#. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a closed forum post. A post is a topic thread in a forum channel.
+#: src/features/threads/utils/ThreadMessageDescriptors.ts
+msgid "This post is closed. Reopen it to edit messages."
+msgstr ""
+
+#. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a forum post that moderators locked. A post is a topic thread in a forum channel.
+#: src/features/threads/utils/ThreadMessageDescriptors.ts
+msgid "This post is locked."
+msgstr ""
+
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "This purchase is not eligible for a refund."
 msgstr "Tästä ostoksesta ei voi saada hyvitystä."
@@ -41526,10 +41536,20 @@ msgstr "Tämä teema lataa kuvia sivustoilta, joihin et luota. Valitse sivustot,
 msgid "This theme may have been removed or the link is invalid."
 msgstr "Tämä teema on ehkä poistettu tai linkki on virheellinen."
 
+#. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a closed thread.
+#: src/features/threads/utils/ThreadMessageDescriptors.ts
+msgid "This thread is closed. Reopen it to edit messages."
+msgstr ""
+
 #. Notice above the composer of an archived thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "This thread is closed. Sending a message will open it again."
 msgstr "Tämä ketju on suljettu. Viestin lähettäminen avaa sen uudelleen."
+
+#. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a thread that moderators locked.
+#: src/features/threads/utils/ThreadMessageDescriptors.ts
+msgid "This thread is locked."
+msgstr ""
 
 #. Barrier shown instead of the composer in a locked thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts

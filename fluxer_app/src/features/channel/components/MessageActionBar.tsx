@@ -7,7 +7,9 @@ import styles from '@app/features/channel/components/MessageActionBar.module.css
 import {useShiftKey} from '@app/features/channel/components/MessageActionBarShiftKey';
 import {
 	createMessageActionHandlers,
+	getMessageEditBlockText,
 	isClientSystemMessage,
+	type MessageEditBlock,
 	useMessagePermissions,
 } from '@app/features/channel/components/MessageActionUtils';
 import {REACT_WITH_EMOJI_DESCRIPTOR} from '@app/features/channel/components/QuickReactionsRow';
@@ -250,6 +252,7 @@ interface MessageActionBarCoreProps {
 		canSendMessages: boolean;
 		canAddReactions: boolean;
 		canEditMessage: boolean;
+		editBlock: MessageEditBlock | null;
 		canDeleteMessage: boolean;
 		canPinMessage: boolean;
 		canForwardMessage: boolean;
@@ -286,12 +289,13 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 			canSendMessages,
 			canAddReactions,
 			canEditMessage,
+			editBlock,
 			canDeleteMessage,
 			canPinMessage,
 			canForwardMessage,
 			canCrosspostMessage,
 		} = permissions;
-		const showsEditInTail = message.isUserMessage() && !message.messageSnapshots && canEditMessage;
+		const showsEditInTail = canEditMessage || editBlock !== null;
 		const supportsInteractiveActions = useMemo(() => !isClientSystemMessage(message), [message]);
 		const handlers = useMemo(
 			() => createMessageActionHandlers(message, {i18n, channel: permissions.channel}),
@@ -627,8 +631,13 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 												data-flx="channel.message-action-bar.message-action-bar-core.edit-message-icon"
 											/>
 										}
-										label={i18n._(EDIT_MESSAGE_DESCRIPTOR)}
+										label={
+											editBlock === null
+												? i18n._(EDIT_MESSAGE_DESCRIPTOR)
+												: getMessageEditBlockText(i18n, permissions.channel, editBlock)
+										}
 										onClick={handlers.handleEditMessage}
+										disabled={editBlock !== null}
 										data-flx="channel.message-action-bar.message-action-bar-core.message-action-bar-button.edit-message"
 									/>
 								)}

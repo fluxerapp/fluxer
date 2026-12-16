@@ -254,8 +254,8 @@ export const Message: React.FC<MessageProps> = observer((props) => {
 			}
 			const permissions = getMessagePermissions(message, channel);
 			if (!permissions?.canSendMessages) return;
-			if (permissions.canEditMessage && !message.messageSnapshots) {
-				startMessageEdit(message);
+			if (permissions.canEditMessage) {
+				startMessageEdit(message, channel);
 				return;
 			}
 			if (!isReplying) requestMessageReply(message, {sourceChannel: channel});
