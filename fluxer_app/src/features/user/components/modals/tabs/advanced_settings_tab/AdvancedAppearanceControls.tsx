@@ -5,7 +5,6 @@ import Accessibility from '@app/features/accessibility/state/Accessibility';
 import HiddenGuildListButtons from '@app/features/guild/state/HiddenGuildListButtons';
 import HiddenPlutoniumButton from '@app/features/premium/state/HiddenPlutoniumButton';
 import {getPremiumProductName} from '@app/features/premium/utils/PremiumUtils';
-import WindowsFont from '@app/features/theme/state/WindowsFont';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import {SwitchGroup, SwitchGroupItem} from '@app/features/ui/components/SwitchGroup';
 import {
@@ -16,7 +15,6 @@ import {
 	SHOW_HELP_CENTER_BUTTON_DESCRIPTOR,
 	SHOW_NEKO_DESCRIPTOR,
 	SHOW_PLUTONIUM_BUTTON_DESCRIPTOR,
-	USE_FLUXER_SANS_ON_WINDOWS_DESCRIPTOR,
 } from '@app/features/user/components/settings_utils/section_registry/SharedDescriptors';
 import {CONFIRM_BEFORE_JOINING_VOICE_CHANNELS_DESCRIPTOR} from '@app/features/user/utils/UserMessageDescriptors';
 import {msg} from '@lingui/core/macro';
@@ -26,19 +24,6 @@ import {observer} from 'mobx-react-lite';
 const REQUIRE_DOUBLE_CLICK_TO_JOIN_VOICE_DESCRIPTOR = msg({
 	message: 'Require double-click to join voice channels',
 	comment: 'Short label for an advanced voice-channel navigation preference.',
-});
-
-export const WindowsFluxerSansControl = observer(() => {
-	const {i18n} = useLingui();
-	return (
-		<Switch
-			ariaLabel={i18n._(USE_FLUXER_SANS_ON_WINDOWS_DESCRIPTOR)}
-			value={WindowsFont.useFluxerSans}
-			onChange={WindowsFont.setUseFluxerSans}
-			compact
-			data-flx="user.advanced-settings-tab.switch.windows-fluxer-sans"
-		/>
-	);
 });
 
 export const ShowNekoControl = observer(() => {

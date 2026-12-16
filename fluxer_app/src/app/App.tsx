@@ -41,10 +41,10 @@ import {QUICK_SWITCHER_PORTAL_ID} from '@app/features/search/components/quick_sw
 import {useCustomThemeStyle, useInstanceCustomCss} from '@app/features/theme/hooks/useCustomThemeStyle';
 import {useRemScaleTracking} from '@app/features/theme/hooks/useRemScaleTracking';
 import {useThemeCssVariables} from '@app/features/theme/hooks/useThemeCssVariables';
+import AppFont from '@app/features/theme/state/AppFont';
 import Theme from '@app/features/theme/state/Theme';
 import ThemeLibrary from '@app/features/theme/state/ThemeLibrary';
 import ThemeProfile from '@app/features/theme/state/ThemeProfile';
-import WindowsFont from '@app/features/theme/state/WindowsFont';
 import * as ThemeSettingsCommands from '@app/features/theme_settings/commands/ThemeSettingsCommands';
 import ThemeSettingsState from '@app/features/theme_settings/state/ThemeSettingsState';
 import {canTrustSites} from '@app/features/theme_settings/state/TrustedSites';
@@ -199,7 +199,7 @@ export const AppWrapper = observer(({children}: AppWrapperProps) => {
 	useDocumentClassToggle('reduced-motion', reducedMotion);
 	useDocumentClassToggle('mobile-layout', MobileLayout.platformMobileDetected || MobileLayout.enabled);
 	useDocumentClassToggle(UNFOCUSED_FULLY_INTERACTIVE_CLASS, stayInteractiveWhenUnfocused);
-	useDocumentClassToggle('windows-fluxer-sans', WindowsFont.useFluxerSans);
+	useDocumentClassToggle('system-font', AppFont.usesSystemFont);
 	useDocumentClassToggle('favorites-enabled', FavoritesRollout.enabled);
 	useDesktopAllowTransparency(isNative);
 	useWindowEventListeners();

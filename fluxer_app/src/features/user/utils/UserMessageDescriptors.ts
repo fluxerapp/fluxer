@@ -146,6 +146,24 @@ export const INTERFACE_DESCRIPTOR = msg({
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
 });
 
+export const APP_FONT_DESCRIPTOR = msg({
+	message: 'App font',
+	comment:
+		'Settings section label for choosing the font used for text across the app. Also used as a search synonym in the settings search bar.',
+});
+
+export const USE_SYSTEM_FONT_DESCRIPTOR = msg({
+	message: 'Use system font',
+	comment:
+		"Switch label in the App font settings section. When on, app text uses the device's own interface font, such as Segoe UI on Windows or San Francisco on macOS.",
+});
+
+export const USES_YOUR_DEVICE_S_INTERFACE_FONT_INSTEAD_OF_FLUXER_SANS_DESCRIPTOR = msg({
+	message: "Uses your device's interface font instead of Fluxer Sans.",
+	comment:
+		'Description under the Use system font switch. Also the settings search description for the App font section. Fluxer Sans is a font name and must not be translated.',
+});
+
 export const STREAMER_MODE_DESCRIPTOR = msg({
 	message: 'Streaming privacy',
 	comment: 'Settings section label. Also used as a search synonym in the settings search bar.',

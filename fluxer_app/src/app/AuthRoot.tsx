@@ -32,8 +32,8 @@ import {prefetchBootApp} from '@app/features/platform/utils/BootAppPrefetch';
 import {useInstanceCustomCss} from '@app/features/theme/hooks/useCustomThemeStyle';
 import {useRemScaleTracking} from '@app/features/theme/hooks/useRemScaleTracking';
 import {useThemeCssVariables} from '@app/features/theme/hooks/useThemeCssVariables';
+import AppFont from '@app/features/theme/state/AppFont';
 import Theme from '@app/features/theme/state/Theme';
-import WindowsFont from '@app/features/theme/state/WindowsFont';
 import {ContextMenu} from '@app/features/ui/action_menu/ContextMenu';
 import FocusRingScope from '@app/features/ui/focus_ring/FocusRingScope';
 import {useTextInputContextMenu} from '@app/features/ui/hooks/useTextInputContextMenu';
@@ -96,7 +96,7 @@ const AuthWrapper = observer(({children}: {children: ReactNode}): React.ReactEle
 	useDocumentClassToggle('reduced-motion', Accessibility.useReducedMotion);
 	useDocumentClassToggle('mobile-layout', MobileLayout.platformMobileDetected || MobileLayout.enabled);
 	useDocumentClassToggle(UNFOCUSED_FULLY_INTERACTIVE_CLASS, Accessibility.stayInteractiveWhenUnfocused);
-	useDocumentClassToggle('windows-fluxer-sans', WindowsFont.useFluxerSans);
+	useDocumentClassToggle('system-font', AppFont.usesSystemFont);
 	useDesktopAllowTransparency(isNative);
 	useRemScaleTracking();
 	usePlatformClasses(platform, isNative);

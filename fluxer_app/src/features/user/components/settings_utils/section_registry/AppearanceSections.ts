@@ -17,6 +17,7 @@ import {
 	DIRECT_MESSAGE_DESCRIPTOR,
 	DOUBLE_CLICK_DESCRIPTOR as DOUBLE_CLICK_2_DESCRIPTOR,
 	DOUBLE_CLICK_DESCRIPTOR,
+	FONTS_DESCRIPTOR,
 	FRIENDS_DESCRIPTOR,
 	INDICATOR_DESCRIPTOR,
 	JOIN_VOICE_DESCRIPTOR,
@@ -44,6 +45,7 @@ import {
 	VOICE_DESCRIPTOR,
 } from '@app/features/user/components/settings_utils/section_registry/SharedDescriptors';
 import {
+	APP_FONT_DESCRIPTOR,
 	COMFY_DESCRIPTOR,
 	DARK_MODE_DESCRIPTOR,
 	DENSE_DESCRIPTOR,
@@ -51,9 +53,19 @@ import {
 	HIGH_DYNAMIC_RANGE_DESCRIPTOR,
 	SPACE_BETWEEN_MESSAGE_GROUPS_DESCRIPTOR,
 	STREAMER_MODE_DESCRIPTOR,
+	USE_SYSTEM_FONT_DESCRIPTOR,
+	USES_YOUR_DEVICE_S_INTERFACE_FONT_INSTEAD_OF_FLUXER_SANS_DESCRIPTOR,
 } from '@app/features/user/utils/UserMessageDescriptors';
 import {msg} from '@lingui/core/macro';
 
+const SYSTEM_FONT_DESCRIPTOR = msg({
+	message: 'System font',
+	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
+});
+const TYPEFACE_DESCRIPTOR = msg({
+	message: 'Typeface',
+	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
+});
 const THEME_2_DESCRIPTOR = msg({
 	message: 'Theme',
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
@@ -364,6 +376,23 @@ export const appearanceSections = [
 		],
 		isAdvanced: false,
 		isVisible: shouldShowAppZoomLevel,
+	},
+	{
+		id: 'app-font',
+		tabType: 'appearance',
+		label: APP_FONT_DESCRIPTOR,
+		description: USES_YOUR_DEVICE_S_INTERFACE_FONT_INSTEAD_OF_FLUXER_SANS_DESCRIPTOR,
+		keywords: [
+			FONT_DESCRIPTOR,
+			FONTS_DESCRIPTOR,
+			TYPEFACE_DESCRIPTOR,
+			USE_SYSTEM_FONT_DESCRIPTOR,
+			SYSTEM_FONT_DESCRIPTOR,
+			'Fluxer Sans',
+			'Segoe UI',
+			'San Francisco',
+		],
+		isAdvanced: false,
 	},
 	{
 		id: 'messages',

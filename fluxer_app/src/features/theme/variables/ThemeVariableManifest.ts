@@ -199,6 +199,7 @@ export type ThemeVariableName =
 	| "--font-sans-primary"
 	| "--font-size"
 	| "--font-size-xs"
+	| "--font-system-sans"
 	| "--footer-box-height"
 	| "--footer-box-inner-inset"
 	| "--footer-box-inset"
@@ -673,6 +674,7 @@ export const THEME_VARIABLES: ReadonlyArray<ThemeVariableDefinition> = [
 	{name: "--font-sans-primary", kind: "other", groupId: "typography", groupLabel: "Typography", source: "app/font-fallback.css"},
 	{name: "--font-size", kind: "dimension", groupId: "typography", groupLabel: "Typography", source: "runtime-accessibility"},
 	{name: "--font-size-xs", kind: "dimension", groupId: "typography", groupLabel: "Typography", source: "globals"},
+	{name: "--font-system-sans", kind: "other", groupId: "typography", groupLabel: "Typography", source: "app/font-fallback.css"},
 	{name: "--footer-box-height", kind: "dimension", groupId: "layout", groupLabel: "Layout", source: "globals"},
 	{name: "--footer-box-inner-inset", kind: "dimension", groupId: "other", groupLabel: "Other", source: "globals"},
 	{name: "--footer-box-inset", kind: "dimension", groupId: "other", groupLabel: "Other", source: "globals"},
@@ -1148,6 +1150,7 @@ export const THEME_VARIABLE_NAMES: ReadonlyArray<string> = [
 	"--font-sans-primary",
 	"--font-size",
 	"--font-size-xs",
+	"--font-system-sans",
 	"--footer-box-height",
 	"--footer-box-inner-inset",
 	"--footer-box-inset",
@@ -1623,6 +1626,7 @@ export const THEME_DARK_DEFAULT_VARIABLE_VALUES: Readonly<Record<string, string>
 	"--font-sans-primary": "'Fluxer Sans'",
 	"--font-size": "1rem",
 	"--font-size-xs": "0.75rem",
+	"--font-system-sans": "ui-sans-serif, -apple-system, 'Segoe UI Variable Text', system-ui, 'Segoe UI', Helvetica, Arial",
 	"--footer-box-height": "3.625rem",
 	"--footer-box-inner-inset": "0.5rem",
 	"--footer-box-inset": "0.375rem",
@@ -2098,6 +2102,7 @@ export const THEME_LIGHT_DEFAULT_VARIABLE_VALUES: Readonly<Record<string, string
 	"--font-sans-primary": "'Fluxer Sans'",
 	"--font-size": "1rem",
 	"--font-size-xs": "0.75rem",
+	"--font-system-sans": "ui-sans-serif, -apple-system, 'Segoe UI Variable Text', system-ui, 'Segoe UI', Helvetica, Arial",
 	"--footer-box-height": "3.625rem",
 	"--footer-box-inner-inset": "0.5rem",
 	"--footer-box-inset": "0.375rem",

@@ -18,6 +18,7 @@
 		'Noto Sans Mono', 'Fluxer Sans SC', 'Fluxer Sans TC', 'Fluxer Sans JP', 'Fluxer Sans KR', var(--font-fallback-sans);
 
 	--font-sans-primary: 'Fluxer Sans';
+	--font-system-sans: ui-sans-serif, -apple-system, 'Segoe UI Variable Text', system-ui, 'Segoe UI', Helvetica, Arial;
 	--font-sans:
 		var(--font-sans-primary), 'Fluxer Sans Arabic', 'Fluxer Sans Hebrew', 'Fluxer Sans Devanagari', 'Fluxer Sans Bengali',
 		'Fluxer Sans Thai Looped', 'Fluxer Sans SC', 'Fluxer Sans TC', 'Fluxer Sans JP', 'Fluxer Sans KR', system-ui,
@@ -25,8 +26,8 @@
 	--font-mono: 'Fluxer Mono', 'Menlo', 'Monaco', 'Courier New', var(--font-fallback-mono), monospace;
 }
 
-:root.platform-windows:not(.windows-fluxer-sans) {
-	--font-sans-primary: 'Segoe UI Variable Text', 'Segoe UI';
+:root:where(.system-font) {
+	--font-sans-primary: var(--font-system-sans);
 }
 
 :root:lang(ja) {
