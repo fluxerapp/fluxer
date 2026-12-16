@@ -11,6 +11,7 @@ use axum::{
 };
 
 const VARY_ON_ORIGIN: &str = "Accept-Encoding, Origin";
+const VARY_ON_ORIGIN_AND_FETCH_DEST: &str = "Accept-Encoding, Origin, Sec-Fetch-Dest";
 const VARY_ON_PREFLIGHT: &str =
     "Origin, Access-Control-Request-Method, Access-Control-Request-Headers";
 const PREFLIGHT_ALLOW_METHODS: &str = "GET, HEAD, OPTIONS";
@@ -101,7 +102,15 @@ pub(in crate::server) fn log_would_refuse(method: &Method, path: &str, request: 
 }
 
 pub(in crate::server) fn narrow_response(check: &OriginCheck, headers: &mut HeaderMap) {
-    headers.insert(header::VARY, HeaderValue::from_static(VARY_ON_ORIGIN));
+    let varies_on_fetch_dest = headers
+        .get(header::VARY)
+        .is_some_and(|value| value.as_bytes() == http_headers::VARY_ON_FETCH_DEST.as_bytes());
+    let vary = if varies_on_fetch_dest {
+        VARY_ON_ORIGIN_AND_FETCH_DEST
+    } else {
+        VARY_ON_ORIGIN
+    };
+    headers.insert(header::VARY, HeaderValue::from_static(vary));
     if !headers.contains_key(header::ACCESS_CONTROL_ALLOW_ORIGIN) {
         return;
     }
