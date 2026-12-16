@@ -536,7 +536,6 @@
 	"polls.poll_expired": "Questo sondaggio è terminato.",
 	"polls.poll_layout_type_invalid": "Questo layout del sondaggio non è supportato.",
 	"polls.poll_question_too_long": "Una domanda non può superare {maxLength, plural, one {# carattere} other {# caratteri}}.",
-	"polls.polls_unavailable": "I sondaggi non sono disponibili per il tuo account.",
 	"polls.too_many_poll_answers": "Un sondaggio può avere al massimo {max, plural, one {# risposta} other {# risposte}}.",
 	"premium_and_plans.animated_avatars_require_premium": "Gli avatar animati richiedono Plutonium.",
 	"premium_and_plans.banners_require_premium": "I banner richiedono Plutonium.",

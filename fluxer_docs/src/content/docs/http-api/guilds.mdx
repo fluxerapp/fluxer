@@ -388,7 +388,7 @@ Only the [Admin API](/admin-api/guilds/) sets these bits.
 | MORE_STICKERS<sup>4</sup> | Raises the sticker limit |
 | PARTNERED | Guild has partnered status |
 | PLANNED_JOIN_WAVES | Guild expects large planned waves of new members. Invites aren't paused after a raid |
-| POLLS<sup>7</sup> | Members can create [polls](/http-api/polls/) in the guild even outside the `polls` [experiment](/http-api/experiments/#polls-assignment-object), as long as the experiment is on |
+| POLLS | Deprecated and has no effect. [Polls](/http-api/polls/) are available in every guild |
 | STAGE_CHANNELS | Deprecated and has no effect. Every guild without `STAGE_CHANNELS_DISABLED` has [stage channels](/voice/#stage-channels) |
 | STAGE_CHANNELS_DISABLED<sup>6</sup> | Guild can't create or use [stage channels](/voice/#stage-channels) |
 | RAID_DETECTED | Set together with `INVITES_DISABLED` while invites are paused after a raid |
@@ -419,7 +419,6 @@ Only the [Admin API](/admin-api/guilds/) sets these bits.
 
 <sup>6</sup> Set by instance staff. Stage routes and joins in the guild return `STAGE_CHANNELS_UNAVAILABLE`
 
-<sup>7</sup> Set by instance staff
 
 ## Visiting guilds
 

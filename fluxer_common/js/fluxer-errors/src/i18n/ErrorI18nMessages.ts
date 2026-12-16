@@ -654,7 +654,6 @@ export const ERROR_I18N_MESSAGES = {
 		'A poll has to last between 1 and {maxHours, plural, one {# hour} other {# hours}}.',
 	'polls.poll_expired': 'This poll has ended.',
 	'polls.poll_layout_type_invalid': "This poll layout isn't supported.",
-	'polls.polls_unavailable': "Polls aren't available for your account.",
 	'polls.poll_question_too_long':
 		"A poll question can't be longer than {maxLength, plural, one {# character} other {# characters}}.",
 	'polls.too_many_poll_answers': 'A poll can have up to {max, plural, one {# answer} other {# answers}}.',

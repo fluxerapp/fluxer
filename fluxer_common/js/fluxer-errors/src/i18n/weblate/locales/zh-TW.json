@@ -536,7 +536,6 @@
 	"polls.poll_expired": "這個投票已結束。",
 	"polls.poll_layout_type_invalid": "不支援這種投票版面配置。",
 	"polls.poll_question_too_long": "問題最多只能有 {maxLength} 個字元。",
-	"polls.polls_unavailable": "您的帳號無法使用投票。",
 	"polls.too_many_poll_answers": "一個投票最多只能有 {max} 個答案。",
 	"premium_and_plans.animated_avatars_require_premium": "動態頭像需要 Plutonium。",
 	"premium_and_plans.banners_require_premium": "橫幅需要 Plutonium。",

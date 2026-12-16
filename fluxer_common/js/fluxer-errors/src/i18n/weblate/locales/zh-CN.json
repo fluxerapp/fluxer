@@ -536,7 +536,6 @@
 	"polls.poll_expired": "这个投票已结束。",
 	"polls.poll_layout_type_invalid": "不支持这种投票布局。",
 	"polls.poll_question_too_long": "问题最多只能有 {maxLength} 个字符。",
-	"polls.polls_unavailable": "你的账号无法使用投票。",
 	"polls.too_many_poll_answers": "一个投票最多只能有 {max} 个答案。",
 	"premium_and_plans.animated_avatars_require_premium": "使用动态头像需要开通 Plutonium。",
 	"premium_and_plans.banners_require_premium": "使用横幅需要开通 Plutonium。",

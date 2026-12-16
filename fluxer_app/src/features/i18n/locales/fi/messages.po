@@ -30076,11 +30076,6 @@ msgstr "Kysely päättynyt: {question}"
 msgid "Poll: {question}"
 msgstr "Kysely: {question}"
 
-#. Shown when the server refuses to send a poll because polls are not turned on for this account.
-#: src/features/messaging/state/PollsRollout.ts
-msgid "Polls aren't available for your account."
-msgstr "Kyselyt eivät ole käytettävissä tilillesi."
-
 #. Button label in a popped-out voice window titlebar that restores the content into the main app window.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Pop back in"

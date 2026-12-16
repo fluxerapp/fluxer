@@ -536,7 +536,6 @@
 	"polls.poll_expired": "Ta anketa se je končala.",
 	"polls.poll_layout_type_invalid": "Ta postavitev ankete ni podprta.",
 	"polls.poll_question_too_long": "Vprašanje ima lahko največ {maxLength, plural, one {# znak} two {# znaka} few {# znake} other {# znakov}}.",
-	"polls.polls_unavailable": "Ankete za tvoj račun niso na voljo.",
 	"polls.too_many_poll_answers": "Anketa ima lahko največ {max, plural, one {# odgovor} two {# odgovora} few {# odgovore} other {# odgovorov}}.",
 	"premium_and_plans.animated_avatars_require_premium": "Animirani avatarji zahtevajo naročnino Plutonium.",
 	"premium_and_plans.banners_require_premium": "Pasice zahtevajo naročnino Plutonium.",

@@ -536,7 +536,6 @@
 	"polls.poll_expired": "Diese Umfrage ist beendet.",
 	"polls.poll_layout_type_invalid": "Dieses Umfragelayout wird nicht unterstützt.",
 	"polls.poll_question_too_long": "Eine Frage darf höchstens {maxLength, plural, one {# Zeichen} other {# Zeichen}} lang sein.",
-	"polls.polls_unavailable": "Umfragen sind für dein Konto nicht verfügbar.",
 	"polls.too_many_poll_answers": "Eine Umfrage kann höchstens {max, plural, one {# Antwort} other {# Antworten}} haben.",
 	"premium_and_plans.animated_avatars_require_premium": "Animierte Avatare erfordern Plutonium.",
 	"premium_and_plans.banners_require_premium": "Banner erfordern Plutonium.",

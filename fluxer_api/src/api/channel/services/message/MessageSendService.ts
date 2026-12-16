@@ -47,7 +47,6 @@ import {enqueueThreadSearchSync} from '@app/api/channel/threads/ThreadJobs';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import type {MessageAttachment, MessageEmbed, MessageReference} from '@app/api/database/types/MessageTypes';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
-import {accountPollsActive, webhookPollsActive} from '@app/api/experiment/PollsGate';
 import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
 import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
@@ -85,7 +84,6 @@ import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {CannotForwardPollError} from '@fluxer/errors/src/domains/channel/CannotForwardPollError';
 import {CannotSendPollInPersonalNotesError} from '@fluxer/errors/src/domains/channel/CannotSendPollInPersonalNotesError';
 import {DirectMessagesDisabledError} from '@fluxer/errors/src/domains/channel/DirectMessagesDisabledError';
-import {PollsUnavailableError} from '@fluxer/errors/src/domains/channel/PollsUnavailableError';
 import {UnknownChannelError} from '@fluxer/errors/src/domains/channel/UnknownChannelError';
 import {UnknownMessageError} from '@fluxer/errors/src/domains/channel/UnknownMessageError';
 import {CannotExecuteOnDmError} from '@fluxer/errors/src/domains/core/CannotExecuteOnDmError';
@@ -328,7 +326,6 @@ export class MessageSendService {
 			throw InputValidationError.fromCode('content', ValidationErrorCodes.MUST_START_SESSION_BEFORE_SENDING);
 		}
 		const {channel, guild, member, checkPermission, hasPermission} = parentAuth;
-		await this.assertPollsActive(data, () => accountPollsActive(user, guild?.features));
 		await this.checkMessageSendPermissions({guild, member, channel, data, user, checkPermission, hasPermission});
 		this.ensureMessageRequestIsValid({user, data, guildFeatures: guild?.features ?? null});
 		this.deps.embedAttachmentResolver.validateAttachmentReferences({
@@ -343,22 +340,13 @@ export class MessageSendService {
 		});
 	}
 
-	async validateWebhookForumStarter({
-		webhook,
-		parent,
-		data,
-	}: {
-		webhook: Webhook;
-		parent: Channel;
-		data: MessageRequest;
-	}): Promise<void> {
+	async validateWebhookForumStarter({parent, data}: {parent: Channel; data: MessageRequest}): Promise<void> {
 		if (!parent.guildId) throw new CannotExecuteOnDmError();
 		const guild = await this.deps.gatewayService.getGuildData({
 			guildId: parent.guildId,
 			userId: createUserID(0n),
 			skipMembershipCheck: true,
 		});
-		await this.assertPollsActive(data, () => webhookPollsActive(webhook.creatorId, guild?.features));
 		this.ensureMessageRequestIsValid({user: null, data, guildFeatures: guild?.features ?? null});
 		this.deps.embedAttachmentResolver.validateAttachmentReferences({
 			embeds: data.embeds,
@@ -432,12 +420,6 @@ export class MessageSendService {
 		}
 		if (uploadedAttachmentSizes.length > 0) {
 			this.deps.validationService.validateTotalAttachmentSize(uploadedAttachmentSizes, user, guildFeatures);
-		}
-	}
-
-	private async assertPollsActive(data: MessageRequest, active: () => Promise<boolean>): Promise<void> {
-		if (data.poll && !(await active())) {
-			throw new PollsUnavailableError();
 		}
 	}
 
@@ -705,7 +687,6 @@ export class MessageSendService {
 		}
 		assertAccountNotLimited(user);
 		const {channel, guild, member} = authChannel;
-		await this.assertPollsActive(data, () => accountPollsActive(user, guild?.features));
 		if (
 			(channel.type === ChannelTypes.DM || channel.type === ChannelTypes.GROUP_DM) &&
 			user.id !== SYSTEM_USER_ID &&
@@ -1151,7 +1132,6 @@ export class MessageSendService {
 			userId: createUserID(0n),
 			skipMembershipCheck: true,
 		});
-		await this.assertPollsActive(data, () => webhookPollsActive(webhook.creatorId, guild?.features));
 		const isForwardMessage = this.ensureMessageRequestIsValid({
 			user: null,
 			data,

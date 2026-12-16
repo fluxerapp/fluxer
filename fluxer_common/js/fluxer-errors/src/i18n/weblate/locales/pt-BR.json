@@ -536,7 +536,6 @@
 	"polls.poll_expired": "Esta enquete foi encerrada.",
 	"polls.poll_layout_type_invalid": "Este layout de enquete não é compatível.",
 	"polls.poll_question_too_long": "Uma pergunta não pode ter mais de {maxLength, plural, one {# caractere} other {# caracteres}}.",
-	"polls.polls_unavailable": "As enquetes não estão disponíveis para sua conta.",
 	"polls.too_many_poll_answers": "Uma enquete pode ter até {max, plural, one {# resposta} other {# respostas}}.",
 	"premium_and_plans.animated_avatars_require_premium": "Avatares animados exigem o Plutonium.",
 	"premium_and_plans.banners_require_premium": "Banners exigem o Plutonium.",

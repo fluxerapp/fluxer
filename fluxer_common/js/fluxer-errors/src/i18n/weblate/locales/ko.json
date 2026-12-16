@@ -536,7 +536,6 @@
 	"polls.poll_expired": "이 투표는 종료되었어요.",
 	"polls.poll_layout_type_invalid": "이 투표 레이아웃은 지원되지 않아요.",
 	"polls.poll_question_too_long": "질문은 최대 {maxLength}자까지 쓸 수 있어요.",
-	"polls.polls_unavailable": "이 계정에서는 투표를 사용할 수 없어요.",
 	"polls.too_many_poll_answers": "투표 답변은 최대 {max}개까지 만들 수 있어요.",
 	"premium_and_plans.animated_avatars_require_premium": "움직이는 아바타는 Plutonium이 필요합니다.",
 	"premium_and_plans.banners_require_premium": "배너는 Plutonium이 필요합니다.",

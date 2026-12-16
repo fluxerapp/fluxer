@@ -16,7 +16,6 @@ import {Db, type PreparedQuery} from '@app/api/database/CassandraTypes';
 import type {InstanceConfigurationRow} from '@app/api/database/types/InstanceConfigTypes';
 import {syncChannelThreadsConfig} from '@app/api/experiment/ChannelThreadsGate';
 import {setCachedGuildVisitsConfig} from '@app/api/experiment/GuildVisitsGate';
-import {setCachedPollsConfig} from '@app/api/experiment/PollsGate';
 import {setCachedSelfAssignableRolesConfig} from '@app/api/experiment/SelfAssignableRolesGate';
 import {setCachedFavoritesConfig} from '@app/api/favorites/FavoritesConfig';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
@@ -173,11 +172,6 @@ import {
 	DistributionPricingConfigSchema,
 } from '@fluxer/schema/src/domains/admin/InstanceDistributionPricingSchemas';
 import {
-	type PollsConfig,
-	PollsConfigSchema,
-	type PollsConfigUpdateRequest,
-} from '@fluxer/schema/src/domains/admin/PollsSchemas';
-import {
 	type LegacyPushServiceDeliveryWire,
 	type PushRelayConfig,
 	PushRelayConfigSchema,
@@ -224,7 +218,6 @@ const AUTH_CONFIG_KEY = 'auth_config';
 const ACCOUNTS_CONFIG_KEY = 'accounts_config';
 const GUILD_VISITS_CONFIG_KEY = 'guild_visits_config';
 const SELF_ASSIGNABLE_ROLES_CONFIG_KEY = 'self_assignable_roles_config';
-const POLLS_CONFIG_KEY = 'polls_config';
 const CHANNEL_THREADS_CONFIG_KEY = 'channel_threads_config';
 const FAVORITES_CONFIG_KEY = 'favorites_config';
 const STAGE_CHANNELS_CONFIG_KEY = 'stage_channels_config';
@@ -639,7 +632,6 @@ type StoredConfigSection =
 	| 'accounts'
 	| 'guild visits'
 	| 'self-assignable roles'
-	| 'polls'
 	| 'stage channels'
 	| 'favorites'
 	| 'channel threads'
@@ -1007,10 +999,6 @@ function parseStoredGuildVisitsConfig(raw: string | null): GuildVisitsConfig {
 
 function parseStoredSelfAssignableRolesConfig(raw: string | null): SelfAssignableRolesConfig {
 	return parseStoredConfigOrDefault(SelfAssignableRolesConfigSchema, raw, 'self-assignable roles');
-}
-
-function parseStoredPollsConfig(raw: string | null): PollsConfig {
-	return parseStoredConfigOrDefault(PollsConfigSchema, raw, 'polls');
 }
 
 function parseStoredStageChannelsConfig(raw: string | null): StageChannelsConfig {
@@ -1978,7 +1966,6 @@ export class InstanceConfigRepository {
 		setCachedSelfAssignableRolesConfig(
 			parseStoredSelfAssignableRolesConfig(snapshot.get(SELF_ASSIGNABLE_ROLES_CONFIG_KEY) ?? null),
 		);
-		setCachedPollsConfig(parseStoredPollsConfig(snapshot.get(POLLS_CONFIG_KEY) ?? null));
 		setCachedStageChannelsConfig(parseStoredStageChannelsConfig(snapshot.get(STAGE_CHANNELS_CONFIG_KEY) ?? null));
 		setCachedFavoritesConfig(parseStoredFavoritesConfig(snapshot.get(FAVORITES_CONFIG_KEY) ?? null));
 		syncChannelThreadsConfig(snapshot.get(CHANNEL_THREADS_CONFIG_KEY) ?? null, parseStoredChannelThreadsConfig);
@@ -2057,7 +2044,6 @@ export class InstanceConfigRepository {
 		setCachedEmailDeliveryState(null);
 		setCachedGuildVisitsConfig(null);
 		setCachedSelfAssignableRolesConfig(null);
-		setCachedPollsConfig(null);
 		setCachedStageChannelsConfig(null);
 		setCachedFavoritesConfig(null);
 		syncChannelThreadsConfig(null, parseStoredChannelThreadsConfig);
@@ -2622,20 +2608,6 @@ export class InstanceConfigRepository {
 			),
 		);
 		setCachedSelfAssignableRolesConfig(config);
-		return config;
-	}
-
-	async getPollsConfig(): Promise<PollsConfig> {
-		const config = parseStoredPollsConfig(await this.getConfig(POLLS_CONFIG_KEY));
-		setCachedPollsConfig(config);
-		return config;
-	}
-
-	async updatePollsConfig(patch: PollsConfigUpdateRequest): Promise<PollsConfig> {
-		const config = await this.updateStoredConfig(POLLS_CONFIG_KEY, (raw) =>
-			validateStoredConfig(PollsConfigSchema, {...parseStoredPollsConfig(raw), ...omitUndefined(patch)}, 'polls'),
-		);
-		setCachedPollsConfig(config);
 		return config;
 	}
 

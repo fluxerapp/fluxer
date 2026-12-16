@@ -490,7 +490,6 @@ export class WebhookService {
 		const threadName = forumPost?.thread_name;
 		if (threadName !== undefined && !thread) {
 			await this.channelService.messages.send.validateWebhookForumStarter({
-				webhook,
 				parent: channel,
 				data: messageData,
 			});

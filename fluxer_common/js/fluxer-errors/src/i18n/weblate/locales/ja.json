@@ -536,7 +536,6 @@
 	"polls.poll_expired": "この投票は終了しました。",
 	"polls.poll_layout_type_invalid": "この投票のレイアウトはサポートされていません。",
 	"polls.poll_question_too_long": "質問は{maxLength}文字以内にしてください。",
-	"polls.polls_unavailable": "このアカウントでは投票を利用できません。",
 	"polls.too_many_poll_answers": "投票の回答は{max}個までです。",
 	"premium_and_plans.animated_avatars_require_premium": "アニメーションアバターにはPlutoniumが必要です。",
 	"premium_and_plans.banners_require_premium": "バナーにはPlutoniumが必要です。",

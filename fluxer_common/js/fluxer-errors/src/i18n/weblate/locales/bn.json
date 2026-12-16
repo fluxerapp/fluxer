@@ -536,7 +536,6 @@
 	"polls.poll_expired": "এই পোল শেষ হয়ে গেছে।",
 	"polls.poll_layout_type_invalid": "এই পোল লেআউট সমর্থিত নয়।",
 	"polls.poll_question_too_long": "প্রশ্ন সর্বোচ্চ {maxLength, plural, one {#টি অক্ষর} other {#টি অক্ষর}} হতে পারে।",
-	"polls.polls_unavailable": "আপনার অ্যাকাউন্টে পোল পাওয়া যাচ্ছে না।",
 	"polls.too_many_poll_answers": "পোলে সর্বোচ্চ {max, plural, one {#টি উত্তর} other {#টি উত্তর}} থাকতে পারে।",
 	"premium_and_plans.animated_avatars_require_premium": "অ্যানিমেটেড অ্যাভাটারের জন্য Plutonium দরকার।",
 	"premium_and_plans.banners_require_premium": "ব্যানারের জন্য Plutonium দরকার।",

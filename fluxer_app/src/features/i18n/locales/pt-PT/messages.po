@@ -30074,11 +30074,6 @@ msgstr "Sondagem terminada: {question}"
 msgid "Poll: {question}"
 msgstr "Sondagem: {question}"
 
-#. Shown when the server refuses to send a poll because polls are not turned on for this account.
-#: src/features/messaging/state/PollsRollout.ts
-msgid "Polls aren't available for your account."
-msgstr "As sondagens não estão disponíveis para a tua conta."
-
 #. Button label in a popped-out voice window titlebar that restores the content into the main app window.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Pop back in"

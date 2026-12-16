@@ -536,7 +536,6 @@
 	"polls.poll_expired": "Aquesta enquesta ha acabat.",
 	"polls.poll_layout_type_invalid": "Aquest disseny d'enquesta no és compatible.",
 	"polls.poll_question_too_long": "Una pregunta no pot tenir més de {maxLength, plural, one {# caràcter} other {# caràcters}}.",
-	"polls.polls_unavailable": "Les enquestes no estan disponibles per al teu compte.",
 	"polls.too_many_poll_answers": "Una enquesta pot tenir fins a {max, plural, one {# resposta} other {# respostes}}.",
 	"premium_and_plans.animated_avatars_require_premium": "Els avatars animats requereixen Plutonium.",
 	"premium_and_plans.banners_require_premium": "Els bàners requereixen Plutonium.",

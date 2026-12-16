@@ -30076,11 +30076,6 @@ msgstr "투표 종료됨: {question}"
 msgid "Poll: {question}"
 msgstr "투표: {question}"
 
-#. Shown when the server refuses to send a poll because polls are not turned on for this account.
-#: src/features/messaging/state/PollsRollout.ts
-msgid "Polls aren't available for your account."
-msgstr "이 계정에서는 투표를 사용할 수 없어요."
-
 #. Button label in a popped-out voice window titlebar that restores the content into the main app window.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Pop back in"

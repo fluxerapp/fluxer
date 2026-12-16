@@ -44130,7 +44130,7 @@
 					"Guild cannot create or run stage channels",
 					"Guild can set up self-assignable role sections and turn on SELF_ASSIGNABLE_ROLES_ENABLED, even when the self_assignable_roles experiment leaves out the member making the change",
 					"Members can add and remove the roles in self_assignable_role_sections on themselves",
-					"Everyone who can send polls in the guild can create them while the polls experiment is on"
+					"Deprecated and has no effect: polls are available in every guild"
 				],
 				"type": "string"
 			},
@@ -45834,11 +45834,11 @@
 				"properties": {
 					"enabled": {
 						"type": "boolean",
-						"description": "Whether this person can create polls outside guilds with the POLLS feature"
+						"description": "Always true. Polls are available to every account, bot and webhook"
 					},
 					"experiment_enabled": {
 						"default": false,
-						"description": "Whether polls are on for the instance. While false, nobody can create polls, even in POLLS guilds",
+						"description": "Always true. Kept for older clients",
 						"type": "boolean"
 					}
 				},
@@ -50599,7 +50599,6 @@
 					"PASSKEY_AUTHENTICATION_FAILED",
 					"PASSKEY_CONFIRMATION_REQUIRED",
 					"POLL_EXPIRED",
-					"POLLS_UNAVAILABLE",
 					"PREMIUM_PURCHASE_BLOCKED",
 					"PREVIEW_MUST_BE_JPEG",
 					"PROCESSING_FAILED",
@@ -51012,7 +51011,6 @@
 					"Passkey authentication failed.",
 					"Use one of your passkeys to confirm it works before you turn on passkey two-factor authentication.",
 					"This poll has ended.",
-					"Polls aren't available for your account.",
 					"You can't make this purchase right now.",
 					"Preview must be JPEG.",
 					"We couldn't process the request. Please try again.",

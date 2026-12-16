@@ -536,7 +536,6 @@
 	"polls.poll_expired": "Omröstningen har avslutats.",
 	"polls.poll_layout_type_invalid": "Den här omröstningslayouten stöds inte.",
 	"polls.poll_question_too_long": "En fråga kan inte vara längre än {maxLength, plural, one {# tecken} other {# tecken}}.",
-	"polls.polls_unavailable": "Omröstningar är inte tillgängliga för ditt konto.",
 	"polls.too_many_poll_answers": "En omröstning kan ha högst {max, plural, one {# svar} other {# svar}}.",
 	"premium_and_plans.animated_avatars_require_premium": "Animerade avatarer kräver Plutonium.",
 	"premium_and_plans.banners_require_premium": "Bannrar kräver Plutonium.",
