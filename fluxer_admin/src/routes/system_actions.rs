@@ -237,7 +237,6 @@ pub async fn instance_config_post(
             "update_self_assignable_roles" => {
                 experiments::build_self_assignable_roles_update(&form).map_err(FlashData::error)
             }
-            "update_polls" => experiments::build_polls_update(&form).map_err(FlashData::error),
             "update_favorites" => {
                 experiments::build_favorites_update(&form).map_err(FlashData::error)
             }

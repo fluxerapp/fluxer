@@ -536,7 +536,6 @@
 	"polls.poll_expired": "Táto anketa sa skončila.",
 	"polls.poll_layout_type_invalid": "Toto rozloženie ankety nie je podporované.",
 	"polls.poll_question_too_long": "Otázka môže mať najviac {maxLength, plural, one {# znak} few {# znaky} many {# znaku} other {# znakov}}.",
-	"polls.polls_unavailable": "Ankety nie sú pre tvoj účet dostupné.",
 	"polls.too_many_poll_answers": "Anketa môže mať najviac {max, plural, one {# odpoveď} few {# odpovede} many {# odpovede} other {# odpovedí}}.",
 	"premium_and_plans.animated_avatars_require_premium": "Animované avatary vyžadujú predplatné Plutonium.",
 	"premium_and_plans.banners_require_premium": "Bannery vyžadujú predplatné Plutonium.",

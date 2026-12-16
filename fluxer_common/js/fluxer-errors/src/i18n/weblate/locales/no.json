@@ -536,7 +536,6 @@
 	"polls.poll_expired": "Denne avstemningen er avsluttet.",
 	"polls.poll_layout_type_invalid": "Dette avstemningsoppsettet støttes ikke.",
 	"polls.poll_question_too_long": "Et spørsmål kan ikke være lengre enn {maxLength, plural, one {# tegn} other {# tegn}}.",
-	"polls.polls_unavailable": "Avstemninger er ikke tilgjengelige for kontoen din.",
 	"polls.too_many_poll_answers": "En avstemning kan ha opptil {max, plural, one {# svar} other {# svar}}.",
 	"premium_and_plans.animated_avatars_require_premium": "Animerte avatarer krever Plutonium.",
 	"premium_and_plans.banners_require_premium": "Bannere krever Plutonium.",

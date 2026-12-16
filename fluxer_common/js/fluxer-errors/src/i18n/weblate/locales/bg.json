@@ -536,7 +536,6 @@
 	"polls.poll_expired": "Тази анкета приключи.",
 	"polls.poll_layout_type_invalid": "Този изглед на анкета не се поддържа.",
 	"polls.poll_question_too_long": "Въпросът може да е най-много {maxLength, plural, one {# знак} other {# знака}}.",
-	"polls.polls_unavailable": "Анкетите не са достъпни за твоя профил.",
 	"polls.too_many_poll_answers": "Анкетата може да има най-много {max, plural, one {# отговор} other {# отговора}}.",
 	"premium_and_plans.animated_avatars_require_premium": "Анимираните аватари изискват Plutonium.",
 	"premium_and_plans.banners_require_premium": "Банерите изискват Plutonium.",

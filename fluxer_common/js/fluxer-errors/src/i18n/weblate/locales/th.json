@@ -536,7 +536,6 @@
 	"polls.poll_expired": "โพลนี้ปิดแล้ว",
 	"polls.poll_layout_type_invalid": "ไม่รองรับเลย์เอาต์โพลนี้",
 	"polls.poll_question_too_long": "คำถามยาวได้ไม่เกิน {maxLength} ตัวอักษร",
-	"polls.polls_unavailable": "บัญชีของคุณใช้โพลไม่ได้",
 	"polls.too_many_poll_answers": "โพลมีคำตอบได้ไม่เกิน {max} ข้อ",
 	"premium_and_plans.animated_avatars_require_premium": "รูปโปรไฟล์แบบเคลื่อนไหวต้องใช้ Plutonium",
 	"premium_and_plans.banners_require_premium": "แบนเนอร์ต้องใช้ Plutonium",

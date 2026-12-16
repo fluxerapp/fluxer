@@ -30076,11 +30076,6 @@ msgstr "Omröstning avslutad: {question}"
 msgid "Poll: {question}"
 msgstr "Omröstning: {question}"
 
-#. Shown when the server refuses to send a poll because polls are not turned on for this account.
-#: src/features/messaging/state/PollsRollout.ts
-msgid "Polls aren't available for your account."
-msgstr "Omröstningar är inte tillgängliga för ditt konto."
-
 #. Button label in a popped-out voice window titlebar that restores the content into the main app window.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Pop back in"

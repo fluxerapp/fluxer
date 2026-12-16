@@ -7,13 +7,7 @@ import {getProtectedLocalStorage} from '@app/features/platform/state/ProtectedWe
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import {experimentActiveForUserOrGuild} from '@fluxer/schema/src/domains/experiment/ExperimentBucket';
 import {INERT_EXPERIMENT_ASSIGNMENTS_RESPONSE} from '@fluxer/schema/src/domains/experiment/ExperimentSchemas';
-import {msg} from '@lingui/core/macro';
 import {makeAutoObservable, reaction} from 'mobx';
-
-export const POLLS_UNAVAILABLE_DESCRIPTOR = msg({
-	message: "Polls aren't available for your account.",
-	comment: 'Shown when the server refuses to send a poll because polls are not turned on for this account.',
-});
 
 const POLLS_ROLLOUT_STORAGE_KEY = 'polls_rollout_users';
 
@@ -78,10 +72,6 @@ class PollsRolloutSelector {
 			guildFeatures: guild?.features,
 			guildFeature: GuildFeatures.POLLS,
 		});
-	}
-
-	handleUnavailable(): void {
-		ExperimentAssignments.refreshNow();
 	}
 
 	private remember(userId: string, enabled: boolean): void {

@@ -21,7 +21,6 @@ import {
 	resolveMessageQueueRequestOutcomeDecision,
 	resolveMessageQueueSendExecutionDecision,
 } from '@app/features/messaging/state/MessageQueueStateMachine';
-import PollsRollout, {POLLS_UNAVAILABLE_DESCRIPTOR} from '@app/features/messaging/state/PollsRollout';
 import {planTextareaAttachmentCancellation} from '@app/features/messaging/state/TextareaAttachmentUploadCancellation';
 import {
 	abortMultipartAttachmentUploads,
@@ -1121,12 +1120,6 @@ class MessageQueue extends Queue<MessageQueuePayload, RestResponse<Message> | un
 			) {
 				showDmActionErrorModal(error);
 			}
-			return;
-		}
-		if (getApiErrorBody(error)?.code === APIErrorCodes.POLLS_UNAVAILABLE) {
-			PollsRollout.handleUnavailable();
-			const systemMessage = createSystemMessage(channelId, i18n._(POLLS_UNAVAILABLE_DESCRIPTOR));
-			MessageCommands.createOptimistic(channelId, systemMessage.toJSON());
 			return;
 		}
 		if (getApiErrorBody(error)?.code === APIErrorCodes.CONTENT_BLOCKED) {

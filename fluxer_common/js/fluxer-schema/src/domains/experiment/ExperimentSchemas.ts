@@ -8,7 +8,6 @@ import {
 import {FavoritesAssignmentResponse} from '@fluxer/schema/src/domains/admin/FavoritesConfigSchemas';
 import {GuildVisitsAssignmentResponse} from '@fluxer/schema/src/domains/admin/GuildVisitsSchemas';
 import {PlutoniumPageAssignmentResponse} from '@fluxer/schema/src/domains/admin/PlutoniumPageSchemas';
-import {PollsAssignmentResponse} from '@fluxer/schema/src/domains/admin/PollsSchemas';
 import {SelfAssignableRolesAssignmentResponse} from '@fluxer/schema/src/domains/admin/SelfAssignableRolesSchemas';
 import {INERT_VOICE_P2P_ASSIGNMENT, VoiceP2pAssignmentResponse} from '@fluxer/schema/src/domains/admin/VoiceP2pSchemas';
 
@@ -51,6 +50,11 @@ export type ExperimentDeliveryConfigUpdateRequest = z.infer<typeof ExperimentDel
 export const ExperimentDeliveryConfigResponse = ExperimentDeliveryConfigSchema;
 
 export type ExperimentDeliveryConfigResponse = z.infer<typeof ExperimentDeliveryConfigResponse>;
+
+export const PollsAssignmentResponse = z.object({
+	enabled: z.boolean().describe('Always true. Polls are available to every account, bot and webhook'),
+	experiment_enabled: z.boolean().default(false).describe('Always true. Kept for older clients'),
+});
 
 const ExperimentAssignmentsSchema = z.object({
 	domain_migration: DomainMigrationAssignmentResponse.optional(),

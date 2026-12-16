@@ -536,7 +536,6 @@
 	"polls.poll_expired": "Ta ankieta została zakończona.",
 	"polls.poll_layout_type_invalid": "Ten układ ankiety nie jest obsługiwany.",
 	"polls.poll_question_too_long": "Pytanie może mieć najwyżej {maxLength, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}.",
-	"polls.polls_unavailable": "Ankiety nie są dostępne dla Twojego konta.",
 	"polls.too_many_poll_answers": "Ankieta może mieć najwyżej {max, plural, one {# odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}}.",
 	"premium_and_plans.animated_avatars_require_premium": "Animowane awatary wymagają Plutonium.",
 	"premium_and_plans.banners_require_premium": "Banery wymagają Plutonium.",

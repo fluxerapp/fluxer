@@ -536,7 +536,6 @@
 	"polls.poll_expired": "Αυτή η δημοσκόπηση έληξε.",
 	"polls.poll_layout_type_invalid": "Αυτή η διάταξη δημοσκόπησης δεν υποστηρίζεται.",
 	"polls.poll_question_too_long": "Μια ερώτηση δεν μπορεί να ξεπερνά {maxLength, plural, one {# χαρακτήρα} other {# χαρακτήρες}}.",
-	"polls.polls_unavailable": "Οι δημοσκοπήσεις δεν είναι διαθέσιμες για τον λογαριασμό σας.",
 	"polls.too_many_poll_answers": "Μια δημοσκόπηση μπορεί να έχει έως {max, plural, one {# απάντηση} other {# απαντήσεις}}.",
 	"premium_and_plans.animated_avatars_require_premium": "Οι κινούμενες εικόνες προφίλ απαιτούν Plutonium.",
 	"premium_and_plans.banners_require_premium": "Τα banner απαιτούν Plutonium.",

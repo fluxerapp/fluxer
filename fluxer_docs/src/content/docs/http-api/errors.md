@@ -310,7 +310,6 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `PASSWORD_SIGN_IN_REQUIRED` | Sign in to this account with its password |
 | `PERSONAL_NOTES_DISABLED` | Personal notes are turned off on this instance |
 | `POLL_EXPIRED` | This poll has ended |
-| `POLLS_UNAVAILABLE` | Polls aren't available for your account |
 | `POLL_VOTE_EMAIL_VERIFICATION_REQUIRED` | Email verification is required for this action |
 | `PREMIUM_PURCHASE_BLOCKED` | You can't make this purchase right now |
 | `PREVIEW_MUST_BE_JPEG` | Preview must be JPEG |

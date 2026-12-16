@@ -536,7 +536,6 @@
 	"polls.poll_expired": "Це опитування завершено.",
 	"polls.poll_layout_type_invalid": "Такий макет опитування не підтримується.",
 	"polls.poll_question_too_long": "Запитання може містити не більше {maxLength, plural, one {# символу} few {# символів} many {# символів} other {# символу}}.",
-	"polls.polls_unavailable": "Опитування недоступні для вашого облікового запису.",
 	"polls.too_many_poll_answers": "В опитуванні може бути не більше {max, plural, one {# відповіді} few {# відповідей} many {# відповідей} other {# відповіді}}.",
 	"premium_and_plans.animated_avatars_require_premium": "Для анімованих аватарів потрібна підписка Plutonium.",
 	"premium_and_plans.banners_require_premium": "Для банерів потрібна підписка Plutonium.",

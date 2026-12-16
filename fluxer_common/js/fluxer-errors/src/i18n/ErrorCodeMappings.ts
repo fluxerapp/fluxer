@@ -462,7 +462,6 @@ export const ErrorCodeToI18nKey = {
 	[APIErrorCodes.MAX_POLL_VOTES]: 'polls.max_poll_votes',
 	[APIErrorCodes.NOT_A_POLL_MESSAGE]: 'polls.not_a_poll_message',
 	[APIErrorCodes.POLL_EXPIRED]: 'polls.poll_expired',
-	[APIErrorCodes.POLLS_UNAVAILABLE]: 'polls.polls_unavailable',
 	[APIErrorCodes.POLL_VOTE_EMAIL_VERIFICATION_REQUIRED]: 'account.email_verification_required',
 	[APIErrorCodes.UNCLAIMED_ACCOUNT_CANNOT_VOTE]: 'account.unclaimed_cannot_vote',
 	[APIErrorCodes.UNKNOWN_POLL_ANSWER]: 'unknown_entities.unknown_poll_answer',

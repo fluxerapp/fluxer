@@ -536,7 +536,6 @@
 	"polls.poll_expired": "Polling ini sudah berakhir.",
 	"polls.poll_layout_type_invalid": "Tata letak polling ini tidak didukung.",
 	"polls.poll_question_too_long": "Pertanyaan tidak boleh lebih dari {maxLength} karakter.",
-	"polls.polls_unavailable": "Polling tidak tersedia untuk akunmu.",
 	"polls.too_many_poll_answers": "Polling bisa punya maksimal {max} jawaban.",
 	"premium_and_plans.animated_avatars_require_premium": "Avatar animasi butuh Plutonium.",
 	"premium_and_plans.banners_require_premium": "Banner butuh Plutonium.",

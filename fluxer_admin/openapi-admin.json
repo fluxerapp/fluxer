@@ -16176,7 +16176,6 @@
 					"accounts": {"$ref": "#/components/schemas/AccountsConfigSchema"},
 					"guild_visits": {"$ref": "#/components/schemas/GuildVisitsConfigResponse"},
 					"self_assignable_roles": {"$ref": "#/components/schemas/SelfAssignableRolesConfigResponse"},
-					"polls": {"$ref": "#/components/schemas/PollsConfigResponse"},
 					"stage_channels": {"$ref": "#/components/schemas/StageChannelsConfigResponse"},
 					"favorites": {"$ref": "#/components/schemas/FavoritesConfigResponse"},
 					"experiment_delivery": {"$ref": "#/components/schemas/ExperimentDeliveryConfigResponse"},
@@ -16681,7 +16680,6 @@
 					"accounts",
 					"guild_visits",
 					"self_assignable_roles",
-					"polls",
 					"stage_channels",
 					"favorites",
 					"experiment_delivery",
@@ -16913,7 +16911,6 @@
 						"nullable": true,
 						"allOf": [{"$ref": "#/components/schemas/SelfAssignableRolesConfigUpdateRequest"}]
 					},
-					"polls": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/PollsConfigUpdateRequest"}]},
 					"stage_channels": {
 						"nullable": true,
 						"allOf": [{"$ref": "#/components/schemas/StageChannelsConfigUpdateRequest"}]
@@ -20491,7 +20488,7 @@
 					"Guild cannot create or run stage channels",
 					"Guild can set up self-assignable role sections and turn on SELF_ASSIGNABLE_ROLES_ENABLED, even when the self_assignable_roles experiment leaves out the member making the change",
 					"Members can add and remove the roles in self_assignable_role_sections on themselves",
-					"Everyone who can send polls in the guild can create them while the polls experiment is on"
+					"Deprecated and has no effect: polls are available in every guild"
 				],
 				"type": "string"
 			},
@@ -23632,46 +23629,6 @@
 					}
 				}
 			},
-			"PollsConfigUpdateRequest": {
-				"type": "object",
-				"properties": {
-					"enabled": {
-						"type": "boolean",
-						"description": "Whether polls can be created at all. While false, nobody can create polls, even in POLLS guilds"
-					},
-					"user_basis_points": {
-						"type": "integer",
-						"minimum": 0,
-						"maximum": 10000,
-						"description": "Share of people who can use polls, in basis points where 10000 is everyone"
-					},
-					"user_salt": {
-						"type": "string",
-						"minLength": 1,
-						"maxLength": 64,
-						"pattern": "^[\\x20-\\x7e]+$",
-						"description": "Text mixed into the rollout pick, where a new value picks a different set of people"
-					},
-					"included_user_ids": {
-						"maxItems": 1000,
-						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
-						"description": "People who can always use polls"
-					},
-					"included_guild_ids": {
-						"maxItems": 1000,
-						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
-						"description": "Communities whose members can always use polls"
-					},
-					"excluded_user_ids": {
-						"maxItems": 1000,
-						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
-						"description": "People who can never use polls, checked before the included lists"
-					}
-				}
-			},
 			"SelfAssignableRolesConfigUpdateRequest": {
 				"type": "object",
 				"properties": {
@@ -24764,61 +24721,6 @@
 					"auto_close_ms",
 					"moderator_grace_ms",
 					"watch_coalesce_ms"
-				],
-				"additionalProperties": false
-			},
-			"PollsConfigResponse": {
-				"type": "object",
-				"properties": {
-					"enabled": {
-						"default": false,
-						"type": "boolean",
-						"description": "Whether polls can be created at all. While false, nobody can create polls, even in POLLS guilds"
-					},
-					"user_basis_points": {
-						"default": 0,
-						"type": "integer",
-						"minimum": 0,
-						"maximum": 10000,
-						"description": "Share of people who can use polls, in basis points where 10000 is everyone"
-					},
-					"user_salt": {
-						"default": "polls-v1",
-						"type": "string",
-						"minLength": 1,
-						"maxLength": 64,
-						"pattern": "^[\\x20-\\x7e]+$",
-						"description": "Text mixed into the rollout pick, where a new value picks a different set of people"
-					},
-					"included_user_ids": {
-						"default": [],
-						"maxItems": 1000,
-						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
-						"description": "People who can always use polls"
-					},
-					"included_guild_ids": {
-						"default": [],
-						"maxItems": 1000,
-						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
-						"description": "Communities whose members can always use polls"
-					},
-					"excluded_user_ids": {
-						"default": [],
-						"maxItems": 1000,
-						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
-						"description": "People who can never use polls, checked before the included lists"
-					}
-				},
-				"required": [
-					"enabled",
-					"user_basis_points",
-					"user_salt",
-					"included_user_ids",
-					"included_guild_ids",
-					"excluded_user_ids"
 				],
 				"additionalProperties": false
 			},
@@ -26406,7 +26308,6 @@
 					"PASSKEY_AUTHENTICATION_FAILED",
 					"PASSKEY_CONFIRMATION_REQUIRED",
 					"POLL_EXPIRED",
-					"POLLS_UNAVAILABLE",
 					"PREMIUM_PURCHASE_BLOCKED",
 					"PREVIEW_MUST_BE_JPEG",
 					"PROCESSING_FAILED",
@@ -26819,7 +26720,6 @@
 					"Passkey authentication failed.",
 					"Use one of your passkeys to confirm it works before you turn on passkey two-factor authentication.",
 					"This poll has ended.",
-					"Polls aren't available for your account.",
 					"You can't make this purchase right now.",
 					"Preview must be JPEG.",
 					"We couldn't process the request. Please try again.",

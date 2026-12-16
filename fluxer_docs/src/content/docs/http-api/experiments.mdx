@@ -89,10 +89,10 @@ The instance admin sets the rollout in the [self-assignable roles configuration]
 
 | Field | Type | Description |
 | --- | --- | --- |
-| enabled | boolean | Whether the caller can create [polls](/http-api/polls/). Voting on, ending and listing voters of polls that were already sent works without it |
-| experiment_enabled | boolean | Whether polls are on for the instance. While it's true, anyone can create polls in guilds with the `POLLS` [feature](/http-api/guilds/#guild-features). While it's false, nobody can create polls |
+| enabled | boolean | Always true |
+| experiment_enabled | boolean | Always true |
 
-The instance admin sets the rollout in the [polls configuration](/admin-api/instance/#polls-configuration-object). Polls that were already sent still show for everyone, and they still end and post their results when they expire.
+[Polls](/http-api/polls/) are available to every account, bot and webhook. The assignment is always `{"enabled": true, "experiment_enabled": true}`. It's kept for older clients that hide polls without it.
 
 ## Favorites assignment object
 

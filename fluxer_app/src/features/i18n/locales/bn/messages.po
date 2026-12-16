@@ -30070,11 +30070,6 @@ msgstr "পোল শেষ হয়েছে: {question}"
 msgid "Poll: {question}"
 msgstr "পোল: {question}"
 
-#. Shown when the server refuses to send a poll because polls are not turned on for this account.
-#: src/features/messaging/state/PollsRollout.ts
-msgid "Polls aren't available for your account."
-msgstr "আপনার অ্যাকাউন্টে পোল পাওয়া যাচ্ছে না।"
-
 #. Button label in a popped-out voice window titlebar that restores the content into the main app window.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Pop back in"

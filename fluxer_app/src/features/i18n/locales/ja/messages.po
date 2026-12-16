@@ -30076,11 +30076,6 @@ msgstr "投票が終了しました：{question}"
 msgid "Poll: {question}"
 msgstr "投票：{question}"
 
-#. Shown when the server refuses to send a poll because polls are not turned on for this account.
-#: src/features/messaging/state/PollsRollout.ts
-msgid "Polls aren't available for your account."
-msgstr "このアカウントでは投票を利用できません。"
-
 #. Button label in a popped-out voice window titlebar that restores the content into the main app window.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Pop back in"

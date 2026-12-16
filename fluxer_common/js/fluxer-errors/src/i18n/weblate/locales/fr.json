@@ -536,7 +536,6 @@
 	"polls.poll_expired": "Ce sondage est terminé.",
 	"polls.poll_layout_type_invalid": "Cette mise en page de sondage n'est pas prise en charge.",
 	"polls.poll_question_too_long": "Une question ne peut pas dépasser {maxLength, plural, one {# caractère} other {# caractères}}.",
-	"polls.polls_unavailable": "Les sondages ne sont pas disponibles pour votre compte.",
 	"polls.too_many_poll_answers": "Un sondage peut avoir jusqu'à {max, plural, one {# réponse} other {# réponses}}.",
 	"premium_and_plans.animated_avatars_require_premium": "Les avatars animés nécessitent un abonnement Plutonium.",
 	"premium_and_plans.banners_require_premium": "Les bannières nécessitent un abonnement Plutonium.",

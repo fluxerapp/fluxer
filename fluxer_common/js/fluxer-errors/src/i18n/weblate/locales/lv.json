@@ -536,7 +536,6 @@
 	"polls.poll_expired": "Šī aptauja ir beigusies.",
 	"polls.poll_layout_type_invalid": "Šis aptaujas izkārtojums netiek atbalstīts.",
 	"polls.poll_question_too_long": "Jautājumā var būt ne vairāk kā {maxLength, plural, zero {# rakstzīmes} one {# rakstzīme} other {# rakstzīmes}}.",
-	"polls.polls_unavailable": "Aptaujas tavam kontam nav pieejamas.",
 	"polls.too_many_poll_answers": "Aptaujā var būt ne vairāk kā {max, plural, zero {# atbildes} one {# atbilde} other {# atbildes}}.",
 	"premium_and_plans.animated_avatars_require_premium": "Animētiem avatāriem nepieciešams Plutonium abonements.",
 	"premium_and_plans.banners_require_premium": "Baneriem nepieciešams Plutonium abonements.",

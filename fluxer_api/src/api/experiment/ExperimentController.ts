@@ -13,7 +13,6 @@ import {Headers as HttpHeaders} from '@fluxer/constants/src/Headers';
 import {resolveDomainMigrationAssignment} from '@fluxer/schema/src/domains/admin/DomainMigrationSchemas';
 import {favoritesUserActive} from '@fluxer/schema/src/domains/admin/FavoritesConfigSchemas';
 import {guildVisitsUserActive} from '@fluxer/schema/src/domains/admin/GuildVisitsSchemas';
-import {pollsUserActive} from '@fluxer/schema/src/domains/admin/PollsSchemas';
 import {selfAssignableRolesAccountActive} from '@fluxer/schema/src/domains/admin/SelfAssignableRolesSchemas';
 import {resolveVoiceP2pAssignment} from '@fluxer/schema/src/domains/admin/VoiceP2pSchemas';
 import {ExperimentAssignmentsResponse} from '@fluxer/schema/src/domains/experiment/ExperimentSchemas';
@@ -42,7 +41,6 @@ export function ExperimentController(app: HonoApp) {
 				geoip,
 				guildVisitsConfig,
 				selfAssignableRolesConfig,
-				pollsConfig,
 				favoritesConfig,
 			] = await Promise.all([
 				instanceConfigRepository.getExperimentDeliveryConfig(),
@@ -52,7 +50,6 @@ export function ExperimentController(app: HonoApp) {
 				lookupGeoip(ctx.req.raw),
 				instanceConfigRepository.getGuildVisitsConfig(),
 				instanceConfigRepository.getSelfAssignableRolesConfig(),
-				instanceConfigRepository.getPollsConfig(),
 				instanceConfigRepository.getFavoritesConfig(),
 			]);
 			const user = ctx.get('user');
@@ -61,7 +58,6 @@ export function ExperimentController(app: HonoApp) {
 				domainMigrationConfig,
 				voiceP2pConfig,
 				selfAssignableRolesConfig,
-				pollsConfig,
 				favoritesConfig,
 			]);
 			const body: ExperimentAssignmentsResponse = {
@@ -80,7 +76,7 @@ export function ExperimentController(app: HonoApp) {
 						),
 						experiment_enabled: selfAssignableRolesConfig.enabled,
 					},
-					polls: {enabled: pollsUserActive(pollsConfig, userId, targeting), experiment_enabled: pollsConfig.enabled},
+					polls: {enabled: true, experiment_enabled: true},
 					favorites: {
 						enabled: favoritesUserActive(favoritesConfig, userId, targeting),
 						experiment_enabled: favoritesConfig.enabled,

@@ -536,7 +536,6 @@
 	"polls.poll_expired": "Ši apklausa baigėsi.",
 	"polls.poll_layout_type_invalid": "Šis apklausos išdėstymas nepalaikomas.",
 	"polls.poll_question_too_long": "Klausimas negali būti ilgesnis nei {maxLength, plural, one {# simbolis} few {# simboliai} many {# simbolio} other {# simbolių}}.",
-	"polls.polls_unavailable": "Apklausos jūsų paskyrai nepasiekiamos.",
 	"polls.too_many_poll_answers": "Apklausoje gali būti ne daugiau kaip {max, plural, one {# atsakymas} few {# atsakymai} many {# atsakymo} other {# atsakymų}}.",
 	"premium_and_plans.animated_avatars_require_premium": "Animuotiems avatarams reikia Plutonium prenumeratos.",
 	"premium_and_plans.banners_require_premium": "Reklamjuostėms reikia Plutonium prenumeratos.",

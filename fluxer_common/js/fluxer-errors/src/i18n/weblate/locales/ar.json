@@ -536,7 +536,6 @@
 	"polls.poll_expired": "انتهى هذا الاستطلاع.",
 	"polls.poll_layout_type_invalid": "تخطيط الاستطلاع هذا غير مدعوم.",
 	"polls.poll_question_too_long": "الحد الأقصى لطول السؤال هو {maxLength} حرفًا.",
-	"polls.polls_unavailable": "الاستطلاعات غير متاحة لحسابك.",
 	"polls.too_many_poll_answers": "الحد الأقصى لعدد إجابات الاستطلاع هو {max}.",
 	"premium_and_plans.animated_avatars_require_premium": "الصور الرمزية المتحركة تتطلب Plutonium.",
 	"premium_and_plans.banners_require_premium": "اللافتات تتطلب Plutonium.",
