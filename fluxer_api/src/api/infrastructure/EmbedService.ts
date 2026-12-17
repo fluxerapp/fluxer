@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {isAnimatedOwnVideo} from '@app/api/attachment/AttachmentMediaAccess';
 import {isGuardedAttachmentUrl} from '@app/api/attachment/AttachmentPublicUrl';
 import {stripOwnAttachmentSignature} from '@app/api/attachment/AttachmentUrls';
 import type {ChannelID, MessageID} from '@app/api/BrandedTypes';
@@ -100,9 +101,22 @@ export class EmbedService {
 		options: UnfurlOptions = {},
 	): Promise<ProcessedUrlEmbeds> {
 		const result = await this.unfurlerService.unfurlWithCachePolicy(url, nsfwMode, options);
-		return {
-			embeds: result.embeds.map((embedData) => new Embed(this.mapResponseEmbed(embedData))),
-		};
+		const embeds = await Promise.all(
+			result.embeds.map(
+				async (embedData) => new Embed(await this.asGifvWhenAnimated(this.mapResponseEmbed(embedData))),
+			),
+		);
+		return {embeds};
+	}
+
+	private async asGifvWhenAnimated(embed: MessageEmbed): Promise<MessageEmbed> {
+		if (embed.type !== 'video' || !embed.video?.url) return embed;
+		const animated = await isAnimatedOwnVideo(embed.video.url).catch((error: unknown) => {
+			Logger.warn({error, url: embed.video?.url}, 'Failed to check whether an own video is animated');
+			return false;
+		});
+		if (!animated) return embed;
+		return {...embed, type: 'gifv', thumbnail: embed.thumbnail ?? embed.video};
 	}
 
 	private async getInitialUrlEmbeds(
