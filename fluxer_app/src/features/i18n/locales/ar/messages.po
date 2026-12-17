@@ -5960,8 +5960,8 @@ msgstr "استطلاع مجهول الهوية. سيرى المشرفون تصو
 
 #. Line on a poll, and in the poll composer, for an anonymous poll in a community channel. Other members, moderators and the author of the poll only see the counts.
 #: src/features/messaging/components/poll/PollPrivacyLine.tsx
-msgid "Anonymous poll. Other members and moderators can't see how you vote."
-msgstr "استطلاع مجهول الهوية. لا يمكن لباقي الأعضاء ولا للمشرفين رؤية تصويتك."
+msgid "Anonymous poll. Nobody else can see how you vote."
+msgstr "استطلاع مجهول الهوية. لا يمكن لأي شخص آخر رؤية تصويتك."
 
 #. Line on a poll, and in the poll composer, for an anonymous poll in a group direct message. The other people in the group, the author of the poll included, only see the counts.
 #: src/features/messaging/components/poll/PollPrivacyLine.tsx

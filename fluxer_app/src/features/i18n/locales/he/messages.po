@@ -5960,8 +5960,8 @@ msgstr "סקר אנונימי. כשהסקר יסתיים, מנהלי הקהיל�
 
 #. Line on a poll, and in the poll composer, for an anonymous poll in a community channel. Other members, moderators and the author of the poll only see the counts.
 #: src/features/messaging/components/poll/PollPrivacyLine.tsx
-msgid "Anonymous poll. Other members and moderators can't see how you vote."
-msgstr "סקר אנונימי. שאר החברים ומנהלי הקהילה לא יכולים לראות איך הצבעת."
+msgid "Anonymous poll. Nobody else can see how you vote."
+msgstr "סקר אנונימי. אף אחד אחר לא יכול לראות איך הצבעת."
 
 #. Line on a poll, and in the poll composer, for an anonymous poll in a group direct message. The other people in the group, the author of the poll included, only see the counts.
 #: src/features/messaging/components/poll/PollPrivacyLine.tsx
