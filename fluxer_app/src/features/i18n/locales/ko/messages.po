@@ -5960,8 +5960,8 @@ msgstr "익명 투표예요. 투표가 끝나면 모더레이터는 내가 어�
 
 #. Line on a poll, and in the poll composer, for an anonymous poll in a community channel. Other members, moderators and the author of the poll only see the counts.
 #: src/features/messaging/components/poll/PollPrivacyLine.tsx
-msgid "Anonymous poll. Other members and moderators can't see how you vote."
-msgstr "익명 투표예요. 다른 멤버와 모더레이터는 내가 어디에 투표했는지 볼 수 없어요."
+msgid "Anonymous poll. Nobody else can see how you vote."
+msgstr "익명 투표예요. 내가 어디에 투표했는지 다른 누구도 볼 수 없어요."
 
 #. Line on a poll, and in the poll composer, for an anonymous poll in a group direct message. The other people in the group, the author of the poll included, only see the counts.
 #: src/features/messaging/components/poll/PollPrivacyLine.tsx

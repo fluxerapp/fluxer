@@ -5960,8 +5960,8 @@ msgstr "गुमनाम पोल। पोल खत्म होने प�
 
 #. Line on a poll, and in the poll composer, for an anonymous poll in a community channel. Other members, moderators and the author of the poll only see the counts.
 #: src/features/messaging/components/poll/PollPrivacyLine.tsx
-msgid "Anonymous poll. Other members and moderators can't see how you vote."
-msgstr "गुमनाम पोल। बाकी सदस्य और मॉडरेटर नहीं देख सकते कि आपने किसे वोट दिया।"
+msgid "Anonymous poll. Nobody else can see how you vote."
+msgstr "गुमनाम पोल। कोई और नहीं देख सकता कि आपने किसे वोट दिया।"
 
 #. Line on a poll, and in the poll composer, for an anonymous poll in a group direct message. The other people in the group, the author of the poll included, only see the counts.
 #: src/features/messaging/components/poll/PollPrivacyLine.tsx
