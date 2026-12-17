@@ -10219,6 +10219,11 @@ msgstr "Close your DM with {username}? You can reopen it anytime."
 msgid "Closed"
 msgstr "Closed"
 
+#. Tooltip on the closed text of a poll. {dateTime} is the full date and time the poll closed, for example Friday, 18 December 2026 17:53:00.
+#: src/features/channel/components/Poll.tsx
+msgid "Closed {dateTime}"
+msgstr "Closed {dateTime}"
+
 #. Summary chip on the confirm step indicating only previously-closed 1:1 DMs are included.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/data_request_modal/DataRequestModal.tsx
 msgid "Closed direct messages"
@@ -10238,6 +10243,11 @@ msgstr "Closed private"
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogThreadPresentation.ts
 msgid "Closed the thread"
 msgstr "Closed the thread"
+
+#. Tooltip on the time left of an open poll. {dateTime} is the full end date and time, for example Friday, 18 December 2026 17:53:00.
+#: src/features/channel/components/Poll.tsx
+msgid "Closes {dateTime}"
+msgstr "Closes {dateTime}"
 
 #. Label of a text field in the checkout dialogs, shown only to buyers in Brazil after they tick "I'm buying for a business". CNPJ is the Brazilian company registration number, keep the abbreviation CNPJ as is in every language.
 #: src/features/premium/components/BusinessPurchaseField.tsx
