@@ -80,6 +80,10 @@ class LayerManager {
 		return topLayer?.type === type && topLayer?.key === key;
 	}
 
+	hasLayerInDocument(ownerDocument: Document): boolean {
+		return this.layers.some((layer) => layer.ownerDocument === ownerDocument);
+	}
+
 	hasType(type: LayerType): boolean {
 		return this.layers.some((l) => l.type === type);
 	}
