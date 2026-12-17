@@ -9,8 +9,7 @@ import {
 import {Message} from '@app/features/channel/components/ChannelMessage';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
-import Guilds from '@app/features/guild/state/Guilds';
-import {DIRECT_MESSAGES_DESCRIPTOR, MARK_AS_READ_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {MARK_AS_READ_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import * as InboxCommands from '@app/features/inbox/commands/InboxCommands';
 import {ensureMembersForMessages} from '@app/features/messaging/commands/MessageCommands';
 import {InboxMessageHeader} from '@app/features/messaging/components/popouts/InboxMessageHeader';
@@ -41,10 +40,6 @@ import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {useCallback, useEffect, useMemo, useRef} from 'react';
 
-const UNKNOWN_COMMUNITY_DESCRIPTOR = msg({
-	message: 'Unknown community',
-	comment: 'Short label in the recent mentions content popout. Keep it concise.',
-});
 const FILTER_MENTIONS_DESCRIPTOR = msg({
 	message: 'Filter mentions',
 	comment: 'Short label in the recent mentions content popout. Keep it concise.',
@@ -131,11 +126,6 @@ const FilterMenuContent = observer(() => {
 		</>
 	);
 });
-interface MentionGroup {
-	key: string;
-	label: string;
-	mentions: Array<MessagingMessage>;
-}
 
 const MentionMessageCard = observer(function MentionMessageCard({
 	message,
@@ -223,28 +213,6 @@ export const RecentMentionsContent = observer(
 		const {isOpen: isFilterMenuOpen, withTracking} = useContextMenuTrigger();
 		const accessibleMentions = MentionFeed.getAccessibleMentions();
 		const onCopySelectedMessages = useMessageSelectionCopyForMessages<HTMLDivElement>(accessibleMentions);
-		const groupedMentions = useMemo(() => {
-			const groups: Array<MentionGroup> = [];
-			const groupIdx = new Map<string, number>();
-			const directMessagesLabel = i18n._(DIRECT_MESSAGES_DESCRIPTOR);
-			for (const message of accessibleMentions) {
-				const channel = Channels.getChannel(message.channelId);
-				if (!channel) continue;
-				const guildId = channel.guildId ?? null;
-				const key = guildId ?? '__dm__';
-				let idx = groupIdx.get(key);
-				if (idx === undefined) {
-					const label = guildId
-						? (Guilds.getGuild(guildId)?.name ?? i18n._(UNKNOWN_COMMUNITY_DESCRIPTOR))
-						: directMessagesLabel;
-					idx = groups.length;
-					groups.push({key, label, mentions: []});
-					groupIdx.set(key, idx);
-				}
-				groups[idx].mentions.push(message);
-			}
-			return groups;
-		}, [accessibleMentions, i18n.locale]);
 		useEffect(() => {
 			if (!fetched) {
 				RecentMentionCommands.fetch();
@@ -367,29 +335,18 @@ export const RecentMentionsContent = observer(
 					data-message-selection-root="true"
 					data-flx="messaging.recent-mentions-content.scroller"
 				>
-					{groupedMentions.map((group) => {
+					{accessibleMentions.map((message) => {
+						const channel = Channels.getChannel(message.channelId);
+						if (!channel) return null;
 						return (
-							<section
-								key={group.key}
-								className={styles.guildGroup}
-								aria-label={group.label}
-								data-flx="messaging.recent-mentions-content.guild-group"
-							>
-								{group.mentions.map((message) => {
-									const channel = Channels.getChannel(message.channelId);
-									if (!channel) return null;
-									return (
-										<MentionMessageCard
-											key={message.id}
-											message={message}
-											channel={channel}
-											onJump={handleJumpToMessage}
-											onRemove={handleRemoveMention}
-											data-flx="messaging.recent-mentions-content.mention-message-card"
-										/>
-									);
-								})}
-							</section>
+							<MentionMessageCard
+								key={message.id}
+								message={message}
+								channel={channel}
+								onJump={handleJumpToMessage}
+								onRemove={handleRemoveMention}
+								data-flx="messaging.recent-mentions-content.mention-message-card"
+							/>
 						);
 					})}
 					{isLoadingMore && (
