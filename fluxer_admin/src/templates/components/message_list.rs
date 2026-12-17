@@ -15,11 +15,21 @@ use crate::utils::timestamps::format_admin_timestamp;
 use fluxer_markdown_parser::{EmojiContext, ParserFlags, SpanUnits, analyze_markdown};
 
 use super::message_data::{Attachment, Embed, Message, Poll};
+use super::message_system::{is_system_message, system_message};
+use crate::utils::file_size::format_file_size;
 
 fn is_image(att: &Attachment) -> bool {
     att.content_type
         .as_deref()
         .is_some_and(|ct| ct.starts_with("image/"))
+}
+
+fn attachment_meta(att: &Attachment) -> Option<String> {
+    let parts: Vec<String> = [att.content_type.clone(), att.size.map(format_file_size)]
+        .into_iter()
+        .flatten()
+        .collect();
+    (!parts.is_empty()).then(|| format!("({})", parts.join(", ")))
 }
 
 fn render_image_attachments(msg: &Message, include_delete: bool) -> Markup {
@@ -47,6 +57,9 @@ fn render_image_attachments(msg: &Message, include_delete: bool) -> Markup {
                         div class="flex flex-wrap items-center gap-2 text-xs" {
                             a href=(att.url) target="_blank" rel="noopener noreferrer"
                               class="font-medium text-blue-600 hover:underline" { (att.filename) }
+                            @if let Some(meta) = attachment_meta(att) {
+                                span class="text-neutral-500" { (meta) }
+                            }
                             (attachment_nsfw_badge(att.nsfw.unwrap_or(false)))
                         }
                         @if include_delete {
@@ -79,10 +92,14 @@ fn render_other_attachments(msg: &Message, has_content_or_images: bool) -> Marku
     html! {
         div class=(spacer) {
             @for att in others {
-                div class="flex flex-wrap items-center gap-2 text-xs" {
+                div class="flex flex-wrap items-center gap-2 text-xs" data-message-attachment=(att.id) {
                     (paperclip_icon("text-neutral-400"))
+                    span class="text-neutral-600" { "Attachment:" }
                     a href=(att.url) target="_blank" rel="noopener noreferrer"
                       class="text-blue-600 hover:underline" { (att.filename) }
+                    @if let Some(meta) = attachment_meta(att) {
+                        span class="text-neutral-500" { (meta) }
+                    }
                     (attachment_nsfw_badge(att.nsfw.unwrap_or(false)))
                 }
             }
@@ -178,6 +195,29 @@ fn render_embed_image(url: &str, alt: &str, class: &str) -> Markup {
     }
 }
 
+fn embed_has_text(embed: &Embed) -> bool {
+    embed.title.is_some()
+        || embed.description.is_some()
+        || embed.author_name.is_some()
+        || !embed.fields.is_empty()
+        || embed.footer_text.is_some()
+}
+
+fn embed_label(embed: &Embed) -> String {
+    let kind = match embed.kind.as_deref() {
+        Some("image") => "image",
+        Some("gifv") => "GIF",
+        Some("video") => "video",
+        Some("audio") => "audio",
+        _ => "link",
+    };
+    match (embed.provider_name.as_deref(), embed.url.as_deref()) {
+        (_, Some(url)) => format!("{kind} from {url}"),
+        (Some(provider), None) => format!("{kind} from {provider}"),
+        (None, None) => kind.to_owned(),
+    }
+}
+
 fn render_embed(embed: &Embed) -> Markup {
     html! {
         div class="max-w-xl rounded-lg border border-neutral-200 border-l-4 border-l-neutral-400 \
@@ -185,6 +225,11 @@ fn render_embed(embed: &Embed) -> Markup {
             data-message-embed="" {
             div class="flex gap-3" {
                 div class="min-w-0 flex-1 space-y-1" {
+                    @if !embed_has_text(embed) {
+                        div class="break-words text-neutral-600 text-xs" data-message-embed-label="" {
+                            "Embed: " (embed_label(embed))
+                        }
+                    }
                     @if let Some(author) = &embed.author_name {
                         div class="font-medium text-neutral-700 text-xs" { (author) }
                     }
@@ -255,6 +300,55 @@ fn render_embeds(msg: &Message) -> Markup {
             @for embed in &msg.embeds {
                 (render_embed(embed))
             }
+        }
+    }
+}
+
+fn render_stickers(msg: &Message) -> Markup {
+    html! {
+        @for sticker in &msg.stickers {
+            div class="mt-1 text-neutral-600 text-xs" data-message-sticker=(sticker.id) {
+                "Sticker: " (sticker.name)
+            }
+        }
+    }
+}
+
+fn render_system_message(msg: &Message) -> Markup {
+    let system = system_message(msg);
+    html! {
+        div class="text-neutral-700 text-sm leading-snug" data-message-system=(msg.message_type) {
+            span class="italic" { (system.text) }
+        }
+        @for detail in &system.details {
+            div class="text-neutral-500 text-xs" { (detail) }
+        }
+    }
+}
+
+fn render_body(msg: &Message, include_delete: bool, content_class: &str) -> Markup {
+    let has_images = msg.attachments.iter().any(is_image);
+    let has_content_or_images = !msg.content.is_empty() || has_images;
+    if is_system_message(msg) {
+        return render_system_message(msg);
+    }
+    html! {
+        @if !msg.content.is_empty() {
+            div class=(content_class) { (render_content(&msg.content)) }
+        }
+        @if let Some(poll) = &msg.poll {
+            (render_poll(poll))
+        }
+        @if !msg.attachments.is_empty() {
+            (render_image_attachments(msg, include_delete))
+            (render_other_attachments(msg, has_content_or_images))
+        }
+        (render_stickers(msg))
+        (render_embeds(msg))
+        (render_missing_attachments(msg))
+        @if msg.content.is_empty() && msg.poll.is_none() && msg.attachments.is_empty()
+            && msg.stickers.is_empty() && msg.embeds.is_empty() && msg.missing_attachments.is_empty() {
+            div class="text-neutral-500 text-xs italic" data-message-empty="" { "No text, attachments or embeds." }
         }
     }
 }
@@ -414,7 +508,6 @@ fn message_row(
         ""
     };
     let has_images = msg.attachments.iter().any(is_image);
-    let has_content_or_images = !msg.content.is_empty() || has_images;
 
     if is_grouped {
         let row_class =
@@ -426,19 +519,7 @@ fn message_row(
                 data-message-id=(msg.id) data-message-row="" {
                 div style="grid-column:1/span 3;" {}
                 div class="min-w-0" style="grid-column:4;" {
-                    @if !msg.content.is_empty() {
-                        div class="whitespace-pre-wrap break-words text-neutral-800 \
-                                   text-sm leading-snug" { (render_content(&msg.content)) }
-                    }
-                    @if let Some(poll) = &msg.poll {
-                        (render_poll(poll))
-                    }
-                    @if !msg.attachments.is_empty() {
-                        (render_image_attachments(msg, include_delete))
-                        (render_other_attachments(msg, has_content_or_images))
-                    }
-                    (render_embeds(msg))
-                    (render_missing_attachments(msg))
+                    (render_body(msg, include_delete, "whitespace-pre-wrap break-words text-neutral-800 text-sm leading-snug"))
                     (meta)
                     @if include_delete && !has_images {
                         div class="absolute top-0 right-2 hidden group-hover:block" {
@@ -511,19 +592,9 @@ fn message_row(
                         true,
                     ))
                 }
-                @if !msg.content.is_empty() {
-                    div class="mt-0.5 whitespace-pre-wrap break-words text-neutral-800 \
-                               text-sm leading-snug" { (render_content(&msg.content)) }
+                div class="mt-0.5" {
+                    (render_body(msg, include_delete, "whitespace-pre-wrap break-words text-neutral-800 text-sm leading-snug"))
                 }
-                @if let Some(poll) = &msg.poll {
-                    (render_poll(poll))
-                }
-                @if !msg.attachments.is_empty() {
-                    (render_image_attachments(msg, include_delete))
-                    (render_other_attachments(msg, has_content_or_images))
-                }
-                (render_embeds(msg))
-                (render_missing_attachments(msg))
                 (meta)
             }
             @if include_delete && !has_images {
@@ -552,6 +623,8 @@ pub fn message_list(
         div class="divide-y-0" {
             @for (i, msg) in messages.iter().enumerate() {
                 @let is_grouped = i > 0
+                    && !is_system_message(msg)
+                    && !is_system_message(&messages[i - 1])
                     && messages[i - 1].author_id == msg.author_id
                     && messages[i - 1].author_username == msg.author_username;
                 @let is_highlighted = highlight_message_id == Some(msg.id.as_str());

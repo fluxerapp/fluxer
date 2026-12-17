@@ -457,6 +457,30 @@ impl AdminApiClient {
         Ok(())
     }
 
+    pub async fn send_data_package(
+        &self,
+        user_id: &str,
+    ) -> ApiResult<generated_types::HarvestCreationResponseSchema> {
+        let response = self
+            .generated()
+            .send_admin_user_data_package(&snowflake(user_id))
+            .await
+            .map_err(|e| self.generated_error(e))?;
+        Ok(response.into_inner())
+    }
+
+    pub async fn list_data_packages(
+        &self,
+        user_id: &str,
+    ) -> ApiResult<generated_types::AdminUserDataPackageListResponse> {
+        let response = self
+            .generated()
+            .list_admin_user_data_packages(&snowflake(user_id))
+            .await
+            .map_err(|e| self.generated_error(e))?;
+        Ok(response.into_inner())
+    }
+
     pub async fn create_password_reset_link(
         &self,
         user_id: &str,

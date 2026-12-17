@@ -32,6 +32,77 @@ const REPORT_CATEGORIES: &[(&str, &str)] = &[
     ("extremist_community", "Extremist community"),
 ];
 
+pub struct QueueSkipTopic {
+    pub key: &'static str,
+    pub label: &'static str,
+    categories: &'static [&'static str],
+    reasons: &'static [&'static str],
+}
+
+pub const QUEUE_SKIP_TOPICS: &[QueueSkipTopic] = &[
+    QueueSkipTopic {
+        key: "child_safety",
+        label: "Child safety",
+        categories: &["child_safety"],
+        reasons: &[],
+    },
+    QueueSkipTopic {
+        key: "violent_extremism",
+        label: "Terrorism or violent extremism",
+        categories: &["extremist_community"],
+        reasons: &["terrorism_extremism"],
+    },
+    QueueSkipTopic {
+        key: "graphic_violence",
+        label: "Graphic or glorified violence",
+        categories: &[],
+        reasons: &["graphic_violence", "violence_glorification"],
+    },
+    QueueSkipTopic {
+        key: "self_harm",
+        label: "Self-harm or suicide",
+        categories: &["self_harm"],
+        reasons: &[],
+    },
+    QueueSkipTopic {
+        key: "sexual_content",
+        label: "Sexual content",
+        categories: &["nsfw_violation"],
+        reasons: &[
+            "sexual_unwanted",
+            "adult_content_unmarked",
+            "intimate_image_abuse",
+            "sexual_exploitation",
+        ],
+    },
+];
+
+pub fn report_queue_next_href(base: &str) -> String {
+    format!("{base}/reports/queue/next")
+}
+
+pub const DEFAULT_QUEUE_SKIP_TOPICS: &[&str] = &["child_safety", "violent_extremism"];
+
+impl QueueSkipTopic {
+    fn matches(&self, report: &ReportEntry) -> bool {
+        report
+            .category
+            .as_deref()
+            .is_some_and(|category| self.categories.contains(&category))
+            || report
+                .reason
+                .as_deref()
+                .is_some_and(|reason| self.reasons.contains(&reason))
+    }
+}
+
+pub fn queue_skips_report(skipped: &[String], report: &ReportEntry) -> bool {
+    QUEUE_SKIP_TOPICS
+        .iter()
+        .filter(|topic| skipped.iter().any(|key| key == topic.key))
+        .any(|topic| topic.matches(report))
+}
+
 pub fn report_category_label(category: &str) -> &str {
     REPORT_CATEGORIES
         .iter()

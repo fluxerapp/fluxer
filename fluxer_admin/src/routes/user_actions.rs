@@ -498,6 +498,18 @@ pub async fn dispatch(
                 "Failed to delete WebAuthn credential",
             )
         }
+        "send_data_package" => match client.send_data_package(user_id).await {
+            Ok(_) => DispatchOutcome::success(
+                "Data package requested. The download link goes to the account's email address when the package is ready.",
+            ),
+            Err(ApiError::Http { status: 409, .. }) => DispatchOutcome::error(
+                "A data package for this user is still being built. Send another one when it is done.",
+            ),
+            Err(error) => {
+                tracing::warn!(%error, user_id, "admin API request failed: send data package");
+                DispatchOutcome::error(error.refusal_message("Failed to send the data package"))
+            }
+        },
         "send_password_reset" => DispatchOutcome::from_result(
             client.send_password_reset(user_id).await,
             "Password reset sent successfully",

@@ -3,7 +3,10 @@
 use crate::{
     acl,
     api::{
-        generated::types::{AdminUserCustomStatusResponse, EnforcementKindType},
+        generated::types::{
+            AdminUserCustomStatusResponse, AdminUserDataPackageListResponse, EnforcementKindType,
+            HarvestStatus, HarvestStatusResponseSchema,
+        },
         types::{
             AccountIdentityMode, AdminUser, PasswordResetLinkResponse, UserSession,
             WebAuthnCredential,
@@ -17,7 +20,7 @@ use crate::{
         form::{Checkbox, csrf_input, form_actions, submit_button},
         page_container::card_with_header,
     },
-    utils::timestamps::format_admin_timestamp,
+    utils::{file_size::format_file_size, timestamps::format_admin_timestamp},
 };
 use maud::{Markup, html};
 
@@ -41,6 +44,7 @@ pub struct AccountTabData<'a> {
     pub sessions: &'a [UserSession],
     pub webauthn_credentials: &'a [WebAuthnCredential],
     pub custom_status: Option<&'a AdminUserCustomStatusResponse>,
+    pub data_packages: Option<&'a AdminUserDataPackageListResponse>,
 }
 
 pub fn account_tab(
@@ -54,6 +58,11 @@ pub fn account_tab(
     let identity = options.account_identity;
     let can_create_reset_link = options.reset_link_available
         && acl::has_permission(options.admin_acls, acl::USER_CREATE_PASSWORD_RESET_LINK);
+    let data_package_email = user
+        .email
+        .as_deref()
+        .filter(|_| !options.reset_link_available && !user.bot)
+        .filter(|_| acl::has_permission(options.admin_acls, acl::USER_UPDATE_EMAIL));
     let can_revoke_recovery_kit = identity.is_username()
         && !user.bot
         && acl::has_permission(options.admin_acls, acl::USER_DELETE_RECOVERY_KIT);
@@ -69,6 +78,9 @@ pub fn account_tab(
                 send_reset_email: !options.reset_link_available,
                 can_revoke_recovery_kit,
             }))
+            @if let Some(email) = data_package_email {
+                (data_package_card(base, user, email, data.data_packages, csrf_token))
+            }
             (clear_fields_card(base, user, csrf_token))
             @if acl::has_permission(options.admin_acls, acl::USER_LOOKUP) {
                 (custom_status_card(base, user, data.custom_status, csrf_token, options.admin_acls))
@@ -325,6 +337,84 @@ fn quick_actions_card(
                 }
             }
         }))
+    }
+}
+
+fn data_package_card(
+    base: &str,
+    user: &AdminUser,
+    email: &str,
+    packages: Option<&AdminUserDataPackageListResponse>,
+    csrf_token: &str,
+) -> Markup {
+    let building = packages.is_some_and(|list| {
+        list.data_packages.iter().any(|package| {
+            matches!(
+                package.status,
+                HarvestStatus::Pending | HarvestStatus::Processing
+            )
+        })
+    });
+    html! {
+        (card_with_header("Send data package", html! {
+            div class="space-y-4" {
+                p class="text-sm text-neutral-600" {
+                    "Builds the same export the user can request in the app and emails a download link to "
+                    span class="font-medium text-neutral-900" { (email) }
+                    ". The link expires after 7 days."
+                }
+                @if building {
+                    p class="text-sm text-neutral-600" {
+                        "A data package is still being built. You can send another one when it is done."
+                    }
+                } @else {
+                    (action_form(base, &user.id, "send_data_package", "account",
+                        "Send data package", csrf_token))
+                }
+                @if let Some(list) = packages.filter(|list| !list.data_packages.is_empty()) {
+                    div class="space-y-2" {
+                        p class="text-sm font-medium text-neutral-700" { "Recent data packages" }
+                        ul class="divide-y divide-neutral-100 rounded-lg border border-neutral-200" {
+                            @for package in &list.data_packages {
+                                (data_package_row(package))
+                            }
+                        }
+                    }
+                }
+            }
+        }))
+    }
+}
+
+fn data_package_row(package: &HarvestStatusResponseSchema) -> Markup {
+    let status = match package.status {
+        HarvestStatus::Pending => "Queued".to_owned(),
+        HarvestStatus::Processing => format!("Building, {}%", package.progress_percent.round()),
+        HarvestStatus::Completed => "Sent".to_owned(),
+        HarvestStatus::Failed => "Failed".to_owned(),
+    };
+    let size = package
+        .file_size
+        .as_deref()
+        .and_then(|size| size.parse::<u64>().ok())
+        .map(format_file_size);
+    html! {
+        li class="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2 text-sm"
+            data-data-package=(package.harvest_id.as_str()) {
+            span class="text-neutral-900" { "Requested " (format_admin_timestamp(&package.created_at)) }
+            span class="text-neutral-600" {
+                (status)
+                @if let Some(size) = size {
+                    ", " (size)
+                }
+                @if let Some(completed) = package.completed_at.as_deref() {
+                    ", finished " (format_admin_timestamp(completed))
+                }
+                @if let Some(error) = package.error_message.as_deref().filter(|_| matches!(package.status, HarvestStatus::Failed)) {
+                    ": " (error)
+                }
+            }
+        }
     }
 }
 

@@ -2,6 +2,12 @@
 
 import type {ApiContext} from '@app/api/ApiContext';
 import {buildAdminDownloadUrl} from '@app/api/admin/AdminSignedDownloads';
+import {
+	claimReportReview,
+	clearReportReview,
+	readReportReviewClaims,
+	releaseReportReview,
+} from '@app/api/admin/ReportReviewClaims';
 import type {AdminAuditService} from '@app/api/admin/services/AdminAuditService';
 import {
 	describeReporterNotice,
@@ -22,7 +28,7 @@ import {
 	createMessageResponseDataService,
 } from '@app/api/channel/services/message/MessageResponseDataService';
 import {resolveNsfwScopeChannel} from '@app/api/channel/utils/ThreadNsfwScope';
-import type {MessageAttachment} from '@app/api/database/types/MessageTypes';
+import type {MessageAttachment, MessageEmbed} from '@app/api/database/types/MessageTypes';
 import type {IARReportNoteRow} from '@app/api/database/types/ReportTypes';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
@@ -33,7 +39,7 @@ import {createRequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {Guild} from '@app/api/models/Guild';
 import {describeReportFlowAnswers} from '@app/api/report/flows/ReportFlowRegistry';
 import {findReportReason, listReportReasons} from '@app/api/report/flows/ReportReasonCatalog';
-import type {IARMessageContext, IARSubmission} from '@app/api/report/ReportModels';
+import {type IARMessageContext, type IARSubmission, ReportStatus} from '@app/api/report/ReportModels';
 import type {ReportRepository} from '@app/api/report/ReportRepository';
 import type {ReportService} from '@app/api/report/ReportService';
 import {getReportSearchService} from '@app/api/SearchFactory';
@@ -41,6 +47,7 @@ import {isHiddenPartial} from '@app/api/user/ProfileVisibility';
 import {formatUserTag} from '@app/api/user/UserTag';
 import {assertSafeByteSize} from '@app/api/utils/ByteSizeUtils';
 import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
+import {MessageTypes} from '@fluxer/constants/src/ChannelConstants';
 import {DELETED_USER_DISCRIMINATOR, DELETED_USER_USERNAME} from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {FeatureTemporarilyDisabledError} from '@fluxer/errors/src/domains/core/FeatureTemporarilyDisabledError';
@@ -202,11 +209,28 @@ export class AdminReportService {
 		const report = await reportService.getReport(reportId);
 		const requestCache = createRequestCache();
 		const reportLookupCache = createReportLookupCache();
-		const [response, notes] = await Promise.all([
+		const [response, notes, claims] = await Promise.all([
 			this.mapReportToResponse(report, true, requestCache, acls, reportLookupCache),
 			this.deps.reportRepository.listNotes(reportId),
+			readReportReviewClaims(this.deps.apiContext.services.kv, [reportId.toString()]),
 		]);
-		return {...response, notes: notes.map(toReportNoteResponse)};
+		return {...response, notes: notes.map(toReportNoteResponse), review_claim: claims.get(reportId.toString()) ?? null};
+	}
+
+	async claimReview(reportId: ReportID, adminUserId: UserID) {
+		const report = await this.deps.reportService.getReport(reportId);
+		if (report.status !== ReportStatus.PENDING) {
+			throw new ReportAlreadyResolvedError();
+		}
+		const admin = await this.deps.apiContext.services.users.findUniqueAssert(adminUserId);
+		return claimReportReview(this.deps.apiContext.services.kv, reportId.toString(), {
+			id: adminUserId.toString(),
+			tag: formatUserTag(admin),
+		});
+	}
+
+	async releaseReview(reportId: ReportID, adminUserId: UserID) {
+		await releaseReportReview(this.deps.apiContext.services.kv, reportId.toString(), adminUserId.toString());
 	}
 
 	async listNotes(reportId: ReportID): Promise<ReportNoteListResponse> {
@@ -250,6 +274,7 @@ export class AdminReportService {
 			resolvedBy: 'staff',
 			reporterOutcome,
 		});
+		await clearReportReview(this.deps.apiContext.services.kv, reportId.toString());
 		const notice = reporterOutcome
 			? await reporterResolutionNotifier.notifyReporterOfResolution(resolvedReport, sentComment, reporterOutcome)
 			: null;
@@ -316,11 +341,17 @@ export class AdminReportService {
 				'Report search index lists reports that are no longer stored, run refresh_search_index reports',
 			);
 		}
-		const reports = await Promise.all(
-			orderedReports.map((report) => this.mapReportToResponse(report, false, requestCache, acls, reportLookupCache)),
-		);
+		const [reports, claims] = await Promise.all([
+			Promise.all(
+				orderedReports.map((report) => this.mapReportToResponse(report, false, requestCache, acls, reportLookupCache)),
+			),
+			readReportReviewClaims(
+				this.deps.apiContext.services.kv,
+				orderedReports.map((report) => report.reportId.toString()),
+			),
+		]);
 		return {
-			reports,
+			reports: reports.map((report) => ({...report, review_claim: claims.get(report.report_id) ?? null})),
 			total,
 			offset: data.offset,
 			limit: data.limit,
@@ -552,8 +583,13 @@ export class AdminReportService {
 		requestCache: RequestCache,
 	): Promise<Map<string, UserPartialResponse>> {
 		const authorIds = [
-			...new Set((report.messageContext ?? []).flatMap((message) => (message.authorId ? [message.authorId] : []))),
-		];
+			...new Set(
+				(report.messageContext ?? []).flatMap((message) => [
+					...(message.authorId ? [message.authorId.toString()] : []),
+					...reportContextMentionIds(message),
+				]),
+			),
+		].map((id) => createUserID(BigInt(id)));
 		if (authorIds.length === 0) {
 			return new Map();
 		}
@@ -744,6 +780,15 @@ export class AdminReportService {
 			missing_attachments: message.missingAttachments
 				.filter((attachment) => attachment.attachment_id != null && attachment.filename)
 				.map(mapMissingAttachmentToResponse),
+			embeds: message.embeds.map(mapReportEmbedText),
+			type: message.type,
+			flags: message.flags,
+			mention_everyone: message.mentionEveryone,
+			mentions: reportContextMentionIds(message).map((id) => {
+				const user = authors.get(id);
+				return {id, username: user?.username ?? null, global_name: user?.global_name ?? null};
+			}),
+			stickers: message.stickers.map((sticker) => ({id: sticker.sticker_id.toString(), name: sticker.name})),
 		};
 	}
 
@@ -930,4 +975,22 @@ interface UserTagInfo {
 	global_name: string | null;
 	discriminator: string;
 	bot: boolean | null;
+}
+
+function reportContextMentionIds(message: IARMessageContext): Array<string> {
+	if (message.type !== MessageTypes.RECIPIENT_ADD && message.type !== MessageTypes.RECIPIENT_REMOVE) {
+		return [];
+	}
+	return message.mentionUsers.map((id) => id.toString());
+}
+
+function mapReportEmbedText(embed: MessageEmbed) {
+	return {
+		title: embed.title,
+		url: embed.url,
+		description: embed.description,
+		author: embed.author ? {name: embed.author.name} : null,
+		footer: embed.footer ? {text: embed.footer.text} : null,
+		fields: (embed.fields ?? []).map((field) => ({name: field.name, value: field.value, inline: field.inline})),
+	};
 }

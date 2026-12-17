@@ -30,6 +30,7 @@ import {
 	ListReportGroupsQuery,
 	ListReportsQuery,
 	ReportAdminResponseSchema,
+	ReportReviewClaimResponse,
 	ResolveReportResponse,
 	ResolveReportsRequest,
 	ResolveReportsResponse,
@@ -350,6 +351,53 @@ export function ReportAdminController(app: HonoApp) {
 				metadata: {report_id: reportId.toString(), note_id: note.note_id},
 			});
 			return ctx.json(note);
+		},
+	);
+	app.post(
+		'/admin/reports/:report_id/review-claim',
+		RateLimitMiddleware(RateLimitConfigs.ADMIN_LOOKUP),
+		requireAdminACL(AdminACLs.REPORT_RESOLVE),
+		Validator('param', ReportIdParam),
+		OpenAPI({
+			operationId: 'claim_admin_report_review',
+			summary: 'Claim a report for review',
+			description:
+				'Marks a pending report as being reviewed by the calling staff member for 10 minutes, or renews their claim. When someone else already reviews the report, returns their claim unchanged. Requires the REPORT_RESOLVE permission.',
+			responseSchema: ReportReviewClaimResponse,
+			statusCode: 200,
+			security: 'adminApiKey',
+			tags: 'Admin',
+		}),
+		async (ctx) => {
+			const {report_id} = ctx.req.valid('param');
+			return ctx.json(
+				await ctx
+					.get('adminService')
+					.reportServiceAggregate.claimReview(createReportID(report_id), ctx.get('adminUserId')),
+			);
+		},
+	);
+	app.delete(
+		'/admin/reports/:report_id/review-claim',
+		RateLimitMiddleware(RateLimitConfigs.ADMIN_LOOKUP),
+		requireAdminACL(AdminACLs.REPORT_RESOLVE),
+		Validator('param', ReportIdParam),
+		OpenAPI({
+			operationId: 'release_admin_report_review',
+			summary: 'Release a report review claim',
+			description:
+				'Ends the review claim of the calling staff member on a report. A claim held by someone else stays. Requires the REPORT_RESOLVE permission.',
+			responseSchema: null,
+			statusCode: 204,
+			security: 'adminApiKey',
+			tags: 'Admin',
+		}),
+		async (ctx) => {
+			const {report_id} = ctx.req.valid('param');
+			await ctx
+				.get('adminService')
+				.reportServiceAggregate.releaseReview(createReportID(report_id), ctx.get('adminUserId'));
+			return ctx.body(null, 204);
 		},
 	);
 	app.post(

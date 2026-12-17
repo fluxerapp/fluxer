@@ -13,7 +13,7 @@ use crate::api::generated::{
 use super::client::{AdminApiClient, ApiError, ApiResult};
 use super::types::{
     ReportEntry, ReportGroupsResponse, ReportLegalHoldResponse, ReportReasonListResponse,
-    ResolveReportResponse, ResolveReportsResponse, SearchReportsResponse,
+    ReportReviewClaim, ResolveReportResponse, ResolveReportsResponse, SearchReportsResponse,
 };
 
 #[derive(Default)]
@@ -180,6 +180,23 @@ impl AdminApiClient {
         }
         self.send(Method::POST, "/admin/reports/resolve", Some(&body), None)
             .await
+    }
+
+    pub async fn claim_report_review(&self, report_id: &str) -> ApiResult<ReportReviewClaim> {
+        let response = self
+            .generated()
+            .claim_admin_report_review(&snowflake(report_id))
+            .await
+            .map_err(|e| self.generated_error(e))?;
+        self.generated_value(response.into_inner())
+    }
+
+    pub async fn release_report_review(&self, report_id: &str) -> ApiResult<()> {
+        self.generated()
+            .release_admin_report_review(&snowflake(report_id))
+            .await
+            .map_err(|e| self.generated_error(e))?;
+        Ok(())
     }
 
     pub async fn list_report_reasons(&self) -> ApiResult<ReportReasonListResponse> {

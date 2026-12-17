@@ -419,6 +419,14 @@ pub async fn render_account(
     } else {
         None
     };
+    let data_packages = if acl::has_permission(options.admin_acls, acl::USER_LOOKUP) {
+        client
+            .list_data_packages(user_id)
+            .await
+            .log_error("load user data packages")
+    } else {
+        None
+    };
     Some(tabs::account::account_tab(
         config,
         &tabs::account::AccountTabData {
@@ -426,6 +434,7 @@ pub async fn render_account(
             sessions: &s,
             webauthn_credentials: &webauthn_credentials,
             custom_status: custom_status.as_ref(),
+            data_packages: data_packages.as_ref(),
         },
         csrf_token,
         options,

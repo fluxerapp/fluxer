@@ -17,6 +17,7 @@ import {
 	SkippedNetworkBlock,
 } from '@fluxer/schema/src/domains/admin/EnforcementSchemas';
 import {AdminProfileBadgeResponse} from '@fluxer/schema/src/domains/user/ProfileBadgeSchemas';
+import {HarvestStatusResponseSchema} from '@fluxer/schema/src/domains/user/UserHarvestSchemas';
 import {CustomStatusResponse} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
 import {CalendarDateType} from '@fluxer/schema/src/primitives/DateValidators';
 import {createQueryIntegerType, QueryBooleanType} from '@fluxer/schema/src/primitives/QueryValidators';
@@ -771,3 +772,12 @@ export const AdminUserMessageDeletionRequest = z.object({
 });
 
 export type AdminUserMessageDeletionRequest = z.infer<typeof AdminUserMessageDeletionRequest>;
+
+export const AdminUserDataPackageListResponse = z.object({
+	data_packages: z
+		.array(HarvestStatusResponseSchema)
+		.max(5)
+		.describe('The most recent data packages of the user, newest first'),
+});
+
+export type AdminUserDataPackageListResponse = z.infer<typeof AdminUserDataPackageListResponse>;

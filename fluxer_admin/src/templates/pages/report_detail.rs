@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::templates::components::report_category::{
-    message_lookup_href, report_status, report_type, reported_guild_icon,
+    message_lookup_href, report_queue_next_href, report_status, report_type, reported_guild_icon,
 };
 
 use crate::{
@@ -19,6 +19,7 @@ use crate::{
     middleware::auth::AuthContext,
     templates::{
         components::{
+            alert::{AlertVariant, alert},
             badge::{BadgeVariant, badge},
             custom_status::{CUSTOM_STATUS_ID, CustomStatusForm, custom_status_body},
             data_field::{
@@ -527,11 +528,67 @@ fn take_action_subject(report: &ReportEntry) -> Option<&str> {
     }
 }
 
+fn review_claim_notice(auth: &AuthContext, report: &ReportEntry) -> Markup {
+    let me = auth.admin_user.as_ref().map(|admin| admin.id.as_str());
+    match report.review_claim.as_ref() {
+        Some(claim) if report.status == 0 && Some(claim.admin_user_id.as_str()) != me => html! {
+            div data-review-claim=(claim.admin_user_id) {
+                (alert(AlertVariant::Warning, Some(&format!("Being reviewed by {}", claim.admin_tag)), html! {
+                    p class="text-sm" {
+                        "They opened this report from the queue at " (format_admin_timestamp(&claim.claimed_at))
+                        ". The queue skips it for others until " (format_admin_timestamp(&claim.expires_at))
+                        " unless they keep working on it."
+                    }
+                }))
+            }
+        },
+        _ => html! {},
+    }
+}
+
+fn queue_card(base: &str, report: &ReportEntry, csrf_token: &str) -> Markup {
+    let mine = report.review_claim.as_ref();
+    html! {
+        (section_card(Some("Report queue"), None, None, html! {
+            div class="flex flex-col gap-3" data-report-queue-bar="" {
+                @if report.status == 0 {
+                    p class="text-neutral-600 text-sm" {
+                        "When you resolve this report, the next pending one opens."
+                        @if let Some(claim) = mine {
+                            " Others see it as being reviewed by you until " (format_admin_timestamp(&claim.expires_at)) "."
+                        }
+                    }
+                    form method="post" action={(base) "/reports/" (report.report_id) "/queue-skip"} {
+                        (csrf_input(csrf_token))
+                        button type="submit"
+                            class="inline-flex w-full items-center justify-center rounded-lg border \
+                                   border-neutral-300 bg-white px-4 py-2 font-medium text-neutral-800 \
+                                   text-sm hover:bg-neutral-50" {
+                            "Skip for now"
+                        }
+                    }
+                } @else {
+                    p class="text-neutral-600 text-sm" { "This report is already resolved." }
+                    a href=(report_queue_next_href(base)) hx-boost="false"
+                        class="inline-flex w-full items-center justify-center rounded-lg bg-neutral-900 \
+                               px-4 py-2 font-medium text-sm text-white" {
+                        "Next report"
+                    }
+                }
+                a href={(base) "/reports"} class="text-center text-blue-600 text-sm hover:underline" {
+                    "Stop the queue"
+                }
+            }
+        }))
+    }
+}
+
 fn actions_card(
     config: &AdminConfig,
     auth: &AuthContext,
     report: &ReportEntry,
     csrf_token: &str,
+    in_queue: bool,
 ) -> Markup {
     let base = &config.base_path;
     let reported_message = report
@@ -542,7 +599,7 @@ fn actions_card(
         (section_card(Some("Actions"), None, None, html! {
             div class="flex flex-col gap-3" {
                 @if report.status == 0 {
-                    (resolve_report_form(base, &report.report_id, csrf_token))
+                    (resolve_report_form(base, &report.report_id, csrf_token, in_queue))
                 }
                 @if let Some(reported_id) = take_action_subject(report) {
                     @if can_take_action(auth.acls()) {
@@ -708,11 +765,14 @@ pub fn resolution_choice(
         .find(|(resolution, _)| resolution.to_string() == value)
 }
 
-fn resolve_report_form(base: &str, report_id: &str, csrf_token: &str) -> Markup {
+fn resolve_report_form(base: &str, report_id: &str, csrf_token: &str, in_queue: bool) -> Markup {
     html! {
         form method="post" action={(base) "/reports/" (report_id) "/resolve"} class="flex flex-col gap-3"
             data-admin-refresh-on-success="#report-detail" {
             (csrf_input(csrf_token))
+            @if in_queue {
+                input type="hidden" name="queue" value="1";
+            }
             (resolve_fields(""))
             button type="submit"
                 class="inline-flex w-full items-center justify-center gap-2 \
@@ -1324,6 +1384,12 @@ fn message_context_section(
     }
 }
 
+#[derive(Clone, Copy)]
+pub struct ReportDetailView {
+    pub is_htmx: bool,
+    pub in_queue: bool,
+}
+
 pub fn report_detail_page(
     config: &AdminConfig,
     auth: &AuthContext,
@@ -1331,8 +1397,9 @@ pub fn report_detail_page(
     live: &LiveProfile,
     note_authors: &[AdminUser],
     csrf_token: &str,
-    is_htmx: bool,
+    view: ReportDetailView,
 ) -> Markup {
+    let ReportDetailView { is_htmx, in_queue } = view;
     let base = &config.base_path;
     let content = html! {
         div id="report-detail" class="space-y-6" {
@@ -1342,6 +1409,7 @@ pub fn report_detail_page(
                 &format!("{base}/reports"),
                 Some("Back to Reports"),
             ))
+            (review_claim_notice(auth, report))
             div class="grid grid-cols-1 gap-6 lg:grid-cols-3" {
             div class="space-y-6 lg:col-span-2" {
                 (basic_info_section(config, report, has_acl(auth, acl::REPORT_VIEW_REPORTER_PII)))
@@ -1353,8 +1421,11 @@ pub fn report_detail_page(
                 (notes_card(config, auth, report, note_authors, csrf_token))
             }
             div class="space-y-6" {
+                @if in_queue {
+                    (queue_card(base, report, csrf_token))
+                }
                 (status_card(config, report))
-                (actions_card(config, auth, report, csrf_token))
+                (actions_card(config, auth, report, csrf_token, in_queue))
                 (custom_status_card(config, auth, report, live, csrf_token))
                 (clear_member_fields_card(config, auth, report, csrf_token))
                 (legal_hold_card(config, auth, report, csrf_token))
