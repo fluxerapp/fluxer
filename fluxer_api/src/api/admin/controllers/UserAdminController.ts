@@ -40,6 +40,7 @@ import {
 	AdminUserCustomStatusClearRequest,
 	AdminUserCustomStatusClearResponse,
 	AdminUserCustomStatusResponse,
+	AdminUserDataPackageListResponse,
 	AdminUserDeletionCancelRequest,
 	AdminUserDeletionScheduleRequest,
 	AdminUserDmChannelListQuery,
@@ -79,6 +80,7 @@ import {
 } from '@fluxer/schema/src/domains/admin/EnforcementSchemas';
 import {WebAuthnCredentialListResponse} from '@fluxer/schema/src/domains/auth/AuthSchemas';
 import {UserIdParam} from '@fluxer/schema/src/domains/common/CommonParamSchemas';
+import {HarvestCreationResponseSchema} from '@fluxer/schema/src/domains/user/UserHarvestSchemas';
 import {createMiddleware} from 'hono/factory';
 
 const RequireUsernameIdentityOrNoEmailDelivery = createMiddleware<HonoEnv>(async (ctx, next) => {
@@ -983,6 +985,60 @@ export function UserAdminController(app: HonoApp) {
 				ctx.get('adminUserAcls'),
 			);
 			return ctx.body(null, 204);
+		},
+	);
+	app.post(
+		'/admin/users/:user_id/data-packages',
+		RateLimitMiddleware(RateLimitConfigs.ADMIN_USER_MODIFY),
+		requireAdminACL(AdminACLs.USER_UPDATE_EMAIL),
+		RequireEmailAccountIdentity,
+		RequireEmailDeliveryOn,
+		Validator('param', UserIdParam),
+		OpenAPI({
+			operationId: 'send_admin_user_data_package',
+			summary: 'Send user data package',
+			responseSchema: HarvestCreationResponseSchema,
+			statusCode: 200,
+			security: 'adminApiKey',
+			tags: 'Admin',
+			description:
+				'Builds the same data package a user can request in the app and emails the download link to the email address on the account. Refused while an earlier package for the user is still being built. Requires the USER_UPDATE_EMAIL permission.',
+		}),
+		async (ctx) => {
+			const {user_id: userId} = ctx.req.valid('param');
+			return ctx.json(
+				await ctx
+					.get('adminService')
+					.userService.securityService.sendDataPackage(
+						createUserID(userId),
+						ctx.get('adminUserId'),
+						ctx.get('auditLogReason'),
+					),
+				200,
+			);
+		},
+	);
+	app.get(
+		'/admin/users/:user_id/data-packages',
+		RateLimitMiddleware(RateLimitConfigs.ADMIN_LOOKUP),
+		requireAdminACL(AdminACLs.USER_LOOKUP),
+		Validator('param', UserIdParam),
+		OpenAPI({
+			operationId: 'list_admin_user_data_packages',
+			summary: 'List user data packages',
+			responseSchema: AdminUserDataPackageListResponse,
+			statusCode: 200,
+			security: 'adminApiKey',
+			tags: 'Admin',
+			description:
+				'Lists the five most recent data packages of a user, whether the user or staff asked for them. Requires the USER_LOOKUP permission.',
+		}),
+		async (ctx) => {
+			const {user_id: userId} = ctx.req.valid('param');
+			return ctx.json(
+				await ctx.get('adminService').userService.securityService.listDataPackages(createUserID(userId)),
+				200,
+			);
 		},
 	);
 	app.post(

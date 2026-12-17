@@ -13,8 +13,9 @@ use crate::{
         },
         layout::admin_layout,
         pages::reports_list::{
-            ReportFilters, encode_params, filter_params, filters_card, reported_guild_cell,
-            reported_user_cell, reported_webhook_author, reports_pagination, view_switch,
+            ReportFilters, encode_params, filter_params, filters_card, report_queue_card,
+            reported_guild_cell, reported_user_cell, reported_webhook_author, reports_pagination,
+            view_switch,
         },
     },
     utils::{
@@ -47,6 +48,7 @@ pub fn report_groups_page(
                     }
                 }
             }))
+            (report_queue_card(config, filters.queue))
             (view_switch(config, filters))
             (filters_card(config, filters, reasons, limit))
             @if let Some(result) = result {

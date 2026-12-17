@@ -3,7 +3,7 @@
 use crate::templates::components::pagination::pager_with_missing;
 
 use crate::templates::components::report_category::{
-    message_lookup_href, report_status, report_type, reported_guild_icon,
+    QUEUE_SKIP_TOPICS, message_lookup_href, report_status, report_type, reported_guild_icon,
 };
 
 use crate::{
@@ -15,7 +15,10 @@ use crate::{
             alert::alert_info,
             badge::{BadgeVariant, badge},
             drawer::{DrawerSide, DrawerWidth, drawer},
-            form::{secondary_button_link, select_input, submit_button, text_input},
+            form::{
+                Checkbox, csrf_input, secondary_button_link, select_input, submit_button,
+                text_input,
+            },
             media::user_avatar_url,
             page_container::page_header_with_actions,
             report_category::{reason_repeats_category, report_category, report_category_options},
@@ -70,6 +73,70 @@ pub struct ReportFilters<'a> {
     pub sort: &'a str,
     pub view: ReportsView,
     pub notice: Option<&'a str>,
+    pub queue: Option<ReportQueueCard<'a>>,
+}
+
+#[derive(Clone, Copy)]
+pub struct ReportQueueCard<'a> {
+    pub skipped: &'a [String],
+    pub csrf_token: &'a str,
+}
+
+pub fn report_queue_card(config: &AdminConfig, queue: Option<ReportQueueCard<'_>>) -> Markup {
+    let Some(queue) = queue else {
+        return html! {};
+    };
+    let base = &config.base_path;
+    let skipped_labels: Vec<&str> = QUEUE_SKIP_TOPICS
+        .iter()
+        .filter(|topic| queue.skipped.iter().any(|key| key == topic.key))
+        .map(|topic| topic.label)
+        .collect();
+    html! {
+        div class="rounded-lg border border-neutral-200 bg-white p-4" data-report-queue="" {
+            div class="flex flex-wrap items-center justify-between gap-4" {
+                div class="space-y-1" {
+                    p class="font-medium text-neutral-900 text-sm" { "Report queue" }
+                    p class="text-neutral-600 text-sm" {
+                        "Opens the oldest pending report, highest priority first. When you resolve it or skip it, the next one opens."
+                    }
+                    p class="text-neutral-500 text-xs" {
+                        @if skipped_labels.is_empty() {
+                            "Your queue includes every topic."
+                        } @else {
+                            "Your queue leaves out: " (skipped_labels.join(", ")) "."
+                        }
+                    }
+                }
+                a href={(base) "/reports/queue/start"} hx-boost="false"
+                    class="inline-flex items-center justify-center rounded-lg bg-neutral-900 px-4 py-2 \
+                           font-medium text-sm text-white hover:bg-neutral-800" {
+                    "Next report"
+                }
+            }
+            details class="mt-3" {
+                summary class="cursor-pointer text-neutral-700 text-sm" { "Topics to leave out of my queue" }
+                form method="post" action={(base) "/reports/queue/settings"} class="mt-3 space-y-3" {
+                    (csrf_input(queue.csrf_token))
+                    p class="text-neutral-500 text-xs" {
+                        "Reports in these topics never open from the queue. They stay in the list for anyone who works them. Child safety and terrorism are left out until you include them."
+                    }
+                    div class="grid gap-2 sm:grid-cols-2" {
+                        @for topic in QUEUE_SKIP_TOPICS {
+                            (Checkbox {
+                                name: "skip",
+                                value: topic.key,
+                                label: topic.label,
+                                checked: queue.skipped.iter().any(|key| key == topic.key),
+                                enabled: true,
+                            }.render())
+                        }
+                    }
+                    (submit_button("Save queue topics"))
+                }
+            }
+        }
+    }
 }
 
 pub fn reports_list_page(
@@ -88,6 +155,7 @@ pub fn reports_list_page(
                 None,
                 report_count_summary(result),
             ))
+            (report_queue_card(config, filters.queue))
             (view_switch(config, filters))
             @if let Some(notice) = filters.notice {
                 (alert_info(html! { (notice) }))
@@ -514,6 +582,11 @@ fn render_reports_table(config: &AdminConfig, reports: &[ReportEntry]) -> Markup
                 td class="hidden whitespace-nowrap px-3 py-3 text-sm xl:table-cell" {
                     span data-status-pill=(report.report_id) {
                         (badge(status_label, status_variant))
+                    }
+                    @if let Some(claim) = report.review_claim.as_ref().filter(|_| report.status == 0) {
+                        p class="mt-1 text-neutral-500 text-xs" data-review-claim=(claim.admin_user_id) {
+                            "Being reviewed by " (claim.admin_tag)
+                        }
                     }
                 }
                 td class="whitespace-nowrap px-3 py-3 text-sm" {

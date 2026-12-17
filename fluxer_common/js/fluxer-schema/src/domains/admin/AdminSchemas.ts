@@ -2143,6 +2143,25 @@ const AdminMessageAttachmentSchema = z.object({
 	height: Int32Type.nullable(),
 	size: NonNegativeSafeIntegerType.nullable().optional(),
 });
+const AdminMessageUserSchema = z.object({
+	id: SnowflakeStringType,
+	username: z.string().nullable(),
+	global_name: z.string().nullable(),
+});
+const AdminMessageStickerSchema = z.object({
+	id: SnowflakeStringType,
+	name: z.string(),
+});
+const AdminMessageSystemFields = {
+	type: Int32Type.optional().describe('The message type, 0 for a default message'),
+	flags: Int32Type.optional().describe('The message flags'),
+	mention_everyone: z.boolean().optional().describe('Whether the message mentions everyone'),
+	mentions: z
+		.array(AdminMessageUserSchema)
+		.optional()
+		.describe('The users the message mentions, such as the person added to or removed from a group'),
+	stickers: z.array(AdminMessageStickerSchema).optional().describe('The stickers sent with the message'),
+};
 export const AdminMessageSchema = z.object({
 	id: SnowflakeStringType,
 	channel_id: SnowflakeStringType,
@@ -2168,6 +2187,15 @@ export const AdminMessageSchema = z.object({
 	attachments: z.array(AdminMessageAttachmentSchema).max(10),
 	embeds: z.array(MessageEmbedResponse).optional(),
 	poll: MessagePollResponse.optional(),
+	...AdminMessageSystemFields,
+	call: z
+		.object({
+			participants: z.array(AdminMessageUserSchema).describe('The people who joined the call'),
+			ended_timestamp: z.string().nullable().describe('When the call ended, null while it is ongoing'),
+		})
+		.nullable()
+		.optional()
+		.describe('Call details when the message is a call message'),
 });
 export const LookupMessageResponse = z.object({
 	messages: z.array(AdminMessageSchema).max(100),
@@ -2240,6 +2268,20 @@ const ReportMessageContextSchema = z.object({
 		.array(ReportMissingAttachmentSchema)
 		.optional()
 		.describe('Attachments of the message that could not be copied into the report when it was filed'),
+	embeds: z
+		.array(
+			z.object({
+				title: z.string().nullable(),
+				url: z.string().nullable(),
+				description: z.string().nullable(),
+				author: z.object({name: z.string().nullable()}).nullable(),
+				footer: z.object({text: z.string().nullable()}).nullable(),
+				fields: z.array(z.object({name: z.string().nullable(), value: z.string().nullable(), inline: z.boolean()})),
+			}),
+		)
+		.optional()
+		.describe('The text of the embeds in the message, without their images or videos'),
+	...AdminMessageSystemFields,
 });
 const ReportProfileSnapshotAssetSchema = z.object({
 	hash: z.string().describe('The asset hash at the time the report was filed'),
@@ -2301,6 +2343,13 @@ const ReportFlowAnswersSchema = z.object({
 	locale: z.string().nullable(),
 	steps: z.array(ReportFlowAnswerStepSchema),
 });
+export const ReportReviewClaimResponse = z.object({
+	admin_user_id: SnowflakeStringType.describe('The staff member reviewing the report'),
+	admin_tag: z.string().describe('The username of the staff member reviewing the report'),
+	claimed_at: z.string().describe('When the staff member started reviewing the report'),
+	expires_at: z.string().describe('When the review claim lapses unless it is renewed'),
+});
+export type ReportReviewClaimResponse = z.infer<typeof ReportReviewClaimResponse>;
 export const ReportAdminResponseSchema = z.object({
 	report_id: SnowflakeStringType,
 	reporter_id: SnowflakeStringType.nullable(),
@@ -2397,6 +2446,9 @@ export const ReportAdminResponseSchema = z.object({
 	reason_highest_priority: z.boolean().nullable().optional(),
 	flow: ReportFlowAnswersSchema.nullable().optional(),
 	reporter_good_faith_confirmed: z.boolean().nullable().optional(),
+	review_claim: ReportReviewClaimResponse.nullable()
+		.optional()
+		.describe('The staff member reviewing the report right now. Null when nobody has opened it in the report queue.'),
 });
 export const ResolveReportResponse = z.object({
 	report_id: SnowflakeStringType,

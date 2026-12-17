@@ -7861,6 +7861,131 @@
 				}
 			}
 		},
+		"/admin/reports/{report_id}/review-claim": {
+			"post": {
+				"operationId": "claim_admin_report_review",
+				"tags": ["Admin"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ReportReviewClaimResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Claim a report for review",
+				"description": "Marks a pending report as being reviewed by the calling staff member for 10 minutes, or renews their claim. When someone else already reviews the report, returns their claim unchanged. Requires the REPORT_RESOLVE permission.",
+				"security": [{"adminApiKey": []}],
+				"parameters": [
+					{
+						"name": "report_id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"description": "The ID of the report",
+							"allOf": [{"$ref": "#/components/schemas/SnowflakeType"}]
+						},
+						"description": "The ID of the report"
+					}
+				]
+			},
+			"delete": {
+				"operationId": "release_admin_report_review",
+				"tags": ["Admin"],
+				"responses": {
+					"204": {"description": "No Content"},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Release a report review claim",
+				"description": "Ends the review claim of the calling staff member on a report. A claim held by someone else stays. Requires the REPORT_RESOLVE permission.",
+				"security": [{"adminApiKey": []}],
+				"parameters": [
+					{
+						"name": "report_id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"description": "The ID of the report",
+							"allOf": [{"$ref": "#/components/schemas/SnowflakeType"}]
+						},
+						"description": "The ID of the report"
+					}
+				]
+			}
+		},
 		"/admin/search/index-refreshes/{job_id}": {
 			"get": {
 				"operationId": "get_admin_search_index_refresh",
@@ -9298,6 +9423,130 @@
 						"application/json": {"schema": {"$ref": "#/components/schemas/AdminUserCustomStatusClearRequest"}}
 					}
 				}
+			}
+		},
+		"/admin/users/{user_id}/data-packages": {
+			"post": {
+				"operationId": "send_admin_user_data_package",
+				"tags": ["Admin"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/HarvestCreationResponseSchema"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Send user data package",
+				"description": "Builds the same data package a user can request in the app and emails the download link to the email address on the account. Refused while an earlier package for the user is still being built. Requires the USER_UPDATE_EMAIL permission.",
+				"security": [{"adminApiKey": []}],
+				"parameters": [
+					{
+						"name": "user_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the user", "allOf": [{"$ref": "#/components/schemas/SnowflakeType"}]},
+						"description": "The ID of the user"
+					}
+				]
+			},
+			"get": {
+				"operationId": "list_admin_user_data_packages",
+				"tags": ["Admin"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {"schema": {"$ref": "#/components/schemas/AdminUserDataPackageListResponse"}}
+						}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "List user data packages",
+				"description": "Lists the five most recent data packages of a user, whether the user or staff asked for them. Requires the USER_LOOKUP permission.",
+				"security": [{"adminApiKey": []}],
+				"parameters": [
+					{
+						"name": "user_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the user", "allOf": [{"$ref": "#/components/schemas/SnowflakeType"}]},
+						"description": "The ID of the user"
+					}
+				]
 			}
 		},
 		"/admin/users/{user_id}/date-of-birth": {
@@ -14176,6 +14425,32 @@
 				"properties": {"date_of_birth": {"description": "New date of birth in YYYY-MM-DD format", "type": "string"}},
 				"required": ["date_of_birth"]
 			},
+			"AdminUserDataPackageListResponse": {
+				"type": "object",
+				"properties": {
+					"data_packages": {
+						"maxItems": 5,
+						"type": "array",
+						"items": {"$ref": "#/components/schemas/HarvestStatusResponseSchema"},
+						"description": "The most recent data packages of the user, newest first"
+					}
+				},
+				"required": ["data_packages"],
+				"additionalProperties": false
+			},
+			"HarvestCreationResponseSchema": {
+				"type": "object",
+				"properties": {
+					"harvest_id": {
+						"description": "Unique identifier for the harvest request",
+						"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
+					},
+					"status": {"allOf": [{"$ref": "#/components/schemas/HarvestStatus"}]},
+					"created_at": {"type": "string", "description": "ISO 8601 timestamp when the harvest request was created"}
+				},
+				"required": ["harvest_id", "status", "created_at"],
+				"additionalProperties": false
+			},
 			"AdminUserCustomStatusClearRequest": {
 				"type": "object",
 				"properties": {"basis": {"allOf": [{"$ref": "#/components/schemas/ModerationBasis"}]}},
@@ -14703,6 +14978,20 @@
 					}
 				]
 			},
+			"ReportReviewClaimResponse": {
+				"type": "object",
+				"properties": {
+					"admin_user_id": {
+						"description": "The staff member reviewing the report",
+						"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
+					},
+					"admin_tag": {"type": "string", "description": "The username of the staff member reviewing the report"},
+					"claimed_at": {"type": "string", "description": "When the staff member started reviewing the report"},
+					"expires_at": {"type": "string", "description": "When the review claim lapses unless it is renewed"}
+				},
+				"required": ["admin_user_id", "admin_tag", "claimed_at", "expires_at"],
+				"additionalProperties": false
+			},
 			"ReportNoteRequest": {
 				"type": "object",
 				"properties": {"body": {"description": "The internal note. Staff only", "type": "string"}},
@@ -14974,6 +15263,80 @@
 										"required": ["id", "filename", "nsfw", "content_type", "width", "height", "size"],
 										"additionalProperties": false
 									}
+								},
+								"embeds": {
+									"description": "The text of the embeds in the message, without their images or videos",
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"title": {"nullable": true, "type": "string"},
+											"url": {"nullable": true, "type": "string"},
+											"description": {"nullable": true, "type": "string"},
+											"author": {
+												"nullable": true,
+												"type": "object",
+												"properties": {"name": {"nullable": true, "type": "string"}},
+												"required": ["name"],
+												"additionalProperties": false
+											},
+											"footer": {
+												"nullable": true,
+												"type": "object",
+												"properties": {"text": {"nullable": true, "type": "string"}},
+												"required": ["text"],
+												"additionalProperties": false
+											},
+											"fields": {
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"name": {"nullable": true, "type": "string"},
+														"value": {"nullable": true, "type": "string"},
+														"inline": {"type": "boolean"}
+													},
+													"required": ["name", "value", "inline"],
+													"additionalProperties": false
+												}
+											}
+										},
+										"required": ["title", "url", "description", "author", "footer", "fields"],
+										"additionalProperties": false
+									}
+								},
+								"type": {
+									"description": "The message type, 0 for a default message",
+									"allOf": [{"$ref": "#/components/schemas/Int32Type"}]
+								},
+								"flags": {"description": "The message flags", "allOf": [{"$ref": "#/components/schemas/Int32Type"}]},
+								"mention_everyone": {"description": "Whether the message mentions everyone", "type": "boolean"},
+								"mentions": {
+									"description": "The users the message mentions, such as the person added to or removed from a group",
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"id": {"$ref": "#/components/schemas/SnowflakeStringType"},
+											"username": {"nullable": true, "type": "string"},
+											"global_name": {"nullable": true, "type": "string"}
+										},
+										"required": ["id", "username", "global_name"],
+										"additionalProperties": false
+									}
+								},
+								"stickers": {
+									"description": "The stickers sent with the message",
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"id": {"$ref": "#/components/schemas/SnowflakeStringType"},
+											"name": {"type": "string"}
+										},
+										"required": ["id", "name"],
+										"additionalProperties": false
+									}
 								}
 							},
 							"required": [
@@ -15221,7 +15584,12 @@
 						"required": ["revision_hash", "surface", "locale", "steps"],
 						"additionalProperties": false
 					},
-					"reporter_good_faith_confirmed": {"nullable": true, "type": "boolean"}
+					"reporter_good_faith_confirmed": {"nullable": true, "type": "boolean"},
+					"review_claim": {
+						"description": "The staff member reviewing the report right now. Null when nobody has opened it in the report queue.",
+						"nullable": true,
+						"allOf": [{"$ref": "#/components/schemas/ReportReviewClaimResponse"}]
+					}
 				},
 				"required": [
 					"report_id",
@@ -21020,7 +21388,65 @@
 						}
 					},
 					"embeds": {"type": "array", "items": {"$ref": "#/components/schemas/MessageEmbedResponse"}},
-					"poll": {"allOf": [{"$ref": "#/components/schemas/MessagePollResponse"}]}
+					"poll": {"allOf": [{"$ref": "#/components/schemas/MessagePollResponse"}]},
+					"type": {
+						"description": "The message type, 0 for a default message",
+						"allOf": [{"$ref": "#/components/schemas/Int32Type"}]
+					},
+					"flags": {"description": "The message flags", "allOf": [{"$ref": "#/components/schemas/Int32Type"}]},
+					"mention_everyone": {"description": "Whether the message mentions everyone", "type": "boolean"},
+					"mentions": {
+						"description": "The users the message mentions, such as the person added to or removed from a group",
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"id": {"$ref": "#/components/schemas/SnowflakeStringType"},
+								"username": {"nullable": true, "type": "string"},
+								"global_name": {"nullable": true, "type": "string"}
+							},
+							"required": ["id", "username", "global_name"],
+							"additionalProperties": false
+						}
+					},
+					"stickers": {
+						"description": "The stickers sent with the message",
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {"id": {"$ref": "#/components/schemas/SnowflakeStringType"}, "name": {"type": "string"}},
+							"required": ["id", "name"],
+							"additionalProperties": false
+						}
+					},
+					"call": {
+						"description": "Call details when the message is a call message",
+						"nullable": true,
+						"type": "object",
+						"properties": {
+							"participants": {
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"id": {"$ref": "#/components/schemas/SnowflakeStringType"},
+										"username": {"nullable": true, "type": "string"},
+										"global_name": {"nullable": true, "type": "string"}
+									},
+									"required": ["id", "username", "global_name"],
+									"additionalProperties": false
+								},
+								"description": "The people who joined the call"
+							},
+							"ended_timestamp": {
+								"nullable": true,
+								"description": "When the call ended, null while it is ongoing",
+								"type": "string"
+							}
+						},
+						"required": ["participants", "ended_timestamp"],
+						"additionalProperties": false
+					}
 				},
 				"required": [
 					"id",
@@ -25779,6 +26205,88 @@
 					"emoji_animated": {"type": "boolean", "description": "Whether the status emoji is animated"}
 				},
 				"required": ["emoji_animated"],
+				"additionalProperties": false
+			},
+			"HarvestStatus": {
+				"description": "Current status of the harvest request",
+				"x-enumNames": ["pending", "processing", "completed", "failed"],
+				"x-enumDescriptions": [
+					"The harvest job is waiting to be processed",
+					"The harvest job is currently being processed",
+					"The harvest job has finished successfully",
+					"The harvest job encountered an error and could not complete"
+				],
+				"enum": ["pending", "processing", "completed", "failed"],
+				"type": "string"
+			},
+			"HarvestStatusResponseSchema": {
+				"type": "object",
+				"properties": {
+					"harvest_id": {
+						"description": "Unique identifier for the harvest request",
+						"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
+					},
+					"status": {"allOf": [{"$ref": "#/components/schemas/HarvestStatus"}]},
+					"created_at": {"type": "string", "description": "ISO 8601 timestamp when the harvest request was created"},
+					"started_at": {
+						"nullable": true,
+						"description": "ISO 8601 timestamp when the harvest started, or null if pending",
+						"type": "string"
+					},
+					"completed_at": {
+						"nullable": true,
+						"description": "ISO 8601 timestamp when the harvest completed, or null otherwise",
+						"type": "string"
+					},
+					"failed_at": {
+						"nullable": true,
+						"description": "ISO 8601 timestamp when the harvest failed, or null otherwise",
+						"type": "string"
+					},
+					"file_size": {
+						"nullable": true,
+						"description": "Final file size of the downloaded data, expressed as a string, or null if not available",
+						"type": "string"
+					},
+					"progress_percent": {
+						"type": "number",
+						"description": "Harvest progress as a percentage value between 0 and 100"
+					},
+					"progress_step": {
+						"nullable": true,
+						"description": "Textual description of the current harvest step, if available",
+						"type": "string"
+					},
+					"error_message": {
+						"nullable": true,
+						"description": "Error message when the harvest fails, or null otherwise",
+						"type": "string"
+					},
+					"download_url_expires_at": {
+						"nullable": true,
+						"description": "ISO 8601 timestamp when the download URL expires, or null if unavailable",
+						"type": "string"
+					},
+					"expires_at": {
+						"nullable": true,
+						"description": "ISO 8601 timestamp when the harvest download expires, or null if unavailable",
+						"type": "string"
+					}
+				},
+				"required": [
+					"harvest_id",
+					"status",
+					"created_at",
+					"started_at",
+					"completed_at",
+					"failed_at",
+					"file_size",
+					"progress_percent",
+					"progress_step",
+					"error_message",
+					"download_url_expires_at",
+					"expires_at"
+				],
 				"additionalProperties": false
 			},
 			"SkippedNetworkBlock": {

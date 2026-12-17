@@ -51,7 +51,7 @@ import {
 	sameUserAgentFamily,
 	type WebPushOriginKind,
 } from '@app/api/user/services/WebPushOriginReplacement';
-import {UserHarvest} from '@app/api/user/UserHarvestModel';
+import {queueUserHarvest} from '@app/api/user/UserHarvestQueue';
 import {UserHarvestRepository} from '@app/api/user/UserHarvestRepository';
 import {dispatchUserUpdate} from '@app/api/user/UserMappers';
 import {serializeSelfMessageFilter} from '@app/api/worker/utils/SelfMessageFilterPayload';
@@ -719,44 +719,12 @@ export class UserContentService {
 		filter: HarvestSelfDataRequest | null,
 	): Promise<HarvestCreationResponse> {
 		await this.userRepository.findUniqueAssert(userId);
-		const harvestId = await this.snowflakeService.generate();
-		const harvest = new UserHarvest({
-			user_id: userId,
-			harvest_id: harvestId,
-			requested_at: new Date(),
-			started_at: null,
-			completed_at: null,
-			failed_at: null,
-			storage_key: null,
-			file_size: null,
-			progress_percent: 0,
-			progress_step: 'Queued',
-			error_message: null,
-			download_url_expires_at: null,
+		return queueUserHarvest({
+			userId,
+			filter,
+			snowflakeService: this.snowflakeService,
+			workerService: this.workerService,
 		});
-		const harvestRepository = new UserHarvestRepository();
-		await harvestRepository.create(harvest);
-		try {
-			await this.workerService.addJob('harvestUserData', {
-				userId: userId.toString(),
-				harvestId: harvestId.toString(),
-				...(filter
-					? {
-							filter: serializeSelfMessageFilter(filter),
-						}
-					: {}),
-			});
-		} catch (error) {
-			await harvestRepository
-				.markUnqueuedAsTerminallyFailed(harvest, 'Export job could not be queued')
-				.catch((markError) => Logger.error({err: markError, userId, harvestId}, 'Failed to close unqueued harvest'));
-			throw error;
-		}
-		return {
-			harvest_id: harvest.harvestId.toString(),
-			status: harvest.getStatus(),
-			created_at: harvest.requestedAt.toISOString(),
-		};
 	}
 
 	async getHarvestStatus(userId: UserID, harvestId: bigint): Promise<HarvestStatusResponse> {

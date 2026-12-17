@@ -176,6 +176,16 @@ pub struct ReportEntry {
     pub legal_hold_reason: Option<String>,
     #[serde(default)]
     pub notes: Vec<ReportNoteEntry>,
+    #[serde(default)]
+    pub review_claim: Option<ReportReviewClaim>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct ReportReviewClaim {
+    pub admin_user_id: String,
+    pub admin_tag: String,
+    pub claimed_at: String,
+    pub expires_at: String,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]

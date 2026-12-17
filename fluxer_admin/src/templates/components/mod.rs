@@ -17,6 +17,7 @@ pub mod icons;
 pub mod media;
 pub mod message_data;
 pub mod message_list;
+pub mod message_system;
 pub mod nsfw_indicators;
 pub mod page_container;
 pub mod report_category;

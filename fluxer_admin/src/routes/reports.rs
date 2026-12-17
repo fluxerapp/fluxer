@@ -15,7 +15,7 @@ use crate::{
         flash::{self, FlashData},
         htmx,
     },
-    routes::auth::extract_cookie,
+    routes::{auth::extract_cookie, report_queue},
     session::cookie_name,
     state::AppState,
     templates,
@@ -108,6 +108,13 @@ struct ResolveForm {
     notify_reporter: Option<String>,
     #[serde(default)]
     notify_reporter_present: Option<String>,
+    #[serde(default)]
+    queue: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct ReportDetailQuery {
+    queue: Option<String>,
 }
 
 pub fn router() -> Router<AppState> {
@@ -143,7 +150,9 @@ async fn reports_list(
     headers: HeaderMap,
     auth: axum::Extension<AuthContext>,
     Query(query): Query<ReportsQuery>,
+    request: Request,
 ) -> Response {
+    let csrf_token = csrf::get_csrf_token(&request);
     let chosen_view = query.view.as_deref().and_then(ReportsView::parse);
     let view = chosen_view
         .or_else(|| {
@@ -156,9 +165,16 @@ async fn reports_list(
             .and_then(ReportsView::parse)
         })
         .unwrap_or(ReportsView::Grouped);
+    let skipped = report_queue::queue_skip_topics(&headers, state.config().secure_cookies());
+    let queue = acl::has_permission(auth.0.acls(), acl::REPORT_RESOLVE).then_some(
+        templates::pages::reports_list::ReportQueueCard {
+            skipped: &skipped,
+            csrf_token: &csrf_token,
+        },
+    );
     let mut response = match view {
-        ReportsView::Grouped => report_groups_list(&state, &auth.0, &query).await,
-        ReportsView::Flat => flat_reports_list(&state, &auth.0, &query, None).await,
+        ReportsView::Grouped => report_groups_list(&state, &auth.0, &query, queue).await,
+        ReportsView::Flat => flat_reports_list(&state, &auth.0, &query, None, queue).await,
     };
     if let Some(view) = chosen_view {
         remember_reports_view(&mut response, view, state.config().secure_cookies());
@@ -212,6 +228,7 @@ fn report_filters<'a>(
     reason: Option<&'a str>,
     status: &'a str,
     view: ReportsView,
+    queue: Option<templates::pages::reports_list::ReportQueueCard<'a>>,
 ) -> templates::pages::reports_list::ReportFilters<'a> {
     let default_sort = match view {
         ReportsView::Grouped => "reportedAt_asc",
@@ -233,6 +250,7 @@ fn report_filters<'a>(
         sort: query.sort.as_deref().unwrap_or(default_sort),
         view,
         notice: None,
+        queue,
     }
 }
 
@@ -241,6 +259,7 @@ async fn flat_reports_list(
     auth: &AuthContext,
     query: &ReportsQuery,
     notice: Option<&str>,
+    queue: Option<templates::pages::reports_list::ReportQueueCard<'_>>,
 ) -> Response {
     let config = state.config();
     let page = query.page.unwrap_or(0);
@@ -282,6 +301,7 @@ async fn flat_reports_list(
                 reason.as_deref(),
                 status,
                 ReportsView::Flat,
+                queue,
             )
         },
         reasons.as_deref(),
@@ -295,6 +315,7 @@ async fn report_groups_list(
     state: &AppState,
     auth: &AuthContext,
     query: &ReportsQuery,
+    queue: Option<templates::pages::reports_list::ReportQueueCard<'_>>,
 ) -> Response {
     let config = state.config();
     let page = query.page.unwrap_or(0);
@@ -332,7 +353,7 @@ async fn report_groups_list(
             "Grouping is not ready yet because {} still need a search index refresh. Showing the flat list until then.",
             count_noun(ungrouped, "report", "reports")
         );
-        return flat_reports_list(state, auth, query, Some(&notice)).await;
+        return flat_reports_list(state, auth, query, Some(&notice), queue).await;
     }
     let markup = templates::pages::report_groups::report_groups_page(
         config,
@@ -344,6 +365,7 @@ async fn report_groups_list(
             reason.as_deref(),
             status,
             ReportsView::Grouped,
+            queue,
         ),
         reasons.as_deref(),
         page,
@@ -418,6 +440,7 @@ async fn report_group(
         reason.as_deref(),
         status,
         ReportsView::Grouped,
+        None,
     );
     let markup = templates::pages::report_group::report_group_page(
         config,
@@ -702,6 +725,7 @@ async fn report_detail(
     headers: HeaderMap,
     auth: axum::Extension<AuthContext>,
     Path(report_id): Path<String>,
+    Query(query): Query<ReportDetailQuery>,
     request: Request,
 ) -> Response {
     let config = state.config();
@@ -712,8 +736,16 @@ async fn report_detail(
         .get_report(&report_id)
         .await
         .log_error("load report detail");
+    let in_queue = query.queue.as_deref() == Some("1");
     match report {
-        Some(report) => {
+        Some(mut report) => {
+            if in_queue && report.status == 0 {
+                report.review_claim = client
+                    .claim_report_review(&report_id)
+                    .await
+                    .log_error("claim report review")
+                    .or(report.review_claim);
+            }
             let note_author_ids = note_author_ids(&report);
             let (live, note_authors) =
                 tokio::join!(load_live_profile(&client, &auth.0, &report), async {
@@ -730,7 +762,10 @@ async fn report_detail(
                 &live,
                 &note_authors,
                 &csrf_token,
-                is_detail_fragment,
+                templates::pages::report_detail::ReportDetailView {
+                    is_htmx: is_detail_fragment,
+                    in_queue,
+                },
             );
             Html(markup.into_string()).into_response()
         }
@@ -841,7 +876,9 @@ async fn report_resolve(
 ) -> Response {
     let config = state.config();
     let base = &config.base_path;
-    let back = format!("{base}/reports/{report_id}");
+    let navigates = htmx::is_htmx_request(request.headers())
+        && htmx::targets(request.headers(), "flash-container");
+    let mut back = format!("{base}/reports/{report_id}");
     let form: ResolveForm = match Form::from_request(request, &state).await {
         Ok(Form(f)) => f,
         Err(error) => {
@@ -849,6 +886,10 @@ async fn report_resolve(
             return flash::redirect_error(config, &back, "Invalid form data");
         }
     };
+    let in_queue = form.queue.as_deref() == Some("1");
+    if in_queue {
+        back.push_str("?queue=1");
+    }
     let choice = match resolve_choice(&form) {
         Ok(choice) => choice,
         Err(message) => return flash::redirect_error(config, &back, message),
@@ -866,6 +907,18 @@ async fn report_resolve(
         )
         .await
     {
+        Ok(_) if in_queue => {
+            let next = templates::components::report_category::report_queue_next_href(base);
+            let flash = FlashData::success(format!(
+                "Report resolved: {}. Opening the next report.",
+                choice.label
+            ));
+            return if navigates {
+                htmx::navigate_with_flash(&next, &flash, config.secure_cookies())
+            } else {
+                flash::redirect_with_flash(&next, flash, config.secure_cookies())
+            };
+        }
         Ok(_) => FlashData::success(format!("Report resolved: {}", choice.label)),
         Err(error) => {
             tracing::warn!(%error, report_id, "admin API request failed: resolve report");
