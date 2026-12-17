@@ -34572,8 +34572,8 @@
 						"$ref": "#/components/schemas/SnowflakeType"
 					},
 					"recipients": {
-						"description": "Array of user IDs for creating a group DM (max 49)",
-						"maxItems": 49,
+						"description": "Array of user IDs for creating a group DM (max 99)",
+						"maxItems": 99,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/SnowflakeType"}
 					}
@@ -34650,7 +34650,7 @@
 					},
 					"recipients": {
 						"description": "The recipients of the DM channel",
-						"maxItems": 49,
+						"maxItems": 99,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/UserPartialResponse"}
 					},
@@ -39364,7 +39364,7 @@
 					},
 					"recipients": {
 						"description": "The recipients of the DM channel",
-						"maxItems": 49,
+						"maxItems": 99,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/UserPartialResponse"}
 					},
@@ -39746,7 +39746,7 @@
 					},
 					"recipients": {
 						"description": "The recipients of the DM channel",
-						"maxItems": 49,
+						"maxItems": 99,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/UserPartialResponse"}
 					},
@@ -43958,7 +43958,7 @@
 					"type": {"$ref": "#/components/schemas/ChannelType"},
 					"recipients": {
 						"description": "The recipients of the DM channel",
-						"maxItems": 50,
+						"maxItems": 100,
 						"type": "array",
 						"items": {
 							"type": "object",

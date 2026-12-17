@@ -22022,7 +22022,7 @@
 					},
 					"recipients": {
 						"description": "The recipients of the DM channel",
-						"maxItems": 49,
+						"maxItems": 99,
 						"type": "array",
 						"items": {"allOf": [{"$ref": "#/components/schemas/UserPartialResponse"}]}
 					},
