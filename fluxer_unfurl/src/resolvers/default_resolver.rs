@@ -2,7 +2,7 @@
 
 use super::default_helpers::{
     MediaWikiArticle, build_image_candidates, fetch_mediawiki_article, fetch_oembed_data,
-    parse_hex_color, resolve_media_url,
+    merge_same_pictures, parse_hex_color, resolve_media_url,
 };
 use super::media::{
     build_direct_media_embed, media_kind_from_content_type, media_kind_from_response,
@@ -421,7 +421,7 @@ async fn resolve_image_media(
             resolved.push(media);
         }
     }
-    resolved
+    merge_same_pictures(resolved)
 }
 
 fn player_embed_media(url: String) -> EmbedMedia {
