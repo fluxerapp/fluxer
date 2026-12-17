@@ -881,5 +881,31 @@ mod tests {
             1,
             counter(&app, "fluxer_media_proxy_blocked_url_attempts_total")
         );
+        assert_eq!(
+            0,
+            counter(&app, "fluxer_media_proxy_rejected_url_attempts_total")
+        );
+        let odd_port =
+            build_external_media_proxy_path("https://example.com:8080/a.png").expect("path builds");
+        let rejected = dispatch_uri(
+            &app,
+            Method::GET,
+            &format!(
+                "/external/{}/{odd_port}",
+                create_signature(&odd_port, b"secret")
+            ),
+            &[],
+            None,
+        )
+        .await;
+        assert_eq!(StatusCode::BAD_REQUEST, rejected.status());
+        assert_eq!(
+            1,
+            counter(&app, "fluxer_media_proxy_blocked_url_attempts_total")
+        );
+        assert_eq!(
+            1,
+            counter(&app, "fluxer_media_proxy_rejected_url_attempts_total")
+        );
     }
 }

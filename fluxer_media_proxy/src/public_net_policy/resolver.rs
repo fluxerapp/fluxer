@@ -54,13 +54,21 @@ impl Resolve for PinnedDnsResolver {
     }
 }
 
-pub fn is_pinned_dns_failure(error: &(dyn std::error::Error + 'static)) -> bool {
+fn pinned_dns_failure(error: &(dyn std::error::Error + 'static)) -> Option<ResolveError> {
     let mut current = Some(error);
     while let Some(error) = current {
-        if error.downcast_ref::<ResolveError>().is_some() {
-            return true;
+        if let Some(failure) = error.downcast_ref::<ResolveError>() {
+            return Some(*failure);
         }
         current = std::error::Error::source(error);
     }
-    false
+    None
+}
+
+pub fn is_pinned_dns_failure(error: &(dyn std::error::Error + 'static)) -> bool {
+    pinned_dns_failure(error).is_some()
+}
+
+pub fn is_pinned_dns_blocked_address(error: &(dyn std::error::Error + 'static)) -> bool {
+    pinned_dns_failure(error) == Some(ResolveError::BlockedAddress)
 }

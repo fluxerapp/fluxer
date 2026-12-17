@@ -12,7 +12,7 @@ use crate::{
     config::Config,
     constants::{self, AssetExtension},
     mime,
-    public_net_policy::external_url_for_log,
+    public_net_policy::{external_url_for_log, without_fragment},
     server::{
         download_stream::DownloadStreamPolicy,
         external::{
@@ -202,7 +202,7 @@ impl<'a> PreparedExternalRequest<'a> {
         };
         let url =
             match verify_signed_proxy_path_with_ring(proxy_path, sig, &app.cfg.url_signing_keys) {
-                Ok(url) => url,
+                Ok(url) => without_fragment(&url).to_owned(),
                 Err(ExternalPathError::InvalidSignature) => {
                     return Err(Box::new(text(StatusCode::UNAUTHORIZED, "Unauthorized")));
                 }
