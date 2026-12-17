@@ -27,6 +27,7 @@ import {
 	kindFor,
 	mapFavoriteItemToFavoriteMeme,
 	mapFavoriteItemToResponse,
+	parseMediaFormats,
 	referencedAttachmentId,
 	storedFileKey,
 } from '@app/api/favorites/FavoriteItem';
@@ -1291,7 +1292,8 @@ export async function streamFavoriteSource(
 	destKey: string,
 	maxBytes: number,
 ): Promise<void> {
-	const url = item.source_url;
+	const display = item.source_type === 'provider' ? pickDisplayFormat(parseMediaFormats(item.media_formats)) : null;
+	const url = display?.src ?? item.source_url;
 	if (!url) throw new FavoriteSourceGoneError();
 	const response = await fetch(media.getExternalMediaProxyURL(url), {signal: AbortSignal.timeout(60_000)});
 	if (response.status === 404 || response.status === 410 || !response.body) throw new FavoriteSourceGoneError();
