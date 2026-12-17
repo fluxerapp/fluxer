@@ -22,11 +22,7 @@ import {
 	parseMediaFormats,
 } from '@app/api/favorites/FavoriteItem';
 import {memeToFavoritesRow} from '@app/api/favorites/FavoritesBackfill';
-import {
-	favoritesActiveForUser,
-	favoritesWritesThroughToLegacy,
-	getFavoritesConfig,
-} from '@app/api/favorites/FavoritesConfig';
+import {favoritesWritesThroughToLegacy, getFavoritesConfig} from '@app/api/favorites/FavoritesConfig';
 import {favoriteCopyGraceFloor} from '@app/api/favorites/FavoritesCopyDecay';
 import type {FavoriteResult, FavoriteSource, FavoritesService} from '@app/api/favorites/FavoritesService';
 import {isBackfilled} from '@app/api/favorites/FavoritesStateStore';
@@ -161,7 +157,6 @@ export class FavoritesLegacyBridge {
 	}
 
 	private async keepLegacyCopy(user: User, result: FavoriteResult): Promise<FavoriteItemRow> {
-		if (await favoritesActiveForUser(user.id)) return result.row;
 		try {
 			return await this.service().keepCopy(user, result.row);
 		} catch (error) {
