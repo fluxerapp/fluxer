@@ -1046,6 +1046,10 @@
 	z-index: 0;
 }
 
+.voiceEdgeFadeBottom {
+	pointer-events: none;
+}
+
 .voiceEdgeFadeBottom > * {
 	position: relative;
 	z-index: 1;
@@ -1330,7 +1334,6 @@
 	padding-inline-end: var(--voice-control-horizontal-padding);
 	padding-top: calc(var(--voice-control-top-padding) + var(--voice-call-corner-lift, 0px));
 	padding-bottom: var(--voice-control-bottom-padding);
-	pointer-events: none;
 }
 
 .fullscreenButtonWrap {
