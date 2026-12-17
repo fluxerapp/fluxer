@@ -52,6 +52,7 @@ import {SVGMasks} from '@app/features/ui/components/SVGMasks';
 import FocusRingScope from '@app/features/ui/focus_ring/FocusRingScope';
 import {useTextInputContextMenu} from '@app/features/ui/hooks/useTextInputContextMenu';
 import {getActivePortalHost, setActivePortalHost} from '@app/features/ui/overlay/PortalHostContext';
+import MediaViewer from '@app/features/ui/state/MediaViewer';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import Modal from '@app/features/ui/state/Modal';
 import Popout from '@app/features/ui/state/Popout';
@@ -124,7 +125,7 @@ export const AppWrapper = observer(({children}: AppWrapperProps) => {
 	}, []);
 	const ringsContainerRef = useRef<HTMLDivElement>(null);
 	useTextInputContextMenu();
-	useInertBackground(ringsContainerRef, hasBlockingModal || topPopoutRequiresBackdrop);
+	useInertBackground(ringsContainerRef, hasBlockingModal || topPopoutRequiresBackdrop || MediaViewer.isOpen);
 	useEffect(() => {
 		showMyselfTypingHelper.start();
 		return () => showMyselfTypingHelper.stop();
