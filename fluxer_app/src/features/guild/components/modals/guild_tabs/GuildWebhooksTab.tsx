@@ -103,9 +103,6 @@ const GuildWebhooksTab: React.FC<{guildId: string}> = observer(({guildId}) => {
 	});
 	const header = (
 		<div className={styles.header} data-flx="guild.guild-tabs.guild-webhooks-tab.header">
-			<h2 className={styles.title} data-flx="guild.guild-tabs.guild-webhooks-tab.title">
-				<Trans>Webhooks</Trans>
-			</h2>
 			<p className={styles.subtitle} data-flx="guild.guild-tabs.guild-webhooks-tab.subtitle">
 				<Trans>View and manage every webhook configured across your community.</Trans>
 			</p>

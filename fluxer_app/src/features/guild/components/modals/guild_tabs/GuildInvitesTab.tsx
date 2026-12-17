@@ -57,9 +57,6 @@ const GuildInvitesTab: React.FC<{guildId: string}> = observer(({guildId}) => {
 	return (
 		<div className={styles.container} data-flx="guild.guild-tabs.guild-invites-tab.container">
 			<div className={styles.header} data-flx="guild.guild-tabs.guild-invites-tab.header">
-				<h2 className={styles.title} data-flx="guild.guild-tabs.guild-invites-tab.title">
-					<Trans>Invites</Trans>
-				</h2>
 				<p className={styles.subtitle} data-flx="guild.guild-tabs.guild-invites-tab.subtitle">
 					<Trans>
 						View all invites for this community. To create a new invite, go to a channel and use the invite button.

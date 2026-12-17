@@ -7269,10 +7269,6 @@ msgstr "Banido por"
 msgid "Banned on"
 msgstr "Banido a"
 
-#: src/features/guild/components/modals/guild_tabs/GuildBansTab.tsx
-msgid "Banned users"
-msgstr "Utilizadores banidos"
-
 #. Button or menu action label in the guild banner upload field. Keep it concise. Keep the tone plain and specific.
 #. Settings search entry label. Also used as a search synonym in the settings search bar.
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/fields/GuildBannerUploadField.tsx
@@ -17517,7 +17513,6 @@ msgstr "Definição do filtro de conteúdo explícito"
 #. Short label in the Explore page header.
 #: src/features/app/components/layout/DiscoveryGuildHeader.tsx
 #: src/features/channel/components/guild_members_page/MemberTableRow.tsx
-#: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 #: src/features/navigation/utils/AppPageLinks.ts
 msgid "Explore"
 msgstr "Explorar"
@@ -22077,7 +22072,6 @@ msgstr "Quem convidou:"
 
 #. Generic section / tab label for the invites list.
 #: src/features/channel/components/modals/channel_tabs/ChannelInvitesTab.tsx
-#: src/features/guild/components/modals/guild_tabs/GuildInvitesTab.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Invites"
 msgstr "Convites"
@@ -46172,7 +46166,6 @@ msgid "Webhook URL"
 msgstr "URL do webhook"
 
 #: src/features/channel/components/modals/channel_tabs/ChannelWebhooksTab.tsx
-#: src/features/guild/components/modals/guild_tabs/GuildWebhooksTab.tsx
 msgid "Webhooks"
 msgstr "Webhooks"
 
