@@ -6,29 +6,37 @@ use crate::{
     api::{
         client::{AdminApiClient, ApiResult},
         reports::SearchReportsParams,
-        types::{ReportEntry, ReportReasonEntry},
+        types::{ReportEntry, ReportReasonEntry, SearchReportsResponse},
     },
     middleware::{
         auth::AuthContext,
         flash::{self, FlashData},
         htmx,
     },
-    routes::auth::extract_cookie,
+    routes::{
+        auth::extract_cookie,
+        reports::{remember_reports_view, saved_queue_view, valid_target_key},
+    },
     session::cookie_name,
     state::AppState,
-    templates::components::report_category::{
-        DEFAULT_QUEUE_SKIP_TOPICS, QUEUE_SKIP_TOPICS, queue_skips_report, report_queue_next_href,
+    templates::{
+        components::report_category::{
+            DEFAULT_QUEUE_SKIP_TOPICS, QUEUE_SKIP_TOPICS, queue_skips_report,
+            report_queue_group_href, report_queue_next_href, report_target_key,
+        },
+        pages::reports_list::ReportsView,
     },
     utils::{forms::MultiValueForm, snowflake::is_snowflake, timestamps::admin_timestamp_unix},
 };
 use axum::{
     Router,
     body::Bytes,
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::{HeaderMap, HeaderValue, header},
     response::{IntoResponse, Redirect, Response},
     routing::{get, post},
 };
+use serde::Deserialize;
 use tokio::task::JoinSet;
 
 const QUEUE_SKIP_COOKIE: &str = "admin_report_queue_skip";
@@ -38,12 +46,15 @@ const QUEUE_SEEN_MAX: usize = 150;
 const PRIORITY_BATCH: u32 = 50;
 const PAGE_SIZE: u32 = 100;
 const MAX_PAGES: u32 = 10;
+const GROUP_LIMIT: u32 = 100;
 
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/reports/queue/start", get(queue_start))
         .route("/reports/queue/next", get(queue_next))
+        .route("/reports/queue/view", get(queue_view))
         .route("/reports/queue/settings", post(queue_settings))
+        .route("/reports/queue/group-skip", post(queue_group_skip))
         .route("/reports/{report_id}/queue-skip", post(queue_skip))
 }
 
@@ -66,16 +77,30 @@ fn known_topics<'a>(keys: impl Iterator<Item = &'a str>) -> Vec<String> {
         .collect()
 }
 
-fn seen_reports(headers: &HeaderMap, secure: bool) -> Vec<String> {
+fn seen_entries(headers: &HeaderMap, secure: bool) -> Vec<String> {
     extract_cookie(headers, QUEUE_SEEN_COOKIE, secure)
         .map(|value| {
             value
                 .split('.')
-                .filter(|id| is_snowflake(id))
+                .filter(|entry| is_snowflake(entry) || valid_target_key(entry).is_some())
                 .map(str::to_owned)
                 .collect()
         })
         .unwrap_or_default()
+}
+
+fn remember_seen(response: &mut Response, headers: &HeaderMap, entry: String, secure: bool) {
+    let mut seen = seen_entries(headers, secure);
+    seen.retain(|seen| *seen != entry);
+    seen.push(entry);
+    let keep_from = seen.len().saturating_sub(QUEUE_SEEN_MAX);
+    set_cookie(
+        response,
+        QUEUE_SEEN_COOKIE,
+        &seen[keep_from..].join("."),
+        None,
+        secure,
+    );
 }
 
 fn set_cookie(
@@ -130,7 +155,7 @@ async fn queue_next(
         return flash::redirect_error(config, &list, "Sign in again to use the report queue");
     };
     let skipped = queue_skip_topics(&headers, secure);
-    let seen = seen_reports(&headers, secure);
+    let seen = seen_entries(&headers, secure);
     let client = Arc::new(AdminApiClient::new(
         state.http_client(),
         config,
@@ -141,15 +166,20 @@ async fn queue_next(
         skipped: &skipped,
         seen: &seen,
         me: &me,
+        grouped: saved_queue_view(&headers, secure) == ReportsView::Grouped,
     };
     match queue.next_report(&client, &reasons).await {
-        Ok(Some(report_id)) => {
-            Redirect::to(&format!("{base}/reports/{report_id}?queue=1")).into_response()
+        Ok(Some(report)) if queue.grouped => {
+            Redirect::to(&report_queue_group_href(base, &report_target_key(&report)))
+                .into_response()
+        }
+        Ok(Some(report)) => {
+            Redirect::to(&format!("{base}/reports/{}?queue=1", report.report_id)).into_response()
         }
         Ok(None) => flash::redirect_with_flash(
             &list,
             FlashData::info(
-                "No reports are left in your queue. It leaves out the topics you skip, the reports you skipped and reports someone else is reviewing.",
+                "No reports are left in your queue. It leaves out the topics you skip, anything you skipped and reports someone else is reviewing.",
             ),
             secure,
         ),
@@ -164,24 +194,30 @@ struct Queue<'a> {
     skipped: &'a [String],
     seen: &'a [String],
     me: &'a str,
+    grouped: bool,
+}
+
+fn open_to(report: &ReportEntry, skipped: &[String], me: &str) -> bool {
+    report.status == 0
+        && !queue_skips_report(skipped, report)
+        && report
+            .review_claim
+            .as_ref()
+            .is_none_or(|claim| claim.admin_user_id == me)
 }
 
 impl Queue<'_> {
     fn eligible(&self, report: &ReportEntry) -> bool {
-        report.status == 0
+        open_to(report, self.skipped, self.me)
             && !self.seen.contains(&report.report_id)
-            && !queue_skips_report(self.skipped, report)
-            && report
-                .review_claim
-                .as_ref()
-                .is_none_or(|claim| claim.admin_user_id == self.me)
+            && !(self.grouped && self.seen.contains(&report_target_key(report)))
     }
 
     async fn next_report(
         &self,
         client: &Arc<AdminApiClient>,
         reasons: &[ReportReasonEntry],
-    ) -> ApiResult<Option<String>> {
+    ) -> ApiResult<Option<ReportEntry>> {
         let mut searches = JoinSet::new();
         for reason in reasons.iter().filter(|reason| reason.highest_priority) {
             let client = client.clone();
@@ -214,8 +250,8 @@ impl Queue<'_> {
             }
         }
         priority.sort_by_key(|report| admin_timestamp_unix(&report.reported_at));
-        if let Some(report_id) = self.claim_first(client, &priority).await {
-            return Ok(Some(report_id));
+        if let Some(report) = self.claim_first(client, priority).await {
+            return Ok(Some(report));
         }
         for page in 0..MAX_PAGES {
             let result = client
@@ -233,8 +269,8 @@ impl Queue<'_> {
                 .into_iter()
                 .filter(|report| self.eligible(report))
                 .collect();
-            if let Some(report_id) = self.claim_first(client, &candidates).await {
-                return Ok(Some(report_id));
+            if let Some(report) = self.claim_first(client, candidates).await {
+                return Ok(Some(report));
             }
             if u64::from((page + 1) * PAGE_SIZE) >= result.total {
                 break;
@@ -246,12 +282,12 @@ impl Queue<'_> {
     async fn claim_first(
         &self,
         client: &AdminApiClient,
-        candidates: &[ReportEntry],
-    ) -> Option<String> {
+        candidates: Vec<ReportEntry>,
+    ) -> Option<ReportEntry> {
         for report in candidates {
             match client.claim_report_review(&report.report_id).await {
                 Ok(claim) if claim.admin_user_id == self.me => {
-                    return Some(report.report_id.clone());
+                    return Some(report);
                 }
                 Ok(_) => {}
                 Err(error) => {
@@ -282,23 +318,161 @@ async fn queue_skip(
     if let Err(error) = client.release_report_review(&report_id).await {
         tracing::warn!(%error, report_id, "admin API request failed: release report review");
     }
-    let mut seen = seen_reports(&headers, secure);
-    seen.retain(|id| *id != report_id);
-    seen.push(report_id);
-    let keep_from = seen.len().saturating_sub(QUEUE_SEEN_MAX);
     let mut response = go(
         &headers,
         &report_queue_next_href(&config.base_path),
         FlashData::info("Skipped for now. The report stays pending."),
         secure,
     );
-    set_cookie(
-        &mut response,
-        QUEUE_SEEN_COOKIE,
-        &seen[keep_from..].join("."),
-        None,
+    remember_seen(&mut response, &headers, report_id, secure);
+    response
+}
+
+pub async fn pending_group_reports(
+    client: &AdminApiClient,
+    target_key: &str,
+) -> ApiResult<SearchReportsResponse> {
+    client
+        .search_reports(&SearchReportsParams {
+            target_key: Some(target_key),
+            status: Some(0),
+            sort_by: Some("reportedAt"),
+            sort_order: Some("asc"),
+            limit: GROUP_LIMIT,
+            ..Default::default()
+        })
+        .await
+}
+
+pub fn group_reports_open_to(
+    reports: SearchReportsResponse,
+    skipped: &[String],
+    me: &str,
+) -> Vec<ReportEntry> {
+    reports
+        .reports
+        .into_iter()
+        .filter(|report| open_to(report, skipped, me))
+        .collect()
+}
+
+pub async fn claim_group(
+    client: &Arc<AdminApiClient>,
+    target_key: &str,
+    skipped: &[String],
+    me: &str,
+) -> ApiResult<Vec<ReportEntry>> {
+    let reports = pending_group_reports(client, target_key).await?;
+    let mut claims = JoinSet::new();
+    for (index, report) in group_reports_open_to(reports, skipped, me)
+        .into_iter()
+        .enumerate()
+    {
+        let client = client.clone();
+        claims.spawn(async move {
+            let claim = client.claim_report_review(&report.report_id).await;
+            (index, report, claim)
+        });
+    }
+    let mut mine = Vec::new();
+    while let Some(joined) = claims.join_next().await {
+        match joined {
+            Ok((index, mut report, Ok(claim))) => {
+                if claim.admin_user_id == me {
+                    report.review_claim = Some(claim);
+                    mine.push((index, report));
+                }
+            }
+            Ok((index, report, Err(error))) => {
+                tracing::warn!(%error, report_id = %report.report_id, "admin API request failed: claim report review");
+                mine.push((index, report));
+            }
+            Err(error) => tracing::warn!(%error, "report review claim for queue failed"),
+        }
+    }
+    mine.sort_by_key(|(index, _)| *index);
+    Ok(mine.into_iter().map(|(_, report)| report).collect())
+}
+
+#[derive(Deserialize)]
+struct QueueViewQuery {
+    view: Option<String>,
+    report: Option<String>,
+    target: Option<String>,
+}
+
+async fn queue_view(
+    State(state): State<AppState>,
+    Query(query): Query<QueueViewQuery>,
+) -> Response {
+    let config = state.config();
+    let base = &config.base_path;
+    let Some(view) = query.view.as_deref().and_then(ReportsView::parse) else {
+        return Redirect::to(&report_queue_next_href(base)).into_response();
+    };
+    let href = match view {
+        ReportsView::Flat => query
+            .report
+            .as_deref()
+            .filter(|id| is_snowflake(id))
+            .map(|id| format!("{base}/reports/{id}?queue=1")),
+        ReportsView::Grouped => query
+            .target
+            .as_deref()
+            .and_then(valid_target_key)
+            .map(|target_key| report_queue_group_href(base, target_key)),
+    }
+    .unwrap_or_else(|| report_queue_next_href(base));
+    let mut response = Redirect::to(&href).into_response();
+    remember_reports_view(&mut response, view, config.secure_cookies());
+    response
+}
+
+async fn queue_group_skip(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    auth: axum::Extension<AuthContext>,
+    body: Bytes,
+) -> Response {
+    let config = state.config();
+    let secure = config.secure_cookies();
+    let form = MultiValueForm::parse(&body);
+    let Some(target_key) = form.first("target").and_then(valid_target_key) else {
+        return flash::redirect_error(
+            config,
+            &format!("{}/reports", config.base_path),
+            "That group link is not valid.",
+        );
+    };
+    let client = Arc::new(AdminApiClient::new(
+        state.http_client(),
+        config,
+        &auth.0.session,
+    ));
+    let mut releases = JoinSet::new();
+    for report_id in form
+        .first("report_ids")
+        .unwrap_or_default()
+        .split(',')
+        .map(str::trim)
+        .filter(|id| is_snowflake(id))
+        .map(str::to_owned)
+    {
+        let client = client.clone();
+        releases.spawn(async move {
+            if let Err(error) = client.release_report_review(&report_id).await {
+                tracing::warn!(%error, report_id, "admin API request failed: release report review");
+            }
+        });
+    }
+    releases.join_all().await;
+    let mut response = go(
+        &headers,
+        &report_queue_next_href(&config.base_path),
+        FlashData::info("Skipped for now. The reports stay pending."),
         secure,
     );
+    remember_seen(&mut response, &headers, target_key.to_owned(), secure);
     response
 }
 

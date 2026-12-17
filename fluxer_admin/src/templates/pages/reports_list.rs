@@ -80,6 +80,7 @@ pub struct ReportFilters<'a> {
 pub struct ReportQueueCard<'a> {
     pub skipped: &'a [String],
     pub csrf_token: &'a str,
+    pub view: ReportsView,
 }
 
 pub fn report_queue_card(config: &AdminConfig, queue: Option<ReportQueueCard<'_>>) -> Markup {
@@ -98,9 +99,13 @@ pub fn report_queue_card(config: &AdminConfig, queue: Option<ReportQueueCard<'_>
                 div class="space-y-1" {
                     p class="font-medium text-neutral-900 text-sm" { "Report queue" }
                     p class="text-neutral-600 text-sm" {
-                        "Opens the oldest pending report, highest priority first. When you resolve it or skip it, the next one opens."
+                        @match queue.view {
+                            ReportsView::Flat => "Opens the oldest pending report, highest priority first. When you resolve it or skip it, the next one opens.",
+                            ReportsView::Grouped => "Opens the reported user or community with the oldest pending report, highest priority first, and shows all their pending reports together. When you resolve them or skip them, the next one opens.",
+                        }
                     }
                     p class="text-neutral-500 text-xs" {
+                        "The queue follows the view you pick above. "
                         @if skipped_labels.is_empty() {
                             "Your queue includes every topic."
                         } @else {

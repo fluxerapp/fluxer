@@ -12,6 +12,7 @@ use crate::{
     templates::{
         components::audit_logs_for_target::audit_logs_for_target, pages::user_detail_tabs as tabs,
     },
+    utils::snowflake::is_snowflake,
 };
 
 pub struct TabQuery {
@@ -226,7 +227,14 @@ pub async fn render(
                 network_candidates: network_candidates.as_ref(),
                 ip_block_exemption: ip_block_exemption.as_ref(),
                 prefill: tabs::moderation::DecisionPrefill {
-                    report_ids: query.report_id.iter().cloned().collect(),
+                    report_ids: query
+                        .report_id
+                        .iter()
+                        .flat_map(|ids| ids.split(','))
+                        .map(str::trim)
+                        .filter(|id| is_snowflake(id))
+                        .map(str::to_owned)
+                        .collect(),
                     messages: query.message.iter().cloned().collect(),
                 },
             };
