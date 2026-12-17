@@ -180,9 +180,6 @@ const GuildBansTab: React.FC<{guildId: string}> = observer(({guildId}) => {
 	return (
 		<div className={styles.container} data-flx="guild.guild-tabs.guild-bans-tab.container">
 			<div className={styles.header} data-flx="guild.guild-tabs.guild-bans-tab.header">
-				<h2 className={styles.title} data-flx="guild.guild-tabs.guild-bans-tab.title">
-					<Trans>Banned users</Trans>
-				</h2>
 				<p className={styles.subtitle} data-flx="guild.guild-tabs.guild-bans-tab.subtitle">
 					<Trans>View and manage banned users.</Trans>
 				</p>

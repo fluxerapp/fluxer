@@ -291,11 +291,6 @@ const GuildDiscoveryTab: React.FC<{guildId: string}> = observer(({guildId}) => {
 	if (RuntimeConfig.discoveryApplicationsPaused) {
 		return (
 			<div className={styles.container} data-flx="guild.guild-tabs.guild-discovery-tab.container">
-				<div className={styles.header} data-flx="guild.guild-tabs.guild-discovery-tab.header">
-					<h2 className={styles.title} data-flx="guild.guild-tabs.guild-discovery-tab.title">
-						<Trans>Explore</Trans>
-					</h2>
-				</div>
 				<GuildDiscoveryPausedSlate
 					applicationStatus={hasActiveApplication ? (application?.status ?? null) : null}
 					onWithdraw={handleWithdraw}
@@ -308,9 +303,6 @@ const GuildDiscoveryTab: React.FC<{guildId: string}> = observer(({guildId}) => {
 	return (
 		<div className={styles.container} data-flx="guild.guild-tabs.guild-discovery-tab.container">
 			<div className={styles.header} data-flx="guild.guild-tabs.guild-discovery-tab.header">
-				<h2 className={styles.title} data-flx="guild.guild-tabs.guild-discovery-tab.title">
-					<Trans>Explore</Trans>
-				</h2>
 				<p className={styles.subtitle} data-flx="guild.guild-tabs.guild-discovery-tab.subtitle">
 					<Trans>List your community in Explore so others can find and join it.</Trans>
 				</p>
