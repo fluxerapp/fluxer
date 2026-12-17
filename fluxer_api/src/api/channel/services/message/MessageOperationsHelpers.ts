@@ -17,7 +17,6 @@ import type {FavoriteItemRow} from '@app/api/database/types/FavoritesTypes';
 import type {MessageAttachment} from '@app/api/database/types/MessageTypes';
 import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
 import {isGifvItem, storedFileKey} from '@app/api/favorites/FavoriteItem';
-import {favoritesActiveForUser, favoritesIsTruth} from '@app/api/favorites/FavoritesConfig';
 import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import {FavoriteSourceGoneError, sourceStorageKey, streamFavoriteSource} from '@app/api/favorites/FavoritesService';
 import type {IMediaService} from '@app/api/infrastructure/IMediaService';
@@ -34,10 +33,10 @@ import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {MessageAttachmentFlags} from '@fluxer/constants/src/ChannelConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {UnknownMessageError} from '@fluxer/errors/src/domains/channel/UnknownMessageError';
+import {ContentBlockedError} from '@fluxer/errors/src/domains/content/ContentBlockedError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import {ThrottledError} from '@fluxer/errors/src/domains/core/ThrottledError';
 import {FavoriteItemUnavailableError} from '@fluxer/errors/src/domains/favorites/FavoriteItemUnavailableError';
-import {FavoritesUnavailableError} from '@fluxer/errors/src/domains/favorites/FavoritesUnavailableError';
 import type {ICacheService} from '@pkgs/cache/src/ICacheService';
 import mime from 'mime';
 
@@ -217,8 +216,7 @@ export class MessageOperationsHelpers {
 		favoriteMemeId: bigint;
 		viaFavorites?: boolean;
 	}): Promise<MessageAttachment> {
-		if (viaFavorites && !(await favoritesActiveForUser(user.id))) throw new FavoritesUnavailableError();
-		if (viaFavorites || (favoritesIsTruth() && (await getFavorites().legacy.backfilled(user.id)))) {
+		if (viaFavorites || (await getFavorites().legacy.backfilled(user.id))) {
 			return this.processFavoriteItem({user, channelId, itemId: createFavoriteItemID(favoriteMemeId), viaFavorites});
 		}
 		const memeId = createMemeID(favoriteMemeId);
@@ -338,7 +336,7 @@ export class MessageOperationsHelpers {
 		const sentHash = metadata?.content_hash ?? item.content_hash;
 		if (sentHash && fileShaCache.isBanned(sentHash)) {
 			await this.deps.storageService.deleteObject(Config.s3.buckets.cdn, destKey).catch(() => undefined);
-			throw unavailable();
+			throw viaFavorites ? unavailable() : new ContentBlockedError();
 		}
 		const contentType = metadata?.content_type ?? item.content_type ?? 'application/octet-stream';
 		let flags = 0;

@@ -54,7 +54,10 @@ export class TestMediaService extends IMediaService {
 			return {
 				format,
 				content_type: this.contentTypeForFormat(format),
-				content_hash: crypto.createHash('md5').update(request.key).digest('hex'),
+				content_hash: crypto
+					.createHash('md5')
+					.update(stored ?? request.key)
+					.digest('hex'),
 				size: stored?.length ?? 1024,
 				width: 128,
 				height: 128,

@@ -11,7 +11,6 @@ import {
 } from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
-import {favoritesActiveForUser} from '@app/api/favorites/FavoritesConfig';
 import {Logger} from '@app/api/Logger';
 import type {User} from '@app/api/models/User';
 import {
@@ -159,7 +158,7 @@ export class ReportRequestService {
 		viewer: ThreadViewer;
 	}): Promise<ReportResponse> {
 		const flow = this.resolveInAppFlow(user, 'message', data, locale);
-		if (data.saved_item_id !== undefined && (await favoritesActiveForUser(user.id))) {
+		if (data.saved_item_id !== undefined) {
 			const saved = await this.savedCopy(user, data.saved_item_id);
 			return this.admitAndStore(user, request, {type: 'message', id: saved.item.message_id}, flow.urgent, () =>
 				this.reportService.reportSavedMessage(

@@ -14,7 +14,6 @@ import {createGuildID, createInviteCode, createUserID} from '@app/api/BrandedTyp
 import {loadSigningKey} from '@app/api/bluesky/BlueskyOAuthService';
 import {Config} from '@app/api/Config';
 import {connectionCallbackUrl, type StoredConnectionProvider} from '@app/api/connection/ConnectionProviders';
-import {enqueueFavoritesBackfillSweep} from '@app/api/favorites/FavoritesJobs';
 import {enqueueEndUnassignedGuildVisits} from '@app/api/guild/visits/GuildVisitLifecycle';
 import {
 	mergeConnectionProviderSecrets,
@@ -53,7 +52,6 @@ import {
 } from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
-import {enqueueSavedMessagesBackfillSweep} from '@app/api/saved_messages/SavedMessageJobs';
 import {mergeDistributionRules} from '@app/api/stripe/DistributionPricing';
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
 import {scheduleSystemDeletion} from '@app/api/user/AccountCleanup';
@@ -245,7 +243,6 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		guildVisitsConfig,
 		selfAssignableRolesConfig,
 		stageChannelsConfig,
-		favoritesConfig,
 	] = await Promise.all([
 		instanceConfigRepository.getSsoConfig(),
 		instanceConfigRepository.getGatewayRolloutConfig(),
@@ -261,7 +258,6 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		instanceConfigRepository.getGuildVisitsConfig(),
 		instanceConfigRepository.getSelfAssignableRolesConfig(),
 		instanceConfigRepository.getStageChannelsConfig(),
-		instanceConfigRepository.getFavoritesConfig(),
 	]);
 	const [
 		appPublic,
@@ -321,7 +317,6 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		guild_visits: guildVisitsConfig,
 		self_assignable_roles: selfAssignableRolesConfig,
 		stage_channels: stageChannelsConfig,
-		favorites: favoritesConfig,
 		experiment_delivery: experimentDelivery,
 		registration: {
 			...registrationConfig,
@@ -763,32 +758,6 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 		async (patch, {instanceConfigRepository}) => {
 			const landed = await instanceConfigRepository.updateStageChannelsConfig(patch);
 			await getNatsConfigPublisher().publish('config.stage.channels', 'stage_channels_config', landed);
-		},
-	),
-	favorites: createInstanceConfigSectionApplier(
-		({data}) => nonEmptyPatch(data.favorites),
-		async (patch, {instanceConfigRepository}) => {
-			const before = await instanceConfigRepository.getFavoritesConfig();
-			const phase = patch.phase ?? before.phase;
-			if (phase === 'legacy' && before.primary_reached) {
-				throw InputValidationError.create(
-					'favorites.phase',
-					'Favorites has been primary and can only go back to shadow',
-				);
-			}
-			const leavesLegacy = before.phase === 'legacy' && phase !== 'legacy';
-			if (leavesLegacy && phase !== 'shadow') {
-				throw InputValidationError.create('favorites.phase', 'Favorites has to be in shadow before primary or final');
-			}
-			await instanceConfigRepository.updateFavoritesConfig({
-				...patch,
-				...(leavesLegacy && {backfill_epoch: before.backfill_epoch + 1}),
-				...((phase === 'primary' || phase === 'final') && {primary_reached: true}),
-			});
-			if (leavesLegacy) {
-				await enqueueFavoritesBackfillSweep();
-				await enqueueSavedMessagesBackfillSweep();
-			}
 		},
 	),
 	experiment_delivery: createInstanceConfigSectionApplier(

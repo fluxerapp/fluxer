@@ -5,7 +5,6 @@ import {
 	DomainMigrationAssignmentResponse,
 	INERT_DOMAIN_MIGRATION_ASSIGNMENT,
 } from '@fluxer/schema/src/domains/admin/DomainMigrationSchemas';
-import {FavoritesAssignmentResponse} from '@fluxer/schema/src/domains/admin/FavoritesConfigSchemas';
 import {GuildVisitsAssignmentResponse} from '@fluxer/schema/src/domains/admin/GuildVisitsSchemas';
 import {PlutoniumPageAssignmentResponse} from '@fluxer/schema/src/domains/admin/PlutoniumPageSchemas';
 import {SelfAssignableRolesAssignmentResponse} from '@fluxer/schema/src/domains/admin/SelfAssignableRolesSchemas';
@@ -53,6 +52,11 @@ export type ExperimentDeliveryConfigResponse = z.infer<typeof ExperimentDelivery
 
 export const PollsAssignmentResponse = z.object({
 	enabled: z.boolean().describe('Always true. Polls are available to every account, bot and webhook'),
+	experiment_enabled: z.boolean().default(false).describe('Always true. Kept for older clients'),
+});
+
+export const FavoritesAssignmentResponse = z.object({
+	enabled: z.boolean().describe('Always true. Favorites is available to every account'),
 	experiment_enabled: z.boolean().default(false).describe('Always true. Kept for older clients'),
 });
 

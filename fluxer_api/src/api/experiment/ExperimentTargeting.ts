@@ -12,7 +12,7 @@ interface TargetableExperimentConfig {
 
 const NO_GUILDS: ReadonlySet<string> = new Set();
 
-export async function resolveExperimentMemberGuildIds(
+async function resolveExperimentMemberGuildIds(
 	userId: UserID,
 	configs: ReadonlyArray<TargetableExperimentConfig>,
 ): Promise<ReadonlySet<string>> {

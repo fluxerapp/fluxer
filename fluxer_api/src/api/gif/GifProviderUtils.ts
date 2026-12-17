@@ -9,7 +9,7 @@ export type ResolvedGifProviderSlug = {
 	slug: string;
 };
 
-export function isOptionalGifProviderError(error: unknown): boolean {
+function isOptionalGifProviderError(error: unknown): boolean {
 	return error instanceof FeatureTemporarilyDisabledError || error instanceof ServiceUnavailableError;
 }
 

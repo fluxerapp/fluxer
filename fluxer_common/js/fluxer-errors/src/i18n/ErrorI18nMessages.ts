@@ -538,13 +538,10 @@ export const ERROR_I18N_MESSAGES = {
 	'media_and_memes.favorite_meme_not_found': "Saved media wasn't found.",
 	'media_and_memes.max_favorite_meme_tags_exceeded':
 		'You can only add up to {limit, plural, one {# tag} other {# tags}} per saved media item.',
-	'media_and_memes.max_favorite_memes_reached':
-		"You can't have more than {count, plural, one {# saved media item} other {# saved media items}}.",
 	'media_and_memes.media_already_in_favorites': 'This media is already in your saved media.',
 	'media_and_memes.media_metadata_error': 'Media metadata error.',
 	'media_and_memes.unknown_favorite_meme': 'Unknown saved media.',
 	'favorites.item_unavailable': 'The original of this favorite is no longer available.',
-	'favorites.unavailable': "Favorites isn't available yet.",
 	'favorites.unknown_item': "That favorite wasn't found.",
 	'favorites.file_mismatch': "That file isn't the one this favorite had.",
 	'messages.cannot_delete_more_than_100':
@@ -595,8 +592,6 @@ export const ERROR_I18N_MESSAGES = {
 	'misc_limits.max_applications_reached':
 		"You can't have more than {limit, plural, one {# application} other {# applications}}.",
 	'misc_limits.max_badges_reached': 'The limit is {count, plural, one {# badge} other {# badges}}.',
-	'misc_limits.max_bookmarks_reached':
-		"You can't have more than {count, plural, one {# bookmark} other {# bookmarks}}.",
 	'misc_limits.max_category_channels_reached':
 		"You can't have more than {count, plural, one {# category channel} other {# category channels}}.",
 	'misc_limits.max_friends_reached': "You can't have more than {count, plural, one {# friend} other {# friends}}.",

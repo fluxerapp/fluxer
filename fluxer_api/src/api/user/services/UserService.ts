@@ -66,7 +66,6 @@ export class UserService {
 			channelService,
 			channelRepository,
 			bulkMessageDeletionQueue,
-			limitConfigService,
 		);
 	}
 }

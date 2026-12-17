@@ -5,13 +5,8 @@ import {fetchMany, hasDatabaseQueryExecutor} from '@app/api/database/CassandraQu
 import {Db, type PreparedQuery} from '@app/api/database/CassandraTypes';
 import type {FavoriteItemRow, FavoritesStateRow} from '@app/api/database/types/FavoritesTypes';
 import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
-import {FavoritesSurface, kindFor} from '@app/api/favorites/FavoriteItem';
-import {
-	favoritesIsTruth,
-	favoritesIsWritten,
-	favoritesShadowsLegacy,
-	getFavoritesConfig,
-} from '@app/api/favorites/FavoritesConfig';
+import {FavoritesSurface, hasSurface, kindFor} from '@app/api/favorites/FavoriteItem';
+import {FAVORITES_INLINE_BACKFILL_LIMIT} from '@app/api/favorites/FavoritesConfig';
 import {favoriteCopyGraceFloor} from '@app/api/favorites/FavoritesCopyDecay';
 import {
 	diffGifEntries,
@@ -138,8 +133,7 @@ export class FavoritesBackfillRunner {
 
 	async ensureReady(userId: UserID): Promise<FavoritesStateRow> {
 		const existing = await this.service.repository.getState(userId);
-		if (existing && (isBackfilled(existing) || !favoritesIsWritten())) return existing;
-		if (!favoritesIsWritten()) return this.service.stateStore.read(userId);
+		if (existing && isBackfilled(existing)) return existing;
 		const [memeCount, settings] = await Promise.all([
 			this.deps.favoriteMemeRepository.count(userId),
 			this.service.repository.readSettings(userId),
@@ -148,7 +142,7 @@ export class FavoritesBackfillRunner {
 		if (legacyCount === 0 && existing === null) {
 			return (await this.service.stateStore.createBackfilled(userId)) ?? this.ensureReady(userId);
 		}
-		if (legacyCount <= getFavoritesConfig().inline_backfill_limit) {
+		if (legacyCount <= FAVORITES_INLINE_BACKFILL_LIMIT) {
 			try {
 				return await this.run(userId);
 			} catch (error) {
@@ -252,15 +246,10 @@ export class FavoritesBackfillRunner {
 				writeAt.set(row.item_id, blobMicros);
 				for (const key of keys) byKey.set(key, row);
 			}
-			const reconcile = state.backfill_version !== null && favoritesShadowsLegacy();
 			const queries: Array<PreparedQuery> = [];
-			const gone: Array<FavoriteItemRow> = [];
 			for (const row of held.values()) {
-				const surfaces = wanted.get(row.item_id) ?? 0;
-				const next = reconcile ? surfaces : row.surfaces | surfaces;
-				if (reconcile && next === 0) {
-					gone.push(row);
-				} else if (next !== row.surfaces) {
+				const next = row.surfaces | (wanted.get(row.item_id) ?? 0);
+				if (next !== row.surfaces) {
 					queries.push(this.service.repository.patchItemQuery(userId, row.item_id, {surfaces: Db.set(next)}));
 				}
 			}
@@ -286,24 +275,18 @@ export class FavoritesBackfillRunner {
 				await this.service.repository.writeMany(queries.slice(i, i + WRITE_CHUNK));
 			}
 			await this.service.trackCopies(fresh, favoriteCopyGraceFloor());
-			for (const row of gone) {
-				await lease.assertHeld();
-				await this.service.repository.deleteItem(row);
-			}
-			this.service.unindex(gone);
 			for (let i = 0; i < fresh.length; i += INDEX_CHUNK) {
 				await this.service.indexMany(fresh.slice(i, i + INDEX_CHUNK)).catch((error) => {
 					Logger.warn({error, userId: userId.toString()}, 'Favorites backfill could not index, marking for a reindex');
 				});
 			}
-			const removed = new Set(gone.map((row) => row.item_id));
 			unprobed = [...fresh, ...held.values()]
-				.filter((row) => !removed.has(row.item_id) && (row.status === 'resolving' || neverProbed(row)))
+				.filter((row) => row.status === 'resolving' || neverProbed(row))
 				.map((row) => row.item_id);
 			const added = fresh.filter((row) => !held.has(row.item_id)).length;
 			const version = await this.service.newVersion();
 			return lease.finish((current) => {
-				const count = (current.item_count ?? 0n) + BigInt(added - gone.length);
+				const count = (current.item_count ?? 0n) + BigInt(added);
 				const itemCount = count < 0n ? 0n : count;
 				return {
 					backfill_version: Db.set(currentBackfillVersion()),
@@ -318,22 +301,26 @@ export class FavoritesBackfillRunner {
 		for (const itemId of unprobed) enqueueFavoritesResolve(userId, itemId);
 		await this.catchUpMemeChanges(userId, consumedMemes);
 		await this.catchUpGifChanges(userId, consumed, consumedHash);
-		if (favoritesIsTruth()) enqueueFavoritesGifMirror(userId);
+		enqueueFavoritesGifMirror(userId);
 		await this.service.dispatchState(userId, finished, true);
 		return finished;
 	}
 
 	private async catchUpMemeChanges(userId: UserID, consumed: ReadonlyArray<FavoriteMeme>): Promise<void> {
-		if (!favoritesShadowsLegacy()) return;
-		let known = new Set(consumed.map((meme) => meme.id));
+		let known = new Map(consumed.map((meme) => [meme.id, meme]));
 		for (let round = 0; round < CATCH_UP_ROUNDS; round++) {
 			const memes = await this.deps.favoriteMemeRepository.findByUserId(userId);
-			const current = new Set(memes.map((meme) => meme.id));
+			const current = new Map(memes.map((meme) => [meme.id, meme]));
 			const added = memes.filter((meme) => !known.has(meme.id));
-			const removed = [...known].filter((memeId) => !current.has(memeId));
+			const removed = [...known.values()].filter((meme) => !current.has(meme.id));
 			if (added.length === 0 && removed.length === 0) return;
 			for (const meme of added) await this.deps.legacy.mirrorCreated(meme);
-			for (const memeId of removed) await this.deps.legacy.mirrorDeleted(userId, createMemeID(BigInt(memeId)));
+			for (const meme of removed) {
+				const row = await this.service.repository.getItem(userId, createFavoriteItemID(BigInt(meme.id)));
+				if (!row || !hasSurface(row, FavoritesSurface.MEMES) || row.stored_attachment_id !== meme.attachmentId)
+					continue;
+				await this.deps.legacy.mirrorDeleted(userId, createMemeID(BigInt(meme.id)));
+			}
 			known = current;
 		}
 	}

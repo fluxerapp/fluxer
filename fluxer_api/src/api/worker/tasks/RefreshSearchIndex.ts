@@ -3,7 +3,6 @@
 import {AttachmentDecayRepository} from '@app/api/attachment/AttachmentDecayRepository';
 import type {ChannelID, GuildID, ReportID, UserID} from '@app/api/BrandedTypes';
 import {createGuildID} from '@app/api/BrandedTypes';
-import {favoritesIsWritten} from '@app/api/favorites/FavoritesConfig';
 import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import {reindexAllFavorites} from '@app/api/favorites/FavoritesSearch';
 import {GuildDiscoveryRepository} from '@app/api/guild/repositories/GuildDiscoveryRepository';
@@ -431,7 +430,7 @@ const refreshAll: IndexHandler = async (payload, helpers, report) => {
 		);
 	}
 	const favoritesSearch = getFavoritesSearchService();
-	if (favoritesSearch && favoritesIsWritten()) {
+	if (favoritesSearch) {
 		await favoritesSearch.ready();
 		await favoritesSearch.deleteAllDocuments();
 		indexed += await reindexAllFavorites(
@@ -440,9 +439,7 @@ const refreshAll: IndexHandler = async (payload, helpers, report) => {
 			() => throwIfCancelled(helpers),
 		);
 	}
-	if (favoritesIsWritten()) {
-		indexed += await reindexAllSavedMessages(() => throwIfCancelled(helpers));
-	}
+	indexed += await reindexAllSavedMessages(() => throwIfCancelled(helpers));
 	const messageSearch = getMessageSearchService();
 	if (messageSearch) {
 		indexed += await refreshEveryChannel(messageSearch, helpers, (done, total) => report(done, total, 'messages'));

@@ -13,16 +13,9 @@ import type {FavoriteItemRow} from '@app/api/database/types/FavoritesTypes';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
 import {mapFavoriteMemeToResponse} from '@app/api/favorite_meme/FavoriteMemeModel';
 import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
-import {
-	FavoritesSurface,
-	hasStoredFile,
-	hasSurface,
-	isGifvItem,
-	mapFavoriteItemToFavoriteMeme,
-	parseMediaFormats,
-} from '@app/api/favorites/FavoriteItem';
+import {FavoritesSurface, hasSurface, mapFavoriteItemToFavoriteMeme} from '@app/api/favorites/FavoriteItem';
 import {memeToFavoritesRow} from '@app/api/favorites/FavoritesBackfill';
-import {favoritesWritesThroughToLegacy, getFavoritesConfig} from '@app/api/favorites/FavoritesConfig';
+import {FAVORITES_LEGACY_VIEW_LIMIT} from '@app/api/favorites/FavoritesConfig';
 import {favoriteCopyGraceFloor} from '@app/api/favorites/FavoritesCopyDecay';
 import type {FavoriteResult, FavoriteSource, FavoritesService} from '@app/api/favorites/FavoritesService';
 import {isBackfilled} from '@app/api/favorites/FavoritesStateStore';
@@ -64,7 +57,7 @@ export class FavoritesLegacyBridge {
 	}
 
 	async memesView(userId: UserID): Promise<Array<FavoriteItemRow>> {
-		const limit = getFavoritesConfig().legacy_view_limit;
+		const limit = FAVORITES_LEGACY_VIEW_LIMIT;
 		if (!(await this.backfilled(userId))) {
 			return (await this.favoriteMemeRepository.findByUserId(userId)).slice(0, limit).map(memeToFavoritesRow);
 		}
@@ -187,36 +180,6 @@ export class FavoritesLegacyBridge {
 
 	async delete(userId: UserID, memeId: MemeID): Promise<void> {
 		await this.service().unfavorite(userId, createFavoriteItemID(BigInt(memeId)), {surface: FavoritesSurface.MEMES});
-	}
-
-	async writeThrough(row: FavoriteItemRow, change: 'upsert' | 'delete'): Promise<void> {
-		if (!favoritesWritesThroughToLegacy()) return;
-		const memeId = BigInt(row.item_id) as unknown as MemeID;
-		if (change === 'delete' || !hasStoredFile(row) || !hasSurface(row, FavoritesSurface.MEMES)) {
-			await this.favoriteMemeRepository.delete(row.user_id, memeId);
-			return;
-		}
-		await this.favoriteMemeRepository.update(row.user_id, memeId, {
-			user_id: row.user_id,
-			meme_id: memeId,
-			name: row.name,
-			alt_text: row.alt_text,
-			tags: row.tags ?? [],
-			attachment_id: row.stored_attachment_id!,
-			filename: row.stored_filename ?? row.filename ?? 'media',
-			content_type: row.content_type ?? 'application/octet-stream',
-			content_hash: row.content_hash,
-			size: row.stored_size ?? row.size ?? 0n,
-			width: row.width,
-			height: row.height,
-			duration: row.duration,
-			is_gifv: isGifvItem(row),
-			gif_slug: row.provider_slug,
-			gif_provider: row.provider,
-			media_formats: parseMediaFormats(row.media_formats),
-			placeholder: row.placeholder,
-			nsfw: row.nsfw,
-		});
 	}
 
 	async mirrorCreated(meme: FavoriteMeme): Promise<void> {

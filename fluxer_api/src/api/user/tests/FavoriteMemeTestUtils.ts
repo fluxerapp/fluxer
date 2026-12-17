@@ -17,10 +17,6 @@ interface MessageWithAttachment {
 	}>;
 }
 
-export async function listFavoriteMemes(harness: ApiTestHarness, token: string): Promise<Array<FavoriteMemeResponse>> {
-	return createBuilder<Array<FavoriteMemeResponse>>(harness, token).get('/users/@me/memes').execute();
-}
-
 export async function createFavoriteMemeFromMessage(
 	harness: ApiTestHarness,
 	token: string,
@@ -36,25 +32,6 @@ export async function createFavoriteMemeFromMessage(
 ): Promise<FavoriteMemeResponse> {
 	return createBuilder<FavoriteMemeResponse>(harness, token)
 		.post(`/channels/${channelId}/messages/${messageId}/memes`)
-		.body(data)
-		.expect(HTTP_STATUS.CREATED)
-		.execute();
-}
-
-export async function createFavoriteMemeFromUrl(
-	harness: ApiTestHarness,
-	token: string,
-	data: {
-		url: string;
-		name?: string;
-		alt_text?: string;
-		tags?: Array<string>;
-		gif_slug?: string;
-		gif_provider?: string;
-	},
-): Promise<FavoriteMemeResponse> {
-	return createBuilder<FavoriteMemeResponse>(harness, token)
-		.post('/users/@me/memes')
 		.body(data)
 		.expect(HTTP_STATUS.CREATED)
 		.execute();

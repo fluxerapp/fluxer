@@ -231,10 +231,8 @@ export const ErrorCodeToI18nKey = {
 	[APIErrorCodes.IP_BAN_LINKED_TO_DECISION]: 'moderation_and_reports.ip_ban_linked_to_decision',
 	[APIErrorCodes.MAX_APPLICATIONS]: 'misc_limits.max_applications_reached',
 	[APIErrorCodes.MAX_BADGES]: 'misc_limits.max_badges_reached',
-	[APIErrorCodes.MAX_BOOKMARKS]: 'misc_limits.max_bookmarks_reached',
 	[APIErrorCodes.MAX_CATEGORY_CHANNELS]: 'misc_limits.max_category_channels_reached',
 	[APIErrorCodes.MAX_EMOJIS]: 'invites_and_packs.max_emojis_reached',
-	[APIErrorCodes.MAX_FAVORITE_MEMES]: 'media_and_memes.max_favorite_memes_reached',
 	[APIErrorCodes.MAX_FRIENDS]: 'misc_limits.max_friends_reached',
 	[APIErrorCodes.GROUP_DM_RECIPIENTS_NOT_ADDABLE]: 'channels_and_guilds.group_dm_recipients_not_addable',
 	[APIErrorCodes.GROUP_DM_MATURE_CONTENT_INELIGIBLE]: 'channels_and_guilds.group_dm_mature_content_ineligible',
@@ -756,5 +754,4 @@ export const ErrorCodeToI18nKey = {
 	[APIErrorCodes.UNKNOWN_FAVORITE_ITEM]: 'favorites.unknown_item',
 	[APIErrorCodes.FAVORITE_ITEM_UNAVAILABLE]: 'favorites.item_unavailable',
 	[APIErrorCodes.FAVORITE_FILE_MISMATCH]: 'favorites.file_mismatch',
-	[APIErrorCodes.FAVORITES_UNAVAILABLE]: 'favorites.unavailable',
 } as const satisfies Record<AllErrorCodes, ErrorI18nKey>;

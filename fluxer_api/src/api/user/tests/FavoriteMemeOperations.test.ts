@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {AttachmentDecayRepository} from '@app/api/attachment/AttachmentDecayRepository';
-import {createAttachmentID, createMemeID, createUserID} from '@app/api/BrandedTypes';
+import {createAttachmentID, createFavoriteItemID, createUserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import {
 	createTestAccountForAttachmentTests,
@@ -9,7 +9,8 @@ import {
 	sendMessageWithAttachments,
 	setupTestGuildAndChannel,
 } from '@app/api/channel/tests/AttachmentTestUtils';
-import {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
+import {storedFileKey} from '@app/api/favorites/FavoriteItem';
+import {FavoritesRepository} from '@app/api/favorites/FavoritesRepository';
 import {getMessages} from '@app/api/message/tests/MessageTestUtils';
 import {fileShaCache} from '@app/api/middleware/FileShaCache';
 import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHarness';
@@ -118,14 +119,14 @@ describe('Favorite Meme Operations', () => {
 			attachment_id: message.attachments[0].id,
 			name: 'Banned Meme',
 		});
-		const stored = await new FavoriteMemeRepository().findById(
+		const stored = await new FavoritesRepository().getItem(
 			createUserID(BigInt(account.userId)),
-			createMemeID(BigInt(meme.id)),
+			createFavoriteItemID(BigInt(meme.id)),
 		);
 		expect(stored).not.toBeNull();
 		const bannedSha =
-			stored!.contentHash ??
-			(await harness.storageService.computeObjectSha256(Config.s3.buckets.cdn, stored!.storageKey));
+			stored!.content_hash ??
+			(await harness.storageService.computeObjectSha256(Config.s3.buckets.cdn, storedFileKey(stored!)!));
 		fileShaCache.add(bannedSha);
 		try {
 			await createBuilder(harness, account.token)

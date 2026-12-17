@@ -14,3 +14,8 @@ export function getSavedMessages(channel?: ChannelService): SavedMessageService 
 	});
 	return cached;
 }
+
+export function resetSavedMessagesForTesting(): void {
+	channelServiceRef = null;
+	cached = null;
+}

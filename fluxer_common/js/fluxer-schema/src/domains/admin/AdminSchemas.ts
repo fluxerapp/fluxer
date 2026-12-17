@@ -37,10 +37,6 @@ import {
 	DomainMigrationConfigUpdateRequest,
 } from '@fluxer/schema/src/domains/admin/DomainMigrationSchemas';
 import {
-	FavoritesConfigResponse,
-	FavoritesConfigUpdateRequest,
-} from '@fluxer/schema/src/domains/admin/FavoritesConfigSchemas';
-import {
 	GatewayRolloutConfigResponse,
 	GatewayRolloutConfigUpdateRequest,
 } from '@fluxer/schema/src/domains/admin/GatewayRolloutSchemas';
@@ -1108,7 +1104,6 @@ export const InstanceConfigResponse = z.object({
 	guild_visits: GuildVisitsConfigResponse,
 	self_assignable_roles: SelfAssignableRolesConfigResponse,
 	stage_channels: StageChannelsConfigResponse,
-	favorites: FavoritesConfigResponse,
 	experiment_delivery: ExperimentDeliveryConfigResponse,
 	registration: InstanceRegistrationResponse,
 	self_hosted: z.boolean(),
@@ -1211,7 +1206,6 @@ export const InstanceConfigUpdateRequest = z.object({
 	guild_visits: GuildVisitsConfigUpdateRequest.nullish(),
 	self_assignable_roles: SelfAssignableRolesConfigUpdateRequest.nullish(),
 	stage_channels: StageChannelsConfigUpdateRequest.nullish(),
-	favorites: FavoritesConfigUpdateRequest.nullish(),
 	experiment_delivery: ExperimentDeliveryConfigUpdateRequest.nullish(),
 	registration: z
 		.object({

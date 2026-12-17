@@ -7,7 +7,6 @@ import {signAttachmentUrl} from '@app/api/attachment/AttachmentUrls';
 import {createChannelID, createFavoriteItemID, createMessageID, createSavedMessageItemID} from '@app/api/BrandedTypes';
 import {viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
 import {mapFavoriteItemToResponse} from '@app/api/favorites/FavoriteItem';
-import {favoritesActiveForUser, favoritesIsTruth, favoritesIsWritten} from '@app/api/favorites/FavoritesConfig';
 import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import {decodeCursor, encodeCursor, type FavoriteUpload} from '@app/api/favorites/FavoritesService';
 import {resolveAttachmentMaxFileSize} from '@app/api/limits/AttachmentFileSizeLimit';
@@ -26,7 +25,6 @@ import {Headers as HttpHeaders} from '@fluxer/constants/src/Headers';
 import {FileSizeTooLargeError} from '@fluxer/errors/src/domains/core/FileSizeTooLargeError';
 import {MediaMetadataError} from '@fluxer/errors/src/domains/core/MediaMetadataError';
 import {FavoriteFileMismatchError} from '@fluxer/errors/src/domains/favorites/FavoriteFileMismatchError';
-import {FavoritesUnavailableError} from '@fluxer/errors/src/domains/favorites/FavoritesUnavailableError';
 import {UnknownFavoriteItemError} from '@fluxer/errors/src/domains/favorites/UnknownFavoriteItemError';
 import {
 	AnyFavoriteItemListResponse,
@@ -46,33 +44,15 @@ import {
 	UpdateFavoriteItemRequest,
 } from '@fluxer/schema/src/domains/favorites/FavoritesSchemas';
 import type {Context} from 'hono';
-import {createMiddleware} from 'hono/factory';
 
 const SECURITY = ['bearerToken', 'sessionToken'] as const;
 const TAGS = ['Favorites'];
 
-const FavoritesUserRequired = createMiddleware<HonoEnv>(async (ctx, next) => {
-	if (!(await favoritesActiveForUser(ctx.get('user').id))) throw new FavoritesUnavailableError();
-	await next();
-});
-
 function favoritesFor(ctx: Context<HonoEnv>) {
-	if (!favoritesIsWritten()) throw new FavoritesUnavailableError();
-	return getFavorites(ctx.get('channelService'));
-}
-
-function writableFavoritesFor(ctx: Context<HonoEnv>) {
-	if (!favoritesIsTruth()) throw new FavoritesUnavailableError();
 	return getFavorites(ctx.get('channelService'));
 }
 
 function bookmarksFor(ctx: Context<HonoEnv>) {
-	if (!favoritesIsWritten()) throw new FavoritesUnavailableError();
-	return getSavedMessages(ctx.get('channelService'));
-}
-
-function writableBookmarksFor(ctx: Context<HonoEnv>) {
-	if (!favoritesIsTruth()) throw new FavoritesUnavailableError();
 	return getSavedMessages(ctx.get('channelService'));
 }
 
@@ -94,7 +74,6 @@ export function FavoritesController(app: HonoApp) {
 		'/users/@me/favorites',
 		RateLimitMiddleware(RateLimitConfigs.FAVORITES_READ),
 		LoginRequired,
-		FavoritesUserRequired,
 		DefaultUserOnly,
 		Validator('query', ListFavoritesQuery),
 		OpenAPI({
@@ -124,7 +103,6 @@ export function FavoritesController(app: HonoApp) {
 		'/users/@me/favorites/boot',
 		RateLimitMiddleware(RateLimitConfigs.FAVORITES_READ),
 		LoginRequired,
-		FavoritesUserRequired,
 		DefaultUserOnly,
 		Validator('query', FavoritesBootQuery),
 		OpenAPI({
@@ -146,7 +124,6 @@ export function FavoritesController(app: HonoApp) {
 		'/users/@me/favorites/search',
 		RateLimitMiddleware(RateLimitConfigs.FAVORITES_SEARCH),
 		LoginRequired,
-		FavoritesUserRequired,
 		DefaultUserOnly,
 		Validator('query', SearchFavoritesQuery),
 		OpenAPI({
@@ -200,7 +177,6 @@ export function FavoritesController(app: HonoApp) {
 		'/users/@me/favorites/state',
 		RateLimitMiddleware(RateLimitConfigs.FAVORITES_READ),
 		LoginRequired,
-		FavoritesUserRequired,
 		DefaultUserOnly,
 		OpenAPI({
 			operationId: 'get_favorites_state',
@@ -217,7 +193,6 @@ export function FavoritesController(app: HonoApp) {
 		'/users/@me/favorites/bulk-delete',
 		RateLimitMiddleware(RateLimitConfigs.FAVORITES_BULK),
 		LoginRequired,
-		FavoritesUserRequired,
 		DefaultUserOnly,
 		Validator('json', BulkUnfavoriteRequest),
 		OpenAPI({
@@ -231,8 +206,8 @@ export function FavoritesController(app: HonoApp) {
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
-			const favorites = writableFavoritesFor(ctx);
-			const bookmarks = writableBookmarksFor(ctx);
+			const favorites = favoritesFor(ctx);
+			const bookmarks = bookmarksFor(ctx);
 			const ids = ctx.req.valid('json').item_ids;
 			const messageItems = await SavedMessageStore.getItems(
 				userId,
@@ -256,7 +231,6 @@ export function FavoritesController(app: HonoApp) {
 			skipRouteLimit: async (ctx) => !(await isMessageSave(ctx)),
 		}),
 		LoginRequired,
-		FavoritesUserRequired,
 		DefaultUserOnly,
 		Validator('json', FavoriteItemRequest),
 		OpenAPI({
@@ -272,7 +246,7 @@ export function FavoritesController(app: HonoApp) {
 		async (ctx) => {
 			const body = ctx.req.valid('json');
 			if (body.source.type === SAVED_MESSAGE_KIND) {
-				const result = await writableBookmarksFor(ctx).save(
+				const result = await bookmarksFor(ctx).save(
 					ctx.get('user'),
 					viewerFromCtx(ctx),
 					createChannelID(body.source.channel_id),
@@ -281,7 +255,7 @@ export function FavoritesController(app: HonoApp) {
 				);
 				return ctx.json(result.item, result.created ? 201 : 200);
 			}
-			const favorites = writableFavoritesFor(ctx);
+			const favorites = favoritesFor(ctx);
 			let source = body.source;
 			if (source.type === 'url') {
 				const mediaUrl = await mediaUrlForRequester(ctx, source.url);
@@ -308,7 +282,6 @@ export function FavoritesController(app: HonoApp) {
 		RateLimitMiddleware(RateLimitConfigs.FAVORITES_WRITE),
 		RateLimitMiddleware(RateLimitConfigs.FAVORITES_UPLOAD),
 		LoginRequired,
-		FavoritesUserRequired,
 		DefaultUserOnly,
 		OpenAPI({
 			operationId: 'upload_favorite_item',
@@ -321,7 +294,7 @@ export function FavoritesController(app: HonoApp) {
 				'Favorites a file from your device. The request body is the file itself, with its type in Content-Type and an optional URL-encoded name in X-Filename. The file must be an image, GIF, video or audio file, and the usual attachment size limit applies. Fluxer keeps the file. Uploading a file that is already a favorite returns that favorite with status 200.',
 		}),
 		async (ctx) => {
-			const favorites = writableFavoritesFor(ctx);
+			const favorites = favoritesFor(ctx);
 			const upload = rawUpload(ctx, () => new MediaMetadataError('file'));
 			const result = await favorites.service.favoriteUpload(ctx.get('user'), upload);
 			return ctx.json(mapFavoriteItemToResponse(result.row), result.created ? 201 : 200);
@@ -331,7 +304,6 @@ export function FavoritesController(app: HonoApp) {
 		'/users/@me/favorites/:item_id',
 		RateLimitMiddleware(RateLimitConfigs.FAVORITES_READ),
 		LoginRequired,
-		FavoritesUserRequired,
 		DefaultUserOnly,
 		Validator('param', FavoriteItemIdParam),
 		OpenAPI({
@@ -362,7 +334,6 @@ export function FavoritesController(app: HonoApp) {
 		'/users/@me/favorites/:item_id',
 		RateLimitMiddleware(RateLimitConfigs.FAVORITES_WRITE),
 		LoginRequired,
-		FavoritesUserRequired,
 		DefaultUserOnly,
 		Validator('param', FavoriteItemIdParam),
 		Validator('json', UpdateFavoriteItemRequest),
@@ -380,11 +351,11 @@ export function FavoritesController(app: HonoApp) {
 			const body = ctx.req.valid('json');
 			const user = ctx.get('user');
 			const id = ctx.req.valid('param').item_id;
-			const favorites = writableFavoritesFor(ctx);
+			const favorites = favoritesFor(ctx);
 			const message = await SavedMessageStore.getItem(user.id, createSavedMessageItemID(id));
 			if (message) {
 				const raw = (await ctx.req.json().catch(() => ({}))) as Record<string, unknown>;
-				const updated = await writableBookmarksFor(ctx).update(user, viewerFromCtx(ctx), message.item_id, {
+				const updated = await bookmarksFor(ctx).update(user, viewerFromCtx(ctx), message.item_id, {
 					...('name' in raw && {name: body.name ?? null}),
 					...(body.tags != null && {tags: body.tags}),
 				});
@@ -402,7 +373,6 @@ export function FavoritesController(app: HonoApp) {
 		'/users/@me/favorites/:item_id',
 		RateLimitMiddleware(RateLimitConfigs.FAVORITES_WRITE),
 		LoginRequired,
-		FavoritesUserRequired,
 		DefaultUserOnly,
 		Validator('param', FavoriteItemIdParam),
 		OpenAPI({
@@ -417,10 +387,10 @@ export function FavoritesController(app: HonoApp) {
 		async (ctx) => {
 			const userId = ctx.get('user').id;
 			const id = ctx.req.valid('param').item_id;
-			const favorites = writableFavoritesFor(ctx);
+			const favorites = favoritesFor(ctx);
 			const message = await SavedMessageStore.getItem(userId, createSavedMessageItemID(id));
 			if (message) {
-				await writableBookmarksFor(ctx).unsave(userId, {itemId: message.item_id});
+				await bookmarksFor(ctx).unsave(userId, {itemId: message.item_id});
 				return ctx.body(null, 204);
 			}
 			await favorites.service.unfavorite(userId, createFavoriteItemID(id));
@@ -432,7 +402,6 @@ export function FavoritesController(app: HonoApp) {
 		RawUploadRoute(),
 		RateLimitMiddleware(RateLimitConfigs.FAVORITES_RESTORE),
 		LoginRequired,
-		FavoritesUserRequired,
 		DefaultUserOnly,
 		Validator('param', FavoriteItemIdParam),
 		OpenAPI({
@@ -446,7 +415,7 @@ export function FavoritesController(app: HonoApp) {
 				'For a favorite whose original is gone. The request body is the file itself, with its type in Content-Type and an optional URL-encoded name in X-Filename. When the favorite knows its file, the upload must be that file. The usual attachment size limit applies.',
 		}),
 		async (ctx) => {
-			const favorites = writableFavoritesFor(ctx);
+			const favorites = favoritesFor(ctx);
 			const upload = rawUpload(ctx, () => new FavoriteFileMismatchError());
 			const row = await favorites.service.restoreFile(
 				ctx.get('user'),
