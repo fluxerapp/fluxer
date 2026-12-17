@@ -399,6 +399,22 @@ export const UserWriteAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 	},
 	{
 		method: 'POST',
+		route: '/admin/users/:user_id/data-packages',
+		async prepare({harness}) {
+			const target = await createTestAccount(harness);
+			return {
+				request: {path: `/admin/users/${target.userId}/data-packages`},
+				expected: {
+					action: 'send_data_package',
+					targetType: 'user',
+					targetId: target.userId,
+					metadata: {harvest_id: expect.any(String), email: (await loadUser(target)).email!},
+				},
+			};
+		},
+	},
+	{
+		method: 'POST',
 		route: '/admin/users',
 		async prepare() {
 			const username = createUniqueUsername('created');

@@ -355,6 +355,7 @@ These entries have `access` set to `read`.
 | list_report_reasons | The report reason catalogue was listed |
 | list_user_applications | The applications an account owns were read |
 | list_user_change_log | The contact change log of an account was read |
+| list_user_data_packages | The recent data packages of an account were listed |
 | list_user_dm_channels | The direct message channels of an account were read |
 | list_user_guilds | The guild memberships of an account were read |
 | list_user_relationships | The relationships of an account were read |
@@ -405,6 +406,7 @@ These entries have `access` set to `write`.
 | change_dob | A date of birth was changed |
 | change_email | An email address was changed |
 | change_username | A username or discriminator was changed |
+| claim_report_review | A report was claimed for review, or an existing claim was renewed |
 | clear_fields | Profile fields of an account, or fields of a guild, were cleared |
 | clear_report_legal_hold | The legal hold on a report was cleared |
 | clear_role_icon | The icon of a guild role was cleared |
@@ -447,6 +449,7 @@ These entries have `access` set to `write`.
 | queue_refresh_index | A search index rebuild was requested |
 | reject_discovery_application | A discovery application was rejected |
 | reject_registration | A pending registration was rejected |
+| release_report_review | A review claim on a report was released |
 | reload_guild | One guild was reloaded on the main Gateway |
 | reload_guilds | Many guilds were reloaded on the main Gateway |
 | remove_discovery_listing | A guild was removed from discovery |
@@ -466,6 +469,7 @@ These entries have `access` set to `write`.
 | revoke_registration_url | A registration URL was revoked |
 | revoke_voice_join_token | A voice join token was revoked |
 | schedule_deletion | Account deletion was scheduled |
+| send_data_package | A data package was built for an account and its link emailed to the address on the account |
 | send_password_reset | A password reset message was requested for an account |
 | set_acls | The Admin ACL set of an account was replaced |
 | set_bot_status | The bot flag of an account was changed |

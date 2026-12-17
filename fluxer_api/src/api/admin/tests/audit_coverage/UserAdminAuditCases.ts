@@ -418,6 +418,23 @@ export const UserAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 	},
 	{
 		method: 'GET',
+		route: '/admin/users/:user_id/data-packages',
+		async prepare({harness, admin}) {
+			const target = await createTestAccount(harness);
+			await createBuilder(harness, admin.token).post(`/admin/users/${target.userId}/data-packages`).execute();
+			return {
+				request: {path: `/admin/users/${target.userId}/data-packages`},
+				expected: {
+					action: 'list_user_data_packages',
+					targetType: 'user',
+					targetId: target.userId,
+					metadata: {result_count: '1'},
+				},
+			};
+		},
+	},
+	{
+		method: 'GET',
 		route: '/admin/users/:user_id/webauthn-credentials',
 		async prepare({harness}) {
 			const target = await createTestAccount(harness);
