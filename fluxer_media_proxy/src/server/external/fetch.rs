@@ -63,7 +63,7 @@ pub(super) async fn send_external_request(
     range: Option<ExternalRangeSelection<'_>>,
 ) -> Result<ExternalUpstream, ExternalFetchError> {
     let external_metrics = app.metrics.external();
-    let mut current_url = url.to_owned();
+    let mut current_url = public_net_policy::without_fragment(url).to_owned();
     let mut visited: Vec<String> = Vec::new();
     visited
         .try_reserve_exact(EXTERNAL_FETCH_REDIRECT_LIMIT + 1)
@@ -76,7 +76,11 @@ pub(super) async fn send_external_request(
         visited.push(current_url.clone());
         if let Err(err) = public_net_policy::validate_url(&current_url) {
             warn!(?err, url = %public_net_policy::external_url_for_log(&current_url), "blocked external fetch");
-            external_metrics.blocked_url_attempts.inc();
+            if err == public_net_policy::Error::BlockedUrl {
+                external_metrics.blocked_url_attempts.inc();
+            } else {
+                external_metrics.rejected_url_attempts.inc();
+            }
             return Err(ExternalFetchError::BlockedUrl);
         }
         let mut outbound = app
@@ -90,7 +94,11 @@ pub(super) async fn send_external_request(
             let err = err.without_url();
             if public_net_policy::is_pinned_dns_failure(&err) {
                 warn!(?err, url = %public_net_policy::external_url_for_log(&current_url), "blocked external fetch");
-                external_metrics.blocked_url_attempts.inc();
+                if public_net_policy::is_pinned_dns_blocked_address(&err) {
+                    external_metrics.blocked_url_attempts.inc();
+                } else {
+                    external_metrics.rejected_url_attempts.inc();
+                }
                 return ExternalFetchError::BlockedUrl;
             }
             warn!(url = %public_net_policy::external_url_for_log(&current_url), %err, "external send failed");
@@ -113,7 +121,7 @@ pub(super) async fn send_external_request(
             current_url =
                 public_net_policy::resolve_redirect(&current_url, location).map_err(|err| {
                     warn!(url = %public_net_policy::external_url_for_log(&current_url), location = %public_net_policy::external_url_for_log(location), ?err, "redirect target blocked");
-                    external_metrics.blocked_url_attempts.inc();
+                    external_metrics.rejected_url_attempts.inc();
                     ExternalFetchError::BlockedUrl
                 })?;
             continue;

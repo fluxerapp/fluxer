@@ -69,18 +69,98 @@ fn blocks_every_documented_ipv6_ssrf_range() {
 #[test]
 fn rejects_urls_with_userinfo() {
     assert_eq!(
-        Err(Error::BlockedUrl),
+        Err(Error::RejectedUrl),
         validate_url("https://user:pass@example.com/")
     );
 }
 
 #[test]
 fn rejects_non_http_s_schemes() {
-    assert_eq!(Err(Error::BlockedUrl), validate_url("file:///etc/passwd"));
+    assert_eq!(Err(Error::RejectedUrl), validate_url("file:///etc/passwd"));
     assert_eq!(
-        Err(Error::BlockedUrl),
+        Err(Error::RejectedUrl),
         validate_url("gopher://example.com/")
     );
+}
+
+#[test]
+fn non_public_destinations_are_blocked_and_other_refusals_are_rejected() {
+    for url in [
+        "http://127.0.0.1/a",
+        "http://[::1]/a",
+        "http://169.254.169.254/latest/meta-data/",
+        "http://localhost/a",
+        "http://metadata/a",
+        "https://intranet_host.example/a",
+    ] {
+        assert_eq!(Err(Error::BlockedUrl), validate_url(url), "{url}");
+    }
+    for url in [
+        "ftp://example.com/a",
+        "https://user@example.com/a",
+        "https://example.com:8443/a",
+    ] {
+        assert_eq!(Err(Error::RejectedUrl), validate_url(url), "{url}");
+    }
+}
+
+#[test]
+fn fragments_never_reach_the_fetch_policy_or_the_upstream() {
+    let url = "https://crafthead.net/helm/0f9a1e53c6e94a6f8b6a6b0e2a8e1d3c/128#9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
+    assert_eq!(
+        "https://crafthead.net/helm/0f9a1e53c6e94a6f8b6a6b0e2a8e1d3c/128",
+        without_fragment(url)
+    );
+    assert_eq!(Ok(()), validate_url(url));
+    assert_eq!(Ok(()), validate_url(without_fragment(url)));
+    assert_eq!(
+        "https://example.com/a",
+        without_fragment("https://example.com/a")
+    );
+    assert_eq!(
+        "https://example.com/a?b",
+        without_fragment("https://example.com/a?b#c#d")
+    );
+    assert_eq!(
+        "/",
+        parse_url("https://example.com#frag").unwrap().path_query
+    );
+    assert_eq!(
+        Err(Error::BlockedUrl),
+        validate_url("http://127.0.0.1/#@example.com")
+    );
+}
+
+#[test]
+fn redirect_locations_lose_their_fragment() {
+    assert_eq!(
+        Ok("https://cdn.example.com/a.png".to_owned()),
+        resolve_redirect(
+            "https://example.com/start",
+            "https://cdn.example.com/a.png#top"
+        )
+    );
+    assert_eq!(
+        Ok("https://example.com/b.png?x=1".to_owned()),
+        resolve_redirect("https://example.com/start#old", "/b.png?x=1#new")
+    );
+    assert_eq!(
+        Ok("https://example.com/dir/c.png".to_owned()),
+        resolve_redirect("https://example.com/dir/start", "c.png#frag")
+    );
+}
+
+#[test]
+fn only_pinned_dns_answers_with_a_non_public_address_count_as_blocked() {
+    assert!(is_pinned_dns_blocked_address(&ResolveError::BlockedAddress));
+    for failure in [
+        ResolveError::LookupFailed,
+        ResolveError::HostResolvedToNoAddress,
+        ResolveError::TooManyAddresses,
+    ] {
+        assert!(is_pinned_dns_failure(&failure), "{failure:?}");
+        assert!(!is_pinned_dns_blocked_address(&failure), "{failure:?}");
+    }
 }
 
 #[test]
@@ -147,7 +227,7 @@ fn public_urls_are_restricted_to_the_standard_web_ports() {
         "https://example.com:22/a",
         "https://[2606:4700:4700::1111]:8443/a",
     ] {
-        assert_eq!(Err(Error::BlockedUrl), validate_url(url), "{url}");
+        assert_eq!(Err(Error::RejectedUrl), validate_url(url), "{url}");
     }
     for url in ["https://example.com:0/a", "https://example.com:99999/a"] {
         assert_eq!(Err(Error::InvalidUrl), validate_url(url), "{url}");
@@ -220,7 +300,7 @@ use fluxer_common::external_media_path::{
 fn a_signed_path_never_decodes_into_a_url_the_fetch_policy_refuses() {
     let credentialed = "https://reader:secret@cdn.example.com/i.png";
     assert_eq!(
-        Err(super::Error::BlockedUrl),
+        Err(super::Error::RejectedUrl),
         super::parse_url(credentialed)
     );
 

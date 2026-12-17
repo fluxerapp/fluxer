@@ -187,6 +187,11 @@ pub(super) fn render_metrics(out: &mut String, metrics: &Metrics) -> fmt::Result
     )?;
     render_counter(
         out,
+        "fluxer_media_proxy_rejected_url_attempts_total",
+        &metrics.external.rejected_url_attempts,
+    )?;
+    render_counter(
+        out,
         "fluxer_media_proxy_external_buffer_rejected_total",
         &metrics.external.external_buffer_rejected,
     )?;
