@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import Accessibility from '@app/features/accessibility/state/Accessibility';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {
 	ADD_TO_FAVORITES_DESCRIPTOR,
 	DOWNLOAD_DESCRIPTOR,
@@ -84,7 +83,6 @@ export function InlineAudioPlayer({
 	className,
 }: InlineAudioPlayerProps) {
 	const {i18n} = useLingui();
-	const idleStarWeight = FavoritesRollout.enabled ? 'bold' : 'regular';
 	const trackRef = useRef<HTMLDivElement>(null);
 	const [hasStarted, setHasStarted] = useState(false);
 	const pendingPlayRef = useRef(false);
@@ -442,7 +440,7 @@ export function InlineAudioPlayer({
 								>
 									<StarIcon
 										size={remFromPx(18)}
-										weight={isFavorited ? 'fill' : idleStarWeight}
+										weight={isFavorited ? 'fill' : 'bold'}
 										data-flx="voice.media-player.inline-audio-player.star-icon"
 									/>
 								</button>

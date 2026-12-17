@@ -46,7 +46,6 @@ interface MediaActionBottomSheetProps {
 	originalSrc: string;
 	proxyURL?: string;
 	type: MediaType;
-	contentHash?: string | null;
 	attachmentId?: string;
 	embedIndex?: number;
 	defaultName?: string;
@@ -66,7 +65,6 @@ const MediaActionBottomSheetContent: React.FC<MediaActionBottomSheetProps> = obs
 		originalSrc,
 		proxyURL,
 		type,
-		contentHash,
 		attachmentId,
 		embedIndex,
 		defaultName,
@@ -84,7 +82,6 @@ const MediaActionBottomSheetContent: React.FC<MediaActionBottomSheetProps> = obs
 				originalSrc,
 				proxyURL,
 				type,
-				contentHash,
 				attachmentId,
 				embedIndex,
 				defaultName,
@@ -98,7 +95,6 @@ const MediaActionBottomSheetContent: React.FC<MediaActionBottomSheetProps> = obs
 				originalSrc,
 				proxyURL,
 				type,
-				contentHash,
 				attachmentId,
 				embedIndex,
 				defaultName,

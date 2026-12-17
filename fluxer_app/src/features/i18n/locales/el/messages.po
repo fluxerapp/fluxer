@@ -1831,10 +1831,6 @@ msgstr "{count, plural, one {Είστε ήδη συνδεδεμένοι σε α�
 msgid "{count, plural, one {You're already using the one allowed connection for this voice channel. Switch to this device or cancel.} other {You're already using all # allowed connections for this voice channel. Switch to this device or cancel.}}"
 msgstr "{count, plural, one {Χρησιμοποιείτε ήδη τη μοναδική επιτρεπόμενη σύνδεση για αυτό το φωνητικό κανάλι. Μεταβείτε σε αυτήν τη συσκευή ή ακυρώστε.} other {Χρησιμοποιείτε ήδη όλες τις # επιτρεπόμενες συνδέσεις για αυτό το φωνητικό κανάλι. Μεταβείτε σε αυτήν τη συσκευή ή ακυρώστε.}}"
 
-#: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
-msgid "{count, plural, one {You're at the cap of # saved media item. Remove one to add another.} other {You're at the cap of # saved media items. Remove one to add another.}}"
-msgstr "{count, plural, one {Έχετε φτάσει το όριο του # αποθηκευμένου στοιχείου πολυμέσων. Αφαιρέστε ένα για να προσθέσετε άλλο.} other {Έχετε φτάσει το όριο των # αποθηκευμένων στοιχείων πολυμέσων. Αφαιρέστε ένα για να προσθέσετε άλλο.}}"
-
 #: src/features/guild/components/alerts/MaxGuildsModal.tsx
 msgid "{count, plural, one {You're in # community, the most you can join. Leave a community before joining another one.} other {You're in # communities, the most you can join. Leave a community before joining another one.}}"
 msgstr "{count, plural, one {Έχετε φτάσει τον μέγιστο αριθμό κοινοτήτων στις οποίες μπορείτε να συμμετάσχετε (# κοινότητα). Αποχωρήστε από μια κοινότητα πριν συμμετάσχετε σε άλλη.} other {Έχετε φτάσει τον μέγιστο αριθμό κοινοτήτων στις οποίες μπορείτε να συμμετάσχετε (# κοινότητες). Αποχωρήστε από μια κοινότητα πριν συμμετάσχετε σε άλλη.}}"
@@ -4807,18 +4803,6 @@ msgstr "Προσθήκη στα Αγαπημένα"
 msgid "Add to group"
 msgstr "Προσθήκη σε ομάδα"
 
-#. Action that adds the selected media to saved media.
-#. Action that adds the selected media to saved media.
-#: src/features/expressions/components/modals/AddFavoriteMemeModal.tsx
-#: src/features/ui/action_menu/items/MediaMenuData.tsx
-msgid "Add to saved media"
-msgstr "Προσθήκη στα αποθηκευμένα πολυμέσα"
-
-#. Media context menu action that saves a GIF favorite by URL without uploading it.
-#: src/features/ui/action_menu/items/MediaMenuData.tsx
-msgid "Add to URL-only GIF favorites"
-msgstr "Προσθήκη στα αγαπημένα GIF που αποθηκεύονται μόνο μέσω URL"
-
 #. Button or menu action label in the add custom search engine modal. Keep it concise.
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
 msgid "Add translation provider"
@@ -4924,11 +4908,6 @@ msgstr "Προστέθηκε η ετικέτα {name}"
 msgid "Added to bookmarks"
 msgstr "Προστέθηκε στους σελιδοδείκτες"
 
-#. Toast confirming a GIF was added to favorites.
-#: src/features/expressions/commands/FavoriteGifCommands.ts
-msgid "Added to favorite GIFs"
-msgstr "Προστέθηκε στα αγαπημένα GIF"
-
 #. Toast confirming an item was added to the favorites list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Added to favorites"
@@ -4938,11 +4917,6 @@ msgstr "Προστέθηκε στα αγαπημένα"
 #: src/features/favorites/commands/FavoriteItemCommands.tsx
 msgid "Added to Favorites"
 msgstr "Προστέθηκε στα Αγαπημένα"
-
-#. Toast confirming a media was added to saved media (favorite memes).
-#: src/features/expressions/commands/FavoriteMemeCommands.tsx
-msgid "Added to saved media"
-msgstr "Προστέθηκε στα αποθηκευμένα πολυμέσα"
 
 #. Progress toast while several links are added to Favorites one after another. Followed by a Cancel action.
 #: src/features/favorites/commands/FavoritesLinkCommands.tsx
@@ -5096,11 +5070,9 @@ msgstr "Οι ρυθμίσεις στοίχισης είναι διαθέσιμε
 #. Column header in the notification overrides table. Short label for the All messages option. Standalone word; refers to "all messages".
 #. Date-range filter option meaning no time window is applied. Used on the community members page.
 #. Label for all categories in the Explore tabs and search filters.
-#. Short label in the channel and chat memes picker header. Keep it concise.
 #. Tab label in the DM friends view showing all friends.
 #: src/features/channel/components/direct_message/DMFriendsView.tsx
 #: src/features/channel/components/guild_members_page/GuildMembersPageDescriptors.ts
-#: src/features/channel/components/pickers/memes/MemesPickerHeader.tsx
 #: src/features/discovery/utils/DiscoveryCategoryLabels.ts
 #: src/features/guild/components/modals/GuildNotificationSettingsModal.tsx
 msgid "All"
@@ -5560,9 +5532,7 @@ msgctxt "alt text badge"
 msgid "ALT"
 msgstr "ALT"
 
-#. Form field label for the accessibility description of an image or video.
 #. Label of the field that describes a favorite for people using screen readers.
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Alt text"
 msgstr "Εναλλακτικό κείμενο"
@@ -5573,11 +5543,6 @@ msgstr "Εναλλακτικό κείμενο"
 #: src/features/messaging/components/modals/EditAltTextModal.tsx
 msgid "Alt text description"
 msgstr "Περιγραφή εναλλακτικού κειμένου"
-
-#. Form validation error for an alt text that is too long.
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
-msgid "Alt text must be 500 characters or fewer"
-msgstr "Το εναλλακτικό κείμενο πρέπει να είναι έως 500 χαρακτήρες"
 
 #. Accessible label in the edit alt text modal. Keep it concise.
 #: src/features/messaging/components/modals/EditAltTextModal.tsx
@@ -5863,11 +5828,6 @@ msgstr "Συμπεριφορά κίνησης"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Animation favorites"
-msgstr "Αγαπημένες κινούμενες εικόνες"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Animation picker"
 msgstr "Επιλογέας κινούμενων εικόνων"
 
@@ -5875,11 +5835,6 @@ msgstr "Επιλογέας κινούμενων εικόνων"
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
 msgid "Animation playback"
 msgstr "Αναπαραγωγή κίνησης"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Animation saving"
-msgstr "Αποθήκευση κινούμενων εικόνων"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -7609,13 +7564,8 @@ msgstr "Σελιδοδείκτης"
 msgid "Bookmark message"
 msgstr "Σελιδοδείκτης μηνύματος"
 
-#. Description text in the saved messages content popout.
 #. Description text in the saved messages page.
-#. Description text in the saved messages page.
-#: src/features/channel/components/modals/BookmarksBottomSheet.tsx
 #: src/features/favorites/components/BookmarkMessages.ts
-#: src/features/messaging/components/pages/SavedMessagesPage.tsx
-#: src/features/messaging/components/popouts/SavedMessagesContent.tsx
 msgid "Bookmark messages to save them for later."
 msgstr "Προσθέστε σελιδοδείκτες σε μηνύματα για να τα αποθηκεύσετε για αργότερα."
 
@@ -8278,9 +8228,7 @@ msgstr "Δεν μπορείτε να μεταφορτώσετε αρχεία ε�
 #: src/features/connection/components/modals/AddConnectionModal.tsx
 #: src/features/connection/components/modals/EditConnectionModal.tsx
 #: src/features/emoji/components/emojis/EmojiListItem.tsx
-#: src/features/expressions/components/modals/AddFavoriteMemeModal.tsx
 #: src/features/expressions/components/modals/AddGuildStickerModal.tsx
-#: src/features/expressions/components/modals/EditFavoriteMemeModal.tsx
 #: src/features/expressions/components/modals/EditGuildStickerModal.tsx
 #: src/features/guild/components/modals/TransferOwnershipModal.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -8324,11 +8272,6 @@ msgstr "Ακύρωση αιτήματος φιλίας"
 #: src/features/user/components/modals/FluxerTagChangeModal.tsx
 msgid "Cancel if you want to choose a different username instead."
 msgstr "Πατήστε «Ακύρωση» αν θέλετε να επιλέξετε διαφορετικό όνομα χρήστη."
-
-#. Danger button in the favorite GIF import modal. Stops the active import.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Cancel import"
-msgstr "Ακύρωση εισαγωγής"
 
 #. Action for stage moderators that takes back an open ask to go on stage, so the person keeps listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -9596,11 +9539,6 @@ msgstr "Επιλέξτε πώς γράφονται οι ημερομηνίες, 
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Choose how messages are displayed in chat channels."
 msgstr "Επιλέξτε πώς θα εμφανίζονται τα μηνύματα στα κανάλια συνομιλίας."
-
-#. Settings search entry description. One-line summary of what the settings search entry controls.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Choose how starred GIF favorites are stored"
-msgstr "Επιλέξτε πώς αποθηκεύονται τα αγαπημένα GIF με αστέρι"
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/LanguageIndex.ts
@@ -14063,7 +14001,6 @@ msgstr "Είναι απενεργοποιημένο από προεπιλογή 
 #. Button or menu action label in the channel and chat embed audio. Keep it concise. Keep the tone plain and specific.
 #. Button or menu action label in the channel and chat media container. Keep it concise. Keep the tone plain and specific.
 #. Button or menu action label in the messaging commands. Keep it concise. Keep the tone plain and specific.
-#. Confirm button label on the destructive delete-saved-media alert.
 #. Danger button label that confirms deleting a custom emoji.
 #. Destructive action label. Surface varies, see surrounding code for the specific object being deleted.
 #. Native Edit menu item that deletes the current selection. Imperative verb.
@@ -14071,7 +14008,6 @@ msgstr "Είναι απενεργοποιημένο από προεπιλογή 
 #. Tooltip for the custom emoji delete button.
 #: src/features/channel/components/embeds/media/EmbedAudio.tsx
 #: src/features/channel/components/embeds/media/MediaContainer.tsx
-#: src/features/channel/components/pickers/memes/DeleteMemeConfirmation.tsx
 #: src/features/emoji/components/emojis/EmojiListItem.tsx
 #: src/features/emoji/components/stickers/StickerGridItem.tsx
 #: src/features/messaging/commands/MessageCommands.tsx
@@ -14092,11 +14028,6 @@ msgstr "Delete"
 #: src/features/emoji/components/emojis/EmojiListItem.tsx
 msgid "Delete :{emojiName}:? Can't be undone."
 msgstr "Να διαγραφεί το :{emojiName}:; Δεν μπορεί να αναιρεθεί."
-
-#. Body of the destructive delete confirmation alert in the saved media picker. memeName is the user-chosen name. Keep quotation marks.
-#: src/features/channel/components/pickers/memes/DeleteMemeConfirmation.tsx
-msgid "Delete \"{memeName}\"? Can't be undone."
-msgstr "Να διαγραφεί το «{memeName}»; Δεν μπορεί να αναιρεθεί."
 
 #. Confirm dialog body before deleting a sticker.
 #: src/features/emoji/components/stickers/StickerGridItem.tsx
@@ -14203,11 +14134,6 @@ msgstr "Διαγραφή πρόσκλησης"
 msgid "Delete keybind"
 msgstr "Διαγραφή συντόμευσης"
 
-#. Accessible label for the delete button on a saved media tile in the picker.
-#: src/features/channel/components/pickers/memes/MemeGridItem.tsx
-msgid "Delete media"
-msgstr "Διαγραφή πολυμέσων"
-
 #. Destructive action label for deleting a message.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Delete message"
@@ -14273,13 +14199,6 @@ msgstr "Διαγραφή διεύθυνσης ανακατεύθυνσης"
 #: src/features/ui/action_menu/RoleContextMenu.tsx
 msgid "Delete role"
 msgstr "Διαγραφή ρόλου"
-
-#. Accessible label and tooltip for the delete button on a saved media tile in the mobile memes picker.
-#. Title of the destructive delete confirmation alert in the saved media (memes) picker.
-#: src/features/channel/components/MobileMemesPicker.tsx
-#: src/features/channel/components/pickers/memes/DeleteMemeConfirmation.tsx
-msgid "Delete saved media"
-msgstr "Διαγραφή αποθηκευμένων πολυμέσων"
 
 #. Accessible label of the button that removes a section in the self-assignable role editor. {sectionNumber} is the 1-based position of the section.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
@@ -14477,11 +14396,6 @@ msgstr "Άρνηση"
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Describe it for people using screen readers"
 msgstr "Περιγράψτε το για όσους χρησιμοποιούν αναγνώστη οθόνης"
-
-#. Form helper text for the media alt text input.
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
-msgid "Describe the media"
-msgstr "Περιγράψτε το στοιχείο πολυμέσων"
 
 #. Form helper text for the sticker description input.
 #: src/features/expressions/components/modals/sticker_form/StickerFormFields.tsx
@@ -16021,11 +15935,6 @@ msgstr "Επεξεργασία συντόμευσης"
 msgid "Edit label"
 msgstr "Επεξεργασία ετικέτας"
 
-#. Tooltip on the edit button on a saved media tile in the picker.
-#: src/features/channel/components/pickers/memes/MemeGridItem.tsx
-msgid "Edit media"
-msgstr "Επεξεργασία πολυμέσων"
-
 #. Generic action label that opens the message edit composer.
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -16075,20 +15984,6 @@ msgstr "Να γίνει επεξεργασία του δημοσιευμένου
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
 msgid "Edit reverse image search engine"
 msgstr "Επεξεργασία μηχανής αντίστροφης αναζήτησης εικόνων"
-
-#. Accessible label for the edit button on a saved media tile in the picker.
-#. Action that opens the editor for a saved media (favorite meme) entry.
-#. Button or menu action label in the channel and chat mobile memes picker. Keep it concise.
-#: src/features/channel/components/MobileMemesPicker.tsx
-#: src/features/channel/components/pickers/memes/MemeGridItem.tsx
-#: src/features/expressions/components/modals/EditFavoriteMemeModal.tsx
-msgid "Edit saved media"
-msgstr "Επεξεργασία αποθηκευμένων πολυμέσων"
-
-#. Accessible label for the edit saved media form.
-#: src/features/expressions/components/modals/EditFavoriteMemeModal.tsx
-msgid "Edit saved media form"
-msgstr "Φόρμα επεξεργασίας αποθηκευμένων πολυμέσων"
 
 #. Button or menu action label in the add custom search engine modal. Keep it concise.
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
@@ -17625,11 +17520,6 @@ msgstr "Εξαγωγή κάθε μηνύματος που έχετε στείλ�
 msgid "Export favorites"
 msgstr "Εξαγωγή αγαπημένων"
 
-#. Short label in the channel and chat gif picker header. Downloads favorite GIF URLs as a text file.
-#: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
-msgid "Export GIF URLs"
-msgstr "Εξαγωγή URL GIF"
-
 #. Row title and button in Settings > Themes that saves every theme and asset to one file, also used as its settings search entry.
 #: src/features/theme_settings/utils/ThemeSettingsMessageDescriptors.ts
 msgid "Export library"
@@ -18027,16 +17917,6 @@ msgstr "Favicon"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Favorite animation"
-msgstr "Αγαπημένη κινούμενη εικόνα"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Favorite animations"
-msgstr "Αγαπημένες κινούμενες εικόνες"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Favorite button"
 msgstr "Κουμπί προσθήκης στα αγαπημένα"
 
@@ -18061,11 +17941,6 @@ msgstr "Αγαπημένα κανάλια"
 msgid "Favorite DM"
 msgstr "Προσθήκη DM στα αγαπημένα"
 
-#. Emoji context menu action that adds the emoji to favorites.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Favorite emoji"
-msgstr "Προσθήκη emoji στα αγαπημένα"
-
 #. Short label in the channel and chat gif picker header. Keep it concise.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
 msgid "Favorite GIFs"
@@ -18077,18 +17952,6 @@ msgstr "Αγαπημένα GIF"
 #: src/features/ui/action_menu/items/ChannelMenuItems.tsx
 msgid "Favorite group DM"
 msgstr "Προσθήκη ομαδικής συνομιλίας στα αγαπημένα"
-
-#. Sticker context menu action that adds the sticker to favorites.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Favorite sticker"
-msgstr "Προσθήκη αυτοκόλλητου στα αγαπημένα"
-
-#. Short label in the use virtual rows hook. Keep it concise.
-#. Short label in the use virtual rows hook. Keep it concise.
-#: src/features/channel/components/emoji_picker/hooks/useVirtualRows.ts
-#: src/features/channel/components/sticker_picker/hooks/useVirtualRows.ts
-msgid "Favorited"
-msgstr "Αγαπημένα"
 
 #. Name of Favorites, the collection of images, GIFs, videos, stickers and links someone keeps. Used as a tab, a heading and a settings tab.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -19525,11 +19388,6 @@ msgstr "Αναζήτηση GIF"
 #: src/features/app/components/setup/SetupServicesStep.tsx
 msgid "GIF search and YouTube previews"
 msgstr "Αναζήτηση GIF και προεπισκοπήσεις YouTube"
-
-#. Short label in the channel and chat import favorite gifs modal. Keep it concise.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "GIF URLs"
-msgstr "URL των GIF"
 
 #. Filter that shows only GIF favorites.
 #. Generic tab / section / category label for animated GIFs.
@@ -21225,8 +21083,6 @@ msgstr "Μεταφόρτωση εικόνας"
 
 #. Filter that shows only image favorites.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#. Short label in the channel and chat memes picker header. Keep it concise.
-#: src/features/channel/components/pickers/memes/MemesPickerHeader.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Images"
@@ -21251,9 +21107,7 @@ msgstr "Οι εικόνες και τα βίντεο στα κανάλια 18+ �
 msgid "Images pasted from your clipboard are sent as attachments, and you don't have permission to attach files in this channel."
 msgstr "Οι εικόνες που επικολλάτε από το πρόχειρό σας αποστέλλονται ως συνημμένα και δεν έχετε δικαίωμα επισύναψης αρχείων σε αυτό το κανάλι."
 
-#. Primary button in the favorite GIF import modal. Starts importing pasted GIF URLs.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Import"
 msgstr "Εισαγωγή"
@@ -21278,27 +21132,12 @@ msgstr "Η εισαγωγή ακυρώθηκε"
 msgid "Import cancelled."
 msgstr "Η εισαγωγή ακυρώθηκε."
 
-#. Completion text in the favorite GIF import modal. importedCount is the number added; skippedCount is the number skipped.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Import complete. Added {importedCount, plural, one {# GIF} other {# GIFs}}, skipped {skippedCount, number} (duplicates or over the limit)."
-msgstr "Η εισαγωγή ολοκληρώθηκε. Προστέθηκαν {importedCount, plural, one {# GIF} other {# GIF}}, παραλείφθηκαν {skippedCount, number} (διπλότυπα ή πάνω από το όριο)."
-
-#. Completion text in the favorite GIF import modal. importedCount is the number added.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Import complete. Added {importedCount, plural, one {# GIF} other {# GIFs}}."
-msgstr "Η εισαγωγή ολοκληρώθηκε. Προστέθηκαν {importedCount, plural, one {# GIF} other {# GIF}}."
-
 #. Title of the native file picker that imports CSS theme files on the desktop app. Imported files stay linked and update live when saved.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/theme_settings/components/QuickCssFiles.tsx
 #: src/features/theme_settings/components/YourThemesSection.tsx
 msgid "Import CSS"
 msgstr "Εισαγωγή CSS"
-
-#. Short label in the channel and chat import favorite gifs modal. Keep it concise.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Import favorite GIFs"
-msgstr "Εισαγωγή αγαπημένων GIF"
 
 #. Button in the empty Favorites tab and in Favorites settings that adds favorites from an exported .zip file.
 #: src/features/favorites/components/FavoritesMessages.ts
@@ -21311,20 +21150,10 @@ msgstr "Εισαγωγή αγαπημένων"
 msgid "Import folder"
 msgstr "Εισαγωγή φακέλου"
 
-#. Short label in the channel and chat gif picker header. Keep it concise.
-#: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
-msgid "Import GIFs"
-msgstr "Εισαγωγή GIF"
-
 #. Row title and button in Settings > Themes that adds themes and assets from a library file, also used as its settings search entry.
 #: src/features/theme_settings/utils/ThemeSettingsMessageDescriptors.ts
 msgid "Import library"
 msgstr "Εισαγωγή βιβλιοθήκης"
-
-#. Button in the favorite GIF import modal after a completed import.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Import more"
-msgstr "Εισαγωγή κι άλλων"
 
 #. Accessible label for the import-template form element. Used by assistive tech only.
 #: src/features/guild/components/modals/add_guild_modal/shared.ts
@@ -21368,11 +21197,6 @@ msgstr "Εισήχθησαν {length, plural, one {# αρχείο θέματος
 #: src/features/theme_settings/components/ShareAndBackUpSection.tsx
 msgid "Imported {themes, plural, one {# theme} other {# themes}} and {assets, plural, one {# asset} other {# assets}}."
 msgstr "Εισήχθησαν {themes, plural, one {# θέμα} other {# θέματα}} και {assets, plural, one {# στοιχείο} other {# στοιχεία}}."
-
-#. Progress text in the favorite GIF import modal. processedCount is completed URLs, totalCount is queued URLs, importedCount is successfully added GIFs.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Importing… {processedCount, number} / {totalCount, number} processed, {importedCount, number} added."
-msgstr "Γίνεται εισαγωγή… {processedCount, number} / {totalCount, number} ολοκληρώθηκαν, {importedCount, number} προστέθηκαν."
 
 #. Filter category label in the mobile channel search sheet for the in: channel filter.
 #: src/features/channel/components/bottomsheets/ChannelSearchBottomSheet.tsx
@@ -22500,8 +22324,6 @@ msgid "Jump to first unread message"
 msgstr "Μετάβαση στο πρώτο μη αναγνωσμένο μήνυμα"
 
 #. Menu item that opens the message a favorite came from.
-#. Short label in the bookmarks bottom sheet. Keep it concise.
-#: src/features/channel/components/modals/BookmarksBottomSheet.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Jump to message"
 msgstr "Μετάβαση στο μήνυμα"
@@ -24273,8 +24095,6 @@ msgstr "Μπορεί να προκαλέσει προβλήματα συμβατ
 msgid "May include call audio from mixer apps"
 msgstr "Μπορεί να περιλαμβάνει ήχο κλήσης από εφαρμογές μίξης"
 
-#. Short label in the max favorite memes modal.
-#: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
 #: src/features/expressions/components/modals/GiftAcceptModal.tsx
 msgid "Maybe later"
 msgstr "Ίσως αργότερα"
@@ -24335,11 +24155,6 @@ msgstr "Πολυμέσα σε κανάλια που δεν είναι χαρακ
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
 msgid "Media in group chats and in direct messages from people who aren't your friends."
 msgstr "Πολυμέσα σε ομαδικές συνομιλίες και σε απευθείας μηνύματα από άτομα που δεν είναι φίλοι σας."
-
-#. Plutonium page list item for the saved media limit.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Media items you can save for later"
-msgstr "Πολυμέσα που μπορείτε να αποθηκεύσετε για αργότερα"
 
 #: src/features/input/utils/KeybindUtils.ts
 msgctxt "keyboard-key-name"
@@ -25027,11 +24842,6 @@ msgstr "Μηνύματα έως {count, plural, one {# χαρακτήρα} other
 #: src/features/channel/components/ChannelMessages.tsx
 msgid "Messages with {recipientName}"
 msgstr ""
-
-#. Plutonium page list item for the bookmark limit.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Messages you can bookmark"
-msgstr "Μηνύματα με σελιδοδείκτη"
 
 #. Title of the error modal shown when an action fails because messaging is paused on the current account until the user completes one quick step described in an email. Keep the tone calm and friendly.
 #: src/features/user/utils/AccountLimitUtils.ts
@@ -25936,11 +25746,6 @@ msgstr "Η εφαρμογή μου"
 msgid "My awesome community"
 msgstr "Η τέλεια κοινότητά μου"
 
-#. Form placeholder example for a media name input.
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
-msgid "My awesome media"
-msgstr "Τα τέλεια πολυμέσα μου"
-
 #. Form placeholder example for a sticker name input.
 #: src/features/expressions/components/modals/sticker_form/StickerFormFields.tsx
 msgid "My awesome sticker"
@@ -26004,7 +25809,6 @@ msgstr "name"
 #. Column header for custom emoji names.
 #. Field label in the theme details modal in Settings > Themes.
 #. Form field label for the name of the item being edited.
-#. Form field label for the name of the item being edited.
 #. Form label for the editable webhook display name.
 #. Form label for the name that messages from a followed announcement channel are posted under.
 #. Label for the instance name field in the setup wizard.
@@ -26019,7 +25823,6 @@ msgstr "name"
 #: src/features/channel/components/guild_members_page/MembersTableHeaderRow.tsx
 #: src/features/channel/components/modals/CategoryCreateModal.tsx
 #: src/features/emoji/components/emojis/EmojiListItem.tsx
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
 #: src/features/expressions/components/modals/sticker_form/StickerFormFields.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/BrandingSection.tsx
@@ -26031,8 +25834,6 @@ msgid "Name"
 msgstr "Όνομα"
 
 #. Form validation error shown when the name field is empty.
-#. Form validation error shown when the name field is empty.
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
 #: src/features/expressions/components/modals/sticker_form/StickerFormFields.tsx
 msgid "Name is required"
 msgstr "Απαιτείται όνομα"
@@ -26041,11 +25842,6 @@ msgstr "Απαιτείται όνομα"
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
 msgid "Name is required."
 msgstr "Απαιτείται όνομα."
-
-#. Form validation error for a name that exceeds 100 characters.
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
-msgid "Name must be 100 characters or fewer"
-msgstr "Το όνομα πρέπει να έχει έως 100 χαρακτήρες"
 
 #. Form validation error for a name that exceeds 30 characters.
 #: src/features/expressions/components/modals/sticker_form/StickerFormFields.tsx
@@ -26538,14 +26334,6 @@ msgstr "Δεν βρέθηκαν αποκλεισμοί που να ταιριά�
 msgid "No blocked users"
 msgstr "Δεν υπάρχουν μπλοκαρισμένοι χρήστες"
 
-#. Empty-state text in the saved messages content popout.
-#. Empty-state text in the saved messages page.
-#: src/features/channel/components/modals/BookmarksBottomSheet.tsx
-#: src/features/messaging/components/pages/SavedMessagesPage.tsx
-#: src/features/messaging/components/popouts/SavedMessagesContent.tsx
-msgid "No bookmarks"
-msgstr "Χωρίς σελιδοδείκτες"
-
 #. Title of the empty state in the list of bookmarked messages.
 #: src/features/favorites/components/BookmarkMessages.ts
 msgid "No bookmarks yet"
@@ -26922,13 +26710,9 @@ msgstr "Δεν υπάρχουν αιτήματα ακόμα"
 msgid "No response body received"
 msgstr "Δεν ελήφθη σώμα απόκρισης"
 
-#. Empty state title in the mobile memes picker when the search query matches nothing.
-#. Empty-state text in the channel and chat memes picker view.
 #. Heading shown when the channel search query returned zero matches.
 #. Title when a search or filter in Favorites finds nothing.
 #: src/features/channel/components/channel_search_results/ChannelSearchResultsShared.tsx
-#: src/features/channel/components/MobileMemesPicker.tsx
-#: src/features/channel/components/pickers/memes/MemesPickerView.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "No results"
 msgstr "Κανένα αποτέλεσμα"
@@ -26968,13 +26752,6 @@ msgstr "Κανένας κανόνας δεν ταιριάζει με «{filter}�
 #: src/features/theme_settings/components/QuickCssOutline.tsx
 msgid "No rules yet."
 msgstr "Δεν υπάρχουν κανόνες ακόμα."
-
-#. Empty state title in the mobile memes picker when the user has saved nothing yet.
-#. Empty-state text in the channel and chat memes picker view.
-#: src/features/channel/components/MobileMemesPicker.tsx
-#: src/features/channel/components/pickers/memes/MemesPickerView.tsx
-msgid "No saved media"
-msgstr "Δεν υπάρχουν αποθηκευμένα πολυμέσα"
 
 #. Body of the screen-share-unsupported modal shown when xdg-desktop-portal returns no capturable sources.
 #: src/features/voice/components/alerts/ScreenShareUnsupportedModal.tsx
@@ -29252,11 +29029,6 @@ msgstr "Επικολλήστε ένα URL προτύπου {theOtherPlatform} γ
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Paste and match style"
 msgstr "Επικόλληση και αντιστοίχιση στιλ"
-
-#. Instruction text in the favorite GIF import modal.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Paste GIF URLs below, one per line."
-msgstr "Επικολλήστε τις διευθύνσεις URL GIF παρακάτω, μία ανά γραμμή."
 
 #. Placeholder of the field where people paste links to add to Favorites. Links can be on separate lines or separated by spaces or commas.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
@@ -32043,11 +31815,6 @@ msgstr "Αφαίρεση από τη λίστα"
 msgid "Remove from recent instances"
 msgstr "Αφαίρεση από τις πρόσφατες εγκαταστάσεις"
 
-#. Action that removes the selected media from saved media.
-#: src/features/ui/action_menu/items/MediaMenuData.tsx
-msgid "Remove from saved media"
-msgstr "Αφαίρεση από τα αποθηκευμένα πολυμέσα"
-
 #. Moderation action that removes the selected member from a thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "Remove from thread"
@@ -32057,11 +31824,6 @@ msgstr "Αφαίρεση από το νήμα"
 #: src/features/ui/popout_window/PopoutTitlebar.tsx
 msgid "Remove from top"
 msgstr "Αφαίρεση από την κορυφή"
-
-#. Media context menu action that removes a GIF favorite saved by URL.
-#: src/features/ui/action_menu/items/MediaMenuData.tsx
-msgid "Remove from URL-only GIF favorites"
-msgstr "Αφαίρεση από τα αγαπημένα GIF που αποθηκεύονται μόνο μέσω URL"
 
 #: src/features/channel/components/modals/EditGroupModal.tsx
 #: src/features/guild/components/modals/add_guild_modal/GuildCreateShared.tsx
@@ -32193,11 +31955,6 @@ msgstr "Καταργήθηκε"
 msgid "Removed from bookmarks"
 msgstr "Αφαιρέθηκε από τους σελιδοδείκτες"
 
-#. Toast confirming a GIF was removed from favorites.
-#: src/features/expressions/commands/FavoriteGifCommands.ts
-msgid "Removed from favorite GIFs"
-msgstr "Αφαιρέθηκε από τα αγαπημένα GIF"
-
 #. Toast confirming an item was removed from the favorites list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Removed from favorites"
@@ -32212,11 +31969,6 @@ msgstr "Αφαιρέθηκε από τα Αγαπημένα"
 #: src/features/ui/action_menu/GroupDMContextMenu.tsx
 msgid "Removed from group"
 msgstr "Αφαιρέθηκε από την ομάδα"
-
-#. Toast confirming a saved media entry was removed.
-#: src/features/expressions/commands/FavoriteMemeCommands.tsx
-msgid "Removed from saved media"
-msgstr "Αφαιρέθηκε από τα αποθηκευμένα πολυμέσα"
 
 #. Activity log detail line under a community settings update, shown when the community stopped having an AFK channel, the voice channel idle members are moved to. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogGuildMessages.ts
@@ -33785,8 +33537,6 @@ msgstr "Κορεσμός"
 #: src/features/channel/components/modals/RenameChannelModal.tsx
 #: src/features/connection/components/modals/EditConnectionModal.tsx
 #: src/features/emoji/components/emojis/EmojiListItem.tsx
-#: src/features/expressions/components/modals/AddFavoriteMemeModal.tsx
-#: src/features/expressions/components/modals/EditFavoriteMemeModal.tsx
 #: src/features/expressions/components/modals/EditGuildStickerModal.tsx
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 #: src/features/guild/components/modals/guild_tabs/GuildVanityURLTab.tsx
@@ -33822,11 +33572,6 @@ msgstr "Αποθήκευση κιτ ανάκτησης"
 msgid "Save all your themes and assets to one file."
 msgstr "Αποθηκεύστε όλα τα θέματα και τα στοιχεία σας σε ένα αρχείο."
 
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Save animation"
-msgstr "Αποθήκευση κινούμενης εικόνας"
-
 #. Text button that keeps SMTP details even though the connection check failed.
 #: src/features/app/components/setup/SetupEmailSteps.tsx
 msgid "Save anyway"
@@ -33858,22 +33603,10 @@ msgstr "Αποθήκευση αλλαγών"
 msgid "Save favorite"
 msgstr "Αποθήκευση στα αγαπημένα"
 
-#. Settings search entry label. Names the settings search entry in the settings UI.
-#: src/features/user/utils/UserMessageDescriptors.ts
-msgid "Save GIF favorites as saved media"
-msgstr "Αποθήκευση αγαπημένων GIF ως αποθηκευμένα πολυμέσα"
-
 #. Primary button label in the icon crop modal.
 #: src/features/expressions/components/modals/AssetCropModal.tsx
 msgid "Save icon"
 msgstr "Αποθήκευση εικονιδίου"
-
-#. Button or menu action label in the channel and chat memes picker view. Keep it concise.
-#. Empty state body in the mobile memes picker explaining how to save media. Tone can be friendly.
-#: src/features/channel/components/MobileMemesPicker.tsx
-#: src/features/channel/components/pickers/memes/MemesPickerView.tsx
-msgid "Save some media from messages to get started!"
-msgstr "Αποθηκεύστε μερικά πολυμέσα από μηνύματα για να ξεκινήσετε!"
 
 #. Row in the quick CSS editor shortcuts dialog.
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx
@@ -33898,11 +33631,6 @@ msgstr "Αποθηκεύτηκε {date}"
 #: src/features/auth/components/accounts/account_switcher_modal/AccountPickerShared.ts
 msgid "Saved accounts"
 msgstr "Αποθηκευμένοι λογαριασμοί"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Saved media"
-msgstr "Αποθηκευμένα πολυμέσα"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
@@ -34457,11 +34185,6 @@ msgstr "Αναζήτηση ρόλων ή μελών"
 msgid "Search roles or members…"
 msgstr "Αναζήτηση ρόλων ή μελών…"
 
-#. Button or menu action label in the channel and chat memes picker header. Keep it concise.
-#: src/features/channel/components/pickers/memes/MemesPickerHeader.tsx
-msgid "Search saved media"
-msgstr "Αναζήτηση αποθηκευμένων πολυμέσων"
-
 #. Tooltip and aria-label for the search scope button when no scope label is available. Sentence case.
 #: src/features/channel/components/message_search_bar/MessageSearchBar.tsx
 msgid "Search scope"
@@ -34714,11 +34437,6 @@ msgstr "Προεπισκόπηση θέσης αναπαραγωγής"
 #: src/features/voice/components/modals/ScreenSharePickerModal.tsx
 msgid "Select"
 msgstr "Επιλογή"
-
-#. Accessible label for a saved media tile in the mobile memes picker. accessibleName is the media filename or alt text.
-#: src/features/channel/components/MobileMemesPicker.tsx
-msgid "Select {accessibleName}"
-msgstr "Επιλέξτε {accessibleName}"
 
 #. Button or menu action label in the idle settings section. Keep it concise.
 #. Button or menu action label in the system welcome section. Keep it concise.
@@ -35031,11 +34749,6 @@ msgstr "Αποστολή νέου κωδικού"
 msgid "Send a new code in {seconds}s"
 msgstr "Αποστολή νέου κωδικού σε {seconds} δευτ."
 
-#. Slash-command description for /favorites. Sends a saved / favorited media item.
-#: src/features/devtools/hooks/useCommands.ts
-msgid "Send a saved media item."
-msgstr "Στείλτε ένα αποθηκευμένο πολυμέσο."
-
 #. Slash-command description for /spoiler. Wraps the message in spoiler tags so recipients must click to reveal.
 #: src/features/devtools/hooks/useCommands.ts
 msgid "Send a spoiler message (wraps in spoiler tags)."
@@ -35205,11 +34918,6 @@ msgstr "Αποστολή αιτήματος"
 #: src/features/auth/flow/ForgotPasswordForm.tsx
 msgid "Send reset link"
 msgstr "Αποστολή συνδέσμου επαναφοράς"
-
-#. Accessible label for a saved media tile in the picker. Activating sends it. memeName is the user-chosen name.
-#: src/features/channel/components/pickers/memes/MemeGridItem.tsx
-msgid "Send saved media {memeName}"
-msgstr "Αποστολή αποθηκευμένου πολυμέσου {memeName}"
 
 #. Button on a gift length in the gift inventory. Opens the send dialog to make links for several gifts of that length at once.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
@@ -36418,13 +36126,6 @@ msgstr "Δείξτε μου πώς"
 msgid "Show me on the Operators' wall"
 msgstr "Να εμφανίζομαι στον τοίχο Operators"
 
-#. Plus menu submenu toggle that shows the saved media (memes) button next to the textarea.
-#. Short label for an advanced message input preference.
-#: src/features/channel/components/textarea/TextareaPlusMenu.tsx
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
-msgid "Show media button"
-msgstr "Εμφάνιση κουμπιού πολυμέσων"
-
 #. Tooltip / aria label on the members-row toggle pill above the voice control bar (currently hidden).
 #. Tooltip on the channel header members toggle when the members panel is currently hidden.
 #: src/features/channel/components/channel_header/shared.ts
@@ -36566,11 +36267,6 @@ msgstr ""
 #: src/features/messaging/components/modals/poll/PollForm.tsx
 msgid "Show results"
 msgstr "Εμφάνιση αποτελεσμάτων"
-
-#. Short label for an advanced message input preference.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
-msgid "Show saved media in expression autocomplete"
-msgstr "Εμφάνιση αποθηκευμένων πολυμέσων στην αυτόματη συμπλήρωση εκφράσεων"
 
 #. Toggle label in the mobile video settings bottom sheet. Controls whether screen share previews are shown in the grid.
 #: src/features/voice/components/bottomsheets/VoiceSettingsBottomSheets.tsx
@@ -37981,11 +37677,6 @@ msgstr "Αστέρι"
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
 msgid "Star a GIF or import a list to see it here."
 msgstr "Προσθέστε ένα GIF στα αγαπημένα ή εισαγάγετε μια λίστα για να το δείτε εδώ."
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Star animation"
-msgstr "Προσθήκη κινούμενης εικόνας στα αγαπημένα"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
@@ -39645,11 +39336,7 @@ msgid "That setup token doesn't match. Check that you copied all of it."
 msgstr "Αυτό το διακριτικό ρύθμισης δεν ταιριάζει. Ελέγξτε ότι το αντιγράψατε ολόκληρο."
 
 #. End-of-list line in the saved messages popout after every bookmark has been shown.
-#. End-of-list line in the saved messages popout after every bookmark has been shown.
-#. End-of-list line on the saved messages page after every bookmark has been shown.
 #: src/features/favorites/components/BookmarkMessages.ts
-#: src/features/messaging/components/pages/SavedMessagesPage.tsx
-#: src/features/messaging/components/popouts/SavedMessagesContent.tsx
 msgid "That's all of them."
 msgstr "Αυτά ήταν όλα."
 
@@ -42099,11 +41786,6 @@ msgstr "Εναλλαγή καρφιτσωμένων μηνυμάτων"
 msgid "Toggle quick switcher"
 msgstr "Εμφάνιση/απόκρυψη γρήγορης εναλλαγής"
 
-#. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
-#: src/features/input/state/input_keybind/shared.ts
-msgid "Toggle saved media"
-msgstr "Εναλλαγή αποθηκευμένων πολυμέσων"
-
 #: src/features/user/components/modals/tabs/component_gallery_tab/SelectionsTab.tsx
 msgid "Toggle switches on and off to see state changes."
 msgstr "Ενεργοποιήστε και απενεργοποιήστε τους διακόπτες για να δείτε τις αλλαγές κατάστασης."
@@ -42480,13 +42162,6 @@ msgstr "Δοκιμάστε ένα διαφορετικό όνομα."
 #: src/features/channel/components/channel_search_results/ChannelSearchResultsShared.tsx
 msgid "Try a different search query."
 msgstr "Δοκιμάστε ένα διαφορετικό ερώτημα αναζήτησης."
-
-#. Empty state body in the mobile memes picker suggesting query changes.
-#. Label in the channel and chat memes picker view.
-#: src/features/channel/components/MobileMemesPicker.tsx
-#: src/features/channel/components/pickers/memes/MemesPickerView.tsx
-msgid "Try a different search term or filter"
-msgstr "Δοκιμάστε διαφορετικό όρο αναζήτησης ή φίλτρο"
 
 #. Label in the channel and chat mobile stickers picker.
 #: src/features/channel/components/MobileStickersPicker.tsx
@@ -43181,22 +42856,12 @@ msgstr "Αφαίρεση καναλιού από τα αγαπημένα"
 msgid "Unfavorite DM"
 msgstr "Αφαίρεση DM από τα αγαπημένα"
 
-#. Emoji context menu action that removes the emoji from favorites.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Unfavorite emoji"
-msgstr "Αφαίρεση emoji από τα αγαπημένα"
-
 #. Action that removes a group DM from the favorites list.
 #. DM list context menu item that removes a group DM from favorites.
 #: src/features/channel/components/direct_message/DMListItemMenuGroups.tsx
 #: src/features/ui/action_menu/items/ChannelMenuItems.tsx
 msgid "Unfavorite group DM"
 msgstr "Αφαίρεση ομαδικής συνομιλίας από τα αγαπημένα"
-
-#. Sticker context menu action that removes the sticker from favorites.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Unfavorite sticker"
-msgstr "Αφαίρεση αυτοκόλλητου από τα αγαπημένα"
 
 #. Voice call layout action that removes focus from the currently pinned participant.
 #: src/features/ui/action_menu/items/voice_participant_menu_data/shared.ts
@@ -43285,12 +42950,10 @@ msgstr "Άγνωστο κανάλι"
 #. Fallback label in the add favorite channels modal when a community name is unavailable.
 #. Short label in the authentication bot guilds. Keep the tone plain and specific.
 #. Short label in the entrance sound section. Keep it concise.
-#. Short label in the recent mentions content popout. Keep it concise.
 #. Short label in the unread channels content.
 #: src/features/app/components/floating/UnreadChannelsContent.tsx
 #: src/features/auth/components/pages/oauth_authorize_page/hooks/useBotInviteDestinations.ts
 #: src/features/expressions/components/modals/AddFavoriteChannelModal.tsx
-#: src/features/messaging/components/popouts/RecentMentionsContent.tsx
 #: src/features/user/components/modals/tabs/components/EntranceSoundSection.tsx
 msgid "Unknown community"
 msgstr "Άγνωστη κοινότητα"
@@ -43893,11 +43556,6 @@ msgstr "Ενημέρωση κωδικού πρόσβασης"
 msgid "Updated policies"
 msgstr "Ενημερωμένες πολιτικές"
 
-#. Toast confirming the saved media entry was updated.
-#: src/features/expressions/commands/FavoriteMemeCommands.tsx
-msgid "Updated saved media"
-msgstr "Ενημερώθηκαν τα αποθηκευμένα πολυμέσα"
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
 msgid "Updates"
@@ -43918,11 +43576,6 @@ msgstr "Οι ενημερώσεις από αυτό το κανάλι θα στ�
 msgid "Updating {appName}…"
 msgstr "Ενημέρωση του {appName}…"
 
-#. Short label in the channel and chat gif picker grid item. Keep it concise.
-#: src/features/channel/components/pickers/gif/GifPickerGridItem.tsx
-msgid "Updating favorites…"
-msgstr "Ενημέρωση αγαπημένων…"
-
 #. Tooltip and accessible label on the channel header updater icon in the desktop app while an update the user started is being applied. The app reloads or restarts by itself when it is done.
 #: src/features/channel/components/channel_header_components/UpdaterIcon.tsx
 msgid "Updating…"
@@ -43932,13 +43585,6 @@ msgstr "Ενημέρωση…"
 #: src/features/user/components/settings_utils/search_index/SubscriptionsIndex.ts
 msgid "Upgrade"
 msgstr "Αναβάθμιση"
-
-#. Short label in the max bookmarks modal. Preserve {premiumProductName}; it is inserted by code.
-#. Short label in the max favorite memes modal. Preserve {premiumProductName}; it is inserted by code.
-#: src/features/app/components/alerts/MaxBookmarksModal.tsx
-#: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
-msgid "Upgrade to {premiumProductName}"
-msgstr "Αναβάθμιση σε {premiumProductName}"
 
 #: src/features/theme/components/modals/BackgroundImageGalleryModal.tsx
 msgid "Upgrade to store up to 15 custom backgrounds and unlock HD video quality, higher frame rates, and more."
@@ -45123,8 +44769,6 @@ msgstr "Μεταφόρτωση βίντεο"
 
 #. Filter that shows only video favorites.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#. Short label in the channel and chat memes picker header. Keep it concise.
-#: src/features/channel/components/pickers/memes/MemesPickerHeader.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Videos"
@@ -47112,11 +46756,6 @@ msgstr "Μπορείτε να το αλλάξετε οποιαδήποτε στ�
 msgid "You can change your spot on the Operators' wall and your welcome in #operators in <0><1>your {OPERATOR_PASS_NAME} settings</1></0>."
 msgstr "Μπορείτε να αλλάξετε τη θέση σας στον τοίχο Operators και το καλωσόρισμά σας στο #operators στις <0><1>ρυθμίσεις του {OPERATOR_PASS_NAME}</1></0>."
 
-#. Informational text in the favorite GIF import modal while import is running.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "You can close this modal. The import will continue in the background."
-msgstr "Μπορείτε να κλείσετε αυτό το παράθυρο. Η εισαγωγή θα συνεχιστεί στο παρασκήνιο."
-
 #. Heading of the page shown after a passkey confirmation finished in a separate tab.
 #: src/features/auth/passkey_migration/PasskeyBridgePage.tsx
 msgid "You can close this tab"
@@ -47562,26 +47201,6 @@ msgstr "Δεν έχετε δικαίωμα να μετονομάσετε αυτ�
 msgid "You get a full refund to your original payment method. The pass ends now, and our records show its certificate page as canceled."
 msgstr "Παίρνετε πίσω ολόκληρο το ποσό στον αρχικό τρόπο πληρωμής. Το πάσο λήγει τώρα, και στα αρχεία μας η σελίδα πιστοποιητικού του εμφανίζεται ως ακυρωμένη."
 
-#. Modal body shown when the free bookmarks limit is reached and Plutonium would increase it. {count} is the free cap, {premiumCount} the Plutonium cap.
-#: src/features/app/components/alerts/MaxBookmarksModal.tsx
-msgid "You have {count, plural, one {# bookmark} other {# bookmarks}}, the most you can have for free. With {premiumProductName} you can have up to {premiumCount, plural, one {# bookmark} other {# bookmarks}}, or you can remove one to add another."
-msgstr "Έχετε φτάσει το δωρεάν όριο: {count, plural, one {# σελιδοδείκτης} other {# σελιδοδείκτες}}. Με το {premiumProductName} ανεβαίνει σε {premiumCount, plural, one {# σελιδοδείκτη} other {# σελιδοδείκτες}}, ή αφαιρέστε έναν για να προσθέσετε άλλον."
-
-#. Modal body shown when the bookmarks limit is reached on a self-hosted instance with no upgrade path. {count} is the bookmark cap.
-#: src/features/app/components/alerts/MaxBookmarksModal.tsx
-msgid "You have {count, plural, one {# bookmark} other {# bookmarks}}, the most your instance admin allows. Remove one to add another."
-msgstr "Έχετε φτάσει το όριο: {count, plural, one {# σελιδοδείκτης} other {# σελιδοδείκτες}}. Το όριο το ορίζει ο διαχειριστής της εγκατάστασής σας. Αφαιρέστε έναν για να προσθέσετε άλλον."
-
-#. Modal body shown when the free favorite-memes limit is reached and Plutonium would increase it. {count} is the free cap, {premiumCount} the Plutonium cap.
-#: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
-msgid "You have {count, plural, one {# saved media item} other {# saved media items}}, the most you can have for free. With {premiumProductName} you can have up to {premiumCount, plural, one {# saved media item} other {# saved media items}}."
-msgstr "Έχετε φτάσει το δωρεάν όριο: {count, plural, one {# αποθηκευμένο στοιχείο πολυμέσων} other {# αποθηκευμένα στοιχεία πολυμέσων}}. Με το {premiumProductName} ανεβαίνει σε {premiumCount, plural, one {# αποθηκευμένο στοιχείο πολυμέσων} other {# αποθηκευμένα στοιχεία πολυμέσων}}."
-
-#. Modal body shown when the favorite-memes limit is reached on a self-hosted instance with no Plutonium upgrade path. {count} is the saved media cap.
-#: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
-msgid "You have {count, plural, one {# saved media item} other {# saved media items}}, the most your instance admin allows."
-msgstr "Έχετε φτάσει το όριο: {count, plural, one {# αποθηκευμένο στοιχείο πολυμέσων} other {# αποθηκευμένα στοιχεία πολυμέσων}}. Το όριο το ορίζει ο διαχειριστής της εγκατάστασής σας."
-
 #. Body of the error modal shown when the user is banned from a community in Explore.
 #: src/features/discovery/commands/DiscoveryJoinCommands.tsx
 msgid "You have been banned from this community."
@@ -47895,16 +47514,6 @@ msgstr "Είστε ήδη φίλοι με αυτόν τον χρήστη."
 msgid "You're already Visionary"
 msgstr "Είστε ήδη Visionary"
 
-#. Modal body shown when the bookmarks limit is reached and Plutonium is unavailable on this instance. {count} is the bookmark cap.
-#: src/features/app/components/alerts/MaxBookmarksModal.tsx
-msgid "You're at {count, plural, one {# bookmark} other {# bookmarks}}. Remove one to add another."
-msgstr "Έχετε φτάσει το όριο: {count, plural, one {# σελιδοδείκτης} other {# σελιδοδείκτες}}. Αφαιρέστε έναν για να προσθέσετε άλλον."
-
-#. Short label in the max bookmarks modal.
-#: src/features/app/components/alerts/MaxBookmarksModal.tsx
-msgid "You're at the bookmark limit"
-msgstr "Έχετε φτάσει το όριο σελιδοδεικτών"
-
 #. Title of the error modal shown when the user is already in the maximum number of communities.
 #: src/features/discovery/commands/DiscoveryJoinCommands.tsx
 msgid "You're at the community limit"
@@ -47912,35 +47521,18 @@ msgstr "Έχετε φτάσει το όριο κοινοτήτων"
 
 #. Label in the message list page.
 #. Label in the saved messages content popout.
-#. Label in the saved messages content popout.
 #. Short label in the shared app channel pins content.
 #: src/features/app/components/shared/ChannelPinsContent.tsx
 #: src/features/favorites/components/BookmarkMessages.ts
 #: src/features/messaging/components/pages/MessageListPage.tsx
 #: src/features/messaging/components/popouts/RecentMentionsContent.tsx
-#: src/features/messaging/components/popouts/SavedMessagesContent.tsx
 msgid "You're at the end"
 msgstr "Φτάσατε στο τέλος"
-
-#. Title of the error modal shown when no more favorite GIFs can be added.
-#: src/features/expressions/commands/FavoriteGifCommands.ts
-msgid "You're at the favorite GIF limit"
-msgstr "Έχετε φτάσει το όριο αγαπημένων GIF"
-
-#. Limit text shown when no more favorite GIFs can be added.
-#: src/features/expressions/utils/FavoriteGifMessageDescriptors.ts
-msgid "You're at the favorite GIF limit."
-msgstr "Έχετε φτάσει το όριο αγαπημένων GIF."
 
 #. Title of the error modal shown when the user or a recipient has too many open group DMs.
 #: src/features/app/components/alerts/DmActionErrorModal.tsx
 msgid "You're at the group DM limit"
 msgstr "Έχετε φτάσει το όριο ομαδικών συνομιλιών"
-
-#. Short label in the max favorite memes modal.
-#: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
-msgid "You're at the saved media limit"
-msgstr "Έχετε φτάσει το όριο αποθηκευμένων πολυμέσων"
 
 #. Toast / error shown when the user tries to join voice with too many active connections in the same channel.
 #: src/features/voice/engine/media_engine_facade/shared.ts

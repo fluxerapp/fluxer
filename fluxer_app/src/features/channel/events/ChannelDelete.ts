@@ -9,7 +9,6 @@ import Invites from '@app/features/invite/state/Invites';
 import Drafts from '@app/features/messaging/state/MessagingDrafts';
 import Messages from '@app/features/messaging/state/MessagingMessages';
 import SavedMessageState from '@app/features/messaging/state/SavedMessageState';
-import SavedMessages from '@app/features/messaging/state/SavedMessages';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import MentionFeed from '@app/features/notification/state/MentionFeed';
 import Permission from '@app/features/permissions/state/Permission';
@@ -37,7 +36,6 @@ export function cleanupChannelLocalState(channel: Channel): void {
 	StageChannels.handleChannelDelete(channel.id);
 	Slowmode.deleteChannel(channel.id);
 	Drafts.deleteChannelDraft(channel.id);
-	SavedMessages.handleChannelDelete(channel);
 	SavedMessageState.handleChannelsDelete([channel.id]);
 	BookmarkCommands.handleChannelRemoved(channel.id);
 	ChannelPins.handleChannelDelete(channel);

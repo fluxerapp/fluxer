@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {OPERATOR_PASS_NAME} from '@app/features/app/config/I18nDisplayConstants';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {FAVORITES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import OperatorPassHoldings from '@app/features/premium/state/OperatorPassHoldings';
 import PremiumState from '@app/features/premium/state/PremiumState';
@@ -283,7 +282,6 @@ const ALL_TABS_DESCRIPTORS: Array<SettingsTabDescriptor> = [
 		category: 'app_settings',
 		label: FAVORITES_DESCRIPTOR,
 		icon: StarIcon,
-		isVisible: () => FavoritesRollout.enabled,
 	},
 	{
 		type: 'voice_video',

@@ -448,7 +448,6 @@ const GifEmbedShell = observer(
 						originalSrc={embedURL}
 						proxyURL={proxyURL}
 						type={type}
-						contentHash={contentHash}
 						attachmentId={attachmentId}
 						embedIndex={embedIndex}
 						defaultName={effectiveDefaultName}

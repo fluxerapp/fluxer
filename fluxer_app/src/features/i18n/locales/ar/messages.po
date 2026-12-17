@@ -1831,10 +1831,6 @@ msgstr "{count, plural, zero {أنت متصل بالفعل بهذه القناة
 msgid "{count, plural, one {You're already using the one allowed connection for this voice channel. Switch to this device or cancel.} other {You're already using all # allowed connections for this voice channel. Switch to this device or cancel.}}"
 msgstr "{count, plural, zero {أنت تستخدم بالفعل كل الاتصالات المسموح بها لهذه القناة الصوتية، وعددها #. بدّل إلى هذا الجهاز أو ألغِ.} one {أنت تستخدم بالفعل الاتصال الوحيد المسموح به لهذه القناة الصوتية. بدّل إلى هذا الجهاز أو ألغِ.} two {أنت تستخدم بالفعل كلا الاتصالين المسموح بهما لهذه القناة الصوتية. بدّل إلى هذا الجهاز أو ألغِ.} few {أنت تستخدم بالفعل كل الاتصالات المسموح بها لهذه القناة الصوتية، وعددها #. بدّل إلى هذا الجهاز أو ألغِ.} many {أنت تستخدم بالفعل كل الاتصالات المسموح بها لهذه القناة الصوتية، وعددها #. بدّل إلى هذا الجهاز أو ألغِ.} other {أنت تستخدم بالفعل كل الاتصالات المسموح بها لهذه القناة الصوتية، وعددها #. بدّل إلى هذا الجهاز أو ألغِ.}}"
 
-#: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
-msgid "{count, plural, one {You're at the cap of # saved media item. Remove one to add another.} other {You're at the cap of # saved media items. Remove one to add another.}}"
-msgstr "{count, plural, zero {لقد بلغت الحد الأقصى للوسائط المحفوظة (# عنصر). أزل عنصرًا لإضافة آخر.} one {لقد بلغت الحد الأقصى للوسائط المحفوظة (عنصر واحد). أزل عنصرًا لإضافة آخر.} two {لقد بلغت الحد الأقصى للوسائط المحفوظة (عنصران). أزل عنصرًا لإضافة آخر.} few {لقد بلغت الحد الأقصى للوسائط المحفوظة (# عناصر). أزل عنصرًا لإضافة آخر.} many {لقد بلغت الحد الأقصى للوسائط المحفوظة (# عنصرًا). أزل عنصرًا لإضافة آخر.} other {لقد بلغت الحد الأقصى للوسائط المحفوظة (# عنصر). أزل عنصرًا لإضافة آخر.}}"
-
 #: src/features/guild/components/alerts/MaxGuildsModal.tsx
 msgid "{count, plural, one {You're in # community, the most you can join. Leave a community before joining another one.} other {You're in # communities, the most you can join. Leave a community before joining another one.}}"
 msgstr "{count, plural, zero {لقد وصلت إلى الحد الأقصى لعدد المجتمعات التي يمكنك الانضمام إليها (# مجتمع). غادر مجتمعًا قبل الانضمام إلى آخر.} one {لقد وصلت إلى الحد الأقصى لعدد المجتمعات التي يمكنك الانضمام إليها (مجتمع واحد). غادر مجتمعًا قبل الانضمام إلى آخر.} two {لقد وصلت إلى الحد الأقصى لعدد المجتمعات التي يمكنك الانضمام إليها (مجتمعان). غادر مجتمعًا قبل الانضمام إلى آخر.} few {لقد وصلت إلى الحد الأقصى لعدد المجتمعات التي يمكنك الانضمام إليها (# مجتمعات). غادر مجتمعًا قبل الانضمام إلى آخر.} many {لقد وصلت إلى الحد الأقصى لعدد المجتمعات التي يمكنك الانضمام إليها (# مجتمعًا). غادر مجتمعًا قبل الانضمام إلى آخر.} other {لقد وصلت إلى الحد الأقصى لعدد المجتمعات التي يمكنك الانضمام إليها (# مجتمع). غادر مجتمعًا قبل الانضمام إلى آخر.}}"
@@ -4807,18 +4803,6 @@ msgstr "إضافة إلى المفضلة"
 msgid "Add to group"
 msgstr "إضافة إلى مجموعة"
 
-#. Action that adds the selected media to saved media.
-#. Action that adds the selected media to saved media.
-#: src/features/expressions/components/modals/AddFavoriteMemeModal.tsx
-#: src/features/ui/action_menu/items/MediaMenuData.tsx
-msgid "Add to saved media"
-msgstr "إضافة إلى الوسائط المحفوظة"
-
-#. Media context menu action that saves a GIF favorite by URL without uploading it.
-#: src/features/ui/action_menu/items/MediaMenuData.tsx
-msgid "Add to URL-only GIF favorites"
-msgstr "إضافة إلى صور GIF المفضلة (بالرابط فقط)"
-
 #. Button or menu action label in the add custom search engine modal. Keep it concise.
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
 msgid "Add translation provider"
@@ -4924,11 +4908,6 @@ msgstr "تمت إضافة الوسم {name}"
 msgid "Added to bookmarks"
 msgstr "أُضيف إلى الإشارات المرجعية"
 
-#. Toast confirming a GIF was added to favorites.
-#: src/features/expressions/commands/FavoriteGifCommands.ts
-msgid "Added to favorite GIFs"
-msgstr "تمت الإضافة إلى صور GIF المفضلة"
-
 #. Toast confirming an item was added to the favorites list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Added to favorites"
@@ -4938,11 +4917,6 @@ msgstr "أُضيف إلى المفضلة"
 #: src/features/favorites/commands/FavoriteItemCommands.tsx
 msgid "Added to Favorites"
 msgstr "أُضيف إلى المفضلة"
-
-#. Toast confirming a media was added to saved media (favorite memes).
-#: src/features/expressions/commands/FavoriteMemeCommands.tsx
-msgid "Added to saved media"
-msgstr "تمت الإضافة إلى الوسائط المحفوظة"
 
 #. Progress toast while several links are added to Favorites one after another. Followed by a Cancel action.
 #: src/features/favorites/commands/FavoritesLinkCommands.tsx
@@ -5096,11 +5070,9 @@ msgstr "عناصر التحكم في المحاذاة متاحة فقط على �
 #. Column header in the notification overrides table. Short label for the All messages option. Standalone word; refers to "all messages".
 #. Date-range filter option meaning no time window is applied. Used on the community members page.
 #. Label for all categories in the Explore tabs and search filters.
-#. Short label in the channel and chat memes picker header. Keep it concise.
 #. Tab label in the DM friends view showing all friends.
 #: src/features/channel/components/direct_message/DMFriendsView.tsx
 #: src/features/channel/components/guild_members_page/GuildMembersPageDescriptors.ts
-#: src/features/channel/components/pickers/memes/MemesPickerHeader.tsx
 #: src/features/discovery/utils/DiscoveryCategoryLabels.ts
 #: src/features/guild/components/modals/GuildNotificationSettingsModal.tsx
 msgid "All"
@@ -5560,9 +5532,7 @@ msgctxt "alt text badge"
 msgid "ALT"
 msgstr "ALT"
 
-#. Form field label for the accessibility description of an image or video.
 #. Label of the field that describes a favorite for people using screen readers.
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Alt text"
 msgstr "نص بديل"
@@ -5573,11 +5543,6 @@ msgstr "نص بديل"
 #: src/features/messaging/components/modals/EditAltTextModal.tsx
 msgid "Alt text description"
 msgstr "وصف النص البديل"
-
-#. Form validation error for an alt text that is too long.
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
-msgid "Alt text must be 500 characters or fewer"
-msgstr "يجب ألا يتجاوز النص البديل 500 حرف"
 
 #. Accessible label in the edit alt text modal. Keep it concise.
 #: src/features/messaging/components/modals/EditAltTextModal.tsx
@@ -5863,11 +5828,6 @@ msgstr "سلوك الرسوم المتحركة"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Animation favorites"
-msgstr "الرسوم المتحركة المفضلة"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Animation picker"
 msgstr "منتقي الرسوم المتحركة"
 
@@ -5875,11 +5835,6 @@ msgstr "منتقي الرسوم المتحركة"
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
 msgid "Animation playback"
 msgstr "تشغيل الرسوم المتحركة"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Animation saving"
-msgstr "حفظ الرسوم المتحركة"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -7609,13 +7564,8 @@ msgstr "إشارة مرجعية"
 msgid "Bookmark message"
 msgstr "وضع إشارة مرجعية على الرسالة"
 
-#. Description text in the saved messages content popout.
 #. Description text in the saved messages page.
-#. Description text in the saved messages page.
-#: src/features/channel/components/modals/BookmarksBottomSheet.tsx
 #: src/features/favorites/components/BookmarkMessages.ts
-#: src/features/messaging/components/pages/SavedMessagesPage.tsx
-#: src/features/messaging/components/popouts/SavedMessagesContent.tsx
 msgid "Bookmark messages to save them for later."
 msgstr "ضع إشارة مرجعية على الرسائل لحفظها للرجوع إليها لاحقًا."
 
@@ -8278,9 +8228,7 @@ msgstr "لا يمكن تحميل الملفات هنا"
 #: src/features/connection/components/modals/AddConnectionModal.tsx
 #: src/features/connection/components/modals/EditConnectionModal.tsx
 #: src/features/emoji/components/emojis/EmojiListItem.tsx
-#: src/features/expressions/components/modals/AddFavoriteMemeModal.tsx
 #: src/features/expressions/components/modals/AddGuildStickerModal.tsx
-#: src/features/expressions/components/modals/EditFavoriteMemeModal.tsx
 #: src/features/expressions/components/modals/EditGuildStickerModal.tsx
 #: src/features/guild/components/modals/TransferOwnershipModal.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -8324,11 +8272,6 @@ msgstr "إلغاء طلب الصداقة"
 #: src/features/user/components/modals/FluxerTagChangeModal.tsx
 msgid "Cancel if you want to choose a different username instead."
 msgstr "ألغِ إذا أردت اختيار اسم مستخدم آخر."
-
-#. Danger button in the favorite GIF import modal. Stops the active import.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Cancel import"
-msgstr "إلغاء الاستيراد"
 
 #. Action for stage moderators that takes back an open ask to go on stage, so the person keeps listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -9596,11 +9539,6 @@ msgstr "اختر طريقة كتابة التواريخ والأوقات وال�
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Choose how messages are displayed in chat channels."
 msgstr "اختر كيفية عرض الرسائل في قنوات الدردشة."
-
-#. Settings search entry description. One-line summary of what the settings search entry controls.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Choose how starred GIF favorites are stored"
-msgstr "اختر طريقة تخزين صور GIF المفضلة المميزة بنجمة"
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/LanguageIndex.ts
@@ -14063,7 +14001,6 @@ msgstr "يكون متوقفًا افتراضيًا على الهاتف المح�
 #. Button or menu action label in the channel and chat embed audio. Keep it concise. Keep the tone plain and specific.
 #. Button or menu action label in the channel and chat media container. Keep it concise. Keep the tone plain and specific.
 #. Button or menu action label in the messaging commands. Keep it concise. Keep the tone plain and specific.
-#. Confirm button label on the destructive delete-saved-media alert.
 #. Danger button label that confirms deleting a custom emoji.
 #. Destructive action label. Surface varies, see surrounding code for the specific object being deleted.
 #. Native Edit menu item that deletes the current selection. Imperative verb.
@@ -14071,7 +14008,6 @@ msgstr "يكون متوقفًا افتراضيًا على الهاتف المح�
 #. Tooltip for the custom emoji delete button.
 #: src/features/channel/components/embeds/media/EmbedAudio.tsx
 #: src/features/channel/components/embeds/media/MediaContainer.tsx
-#: src/features/channel/components/pickers/memes/DeleteMemeConfirmation.tsx
 #: src/features/emoji/components/emojis/EmojiListItem.tsx
 #: src/features/emoji/components/stickers/StickerGridItem.tsx
 #: src/features/messaging/commands/MessageCommands.tsx
@@ -14092,11 +14028,6 @@ msgstr "حذف"
 #: src/features/emoji/components/emojis/EmojiListItem.tsx
 msgid "Delete :{emojiName}:? Can't be undone."
 msgstr "حذف :{emojiName}:؟ لا يمكن التراجع عن هذا الإجراء."
-
-#. Body of the destructive delete confirmation alert in the saved media picker. memeName is the user-chosen name. Keep quotation marks.
-#: src/features/channel/components/pickers/memes/DeleteMemeConfirmation.tsx
-msgid "Delete \"{memeName}\"? Can't be undone."
-msgstr "حذف \"{memeName}\"؟ لا يمكن التراجع عن هذا الإجراء."
 
 #. Confirm dialog body before deleting a sticker.
 #: src/features/emoji/components/stickers/StickerGridItem.tsx
@@ -14203,11 +14134,6 @@ msgstr "حذف الدعوة"
 msgid "Delete keybind"
 msgstr "حذف الاختصار"
 
-#. Accessible label for the delete button on a saved media tile in the picker.
-#: src/features/channel/components/pickers/memes/MemeGridItem.tsx
-msgid "Delete media"
-msgstr "حذف الوسائط"
-
 #. Destructive action label for deleting a message.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Delete message"
@@ -14273,13 +14199,6 @@ msgstr "حذف عنوان URI لإعادة التوجيه"
 #: src/features/ui/action_menu/RoleContextMenu.tsx
 msgid "Delete role"
 msgstr "حذف الدور"
-
-#. Accessible label and tooltip for the delete button on a saved media tile in the mobile memes picker.
-#. Title of the destructive delete confirmation alert in the saved media (memes) picker.
-#: src/features/channel/components/MobileMemesPicker.tsx
-#: src/features/channel/components/pickers/memes/DeleteMemeConfirmation.tsx
-msgid "Delete saved media"
-msgstr "حذف الوسائط المحفوظة"
 
 #. Accessible label of the button that removes a section in the self-assignable role editor. {sectionNumber} is the 1-based position of the section.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
@@ -14477,11 +14396,6 @@ msgstr "رفض"
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Describe it for people using screen readers"
 msgstr "صِفه لمن يستخدمون قارئ الشاشة"
-
-#. Form helper text for the media alt text input.
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
-msgid "Describe the media"
-msgstr "صف الوسائط"
 
 #. Form helper text for the sticker description input.
 #: src/features/expressions/components/modals/sticker_form/StickerFormFields.tsx
@@ -16021,11 +15935,6 @@ msgstr "تعديل الاختصار"
 msgid "Edit label"
 msgstr "تعديل التسمية"
 
-#. Tooltip on the edit button on a saved media tile in the picker.
-#: src/features/channel/components/pickers/memes/MemeGridItem.tsx
-msgid "Edit media"
-msgstr "تعديل الوسائط"
-
 #. Generic action label that opens the message edit composer.
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -16075,20 +15984,6 @@ msgstr "هل تريد تعديل الرسالة المنشورة؟"
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
 msgid "Edit reverse image search engine"
 msgstr "تعديل محرك البحث العكسي للصور"
-
-#. Accessible label for the edit button on a saved media tile in the picker.
-#. Action that opens the editor for a saved media (favorite meme) entry.
-#. Button or menu action label in the channel and chat mobile memes picker. Keep it concise.
-#: src/features/channel/components/MobileMemesPicker.tsx
-#: src/features/channel/components/pickers/memes/MemeGridItem.tsx
-#: src/features/expressions/components/modals/EditFavoriteMemeModal.tsx
-msgid "Edit saved media"
-msgstr "تعديل الوسائط المحفوظة"
-
-#. Accessible label for the edit saved media form.
-#: src/features/expressions/components/modals/EditFavoriteMemeModal.tsx
-msgid "Edit saved media form"
-msgstr "نموذج تعديل الوسائط المحفوظة"
 
 #. Button or menu action label in the add custom search engine modal. Keep it concise.
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
@@ -17625,11 +17520,6 @@ msgstr "تصدير كل رسالة أرسلتها على الإطلاق، بال
 msgid "Export favorites"
 msgstr "تصدير المفضلة"
 
-#. Short label in the channel and chat gif picker header. Downloads favorite GIF URLs as a text file.
-#: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
-msgid "Export GIF URLs"
-msgstr "تصدير روابط GIF"
-
 #. Row title and button in Settings > Themes that saves every theme and asset to one file, also used as its settings search entry.
 #: src/features/theme_settings/utils/ThemeSettingsMessageDescriptors.ts
 msgid "Export library"
@@ -18027,16 +17917,6 @@ msgstr "أيقونة الموقع"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Favorite animation"
-msgstr "الرسوم المتحركة المفضلة"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Favorite animations"
-msgstr "الرسوم المتحركة المفضلة"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Favorite button"
 msgstr "زر المفضلة"
 
@@ -18061,11 +17941,6 @@ msgstr "القنوات المفضلة"
 msgid "Favorite DM"
 msgstr "إضافة الرسالة المباشرة إلى المفضلة"
 
-#. Emoji context menu action that adds the emoji to favorites.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Favorite emoji"
-msgstr "إضافة الرمز التعبيري إلى المفضلة"
-
 #. Short label in the channel and chat gif picker header. Keep it concise.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
 msgid "Favorite GIFs"
@@ -18077,18 +17952,6 @@ msgstr "صور GIF المفضلة"
 #: src/features/ui/action_menu/items/ChannelMenuItems.tsx
 msgid "Favorite group DM"
 msgstr "إضافة المحادثة الجماعية إلى المفضلة"
-
-#. Sticker context menu action that adds the sticker to favorites.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Favorite sticker"
-msgstr "إضافة الملصق إلى المفضلة"
-
-#. Short label in the use virtual rows hook. Keep it concise.
-#. Short label in the use virtual rows hook. Keep it concise.
-#: src/features/channel/components/emoji_picker/hooks/useVirtualRows.ts
-#: src/features/channel/components/sticker_picker/hooks/useVirtualRows.ts
-msgid "Favorited"
-msgstr "المفضلة"
 
 #. Name of Favorites, the collection of images, GIFs, videos, stickers and links someone keeps. Used as a tab, a heading and a settings tab.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -19525,11 +19388,6 @@ msgstr "البحث عن صور GIF"
 #: src/features/app/components/setup/SetupServicesStep.tsx
 msgid "GIF search and YouTube previews"
 msgstr "البحث عن صور GIF ومعاينات YouTube"
-
-#. Short label in the channel and chat import favorite gifs modal. Keep it concise.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "GIF URLs"
-msgstr "روابط GIF"
 
 #. Filter that shows only GIF favorites.
 #. Generic tab / section / category label for animated GIFs.
@@ -21225,8 +21083,6 @@ msgstr "تحميل صورة"
 
 #. Filter that shows only image favorites.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#. Short label in the channel and chat memes picker header. Keep it concise.
-#: src/features/channel/components/pickers/memes/MemesPickerHeader.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Images"
@@ -21251,9 +21107,7 @@ msgstr "تظهر الصور ومقاطع الفيديو في قنوات 18+ مم
 msgid "Images pasted from your clipboard are sent as attachments, and you don't have permission to attach files in this channel."
 msgstr "يتم إرسال الصور الملصقة من حافظتك كمرفقات، وليس لديك إذن بإرفاق ملفات في هذه القناة."
 
-#. Primary button in the favorite GIF import modal. Starts importing pasted GIF URLs.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Import"
 msgstr "استيراد"
@@ -21278,27 +21132,12 @@ msgstr "أُلغي الاستيراد"
 msgid "Import cancelled."
 msgstr "أُلغي الاستيراد."
 
-#. Completion text in the favorite GIF import modal. importedCount is the number added; skippedCount is the number skipped.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Import complete. Added {importedCount, plural, one {# GIF} other {# GIFs}}, skipped {skippedCount, number} (duplicates or over the limit)."
-msgstr "اكتمل الاستيراد. تمت إضافة {importedCount, plural, zero {# صورة GIF} one {صورة GIF واحدة} two {صورتا GIF} few {# صور GIF} many {# صورة GIF} other {# صورة GIF}}، وتم تخطي {skippedCount, number} (مكررة أو بسبب بلوغ الحد الأقصى)."
-
-#. Completion text in the favorite GIF import modal. importedCount is the number added.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Import complete. Added {importedCount, plural, one {# GIF} other {# GIFs}}."
-msgstr "اكتمل الاستيراد. تمت إضافة {importedCount, plural, zero {# صورة GIF} one {صورة GIF واحدة} two {صورتا GIF} few {# صور GIF} many {# صورة GIF} other {# صورة GIF}}."
-
 #. Title of the native file picker that imports CSS theme files on the desktop app. Imported files stay linked and update live when saved.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/theme_settings/components/QuickCssFiles.tsx
 #: src/features/theme_settings/components/YourThemesSection.tsx
 msgid "Import CSS"
 msgstr "استيراد CSS"
-
-#. Short label in the channel and chat import favorite gifs modal. Keep it concise.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Import favorite GIFs"
-msgstr "استيراد صور GIF المفضلة"
 
 #. Button in the empty Favorites tab and in Favorites settings that adds favorites from an exported .zip file.
 #: src/features/favorites/components/FavoritesMessages.ts
@@ -21311,20 +21150,10 @@ msgstr "استيراد المفضلة"
 msgid "Import folder"
 msgstr "استيراد مجلد"
 
-#. Short label in the channel and chat gif picker header. Keep it concise.
-#: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
-msgid "Import GIFs"
-msgstr "استيراد صور GIF"
-
 #. Row title and button in Settings > Themes that adds themes and assets from a library file, also used as its settings search entry.
 #: src/features/theme_settings/utils/ThemeSettingsMessageDescriptors.ts
 msgid "Import library"
 msgstr "استيراد مكتبة"
-
-#. Button in the favorite GIF import modal after a completed import.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Import more"
-msgstr "استيراد المزيد"
 
 #. Accessible label for the import-template form element. Used by assistive tech only.
 #: src/features/guild/components/modals/add_guild_modal/shared.ts
@@ -21368,11 +21197,6 @@ msgstr "تم استيراد {length, plural, zero {# ملف سمة} one {ملف 
 #: src/features/theme_settings/components/ShareAndBackUpSection.tsx
 msgid "Imported {themes, plural, one {# theme} other {# themes}} and {assets, plural, one {# asset} other {# assets}}."
 msgstr "تم استيراد {themes, plural, zero {# سمة} one {سمة واحدة} two {سمتان} few {# سمات} many {# سمة} other {# سمة}} و{assets, plural, zero {# أصل} one {أصل واحد} two {أصلان} few {# أصول} many {# أصلًا} other {# أصل}}."
-
-#. Progress text in the favorite GIF import modal. processedCount is completed URLs, totalCount is queued URLs, importedCount is successfully added GIFs.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Importing… {processedCount, number} / {totalCount, number} processed, {importedCount, number} added."
-msgstr "جارٍ الاستيراد… تمت معالجة {processedCount, number} / {totalCount, number}، وتمت إضافة {importedCount, number}."
 
 #. Filter category label in the mobile channel search sheet for the in: channel filter.
 #: src/features/channel/components/bottomsheets/ChannelSearchBottomSheet.tsx
@@ -22500,8 +22324,6 @@ msgid "Jump to first unread message"
 msgstr "الانتقال إلى أول رسالة غير مقروءة"
 
 #. Menu item that opens the message a favorite came from.
-#. Short label in the bookmarks bottom sheet. Keep it concise.
-#: src/features/channel/components/modals/BookmarksBottomSheet.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Jump to message"
 msgstr "الانتقال إلى الرسالة"
@@ -24273,8 +24095,6 @@ msgstr "قد يسبب مشكلات توافق لدى المشاهدين. نعم�
 msgid "May include call audio from mixer apps"
 msgstr "قد يتضمن صوت المكالمة من تطبيقات المزج"
 
-#. Short label in the max favorite memes modal.
-#: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
 #: src/features/expressions/components/modals/GiftAcceptModal.tsx
 msgid "Maybe later"
 msgstr "ربما لاحقًا"
@@ -24335,11 +24155,6 @@ msgstr "الوسائط في القنوات غير المصنفة كـ 18+. ال�
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
 msgid "Media in group chats and in direct messages from people who aren't your friends."
 msgstr "الوسائط في المحادثات الجماعية وفي الرسائل المباشرة من أشخاص ليسوا أصدقاءك."
-
-#. Plutonium page list item for the saved media limit.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Media items you can save for later"
-msgstr "عناصر وسائط يمكنك حفظها لوقت لاحق"
 
 #: src/features/input/utils/KeybindUtils.ts
 msgctxt "keyboard-key-name"
@@ -25027,11 +24842,6 @@ msgstr "رسائل يصل طولها إلى {count, plural, zero {# حرف} one 
 #: src/features/channel/components/ChannelMessages.tsx
 msgid "Messages with {recipientName}"
 msgstr ""
-
-#. Plutonium page list item for the bookmark limit.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Messages you can bookmark"
-msgstr "الرسائل التي يمكنك وضع إشارة مرجعية عليها"
 
 #. Title of the error modal shown when an action fails because messaging is paused on the current account until the user completes one quick step described in an email. Keep the tone calm and friendly.
 #: src/features/user/utils/AccountLimitUtils.ts
@@ -25936,11 +25746,6 @@ msgstr "تطبيقي"
 msgid "My awesome community"
 msgstr "مجتمعي الرائع"
 
-#. Form placeholder example for a media name input.
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
-msgid "My awesome media"
-msgstr "وسائطي الرائعة"
-
 #. Form placeholder example for a sticker name input.
 #: src/features/expressions/components/modals/sticker_form/StickerFormFields.tsx
 msgid "My awesome sticker"
@@ -26004,7 +25809,6 @@ msgstr "name"
 #. Column header for custom emoji names.
 #. Field label in the theme details modal in Settings > Themes.
 #. Form field label for the name of the item being edited.
-#. Form field label for the name of the item being edited.
 #. Form label for the editable webhook display name.
 #. Form label for the name that messages from a followed announcement channel are posted under.
 #. Label for the instance name field in the setup wizard.
@@ -26019,7 +25823,6 @@ msgstr "name"
 #: src/features/channel/components/guild_members_page/MembersTableHeaderRow.tsx
 #: src/features/channel/components/modals/CategoryCreateModal.tsx
 #: src/features/emoji/components/emojis/EmojiListItem.tsx
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
 #: src/features/expressions/components/modals/sticker_form/StickerFormFields.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/BrandingSection.tsx
@@ -26031,8 +25834,6 @@ msgid "Name"
 msgstr "الاسم"
 
 #. Form validation error shown when the name field is empty.
-#. Form validation error shown when the name field is empty.
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
 #: src/features/expressions/components/modals/sticker_form/StickerFormFields.tsx
 msgid "Name is required"
 msgstr "الاسم مطلوب"
@@ -26041,11 +25842,6 @@ msgstr "الاسم مطلوب"
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
 msgid "Name is required."
 msgstr "الاسم مطلوب."
-
-#. Form validation error for a name that exceeds 100 characters.
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
-msgid "Name must be 100 characters or fewer"
-msgstr "يجب ألا يتجاوز الاسم 100 حرف"
 
 #. Form validation error for a name that exceeds 30 characters.
 #: src/features/expressions/components/modals/sticker_form/StickerFormFields.tsx
@@ -26538,14 +26334,6 @@ msgstr "لم يتم العثور على عمليات حظر مطابقة لبح�
 msgid "No blocked users"
 msgstr "لا يوجد مستخدمون محظورون"
 
-#. Empty-state text in the saved messages content popout.
-#. Empty-state text in the saved messages page.
-#: src/features/channel/components/modals/BookmarksBottomSheet.tsx
-#: src/features/messaging/components/pages/SavedMessagesPage.tsx
-#: src/features/messaging/components/popouts/SavedMessagesContent.tsx
-msgid "No bookmarks"
-msgstr "لا توجد إشارات مرجعية"
-
 #. Title of the empty state in the list of bookmarked messages.
 #: src/features/favorites/components/BookmarkMessages.ts
 msgid "No bookmarks yet"
@@ -26922,13 +26710,9 @@ msgstr "لا توجد طلبات بعد"
 msgid "No response body received"
 msgstr "لم يتم استلام نص الرد"
 
-#. Empty state title in the mobile memes picker when the search query matches nothing.
-#. Empty-state text in the channel and chat memes picker view.
 #. Heading shown when the channel search query returned zero matches.
 #. Title when a search or filter in Favorites finds nothing.
 #: src/features/channel/components/channel_search_results/ChannelSearchResultsShared.tsx
-#: src/features/channel/components/MobileMemesPicker.tsx
-#: src/features/channel/components/pickers/memes/MemesPickerView.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "No results"
 msgstr "لا توجد نتائج"
@@ -26968,13 +26752,6 @@ msgstr "لا توجد قواعد تطابق \"{filter}\"."
 #: src/features/theme_settings/components/QuickCssOutline.tsx
 msgid "No rules yet."
 msgstr "لا توجد قواعد بعد."
-
-#. Empty state title in the mobile memes picker when the user has saved nothing yet.
-#. Empty-state text in the channel and chat memes picker view.
-#: src/features/channel/components/MobileMemesPicker.tsx
-#: src/features/channel/components/pickers/memes/MemesPickerView.tsx
-msgid "No saved media"
-msgstr "لا توجد وسائط محفوظة"
 
 #. Body of the screen-share-unsupported modal shown when xdg-desktop-portal returns no capturable sources.
 #: src/features/voice/components/alerts/ScreenShareUnsupportedModal.tsx
@@ -29252,11 +29029,6 @@ msgstr "الصق رابط قالب {theOtherPlatform} لاستيراد هيكل�
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Paste and match style"
 msgstr "لصق مع مطابقة التنسيق"
-
-#. Instruction text in the favorite GIF import modal.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Paste GIF URLs below, one per line."
-msgstr "الصق روابط GIF أدناه، رابط واحد لكل سطر."
 
 #. Placeholder of the field where people paste links to add to Favorites. Links can be on separate lines or separated by spaces or commas.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
@@ -32043,11 +31815,6 @@ msgstr "إزالة من القائمة"
 msgid "Remove from recent instances"
 msgstr "إزالة من المثيلات الأخيرة"
 
-#. Action that removes the selected media from saved media.
-#: src/features/ui/action_menu/items/MediaMenuData.tsx
-msgid "Remove from saved media"
-msgstr "إزالة من الوسائط المحفوظة"
-
 #. Moderation action that removes the selected member from a thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "Remove from thread"
@@ -32057,11 +31824,6 @@ msgstr "إزالة من سلسلة الرسائل"
 #: src/features/ui/popout_window/PopoutTitlebar.tsx
 msgid "Remove from top"
 msgstr "إلغاء إبقاء النافذة في المقدمة"
-
-#. Media context menu action that removes a GIF favorite saved by URL.
-#: src/features/ui/action_menu/items/MediaMenuData.tsx
-msgid "Remove from URL-only GIF favorites"
-msgstr "إزالة من صور GIF المفضلة (بالرابط فقط)"
 
 #: src/features/channel/components/modals/EditGroupModal.tsx
 #: src/features/guild/components/modals/add_guild_modal/GuildCreateShared.tsx
@@ -32193,11 +31955,6 @@ msgstr "تمت الإزالة"
 msgid "Removed from bookmarks"
 msgstr "أُزيل من الإشارات المرجعية"
 
-#. Toast confirming a GIF was removed from favorites.
-#: src/features/expressions/commands/FavoriteGifCommands.ts
-msgid "Removed from favorite GIFs"
-msgstr "أُزيلت من صور GIF المفضلة"
-
 #. Toast confirming an item was removed from the favorites list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Removed from favorites"
@@ -32212,11 +31969,6 @@ msgstr "أُزيل من المفضلة"
 #: src/features/ui/action_menu/GroupDMContextMenu.tsx
 msgid "Removed from group"
 msgstr "تمت إزالته من المجموعة"
-
-#. Toast confirming a saved media entry was removed.
-#: src/features/expressions/commands/FavoriteMemeCommands.tsx
-msgid "Removed from saved media"
-msgstr "تمت الإزالة من الوسائط المحفوظة"
 
 #. Activity log detail line under a community settings update, shown when the community stopped having an AFK channel, the voice channel idle members are moved to. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogGuildMessages.ts
@@ -33785,8 +33537,6 @@ msgstr "التشبع"
 #: src/features/channel/components/modals/RenameChannelModal.tsx
 #: src/features/connection/components/modals/EditConnectionModal.tsx
 #: src/features/emoji/components/emojis/EmojiListItem.tsx
-#: src/features/expressions/components/modals/AddFavoriteMemeModal.tsx
-#: src/features/expressions/components/modals/EditFavoriteMemeModal.tsx
 #: src/features/expressions/components/modals/EditGuildStickerModal.tsx
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 #: src/features/guild/components/modals/guild_tabs/GuildVanityURLTab.tsx
@@ -33822,11 +33572,6 @@ msgstr "احفظ مجموعة استرداد"
 msgid "Save all your themes and assets to one file."
 msgstr "احفظ كل سماتك وأصولك في ملف واحد."
 
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Save animation"
-msgstr "حفظ الرسوم المتحركة"
-
 #. Text button that keeps SMTP details even though the connection check failed.
 #: src/features/app/components/setup/SetupEmailSteps.tsx
 msgid "Save anyway"
@@ -33858,22 +33603,10 @@ msgstr "حفظ التغييرات"
 msgid "Save favorite"
 msgstr "حفظ المفضلة"
 
-#. Settings search entry label. Names the settings search entry in the settings UI.
-#: src/features/user/utils/UserMessageDescriptors.ts
-msgid "Save GIF favorites as saved media"
-msgstr "حفظ صور GIF المفضلة كوسائط محفوظة"
-
 #. Primary button label in the icon crop modal.
 #: src/features/expressions/components/modals/AssetCropModal.tsx
 msgid "Save icon"
 msgstr "حفظ الأيقونة"
-
-#. Button or menu action label in the channel and chat memes picker view. Keep it concise.
-#. Empty state body in the mobile memes picker explaining how to save media. Tone can be friendly.
-#: src/features/channel/components/MobileMemesPicker.tsx
-#: src/features/channel/components/pickers/memes/MemesPickerView.tsx
-msgid "Save some media from messages to get started!"
-msgstr "احفظ بعض الوسائط من الرسائل لتبدأ!"
 
 #. Row in the quick CSS editor shortcuts dialog.
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx
@@ -33898,11 +33631,6 @@ msgstr "حُفظت في {date}"
 #: src/features/auth/components/accounts/account_switcher_modal/AccountPickerShared.ts
 msgid "Saved accounts"
 msgstr "الحسابات المحفوظة"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Saved media"
-msgstr "الوسائط المحفوظة"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
@@ -34457,11 +34185,6 @@ msgstr "البحث عن الأدوار أو الأعضاء"
 msgid "Search roles or members…"
 msgstr "البحث عن الأدوار أو الأعضاء…"
 
-#. Button or menu action label in the channel and chat memes picker header. Keep it concise.
-#: src/features/channel/components/pickers/memes/MemesPickerHeader.tsx
-msgid "Search saved media"
-msgstr "البحث في الوسائط المحفوظة"
-
 #. Tooltip and aria-label for the search scope button when no scope label is available. Sentence case.
 #: src/features/channel/components/message_search_bar/MessageSearchBar.tsx
 msgid "Search scope"
@@ -34714,11 +34437,6 @@ msgstr "معاينة التنقل في الفيديو"
 #: src/features/voice/components/modals/ScreenSharePickerModal.tsx
 msgid "Select"
 msgstr "تحديد"
-
-#. Accessible label for a saved media tile in the mobile memes picker. accessibleName is the media filename or alt text.
-#: src/features/channel/components/MobileMemesPicker.tsx
-msgid "Select {accessibleName}"
-msgstr "تحديد {accessibleName}"
 
 #. Button or menu action label in the idle settings section. Keep it concise.
 #. Button or menu action label in the system welcome section. Keep it concise.
@@ -35031,11 +34749,6 @@ msgstr "إرسال رمز جديد"
 msgid "Send a new code in {seconds}s"
 msgstr "إرسال رمز جديد بعد {seconds} ث"
 
-#. Slash-command description for /favorites. Sends a saved / favorited media item.
-#: src/features/devtools/hooks/useCommands.ts
-msgid "Send a saved media item."
-msgstr "إرسال عنصر وسائط محفوظ."
-
 #. Slash-command description for /spoiler. Wraps the message in spoiler tags so recipients must click to reveal.
 #: src/features/devtools/hooks/useCommands.ts
 msgid "Send a spoiler message (wraps in spoiler tags)."
@@ -35205,11 +34918,6 @@ msgstr "إرسال طلب"
 #: src/features/auth/flow/ForgotPasswordForm.tsx
 msgid "Send reset link"
 msgstr "إرسال رابط إعادة التعيين"
-
-#. Accessible label for a saved media tile in the picker. Activating sends it. memeName is the user-chosen name.
-#: src/features/channel/components/pickers/memes/MemeGridItem.tsx
-msgid "Send saved media {memeName}"
-msgstr "إرسال الوسائط المحفوظة {memeName}"
 
 #. Button on a gift length in the gift inventory. Opens the send dialog to make links for several gifts of that length at once.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
@@ -36418,13 +36126,6 @@ msgstr "أرني كيف"
 msgid "Show me on the Operators' wall"
 msgstr "أظهرني على جدار Operators"
 
-#. Plus menu submenu toggle that shows the saved media (memes) button next to the textarea.
-#. Short label for an advanced message input preference.
-#: src/features/channel/components/textarea/TextareaPlusMenu.tsx
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
-msgid "Show media button"
-msgstr "إظهار زر الوسائط"
-
 #. Tooltip / aria label on the members-row toggle pill above the voice control bar (currently hidden).
 #. Tooltip on the channel header members toggle when the members panel is currently hidden.
 #: src/features/channel/components/channel_header/shared.ts
@@ -36566,11 +36267,6 @@ msgstr ""
 #: src/features/messaging/components/modals/poll/PollForm.tsx
 msgid "Show results"
 msgstr "عرض النتائج"
-
-#. Short label for an advanced message input preference.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
-msgid "Show saved media in expression autocomplete"
-msgstr "إظهار الوسائط المحفوظة في الإكمال التلقائي للتعبيرات"
 
 #. Toggle label in the mobile video settings bottom sheet. Controls whether screen share previews are shown in the grid.
 #: src/features/voice/components/bottomsheets/VoiceSettingsBottomSheets.tsx
@@ -37981,11 +37677,6 @@ msgstr "نجمة"
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
 msgid "Star a GIF or import a list to see it here."
 msgstr "ميّز صورة GIF بنجمة أو استورد قائمة لتظهر هنا."
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Star animation"
-msgstr "رسوم متحركة للنجمة"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
@@ -39645,11 +39336,7 @@ msgid "That setup token doesn't match. Check that you copied all of it."
 msgstr "رمز الإعداد هذا غير مطابق. تأكد من أنك نسخته كاملًا."
 
 #. End-of-list line in the saved messages popout after every bookmark has been shown.
-#. End-of-list line in the saved messages popout after every bookmark has been shown.
-#. End-of-list line on the saved messages page after every bookmark has been shown.
 #: src/features/favorites/components/BookmarkMessages.ts
-#: src/features/messaging/components/pages/SavedMessagesPage.tsx
-#: src/features/messaging/components/popouts/SavedMessagesContent.tsx
 msgid "That's all of them."
 msgstr "هذا كل شيء."
 
@@ -42099,11 +41786,6 @@ msgstr "إظهار الرسائل المثبّتة أو إخفاؤها"
 msgid "Toggle quick switcher"
 msgstr "إظهار التبديل السريع أو إخفاؤه"
 
-#. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
-#: src/features/input/state/input_keybind/shared.ts
-msgid "Toggle saved media"
-msgstr "إظهار الوسائط المحفوظة أو إخفاؤها"
-
 #: src/features/user/components/modals/tabs/component_gallery_tab/SelectionsTab.tsx
 msgid "Toggle switches on and off to see state changes."
 msgstr "شغّل وأوقف المفاتيح لترى التغييرات في الحالة."
@@ -42480,13 +42162,6 @@ msgstr "جرّب اسمًا مختلفًا."
 #: src/features/channel/components/channel_search_results/ChannelSearchResultsShared.tsx
 msgid "Try a different search query."
 msgstr "جرّب عبارة بحث مختلفة."
-
-#. Empty state body in the mobile memes picker suggesting query changes.
-#. Label in the channel and chat memes picker view.
-#: src/features/channel/components/MobileMemesPicker.tsx
-#: src/features/channel/components/pickers/memes/MemesPickerView.tsx
-msgid "Try a different search term or filter"
-msgstr "جرّب مصطلح بحث أو فلتر مختلف"
 
 #. Label in the channel and chat mobile stickers picker.
 #: src/features/channel/components/MobileStickersPicker.tsx
@@ -43181,22 +42856,12 @@ msgstr "إزالة القناة من المفضلة"
 msgid "Unfavorite DM"
 msgstr "إزالة الرسالة المباشرة من المفضلة"
 
-#. Emoji context menu action that removes the emoji from favorites.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Unfavorite emoji"
-msgstr "إزالة الرمز التعبيري من المفضلة"
-
 #. Action that removes a group DM from the favorites list.
 #. DM list context menu item that removes a group DM from favorites.
 #: src/features/channel/components/direct_message/DMListItemMenuGroups.tsx
 #: src/features/ui/action_menu/items/ChannelMenuItems.tsx
 msgid "Unfavorite group DM"
 msgstr "إزالة المحادثة الجماعية من المفضلة"
-
-#. Sticker context menu action that removes the sticker from favorites.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Unfavorite sticker"
-msgstr "إزالة الملصق من المفضلة"
 
 #. Voice call layout action that removes focus from the currently pinned participant.
 #: src/features/ui/action_menu/items/voice_participant_menu_data/shared.ts
@@ -43285,12 +42950,10 @@ msgstr "قناة غير معروفة"
 #. Fallback label in the add favorite channels modal when a community name is unavailable.
 #. Short label in the authentication bot guilds. Keep the tone plain and specific.
 #. Short label in the entrance sound section. Keep it concise.
-#. Short label in the recent mentions content popout. Keep it concise.
 #. Short label in the unread channels content.
 #: src/features/app/components/floating/UnreadChannelsContent.tsx
 #: src/features/auth/components/pages/oauth_authorize_page/hooks/useBotInviteDestinations.ts
 #: src/features/expressions/components/modals/AddFavoriteChannelModal.tsx
-#: src/features/messaging/components/popouts/RecentMentionsContent.tsx
 #: src/features/user/components/modals/tabs/components/EntranceSoundSection.tsx
 msgid "Unknown community"
 msgstr "مجتمع غير معروف"
@@ -43893,11 +43556,6 @@ msgstr "تحديث كلمة المرور"
 msgid "Updated policies"
 msgstr "سياسات محدّثة"
 
-#. Toast confirming the saved media entry was updated.
-#: src/features/expressions/commands/FavoriteMemeCommands.tsx
-msgid "Updated saved media"
-msgstr "تم تحديث الوسائط المحفوظة"
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
 msgid "Updates"
@@ -43918,11 +43576,6 @@ msgstr "لن تصل التحديثات من هذه القناة هنا بعد ا
 msgid "Updating {appName}…"
 msgstr "جارٍ تحديث {appName}…"
 
-#. Short label in the channel and chat gif picker grid item. Keep it concise.
-#: src/features/channel/components/pickers/gif/GifPickerGridItem.tsx
-msgid "Updating favorites…"
-msgstr "جارٍ تحديث المفضلة…"
-
 #. Tooltip and accessible label on the channel header updater icon in the desktop app while an update the user started is being applied. The app reloads or restarts by itself when it is done.
 #: src/features/channel/components/channel_header_components/UpdaterIcon.tsx
 msgid "Updating…"
@@ -43932,13 +43585,6 @@ msgstr "جارٍ التحديث…"
 #: src/features/user/components/settings_utils/search_index/SubscriptionsIndex.ts
 msgid "Upgrade"
 msgstr "ترقية"
-
-#. Short label in the max bookmarks modal. Preserve {premiumProductName}; it is inserted by code.
-#. Short label in the max favorite memes modal. Preserve {premiumProductName}; it is inserted by code.
-#: src/features/app/components/alerts/MaxBookmarksModal.tsx
-#: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
-msgid "Upgrade to {premiumProductName}"
-msgstr "الترقية إلى {premiumProductName}"
 
 #: src/features/theme/components/modals/BackgroundImageGalleryModal.tsx
 msgid "Upgrade to store up to 15 custom backgrounds and unlock HD video quality, higher frame rates, and more."
@@ -45123,8 +44769,6 @@ msgstr "فيديو تم تحميله"
 
 #. Filter that shows only video favorites.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#. Short label in the channel and chat memes picker header. Keep it concise.
-#: src/features/channel/components/pickers/memes/MemesPickerHeader.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Videos"
@@ -47112,11 +46756,6 @@ msgstr "يمكنك تغيير هذا في أي وقت في إعدادات الخ
 msgid "You can change your spot on the Operators' wall and your welcome in #operators in <0><1>your {OPERATOR_PASS_NAME} settings</1></0>."
 msgstr "يمكنك تغيير مكانك على جدار Operators والترحيب بك في #operators من <0><1>إعدادات {OPERATOR_PASS_NAME} الخاصة بك</1></0>."
 
-#. Informational text in the favorite GIF import modal while import is running.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "You can close this modal. The import will continue in the background."
-msgstr "يمكنك إغلاق هذه النافذة. سيستمر الاستيراد في الخلفية."
-
 #. Heading of the page shown after a passkey confirmation finished in a separate tab.
 #: src/features/auth/passkey_migration/PasskeyBridgePage.tsx
 msgid "You can close this tab"
@@ -47562,26 +47201,6 @@ msgstr "ليس لديك إذن لإعادة تسمية هذا الرمز الت�
 msgid "You get a full refund to your original payment method. The pass ends now, and our records show its certificate page as canceled."
 msgstr "تسترد المبلغ كاملًا إلى وسيلة الدفع الأصلية. ينتهي Operator Pass الآن، وتُظهر سجلاتنا صفحة شهادته على أنها ملغاة."
 
-#. Modal body shown when the free bookmarks limit is reached and Plutonium would increase it. {count} is the free cap, {premiumCount} the Plutonium cap.
-#: src/features/app/components/alerts/MaxBookmarksModal.tsx
-msgid "You have {count, plural, one {# bookmark} other {# bookmarks}}, the most you can have for free. With {premiumProductName} you can have up to {premiumCount, plural, one {# bookmark} other {# bookmarks}}, or you can remove one to add another."
-msgstr "{count, plural, zero {لقد بلغت الحد المجاني للإشارات المرجعية (# إشارة).} one {لقد بلغت الحد المجاني للإشارات المرجعية (إشارة واحدة).} two {لقد بلغت الحد المجاني للإشارات المرجعية (إشارتان).} few {لقد بلغت الحد المجاني للإشارات المرجعية (# إشارات).} many {لقد بلغت الحد المجاني للإشارات المرجعية (# إشارة).} other {لقد بلغت الحد المجاني للإشارات المرجعية (# إشارة).}} يرفع {premiumProductName} الحد إلى {premiumCount, plural, zero {# إشارة} one {إشارة واحدة} two {إشارتين} few {# إشارات} many {# إشارة} other {# إشارة}}، أو أزل إشارة لإضافة أخرى."
-
-#. Modal body shown when the bookmarks limit is reached on a self-hosted instance with no upgrade path. {count} is the bookmark cap.
-#: src/features/app/components/alerts/MaxBookmarksModal.tsx
-msgid "You have {count, plural, one {# bookmark} other {# bookmarks}}, the most your instance admin allows. Remove one to add another."
-msgstr "{count, plural, zero {لقد بلغت الحد الأقصى للإشارات المرجعية (# إشارة).} one {لقد بلغت الحد الأقصى للإشارات المرجعية (إشارة واحدة).} two {لقد بلغت الحد الأقصى للإشارات المرجعية (إشارتان).} few {لقد بلغت الحد الأقصى للإشارات المرجعية (# إشارات).} many {لقد بلغت الحد الأقصى للإشارات المرجعية (# إشارة).} other {لقد بلغت الحد الأقصى للإشارات المرجعية (# إشارة).}} يحدد مسؤول المثيل هذا الحد. أزل إشارة لإضافة أخرى."
-
-#. Modal body shown when the free favorite-memes limit is reached and Plutonium would increase it. {count} is the free cap, {premiumCount} the Plutonium cap.
-#: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
-msgid "You have {count, plural, one {# saved media item} other {# saved media items}}, the most you can have for free. With {premiumProductName} you can have up to {premiumCount, plural, one {# saved media item} other {# saved media items}}."
-msgstr "{count, plural, zero {لقد بلغت الحد المجاني للوسائط المحفوظة (# عنصر).} one {لقد بلغت الحد المجاني للوسائط المحفوظة (عنصر واحد).} two {لقد بلغت الحد المجاني للوسائط المحفوظة (عنصران).} few {لقد بلغت الحد المجاني للوسائط المحفوظة (# عناصر).} many {لقد بلغت الحد المجاني للوسائط المحفوظة (# عنصرًا).} other {لقد بلغت الحد المجاني للوسائط المحفوظة (# عنصر).}} يرفع {premiumProductName} الحد إلى {premiumCount, plural, zero {# عنصر} one {عنصر واحد} two {عنصرين} few {# عناصر} many {# عنصرًا} other {# عنصر}}."
-
-#. Modal body shown when the favorite-memes limit is reached on a self-hosted instance with no Plutonium upgrade path. {count} is the saved media cap.
-#: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
-msgid "You have {count, plural, one {# saved media item} other {# saved media items}}, the most your instance admin allows."
-msgstr "{count, plural, zero {لقد بلغت الحد الأقصى للوسائط المحفوظة (# عنصر).} one {لقد بلغت الحد الأقصى للوسائط المحفوظة (عنصر واحد).} two {لقد بلغت الحد الأقصى للوسائط المحفوظة (عنصران).} few {لقد بلغت الحد الأقصى للوسائط المحفوظة (# عناصر).} many {لقد بلغت الحد الأقصى للوسائط المحفوظة (# عنصرًا).} other {لقد بلغت الحد الأقصى للوسائط المحفوظة (# عنصر).}} يحدد مسؤول المثيل هذا الحد."
-
 #. Body of the error modal shown when the user is banned from a community in Explore.
 #: src/features/discovery/commands/DiscoveryJoinCommands.tsx
 msgid "You have been banned from this community."
@@ -47895,16 +47514,6 @@ msgstr "أنت صديق لهذا المستخدم بالفعل."
 msgid "You're already Visionary"
 msgstr "أنت من فئة Visionary بالفعل"
 
-#. Modal body shown when the bookmarks limit is reached and Plutonium is unavailable on this instance. {count} is the bookmark cap.
-#: src/features/app/components/alerts/MaxBookmarksModal.tsx
-msgid "You're at {count, plural, one {# bookmark} other {# bookmarks}}. Remove one to add another."
-msgstr "{count, plural, zero {لقد بلغت الحد الأقصى للإشارات المرجعية (# إشارة).} one {لقد بلغت الحد الأقصى للإشارات المرجعية (إشارة واحدة).} two {لقد بلغت الحد الأقصى للإشارات المرجعية (إشارتان).} few {لقد بلغت الحد الأقصى للإشارات المرجعية (# إشارات).} many {لقد بلغت الحد الأقصى للإشارات المرجعية (# إشارة).} other {لقد بلغت الحد الأقصى للإشارات المرجعية (# إشارة).}} أزل إشارة لإضافة أخرى."
-
-#. Short label in the max bookmarks modal.
-#: src/features/app/components/alerts/MaxBookmarksModal.tsx
-msgid "You're at the bookmark limit"
-msgstr "تم بلوغ الحد الأقصى من الإشارات المرجعية"
-
 #. Title of the error modal shown when the user is already in the maximum number of communities.
 #: src/features/discovery/commands/DiscoveryJoinCommands.tsx
 msgid "You're at the community limit"
@@ -47912,35 +47521,18 @@ msgstr "لقد وصلت إلى الحد الأقصى من المجتمعات"
 
 #. Label in the message list page.
 #. Label in the saved messages content popout.
-#. Label in the saved messages content popout.
 #. Short label in the shared app channel pins content.
 #: src/features/app/components/shared/ChannelPinsContent.tsx
 #: src/features/favorites/components/BookmarkMessages.ts
 #: src/features/messaging/components/pages/MessageListPage.tsx
 #: src/features/messaging/components/popouts/RecentMentionsContent.tsx
-#: src/features/messaging/components/popouts/SavedMessagesContent.tsx
 msgid "You're at the end"
 msgstr "لقد وصلت إلى النهاية"
-
-#. Title of the error modal shown when no more favorite GIFs can be added.
-#: src/features/expressions/commands/FavoriteGifCommands.ts
-msgid "You're at the favorite GIF limit"
-msgstr "تم الوصول إلى الحد الأقصى لصور GIF المفضلة"
-
-#. Limit text shown when no more favorite GIFs can be added.
-#: src/features/expressions/utils/FavoriteGifMessageDescriptors.ts
-msgid "You're at the favorite GIF limit."
-msgstr "لقد وصلت إلى الحد الأقصى لصور GIF المفضلة."
 
 #. Title of the error modal shown when the user or a recipient has too many open group DMs.
 #: src/features/app/components/alerts/DmActionErrorModal.tsx
 msgid "You're at the group DM limit"
 msgstr "لقد وصلت إلى الحد الأقصى للمحادثات الجماعية"
-
-#. Short label in the max favorite memes modal.
-#: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
-msgid "You're at the saved media limit"
-msgstr "تم بلوغ الحد الأقصى للوسائط المحفوظة"
 
 #. Toast / error shown when the user tries to join voice with too many active connections in the same channel.
 #: src/features/voice/engine/media_engine_facade/shared.ts

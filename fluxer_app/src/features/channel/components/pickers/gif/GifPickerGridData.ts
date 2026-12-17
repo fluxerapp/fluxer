@@ -17,11 +17,6 @@ const CATEGORY_TILE_WIDTH = 200;
 const CATEGORY_TILE_HEIGHT = 96;
 const DEFAULT_GIF_SIZE = 200;
 
-interface GifPickerFavoriteMemePreview {
-	contentType: string;
-	url: string;
-}
-
 export interface BuildGifPickerGridDataInput {
 	surface: 'favorites' | 'featured' | 'results';
 	loading: boolean;
@@ -30,8 +25,6 @@ export interface BuildGifPickerGridDataInput {
 	featured: GifFeatured;
 	gifs: ReadonlyArray<Gif>;
 	favoriteGifs: ReadonlyArray<FavoriteGifEntry>;
-	favoriteMemes: ReadonlyArray<GifPickerFavoriteMemePreview>;
-	useSavedMediaForGifFavorites: boolean;
 	includeFavoritesTile?: boolean;
 	featuredFavoritePreviewSeed: number;
 	favoriteTitle: string;
@@ -103,9 +96,6 @@ export function favoriteGifEntryToGif(provider: string, entry: FavoriteGifEntry)
 }
 
 function buildFeaturedItems(input: BuildGifPickerGridDataInput): Array<GifPickerGridItemData> {
-	const gifvMemes = input.favoriteMemes.filter(
-		(meme) => meme.contentType.includes('gif') || meme.contentType.startsWith('video/'),
-	);
 	const favoriteGifPreviewIndex =
 		input.favoriteGifs.length > 0 ? Math.floor(input.featuredFavoritePreviewSeed * input.favoriteGifs.length) : -1;
 	const favoriteGifPreviewEntry =
@@ -115,18 +105,9 @@ function buildFeaturedItems(input: BuildGifPickerGridDataInput): Array<GifPicker
 		[favoriteGifPreviewEntry?.proxy_url, favoriteGifPreviewEntry?.url].find(
 			(url): url is string => Boolean(url) && !GifSlugUtils.isProviderPageUrl(url ?? ''),
 		) ?? '';
-	const favoriteMemeCandidate =
-		gifvMemes.length > 0 ? (gifvMemes[Math.floor(input.featuredFavoritePreviewSeed * gifvMemes.length)] ?? null) : null;
-	const favoriteMemePreview = favoriteMemeCandidate ? freshStoredUrl(favoriteMemeCandidate.url) : '';
-	const usesFavoriteMemePreview = input.useSavedMediaForGifFavorites && input.favoriteGifs.length === 0;
-	const favoriteTilePreview = usesFavoriteMemePreview
-		? favoriteMemePreview
-		: freshStoredUrl(favoriteGifPreview?.format.src || favoriteGifFallback);
-	const favoriteTileProxyPreview = usesFavoriteMemePreview
-		? favoriteTilePreview
-		: freshStoredUrl(favoriteGifPreview?.format.proxy_src || favoriteGifFallback);
+	const favoriteTilePreview = freshStoredUrl(favoriteGifPreview?.format.src || favoriteGifFallback);
+	const favoriteTileProxyPreview = freshStoredUrl(favoriteGifPreview?.format.proxy_src || favoriteGifFallback);
 	const favoriteTileContentType = (() => {
-		if (usesFavoriteMemePreview) return favoriteMemeCandidate?.contentType ?? '';
 		if (favoriteGifPreview) return inferFormatContentType(favoriteGifPreview.key);
 		return favoriteGifPreviewEntry?.proxy_url ? favoriteGifPreviewEntry.content_type : '';
 	})();

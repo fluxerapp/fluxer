@@ -33,7 +33,7 @@
 	flex: 1;
 }
 
-:global(html.favorites-enabled.theme-light) .searchInput::placeholder {
+:global(html.theme-light) .searchInput::placeholder {
 	color: var(--text-secondary);
 }
 

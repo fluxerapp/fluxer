@@ -5,7 +5,6 @@ import {buildPickerRows} from '@app/features/channel/components/pickers/shared/P
 import EmojiPicker from '@app/features/emoji/state/EmojiPicker';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import UnicodeEmojis from '@app/features/expressions/utils/UnicodeEmojis';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {useMemo} from 'react';
@@ -14,10 +13,6 @@ const PINNED_DESCRIPTOR = msg({
 	message: 'Pinned',
 	context: 'expression picker section',
 	comment: 'Heading of the emojis someone pinned to the top of the emoji picker.',
-});
-const FAVORITED_DESCRIPTOR = msg({
-	message: 'Favorited',
-	comment: 'Short label in the use virtual rows hook. Keep it concise.',
 });
 const FREQUENTLY_USED_DESCRIPTOR = msg({
 	message: 'Frequently used',
@@ -34,7 +29,6 @@ export function useVirtualRows(
 ) {
 	const {i18n} = useLingui();
 	const collapsedCategories = EmojiPicker.collapsedCategories;
-	const favoritesEnabled = FavoritesRollout.enabled;
 	return useMemo(
 		() =>
 			buildPickerRows({
@@ -45,7 +39,7 @@ export function useVirtualRows(
 				byGuild: customEmojisByGuildId,
 				perRow: emojisPerRow,
 				isCollapsed: (category) => EmojiPicker.isCategoryCollapsed(category),
-				favoritesLabel: i18n._(favoritesEnabled ? PINNED_DESCRIPTOR : FAVORITED_DESCRIPTOR),
+				favoritesLabel: i18n._(PINNED_DESCRIPTOR),
 				frequentLabel: i18n._(FREQUENTLY_USED_DESCRIPTOR),
 				extraSections: Array.from(unicodeEmojisByCategory, ([category, items]) => ({
 					category,
@@ -70,7 +64,6 @@ export function useVirtualRows(
 			emojisPerRow,
 			collapsedCategories,
 			i18n.locale,
-			favoritesEnabled,
 		],
 	);
 }

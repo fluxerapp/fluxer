@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {FavoriteMemeWire} from '@app/features/expressions/models/FavoriteMeme';
 import type {ReadyPayload} from '@app/features/gateway/events/GatewayReady';
 import type {
 	SnapshotAuthSessionChangePayload,
-	SnapshotFavoriteMemeDeletePayload,
 	SnapshotUserConnectionsUpdatePayload,
 	SnapshotUserNoteUpdatePayload,
 	SnapshotUserSettingsUpdatePayload,
@@ -155,39 +153,6 @@ export class SnapshotAccountReducer {
 	applyWebAuthnCredentialsUpdate(emit: SnapshotEmit, data: ReadonlyArray<WebAuthnCredential>): void {
 		const metadata = this.ensureAccountMetadata();
 		metadata.webAuthnCredentials = [...data];
-		this.emitAccountMetadata(emit);
-	}
-
-	applyFavoriteMemeCreate(emit: SnapshotEmit, data: FavoriteMemeWire): void {
-		const metadata = this.ensureAccountMetadata();
-		if (metadata.favoriteMemes.some((meme) => meme.id === data.id)) {
-			return;
-		}
-		metadata.favoriteMemes = [data, ...metadata.favoriteMemes];
-		this.emitAccountMetadata(emit);
-	}
-
-	applyFavoriteMemeUpdate(emit: SnapshotEmit, data: FavoriteMemeWire): void {
-		const metadata = this.ensureAccountMetadata();
-		const index = metadata.favoriteMemes.findIndex((meme) => meme.id === data.id);
-		if (index === -1) {
-			return;
-		}
-		metadata.favoriteMemes = [
-			...metadata.favoriteMemes.slice(0, index),
-			data,
-			...metadata.favoriteMemes.slice(index + 1),
-		];
-		this.emitAccountMetadata(emit);
-	}
-
-	applyFavoriteMemeDelete(emit: SnapshotEmit, data: SnapshotFavoriteMemeDeletePayload): void {
-		const metadata = this.ensureAccountMetadata();
-		const favoriteMemes = metadata.favoriteMemes.filter((meme) => meme.id !== data.id);
-		if (favoriteMemes.length === metadata.favoriteMemes.length) {
-			return;
-		}
-		metadata.favoriteMemes = favoriteMemes;
 		this.emitAccountMetadata(emit);
 	}
 

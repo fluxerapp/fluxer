@@ -9,10 +9,8 @@ import {isIMEComposing} from '@app/features/messaging/utils/IMECompositionUtils'
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {ArrowLeftIcon} from '@app/features/ui/icons/DirectionalIcons';
-import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {DownloadSimpleIcon, UploadSimpleIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 
@@ -28,14 +26,6 @@ const BACK_TO_GIF_CATEGORIES_DESCRIPTOR = msg({
 	message: 'Back to GIF categories',
 	comment: 'Button or menu action label in the channel and chat gif picker header. Keep it concise.',
 });
-const IMPORT_GIFS_DESCRIPTOR = msg({
-	message: 'Import GIFs',
-	comment: 'Short label in the channel and chat gif picker header. Keep it concise.',
-});
-const EXPORT_GIF_URLS_DESCRIPTOR = msg({
-	message: 'Export GIF URLs',
-	comment: 'Short label in the channel and chat gif picker header. Downloads favorite GIF URLs as a text file.',
-});
 const SEARCH_DESCRIPTOR = msg({
 	message: 'Search {gifProviderName}',
 	comment:
@@ -45,15 +35,9 @@ export const GifPickerHeader = observer(
 	({
 		store,
 		inputRef,
-		onOpenImport,
-		onExportFavorites,
-		canExportFavorites = false,
 	}: {
 		store: GifPickerState;
 		inputRef: React.RefObject<HTMLInputElement | null> | React.RefObject<HTMLInputElement>;
-		onOpenImport?: () => void;
-		onExportFavorites?: () => void;
-		canExportFavorites?: boolean;
 	}) => {
 		const {i18n} = useLingui();
 		const gifProviderName = RuntimeConfig.gifProviderDisplayName;
@@ -95,57 +79,6 @@ export const GifPickerHeader = observer(
 								{title}
 							</div>
 						</div>
-						{store.view === 'favorites' && (onOpenImport != null || onExportFavorites != null) && (
-							<div className={styles.searchBarActions} data-flx="channel.pickers.gif.gif-picker-header.actions">
-								{onOpenImport != null && (
-									<Tooltip
-										text={i18n._(IMPORT_GIFS_DESCRIPTOR)}
-										position="top"
-										data-flx="channel.pickers.gif.gif-picker-header.import-tooltip"
-									>
-										<FocusRing offset={-2} data-flx="channel.pickers.gif.gif-picker-header.focus-ring--2">
-											<button
-												type="button"
-												className={styles.searchBarBackButton}
-												onClick={onOpenImport}
-												aria-label={i18n._(IMPORT_GIFS_DESCRIPTOR)}
-												data-flx="channel.pickers.gif.gif-picker-header.search-bar-back-button.open-import"
-											>
-												<UploadSimpleIcon
-													size={20}
-													weight="regular"
-													data-flx="channel.pickers.gif.gif-picker-header.upload-simple-icon"
-												/>
-											</button>
-										</FocusRing>
-									</Tooltip>
-								)}
-								{onExportFavorites != null && (
-									<Tooltip
-										text={i18n._(EXPORT_GIF_URLS_DESCRIPTOR)}
-										position="top"
-										data-flx="channel.pickers.gif.gif-picker-header.export-tooltip"
-									>
-										<FocusRing offset={-2} data-flx="channel.pickers.gif.gif-picker-header.focus-ring--3">
-											<button
-												type="button"
-												className={styles.searchBarBackButton}
-												onClick={onExportFavorites}
-												disabled={!canExportFavorites}
-												aria-label={i18n._(EXPORT_GIF_URLS_DESCRIPTOR)}
-												data-flx="channel.pickers.gif.gif-picker-header.search-bar-back-button.export-favorites"
-											>
-												<DownloadSimpleIcon
-													size={20}
-													weight="regular"
-													data-flx="channel.pickers.gif.gif-picker-header.download-simple-icon"
-												/>
-											</button>
-										</FocusRing>
-									</Tooltip>
-								)}
-							</div>
-						)}
 					</div>
 				</div>
 			);

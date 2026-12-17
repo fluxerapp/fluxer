@@ -476,13 +476,7 @@ export function useChannelMenuData(
 			const previewing = guild?.visiting === true;
 			if (Accessibility.showFavorites && !previewing && !channel.isThread() && !channel.isThreadOnly()) {
 				metaItems.push({
-					icon: (
-						<FavoriteIcon
-							filled={state.isFavorited}
-							size={20}
-							data-flx="ui.action-menu.items.channel-menu-data.groups.favorite-icon"
-						/>
-					),
+					icon: <FavoriteIcon size={20} data-flx="ui.action-menu.items.channel-menu-data.groups.favorite-icon" />,
 					label: state.isFavorited
 						? i18n._(removeFromFavoriteChannelsDescriptor())
 						: i18n._(addToFavoriteChannelsDescriptor()),

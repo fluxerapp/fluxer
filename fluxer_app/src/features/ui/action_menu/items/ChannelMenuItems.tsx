@@ -486,10 +486,7 @@ export const FavoriteChannelMenuItem: React.FC<ChannelMenuItemProps> = observer(
 		return (
 			<MenuItem
 				icon={
-					<FavoriteIcon
-						filled
-						data-flx="ui.action-menu.items.channel-menu-items.favorite-channel-menu-item.favorite-icon"
-					/>
+					<FavoriteIcon data-flx="ui.action-menu.items.channel-menu-items.favorite-channel-menu-item.favorite-icon" />
 				}
 				onClick={handleRemoveFromFavorites}
 				data-flx="ui.action-menu.items.channel-menu-items.favorite-channel-menu-item.menu-item.remove-from-favorites"

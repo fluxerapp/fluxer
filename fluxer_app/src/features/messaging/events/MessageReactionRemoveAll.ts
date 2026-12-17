@@ -5,7 +5,6 @@ import ForumPosts from '@app/features/forum/state/ForumPosts';
 import type {GatewayHandlerContext} from '@app/features/gateway/events/EventRouter';
 import MessageReactions from '@app/features/messaging/state/MessageReactions';
 import Messages from '@app/features/messaging/state/MessagingMessages';
-import SavedMessages from '@app/features/messaging/state/SavedMessages';
 import MentionFeed from '@app/features/notification/state/MentionFeed';
 
 interface MessageReactionRemoveAllPayload {
@@ -17,7 +16,6 @@ export function handleMessageReactionRemoveAll(
 	data: MessageReactionRemoveAllPayload,
 	_context: GatewayHandlerContext,
 ): void {
-	SavedMessages.handleMessageReactionChange(data.message_id);
 	MessageReactions.handleReactionRemoveAll(data.message_id);
 	ChannelPins.handleMessageReactionRemoveAll(data.channel_id, data.message_id);
 	ForumPosts.handleReactionClear(data.channel_id, data.message_id);

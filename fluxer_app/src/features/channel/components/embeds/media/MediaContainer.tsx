@@ -7,13 +7,7 @@ import {
 	ADD_TO_FAVORITES_DESCRIPTOR as ADD_TO_FAVORITES_COLLECTION_DESCRIPTOR,
 	REMOVE_FROM_FAVORITES_DESCRIPTOR as REMOVE_FROM_FAVORITES_COLLECTION_DESCRIPTOR,
 } from '@app/features/favorites/components/FavoritesMessages';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
-import {
-	ADD_TO_FAVORITES_DESCRIPTOR,
-	DELETE_ATTACHMENT_DESCRIPTOR,
-	DOWNLOAD_DESCRIPTOR,
-	REMOVE_FROM_FAVORITES_DESCRIPTOR,
-} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {DELETE_ATTACHMENT_DESCRIPTOR, DOWNLOAD_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
@@ -101,9 +95,9 @@ export const MediaContainer = observer(
 			const shouldShowDownload = showDownloadButton && !isMediaTooSmall;
 			const shouldShowDelete = showDeleteButton && !isMediaTooSmall;
 			const hasAnyButton = shouldShowFavorite || shouldShowDownload || shouldShowDelete;
-			const favoriteLabel = FavoritesRollout.enabled
-				? i18n._(isFavorited ? REMOVE_FROM_FAVORITES_COLLECTION_DESCRIPTOR : ADD_TO_FAVORITES_COLLECTION_DESCRIPTOR)
-				: i18n._(isFavorited ? REMOVE_FROM_FAVORITES_DESCRIPTOR : ADD_TO_FAVORITES_DESCRIPTOR);
+			const favoriteLabel = i18n._(
+				isFavorited ? REMOVE_FROM_FAVORITES_COLLECTION_DESCRIPTOR : ADD_TO_FAVORITES_COLLECTION_DESCRIPTOR,
+			);
 			const useLongPress = isMobileLayout && onLongPress;
 			const content = (
 				<>
@@ -163,7 +157,7 @@ export const MediaContainer = observer(
 										<button
 											type="button"
 											onClick={(event) => {
-												if (!isFavorited && FavoritesRollout.enabled) setPopping(true);
+												if (!isFavorited) setPopping(true);
 												onFavoriteClick(event);
 											}}
 											onAnimationEnd={() => setPopping(false)}

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import ChatInputSettings from '@app/features/messaging/state/ChatInputSettings';
 import {convertEmoticonsToEmoji} from '@app/features/messaging/utils/EmoticonConversionUtils';
 import {parseSilentMessagePrefix} from '@app/features/messaging/utils/SilentMessagePrefix';
@@ -154,10 +153,8 @@ export function buildMessageCreateRequest(payload: MessageCreatePayload): Messag
 	if (flags != null) {
 		requestBody.flags = flags;
 	}
-	if (favoriteMemeId && FavoritesRollout.enabled) {
+	if (favoriteMemeId) {
 		requestBody.favorite_item_id = favoriteMemeId;
-	} else if (favoriteMemeId) {
-		requestBody.favorite_meme_id = favoriteMemeId;
 	}
 	if (stickers?.length) {
 		requestBody.sticker_ids = stickers.map((sticker) => sticker.id);

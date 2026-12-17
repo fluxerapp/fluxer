@@ -420,15 +420,6 @@ export class SnapshotReducer {
 			case 'PRESENCE_UPDATE':
 				this.applyPresenceUpdate(emit, dispatch.data);
 				return;
-			case 'FAVORITE_MEME_CREATE':
-				this.accountReducer.applyFavoriteMemeCreate(emit, dispatch.data);
-				return;
-			case 'FAVORITE_MEME_UPDATE':
-				this.accountReducer.applyFavoriteMemeUpdate(emit, dispatch.data);
-				return;
-			case 'FAVORITE_MEME_DELETE':
-				this.accountReducer.applyFavoriteMemeDelete(emit, dispatch.data);
-				return;
 			default:
 				unsupportedSnapshotDispatch(dispatch);
 		}

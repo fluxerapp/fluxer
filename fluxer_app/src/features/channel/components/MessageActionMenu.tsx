@@ -15,7 +15,6 @@ import {
 import {useQuickReactionEmojis} from '@app/features/channel/state/QuickReactionStore';
 import {MessageDebugModal} from '@app/features/devtools/components/debug/MessageDebugModal';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {
 	ADD_REACTION_DESCRIPTOR,
 	BOOKMARK_MESSAGE_DESCRIPTOR,
@@ -38,7 +37,6 @@ import {useMessageReactions as useMessageReactionsSnapshot} from '@app/features/
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import MessagePollVotes from '@app/features/messaging/state/MessagePollVotes';
 import SavedMessageState from '@app/features/messaging/state/SavedMessageState';
-import SavedMessages from '@app/features/messaging/state/SavedMessages';
 import {openReportMessageModal} from '@app/features/moderation/utils/ReportActionUtils';
 import Permission from '@app/features/permissions/state/Permission';
 import {openCreateThread} from '@app/features/threads/commands/ThreadNavigation';
@@ -186,16 +184,12 @@ export const useMessageActionMenuData = (
 	);
 	const supportsInteractiveActions = !isClientSystemMessage(message);
 	const canBookmark = message.isUserMessage() && supportsInteractiveActions;
-	const favoritesEnabled = FavoritesRollout.enabled;
-	const saved = favoritesEnabled ? SavedMessageState.get(message.id) : SavedMessages.isSaved(message.id);
+	const saved = SavedMessageState.get(message.id);
 	useEffect(() => {
-		if (!favoritesEnabled) void SavedMessageCommands.ensureAllLoaded();
-	}, [favoritesEnabled]);
-	useEffect(() => {
-		if (favoritesEnabled && canBookmark && message.state === MessageStates.SENT) {
+		if (canBookmark && message.state === MessageStates.SENT) {
 			SavedMessageCommands.refreshSavedStateIfStale(message.channelId, message.id);
 		}
-	}, [favoritesEnabled, canBookmark, message.state, message.channelId, message.id]);
+	}, [canBookmark, message.state, message.channelId, message.id]);
 	const channel = permissions?.channel ?? sourceChannel ?? null;
 	const shouldBuildQuickReactions = permissions?.canAddReactions === true && message.state === MessageStates.SENT;
 	const reactionEmojiLimit = Math.max(quickReactionCount, submenuReactionCount);
@@ -378,13 +372,7 @@ export const useMessageActionMenuData = (
 			if (canBookmark) {
 				managementActions.push({
 					id: messageActionMenuItemIds.bookmarkMessage,
-					icon: (
-						<BookmarkIcon
-							size={20}
-							filled={saved === true}
-							data-flx="channel.message-action-menu.groups.bookmark-icon"
-						/>
-					),
+					icon: <BookmarkIcon size={20} data-flx="channel.message-action-menu.groups.bookmark-icon" />,
 					label: saved === true ? i18n._(REMOVE_BOOKMARK_DESCRIPTOR) : i18n._(BOOKMARK_MESSAGE_DESCRIPTOR),
 					onClick: handlers.handleSaveMessage(saved),
 					shortcut: (
