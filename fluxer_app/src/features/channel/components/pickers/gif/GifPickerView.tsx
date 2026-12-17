@@ -15,6 +15,7 @@ import {
 	ExpressionPickerHeaderPortal,
 	useExpressionPickerHeaderPortal,
 } from '@app/features/expressions/components/popouts/ExpressionPickerPopout';
+import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
 import FavoriteItems from '@app/features/favorites/state/FavoriteItems';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
 import {Spinner} from '@app/features/ui/components/Spinner';
@@ -79,6 +80,9 @@ export const GifPickerView = observer(({onClose, selectGif}: GifPickerProps = {}
 			jumpToStartEdge();
 		}
 	}, [store.loading, store.shouldRenderSearchResults, store.searchTerm, jumpToStartEdge]);
+	useEffect(() => {
+		void (FavoriteItems.loadFailed ? FavoriteItemCommands.retryLoad() : FavoriteItemCommands.ensureLoaded());
+	}, []);
 	const header = (
 		<GifPickerHeader
 			store={store}
@@ -159,6 +163,47 @@ export const GifPickerView = observer(({onClose, selectGif}: GifPickerProps = {}
 		);
 	}
 	const favoriteGifCount = FavoriteItems.items.filter((item) => item.kind === 'gif').length;
+	const favoritesLoadFailed = FavoriteItems.loadFailed && FavoriteItems.status !== 'loaded';
+	const favoritesLoading =
+		!favoritesLoadFailed && (FavoriteItems.status !== 'loaded' || FavoriteItems.state?.ready === false);
+	if (store.isShowingFavorites && favoriteGifCount === 0 && favoritesLoadFailed) {
+		return (
+			<div
+				className={styles.gifPickerContainer}
+				data-flx="channel.pickers.gif.gif-picker-view.gif-picker-container--favorites-error"
+			>
+				{headerElement}
+				<div
+					className={styles.gifPickerMain}
+					data-flx="channel.pickers.gif.gif-picker-view.gif-picker-main--favorites-error"
+				>
+					<PickerEmptyState
+						icon={WarningCircleIcon}
+						title={i18n._(GIFS_COULD_NOT_LOAD_DESCRIPTOR)}
+						description={i18n._(CHECK_CONNECTION_AND_TRY_AGAIN_DESCRIPTOR)}
+						data-flx="channel.pickers.gif.gif-picker-view.favorites-error-state"
+					/>
+				</div>
+			</div>
+		);
+	}
+	if (store.isShowingFavorites && favoriteGifCount === 0 && favoritesLoading) {
+		return (
+			<div
+				className={styles.gifPickerContainer}
+				data-flx="channel.pickers.gif.gif-picker-view.gif-picker-container--favorites-loading"
+			>
+				{headerElement}
+				<div
+					className={styles.gifPickerMain}
+					style={{display: 'grid', placeItems: 'center'}}
+					data-flx="channel.pickers.gif.gif-picker-view.gif-picker-main--favorites-loading"
+				>
+					<Spinner size="large" data-flx="channel.pickers.gif.gif-picker-view.favorites-spinner" />
+				</div>
+			</div>
+		);
+	}
 	if (store.isShowingFavorites && favoriteGifCount === 0) {
 		return (
 			<div className={styles.gifPickerContainer} data-flx="channel.pickers.gif.gif-picker-view.gif-picker-container--3">
