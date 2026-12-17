@@ -4,7 +4,7 @@ import {SettingsSection} from '@app/features/app/components/dialogs/shared/Setti
 import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
 import {exportFavorites} from '@app/features/favorites/commands/FavoritesTransferCommands';
 import {pickAndUploadFavorites} from '@app/features/favorites/commands/FavoritesUploadCommands';
-import {openAddFavoriteLink} from '@app/features/favorites/components/AddFavoriteLinkModal';
+import {openAddFavoriteLinks} from '@app/features/favorites/components/AddFavoriteLinksModal';
 import {
 	FavoriteBadge,
 	FavoritesStaleNotice,
@@ -21,7 +21,8 @@ import {
 	favoriteItemSheetGroups,
 } from '@app/features/favorites/components/FavoriteItemMenu';
 import {
-	ADD_FROM_LINK_DESCRIPTOR,
+	ADD_FROM_LINKS_DESCRIPTOR,
+	DROP_LINKS_TO_ADD_DESCRIPTOR,
 	DROP_TO_ADD_DESCRIPTOR,
 	EMPTY_HINT_DESKTOP_DESCRIPTOR,
 	EMPTY_HINT_TOUCH_DESCRIPTOR,
@@ -37,12 +38,12 @@ import {
 	TRY_ANOTHER_SEARCH_DESCRIPTOR,
 	TRY_ANOTHER_WORD_DESCRIPTOR,
 	TYPE_DESCRIPTOR,
-	UPLOAD_FILE_DESCRIPTOR,
+	UPLOAD_FILES_DESCRIPTOR,
 	YOUR_FAVORITES_DESCRIPTOR,
 } from '@app/features/favorites/components/FavoritesMessages';
 import styles from '@app/features/favorites/components/FavoritesSettings.module.css';
 import {useEscapeLayer} from '@app/features/favorites/hooks/useEscapeLayer';
-import {useFavoritesFileDrop} from '@app/features/favorites/hooks/useFavoritesFileDrop';
+import {useFavoritesDrop} from '@app/features/favorites/hooks/useFavoritesDrop';
 import {useFavoritesRemote} from '@app/features/favorites/hooks/useFavoritesRemote';
 import type {FavoriteItem} from '@app/features/favorites/models/FavoriteItem';
 import FavoriteItems, {
@@ -67,7 +68,14 @@ import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {DotsThreeIcon, FileArrowUpIcon, MagnifyingGlassIcon, StarIcon, WarningCircleIcon} from '@phosphor-icons/react';
+import {
+	DotsThreeIcon,
+	FileArrowUpIcon,
+	LinkIcon,
+	MagnifyingGlassIcon,
+	StarIcon,
+	WarningCircleIcon,
+} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
@@ -543,10 +551,10 @@ const LibraryToolbar = ({
 					onClick={() => pickAndUploadFavorites(i18n)}
 					data-flx="favorites.settings.toolbar.upload"
 				>
-					{i18n._(UPLOAD_FILE_DESCRIPTOR)}
+					{i18n._(UPLOAD_FILES_DESCRIPTOR)}
 				</Button>
-				<Button variant="secondary" small onClick={openAddFavoriteLink} data-flx="favorites.settings.toolbar.add-link">
-					{i18n._(ADD_FROM_LINK_DESCRIPTOR)}
+				<Button variant="secondary" small onClick={openAddFavoriteLinks} data-flx="favorites.settings.toolbar.add-link">
+					{i18n._(ADD_FROM_LINKS_DESCRIPTOR)}
 				</Button>
 				<span className={styles.selectSlot} data-flx="favorites.settings.toolbar.select-slot">
 					<Button variant="secondary" small onClick={onToggleSelecting} data-flx="favorites.settings.toolbar.select">
@@ -646,7 +654,7 @@ export const FavoritesLibrary = observer(() => {
 	const gridRef = useRef<HTMLDivElement>(null);
 	const dropRef = useRef<HTMLDivElement>(null);
 	const loaded = FavoriteItems.status === 'loaded';
-	const dropping = useFavoritesFileDrop(dropRef, loaded);
+	const dropping = useFavoritesDrop(dropRef, loaded);
 	useEffect(() => {
 		void FavoriteItemCommands.ensureLoaded();
 	}, []);
@@ -767,15 +775,23 @@ export const FavoritesLibrary = observer(() => {
 			data-flx="favorites.settings.library"
 		>
 			<div ref={dropRef} className={styles.libraryBody} data-flx="favorites.settings.library-body">
-				{dropping && (
+				{dropping !== null && (
 					<div className={styles.dropOverlay} data-flx="favorites.settings.drop-overlay">
-						<FileArrowUpIcon
-							weight="fill"
-							className={styles.dropOverlayIcon}
-							data-flx="favorites.settings.drop-overlay.icon"
-						/>
+						{dropping === 'links' ? (
+							<LinkIcon
+								weight="bold"
+								className={styles.dropOverlayIcon}
+								data-flx="favorites.settings.drop-overlay.link-icon"
+							/>
+						) : (
+							<FileArrowUpIcon
+								weight="fill"
+								className={styles.dropOverlayIcon}
+								data-flx="favorites.settings.drop-overlay.icon"
+							/>
+						)}
 						<span className={styles.dropOverlayText} data-flx="favorites.settings.drop-overlay.text">
-							{i18n._(DROP_TO_ADD_DESCRIPTOR)}
+							{i18n._(dropping === 'links' ? DROP_LINKS_TO_ADD_DESCRIPTOR : DROP_TO_ADD_DESCRIPTOR)}
 						</span>
 					</div>
 				)}
@@ -792,7 +808,7 @@ export const FavoritesLibrary = observer(() => {
 								onClick={() => pickAndUploadFavorites(i18n)}
 								data-flx="favorites.settings.empty.upload"
 							>
-								{i18n._(UPLOAD_FILE_DESCRIPTOR)}
+								{i18n._(UPLOAD_FILES_DESCRIPTOR)}
 							</Button>
 						}
 						data-flx="favorites.settings.empty"

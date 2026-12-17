@@ -1251,6 +1251,11 @@ msgstr "{count, plural, =0 {∞ Bez omezení} one {# účastník} few {# účast
 msgid "{count, plural, =0 {Matches nothing in the app right now} one {Matches # element in the app right now} other {Matches # elements in the app right now}}"
 msgstr "{count, plural, =0 {Teď v aplikaci neodpovídá ničemu} one {Teď v aplikaci odpovídá # prvek} few {Teď v aplikaci odpovídají # prvky} many {Teď v aplikaci odpovídá # prvku} other {Teď v aplikaci odpovídá # prvků}}"
 
+#. Shown next to the Links label while typing, with how many web addresses were found in the text.
+#: src/features/favorites/components/AddFavoriteLinksModal.tsx
+msgid "{count, plural, =0 {No links found} one {# link} other {# links}}"
+msgstr ""
+
 #. Number of people listening in a stage channel. Shown under the stage topic, on the stage card at the top of the channel list and in the channel list. In very large stages that you have not opened, the server rounds it, so it can be a round figure like 1,200.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{count, plural, =0 {Nobody is listening yet} one {# listening} other {# listening}}"
@@ -1449,6 +1454,11 @@ msgstr ""
 #. Title of the gift send dialog after several gift links were made at once. The links are listed under it.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "{count, plural, one {# link ready} other {# links ready}}"
+msgstr ""
+
+#. Toast after adding several links to Favorites where some of them were favorites already.
+#: src/features/favorites/commands/FavoritesLinkCommands.tsx
+msgid "{count, plural, one {# link was already in your Favorites} other {# links were already in your Favorites}}"
 msgstr ""
 
 #. Status under the forum search box once results are in.
@@ -1656,6 +1666,11 @@ msgstr "{count, plural, one {+# další odznak, zobrazit vše} few {+# další o
 msgid "{count, plural, one {Added # file to Favorites} other {Added # files to Favorites}}"
 msgstr "{count, plural, one {K oblíbeným byl přidán # soubor} few {K oblíbeným byly přidány # soubory} many {K oblíbeným bylo přidáno # souboru} other {K oblíbeným bylo přidáno # souborů}}"
 
+#. Toast after several links were added to Favorites.
+#: src/features/favorites/commands/FavoritesLinkCommands.tsx
+msgid "{count, plural, one {Added # link to Favorites} other {Added # links to Favorites}}"
+msgstr ""
+
 #. Checkout button in the gift purchase dialog when more than one gift is chosen. count is 2 or more and total is the formatted price of all of them.
 #: src/features/premium/components/modals/GiftPlutoniumModal.tsx
 msgid "{count, plural, one {Buy # gift for {total}} other {Buy # gifts for {total}}}"
@@ -1788,6 +1803,11 @@ msgstr "{count, plural, one {Pozvánka byla použita #krát} few {Pozvánka byla
 #: src/features/favorites/components/FavoritesSettings.tsx
 msgid "{count, plural, one {The original file of # favorite is no longer available. You can restore it from the copy on this computer.} other {The original files of # favorites are no longer available. You can restore them from the copies on this computer.}}"
 msgstr "{count, plural, one {Původní soubor # oblíbené položky už není k dispozici. Můžete ho obnovit z kopie v tomto počítači.} few {Původní soubory # oblíbených položek už nejsou k dispozici. Můžete je obnovit z kopií v tomto počítači.} many {Původní soubory # oblíbené položky už nejsou k dispozici. Můžete je obnovit z kopií v tomto počítači.} other {Původní soubory # oblíbených položek už nejsou k dispozici. Můžete je obnovit z kopií v tomto počítači.}}"
+
+#. Shown above the list of links that failed when the dialog for adding links to Favorites opens again.
+#: src/features/favorites/components/AddFavoriteLinksModal.tsx
+msgid "{count, plural, one {This link couldn't be added. Fix it or remove it, then try again.} other {These links couldn't be added. Fix them or remove them, then try again.}}"
+msgstr ""
 
 #. Body text of the emoji upload progress modal. {count} is the number of emojis being uploaded.
 #: src/features/emoji/components/modals/EmojiUploadModal.tsx
@@ -4086,10 +4106,10 @@ msgstr "Skutečná velikost"
 #. Action label for adding the current selection.
 #. Button label in the sticker or favorite media editor that adds the typed tag to the tag list.
 #. Button or menu action label in the add custom search engine modal. Keep it concise.
-#. Submit button in the dialog that adds a link to Favorites.
+#. Submit button in the dialog that adds links to Favorites.
 #: src/features/expressions/components/modals/AddFavoriteChannelModal.tsx
 #: src/features/expressions/components/modals/TagListField.tsx
-#: src/features/favorites/components/AddFavoriteLinkModal.tsx
+#: src/features/favorites/components/AddFavoriteLinksModal.tsx
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 #: src/features/relationship/components/modals/AddFriendsToGroupModal.tsx
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
@@ -4602,10 +4622,10 @@ msgstr "Přidat přátele"
 msgid "Add friends to group"
 msgstr "Přidat přátele do skupiny"
 
-#. Menu item, button and dialog title for adding a web link to Favorites.
+#. Menu item, button and dialog title for adding web links to Favorites. People can paste one link or many at once.
 #: src/features/favorites/components/FavoritesMessages.ts
-msgid "Add from link"
-msgstr "Přidat z odkazu"
+msgid "Add from links"
+msgstr ""
 
 #. Accessible label of the attach button in the new post composer.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -4923,6 +4943,16 @@ msgstr "Přidáno k oblíbeným"
 #: src/features/expressions/commands/FavoriteMemeCommands.tsx
 msgid "Added to saved media"
 msgstr "Přidáno k uloženým médiím"
+
+#. Progress toast while several links are added to Favorites one after another. Followed by a Cancel action.
+#: src/features/favorites/commands/FavoritesLinkCommands.tsx
+msgid "Adding link {done, number} of {total, number}"
+msgstr ""
+
+#. Read out by screen readers when adding several links to Favorites starts, in place of the changing progress.
+#: src/features/favorites/commands/FavoritesLinkCommands.tsx
+msgid "Adding links to Favorites"
+msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -7507,6 +7537,11 @@ msgstr "Blokováno"
 msgctxt "report-flow-blocked-button"
 msgid "Blocked"
 msgstr "Blokováno"
+
+#. Reason under a link that could not be added to Favorites because the safety systems flagged it.
+#: src/features/favorites/components/AddFavoriteLinksModal.tsx
+msgid "Blocked by our safety systems."
+msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
@@ -15732,6 +15767,11 @@ msgstr "Přetáhněte soubory sem a přidejte je k oblíbeným"
 msgid "Drop item"
 msgstr "Pustit položku"
 
+#. Shown over Favorites while someone drags links or text with links in it over it.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Drop links to add them to Favorites"
+msgstr ""
+
 #: src/features/theme/components/modals/BackgroundImageGalleryModal.tsx
 msgid "Drop to upload background"
 msgstr "Puštěním nahrajete pozadí"
@@ -16813,8 +16853,8 @@ msgstr "Zadejte kód ve formátu ABCD-1234."
 msgid "Enter a community name between 1 and 100 characters."
 msgstr "Zadejte název komunity o délce 1 až 100 znaků."
 
-#. Error under the link field when the text is not a web address.
-#: src/features/favorites/components/AddFavoriteLinkModal.tsx
+#. Error under the links field when the text has no web address.
+#: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "Enter a link that starts with http:// or https://."
 msgstr "Zadejte odkaz, který začíná http:// nebo https://."
 
@@ -18456,6 +18496,11 @@ msgstr "Fluxer se nemohl spojit s {instanceName} a ověřit, zda prohlížeč sc
 #: src/features/auth/utils/PasskeyErrorMessages.ts
 msgid "Fluxer couldn't find a security key on this computer. Connect your security key and try again, or open Fluxer in your web browser and use your passkey there."
 msgstr "Fluxer na tomto počítači nenašel žádný bezpečnostní klíč. Připojte bezpečnostní klíč a zkuste to znovu, nebo otevřete Fluxer ve webovém prohlížeči a použijte přístupový klíč tam."
+
+#. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
+#: src/features/favorites/components/AddFavoriteLinksModal.tsx
+msgid "Fluxer couldn't open this link."
+msgstr ""
 
 #. Instance selector error shown when the instance certificate failed verification and no details about it are available. Domain is interpolated.
 #: src/features/auth/flow/instance_selector/InstanceDiscoveryFailure.ts
@@ -23259,12 +23304,10 @@ msgstr "odkaz"
 #. Channel type option in the create channel modal.
 #. Column heading in the downloaded spreadsheet of gift links. The gift link.
 #. Fallback name of a new favorite link.
-#. Form field label for the address of a link to add to Favorites.
 #. Label for the has:link option in the mobile content-type filter sheet.
 #. Type of a favorite, shown in its details line.
 #: src/features/channel/utils/ChannelCreateModalUtils.ts
 #: src/features/channel/utils/ChannelUtils.tsx
-#: src/features/favorites/components/AddFavoriteLinkModal.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/favorites/utils/FavoriteAutofill.ts
 #: src/features/gift/utils/GiftLinkExport.ts
@@ -23440,11 +23483,18 @@ msgid "Linked to a file"
 msgstr "Propojeno se souborem"
 
 #. Filter that shows only link favorites.
+#. Form field label for the web addresses to add to Favorites. People can paste one link or many.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/favorites/components/AddFavoriteLinksModal.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Links"
 msgstr "Odkazy"
+
+#. Accessible label of the list of links that failed to be added to Favorites.
+#: src/features/favorites/components/AddFavoriteLinksModal.tsx
+msgid "Links that couldn't be added"
+msgstr ""
 
 #. User settings tab label shown on Linux desktop builds.
 #: src/features/user/components/settings_utils/SettingsConstants.tsx
@@ -29207,6 +29257,11 @@ msgstr "Vložit a přizpůsobit styl"
 #: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
 msgid "Paste GIF URLs below, one per line."
 msgstr "Vložte adresy URL GIFů níže, každou na samostatný řádek."
+
+#. Placeholder of the field where people paste links to add to Favorites. Links can be on separate lines or separated by spaces or commas.
+#: src/features/favorites/components/AddFavoriteLinksModal.tsx
+msgid "Paste one or more links"
+msgstr ""
 
 #. Accessible label for the paste-template-JSON form element. Used by assistive tech only.
 #: src/features/guild/components/modals/add_guild_modal/shared.ts
@@ -37496,7 +37551,9 @@ msgid "Something went wrong. Try again later."
 msgstr "Něco se pokazilo. Zkuste to prosím později."
 
 #. Inline error in the web deep-link prompt when opening the desktop app fails.
+#. Reason under a link that could not be added to Favorites because of an error, such as a network problem.
 #: src/features/auth/flow/DesktopDeepLinkPrompt.tsx
+#: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "Something went wrong. Try again."
 msgstr "Něco se pokazilo. Zkuste to znovu."
 
@@ -38498,6 +38555,11 @@ msgstr "Přestat sledovat tuto složku?"
 #: src/features/devtools/utils/SelfXssNotice.ts
 msgid "Stop."
 msgstr "Zastavit."
+
+#. Toast after someone cancelled adding several links to Favorites.
+#: src/features/favorites/commands/FavoritesLinkCommands.tsx
+msgid "Stopped adding links"
+msgstr ""
 
 #. Activity log detail line under a community settings update, shown when the setting that allows flexible text channel names, such as capital letters and spaces, was turned off. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogGuildMessages.ts
@@ -40243,6 +40305,11 @@ msgstr "Nejsou k dispozici žádné kanály, pro které by bylo možné vytvoři
 msgid "There are no favorites to export yet"
 msgstr "Zatím nemáte žádné oblíbené k exportu"
 
+#. Toast when someone drops text on Favorites that has no web address in it.
+#: src/features/favorites/hooks/useFavoritesDrop.ts
+msgid "There are no links in that text"
+msgstr ""
+
 #. Title of the empty state in a forum channel without posts.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "There are no posts yet"
@@ -41061,6 +41128,11 @@ msgstr "Takto se zobrazují zprávy"
 #: src/features/auth/flow/identifier_first/AuthIdentifierProfileStep.tsx
 msgid "This is how other people will see you."
 msgstr "Takhle vás uvidí ostatní lidé."
+
+#. Reason under a link that could not be added to Favorites because the address is not valid.
+#: src/features/favorites/components/AddFavoriteLinksModal.tsx
+msgid "This is not a valid link."
+msgstr ""
 
 #: src/features/channel/components/ChannelLayout.tsx
 msgid "This is not the channel you're looking for."
@@ -43951,13 +44023,16 @@ msgid "Upload emoji"
 msgstr "Nahrát emoji"
 
 #. Button or menu action label in the channel and chat mobile textarea plus bottom sheet. Keep it concise.
-#. Menu item and button that adds images, GIFs, videos or audio files from this device to Favorites.
 #. Plus menu item that opens the system file picker to attach a file.
 #: src/features/channel/components/textarea/MobileTextareaPlusBottomSheet.tsx
 #: src/features/channel/components/textarea/TextareaPlusMenu.tsx
-#: src/features/favorites/components/FavoritesMessages.ts
 msgid "Upload file"
 msgstr "Nahrát soubor"
+
+#. Menu item and button that adds one or more images, GIFs, videos or audio files from this device to Favorites.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Upload files"
+msgstr ""
 
 #. Permission description in the role/permission editor for the Attach Files permission at community scope.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
@@ -47009,6 +47084,11 @@ msgstr "Před nahráním můžete přidat komentáře. Podržte Shift pro přím
 #: src/features/channel/components/direct_message/AddFriendView.tsx
 msgid "You can add friends with their username."
 msgstr "Přátele můžete přidávat pomocí jejich uživatelského jména."
+
+#. Error under the links field when more links were pasted than can be added in one go. max is 100.
+#: src/features/favorites/components/AddFavoriteLinksModal.tsx
+msgid "You can add up to {max, number} links at a time. Remove some and try again."
+msgstr ""
 
 #: src/features/user/components/modals/tabs/privacy_safety_tab/ConnectionsTab.tsx
 msgid "You can also change this setting per-community by right-clicking the community name and selecting privacy settings."

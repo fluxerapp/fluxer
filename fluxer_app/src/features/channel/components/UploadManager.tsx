@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {Channel} from '@app/features/channel/models/Channel';
-import {isOverFavoritesDropZone} from '@app/features/favorites/hooks/useFavoritesFileDrop';
+import {isOverFavoritesDropZone} from '@app/features/favorites/hooks/useFavoritesDrop';
 import * as MessageCommands from '@app/features/messaging/commands/MessageCommands';
 import {AttachmentPermissionDeniedModal} from '@app/features/messaging/components/alerts/AttachmentPermissionDeniedModal';
 import {FileSizeTooLargeModal} from '@app/features/messaging/components/alerts/FileSizeTooLargeModal';

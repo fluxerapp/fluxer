@@ -13,7 +13,7 @@ import {
 import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
 import {exportFavorites, pickAndImportFavorites} from '@app/features/favorites/commands/FavoritesTransferCommands';
 import {pickAndUploadFavorites} from '@app/features/favorites/commands/FavoritesUploadCommands';
-import {openAddFavoriteLink} from '@app/features/favorites/components/AddFavoriteLinkModal';
+import {openAddFavoriteLinks} from '@app/features/favorites/components/AddFavoriteLinksModal';
 import {
 	FavoritesStaleNotice,
 	favoritePickerMetaLine,
@@ -38,8 +38,9 @@ import {
 	popoverFallback,
 } from '@app/features/favorites/components/FavoritesGrid';
 import {
-	ADD_FROM_LINK_DESCRIPTOR,
+	ADD_FROM_LINKS_DESCRIPTOR,
 	CHECK_CONNECTION_DESCRIPTOR,
+	DROP_LINKS_TO_ADD_DESCRIPTOR,
 	DROP_TO_ADD_DESCRIPTOR,
 	EDIT_TAGS_DESCRIPTOR,
 	EMPTY_HINT_DESKTOP_DESCRIPTOR,
@@ -62,11 +63,11 @@ import {
 	TRY_ANOTHER_SEARCH_DESCRIPTOR,
 	TRY_ANOTHER_WORD_DESCRIPTOR,
 	TYPE_DESCRIPTOR,
-	UPLOAD_FILE_DESCRIPTOR,
+	UPLOAD_FILES_DESCRIPTOR,
 } from '@app/features/favorites/components/FavoritesMessages';
 import styles from '@app/features/favorites/components/FavoritesPicker.module.css';
 import {useEscapeLayer} from '@app/features/favorites/hooks/useEscapeLayer';
-import {useFavoritesFileDrop} from '@app/features/favorites/hooks/useFavoritesFileDrop';
+import {useFavoritesDrop} from '@app/features/favorites/hooks/useFavoritesDrop';
 import {useFavoritesRemote} from '@app/features/favorites/hooks/useFavoritesRemote';
 import type {FavoriteItem} from '@app/features/favorites/models/FavoriteItem';
 import FavoriteItems, {
@@ -288,17 +289,17 @@ const DesktopPickerMenu = observer(
 						}}
 						data-flx="favorites.favorites-collection.menu.upload"
 					>
-						{i18n._(UPLOAD_FILE_DESCRIPTOR)}
+						{i18n._(UPLOAD_FILES_DESCRIPTOR)}
 					</MenuItem>
 					<MenuItem
 						icon={<LinkIcon weight="bold" size={20} data-flx="favorites.favorites-collection.menu.add-link-icon" />}
 						onClick={() => {
 							onClose();
-							openAddFavoriteLink();
+							openAddFavoriteLinks();
 						}}
 						data-flx="favorites.favorites-collection.menu.add-link"
 					>
-						{i18n._(ADD_FROM_LINK_DESCRIPTOR)}
+						{i18n._(ADD_FROM_LINKS_DESCRIPTOR)}
 					</MenuItem>
 				</MenuGroup>
 				<MenuGroup data-flx="favorites.favorites-collection.menu.transfer-group">
@@ -405,13 +406,13 @@ function touchMenuGroups(
 			items: [
 				{
 					icon: <FileArrowUpIcon weight="fill" size={20} data-flx="favorites.favorites-collection.sheet.upload-icon" />,
-					label: i18n._(UPLOAD_FILE_DESCRIPTOR),
+					label: i18n._(UPLOAD_FILES_DESCRIPTOR),
 					onClick: close(() => pickAndUploadFavorites(i18n)),
 				},
 				{
 					icon: <LinkIcon weight="bold" size={20} data-flx="favorites.favorites-collection.sheet.add-link-icon" />,
-					label: i18n._(ADD_FROM_LINK_DESCRIPTOR),
-					onClick: close(openAddFavoriteLink),
+					label: i18n._(ADD_FROM_LINKS_DESCRIPTOR),
+					onClick: close(openAddFavoriteLinks),
 				},
 			],
 		},
@@ -576,7 +577,7 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 	const inputRef = useRef<HTMLInputElement>(null);
 	const rootRef = useRef<HTMLDivElement>(null);
 	const mainRef = useRef<HTMLDivElement>(null);
-	const dropping = useFavoritesFileDrop(rootRef);
+	const dropping = useFavoritesDrop(rootRef);
 	useSearchInputAutofocus(inputRef);
 	useEffect(() => {
 		void FavoriteItemCommands.ensureLoaded();
@@ -941,15 +942,23 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 					)}
 				</div>
 			</div>
-			{dropping && (
+			{dropping !== null && (
 				<div className={styles.dropOverlay} data-flx="favorites.favorites-collection.drop-overlay">
-					<FileArrowUpIcon
-						weight="fill"
-						className={styles.dropOverlayIcon}
-						data-flx="favorites.favorites-collection.drop-overlay.icon"
-					/>
+					{dropping === 'links' ? (
+						<LinkIcon
+							weight="bold"
+							className={styles.dropOverlayIcon}
+							data-flx="favorites.favorites-collection.drop-overlay.link-icon"
+						/>
+					) : (
+						<FileArrowUpIcon
+							weight="fill"
+							className={styles.dropOverlayIcon}
+							data-flx="favorites.favorites-collection.drop-overlay.icon"
+						/>
+					)}
 					<span className={styles.dropOverlayText} data-flx="favorites.favorites-collection.drop-overlay.text">
-						{i18n._(DROP_TO_ADD_DESCRIPTOR)}
+						{i18n._(dropping === 'links' ? DROP_LINKS_TO_ADD_DESCRIPTOR : DROP_TO_ADD_DESCRIPTOR)}
 					</span>
 				</div>
 			)}
