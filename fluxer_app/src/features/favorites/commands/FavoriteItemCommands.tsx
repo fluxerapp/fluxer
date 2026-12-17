@@ -11,6 +11,7 @@ import {readFavoritesCache, writeFavoritesCache} from '@app/features/favorites/s
 import FavoritesIntro from '@app/features/favorites/state/FavoritesIntro';
 import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {favoriteFileSize} from '@app/features/favorites/utils/FavoriteFileSize';
+import {linkTarget} from '@app/features/favorites/utils/FavoriteLinks';
 import {sameTags} from '@app/features/favorites/utils/FavoriteTags';
 import {
 	buildFavoriteRequest,
@@ -103,6 +104,7 @@ const BULK_DELETE_CHUNK = 100;
 const UNDO_TIMEOUT_MS = 6_000;
 const CACHE_WRITE_DELAY_MS = 1_000;
 const PUT_BACK_CONCURRENCY = 4;
+const LINK_RETRIES = 4;
 
 let syncGeneration = 0;
 let lastNonce = 0n;
@@ -546,6 +548,36 @@ export async function uploadFile(
 		switch (errorCodeOf(error)) {
 			case APIErrorCodes.FILE_SIZE_TOO_LARGE:
 				return 'too_large';
+			case APIErrorCodes.MEDIA_METADATA_ERROR:
+				return 'unsupported';
+			case APIErrorCodes.CONTENT_BLOCKED:
+				return 'blocked';
+			default:
+				return 'failed';
+		}
+	}
+}
+
+export type LinkOutcome = 'added' | 'existing' | 'invalid' | 'unsupported' | 'blocked' | 'cancelled' | 'failed';
+
+export async function addLink(url: string, signal: AbortSignal): Promise<LinkOutcome> {
+	try {
+		const response = await http.post<FavoriteItemWire>(Endpoints.USER_FAVORITES(ME), {
+			body: buildFavoriteRequest(linkTarget(url), newNonce()),
+			mode: 'auto-retry',
+			retries: LINK_RETRIES,
+			suppressContentBlockedModal: true,
+			signal,
+		});
+		FavoriteItems.upsertItems([response.body], null);
+		scheduleCacheWrite();
+		return response.status === 201 ? 'added' : 'existing';
+	} catch (error) {
+		if (signal.aborted) return 'cancelled';
+		logger.error(`Failed to favorite the link ${url}:`, error);
+		switch (errorCodeOf(error)) {
+			case APIErrorCodes.INVALID_FORM_BODY:
+				return 'invalid';
 			case APIErrorCodes.MEDIA_METADATA_ERROR:
 				return 'unsupported';
 			case APIErrorCodes.CONTENT_BLOCKED:
