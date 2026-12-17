@@ -370,11 +370,16 @@ export function ReportAdminController(app: HonoApp) {
 		}),
 		async (ctx) => {
 			const {report_id} = ctx.req.valid('param');
-			return ctx.json(
-				await ctx
-					.get('adminService')
-					.reportServiceAggregate.claimReview(createReportID(report_id), ctx.get('adminUserId')),
-			);
+			const claim = await ctx
+				.get('adminService')
+				.reportServiceAggregate.claimReview(createReportID(report_id), ctx.get('adminUserId'));
+			await recordAdminWrite(ctx, {
+				targetType: 'report',
+				targetId: report_id,
+				action: 'claim_report_review',
+				metadata: {report_id: report_id.toString(), held_by: claim.admin_user_id},
+			});
+			return ctx.json(claim);
 		},
 	);
 	app.delete(
@@ -397,6 +402,12 @@ export function ReportAdminController(app: HonoApp) {
 			await ctx
 				.get('adminService')
 				.reportServiceAggregate.releaseReview(createReportID(report_id), ctx.get('adminUserId'));
+			await recordAdminWrite(ctx, {
+				targetType: 'report',
+				targetId: report_id,
+				action: 'release_report_review',
+				metadata: {report_id: report_id.toString()},
+			});
 			return ctx.body(null, 204);
 		},
 	);

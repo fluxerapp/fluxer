@@ -417,6 +417,41 @@ export const ReportAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 	},
 	{
 		method: 'POST',
+		route: '/admin/reports/:report_id/review-claim',
+		async prepare(context) {
+			const {reportId} = await fileUserReport(context);
+			return {
+				request: {path: `/admin/reports/${reportId}/review-claim`},
+				expected: {
+					action: 'claim_report_review',
+					targetType: 'report',
+					targetId: reportId,
+					metadata: {report_id: reportId, held_by: context.admin.userId},
+				},
+			};
+		},
+	},
+	{
+		method: 'DELETE',
+		route: '/admin/reports/:report_id/review-claim',
+		async prepare(context) {
+			const {reportId} = await fileUserReport(context);
+			await createBuilder(context.harness, context.admin.token)
+				.post(`/admin/reports/${reportId}/review-claim`)
+				.execute();
+			return {
+				request: {path: `/admin/reports/${reportId}/review-claim`, expectStatus: 204},
+				expected: {
+					action: 'release_report_review',
+					targetType: 'report',
+					targetId: reportId,
+					metadata: {report_id: reportId},
+				},
+			};
+		},
+	},
+	{
+		method: 'POST',
 		route: '/admin/reports/:report_id/legal-hold',
 		async prepare(context) {
 			const {reportId} = await fileUserReport(context);

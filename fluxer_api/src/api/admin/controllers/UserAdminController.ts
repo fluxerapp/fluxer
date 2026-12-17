@@ -1035,10 +1035,14 @@ export function UserAdminController(app: HonoApp) {
 		}),
 		async (ctx) => {
 			const {user_id: userId} = ctx.req.valid('param');
-			return ctx.json(
-				await ctx.get('adminService').userService.securityService.listDataPackages(createUserID(userId)),
-				200,
-			);
+			const response = await ctx.get('adminService').userService.securityService.listDataPackages(createUserID(userId));
+			await recordAdminRead(ctx, {
+				targetType: 'user',
+				targetId: userId,
+				action: AdminAuditReadActions.LIST_USER_DATA_PACKAGES,
+				metadata: {result_count: response.data_packages.length},
+			});
+			return ctx.json(response, 200);
 		},
 	);
 	app.post(
