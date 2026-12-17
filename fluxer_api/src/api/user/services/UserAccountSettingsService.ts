@@ -220,7 +220,11 @@ export class UserAccountSettingsService {
 		if (data.default_hide_muted_channels !== undefined) {
 			updatedRowData.default_hide_muted_channels = data.default_hide_muted_channels;
 		}
-		const userIsAdult = canUserAccessNsfwContent({isBot: false, ...ageUser});
+		const userIsAdult = canUserAccessNsfwContent({
+			isBot: false,
+			dateOfBirth: ageUser.dateOfBirth,
+			traits: ageUser.traits,
+		});
 		if (userIsAdult) {
 			if (data.sensitive_content_friend_dm_filter !== undefined) {
 				updatedRowData.sensitive_content_friend_dm_filter = data.sensitive_content_friend_dm_filter;
