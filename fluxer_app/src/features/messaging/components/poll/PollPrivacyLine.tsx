@@ -49,7 +49,7 @@ const ANONYMOUS_TO_MEMBERS_ENDED_DESCRIPTOR = msg({
 		'Line on an anonymous poll in a community channel that has ended. Moderators with the See votes on anonymous polls permission can see who voted. Other members only see the counts.',
 });
 const ANONYMOUS_POLL_DESCRIPTOR = msg({
-	message: "Anonymous poll. Other members and moderators can't see how you vote.",
+	message: 'Anonymous poll. Nobody else can see how you vote.',
 	comment:
 		'Line on a poll, and in the poll composer, for an anonymous poll in a community channel. Other members, moderators and the author of the poll only see the counts.',
 });
