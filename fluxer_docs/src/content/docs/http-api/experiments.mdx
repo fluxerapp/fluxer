@@ -100,10 +100,10 @@ The instance admin sets the rollout in the [self-assignable roles configuration]
 
 | Field | Type | Description |
 | --- | --- | --- |
-| enabled | boolean | Whether the caller can use [Favorites](/http-api/favorites/). While it's false, the client shows saved media and favourite GIFs and the Favorites routes return `FAVORITES_UNAVAILABLE` |
-| experiment_enabled | boolean | Whether Favorites is on for the instance |
+| enabled | boolean | Always true |
+| experiment_enabled | boolean | Always true |
 
-The instance admin sets the rollout in the [favorites configuration](/admin-api/instance/#favorites-configuration-object).
+[Favorites](/http-api/favorites/) is available to every account. The assignment is always `{"enabled": true, "experiment_enabled": true}`. It's kept for older clients that show saved media without it.
 
 ## Get experiment assignments
 

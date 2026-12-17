@@ -6,11 +6,11 @@ description: Routes for saving, listing, changing and deleting your memes, and f
 
 import RouteHeader from '@/components/RouteHeader.astro';
 
-A meme is an image, video or audio file you save to your account. Fluxer keeps its own copy, and the meme still works after the source message or URL is gone. Bot tokens get 403 `ACCESS_DENIED` on these routes, and you send a saved meme with `favorite_meme_id` in [Create message](/http-api/messages/#create-message).
+A meme is an image, video or audio file you save to your account. Memes are the [Favorites](/http-api/favorites/) items that older clients show as saved media, and a meme saved here keeps a copy of its file. Bot tokens get 403 `ACCESS_DENIED` on these routes, and you send a saved meme with `favorite_meme_id` in [Create message](/http-api/messages/#create-message).
 
 ## Limits
 
-You can save up to [`max_favorite_memes`](/http-api/instance/#limit-keys) memes (default 50) with up to `max_favorite_meme_tags` tags each (default 10). Fluxer compares the stored bytes, and saving a file you already have returns `MEDIA_ALREADY_IN_FAVORITE_MEMES`, even from a different URL or message.
+There is no limit on how many memes you can save. Each meme takes up to `max_favorite_meme_tags` tags (default 10). The list routes return the newest 1000. Fluxer compares the stored bytes, and saving a file you already have returns `MEDIA_ALREADY_IN_FAVORITE_MEMES`, even from a different URL or message.
 
 ## Meme object
 
@@ -179,7 +179,6 @@ Fetches a media URL, stores a copy and returns the new meme. Sends [Favorite Mem
 | 201 | [meme](#meme-object) object | The meme was created |
 | 400 | [error response](/http-api/#error-response) | `INVALID_FORM_BODY` when the body is invalid, as with `MAX_FAVORITE_MEME_TAGS_EXCEEDED` or `MEDIA_ALREADY_IN_FAVORITE_MEMES` |
 | 400 | [error response](/http-api/#error-response) | `MEDIA_METADATA_ERROR` when the URL has no usable media |
-| 400 | [error response](/http-api/#error-response) | `MAX_FAVORITE_MEMES` when the collection is full |
 
 The rate limit is 20 requests per minute, on the `favorite_meme:create:url` bucket.
 
@@ -210,7 +209,6 @@ Copies one attachment or embed asset from a message you can read into your colle
 | 201 | [meme](#meme-object) object | The meme was created |
 | 400 | [error response](/http-api/#error-response) | `INVALID_FORM_BODY`<sup>3</sup> when the body or selection fails validation |
 | 400 | [error response](/http-api/#error-response) | `MEDIA_METADATA_ERROR` when the media cannot be loaded |
-| 400 | [error response](/http-api/#error-response) | `MAX_FAVORITE_MEMES` when the collection is full |
 | 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS`, `MISSING_ACCESS` or `NSFW_CONTENT_AGE_RESTRICTED` when you can't see the channel or it's marked 18+ |
 
 <sup>3</sup> The validation code is `ATTACHMENT_ID_NOT_FOUND_IN_MESSAGE`, `EMBED_INDEX_OUT_OF_BOUNDS`, `NO_VALID_MEDIA_IN_MESSAGE`, `MEDIA_ALREADY_IN_FAVORITE_MEMES` or `MAX_FAVORITE_MEME_TAGS_EXCEEDED`

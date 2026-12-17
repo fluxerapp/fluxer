@@ -8,7 +8,7 @@ import RouteHeader from '@/components/RouteHeader.astro';
 
 Favorites is one collection of the images, videos, GIFs, audio, stickers and links you keep for later. A favorite is saved at once as a link and its details, and Fluxer fills in the name, size and preview in the background. When the original is deleted or expires, the item shows as `unavailable`, and a client that still has the file can [restore it](#restore-the-file-of-a-favorite). Saved media from before Favorites keeps the copy Fluxer already stored. Bot tokens get 403 `ACCESS_DENIED` on these routes.
 
-These routes return 403 `FAVORITES_UNAVAILABLE` until the instance turns Favorites on. [Memes](/http-api/memes/) and the favourite GIFs in synced preferences keep working and show the same items.
+[Memes](/http-api/memes/) and the favourite GIFs in synced preferences keep working for older clients and show the same items.
 
 Bookmarked messages are part of Favorites too, as items of kind `message`. See [Bookmarked messages](#bookmarked-messages).
 
