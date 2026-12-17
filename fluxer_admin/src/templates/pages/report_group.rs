@@ -12,13 +12,18 @@ use crate::{
             enforcement_fields::{can_take_action, take_action_href},
             form::csrf_input,
             page_container::page_header_with_back,
-            report_category::{message_lookup_href, reason_repeats_category, report_category},
+            report_category::{
+                message_lookup_href, reason_repeats_category, report_category,
+                report_queue_group_href, report_queue_view_switch,
+            },
             report_webhook::reported_webhook,
             section_card::section_card,
         },
         layout::admin_layout,
         pages::{
-            report_detail::{report_message_context, resolve_fields},
+            report_detail::{
+                LiveProfile, profile_snapshot_section, report_message_context, resolve_fields,
+            },
             report_groups::group_url,
             reports_list::{
                 ReportFilters, reported_guild_cell, reported_user_cell, reported_user_label,
@@ -46,6 +51,8 @@ pub struct ReportGroupView<'a> {
     pub loaded_at: i64,
     pub after: Option<i64>,
     pub csrf_token: &'a str,
+    pub in_queue: bool,
+    pub profile: Option<(&'a ReportEntry, &'a LiveProfile)>,
 }
 
 struct Section<'a> {
@@ -140,7 +147,11 @@ pub fn report_group_page(
     let first = reports.first();
     let title = group_title(view.target_key, first);
     let queue = reports_url(config, view.filters, 0, 25);
-    let page_url = group_url(config, view.filters, view.target_key);
+    let page_url = if view.in_queue {
+        report_queue_group_href(&config.base_path, view.target_key)
+    } else {
+        group_url(config, view.filters, view.target_key)
+    };
     let can_resolve = has_acl(auth, acl::REPORT_RESOLVE);
     let open: Vec<&ReportEntry> = reports.iter().filter(|report| report.status == 0).collect();
     let arrived_later = reports
@@ -167,12 +178,18 @@ pub fn report_group_page(
                 div class="grid grid-cols-1 gap-6 lg:grid-cols-3" {
                     div class="space-y-6 lg:col-span-2" {
                         (summary_card(config, auth, view, first))
+                        @if let Some((report, live)) = view.profile {
+                            (profile_snapshot_section(config, report, live, "Profile at the newest report"))
+                        }
                         @for section in sections(reports) {
                             (section_card_markup(config, auth, view, &section, can_resolve, &page_url))
                         }
                         (group_pagination(view, &page_url))
                     }
                     div class="space-y-6" {
+                        @if view.in_queue {
+                            (queue_card(&config.base_path, view, &open))
+                        }
                         @if can_resolve && !open.is_empty() {
                             (resolve_all_card(&config.base_path, view, &open, &page_url))
                         }
@@ -209,6 +226,12 @@ fn summary_card(
         .target_key
         .split_once(':')
         .unwrap_or(("report", view.target_key));
+    let open_ids = reports
+        .iter()
+        .filter(|report| report.status == 0)
+        .map(|report| report.report_id.as_str())
+        .collect::<Vec<_>>()
+        .join(",");
     html! {
         (section_card(None, None, None, html! {
             div class="flex flex-col gap-3" {
@@ -240,7 +263,8 @@ fn summary_card(
                             a href={(base) "/users/" (id)} class="text-blue-600 hover:underline" { "Open the user" }
                             a href={(base) "/users/" (id) "?tab=reports"} class="text-blue-600 hover:underline" { "Every report about this user" }
                             @if can_take_action(auth.acls()) {
-                                a href=(take_action_href(base, id, None, None)) class="text-blue-600 hover:underline" { "Take action" }
+                                a href=(take_action_href(base, id, Some(open_ids.as_str()).filter(|ids| !ids.is_empty()), None))
+                                    class="text-blue-600 hover:underline" { "Take action" }
                             }
                         }
                         "guild" => {
@@ -318,7 +342,7 @@ fn section_card_markup(
             }
             ul class="divide-y divide-neutral-200 border-neutral-200 border-t" {
                 @for report in &section.reports {
-                    (report_item(config, report, view))
+                    (report_item(config, report, view, can_resolve, page_url))
                 }
             }
             @if can_resolve && open.len() > 1 {
@@ -335,7 +359,13 @@ fn section_card_markup(
     }
 }
 
-fn report_item(config: &AdminConfig, report: &ReportEntry, view: &ReportGroupView<'_>) -> Markup {
+fn report_item(
+    config: &AdminConfig,
+    report: &ReportEntry,
+    view: &ReportGroupView<'_>,
+    can_resolve: bool,
+    page_url: &str,
+) -> Markup {
     let base = &config.base_path;
     let age = admin_timestamp_unix(&report.reported_at).map(|at| view.loaded_at - at);
     let later = filed_after(report, view.after);
@@ -404,6 +434,14 @@ fn report_item(config: &AdminConfig, report: &ReportEntry, view: &ReportGroupVie
             @if let Some(info) = report.additional_info.as_deref().filter(|info| !info.trim().is_empty()) {
                 p class="whitespace-pre-wrap break-words text-neutral-700 text-sm" { (info) }
             }
+            @if can_resolve && report.status == 0 {
+                details {
+                    summary class="cursor-pointer text-neutral-700 text-sm" { "Resolve this report" }
+                    div class="pt-3" {
+                        (resolve_form(base, view, &[report], page_url, &format!("report-{}-", report.report_id), "Resolve report"))
+                    }
+                }
+            }
         }
     }
 }
@@ -427,6 +465,9 @@ fn resolve_form(
             input type="hidden" name="report_ids" value=(ids);
             input type="hidden" name="back" value=(page_url);
             input type="hidden" name="loaded_at" value=(view.loaded_at);
+            @if view.in_queue {
+                input type="hidden" name="queue" value="1";
+            }
             (resolve_fields(id_prefix))
             button type="submit"
                 class="inline-flex w-full items-center justify-center gap-2 \
@@ -455,6 +496,46 @@ fn resolve_all_card(
                 (resolve_form(base, view, open, page_url, "all-", &format!("Resolve {}", count_noun(count, "report", "reports"))))
             }))
         }
+    }
+}
+
+fn queue_card(base: &str, view: &ReportGroupView<'_>, open: &[&ReportEntry]) -> Markup {
+    let ids = open
+        .iter()
+        .map(|report| report.report_id.as_str())
+        .collect::<Vec<_>>()
+        .join(",");
+    let expires = open
+        .iter()
+        .filter_map(|report| report.review_claim.as_ref())
+        .map(|claim| claim.expires_at.as_str())
+        .min();
+    html! {
+        (section_card(Some("Report queue"), None, None, html! {
+            div class="flex flex-col gap-3" data-report-queue-bar="" {
+                (report_queue_view_switch(base, true, open.first().map(|report| report.report_id.as_str()), view.target_key))
+                p class="text-neutral-600 text-sm" {
+                    "When every report here is resolved, the next user or community opens."
+                    @if let Some(expires) = expires {
+                        " Others see these reports as being reviewed by you until " (format_admin_timestamp(expires)) "."
+                    }
+                }
+                form method="post" action={(base) "/reports/queue/group-skip"} {
+                    (csrf_input(view.csrf_token))
+                    input type="hidden" name="target" value=(view.target_key);
+                    input type="hidden" name="report_ids" value=(ids);
+                    button type="submit"
+                        class="inline-flex w-full items-center justify-center rounded-lg border \
+                               border-neutral-300 bg-white px-4 py-2 font-medium text-neutral-800 \
+                               text-sm hover:bg-neutral-50" {
+                        "Skip for now"
+                    }
+                }
+                a href={(base) "/reports"} class="text-center text-blue-600 text-sm hover:underline" {
+                    "Stop the queue"
+                }
+            }
+        }))
     }
 }
 

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::templates::components::report_category::{
-    message_lookup_href, report_queue_next_href, report_status, report_type, reported_guild_icon,
+    message_lookup_href, report_queue_next_href, report_queue_view_switch, report_status,
+    report_target_key, report_type, reported_guild_icon,
 };
 
 use crate::{
@@ -551,6 +552,7 @@ fn queue_card(base: &str, report: &ReportEntry, csrf_token: &str) -> Markup {
     html! {
         (section_card(Some("Report queue"), None, None, html! {
             div class="flex flex-col gap-3" data-report-queue-bar="" {
+                (report_queue_view_switch(base, false, Some(&report.report_id), &report_target_key(report)))
                 @if report.status == 0 {
                     p class="text-neutral-600 text-sm" {
                         "When you resolve this report, the next pending one opens."
@@ -943,10 +945,11 @@ fn snapshot_group(title: &str, note: Option<&str>, rows: Markup) -> Markup {
     }
 }
 
-fn profile_snapshot_section(
+pub(crate) fn profile_snapshot_section(
     config: &AdminConfig,
     report: &ReportEntry,
     live: &LiveProfile,
+    title: &str,
 ) -> Markup {
     let Some(snapshot) = report.reported_profile_snapshot.as_ref() else {
         return html! {};
@@ -967,7 +970,7 @@ fn profile_snapshot_section(
             "Fields marked as changed differ from the live profile. Image links expire after 5 minutes. Reload the page for new ones.".to_owned()
         });
     html! {
-        (section_card(Some("At Report Time"), Some(&description), None, html! {
+        (section_card(Some(title), Some(&description), None, html! {
             div class="space-y-6" data-report-profile-snapshot="" {
                 (snapshot_user_group(config, snapshot, live))
                 (snapshot_member_group(snapshot))
@@ -1415,7 +1418,7 @@ pub fn report_detail_page(
                 (basic_info_section(config, report, has_acl(auth, acl::REPORT_VIEW_REPORTER_PII)))
                 (report_answers_section(report))
                 (reported_entity_section(config, report))
-                (profile_snapshot_section(config, report, live))
+                (profile_snapshot_section(config, report, live, "At Report Time"))
                 (message_context_section(config, report, can_take_action(auth.acls())))
                 (additional_info_section(report))
                 (notes_card(config, auth, report, note_authors, csrf_token))
