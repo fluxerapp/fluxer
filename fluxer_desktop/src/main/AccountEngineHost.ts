@@ -106,6 +106,7 @@ export class AccountEngineHostController {
 	private available = true;
 	private startup: Promise<void> | null = null;
 	private shutdownResolve: (() => void) | null = null;
+	private shellHolds: ReadonlyArray<string> = [];
 
 	constructor(deps: AccountEngineHostDependencies) {
 		this.deps = deps;
@@ -144,6 +145,11 @@ export class AccountEngineHostController {
 		}
 		this.renderer = null;
 		this.process?.postMessage({type: 'detachRenderer'});
+	}
+
+	holdShellAccounts(accountKeys: ReadonlyArray<string>): void {
+		this.shellHolds = [...accountKeys];
+		this.process?.postMessage({type: 'shellHolds', accountKeys: this.shellHolds});
 	}
 
 	power(event: EnginePowerEvent): void {
@@ -237,6 +243,9 @@ export class AccountEngineHostController {
 			preferWebSocket: this.deps.preferWebSocket,
 			trustedCertificates,
 		});
+		if (this.shellHolds.length > 0) {
+			engine.postMessage({type: 'shellHolds', accountKeys: this.shellHolds});
+		}
 		if (!accountsComplete) {
 			this.accountsChanged();
 		}
@@ -476,9 +485,11 @@ export class AccountEngineHostController {
 }
 
 let host: AccountEngineHostController | null = null;
+let shellHeldAccountKeys: ReadonlyArray<string> = [];
 
 export function installAccountEngineHost(controller: AccountEngineHostController | null): void {
 	host = controller;
+	if (controller !== null && shellHeldAccountKeys.length > 0) controller.holdShellAccounts(shellHeldAccountKeys);
 }
 
 export function isAccountEngineAvailable(): boolean {
@@ -487,6 +498,11 @@ export function isAccountEngineAvailable(): boolean {
 
 export function notifyAccountEngineAccountsChanged(): void {
 	host?.accountsChanged();
+}
+
+export function holdAccountEngineShellAccounts(accountKeys: ReadonlyArray<string>): void {
+	shellHeldAccountKeys = [...accountKeys];
+	host?.holdShellAccounts(shellHeldAccountKeys);
 }
 
 export function getAccountEngineSummaries(): ReadonlyArray<AccountEngineAccountSummary> {

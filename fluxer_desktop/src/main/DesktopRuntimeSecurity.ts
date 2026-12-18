@@ -98,8 +98,8 @@ export class DesktopRuntimeSecurity {
 		);
 	}
 
-	private uninstall(session: Electron.Session): void {
-		this.installedSessions.delete(session);
+	uninstall(session: Electron.Session): void {
+		if (!this.installedSessions.delete(session)) return;
 		try {
 			session.webRequest.onBeforeSendHeaders(null);
 		} catch (error) {

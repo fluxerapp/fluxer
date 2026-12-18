@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 export interface NotificationTarget {
+	readonly rendererId: string;
 	readonly accountKey: string | null;
 	readonly url: string | null;
 }

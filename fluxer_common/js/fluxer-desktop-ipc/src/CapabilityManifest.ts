@@ -6,4 +6,5 @@ export interface DesktopCapabilityManifest {
 	readonly appStore: boolean;
 	readonly gatewaySocket: boolean;
 	readonly youtubeNoCookie: boolean;
+	readonly tabs: boolean;
 }

@@ -2,6 +2,7 @@
 
 import {readExactPlainRecord} from '@electron/common/PlainRecord';
 import {isLocalAppRendererDocumentURL} from '@electron/main/LocalAppURL';
+import {isTabsModeActive, tabsBindingFor} from '@electron/main/TabsViewLookup';
 import {
 	BOOT_FRAME_ID_PATTERN,
 	BOOT_STATE_MAX_PAYLOAD_BYTES,
@@ -67,6 +68,15 @@ function requireAccountKey(value: unknown, channel: string): string {
 	return value;
 }
 
+function requireSenderAccount(sender: Electron.WebContents, accountKey: string, channel: string): string {
+	if (!isTabsModeActive()) return accountKey;
+	const binding = tabsBindingFor(sender);
+	if (binding === null || binding.state !== 'bound' || binding.accountKey !== accountKey) {
+		throw new BootStateIpcError(channel, 'an account view may only use the boot state of its own account');
+	}
+	return accountKey;
+}
+
 function readFrameRequest(value: unknown): DesktopBootStateFrameRequest {
 	const channel = DESKTOP_BOOT_STATE_CHANNELS.captureFrame;
 	const record = readExactPlainRecord({value, expectedKeys: FRAME_REQUEST_KEYS});
@@ -115,20 +125,25 @@ export function registerBootStateIpcRoutes(routes: BootStateIpcRoutes): void {
 	registered = true;
 	ipcMain.handle(DESKTOP_BOOT_STATE_CHANNELS.read, (event, accountKey: unknown) => {
 		requireMainAppDocument(event, DESKTOP_BOOT_STATE_CHANNELS.read, routes);
-		return routes.read(requireAccountKey(accountKey, DESKTOP_BOOT_STATE_CHANNELS.read));
+		const channel = DESKTOP_BOOT_STATE_CHANNELS.read;
+		return routes.read(requireSenderAccount(event.sender, requireAccountKey(accountKey, channel), channel));
 	});
 	ipcMain.handle(DESKTOP_BOOT_STATE_CHANNELS.issueWriteToken, (event, accountKey: unknown) => {
 		requireMainAppDocument(event, DESKTOP_BOOT_STATE_CHANNELS.issueWriteToken, routes);
-		return routes.issueWriteToken(requireAccountKey(accountKey, DESKTOP_BOOT_STATE_CHANNELS.issueWriteToken));
+		const channel = DESKTOP_BOOT_STATE_CHANNELS.issueWriteToken;
+		return routes.issueWriteToken(requireSenderAccount(event.sender, requireAccountKey(accountKey, channel), channel));
 	});
 	ipcMain.handle(DESKTOP_BOOT_STATE_CHANNELS.write, (event, request: unknown) => {
 		requireMainAppDocument(event, DESKTOP_BOOT_STATE_CHANNELS.write, routes);
 		const validated = readWriteRequest(request);
-		return validated === 'too-large' ? validated : routes.write(validated);
+		if (validated === 'too-large') return validated;
+		requireSenderAccount(event.sender, validated.accountKey, DESKTOP_BOOT_STATE_CHANNELS.write);
+		return routes.write(validated);
 	});
 	ipcMain.handle(DESKTOP_BOOT_STATE_CHANNELS.clear, (event, accountKey: unknown) => {
 		requireMainAppDocument(event, DESKTOP_BOOT_STATE_CHANNELS.clear, routes);
-		return routes.clear(requireAccountKey(accountKey, DESKTOP_BOOT_STATE_CHANNELS.clear));
+		const channel = DESKTOP_BOOT_STATE_CHANNELS.clear;
+		return routes.clear(requireSenderAccount(event.sender, requireAccountKey(accountKey, channel), channel));
 	});
 	ipcMain.handle(DESKTOP_BOOT_STATE_CHANNELS.flushed, (event, id: unknown) => {
 		requireMainAppDocument(event, DESKTOP_BOOT_STATE_CHANNELS.flushed, routes);
@@ -139,7 +154,9 @@ export function registerBootStateIpcRoutes(routes: BootStateIpcRoutes): void {
 	});
 	ipcMain.handle(DESKTOP_BOOT_STATE_CHANNELS.captureFrame, (event, request: unknown) => {
 		requireMainAppDocument(event, DESKTOP_BOOT_STATE_CHANNELS.captureFrame, routes);
-		return routes.captureFrame(event.sender, readFrameRequest(request));
+		const validated = readFrameRequest(request);
+		requireSenderAccount(event.sender, validated.accountKey, DESKTOP_BOOT_STATE_CHANNELS.captureFrame);
+		return routes.captureFrame(event.sender, validated);
 	});
 	ipcMain.handle(DESKTOP_BOOT_STATE_CHANNELS.takeFrame, (event) => {
 		requireMainAppDocument(event, DESKTOP_BOOT_STATE_CHANNELS.takeFrame, routes);

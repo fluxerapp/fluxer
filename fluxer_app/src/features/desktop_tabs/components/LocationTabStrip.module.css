@@ -1,0 +1,303 @@
+.strip {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+	flex: 1 1 auto;
+	height: 100%;
+	padding-inline-end: 48px;
+	-webkit-app-region: drag;
+}
+
+.navButton,
+.addButton,
+.slotButton {
+	-webkit-app-region: no-drag;
+	appearance: none;
+	flex: 0 0 auto;
+	display: grid;
+	place-items: center;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--text-secondary);
+	cursor: pointer;
+}
+
+.navButton,
+.addButton {
+	width: 28px;
+	height: 28px;
+	border-radius: 6px;
+}
+
+.navButton:disabled,
+.addButton:disabled {
+	color: var(--text-primary-muted);
+	opacity: 0.5;
+	cursor: default;
+}
+
+.navButton:not(:disabled):hover,
+.addButton:not(:disabled):hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-primary);
+}
+
+.navGroup {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	margin-inline-end: 4px;
+}
+
+.tabs {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+	flex: 0 1 auto;
+	overflow-x: auto;
+	overflow-y: hidden;
+	scrollbar-width: none;
+	overscroll-behavior-x: contain;
+	scroll-padding-inline: 24px;
+}
+
+.tabs::-webkit-scrollbar {
+	display: none;
+}
+
+.tabs[data-overflow-fade='left'] {
+	mask-image: linear-gradient(to right, transparent, #000 24px);
+}
+
+.tabs[data-overflow-fade='right'] {
+	mask-image: linear-gradient(to left, transparent, #000 24px);
+}
+
+.tabs[data-overflow-fade='both'] {
+	mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+}
+
+.tab {
+	-webkit-app-region: no-drag;
+	position: relative;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex: 0 1 auto;
+	width: 180px;
+	min-width: 96px;
+	height: 28px;
+	padding: 0 8px;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--text-secondary);
+	cursor: pointer;
+	user-select: none;
+}
+
+.tab:hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-primary);
+}
+
+.tabActive,
+.tabActive:hover {
+	background: var(--background-modifier-selected);
+	color: var(--text-primary);
+}
+
+.tab.tabActive {
+	min-width: 128px;
+}
+
+.tab.tabIconOnly {
+	flex: 0 0 40px;
+	width: 40px;
+	min-width: 40px;
+	justify-content: center;
+	padding: 0;
+}
+
+.tabIconOnly .label,
+.tabIconOnly .trailing {
+	display: none;
+}
+
+.cornerMark {
+	display: none;
+	position: absolute;
+	top: 6px;
+	inset-inline-end: 6px;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--text-primary-muted);
+}
+
+.cornerCount {
+	display: none;
+	position: absolute;
+	top: 2px;
+	inset-inline-end: 2px;
+	min-width: 14px;
+	height: 14px;
+	padding: 0 3px;
+	box-sizing: border-box;
+	border-radius: 7px;
+	background: color-mix(in srgb, var(--text-primary) 14%, var(--background-secondary));
+	color: var(--text-primary);
+	font-size: 10px;
+	font-weight: 600;
+	line-height: 14px;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+	unicode-bidi: isolate;
+}
+
+.tabIconOnly .cornerMark,
+.tabIconOnly .cornerCount {
+	display: block;
+}
+
+.tabIconOnly.tabInCall .icon {
+	color: color-mix(in srgb, var(--status-online) 80%, var(--text-secondary));
+}
+
+.icon {
+	flex: 0 0 16px;
+	width: 16px;
+	height: 16px;
+	display: grid;
+	place-items: center;
+	overflow: hidden;
+}
+
+.guildIcon {
+	border-radius: 4px;
+}
+
+.avatarIcon {
+	border-radius: 50%;
+}
+
+.label {
+	flex: 0 1000 auto;
+	min-width: 24px;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 16px;
+}
+
+.trailing {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.unreadDot {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--text-primary-muted);
+}
+
+.mentionCount {
+	min-width: 16px;
+	height: 16px;
+	padding: 0 4px;
+	box-sizing: border-box;
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--text-primary) 14%, transparent);
+	color: var(--text-primary);
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 16px;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+	unicode-bidi: isolate;
+}
+
+.voice {
+	flex: 0 1 auto;
+	min-width: 0;
+	height: 16px;
+	overflow: hidden;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	align-content: flex-start;
+	column-gap: 6px;
+	color: color-mix(in srgb, var(--status-online) 65%, var(--text-secondary));
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+}
+
+.voice > * {
+	height: 16px;
+}
+
+.voiceTimer {
+	line-height: 16px;
+}
+
+.addSlot {
+	flex: 0 0 auto;
+	display: flex;
+}
+
+.actionSlot {
+	flex: 0 0 20px;
+	margin-inline-start: auto;
+	display: grid;
+	width: 20px;
+	height: 20px;
+}
+
+.actionSlot > * {
+	grid-area: 1 / 1;
+}
+
+.tab:not(.tabActive):not(:hover):not(:focus-within) .actionSlotCollapsible {
+	display: none;
+}
+
+.slotButton {
+	width: 20px;
+	height: 20px;
+	border-radius: 4px;
+	opacity: 0;
+}
+
+.tabActive .slotButton,
+.tab:hover .slotButton,
+.tab:focus-within .slotButton {
+	opacity: 1;
+}
+
+.tabActive .pin,
+.tab:hover .pin,
+.tab:focus-within .pin {
+	opacity: 0;
+}
+
+.slotButton:hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-primary);
+}
+
+.pin {
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+	color: var(--text-primary-muted);
+}

@@ -113,6 +113,7 @@ const gpuPriorityElevatedProcessIds = new Map<number, WindowsGpuSchedulingPriori
 const streamingPriorityWebContents = new Set<Electron.WebContents>();
 const streamingPriorityWebContentsCleanup = new Map<Electron.WebContents, () => void>();
 const backgroundThrottlingBypassedWebContents = new Set<Electron.WebContents>();
+const callHolderWebContents = new Map<Electron.WebContents, () => void>();
 let gpuPriorityRefreshTimer: NodeJS.Timeout | null = null;
 let lastGpuPriorityAcquire: GpuPriorityAcquireDiagnostics | null = null;
 let lastGpuPriorityRestore: GpuPriorityRestoreDiagnostics | null = null;
@@ -262,25 +263,47 @@ function getRendererProcessId(webContents?: Electron.WebContents): number | unde
 	}
 }
 
-function setBackgroundThrottlingBypass(webContents: Electron.WebContents, bypass: boolean): void {
+function applyBackgroundThrottling(webContents: Electron.WebContents): void {
 	if (webContents.isDestroyed()) return;
+	const awake = backgroundThrottlingBypassedWebContents.has(webContents) || callHolderWebContents.has(webContents);
 	try {
-		webContents.setBackgroundThrottling(!bypass);
-		if (bypass) {
-			backgroundThrottlingBypassedWebContents.add(webContents);
-		} else {
-			backgroundThrottlingBypassedWebContents.delete(webContents);
-		}
+		webContents.setBackgroundThrottling(!awake);
 	} catch (error) {
-		log.debug('[StreamingPriority] Failed to update renderer background throttling', {bypass, error});
+		log.debug('[StreamingPriority] Failed to update renderer background throttling', {awake, error});
 	}
 }
 
-function restoreBackgroundThrottling(): void {
-	for (const webContents of backgroundThrottlingBypassedWebContents) {
-		setBackgroundThrottlingBypass(webContents, false);
+function setBackgroundThrottlingBypass(webContents: Electron.WebContents, bypass: boolean): void {
+	if (bypass) {
+		backgroundThrottlingBypassedWebContents.add(webContents);
+	} else {
+		backgroundThrottlingBypassedWebContents.delete(webContents);
 	}
+	applyBackgroundThrottling(webContents);
+}
+
+function restoreBackgroundThrottling(): void {
+	const bypassed = [...backgroundThrottlingBypassedWebContents];
 	backgroundThrottlingBypassedWebContents.clear();
+	for (const webContents of bypassed) {
+		applyBackgroundThrottling(webContents);
+	}
+}
+
+export function setCallHolderBackgroundThrottling(webContents: Electron.WebContents, inCall: boolean): void {
+	const forget = callHolderWebContents.get(webContents);
+	if (inCall === (forget !== undefined)) return;
+	if (forget === undefined) {
+		const onDestroyed = (): void => {
+			callHolderWebContents.delete(webContents);
+		};
+		callHolderWebContents.set(webContents, onDestroyed);
+		webContents.once('destroyed', onDestroyed);
+	} else {
+		callHolderWebContents.delete(webContents);
+		webContents.removeListener('destroyed', forget);
+	}
+	applyBackgroundThrottling(webContents);
 }
 
 function rememberStreamingPriorityWebContents(webContents?: Electron.WebContents): void {
@@ -612,7 +635,44 @@ export function getStreamingPriorityDiagnostics(): StreamingPriorityDiagnostics 
 	};
 }
 
-export function acquireStreamingPriority(webContents?: Electron.WebContents): void {
+interface StreamingPriorityHold {
+	readonly webContents: Electron.WebContents;
+	readonly onDestroyed: () => void;
+	count: number;
+}
+
+const streamingPriorityHolds = new Map<number, StreamingPriorityHold>();
+
+function addStreamingPriorityHold(webContents: Electron.WebContents): void {
+	const id = webContents.id;
+	const hold = streamingPriorityHolds.get(id);
+	if (hold !== undefined) {
+		hold.count += 1;
+		return;
+	}
+	const onDestroyed = (): void => releaseAllStreamingPriorityHeldBy(id);
+	streamingPriorityHolds.set(id, {webContents, onDestroyed, count: 1});
+	webContents.once('destroyed', onDestroyed);
+}
+
+function forgetStreamingPriorityHold(id: number): number {
+	const hold = streamingPriorityHolds.get(id);
+	if (hold === undefined) return 0;
+	streamingPriorityHolds.delete(id);
+	hold.webContents.removeListener('destroyed', hold.onDestroyed);
+	return hold.count;
+}
+
+export function releaseAllStreamingPriorityHeldBy(webContentsId: number): void {
+	const held = forgetStreamingPriorityHold(webContentsId);
+	for (let index = 0; index < held; index += 1) {
+		releaseStreamingPriorityHold();
+	}
+}
+
+export function acquireStreamingPriority(webContents: Electron.WebContents): void {
+	if (webContents.isDestroyed()) return;
+	addStreamingPriorityHold(webContents);
 	rememberStreamingPriorityWebContents(webContents);
 	if (webContents && !webContents.isDestroyed()) {
 		setBackgroundThrottlingBypass(webContents, true);
@@ -628,7 +688,18 @@ export function acquireStreamingPriority(webContents?: Electron.WebContents): vo
 	elevateGpuSchedulingPriority(targets);
 }
 
-export function releaseStreamingPriority(): void {
+export function releaseStreamingPriority(webContents: Electron.WebContents): void {
+	const hold = streamingPriorityHolds.get(webContents.id);
+	if (hold === undefined) {
+		log.warn('[StreamingPriority] Ignored a release from a renderer that holds no streaming priority');
+		return;
+	}
+	if (hold.count === 1) forgetStreamingPriorityHold(webContents.id);
+	else hold.count -= 1;
+	releaseStreamingPriorityHold();
+}
+
+function releaseStreamingPriorityHold(): void {
 	if (refCount <= 0) return;
 	refCount--;
 	if (refCount === 0) {
@@ -645,6 +716,7 @@ export function releaseStreamingPriority(): void {
 }
 
 export function resetStreamingPriority(): void {
+	for (const id of [...streamingPriorityHolds.keys()]) forgetStreamingPriorityHold(id);
 	if (refCount === 0) return;
 	refCount = 0;
 	stopGpuPriorityRefresh();

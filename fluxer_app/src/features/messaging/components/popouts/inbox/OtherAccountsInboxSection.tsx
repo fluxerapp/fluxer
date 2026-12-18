@@ -3,13 +3,19 @@
 import {Routes} from '@app/app/Routes';
 import AccountEngine from '@app/features/account_engine/state/AccountEngine';
 import {SENSITIVE_MESSAGE_PREVIEW_DESCRIPTOR} from '@app/features/account_engine/state/AccountEngineMessages';
+import {SkeletonCircle} from '@app/features/app/components/skeleton/SkeletonCircle';
+import {SkeletonLine} from '@app/features/app/components/skeleton/SkeletonLine';
 import {runtimeInstanceKey} from '@app/features/app/state/InstanceSnapshotStore';
 import {resolveAccountInstanceLabel} from '@app/features/auth/AccountDisplayUtils';
 import {switcherAccounts} from '@app/features/auth/state/AccountSwitcherAccounts';
 import Accounts from '@app/features/auth/state/Accounts';
+import {isDesktopTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import TabsOtherAccounts from '@app/features/desktop_tabs/state/TabsOtherAccounts';
+import {TRY_AGAIN_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import OtherAccountsInbox from '@app/features/inbox/state/OtherAccountsInbox';
 import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
 import styles from '@app/features/messaging/components/popouts/inbox/OtherAccountsInboxSection.module.css';
+import MentionFeed from '@app/features/notification/state/MentionFeed';
 import {renderPlaintextWithUserNames} from '@app/features/notification/utils/MessageNotificationPreview';
 import {switchToOtherAccount} from '@app/features/search/commands/QuickSwitcherCommands';
 import {
@@ -46,7 +52,7 @@ import {clsx} from 'clsx';
 import {reaction} from 'mobx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useCallback, useEffect, useId, useMemo} from 'react';
+import {useCallback, useEffect, useId, useMemo, useRef, useState} from 'react';
 
 const OTHER_ACCOUNTS_DESCRIPTOR = msg({
 	message: 'Other accounts',
@@ -120,12 +126,24 @@ const CHANNEL_IN_COMMUNITY_DESCRIPTOR = msg({
 	comment:
 		'Context under a mention from another account in the inbox. channelName is the channel name and communityName is the community name. Keep the middle dot between the two names.',
 });
+const MENTIONS_FAILED_DESCRIPTOR = msg({
+	message: "Couldn't load this account's mentions.",
+	comment: 'Shown in the inbox under another signed-in account when its recent mentions could not be loaded.',
+});
+const MENTIONS_PARTIAL_DESCRIPTOR = msg({
+	message: "This account's own mention filters hide some mentions here.",
+	comment:
+		'Shown in the inbox under another signed-in account when that account filters out @everyone, role or community mentions that this inbox would show.',
+});
 const DIRECT_MESSAGE_DESCRIPTOR = msg({
 	message: 'Direct message',
 	comment: 'Context shown under a mention from a direct message on another account in the inbox.',
 });
 
 const COLLAPSED_AVATAR_LIMIT = 5;
+const ACCOUNTS_CHANGED_RELOAD_DELAY_MS = 300;
+const PENDING_MENTIONS_RETRY_DELAY_MS = 1000;
+const PENDING_MENTIONS_RETRY_LIMIT = 5;
 const ROW_SELECTOR = '[data-other-accounts-row]';
 const GROUPS_SELECTOR = '[data-other-accounts-groups]';
 
@@ -171,11 +189,16 @@ function mentionPreview(mention: AccountEngineMention, i18n: I18n): string {
 		{
 			channelId: mention.channelId,
 			preserveMarkdown: true,
+			hideSpoilers: true,
 			includeEmojiNames: true,
 			resolveFromStores: false,
 			i18n,
 		},
 	);
+}
+
+async function markAsRead(accountKey: string, channel: AccountEngineChannelActivity): Promise<void> {
+	if (!(await OtherAccountsInbox.markAsRead(accountKey, channel))) await OtherAccountsInbox.load();
 }
 
 function moveRowFocus(event: React.KeyboardEvent<HTMLElement>): void {
@@ -194,10 +217,40 @@ function moveRowFocus(event: React.KeyboardEvent<HTMLElement>): void {
 	rows[next]?.focus();
 }
 
+function accountGroupLabel(
+	accountKey: string,
+	showHost: boolean,
+	i18n: I18n,
+): {readonly name: string; readonly host: string | null} | null {
+	const tabsAccount = TabsOtherAccounts.getAccount(accountKey);
+	if (tabsAccount !== null) {
+		return {name: formatNameForStreamerMode(tabsAccount.displayName), host: showHost ? tabsAccount.host : null};
+	}
+	const account = Accounts.getAccount(accountKey);
+	if (account == null) return null;
+	return {
+		name: otherAccountDisplayName(account, i18n),
+		host: showHost ? resolveAccountInstanceLabel(account) : null,
+	};
+}
+
 interface AccountGroupProps {
 	activity: AccountEngineAccountActivity;
 	showHost: boolean;
+	loading: boolean;
+	pendingStalled: boolean;
+	onRetryMentions: () => void;
 }
+
+const LoadingRow = () => (
+	<li className={styles.loadingRow} aria-hidden="true" data-flx="messaging.inbox.other-accounts.loading-row">
+		<SkeletonCircle size="2rem" data-flx="messaging.inbox.other-accounts.loading-row.skeleton-circle" />
+		<span className={styles.loadingText} data-flx="messaging.inbox.other-accounts.loading-row.loading-text">
+			<SkeletonLine width="45%" data-flx="messaging.inbox.other-accounts.loading-row.skeleton-line" />
+			<SkeletonLine width="80%" data-flx="messaging.inbox.other-accounts.loading-row.skeleton-line--2" />
+		</span>
+	</li>
+);
 
 const ChannelRow = observer(
 	({
@@ -279,7 +332,7 @@ const ChannelRow = observer(
 							className={styles.iconButton}
 							aria-label={markLabel}
 							disabled={channel.lastMessageId == null}
-							onClick={() => void OtherAccountsInbox.markAsRead(accountKey, channel)}
+							onClick={() => void markAsRead(accountKey, channel)}
 							data-flx="messaging.inbox.other-accounts.channel-row.mark-read"
 						>
 							<CheckIcon
@@ -370,14 +423,24 @@ const MentionRow = ({
 	);
 };
 
-const AccountGroup = observer(({activity, showHost}: AccountGroupProps) => {
+const AccountGroup = observer(({activity, showHost, loading, pendingStalled, onRetryMentions}: AccountGroupProps) => {
 	const {i18n} = useLingui();
 	const headingId = useId();
-	const account = Accounts.getAccount(activity.accountKey);
-	if (account == null) return null;
-	const accountName = otherAccountDisplayName(account, i18n);
-	const host = showHost ? resolveAccountInstanceLabel(account) : null;
+	const label = accountGroupLabel(activity.accountKey, showHost, i18n);
+	if (label === null) return null;
+	const accountName = label.name;
+	const host = label.host;
 	const channels = OtherAccountsInbox.visibleChannels(activity);
+	const answer = TabsOtherAccounts.getAccount(activity.accountKey)?.answer ?? null;
+	const mentionsPending = answer?.mentionsPending === true;
+	const mentionsFailed =
+		activity.mentions.length === 0 && (answer?.mentionsFailed === true || (mentionsPending && pendingStalled));
+	const mentionsPartial = answer?.mentionsPartial === true;
+	const headerMentionCount =
+		!isDesktopTabsActive() || channels.length > 0 || activity.mentions.length > 0
+			? 0
+			: (TabsOtherAccounts.getAccount(activity.accountKey)?.mentions ??
+				AccountEngine.getMentionCount(activity.accountKey));
 	return (
 		<section className={styles.group} aria-labelledby={headingId} data-flx="messaging.inbox.other-accounts.group">
 			<div className={styles.groupHeader} data-flx="messaging.inbox.other-accounts.group.header">
@@ -396,6 +459,13 @@ const AccountGroup = observer(({activity, showHost}: AccountGroupProps) => {
 						</span>
 					)}
 				</h3>
+				{headerMentionCount > 0 && (
+					<MentionBadge
+						mentionCount={headerMentionCount}
+						size="small"
+						data-flx="messaging.inbox.other-accounts.group.mention-badge"
+					/>
+				)}
 				<Button
 					variant="secondary"
 					small
@@ -419,6 +489,34 @@ const AccountGroup = observer(({activity, showHost}: AccountGroupProps) => {
 						/>
 					))}
 				</ul>
+			)}
+			{(loading || mentionsPending) && !mentionsFailed && activity.mentions.length === 0 && (
+				<ul className={styles.rows} aria-hidden="true" data-flx="messaging.inbox.other-accounts.group.loading">
+					<LoadingRow data-flx="messaging.inbox.other-accounts.group.loading-row" />
+				</ul>
+			)}
+			{mentionsFailed && !loading && (
+				<div className={styles.notice} data-flx="messaging.inbox.other-accounts.group.mentions-failed">
+					<span className={styles.noticeText} data-flx="messaging.inbox.other-accounts.group.mentions-failed.text">
+						{i18n._(MENTIONS_FAILED_DESCRIPTOR)}
+					</span>
+					<Button
+						variant="secondary"
+						small
+						compact
+						onClick={onRetryMentions}
+						data-flx="messaging.inbox.other-accounts.group.mentions-failed.retry"
+					>
+						{i18n._(TRY_AGAIN_DESCRIPTOR)}
+					</Button>
+				</div>
+			)}
+			{mentionsPartial && (
+				<div className={styles.notice} data-flx="messaging.inbox.other-accounts.group.mentions-partial">
+					<span className={styles.noticeText} data-flx="messaging.inbox.other-accounts.group.mentions-partial.text">
+						{i18n._(MENTIONS_PARTIAL_DESCRIPTOR)}
+					</span>
+				</div>
 			)}
 			{activity.mentions.length > 0 && (
 				<>
@@ -445,12 +543,69 @@ const AccountGroup = observer(({activity, showHost}: AccountGroupProps) => {
 export const OtherAccountsInboxSection = observer(() => {
 	const {i18n} = useLingui();
 	const regionId = useId();
-	const available = AccountEngine.available;
-	const accountsWithActivity = AccountEngine.otherAccountsWithActivity;
+	const tabs = isDesktopTabsActive();
+	const available = tabs || AccountEngine.available;
+	const activityKeys = tabs
+		? TabsOtherAccounts.withActivity.map((account) => account.railId)
+		: AccountEngine.otherAccountsWithActivity.map((summary) => summary.accountKey);
 	const collapsed = OtherAccountsInbox.collapsed;
-	const isVisible = available && accountsWithActivity.length > 0;
+	const isVisible = available && activityKeys.length > 0;
+	const pendingRetries = useRef(0);
+	const [pendingStalled, setPendingStalled] = useState(false);
+	const handleRetryMentions = useCallback(() => {
+		pendingRetries.current = 0;
+		setPendingStalled(false);
+		void OtherAccountsInbox.load();
+	}, []);
 	useEffect(() => {
-		if (!isVisible || collapsed) return;
+		if (!tabs) return;
+		TabsOtherAccounts.refreshAccounts();
+		pendingRetries.current = 0;
+		let retryTimer: ReturnType<typeof setTimeout> | null = null;
+		const disposers = [
+			reaction(
+				() => {
+					const filters = MentionFeed.getFilters();
+					return `${filters.includeEveryone}:${filters.includeRoles}`;
+				},
+				() => void OtherAccountsInbox.load(),
+				{fireImmediately: true},
+			),
+			reaction(
+				() => TabsOtherAccounts.revision,
+				() => void OtherAccountsInbox.load(),
+				{delay: ACCOUNTS_CHANGED_RELOAD_DELAY_MS},
+			),
+			reaction(
+				() => (OtherAccountsInbox.loading ? null : TabsOtherAccounts.mentionsPending),
+				(pending) => {
+					if (pending === null || retryTimer !== null) return;
+					if (!pending) {
+						pendingRetries.current = 0;
+						setPendingStalled(false);
+						return;
+					}
+					if (pendingRetries.current >= PENDING_MENTIONS_RETRY_LIMIT) {
+						setPendingStalled(true);
+						return;
+					}
+					pendingRetries.current += 1;
+					retryTimer = setTimeout(() => {
+						retryTimer = null;
+						void OtherAccountsInbox.load();
+					}, PENDING_MENTIONS_RETRY_DELAY_MS);
+				},
+				{fireImmediately: true},
+			),
+		];
+		return () => {
+			for (const dispose of disposers) dispose();
+			if (retryTimer !== null) clearTimeout(retryTimer);
+			OtherAccountsInbox.reset();
+		};
+	}, [tabs]);
+	useEffect(() => {
+		if (tabs || !isVisible || collapsed) return;
 		const dispose = reaction(
 			() =>
 				Array.from(AccountEngine.summaries.values(), (summary) => `${summary.accountKey}:${summary.revision}`).join(
@@ -463,22 +618,30 @@ export const OtherAccountsInboxSection = observer(() => {
 			dispose();
 			OtherAccountsInbox.reset();
 		};
-	}, [isVisible, collapsed]);
+	}, [tabs, isVisible, collapsed]);
 	const handleToggle = useCallback(() => OtherAccountsInbox.toggleCollapsed(), []);
 	if (!isVisible) return null;
-	const mentionCount = AccountEngine.otherAccountsMentionCount;
+	const mentionCount = tabs ? TabsOtherAccounts.mentionCount : AccountEngine.otherAccountsMentionCount;
 	const summaryText =
 		mentionCount > 0
 			? i18n._(MENTIONS_ON_ACCOUNTS_DESCRIPTOR, {
 					mentionCount,
-					accountCount: AccountEngine.otherAccountsWithMentionsCount,
+					accountCount: tabs
+						? TabsOtherAccounts.accountsWithMentionsCount
+						: AccountEngine.otherAccountsWithMentionsCount,
 				})
-			: i18n._(UNREAD_ON_ACCOUNTS_DESCRIPTOR, {accountCount: accountsWithActivity.length});
-	const showHost = accountsSpanSeveralInstances(switcherAccounts());
+			: i18n._(UNREAD_ON_ACCOUNTS_DESCRIPTOR, {accountCount: activityKeys.length});
+	const showHost = tabs ? TabsOtherAccounts.spanSeveralHosts : accountsSpanSeveralInstances(switcherAccounts());
 	const activityByKey = new Map(OtherAccountsInbox.visibleAccounts.map((entry) => [entry.accountKey, entry]));
-	const groups = accountsWithActivity
-		.map((summary) => activityByKey.get(summary.accountKey))
-		.filter((entry): entry is AccountEngineAccountActivity => entry != null);
+	const loadedKeys = new Set(OtherAccountsInbox.activity.map((entry) => entry.accountKey));
+	const groups = tabs
+		? activityKeys.map(
+				(accountKey): AccountEngineAccountActivity =>
+					activityByKey.get(accountKey) ?? {accountKey, channels: [], totalChannelCount: 0, mentions: []},
+			)
+		: activityKeys
+				.map((accountKey) => activityByKey.get(accountKey))
+				.filter((entry): entry is AccountEngineAccountActivity => entry != null);
 	return (
 		<section
 			className={styles.section}
@@ -502,10 +665,10 @@ export const OtherAccountsInboxSection = observer(() => {
 							className={styles.stackAvatars}
 							data-flx="messaging.inbox.other-accounts.summary.avatar-stack"
 						>
-							{accountsWithActivity.map((summary) => (
+							{activityKeys.map((accountKey) => (
 								<OtherAccountAvatar
-									key={summary.accountKey}
-									accountKey={summary.accountKey}
+									key={accountKey}
+									accountKey={accountKey}
 									size={24}
 									data-flx="messaging.inbox.other-accounts.summary.stack-avatar"
 								/>
@@ -534,6 +697,9 @@ export const OtherAccountsInboxSection = observer(() => {
 							key={activity.accountKey}
 							activity={activity}
 							showHost={showHost}
+							loading={tabs && OtherAccountsInbox.loading && !loadedKeys.has(activity.accountKey)}
+							pendingStalled={pendingStalled}
+							onRetryMentions={handleRetryMentions}
 							data-flx="messaging.inbox.other-accounts.group"
 						/>
 					))}

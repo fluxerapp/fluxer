@@ -72,6 +72,7 @@ export type HostToEngineMessage =
 			readonly outcome: EngineTokenPersistOutcome;
 	  }
 	| {readonly type: 'power'; readonly event: EnginePowerEvent}
+	| {readonly type: 'shellHolds'; readonly accountKeys: ReadonlyArray<string>}
 	| {readonly type: 'shutdown'};
 
 export type EngineTokenPersistOutcome = 'persisted' | 'rejected' | 'renderer';

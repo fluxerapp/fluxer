@@ -6,17 +6,14 @@ import {createRefreshThrottle} from '@electron/main/AccountMenu';
 import {buildAccountSwitchMenuItems, onAccountMenuPrivacyChange} from '@electron/main/DesktopTray';
 import {isDirectMessagesAvailable, onDirectMessagesAvailabilityChange} from '@electron/main/JumpList';
 import {onLocaleChange, t} from '@electron/main/MainI18n';
-import {getMainWindow, showWindow} from '@electron/main/Window';
+import {sendToAppContents, showWindow} from '@electron/main/Window';
 import {app, Menu} from 'electron';
 
 const logger = createChildLogger('DockMenu');
 
 function dispatchToRenderer(channel: string): void {
-	const mainWindow = getMainWindow();
-	if (mainWindow && !mainWindow.isDestroyed()) {
-		showWindow();
-		mainWindow.webContents.send(channel);
-	}
+	showWindow();
+	sendToAppContents(channel);
 }
 
 function buildDockMenu(): Menu {

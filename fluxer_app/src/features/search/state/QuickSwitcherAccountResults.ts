@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createHeaderResult} from '@app/features/search/state/QuickSwitcherResultConverters';
+import type {RankedQuickSwitcherResult} from '@app/features/search/state/QuickSwitcherResultGenerators';
 import type {
 	AccountChannelResult,
 	AccountResult,
@@ -16,6 +17,7 @@ import type {
 	AccountEngineChannelActivity,
 	AccountEngineUser,
 } from '@fluxer/desktop_ipc/src/AccountEngineContract';
+import type {DesktopTabsGuildMatch} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 
@@ -60,7 +62,9 @@ const SWITCH_TO_ACCOUNT_DESCRIPTOR = msg({
 const OTHER_ACCOUNT_SECTION_ROW_LIMIT = 5;
 export const OTHER_ACCOUNT_ACTIVITY_CHANNEL_LIMIT = OTHER_ACCOUNT_SECTION_ROW_LIMIT + 1;
 const ACCOUNT_PRIORITY_SCORE = 7;
+const HOST_MATCH_SCORE = 1;
 const QUERY_ACCOUNT_CHANNEL_LIMIT = 20;
+const QUERY_ACCOUNT_CHANNEL_MIN_PER_ACCOUNT = 3;
 const TITLE_MATCH_WEIGHT = 2;
 
 export interface OtherAccountInfo {
@@ -74,15 +78,34 @@ export interface OtherAccountInfo {
 	readonly lastActivityAt: number | null;
 }
 
+export interface OtherAccountMatches {
+	readonly query: string;
+	readonly channelScores: ReadonlyMap<string, number>;
+	readonly guilds: ReadonlyMap<string, ReadonlyArray<DesktopTabsGuildMatch>>;
+}
+
 export interface OtherAccountsContext {
 	readonly accounts: ReadonlyArray<OtherAccountInfo>;
 	readonly activity: ReadonlyMap<string, AccountEngineAccountActivity>;
+	readonly matches: OtherAccountMatches | null;
 	readonly showHost: boolean;
 }
 
-export interface OtherAccountQueryResults {
-	readonly leading: Array<QuickSwitcherResult>;
-	readonly trailing: Array<QuickSwitcherResult>;
+interface ScoredOtherAccountResult<T extends AccountResult | AccountChannelResult> {
+	readonly result: T;
+	readonly score: number;
+}
+
+interface OtherAccountQueryResults {
+	readonly leading: ReadonlyArray<QuickSwitcherResult>;
+	readonly ranked: ReadonlyArray<ScoredOtherAccountResult<AccountResult | AccountChannelResult>>;
+	readonly trailing: ReadonlyArray<QuickSwitcherResult>;
+}
+
+const NO_OTHER_ACCOUNT_RESULTS: OtherAccountQueryResults = {leading: [], ranked: [], trailing: []};
+
+export function accountChannelScoreKey(accountKey: string, channelId: string): string {
+	return `${accountKey}|${channelId}`;
 }
 
 function accountLabel(account: OtherAccountInfo, showHost: boolean, i18n: I18n): string {
@@ -118,36 +141,61 @@ export function accountChannelAccessibleName(result: AccountChannelResult, i18n:
 }
 
 function accountChannelSubtitle(
-	account: OtherAccountInfo,
+	accountName: string,
 	guildName: string | null,
 	underAccountHeader: boolean,
 	i18n: I18n,
 ): string | undefined {
 	if (underAccountHeader) return guildName ?? undefined;
-	if (guildName == null) return account.displayName;
-	return i18n._(COMMUNITY_ON_ACCOUNT_DESCRIPTOR, {communityName: guildName, accountName: account.displayName});
+	if (guildName == null) return accountName;
+	return i18n._(COMMUNITY_ON_ACCOUNT_DESCRIPTOR, {communityName: guildName, accountName});
 }
 
 function toAccountChannelResult(
 	account: OtherAccountInfo,
 	channel: AccountEngineChannelActivity,
 	underAccountHeader: boolean,
+	showHost: boolean,
 	i18n: I18n,
 ): AccountChannelResult {
 	const guildName = isDirectChannel(channel) ? null : channel.guildName;
+	const accountName = accountLabel(account, showHost, i18n);
 	return {
 		type: QuickSwitcherResultTypes.ACCOUNT_CHANNEL,
 		id: `${account.accountKey}|${channel.channelId}`,
 		title: accountChannelTitle(channel, i18n),
-		subtitle: accountChannelSubtitle(account, guildName, underAccountHeader, i18n),
+		subtitle: accountChannelSubtitle(accountName, guildName, underAccountHeader, i18n),
 		accountKey: account.accountKey,
-		accountName: account.displayName,
+		accountName,
 		channelId: channel.channelId,
 		guildId: channel.guildId,
 		guildName,
 		channelType: channel.type,
 		mentionCount: channel.mentionCount,
 		unread: channel.unread || channel.mentionCount > 0,
+	};
+}
+
+function toAccountGuildResult(
+	account: OtherAccountInfo,
+	guild: DesktopTabsGuildMatch,
+	showHost: boolean,
+	i18n: I18n,
+): AccountChannelResult {
+	const accountName = accountLabel(account, showHost, i18n);
+	return {
+		type: QuickSwitcherResultTypes.ACCOUNT_CHANNEL,
+		id: `${account.accountKey}|guild|${guild.guildId}`,
+		title: guild.name,
+		subtitle: accountName,
+		accountKey: account.accountKey,
+		accountName,
+		channelId: null,
+		guildId: guild.guildId,
+		guildName: null,
+		channelType: null,
+		mentionCount: 0,
+		unread: false,
 	};
 }
 
@@ -209,7 +257,9 @@ export function generateOtherAccountSections(context: OtherAccountsContext, i18n
 				accountKey: account.accountKey,
 			}),
 		);
-		for (const channel of shown) results.push(toAccountChannelResult(account, channel, true, i18n));
+		for (const channel of shown) {
+			results.push(toAccountChannelResult(account, channel, true, channelLabelShowsHost(context), i18n));
+		}
 		const total = Math.max(activity.totalChannelCount, channels.length);
 		const moreCount = total - shown.length;
 		if (moreCount > 0) results.push(toAccountResult(account, context.showHost, i18n, moreCount));
@@ -227,19 +277,57 @@ function bestScore(values: ReadonlyArray<string | null>, query: string): number 
 	return best;
 }
 
-export function searchOtherAccounts(
+function compareScored<T extends AccountResult | AccountChannelResult>(
+	left: ScoredOtherAccountResult<T>,
+	right: ScoredOtherAccountResult<T>,
+): number {
+	if (left.score !== right.score) return right.score - left.score;
+	if (left.result.mentionCount !== right.result.mentionCount)
+		return right.result.mentionCount - left.result.mentionCount;
+	return left.result.title.localeCompare(right.result.title);
+}
+
+function channelLabelShowsHost(context: OtherAccountsContext): boolean {
+	return context.matches !== null && context.showHost;
+}
+
+function channelScore(
+	account: OtherAccountInfo,
+	channel: AccountEngineChannelActivity,
+	context: OtherAccountsContext,
+	query: string,
+	i18n: I18n,
+): number {
+	if (context.matches !== null && context.matches.query === query) {
+		return context.matches.channelScores.get(accountChannelScoreKey(account.accountKey, channel.channelId)) ?? 0;
+	}
+	return bestScore(
+		[
+			accountChannelTitle(channel, i18n),
+			channel.guildName,
+			...channel.recipients.flatMap((user) => [user.globalName, user.username]),
+		],
+		query,
+	);
+}
+
+function accountScore(account: OtherAccountInfo, query: string): number {
+	const nameScore = bestScore([account.displayName, account.username], query);
+	if (nameScore > 0) return nameScore;
+	return bestScore([account.host], query) > 0 ? HOST_MATCH_SCORE : 0;
+}
+
+function searchOtherAccountsOutsideTabs(
 	query: string,
 	context: OtherAccountsContext,
 	i18n: I18n,
 ): OtherAccountQueryResults {
-	const trimmed = query.trim();
-	if (trimmed.length === 0) return {leading: [], trailing: []};
-	const leading: Array<{result: AccountResult; score: number}> = [];
-	const trailingAccounts: Array<{result: AccountResult; score: number}> = [];
-	const channelMatches: Array<{result: AccountChannelResult; score: number}> = [];
+	const leading: Array<ScoredOtherAccountResult<AccountResult>> = [];
+	const trailingAccounts: Array<ScoredOtherAccountResult<AccountResult>> = [];
+	const channelMatches: Array<ScoredOtherAccountResult<AccountChannelResult>> = [];
 	for (const account of context.accounts) {
-		const nameScore = bestScore([account.displayName, account.username], trimmed);
-		const score = Math.max(nameScore, bestScore([account.host], trimmed));
+		const nameScore = bestScore([account.displayName, account.username], query);
+		const score = Math.max(nameScore, bestScore([account.host], query));
 		if (score > 0) {
 			const entry = {result: toAccountResult(account, context.showHost, i18n), score};
 			if (nameScore >= ACCOUNT_PRIORITY_SCORE) leading.push(entry);
@@ -248,34 +336,66 @@ export function searchOtherAccounts(
 		const activity = context.activity.get(account.accountKey);
 		if (activity == null) continue;
 		for (const channel of activity.channels) {
-			const title = accountChannelTitle(channel, i18n);
-			const channelScore = Math.max(
-				bestScore([title], trimmed) * TITLE_MATCH_WEIGHT,
+			const score = Math.max(
+				bestScore([accountChannelTitle(channel, i18n)], query) * TITLE_MATCH_WEIGHT,
 				bestScore(
 					[channel.guildName, ...channel.recipients.flatMap((user) => [user.globalName, user.username])],
-					trimmed,
+					query,
 				),
 			);
-			if (channelScore > 0)
-				channelMatches.push({result: toAccountChannelResult(account, channel, false, i18n), score: channelScore});
+			if (score > 0) channelMatches.push({result: toAccountChannelResult(account, channel, false, false, i18n), score});
 		}
 	}
-	const byScore = <T extends {result: {mentionCount: number; title: string}; score: number}>(left: T, right: T) => {
-		if (left.score !== right.score) return right.score - left.score;
-		if (left.result.mentionCount !== right.result.mentionCount)
-			return right.result.mentionCount - left.result.mentionCount;
-		return left.result.title.localeCompare(right.result.title);
-	};
 	return {
-		leading: leading.sort(byScore).map((entry) => entry.result),
+		leading: leading.sort(compareScored).map((entry) => entry.result),
+		ranked: [],
 		trailing: [
-			...trailingAccounts.sort(byScore).map((entry) => entry.result),
+			...trailingAccounts.sort(compareScored).map((entry) => entry.result),
 			...channelMatches
-				.sort(byScore)
+				.sort(compareScored)
 				.slice(0, QUERY_ACCOUNT_CHANNEL_LIMIT)
 				.map((entry) => entry.result),
 		],
 	};
+}
+
+export function searchOtherAccounts(
+	query: string,
+	context: OtherAccountsContext,
+	i18n: I18n,
+): OtherAccountQueryResults {
+	const trimmed = query.trim();
+	if (trimmed.length === 0) return NO_OTHER_ACCOUNT_RESULTS;
+	if (context.matches === null) return searchOtherAccountsOutsideTabs(trimmed, context, i18n);
+	const accounts: Array<ScoredOtherAccountResult<AccountResult | AccountChannelResult>> = [];
+	const channelsByAccount: Array<Array<ScoredOtherAccountResult<AccountChannelResult>>> = [];
+	for (const account of context.accounts) {
+		const score = accountScore(account, trimmed);
+		if (score > 0) accounts.push({result: toAccountResult(account, context.showHost, i18n), score});
+		const activity = context.activity.get(account.accountKey);
+		if (activity == null) continue;
+		const channels: Array<ScoredOtherAccountResult<AccountChannelResult>> = [];
+		if (context.matches.query === trimmed) {
+			for (const guild of context.matches.guilds.get(account.accountKey) ?? []) {
+				if (guild.score > 0) {
+					channels.push({result: toAccountGuildResult(account, guild, context.showHost, i18n), score: guild.score});
+				}
+			}
+		}
+		for (const channel of activity.channels) {
+			const score = channelScore(account, channel, context, trimmed, i18n);
+			if (score > 0) {
+				channels.push({result: toAccountChannelResult(account, channel, false, context.showHost, i18n), score});
+			}
+		}
+		if (channels.length > 0) channelsByAccount.push(channels);
+	}
+	const perAccount = Math.max(
+		QUERY_ACCOUNT_CHANNEL_MIN_PER_ACCOUNT,
+		Math.floor(QUERY_ACCOUNT_CHANNEL_LIMIT / Math.max(1, channelsByAccount.length)),
+	);
+	const channels = channelsByAccount.flatMap((entries) => entries.sort(compareScored).slice(0, perAccount));
+	return {leading: [], ranked: [...accounts, ...channels].sort(compareScored), trailing: []};
 }
 
 export function listOtherAccountResults(context: OtherAccountsContext, i18n: I18n): Array<AccountResult> {
@@ -285,8 +405,21 @@ export function listOtherAccountResults(context: OtherAccountsContext, i18n: I18
 }
 
 export function mergeWithOtherAccountResults(
-	currentAccountResults: ReadonlyArray<QuickSwitcherResult>,
+	currentAccountResults: ReadonlyArray<RankedQuickSwitcherResult>,
 	otherAccountResults: OtherAccountQueryResults,
 ): Array<QuickSwitcherResult> {
-	return [...otherAccountResults.leading, ...currentAccountResults, ...otherAccountResults.trailing];
+	const {leading, ranked, trailing} = otherAccountResults;
+	const merged: Array<QuickSwitcherResult> = [...leading];
+	let next = 0;
+	let floor = Number.POSITIVE_INFINITY;
+	for (const current of currentAccountResults) {
+		floor = Math.min(floor, current.score);
+		while (next < ranked.length && ranked[next].score > floor) {
+			merged.push(ranked[next].result);
+			next += 1;
+		}
+		merged.push(current.result);
+	}
+	for (const entry of ranked.slice(next)) merged.push(entry.result);
+	return [...merged, ...trailing];
 }

@@ -349,7 +349,16 @@ function currentGuildBlacklist(): ReadonlySet<string> {
 	return new Set(guildId == null ? [] : [guildId]);
 }
 
-export function generateGeneralResults(search: string, context: SearchContext, i18n: I18n): Array<QuickSwitcherResult> {
+export interface RankedQuickSwitcherResult {
+	readonly result: QuickSwitcherResult;
+	readonly score: number;
+}
+
+export function rankGeneralResults(
+	search: string,
+	context: SearchContext,
+	i18n: I18n,
+): Array<RankedQuickSwitcherResult> {
 	const {confusables, sets, sources} = context;
 	const runCategories = (limit: number): Array<Array<RankedCandidate>> => [
 		toRanked(
@@ -379,7 +388,7 @@ export function generateGeneralResults(search: string, context: SearchContext, i
 			return true;
 		})
 		.sort(compareRanked)
-		.map((ranked) => rankedToResult(ranked, i18n));
+		.map((ranked) => ({result: rankedToResult(ranked, i18n), score: ranked.score / SCORE_SCALE}));
 }
 
 function listRecentAuthors(sets: CandidateSets): Array<Candidate> {

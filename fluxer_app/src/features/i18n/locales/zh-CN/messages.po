@@ -1885,6 +1885,11 @@ msgstr "{displayedUnreadDmCount, plural, other {# 条未读私信}}"
 msgid "{displayName} is now your friend!"
 msgstr "{displayName} 已成为你的好友！"
 
+#. Desktop tabs. Accessible name of an account on the rail. {host} is the instance host such as fluxer.com.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "{displayName} on {host}"
+msgstr ""
+
 #. Toast title announcing an incoming friend request.
 #: src/features/ui/state/Notification.ts
 msgid "{displayName} sent you a friend request"
@@ -2201,6 +2206,21 @@ msgstr "{label} 文件过大。请选择小于 {maxSizeLabel} 的文件。"
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/hooks/useGuildImageAssetField.tsx
 msgid "{label} images cannot be animated. Use a static image."
 msgstr "{label} 图片不支持动图。请使用静态图片。"
+
+#. Desktop tabs. Accessible name of a tab with unread mentions. {label} is the tab name such as a channel name.
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+msgid "{label}, {count, plural, one {# mention} other {# mentions}}"
+msgstr ""
+
+#. Desktop tabs. Accessible name of a tab whose channel has your ongoing call. {label} is the tab name, possibly followed by its unread state.
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+msgid "{label}, in a call"
+msgstr ""
+
+#. Desktop tabs. Accessible name of a tab with unread messages. {label} is the tab name.
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+msgid "{label}, unread messages"
+msgstr ""
 
 #: src/features/user/components/modals/tabs/LanguageTab.tsx
 msgid "{languageName} flag"
@@ -3055,11 +3075,26 @@ msgstr "{username} 将 {name} 关注到了此频道。在那里发布的消息�
 msgid "{username} has left the group."
 msgstr "{username} 退出了群聊。"
 
+#. Desktop tabs. Body of the leave call dialog. {channel} is the channel name.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "{username} is in a call in {channel}."
+msgstr ""
+
+#. Desktop tabs. Body of the leave call dialog when the call has no channel name. {username} is the account.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "{username} is in a call."
+msgstr ""
+
 #. Plain text of the system message posted when someone goes on stage in a stage channel.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "{username} is now on stage."
 msgstr "{username} 已上台。"
+
+#. Desktop tabs. Second tooltip line on the account rail. {host} is the instance host such as fluxer.com.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "{username} on {host}"
+msgstr ""
 
 #. Option under "Theme to edit" for the current account's own theme. {username} is the account's username and {instanceName} is the instance it is on, like fluxer.app.
 #: src/features/theme_settings/components/ThisAccountSection.tsx
@@ -3949,6 +3984,7 @@ msgstr "账号已被暂时封禁"
 msgid "Account too new"
 msgstr "账号太新"
 
+#. Desktop tabs. Accessible name of the account rail on the left edge of the window.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short heading in the keyboard shortcuts cheatsheet for shortcuts that switch between signed-in accounts.
@@ -4251,9 +4287,12 @@ msgid "Add action."
 msgstr "添加操作。"
 
 #. Button on the startup screen shown when the current account's instance is offline or not responding. Restarts the app signed out so the person can sign in to an account on any instance. The current account stays saved.
+#. Desktop tabs. Button and tooltip at the bottom of the account rail that starts signing in to another account.
 #. Last tile in the account switcher grid, and the title of the step it opens, where another saved account is added by signing in or registering.
 #: src/features/app/components/BootstrapErrorScreen.tsx
+#: src/features/app/components/floating/UserAreaPopout.tsx
 #: src/features/auth/components/accounts/account_switcher_modal/AccountSwitcherAuthFlow.tsx
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Add an account"
 msgstr "添加账号"
 
@@ -7015,8 +7054,10 @@ msgstr "离开"
 
 #. Accessible label of the back button on the Plutonium page in the mobile layout.
 #. Button in the Operator Pass checkout dialog that goes back to the previous step.
+#. Desktop tabs. Button that goes back in the history of the current tab.
 #: src/features/auth/flow/IpAuthorizationScreen.tsx
 #: src/features/connection/components/modals/AddConnectionModal.tsx
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/guild/components/modals/add_guild_modal/GuildCreateForm.tsx
 #: src/features/guild/components/modals/add_guild_modal/GuildJoinForm.tsx
 #: src/features/guild/components/modals/add_guild_modal/TemplateImportForm.tsx
@@ -7589,10 +7630,12 @@ msgstr "为消息添加书签，以便稍后查看。"
 msgid "Bookmarked."
 msgstr "已添加书签。"
 
+#. Desktop tabs. Label of a tab showing saved messages.
 #. Short label in the bookmarks bottom sheet. Keep it concise.
 #. Short label in the saved messages page. Keep it concise.
 #. Tab label in the inbox popout listing the user bookmarks.
 #: src/features/channel/components/modals/BookmarksBottomSheet.tsx
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/messaging/components/pages/SavedMessagesPage.tsx
 #: src/features/messaging/components/popouts/InboxPopout.tsx
 msgid "Bookmarks"
@@ -8224,6 +8267,7 @@ msgstr "无法在此上传文件"
 #. Button that closes the device logout confirmation without changes.
 #. Button that closes the regenerate backup codes confirmation without changes.
 #. Button that closes the reset app data confirmation without changing anything.
+#. Desktop tabs. Button that closes a dialog without doing anything.
 #. Generic secondary-button label that dismisses a modal/sheet/form without saving.
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/auth/components/modals/AccountDeleteModal.tsx
@@ -8259,6 +8303,7 @@ msgstr "无法在此上传文件"
 #: src/features/moderation/components/modals/RemoveTimeoutModal.tsx
 #: src/features/moderation/components/modals/TimeoutMemberModal.tsx
 #: src/features/platform/crash_reports/ResetAppDataDialog.tsx
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/theme/components/modals/ThemeAcceptModal.tsx
 #: src/features/user/components/modals/BouncedEmailChangeModal.tsx
 #: src/features/user/components/modals/EmailChangeModal.tsx
@@ -8312,6 +8357,13 @@ msgstr "取消请求"
 #: src/features/app/components/dialogs/components/plutonium/SubscriptionActions.tsx
 msgid "Cancel scheduled switch"
 msgstr "取消已安排的切换"
+
+#. Desktop tabs. Button in the window title bar while adding another account. Closes the sign-in screen and goes back to the account that was open before.
+#. Desktop tabs. Menu item on the account being signed in that stops the sign-in and removes it from the rail.
+#: src/features/desktop_tabs/components/PendingSignInCancel.tsx
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Cancel sign-in"
+msgstr ""
 
 #. Billing button that starts subscription cancellation.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -10130,6 +10182,27 @@ msgstr "关闭媒体查看器"
 msgid "Close modal"
 msgstr "关闭弹窗"
 
+#. Desktop tabs. Tab menu item that closes every other tab except pinned tabs.
+#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+msgid "Close other tabs"
+msgstr ""
+
+#. Desktop tabs. Button on a tab that closes it.
+#. Desktop tabs. Tab menu item that closes the tab.
+#. Keyboard shortcut label for desktop tabs. Closes the current tab.
+#. macOS File menu item in desktop tabs mode. Closes the current tab.
+#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/input/state/InputKeybind.ts
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Close tab"
+msgstr ""
+
+#. Desktop tabs. Tab menu item that closes the tabs after this one except pinned tabs.
+#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+msgid "Close tabs to the right"
+msgstr ""
+
 #. Body of the close confirmation alert for a group DM. Reassures that the DM can be reopened.
 #: src/features/channel/components/direct_message/useDMListItemHandlers.tsx
 msgid "Close this group DM? You can reopen it anytime."
@@ -10151,8 +10224,11 @@ msgid "Close to tray"
 msgstr "关闭时最小化到托盘"
 
 #. Button label in a popped-out voice window titlebar that closes the popped-out window.
+#. Desktop tabs. Window button above an account that crashed.
 #. Short label in the app layout native titlebar.
+#. macOS File menu item in desktop tabs mode. Closes the window.
 #: src/features/app/components/layout/NativeWindowControls.tsx
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/ui/popout_window/PopoutTitlebar.tsx
 msgid "Close window"
 msgstr "关闭窗口"
@@ -12400,6 +12476,11 @@ msgstr "无法加载举报表单。"
 #: src/features/guild/components/modals/add_guild_modal/TemplateImportForm.tsx
 msgid "Couldn't load the template automatically. Open the link below in your browser, then copy the entire JSON response and paste it into the box."
 msgstr "无法自动加载模板。请在浏览器中打开下面的链接，然后复制整个 JSON 响应并粘贴到框中。"
+
+#. Shown in the inbox under another signed-in account when its recent mentions could not be loaded.
+#: src/features/messaging/components/popouts/inbox/OtherAccountsInboxSection.tsx
+msgid "Couldn't load this account's mentions."
+msgstr "无法加载此账号的提及。"
 
 #: src/features/user/components/modals/tabs/applications_tab/ApplicationDetail.tsx
 msgid "Couldn't load this application"
@@ -17470,11 +17551,13 @@ msgstr "说明问题以发送举报。"
 msgid "Explicit content filter setting"
 msgstr "露骨内容过滤设置"
 
+#. Desktop tabs. Label of a tab showing the Explore page where people find communities.
 #. Join source label on the community members page. Shown when the member found the community in Explore.
 #. Name of the Explore page, shown in an inline chat link that opens it.
 #. Short label in the Explore page header.
 #: src/features/app/components/layout/DiscoveryGuildHeader.tsx
 #: src/features/channel/components/guild_members_page/MemberTableRow.tsx
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/navigation/utils/AppPageLinks.ts
 msgid "Explore"
 msgstr "探索"
@@ -17988,8 +18071,10 @@ msgstr "收藏的 GIF"
 msgid "Favorite group DM"
 msgstr "收藏群聊"
 
+#. Desktop tabs. Label of a tab showing favorites.
 #. Name of Favorites, the collection of images, GIFs, videos, stickers and links someone keeps. Used as a tab, a heading and a settings tab.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Favorites"
@@ -18420,6 +18505,30 @@ msgstr "Fluxer 无权写入此文件夹。请选择其他文件夹或更改其�
 msgid "Fluxer Labs"
 msgstr "Fluxer Labs"
 
+#. Body of the restart dialog when turning desktop tabs off.
+#. Desktop tabs. Body of the dialog shown before turning tabs off.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Fluxer needs to restart to turn tabs off."
+msgstr ""
+
+#. Body of the restart dialog when turning desktop tabs off while a call is active.
+#. Desktop tabs. Body of the dialog shown before turning tabs off while a call is active.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Fluxer needs to restart to turn tabs off. Your call will end."
+msgstr ""
+
+#. Body of the restart dialog when turning desktop tabs on.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Fluxer needs to restart to turn tabs on."
+msgstr ""
+
+#. Body of the restart dialog when turning desktop tabs on while a call is active.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Fluxer needs to restart to turn tabs on. Your call will end."
+msgstr ""
+
 #. Description of the switch that keeps copies of favorites on this computer.
 #: src/features/favorites/components/FavoritesSettings.tsx
 msgid "Fluxer saves every favorite as a file in a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
@@ -18824,10 +18933,12 @@ msgstr "表单"
 msgid "Forum"
 msgstr "论坛"
 
+#. Desktop tabs. Button that goes forward in the history of the current tab.
 #. Message context menu item that opens the forward-to-channel picker.
 #. Tooltip on the forward button in the inline message hover action bar.
 #: src/features/channel/components/MessageActionBar.tsx
 #: src/features/channel/components/MessageActionMenu.tsx
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 msgid "Forward"
 msgstr "转发"
 
@@ -18989,12 +19100,14 @@ msgstr "好友用户名"
 msgid "Friendly bot"
 msgstr "友好机器人"
 
+#. Desktop tabs. Label of a tab showing the friends list.
 #. Quick switcher tab label that lists friends.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Sidebar home button tooltip when the instance turns direct messages off but keeps friends.
 #: src/features/app/components/layout/sidebar_nav/FluxerButton.tsx
 #: src/features/channel/components/direct_message/DirectMessageList.tsx
 #: src/features/connection/components/modals/EditConnectionModal.tsx
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/search/utils/QuickSwitcherModalUtils.tsx
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Friends"
@@ -19832,6 +19945,11 @@ msgstr "前往登录"
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Go to sixth community"
 msgstr "前往第六个社区"
+
+#. Keyboard shortcut label for desktop tabs. {number} is the tab position from 1 to 9.
+#: src/features/input/state/InputKeybind.ts
+msgid "Go to tab {number}"
+msgstr ""
 
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
@@ -21246,9 +21364,16 @@ msgstr "在“操作系统”模式下，上方列出的词典仅供参考。如
 msgid "In a browser, push-to-talk only works while the {PRODUCT_NAME} tab is focused. Install the desktop app for system-wide push-to-talk."
 msgstr "在浏览器中，按住说话仅在 {PRODUCT_NAME} 标签页处于焦点时可用。安装桌面应用即可全局使用按住说话。"
 
+#. Desktop tabs. Part of the accessible name of an account on the rail that is in a call.
 #: src/features/app/components/floating/UserAreaPopout.tsx
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "In a call"
 msgstr "通话中"
+
+#. Desktop tabs. Third tooltip line on the account rail. {duration} is a timer such as 4:05 or 1:02:30.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "In a call for {duration}"
+msgstr ""
 
 #. Tooltip on the anonymous poll icon in a small group, when the vote counts are shown while the poll is open. Others could work out how you voted from which count went up.
 #: src/features/messaging/components/poll/PollPrivacyLine.tsx
@@ -22745,6 +22870,7 @@ msgstr "延迟图表"
 
 #. Button label that dismisses the update modal without taking action.
 #. Button that closes the restart prompt without restarting.
+#. Desktop tabs. Button that postpones the update so the call continues.
 #. Native desktop dialog button that closes an update dialog without updating.
 #. Short label in the desktop settings tab. Keep it concise.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -22840,7 +22966,9 @@ msgstr "退出 {threadName}？这是私密子区，除非有人再次添加你�
 msgid "Leave blank for a random username"
 msgstr "留空则随机生成用户名"
 
+#. Desktop tabs. Confirm button that ends the call and continues.
 #. Destructive button in the mobile direct-call lobby bottom sheet. Disconnects from the call.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Leave call"
 msgstr "离开通话"
@@ -22869,6 +22997,11 @@ msgstr "退出私密子区"
 #: src/features/guild/hooks/useLeaveGroup.tsx
 msgid "Leave silently"
 msgstr "静默退出"
+
+#. Desktop tabs. Title of the dialog shown before unloading or signing out of the account that is in a call.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Leave the call?"
+msgstr ""
 
 #. Button for a stage speaker that moves them back to the audience and turns off their camera and screen share. They stay connected and keep listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -24106,8 +24239,10 @@ msgstr "最大文件大小：{BACKGROUND_MEDIA_MAX_SIZE_LABEL}。"
 msgid "Max visible count"
 msgstr "最大可见数量"
 
+#. Desktop tabs. Window button above an account that crashed.
 #. Short label in the app layout native titlebar.
 #: src/features/app/components/layout/NativeWindowControls.tsx
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Maximize window"
 msgstr "最大化窗口"
 
@@ -24530,8 +24665,10 @@ msgid "Mention this role?"
 msgstr "要提及此身份组吗？"
 
 #. Column header in the notification overrides table. Short label for the Only mentions option. Standalone word.
+#. Desktop tabs. Label of a tab showing recent mentions.
 #. Generic section / tab label for the mentions inbox.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/guild/components/modals/GuildNotificationSettingsModal.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -24559,6 +24696,11 @@ msgstr "提及你的消息会在这里显示 {retentionDays} 天。"
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogSharedMessages.ts
 msgid "Mentions only"
 msgstr "仅提及我的消息"
+
+#. Desktop tabs. Part of the accessible name of an account on the rail, read after the account name. {count} is a number. Plural forms are not available here, so keep the number after a colon.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Mentions: {count}"
+msgstr ""
 
 #: src/features/input/utils/KeybindUtils.ts
 msgctxt "keyboard-key-name"
@@ -24998,8 +25140,10 @@ msgstr "最小化到菜单栏"
 msgid "Minimize to tray"
 msgstr "最小化到托盘"
 
+#. Desktop tabs. Window button above an account that crashed.
 #. Short label in the app layout native titlebar.
 #: src/features/app/components/layout/NativeWindowControls.tsx
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Minimize window"
 msgstr "最小化窗口"
 
@@ -25344,7 +25488,9 @@ msgstr "在编辑器和应用间切换"
 msgid "Move device to…"
 msgstr "将设备移至…"
 
+#. Desktop tabs. Account rail menu item that moves the account one place down.
 #. Menu item on a turned-on theme in Settings > Themes. Moves the theme down in the list so it applies later and wins over themes above it.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/theme_settings/components/YourThemesSection.tsx
 msgid "Move down"
 msgstr "向下移动"
@@ -25421,7 +25567,9 @@ msgstr "移到听众席"
 msgid "Move to…"
 msgstr "移至…"
 
+#. Desktop tabs. Account rail menu item that moves the account one place up.
 #. Menu item on a turned-on theme in Settings > Themes. Moves the theme up in the list so it applies earlier, and themes below it win when they change the same thing.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/theme_settings/components/YourThemesSection.tsx
 msgid "Move up"
 msgstr "上移"
@@ -25485,6 +25633,11 @@ msgstr "多重身份验证"
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
 msgid "Multi-line"
 msgstr "多行"
+
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Multiple accounts"
+msgstr ""
 
 #. Community category in Explore tabs, search filters and community settings.
 #: src/features/discovery/utils/DiscoveryCategoryLabels.ts
@@ -26191,6 +26344,11 @@ msgstr "新设置"
 msgid "New settings stay here for 30 days."
 msgstr "新设置将在此处保留 30 天。"
 
+#. Desktop tabs. Button after the last tab that opens a new tab.
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+msgid "New tab"
+msgstr ""
+
 #. Title of the pane used to start a new thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "New thread"
@@ -26232,6 +26390,11 @@ msgstr "下一个"
 #: src/features/messaging/components/modals/media_modal/shared.ts
 msgid "Next attachment"
 msgstr "下一个附件"
+
+#. Keyboard shortcut label for desktop tabs. Moves to the next tab.
+#: src/features/input/state/InputKeybind.ts
+msgid "Next tab"
+msgstr ""
 
 #. Security settings: second paragraph of the confirmation modal for turning on passkey-based two-factor authentication. The button below it opens the passkey prompt of the browser or device.
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
@@ -26648,8 +26811,10 @@ msgstr "未找到共同社区。"
 msgid "No mutual friends found."
 msgstr "没有共同好友。"
 
+#. Desktop tabs. Toast shown when the jump to mention shortcut finds no unread mention on another account.
 #. Toast shown when the jump to mention shortcut finds no unread mention on any other signed-in account.
 #: src/features/app/keybindings/keybind_manager/handlers/accountHandlers.ts
+#: src/features/desktop_tabs/state/DesktopTabsCommands.ts
 msgid "No new mentions on your other accounts."
 msgstr "你的其他账号没有新消息提及。"
 
@@ -27140,9 +27305,16 @@ msgstr "页面未找到"
 msgid "Not listed."
 msgstr "未列出。"
 
+#. Desktop tabs. Third tooltip line for an account that is signed in but not loaded to save memory.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Not loaded"
+msgstr ""
+
 #. Button in the bar above the message box that hides the send gift question. The gift stays ready to send.
 #. Button that cancels a subscription billing change.
+#. Button that closes the restart dialog without changing the tabs setting.
 #. Button that dismisses the optional passkey offer.
+#. Desktop tabs. Button that closes the restart dialog without turning tabs off.
 #. Quiet secondary button that skips one macOS permission for now.
 #. Secondary button on the voice-session-restore nagbar. Dismisses the reconnect prompt.
 #. Secondary button that closes the one-time Linux app menu prompt without creating the entry.
@@ -27161,7 +27333,9 @@ msgstr "未列出。"
 #: src/features/gift/components/ChatGiftSendBar.tsx
 #: src/features/permissions/system/components/MacPermissionPrompt.tsx
 #: src/features/platform/components/LinuxAppMenuEntryPromptGate.tsx
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/modals/tabs/account_security_tab/RecoveryKitSettings.tsx
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/RecoveryKitReminderGate.tsx
 msgid "Not now"
 msgstr "暂不"
@@ -27306,8 +27480,10 @@ msgstr "通知提示音"
 msgid "Notification volume"
 msgstr "通知音量"
 
+#. Desktop tabs. Label of a tab showing notifications.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/app/components/layout/MobileBottomNav.tsx
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/notification/components/pages/NotificationsPage.tsx
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Notifications"
@@ -27853,6 +28029,7 @@ msgstr "不透明度"
 #. Action button on a Linux desktop notification. Imperative verb: opens the message the notification is about.
 #. Action in the Added to Favorites toast that opens the Favorites tab of the picker.
 #. Button label that opens the source settings section for an advanced setting.
+#. Desktop tabs. Account rail menu item that shows this account.
 #: src/features/favorites/commands/FavoriteItemCommands.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedSettingRow.tsx
@@ -28034,6 +28211,11 @@ msgstr "打开通话界面"
 #: src/features/channel/components/channel_header/shared.ts
 msgid "Open channel details for {channelName}"
 msgstr "打开“{channelName}”的频道详情"
+
+#. Settings entry description for desktop tabs. "other instances" means self-hosted Fluxer instances.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Open channels and DMs in tabs, and keep several accounts signed in at once, on Fluxer and on other instances. Fluxer restarts to turn this on or off."
+msgstr ""
 
 #. Context-menu action that opens a voice channel's embedded chat view without connecting to voice.
 #. Tooltip and accessible label for the chat icon shown beside a voice channel in the channel list.
@@ -28247,6 +28429,11 @@ msgstr "打开菜单"
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Open menu icon"
 msgstr "打开菜单图标"
+
+#. Keyboard shortcut label for desktop tabs. Opens a new tab with the quick switcher.
+#: src/features/input/state/InputKeybind.ts
+msgid "Open new tab"
+msgstr ""
 
 #. Button in the invite accept modal that switches to the signed-in account on another instance and opens the invite there, used when the account name is unknown. instanceName is a server or instance domain.
 #: src/features/invite/components/modals/InviteAcceptModal.tsx
@@ -28520,7 +28707,9 @@ msgstr "操作系统"
 msgid "Operator certificate"
 msgstr "Operator 证书"
 
+#. Desktop tabs. Label of a tab showing the Operator Pass page. Operator Pass is a product name.
 #. Product name of the Operator Pass, shown as a link on the Plutonium page that opens the Operator Pass page on the website.
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Operator Pass"
 msgstr "Operator Pass"
@@ -29720,10 +29909,20 @@ msgstr "将此频道中的任意消息置顶或取消置顶。"
 msgid "Pin or unpin any message."
 msgstr "置顶或取消置顶任何消息。"
 
+#. Keyboard shortcut label for desktop tabs. Pins or unpins the current tab.
+#: src/features/input/state/InputKeybind.ts
+msgid "Pin or unpin tab"
+msgstr ""
+
 #. Post menu action that pins a forum post to the top of the forum.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "Pin post"
 msgstr "置顶帖子"
+
+#. Desktop tabs. Tab menu item that pins the tab so navigating away opens a new tab instead.
+#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+msgid "Pin tab"
+msgstr ""
 
 #. Body of the confirmation alert shown when pinning a message.
 #: src/features/channel/components/MessageActionUtils.tsx
@@ -30390,6 +30589,11 @@ msgstr "最近使用的频道"
 msgid "Previous hour"
 msgstr "过去 1 小时"
 
+#. Keyboard shortcut label for desktop tabs. Moves to the previous tab.
+#: src/features/input/state/InputKeybind.ts
+msgid "Previous tab"
+msgstr ""
+
 #. Label for the SHA-256 fingerprint of the instance certificate the person trusted before it changed.
 #: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
 msgid "Previously trusted fingerprint"
@@ -30512,7 +30716,9 @@ msgstr "继续"
 msgid "Processing"
 msgstr "处理中"
 
+#. Desktop tabs. Label of a tab opening the profile of someone whose name is not loaded yet.
 #. User settings tab for editing the current user profile.
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/user/components/settings_utils/SettingsConstants.tsx
 msgid "Profile"
 msgstr "个人资料"
@@ -31626,6 +31832,7 @@ msgstr "松开延迟"
 
 #. Button on the crash screen that reloads the app.
 #. Button on the crash screen that reloads the app.
+#. Desktop tabs. Button that reloads an account after it crashed.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Troubleshooting menu item. Reloads the renderer process. Keep short.
 #: src/features/app/components/ErrorFallback.tsx
@@ -32989,6 +33196,13 @@ msgstr "分辨率"
 msgid "Resolved previews and rich embeds, not uploads"
 msgstr "已解析的预览和富媒体嵌入，而非上传内容"
 
+#. Button that restarts the desktop app to apply the tabs setting.
+#. Desktop tabs. Button that applies the update now and ends the call.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Restart"
+msgstr ""
+
 #. Tray menu item that restarts the desktop app process.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Restart {appName}"
@@ -33011,6 +33225,13 @@ msgstr "请重启 {productName} 以使此更改生效，因为 Linux 桌面无�
 msgid "Restart {productName}?"
 msgstr "重启 {productName}？"
 
+#. Desktop tabs. Title of the dialog shown before turning tabs off.
+#. Title of the dialog shown before turning desktop tabs on or off.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Restart Fluxer?"
+msgstr ""
+
 #. Button in the instance selector that restarts the desktop app after trusting a replacement certificate.
 #. Confirm button that restarts the desktop app.
 #. Short label in the desktop settings tab. Keep it concise.
@@ -33024,6 +33245,11 @@ msgstr "立即重启"
 #: src/features/channel/components/channel_header_components/UpdaterIcon.tsx
 msgid "Restart to update"
 msgstr "重启以更新"
+
+#. Desktop tabs. Title of the dialog shown before applying an update while a call is active.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Restart to update?"
+msgstr ""
 
 #. Status line in the desktop update window right before the desktop app restarts to apply an update.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -36504,9 +36730,11 @@ msgid "Sidebar"
 msgstr "侧边栏"
 
 #. Button in the browser that approves signing in to the desktop or mobile app that asked for it.
+#. Desktop tabs. Tooltip of the rail entry for an account that is still signing in.
 #. Generic authentication action label. Use for buttons, links, page titles, and accessible labels.
 #: src/features/auth/flow/HandoffApprovalFlow.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Sign in"
 msgstr "登录"
 
@@ -36609,6 +36837,7 @@ msgstr "使用旧版 {productName} 应用登录"
 msgid "Sign in with your organization's single sign-on provider."
 msgstr "使用你所在组织的单点登录服务商登录。"
 
+#. Desktop tabs. Account rail menu item and confirm button that signs out of the account.
 #. Generic action label that signs the current user out of the app.
 #. Quiet text button on the date of birth step that signs out instead.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -36616,6 +36845,7 @@ msgstr "使用你所在组织的单点登录服务商登录。"
 #: src/features/app/components/dialogs/components/LogoutModal.tsx
 #: src/features/auth/components/date_of_birth/DateOfBirthGate.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/settings_utils/search_index/DevicesIndex.ts
 msgid "Sign out"
 msgstr "退出登录"
@@ -36647,6 +36877,11 @@ msgstr "退出登录：{displayName}"
 #: src/features/auth/components/accounts/account_switcher_modal/AccountPickerShared.ts
 msgid "Sign out of {displayName}?"
 msgstr "要退出 {displayName} 吗？"
+
+#. Desktop tabs. Sign out confirmation title. {host} is the instance host such as fluxer.com.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Sign out of {username} on {host}?"
+msgstr ""
 
 #. Button under the saved account list, and in the account switcher while managing accounts, that signs out every saved account whose session has expired, except the account in use. Only shown when two or more of those sessions have expired.
 #: src/features/auth/components/accounts/account_switcher_modal/AccountPickerShared.ts
@@ -38357,6 +38592,11 @@ msgstr "不再要求新帖子添加标签"
 msgid "Stopped the member from hearing others in this community"
 msgstr "已阻止该成员在此社区中收听他人"
 
+#. Desktop tabs. Part of the accessible name of an account on the rail whose window part crashed.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Stopped working"
+msgstr ""
+
 #. Description for the echo cancellation toggle in the custom voice processing settings.
 #: src/features/voice/components/voice_connection_status/AudioProcessingModal.tsx
 msgid "Stops your speakers from looping back into your mic."
@@ -38673,6 +38913,16 @@ msgstr "切换社区"
 #: src/features/user/components/settings_utils/search_index/MyProfileIndex.ts
 msgid "Switch between your global profile and per-community profiles"
 msgstr "在全局个人资料和社区专属个人资料之间切换"
+
+#. Desktop tabs. Confirm button that leaves the other account call and joins this one.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Switch call"
+msgstr ""
+
+#. Desktop tabs. Title of the dialog shown when joining a call while another signed-in account is already in a call.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Switch calls?"
+msgstr ""
 
 #. Short label in the authentication new device monitoring. Keep the tone plain and specific.
 #: src/features/auth/state/NewDeviceMonitoring.tsx
@@ -39016,6 +39266,11 @@ msgstr "Tab"
 msgid "Tab indents the line. To leave the editor with the keyboard, press Escape and then Tab."
 msgstr "Tab 用于缩进行。要用键盘离开编辑器，请先按 Escape，再按 Tab。"
 
+#. Desktop tabs. Button on a pinned tab that opens its menu with pin and close actions.
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+msgid "Tab options"
+msgstr ""
+
 #. Setting in "Editor settings" of the quick CSS editor. How many spaces wide one level of indentation is.
 #: src/features/theme_settings/components/QuickCssEditorSettings.tsx
 msgid "Tab size"
@@ -39025,6 +39280,20 @@ msgstr "Tab 大小"
 #: src/features/theme_settings/utils/TokenGroups.ts
 msgid "Tables"
 msgstr "表格"
+
+#. Desktop tabs. Accessible name of the tab strip in the window title bar.
+#. Settings entry label for the experimental desktop tabs and multiple signed-in accounts.
+#. Short label for the experimental desktop tabs setting.
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Tabs"
+msgstr ""
+
+#. Note under the desktop tabs setting when the setting is on but the app started as a single window.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Tabs could not start this time. Fluxer will try again the next time it opens."
+msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -40183,6 +40452,11 @@ msgstr "此 {theOtherPlatform} 模板无法读取。它可能使用了 Fluxer �
 msgid "This account"
 msgstr "此账号"
 
+#. Desktop tabs. Shown when signing in again inside an account with credentials for a different account. {displayName} is the name of the account this tab belongs to.
+#: src/features/desktop_tabs/state/DesktopTabsCommands.ts
+msgid "This account belongs to {displayName}. Sign in with that account, or use Add an account for a different one."
+msgstr ""
+
 #. Body of the block-user error modal when the target is a system account that cannot be blocked.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
 msgid "This account can't be blocked."
@@ -40232,6 +40506,16 @@ msgstr "此账号未认领。设置密码即可在其他设备上登录。"
 #: src/features/premium/components/operator_pass/OpenOperatorsButton.tsx
 msgid "This account or the network you're on is banned from {labsName}, so you can't join it."
 msgstr "此账号或你使用的网络已被 {labsName} 封禁，因此你无法加入。"
+
+#. Desktop tabs. Title shown in place of an account whose window part crashed.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "This account stopped working"
+msgstr ""
+
+#. Shown in the inbox under another signed-in account when that account filters out @everyone, role or community mentions that this inbox would show.
+#: src/features/messaging/components/popouts/inbox/OtherAccountsInboxSection.tsx
+msgid "This account's own mention filters hide some mentions here."
+msgstr "此账号自己的提及筛选条件隐藏了这里的部分提及。"
 
 #: src/features/user/components/modals/tabs/applications_tab/ApplicationDetail.tsx
 msgid "This action cannot be undone. All associated data, including the bot user, will be permanently deleted."
@@ -43133,6 +43417,11 @@ msgstr "unknown-role"
 msgid "Unlink"
 msgstr "取消关联"
 
+#. Desktop tabs. Account rail menu item that frees memory by closing the account until it is opened again.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Unload"
+msgstr ""
+
 #: src/features/channel/components/EmojiPicker.tsx
 #: src/features/channel/components/MobileEmojiPicker.tsx
 msgid "Unlock {lockedEmojiCount, plural, one {# custom emoji} other {# custom emojis}} from {communityCount, plural, one {# community} other {# communities}} with {PREMIUM_PRODUCT_NAME}."
@@ -43337,6 +43626,11 @@ msgstr "取消置顶消息"
 msgid "Unpin post"
 msgstr "取消置顶帖子"
 
+#. Desktop tabs. Tab menu item that unpins a pinned tab.
+#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+msgid "Unpin tab"
+msgstr ""
+
 #. Body of the confirmation alert shown when unpinning a message.
 #: src/features/channel/components/MessageActionUtils.tsx
 msgid "Unpin this message?"
@@ -43433,6 +43727,7 @@ msgstr "未读消息角标"
 #. Accessibility description of the Windows taskbar overlay badge, read by screen readers, when there are unread messages but no exact count to show.
 #. Accessible label suffix on a quick switcher row for another account that has unread messages but no mentions.
 #. Accessible label suffix on an inbox row for another account with unread messages and no mentions.
+#. Desktop tabs. Part of the accessible name of an account on the rail that has unread messages.
 #. Screen reader status for a saved account that has unread messages but no mentions, in the account switcher.
 #: src/features/auth/components/accounts/account_switcher/AccountSwitcherMessages.ts
 #: src/features/messaging/components/popouts/inbox/OtherAccountsInboxSection.tsx
@@ -46696,9 +46991,11 @@ msgstr "是，在后面加编号"
 msgid "Yesterday at {timeString}"
 msgstr "昨天 {timeString}"
 
+#. Desktop tabs. Label of a tab showing the You page with your own profile and status.
 #. First-person prefix used in DM list row preview when the current user is the message author.
 #: src/features/app/components/layout/MobileBottomNav.tsx
 #: src/features/channel/components/direct_message/DMListItem.tsx
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 msgid "You"
 msgstr "你"
 
@@ -46855,6 +47152,16 @@ msgstr "你可以在 {date} 前退还全部 {amount}。"
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "You can get the full {amount} back until {date}. This also ends your subscription right away."
 msgstr "你可以在 {date} 前退还全部 {amount}。这也会立即终止你的订阅。"
+
+#. Desktop tabs. Tooltip on the disabled new tab button when 9 tabs are open.
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+msgid "You can have up to 9 tabs open"
+msgstr ""
+
+#. Desktop tabs. Toast shown when opening a tab while 9 tabs are already open.
+#: src/features/desktop_tabs/state/DesktopTabsCommands.ts
+msgid "You can have up to 9 tabs open. Close one to open another."
+msgstr ""
 
 #. Shown to listeners on a stage that has not started yet, above the Join button.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -47574,6 +47881,11 @@ msgstr "你已全部读完。"
 msgid "You're already friends with this user."
 msgstr "你和对方已经是好友。"
 
+#. Desktop tabs. Toast shown in the existing account when someone signs in to it again with Add an account.
+#: src/features/desktop_tabs/state/DesktopTabsCommands.ts
+msgid "You're already signed in to this account."
+msgstr ""
+
 #. Modal title shown when a lifetime Visionary tier user tries to start a recurring Plutonium subscription.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx
 msgid "You're already Visionary"
@@ -47652,6 +47964,16 @@ msgstr "你的操作过于频繁。请稍候片刻，然后重试。"
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "You're here, {username}! Good to have you with us."
 msgstr "{username}，你来啦！很高兴你加入我们。"
+
+#. Desktop tabs. Body of the switch calls dialog when the current call has no channel name. {username} is the other account, {host} is its instance host such as fluxer.com.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "You're in a call as {username} on {host}. Joining this one will leave that call."
+msgstr ""
+
+#. Desktop tabs. Body of the switch calls dialog. {channel} is the channel name of the current call, {username} is the other account, {host} is its instance host such as fluxer.com.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "You're in a call in {channel} as {username} on {host}. Joining this one will leave that call."
+msgstr ""
 
 #: src/features/invite/components/modals/InvitePagePreviewModal.tsx
 msgid "You're in preview mode"
@@ -47971,6 +48293,11 @@ msgstr "选择要共享的内容时，浏览器会让你选择是否包含音频
 #: src/features/voice/components/modals/AudioPlaybackPermissionModal.tsx
 msgid "Your browser requires user interaction before audio can be played. Click the button below to enable voice chat."
 msgstr "你的浏览器需要用户交互后才能播放音频。请点击下方按钮以启用语音聊天。"
+
+#. Desktop tabs. Body of the update dialog shown while a call is active.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Your call will end."
+msgstr ""
 
 #. Line in the dialog where you pick who gets one of your Operator Passes. The certificate is the Operator certificate PDF with the name chosen at checkout, and passing the pass on does not change it.
 #: src/features/premium/components/operator_pass/OperatorPassPassItOnModal.tsx
@@ -48294,6 +48621,11 @@ msgstr "你在 Operators 墙上的展示保持不变。"
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
 msgid "Your options"
 msgstr "你的选项"
+
+#. Desktop tabs. Body shown in place of an account whose window part crashed.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Your other accounts are fine."
+msgstr ""
 
 #. Error after trying to pass on an Operator Pass when all your other passes are already offered to someone. A confirmation for passing on your last pass opens next.
 #: src/features/premium/components/operator_pass/OperatorPassPassItOnModal.tsx

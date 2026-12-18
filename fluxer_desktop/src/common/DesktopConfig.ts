@@ -14,7 +14,10 @@ import type {
 	DesktopWindowBehaviorSettings,
 	MonochromeTrayIconTone,
 } from '@electron/common/Types';
-import {readInstanceProductNameReport} from '@fluxer/desktop_ipc/src/InstanceProductNameContract';
+import {
+	type InstanceProductNameReport,
+	readInstanceProductNameReport,
+} from '@fluxer/desktop_ipc/src/InstanceProductNameContract';
 import {InstanceEndpointKind, normalizeInstanceEndpoint} from '@fluxer/instance_bootstrap/src/EndpointNormalization';
 import {isObjectLike as isRecord} from '@fluxer/record_utils/src/RecordGuards';
 import log from 'electron-log';
@@ -38,6 +41,7 @@ interface DesktopConfig extends Record<string, unknown> {
 	instance_product_names?: Array<PersistedInstanceProductName>;
 	global_shortcuts?: PersistedGlobalShortcutsSettings;
 	mac_screen_recording_requested?: boolean;
+	tabs_enabled?: boolean;
 }
 
 interface PersistedInstanceProductName {
@@ -357,6 +361,11 @@ function sanitizeDesktopConfig(value: unknown): DesktopConfig {
 	} else {
 		delete nextConfig.mac_screen_recording_requested;
 	}
+	if (value.tabs_enabled === true) {
+		nextConfig.tabs_enabled = true;
+	} else {
+		delete nextConfig.tabs_enabled;
+	}
 	if (Array.isArray(value.theme_allowed_local_files)) {
 		nextConfig.theme_allowed_local_files = value.theme_allowed_local_files.filter(
 			(item): item is string => typeof item === 'string' && item.trim().length > 0,
@@ -659,20 +668,25 @@ export function getLaunchProductName(): string | null {
 	return sanitizeInstanceProductNames(config.instance_product_names)?.[0]?.product_name ?? null;
 }
 
-export function rememberInstanceProductName(report: unknown): void {
-	const accepted = readInstanceProductNameReport(report);
-	if (accepted === null) {
-		return;
-	}
+export function getInstanceProductName(instanceKey: string | null): string | null {
+	if (instanceKey === null) return null;
+	const entries = sanitizeInstanceProductNames(config.instance_product_names) ?? [];
+	return entries.find((entry) => entry.instance_key === instanceKey)?.product_name ?? null;
+}
+
+export function rememberInstanceProductName(accepted: InstanceProductNameReport, promote: boolean): void {
 	const current = sanitizeInstanceProductNames(config.instance_product_names) ?? [];
-	const latest = current[0];
-	if (latest?.instance_key === accepted.instanceKey && latest.product_name === accepted.productName) {
-		return;
+	const index = current.findIndex((entry) => entry.instance_key === accepted.instanceKey);
+	const entry = {instance_key: accepted.instanceKey, product_name: accepted.productName};
+	let next: Array<PersistedInstanceProductName>;
+	if (promote) {
+		if (index === 0 && current[0]?.product_name === accepted.productName) return;
+		next = [entry, ...current.filter((existing) => existing.instance_key !== accepted.instanceKey)];
+	} else {
+		if (index >= 0 && current[index]?.product_name === accepted.productName) return;
+		next = index >= 0 ? current.map((existing, at) => (at === index ? entry : existing)) : [...current, entry];
 	}
-	config.instance_product_names = [
-		{instance_key: accepted.instanceKey, product_name: accepted.productName},
-		...current.filter((entry) => entry.instance_key !== accepted.instanceKey),
-	].slice(0, INSTANCE_PRODUCT_NAMES_MAX_ENTRIES);
+	config.instance_product_names = next.slice(0, INSTANCE_PRODUCT_NAMES_MAX_ENTRIES);
 	saveDesktopConfig();
 }
 
@@ -685,6 +699,22 @@ export function markMacScreenRecordingRequested(): void {
 		return;
 	}
 	config.mac_screen_recording_requested = true;
+	saveDesktopConfig();
+}
+
+export function getTabsEnabledSetting(): boolean {
+	return config.tabs_enabled === true;
+}
+
+export function setTabsEnabledSetting(enabled: boolean): void {
+	if (getTabsEnabledSetting() === enabled) {
+		return;
+	}
+	if (enabled) {
+		config.tabs_enabled = true;
+	} else {
+		delete config.tabs_enabled;
+	}
 	saveDesktopConfig();
 }
 

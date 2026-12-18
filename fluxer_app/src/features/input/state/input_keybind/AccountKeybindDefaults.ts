@@ -11,7 +11,17 @@ interface AccountKeybindDefault {
 	readonly combo: KeyCombo;
 }
 
-export function getAccountKeybindDefaults(applePlatform: boolean): ReadonlyArray<AccountKeybindDefault> {
+function accountSlotCombo(applePlatform: boolean, tabsMode: boolean, slot: number): KeyCombo {
+	const code = `Digit${slot}`;
+	if (applePlatform) return {key: '', code, ctrlOrMeta: true, alt: true};
+	if (tabsMode) return {key: '', code, alt: true};
+	return {key: '', code, ctrlOrMeta: true, shift: true};
+}
+
+export function getAccountKeybindDefaults(
+	applePlatform: boolean,
+	tabsMode: boolean,
+): ReadonlyArray<AccountKeybindDefault> {
 	return [
 		{action: 'system_open_account_switcher', combo: {key: '', code: 'KeyO', ctrlOrMeta: true, shift: true}},
 		{action: 'system_switch_account_next', combo: {key: '', code: 'BracketRight', ctrlOrMeta: true, shift: true}},
@@ -21,9 +31,7 @@ export function getAccountKeybindDefaults(applePlatform: boolean): ReadonlyArray
 		{action: 'nav_quick_switcher_accounts', combo: {key: '', code: 'KeyK', ctrlOrMeta: true, shift: true}},
 		...ACCOUNT_SWITCHER_SLOT_ACTIONS.map((action, index) => ({
 			action,
-			combo: applePlatform
-				? {key: '', code: `Digit${index + 1}`, ctrlOrMeta: true, alt: true}
-				: {key: '', code: `Digit${index + 1}`, ctrlOrMeta: true, shift: true},
+			combo: accountSlotCombo(applePlatform, tabsMode, index + 1),
 		})),
 	];
 }

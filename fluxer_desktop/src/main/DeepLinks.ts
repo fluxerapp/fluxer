@@ -5,7 +5,8 @@ import {requestAccountSwitcher} from '@electron/main/DesktopTray';
 import {updateFromCommandLine} from '@electron/main/DesktopUpdatePrompt';
 import {type JumpListTaskId, parseJumpListTaskFromArgv} from '@electron/main/JumpList';
 import {isDesktopUpdateRequested} from '@electron/main/LaunchOptions';
-import {getMainWindow, isTrustedOrigin, showWindow} from '@electron/main/Window';
+import {getTabsViewLookup} from '@electron/main/TabsViewLookup';
+import {getAppContents, isTrustedOrigin, showWindow} from '@electron/main/Window';
 import {app, ipcMain} from 'electron';
 import log from 'electron-log';
 
@@ -157,7 +158,9 @@ function registerInitialDeepLinkHandler(): void {
 			shouldSuppressAsDuplicate(normalized);
 		}
 	}
-	ipcMain.handle('get-initial-deep-link', (): string | null => {
+	ipcMain.handle('get-initial-deep-link', (event): string | null => {
+		const lookup = getTabsViewLookup();
+		if (lookup !== null && !lookup.isDeepLinkReceiver(event.sender)) return null;
 		const url = initialDeepLink;
 		initialDeepLink = null;
 		return url;
@@ -174,14 +177,10 @@ function dispatchDeepLink(url: string): void {
 	const normalized = normalizeDeepLinkForRenderer(url);
 	if (!normalized || shouldSuppressAsDuplicate(normalized)) return;
 	recordRecentDeepLink(url);
-	const mainWindow = getMainWindow();
-	if (
-		mainWindow &&
-		!mainWindow.isDestroyed() &&
-		isTrustedOrigin(mainWindow.webContents.getURL()) &&
-		!mainWindow.webContents.isLoadingMainFrame()
-	) {
-		mainWindow.webContents.send('deep-link', normalized);
+	const lookup = getTabsViewLookup();
+	const contents = lookup === null ? getAppContents() : lookup.focusDeepLinkReceiver();
+	if (contents !== null && isTrustedOrigin(contents.getURL()) && !contents.isLoadingMainFrame()) {
+		contents.send('deep-link', normalized);
 	} else {
 		initialDeepLink = normalized;
 	}
@@ -193,15 +192,15 @@ function dispatchJumpListTask(taskId: JumpListTaskId): void {
 		requestAccountSwitcher();
 		return;
 	}
-	const mainWindow = getMainWindow();
-	if (!mainWindow || mainWindow.isDestroyed()) return;
 	showWindow();
+	const contents = getAppContents();
+	if (contents === null) return;
 	const sendTask = (): void => {
-		if (mainWindow.isDestroyed()) return;
-		mainWindow.webContents.send(taskId === 'open-settings' ? 'open-settings' : 'jump-list-new-dm');
+		if (contents.isDestroyed()) return;
+		contents.send(taskId === 'open-settings' ? 'open-settings' : 'jump-list-new-dm');
 	};
-	if (isTrustedOrigin(mainWindow.webContents.getURL()) && !mainWindow.webContents.isLoadingMainFrame()) sendTask();
-	else mainWindow.webContents.once('did-finish-load', sendTask);
+	if (isTrustedOrigin(contents.getURL()) && !contents.isLoadingMainFrame()) sendTask();
+	else contents.once('did-finish-load', sendTask);
 }
 
 export function handleOpenUrl(url: string): void {

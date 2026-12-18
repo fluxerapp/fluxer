@@ -22,6 +22,7 @@ interface GenericChannelItemProps {
 	isOver?: boolean;
 	dropIndicator?: {position: 'top' | 'bottom'; isValid: boolean} | null;
 	onClick?: () => void;
+	onOpenInBackground?: () => void;
 	onDoubleClick?: (event: React.MouseEvent) => void;
 	onContextMenu?: (event: React.MouseEvent) => void;
 	onKeyDown?: (event: React.KeyboardEvent) => void;
@@ -64,6 +65,7 @@ export const GenericChannelItem = React.forwardRef<HTMLDivElement, GenericChanne
 			isOver,
 			dropIndicator,
 			onClick,
+			onOpenInBackground,
 			onDoubleClick,
 			onContextMenu,
 			onKeyDown,
@@ -138,7 +140,19 @@ export const GenericChannelItem = React.forwardRef<HTMLDivElement, GenericChanne
 						className,
 					)}
 					pressedClassName={pressedClassName ?? channelItemStyles.channelItemPressed}
-					onClick={onClick}
+					onClick={(event: React.MouseEvent) => {
+						if (onOpenInBackground !== undefined && (event.metaKey || event.ctrlKey)) {
+							event.preventDefault();
+							onOpenInBackground();
+							return;
+						}
+						onClick?.();
+					}}
+					onAuxClick={(event: React.MouseEvent) => {
+						if (onOpenInBackground === undefined || event.button !== 1) return;
+						event.preventDefault();
+						onOpenInBackground();
+					}}
 					onDoubleClick={onDoubleClick}
 					onContextMenu={onContextMenu}
 					onFocus={onFocus}

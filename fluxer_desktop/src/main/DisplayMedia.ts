@@ -7,6 +7,7 @@ import {
 	normalizeDesktopSourceTypes,
 } from '@electron/main/DisplayMediaValidation';
 import {isWaylandSession} from '@electron/main/LinuxSession';
+import {isActiveTabContents, isForegroundTabContents} from '@electron/main/TabsViewLookup';
 import {startWindowsScreenCaptureGuardForSource} from '@electron/main/WindowsScreenCaptureGuard';
 import {reuseWindowsCaptureItemsForSource} from '@electron/main/WindowsWindowCaptureItemReuse';
 import {BrowserWindow, desktopCapturer, ipcMain, screen} from 'electron';
@@ -177,7 +178,23 @@ export function drainPendingDisplayMediaRequests(reason: string): void {
 	pendingDisplayMediaRequests.clear();
 }
 
-export function registerDisplayMediaRequestHandler(session: Electron.Session, webContents: Electron.WebContents): void {
+export function drainPendingDisplayMediaRequestsFor(senderId: number, reason: string): void {
+	for (const [requestId, pending] of [...pendingDisplayMediaRequests]) {
+		if (pending.senderId !== senderId) continue;
+		pendingDisplayMediaRequests.delete(requestId);
+		try {
+			pending.callback(null);
+		} catch (error) {
+			log.warn('[DisplayMedia] Drain callback threw', {reason, error});
+		}
+	}
+}
+
+export function registerDisplayMediaRequestHandler(
+	session: Electron.Session,
+	webContents: Electron.WebContents,
+	canCapture: () => boolean,
+): void {
 	session.setDisplayMediaRequestHandler((request, callback) => {
 		const requestId = `display-media-${++displayMediaRequestCounter}`;
 		let callbackInvoked = false;
@@ -199,6 +216,11 @@ export function registerDisplayMediaRequestHandler(session: Electron.Session, we
 		};
 		const audioRequested = Boolean(request.audioRequested);
 		const videoRequested = Boolean(request.videoRequested);
+		if (!canCapture()) {
+			log.warn('[DisplayMedia] Rejecting request from a view that does not hold the call', {requestId});
+			invokeCallback(null);
+			return;
+		}
 		if (!videoRequested) {
 			log.warn('[DisplayMedia] Rejecting request without video stream', {
 				requestId,
@@ -266,7 +288,11 @@ export function registerDisplayMediaHandlers(): void {
 	displayMediaHandlersRegistered = true;
 	ipcMain.handle(
 		'set-display-media-portal-preference',
-		(_event, preference: DisplayMediaPortalSurfacePreference): void => {
+		(event, preference: DisplayMediaPortalSurfacePreference): void => {
+			if (!isForegroundTabContents(event.sender)) {
+				log.warn('[DisplayMedia] Ignoring a portal preference from an account view in the background');
+				return;
+			}
 			if (preference !== 'window' && preference !== 'monitor') {
 				log.warn('[DisplayMedia] Ignoring invalid portal surface preference', {preference});
 				return;
@@ -293,6 +319,10 @@ export function registerDisplayMediaHandlers(): void {
 				isOwnWindow?: boolean;
 			}>
 		> => {
+			if (!isForegroundTabContents(event.sender) || !isActiveTabContents(event.sender)) {
+				log.warn('[DisplayMedia] Refused to list screens and windows for an account view in the background');
+				return [];
+			}
 			const requestedTypes = normalizeDesktopSourceTypes(types);
 			const validRequestId = isValidDisplayMediaRequestId(requestId) ? requestId : null;
 			const listOnly = isListOnlyDesktopSourcesOption(options);

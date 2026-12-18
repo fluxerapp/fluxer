@@ -45,6 +45,8 @@ import {
 	SourceMapsControl,
 } from '@app/features/user/components/modals/tabs/advanced_settings_tab/AdvancedDesktopControls';
 import {
+	DesktopTabsControl,
+	DesktopTabsStartNote,
 	ExpressionCloneShortcutsControl,
 	HideBlockedMessagesControl,
 	UnreadBadgeCustomizationControl,
@@ -103,6 +105,7 @@ export const DIRECT_CONTROL_ITEM_IDS = new Set([
 	'voice-video-screen-share-encoder-controls',
 	'advanced-unread-badge-customization',
 	'advanced-expression-clone-shortcuts',
+	'advanced-desktop-tabs',
 	'advanced-hide-blocked-messages',
 	'client-developer-mode',
 	'accessibility-stay-interactive-unfocused',
@@ -146,6 +149,7 @@ export const COMPACT_SWITCH_CONTROL_ITEM_IDS = new Set([
 	'voice-video-screen-share-hevc-opt-in',
 	'advanced-unread-badge-customization',
 	'advanced-expression-clone-shortcuts',
+	'advanced-desktop-tabs',
 	'advanced-hide-blocked-messages',
 	'client-developer-mode',
 	'accessibility-stay-interactive-unfocused',
@@ -154,6 +158,17 @@ export const COMPACT_SWITCH_CONTROL_ITEM_IDS = new Set([
 	'advanced-automatic-updates',
 	'desktop-source-maps',
 ]);
+
+export function AdvancedSettingNote({item, className}: {item: SearchableSettingItem; className: string}) {
+	if (item.id === 'advanced-desktop-tabs')
+		return (
+			<DesktopTabsStartNote
+				className={className}
+				data-flx="user.advanced-setting-direct-controls.advanced-setting-note.desktop-tabs-start-note"
+			/>
+		);
+	return null;
+}
 
 export const AdvancedSettingControl = observer(({item}: {item: SearchableSettingItem}) => {
 	switch (item.id) {
@@ -336,6 +351,10 @@ export const AdvancedSettingControl = observer(({item}: {item: SearchableSetting
 		case 'advanced-expression-clone-shortcuts':
 			return (
 				<ExpressionCloneShortcutsControl data-flx="user.advanced-setting-direct-controls.advanced-setting-control.expression-clone-shortcuts-control" />
+			);
+		case 'advanced-desktop-tabs':
+			return (
+				<DesktopTabsControl data-flx="user.advanced-setting-direct-controls.advanced-setting-control.desktop-tabs-control" />
 			);
 		case 'advanced-hide-blocked-messages':
 			return (

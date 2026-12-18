@@ -2,6 +2,8 @@
 
 import AccountEngine from '@app/features/account_engine/state/AccountEngine';
 import {flushBootHydration} from '@app/features/boot_state/BootHydration';
+import {isDesktopTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import TabsOtherAccounts from '@app/features/desktop_tabs/state/TabsOtherAccounts';
 import Guilds from '@app/features/guild/state/Guilds';
 import {OPEN_LINK_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {onLocaleChange} from '@app/features/i18n/utils/LocaleChangeListener';
@@ -15,22 +17,27 @@ import {AccountScopedWork} from '@app/features/platform/state/AccountScopedWork'
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {loadLazyModule} from '@app/features/platform/utils/LazyModuleLoader';
 import {
+	accountChannelScoreKey,
 	generateOtherAccountSections,
 	listOtherAccountResults,
 	mergeWithOtherAccountResults,
 	OTHER_ACCOUNT_ACTIVITY_CHANNEL_LIMIT,
+	type OtherAccountMatches,
 	type OtherAccountsContext,
 	searchOtherAccounts,
 } from '@app/features/search/state/QuickSwitcherAccountResults';
 import {buildCandidateSets} from '@app/features/search/state/QuickSwitcherCandidateBuilder';
-import {buildOtherAccountsContext} from '@app/features/search/state/QuickSwitcherOtherAccounts';
+import {
+	buildOtherAccountsContext,
+	buildTabsOtherAccountsContext,
+} from '@app/features/search/state/QuickSwitcherOtherAccounts';
 import {getFirstSelectableIndex} from '@app/features/search/state/QuickSwitcherResultConverters';
 import {
 	generateDefaultResults,
-	generateGeneralResults,
 	generateQueryModeResults,
 	type QuickSwitcherModeVariant,
 	type QuickSwitcherSearchContext,
+	rankGeneralResults,
 	resolveTransformedMember,
 } from '@app/features/search/state/QuickSwitcherResultGenerators';
 import {hasSameResultIdentity, resolveRecomputedSelectedIndex} from '@app/features/search/state/QuickSwitcherSelection';
@@ -54,6 +61,7 @@ import {modal} from '@app/features/ui/commands/ModalCommands';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {QuickSwitcherResultTypes} from '@fluxer/constants/src/QuickSwitcherConstants';
 import type {AccountEngineAccountActivity} from '@fluxer/desktop_ipc/src/AccountEngineContract';
+import {DESKTOP_TABS_SEARCH_LIMITS} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {type IReactionDisposer, makeAutoObservable, reaction, runInAction} from 'mobx';
@@ -71,7 +79,9 @@ const PREFIX_MODES: ReadonlyMap<string, QuickSwitcherQueryMode> = new Map([
 const ALL_USERS_PREFIX = '@@';
 const NO_CONFUSABLES: ReadonlyMap<string, string> = new Map();
 const NO_ACCOUNT_ACTIVITY: ReadonlyMap<string, AccountEngineAccountActivity> = new Map();
+const NO_ACCOUNT_MATCHES: OtherAccountMatches = {query: '', channelScores: new Map(), guilds: new Map()};
 const ACCOUNT_ACTIVITY_RELOAD_DELAY_MS = 1_000;
+const TABS_SEARCH_DELAY_MS = 120;
 const QUICK_SWITCHER_I18N_MISSING_ERROR = 'QuickSwitcher i18n has not been set';
 
 interface ParsedPrefix {
@@ -104,8 +114,11 @@ class QuickSwitcher {
 	private modalPreloadPromise: Promise<QuickSwitcherModalModule> | null = null;
 	private modalPreloadCancel: (() => void) | null = null;
 	private accountActivity: ReadonlyMap<string, AccountEngineAccountActivity> = NO_ACCOUNT_ACTIVITY;
+	private tabsMatches: OtherAccountMatches = NO_ACCOUNT_MATCHES;
 	private accountActivityGeneration = 0;
 	private accountActivityReaction: IReactionDisposer | null = null;
+	private tabsSearchTimer: ReturnType<typeof setTimeout> | null = null;
+	private tabsActivityQuery: string | null = null;
 	isOpen = false;
 	scope: QuickSwitcherScope = 'all';
 	query = '';
@@ -130,8 +143,11 @@ class QuickSwitcher {
 			| 'modalPreloadCancel'
 			| 'modalPreloadPromise'
 			| 'accountActivity'
+			| 'tabsMatches'
 			| 'accountActivityGeneration'
 			| 'accountActivityReaction'
+			| 'tabsSearchTimer'
+			| 'tabsActivityQuery'
 		>(
 			this,
 			{
@@ -144,8 +160,11 @@ class QuickSwitcher {
 				modalPreloadCancel: false,
 				modalPreloadPromise: false,
 				accountActivity: false,
+				tabsMatches: false,
 				accountActivityGeneration: false,
 				accountActivityReaction: false,
+				tabsSearchTimer: false,
+				tabsActivityQuery: false,
 			},
 			{autoBind: true},
 		);
@@ -331,6 +350,10 @@ class QuickSwitcher {
 
 	private watchAccountActivity(): void {
 		this.stopWatchingAccountActivity();
+		if (isDesktopTabsActive()) {
+			this.loadTabsActivity('');
+			return;
+		}
 		if (!AccountEngine.available) return;
 		this.accountActivityReaction = reaction(
 			() =>
@@ -346,8 +369,12 @@ class QuickSwitcher {
 	private stopWatchingAccountActivity(): void {
 		this.accountActivityReaction?.();
 		this.accountActivityReaction = null;
+		if (this.tabsSearchTimer !== null) clearTimeout(this.tabsSearchTimer);
+		this.tabsSearchTimer = null;
+		this.tabsActivityQuery = null;
 		this.accountActivityGeneration += 1;
 		this.accountActivity = NO_ACCOUNT_ACTIVITY;
+		this.tabsMatches = NO_ACCOUNT_MATCHES;
 	}
 
 	private loadAccountActivity(): void {
@@ -363,7 +390,53 @@ class QuickSwitcher {
 		);
 	}
 
+	private loadTabsActivity(query: string): void {
+		if (this.tabsActivityQuery === query) return;
+		this.tabsActivityQuery = query;
+		if (this.tabsSearchTimer !== null) clearTimeout(this.tabsSearchTimer);
+		const generation = ++this.accountActivityGeneration;
+		const channelLimit =
+			query.length === 0 ? OTHER_ACCOUNT_ACTIVITY_CHANNEL_LIMIT : DESKTOP_TABS_SEARCH_LIMITS.channelLimitMax;
+		this.tabsSearchTimer = setTimeout(
+			() => {
+				this.tabsSearchTimer = null;
+				void TabsOtherAccounts.loadActivity({query, channelLimit, mentionLimit: 0}).then((activity) => {
+					if (!this.isOpen || generation !== this.accountActivityGeneration) return;
+					runInAction(() => {
+						this.accountActivity = new Map(activity.map((entry) => [entry.accountKey, entry]));
+						this.tabsMatches = {
+							query: query.trim(),
+							guilds: new Map(activity.map((entry) => [entry.accountKey, entry.guilds])),
+							channelScores: new Map(
+								activity.flatMap((entry) =>
+									entry.channels.map((channel) => [
+										accountChannelScoreKey(entry.accountKey, channel.channelId),
+										channel.score,
+									]),
+								),
+							),
+						};
+						this.defaultResults = null;
+						this.recomputeIfOpen({force: true, invalidateCandidates: false});
+					});
+				});
+			},
+			query.length === 0 ? 0 : TABS_SEARCH_DELAY_MS,
+		);
+	}
+
+	private searchOtherTabs(query: string): void {
+		if (!this.isOpen || !isDesktopTabsActive()) return;
+		if (this.scope === 'other_accounts') {
+			this.loadTabsActivity(query.trim());
+			return;
+		}
+		const {mode, search} = parsePrefix(query);
+		if (mode == null) this.loadTabsActivity(search);
+	}
+
 	private getOtherAccountsContext(i18n: I18n): OtherAccountsContext {
+		if (isDesktopTabsActive()) return buildTabsOtherAccountsContext(this.accountActivity, this.tabsMatches);
 		return buildOtherAccountsContext(this.accountActivity, i18n);
 	}
 
@@ -433,6 +506,7 @@ class QuickSwitcher {
 		this.results = results;
 		this.selectedIndex = selectedIndex;
 		this.triggerMemberSearchIfNeeded(query, prefixMode);
+		this.searchOtherTabs(query);
 	}
 
 	private triggerMemberSearchIfNeeded(query: string, prefixMode: QuickSwitcherQueryMode | null): void {
@@ -599,7 +673,7 @@ class QuickSwitcher {
 			results = [
 				...linkResults,
 				...mergeWithOtherAccountResults(
-					generateGeneralResults(search, this.getSearchContext(i18n), i18n),
+					rankGeneralResults(search, this.getSearchContext(i18n), i18n),
 					searchOtherAccounts(search, this.getOtherAccountsContext(i18n), i18n),
 				),
 			];

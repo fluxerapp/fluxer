@@ -67,6 +67,7 @@ export function AuthShell({
 	const {isNative, platform} = useNativePlatform();
 	const useSystemTitleBar = useNativeTitleBar();
 	const showCorruptedInstallationNagbar = hasUnavailableElectronNativeContext();
+	const showNativeTitlebar = !mobile && isNative && !useSystemTitleBar;
 	useEffect(() => {
 		document.documentElement.classList.add('auth-page');
 		return () => {
@@ -75,7 +76,9 @@ export function AuthShell({
 	}, []);
 	const chrome = (
 		<>
-			<NativeDragRegion className={styles.topDragRegion} data-flx="app.auth-shell.top-drag-region" />
+			{!showNativeTitlebar && (
+				<NativeDragRegion className={styles.topDragRegion} data-flx="app.auth-shell.top-drag-region" />
+			)}
 			{showCorruptedInstallationNagbar && (
 				<flx-app-auth-layout-nagbar-host
 					className={flxElementClassName(styles.nagbarHost)}
@@ -135,9 +138,7 @@ export function AuthShell({
 					key="auth-layout-scroller"
 					data-flx="app.auth-shell.container"
 				>
-					{isNative && !useSystemTitleBar && (
-						<NativeTitlebar platform={platform} data-flx="app.auth-shell.native-titlebar" />
-					)}
+					{showNativeTitlebar && <NativeTitlebar platform={platform} data-flx="app.auth-shell.native-titlebar" />}
 					<flx-app-auth-layout-backdrop
 						className={flxElementClassName(styles.characterBackground)}
 						data-flx="app.auth-shell.character-background"

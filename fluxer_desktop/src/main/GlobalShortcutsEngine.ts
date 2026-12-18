@@ -361,6 +361,11 @@ export class GlobalShortcutsEngine {
 		void this.refreshHooks();
 	}
 
+	cancelCaptureFor(id: number): void {
+		const capture = this.capture;
+		if (capture?.clientId === id) this.stopCapture(id, capture.captureId);
+	}
+
 	async configure(): Promise<void> {
 		const portal = this.deps.portal;
 		if (portal === null || this.getBackendSelection() !== 'portal') return;

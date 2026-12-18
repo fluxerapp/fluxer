@@ -1,7 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {canToggleDesktopTabs} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import type {SearchableSettingDescriptor} from '@app/features/user/components/settings_utils/search_index/SearchIndexTypes';
 import {msg} from '@lingui/core/macro';
+
+const DESKTOP_TABS_DESCRIPTOR = msg({
+	message: 'Tabs',
+	comment: 'Settings entry label for the experimental desktop tabs and multiple signed-in accounts.',
+});
+const DESKTOP_TABS_DESCRIPTION_DESCRIPTOR = msg({
+	message:
+		'Open channels and DMs in tabs, and keep several accounts signed in at once, on Fluxer and on other instances. Fluxer restarts to turn this on or off.',
+	comment: 'Settings entry description for desktop tabs. "other instances" means self-hosted Fluxer instances.',
+});
+const MULTIPLE_ACCOUNTS_DESCRIPTOR = msg({
+	message: 'Multiple accounts',
+	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
+});
 
 const UNREAD_BADGE_CUSTOMIZATION_DESCRIPTOR = msg({
 	message: 'Unread badge customization',
@@ -103,6 +118,18 @@ export const advancedSettingsIndex: Array<SearchableSettingDescriptor> = [
 		tags: ['chat'],
 		addedAt: '2026-09-11T00:00:00.000Z',
 		badges: ['experimental'],
+	},
+	{
+		id: 'advanced-desktop-tabs',
+		tabType: 'advanced_settings',
+		label: DESKTOP_TABS_DESCRIPTOR,
+		keywords: [MULTIPLE_ACCOUNTS_DESCRIPTOR, EXPERIMENTAL_DESCRIPTOR],
+		description: DESKTOP_TABS_DESCRIPTION_DESCRIPTOR,
+		audience: 'advanced',
+		tags: ['desktop'],
+		addedAt: '2026-12-17T00:00:00.000Z',
+		badges: ['experimental'],
+		isVisible: canToggleDesktopTabs,
 	},
 	{
 		id: 'advanced-hide-blocked-messages',

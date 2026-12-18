@@ -411,6 +411,10 @@ html.allow-transparency body {
 	padding-right: calc(12px + env(safe-area-inset-right));
 }
 
+.fluxer-native-titlebar[data-platform='macos'][data-rail-visible] {
+	padding-left: calc(max(12px, var(--macos-traffic-light-inset) - 56px) + env(safe-area-inset-left));
+}
+
 html.platform-native:not(.window-focused) .fluxer-native-titlebar,
 html.platform-native.window-focus-activation-guard .fluxer-native-titlebar {
 	pointer-events: auto;

@@ -2,7 +2,7 @@
 
 import {createChildLogger} from '@electron/common/Logger';
 import {type ApiAttachmentAuthorization, ATTACHMENT_WINDOW_HEADER} from '@electron/main/ApiAttachmentAuthorization';
-import {type DesktopLocalAppProxyClient, emitLocalAppUploadFailure} from '@electron/main/LocalAppProxyClient';
+import type {DesktopLocalAppProxyClient} from '@electron/main/LocalAppProxyClient';
 import {
 	buildProxyResponseHeaders,
 	buildRemoteResourceRequestHeaders,
@@ -32,6 +32,7 @@ interface DesktopLocalAppRemoteResourceRequestHandlerDependencies {
 	readonly proxyClient: DesktopLocalAppProxyClient;
 	readonly runtimePlans: LocalAppRemoteResourceRuntimePlans;
 	readonly attachmentAuthorization: ApiAttachmentAuthorization;
+	readonly acceptsAttachmentWindow: (webContentsId: number) => boolean;
 }
 
 interface ForwardRemoteResourceRequest {
@@ -54,11 +55,13 @@ export class DesktopLocalAppRemoteResourceRequestHandler {
 	private readonly proxyClient: DesktopLocalAppProxyClient;
 	private readonly runtimePlans: LocalAppRemoteResourceRuntimePlans;
 	private readonly attachmentAuthorization: ApiAttachmentAuthorization;
+	private readonly acceptsAttachmentWindow: (webContentsId: number) => boolean;
 
 	public constructor(dependencies: DesktopLocalAppRemoteResourceRequestHandlerDependencies) {
 		this.proxyClient = dependencies.proxyClient;
 		this.runtimePlans = dependencies.runtimePlans;
 		this.attachmentAuthorization = dependencies.attachmentAuthorization;
+		this.acceptsAttachmentWindow = dependencies.acceptsAttachmentWindow;
 	}
 
 	public async handle(request: Request, signal: AbortSignal): Promise<Response> {
@@ -104,6 +107,7 @@ export class DesktopLocalAppRemoteResourceRequestHandler {
 			request.headers.get(ATTACHMENT_WINDOW_HEADER),
 			request.method,
 			targetURL,
+			this.acceptsAttachmentWindow,
 		);
 		if (authorization !== null) requestHeaders.set('Authorization', authorization);
 		let response: Response | null = null;
@@ -141,7 +145,7 @@ export class DesktopLocalAppRemoteResourceRequestHandler {
 				headers,
 			});
 		} catch (error) {
-			emitLocalAppUploadFailure(uploadId);
+			this.proxyClient.emitUploadFailure(uploadId);
 			return await this.failureResponse(response, error);
 		}
 	}

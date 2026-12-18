@@ -58,6 +58,7 @@ import type {
 	VoiceBackgroundMediaCacheResult,
 	VoiceBackgroundMediaReadResult,
 } from '@fluxer/desktop_ipc/src/DesktopBridgeTypes';
+import type {DesktopTabsAPI} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import type {DesktopFavoritesCopiesAPI} from '@fluxer/desktop_ipc/src/FavoritesCopiesContract';
 import type {NativeGatewayTransportAPI} from '@fluxer/desktop_ipc/src/GatewayTransportContract';
 import type {DesktopInstanceCertificateAPI} from '@fluxer/desktop_ipc/src/InstanceCertificateContract';
@@ -429,6 +430,7 @@ export interface ElectronAPI {
 	nativeAudio?: NativeAudioApi;
 	nativeScreenCapture?: NativeScreenCaptureApi;
 	capabilities?: DesktopCapabilityManifest;
+	tabs?: DesktopTabsAPI;
 	desktopAccounts?: DesktopAccountStorageAPI;
 	desktopStorage?: DesktopStorageAPI;
 	desktopKnownInstances?: DesktopKnownInstanceStorageAPI;

@@ -104,9 +104,16 @@ export class ApiAttachmentAuthorization {
 		return {...headers, [AUTHORIZATION_HEADER]: grant.token};
 	}
 
-	authorizationForProxiedRequest(windowHeader: string | null, method: string, url: string): string | null {
+	authorizationForProxiedRequest(
+		windowHeader: string | null,
+		method: string,
+		url: string,
+		acceptsWindow: (webContentsId: number) => boolean,
+	): string | null {
 		if (windowHeader === null || !/^[0-9]+$/u.test(windowHeader)) return null;
-		const grant = this.grantFor(Number(windowHeader));
+		const webContentsId = Number(windowHeader);
+		if (!acceptsWindow(webContentsId)) return null;
+		const grant = this.grantFor(webContentsId);
 		return grant !== undefined && isAttachmentTarget(grant, method, url) ? grant.token : null;
 	}
 

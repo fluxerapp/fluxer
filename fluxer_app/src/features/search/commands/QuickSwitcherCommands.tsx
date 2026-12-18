@@ -4,6 +4,9 @@ import {Routes} from '@app/app/Routes';
 import {UserSettingsModal} from '@app/features/app/components/dialogs/LoadableSettingsModals';
 import {switchToSavedAccount} from '@app/features/auth/utils/AccountSwitcherModalUtils';
 import * as PrivateChannelCommands from '@app/features/channel/commands/PrivateChannelCommands';
+import {openRouteInLocationTab, takeNewLocationTabIntent} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
+import {isDesktopTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import TabsOtherAccounts from '@app/features/desktop_tabs/state/TabsOtherAccounts';
 import {focusChannelTextareaAfterNavigation} from '@app/features/messaging/utils/ChannelTextareaFocusUtils';
 import {goToMessage, parseMessagePath} from '@app/features/messaging/utils/MessageNavigator';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
@@ -16,6 +19,7 @@ import {QUICK_SWITCHER_OVERLAY_ID} from '@app/features/search/state/QuickSwitche
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import {FAVORITES_GUILD_ID, ME} from '@fluxer/constants/src/AppConstants';
+import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {QuickSwitcherResultTypes} from '@fluxer/constants/src/QuickSwitcherConstants';
 
 export function hide(): void {
@@ -42,6 +46,10 @@ export async function confirmSelection(): Promise<void> {
 }
 
 export async function switchToOtherAccount(accountKey: string, redirectAfterSwitch?: string): Promise<void> {
+	if (isDesktopTabsActive()) {
+		TabsOtherAccounts.open(accountKey, redirectAfterSwitch ?? null);
+		return;
+	}
 	await switchToSavedAccount({
 		accountKey,
 		redirectAfterSwitch,
@@ -49,15 +57,71 @@ export async function switchToOtherAccount(accountKey: string, redirectAfterSwit
 	});
 }
 
+interface NewTabTarget {
+	readonly route: string;
+	readonly channelId: string | null;
+}
+
+function channelTarget(route: string, channelId: string): NewTabTarget {
+	return {route, channelId};
+}
+
+async function newTabTarget(result: QuickSwitcherExecutableResult): Promise<NewTabTarget | null> {
+	switch (result.type) {
+		case QuickSwitcherResultTypes.USER: {
+			const channelId = result.dmChannelId ?? (await PrivateChannelCommands.ensureDMChannel(result.user.id));
+			return channelTarget(Routes.dmChannel(channelId), channelId);
+		}
+		case QuickSwitcherResultTypes.GROUP_DM:
+			return channelTarget(Routes.dmChannel(result.channel.id), result.channel.id);
+		case QuickSwitcherResultTypes.TEXT_CHANNEL:
+			if (result.channel.type === ChannelTypes.GUILD_LINK) return null;
+			if (result.guild === null) return channelTarget(Routes.dmChannel(result.channel.id), result.channel.id);
+			return channelTarget(Routes.guildChannel(result.guild.id, result.channel.id), result.channel.id);
+		case QuickSwitcherResultTypes.VOICE_CHANNEL:
+			if (result.guild === null) return null;
+			return {route: Routes.guildChannel(result.guild.id, result.channel.id), channelId: null};
+		case QuickSwitcherResultTypes.GUILD:
+			return {
+				route: Routes.guildChannel(result.guild.id, SelectedChannel.selectedChannelIds.get(result.guild.id)),
+				channelId: null,
+			};
+		case QuickSwitcherResultTypes.VIRTUAL_GUILD: {
+			if (result.virtualGuildType === 'favorites') {
+				const channelId = SelectedChannel.getValidatedFavoritesChannel();
+				return {route: channelId == null ? Routes.FAVORITES : Routes.favoritesChannel(channelId), channelId: null};
+			}
+			const channelId = SelectedChannel.selectedChannelIds.get(ME);
+			return {route: channelId === undefined ? Routes.ME : Routes.dmChannel(channelId), channelId: null};
+		}
+		case QuickSwitcherResultTypes.LINK:
+			return isAppDeepLink(result.path) ? null : {route: result.path, channelId: null};
+		default:
+			return null;
+	}
+}
+
+async function openInNewTab(result: QuickSwitcherExecutableResult): Promise<boolean> {
+	const target = await newTabTarget(result);
+	if (target === null) return false;
+	openRouteInLocationTab(target.route, {background: false});
+	if (target.channelId !== null) focusChannelTextareaAfterNavigation(target.channelId);
+	return true;
+}
+
 export async function switchTo(result: QuickSwitcherExecutableResult): Promise<void> {
 	try {
+		if (takeNewLocationTabIntent() && (await openInNewTab(result))) return;
 		switch (result.type) {
 			case QuickSwitcherResultTypes.ACCOUNT: {
 				void switchToOtherAccount(result.accountKey);
 				break;
 			}
 			case QuickSwitcherResultTypes.ACCOUNT_CHANNEL: {
-				void switchToOtherAccount(result.accountKey, Routes.guildChannel(result.guildId ?? ME, result.channelId));
+				void switchToOtherAccount(
+					result.accountKey,
+					Routes.guildChannel(result.guildId ?? ME, result.channelId ?? undefined),
+				);
 				break;
 			}
 			case QuickSwitcherResultTypes.USER: {
