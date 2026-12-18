@@ -58,7 +58,13 @@ export const GuildSettingsModal: React.FC<GuildSettingsModalProps> = observer(
 			});
 		}, [discoveryEnabled, guild, guildId, i18n.locale]);
 
-		const mobileNav = useMobileNavigation<GuildSettingsTabType>();
+		const initialMobileTab = useMemo(() => {
+			if (!initialTabProp || !MobileLayout.enabled) return;
+			const targetTab = availableTabs.find((tab) => tab.type === initialTabProp);
+			if (!targetTab) return;
+			return {tab: targetTab.type, title: targetTab.label};
+		}, [initialTabProp, availableTabs]);
+		const mobileNav = useMobileNavigation<GuildSettingsTabType>(initialMobileTab);
 		const mobileNavigateTo = mobileNav.navigateTo;
 		const mobileResetToRoot = mobileNav.resetToRoot;
 		const mobileIsRootView = mobileNav.isRootView;

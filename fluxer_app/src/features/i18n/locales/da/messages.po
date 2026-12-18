@@ -24286,6 +24286,11 @@ msgstr "Medlem fjernet fra fællesskabet"
 msgid "Member list"
 msgstr "Medlemsliste"
 
+#. Title in the member list when the viewer lacks the permission to see the members of this channel. Keep it short.
+#: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
+msgid "Member list hidden"
+msgstr "Medlemslisten er skjult"
+
 #. Short label in the channel and chat member list unavailable fallback. Keep it concise.
 #: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
 msgid "Member list unavailable"
@@ -28299,6 +28304,11 @@ msgstr "Åbn kvittering"
 #: src/features/app/components/dialogs/components/plutonium/InvoiceList.tsx
 msgid "Open receipt {invoiceLabel}"
 msgstr "Åbn kvittering {invoiceLabel}"
+
+#. Button under the hidden member list hint. Opens the Roles page of the community settings.
+#: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
+msgid "Open roles"
+msgstr "Åbn roller"
 
 #. Generic action label that opens the global app settings modal.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -42440,6 +42450,11 @@ msgstr "Slå det farvede ikon i systembakken fra for at vælge en farve her."
 msgid "Turn on"
 msgstr "Slå til"
 
+#. Hint shown only to people who can manage roles or channels, under the hidden member list message. {permissionLabel} is the translated name of the permission, View channel members. {rolesSettingsPath} is the translated settings path, for example Community settings > Roles. Keep @everyone as is.
+#: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
+msgid "Turn on \"{permissionLabel}\" for @everyone in {rolesSettingsPath}, or in this channel's permissions."
+msgstr "Slå \"{permissionLabel}\" til for @everyone under {rolesSettingsPath} eller i denne kanals tilladelser."
+
 #. Permission description in the channel-scoped permissions editor for the Stream Video permission. Covers both the webcam and screen sharing.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Turn on a camera or share a screen in this voice channel."
@@ -47140,16 +47155,6 @@ msgstr "Du kan ikke uploade filer i denne kanal."
 msgid "You can't use {productName} yet"
 msgstr "Du kan ikke bruge {productName} endnu"
 
-#. Error message in the channel and chat member list unavailable fallback.
-#: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
-msgid "You can't view members"
-msgstr "Du kan ikke se medlemmerne"
-
-#. Description text in the channel and chat member list unavailable fallback. Keep the tone plain and specific.
-#: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
-msgid "You can't view the members of this channel in this community"
-msgstr "Du kan ikke se medlemmerne af denne kanal i dette fællesskab"
-
 #. Toast shown when someone who is timed out tries to vote in a poll.
 #: src/features/messaging/commands/PollCommands.tsx
 msgid "You can't vote in polls while you're timed out."
@@ -47384,6 +47389,11 @@ msgstr "Du skal have tilladelsen \"{manageWebhooksPermissionLabel}\" for at se o
 #: src/features/guild/components/modals/guild_tabs/GuildWebhooksTab.tsx
 msgid "You need the \"{manageWebhooksPermissionLabel}\" permission to view and edit webhooks for this community."
 msgstr "Du skal have tilladelsen \"{manageWebhooksPermissionLabel}\" for at se og redigere webhooks for dette fællesskab."
+
+#. Description in the member list when it is hidden because the viewer lacks a permission. {permissionLabel} is the translated name of the permission, View channel members, exactly as it appears in the role and channel permission settings.
+#: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
+msgid "You need the \"{permissionLabel}\" permission to see the members of this channel."
+msgstr "Du skal have tilladelsen \"{permissionLabel}\" for at se medlemmerne af denne kanal."
 
 #. Permission error shown when sending external emoji without the required permission.
 #: src/features/expressions/utils/ExpressionPermissionUtils.ts

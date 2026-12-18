@@ -24286,6 +24286,11 @@ msgstr "Člen vyhozen"
 msgid "Member list"
 msgstr "Seznam členů"
 
+#. Title in the member list when the viewer lacks the permission to see the members of this channel. Keep it short.
+#: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
+msgid "Member list hidden"
+msgstr "Seznam členů je skrytý"
+
 #. Short label in the channel and chat member list unavailable fallback. Keep it concise.
 #: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
 msgid "Member list unavailable"
@@ -28299,6 +28304,11 @@ msgstr "Otevřít potvrzení"
 #: src/features/app/components/dialogs/components/plutonium/InvoiceList.tsx
 msgid "Open receipt {invoiceLabel}"
 msgstr "Otevřít potvrzení {invoiceLabel}"
+
+#. Button under the hidden member list hint. Opens the Roles page of the community settings.
+#: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
+msgid "Open roles"
+msgstr "Otevřít role"
 
 #. Generic action label that opens the global app settings modal.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -42440,6 +42450,11 @@ msgstr "Barvu tu můžete vybrat, až vypnete barevnou ikonu v oznamovací oblas
 msgid "Turn on"
 msgstr "Zapnout"
 
+#. Hint shown only to people who can manage roles or channels, under the hidden member list message. {permissionLabel} is the translated name of the permission, View channel members. {rolesSettingsPath} is the translated settings path, for example Community settings > Roles. Keep @everyone as is.
+#: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
+msgid "Turn on \"{permissionLabel}\" for @everyone in {rolesSettingsPath}, or in this channel's permissions."
+msgstr "Zapněte „{permissionLabel}“ pro @everyone v {rolesSettingsPath} nebo v oprávněních tohoto kanálu."
+
 #. Permission description in the channel-scoped permissions editor for the Stream Video permission. Covers both the webcam and screen sharing.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Turn on a camera or share a screen in this voice channel."
@@ -47140,16 +47155,6 @@ msgstr "Do tohoto kanálu nemůžete nahrávat soubory."
 msgid "You can't use {productName} yet"
 msgstr "{productName} zatím nemůžete používat"
 
-#. Error message in the channel and chat member list unavailable fallback.
-#: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
-msgid "You can't view members"
-msgstr "Členy nelze zobrazit"
-
-#. Description text in the channel and chat member list unavailable fallback. Keep the tone plain and specific.
-#: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
-msgid "You can't view the members of this channel in this community"
-msgstr "V této komunitě nemůžete zobrazit členy tohoto kanálu"
-
 #. Toast shown when someone who is timed out tries to vote in a poll.
 #: src/features/messaging/commands/PollCommands.tsx
 msgid "You can't vote in polls while you're timed out."
@@ -47384,6 +47389,11 @@ msgstr "K prohlížení a úpravě webhooků pro tento kanál potřebujete oprá
 #: src/features/guild/components/modals/guild_tabs/GuildWebhooksTab.tsx
 msgid "You need the \"{manageWebhooksPermissionLabel}\" permission to view and edit webhooks for this community."
 msgstr "K prohlížení a úpravě webhooků pro tuto komunitu potřebujete oprávnění „{manageWebhooksPermissionLabel}“."
+
+#. Description in the member list when it is hidden because the viewer lacks a permission. {permissionLabel} is the translated name of the permission, View channel members, exactly as it appears in the role and channel permission settings.
+#: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
+msgid "You need the \"{permissionLabel}\" permission to see the members of this channel."
+msgstr "Abyste viděli členy tohoto kanálu, potřebujete oprávnění „{permissionLabel}“."
 
 #. Permission error shown when sending external emoji without the required permission.
 #: src/features/expressions/utils/ExpressionPermissionUtils.ts

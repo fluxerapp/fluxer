@@ -27,7 +27,10 @@ import {
 	MemberListSkeletonRow,
 	MemberListSkeletonVariant,
 } from '@app/features/channel/components/MemberListSkeleton';
-import {MemberListUnavailableFallback} from '@app/features/channel/components/shared/MemberListUnavailableFallback';
+import {
+	MemberListHiddenFallback,
+	MemberListUnavailableFallback,
+} from '@app/features/channel/components/shared/MemberListUnavailableFallback';
 import type {Channel} from '@app/features/channel/models/Channel';
 import type {Guild} from '@app/features/guild/models/Guild';
 import {OFFLINE_DESCRIPTOR, ONLINE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
@@ -508,9 +511,9 @@ const LazyMemberList = observer(function LazyMemberList({guild, channel}: LazyMe
 				identityKey={memberListIdentityKey}
 				data-flx="channel.channel-members.lazy-member-list.member-list-container"
 			>
-				<MemberListUnavailableFallback
-					variant="permission_denied"
-					data-flx="channel.channel-members.lazy-member-list.member-list-unavailable-fallback"
+				<MemberListHiddenFallback
+					channel={channel}
+					data-flx="channel.channel-members.lazy-member-list.member-list-hidden-fallback"
 				/>
 			</MemberListContainer>
 		);

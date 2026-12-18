@@ -6,7 +6,10 @@ import styles from '@app/features/channel/components/bottomsheets/ChannelDetails
 import {UserTag} from '@app/features/channel/components/ChannelUserTag';
 import {CompactMemberCustomStatus} from '@app/features/channel/components/CompactMemberCustomStatus';
 import {PreloadableUserPopout} from '@app/features/channel/components/PreloadableUserPopout';
-import {MemberListUnavailableFallback} from '@app/features/channel/components/shared/MemberListUnavailableFallback';
+import {
+	MemberListHiddenFallback,
+	MemberListUnavailableFallback,
+} from '@app/features/channel/components/shared/MemberListUnavailableFallback';
 import type {Channel} from '@app/features/channel/models/Channel';
 import type {Guild} from '@app/features/guild/models/Guild';
 import {OFFLINE_DESCRIPTOR, ONLINE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
@@ -317,11 +320,13 @@ const LazyGuildMemberList = observer(
 		guild,
 		channel,
 		onMemberLongPress,
+		onClose,
 		enabled = true,
 	}: {
 		guild: Guild;
 		channel: Channel;
 		onMemberLongPress?: (member: GuildMember) => void;
+		onClose: () => void;
 		enabled?: boolean;
 	}) => {
 		const subscribedRangesRef = useRef<Array<[number, number]>>([INITIAL_MEMBER_RANGE]);
@@ -411,10 +416,11 @@ const LazyGuildMemberList = observer(
 					className={styles.memberListFallbackContainer}
 					data-flx="channel.channel-details-bottom-sheet-member-list.lazy-guild-member-list.member-list-fallback-container"
 				>
-					<MemberListUnavailableFallback
+					<MemberListHiddenFallback
 						className={styles.memberListFallback}
-						variant="permission_denied"
-						data-flx="channel.channel-details-bottom-sheet-member-list.lazy-guild-member-list.member-list-fallback"
+						channel={channel}
+						onClose={onClose}
+						data-flx="channel.channel-details-bottom-sheet-member-list.lazy-guild-member-list.member-list-hidden-fallback"
 					/>
 				</div>
 			);
@@ -537,11 +543,13 @@ export const GuildMemberList = observer(
 		guild,
 		channel,
 		onMemberLongPress,
+		onClose,
 		enabled = true,
 	}: {
 		guild: Guild;
 		channel: Channel;
 		onMemberLongPress?: (member: GuildMember) => void;
+		onClose: () => void;
 		enabled?: boolean;
 	}) => {
 		return (
@@ -549,6 +557,7 @@ export const GuildMemberList = observer(
 				guild={guild}
 				channel={channel}
 				onMemberLongPress={onMemberLongPress}
+				onClose={onClose}
 				enabled={enabled}
 				data-flx="channel.channel-details-bottom-sheet-member-list.guild-member-list.lazy-guild-member-list"
 			/>

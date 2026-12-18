@@ -647,6 +647,7 @@ export const ChannelDetailsBottomSheet: React.FC<ChannelDetailsBottomSheetProps>
 												guild={guild}
 												channel={channel}
 												onMemberLongPress={handleMemberLongPress}
+												onClose={onClose}
 												enabled={isMemberTabVisible}
 												data-flx="channel.channel-details-bottom-sheet.guild-member-list"
 											/>
