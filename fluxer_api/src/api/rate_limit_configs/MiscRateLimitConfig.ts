@@ -8,6 +8,10 @@ export const MiscRateLimitConfigs = {
 		bucket: 'instance:info',
 		config: {limit: 60, windowMs: ms('1 minute')},
 	} as RouteRateLimitConfig,
+	PUBLIC_STATS: {
+		bucket: 'public_stats',
+		config: {limit: 120, windowMs: ms('1 minute')},
+	} as RouteRateLimitConfig,
 	INSTANCE_BADGES: {
 		bucket: 'instance:badges',
 		config: {limit: 60, windowMs: ms('1 minute')},

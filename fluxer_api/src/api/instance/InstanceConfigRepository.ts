@@ -176,6 +176,11 @@ import {
 	DistributionPricingConfigSchema,
 } from '@fluxer/schema/src/domains/admin/InstanceDistributionPricingSchemas';
 import {
+	type PublicStatsConfig,
+	PublicStatsConfigSchema,
+	type PublicStatsConfigUpdateRequest,
+} from '@fluxer/schema/src/domains/admin/PublicStatsSchemas';
+import {
 	type LegacyPushServiceDeliveryWire,
 	type PushRelayConfig,
 	PushRelayConfigSchema,
@@ -225,6 +230,7 @@ const SELF_ASSIGNABLE_ROLES_CONFIG_KEY = 'self_assignable_roles_config';
 const CHANNEL_THREADS_CONFIG_KEY = 'channel_threads_config';
 const FAVORITES_CONFIG_KEY = 'favorites_config';
 const STAGE_CHANNELS_CONFIG_KEY = 'stage_channels_config';
+const PUBLIC_STATS_CONFIG_KEY = 'public_stats_config';
 const EXPERIMENT_DELIVERY_CONFIG_KEY = 'experiment_delivery_config';
 const REGISTRATION_CONFIG_KEY = 'registration_config';
 const REGISTRATION_URLS_KEY = 'registration_urls';
@@ -637,6 +643,7 @@ type StoredConfigSection =
 	| 'guild visits'
 	| 'self-assignable roles'
 	| 'stage channels'
+	| 'public statistics'
 	| 'channel threads'
 	| 'experiment delivery'
 	| 'instance policy'
@@ -1006,6 +1013,10 @@ function parseStoredSelfAssignableRolesConfig(raw: string | null): SelfAssignabl
 
 function parseStoredStageChannelsConfig(raw: string | null): StageChannelsConfig {
 	return parseStoredConfigOrDefault(StageChannelsConfigSchema, raw, 'stage channels');
+}
+
+function parseStoredPublicStatsConfig(raw: string | null): PublicStatsConfig {
+	return parseStoredConfigOrDefault(PublicStatsConfigSchema, raw, 'public statistics');
 }
 
 const StoredChannelThreadsVersionSchema = z.object({config_version: z.number().int().min(0)});
@@ -2626,6 +2637,20 @@ export class InstanceConfigRepository {
 		);
 		setCachedStageChannelsConfig(config);
 		return config;
+	}
+
+	async getPublicStatsConfig(): Promise<PublicStatsConfig> {
+		return parseStoredPublicStatsConfig(await this.getConfig(PUBLIC_STATS_CONFIG_KEY));
+	}
+
+	async updatePublicStatsConfig(patch: PublicStatsConfigUpdateRequest): Promise<PublicStatsConfig> {
+		return this.updateStoredConfig(PUBLIC_STATS_CONFIG_KEY, (raw) =>
+			validateStoredConfig(
+				PublicStatsConfigSchema,
+				{...parseStoredPublicStatsConfig(raw), ...omitUndefined(patch)},
+				'public statistics',
+			),
+		);
 	}
 
 	async readStoredFavoritesState(): Promise<StoredFavoritesState> {

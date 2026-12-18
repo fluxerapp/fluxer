@@ -32,6 +32,7 @@ import {OAuth2Controller} from '@app/api/oauth/OAuth2Controller';
 import {OpenAPIController} from '@app/api/openapi/OpenAPIController';
 import {OperatorPassController} from '@app/api/operator_pass/OperatorPassController';
 import {PremiumController} from '@app/api/premium/PremiumController';
+import {PublicStatsController} from '@app/api/public_stats/PublicStatsController';
 import {ReadStateController} from '@app/api/read_state/ReadStateController';
 import {ReportController} from '@app/api/report/ReportController';
 import {InternalRpcController} from '@app/api/rpc/InternalRpcController';
@@ -65,6 +66,7 @@ export function registerControllers(routes: HonoApp, config: APIConfig): void {
 	BlueskyOAuthController(routes);
 	OAuthConnectionController(routes);
 	InstanceController(routes);
+	PublicStatsController(routes);
 	ActivityPubController(routes);
 	OpenAPIController(routes);
 	DownloadController(routes);

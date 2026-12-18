@@ -79,6 +79,7 @@ const LANE_CONFIG = {
 			'favoritesGifMirror',
 			'favoritesSourcesGone',
 			'savedMessageIndex',
+			'recordPublicStats',
 		] as const,
 		retiredTasks: [
 			'sendScheduledMessage',

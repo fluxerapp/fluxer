@@ -51,6 +51,7 @@ import {
 	getNatsConfigPublisher,
 } from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
+import {publicStatsAvailable} from '@app/api/public_stats/PublicStatsStore';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
 import {mergeDistributionRules} from '@app/api/stripe/DistributionPricing';
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
@@ -243,6 +244,7 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		guildVisitsConfig,
 		selfAssignableRolesConfig,
 		stageChannelsConfig,
+		publicStatsConfig,
 	] = await Promise.all([
 		instanceConfigRepository.getSsoConfig(),
 		instanceConfigRepository.getGatewayRolloutConfig(),
@@ -258,6 +260,7 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		instanceConfigRepository.getGuildVisitsConfig(),
 		instanceConfigRepository.getSelfAssignableRolesConfig(),
 		instanceConfigRepository.getStageChannelsConfig(),
+		instanceConfigRepository.getPublicStatsConfig(),
 	]);
 	const [
 		appPublic,
@@ -317,6 +320,7 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		guild_visits: guildVisitsConfig,
 		self_assignable_roles: selfAssignableRolesConfig,
 		stage_channels: stageChannelsConfig,
+		public_stats: {...publicStatsConfig, available: publicStatsAvailable()},
 		experiment_delivery: experimentDelivery,
 		registration: {
 			...registrationConfig,
@@ -424,6 +428,15 @@ function assertSelfHostedBillingSections(data: InstanceConfigUpdateRequest): voi
 				'This setting is only available on self-hosted instances',
 			);
 		}
+	}
+}
+
+function assertPublicStatsAvailable(data: InstanceConfigUpdateRequest): void {
+	if (data.public_stats && !publicStatsAvailable()) {
+		throw InputValidationError.create(
+			'public_stats',
+			'Public statistics are only available on self-hosted instances that use the Postgres database',
+		);
 	}
 }
 
@@ -760,6 +773,12 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 			await getNatsConfigPublisher().publish('config.stage.channels', 'stage_channels_config', landed);
 		},
 	),
+	public_stats: createInstanceConfigSectionApplier(
+		({data}) => nonEmptyPatch(data.public_stats),
+		async (patch, {instanceConfigRepository}) => {
+			await instanceConfigRepository.updatePublicStatsConfig(patch);
+		},
+	),
 	experiment_delivery: createInstanceConfigSectionApplier(
 		({data}) => data.experiment_delivery,
 		async (patch, {instanceConfigRepository}) => {
@@ -1042,6 +1061,7 @@ export function InstanceConfigAdminController(app: HonoApp) {
 		async (ctx) => {
 			const data = ctx.req.valid('json');
 			assertSelfHostedBillingSections(data);
+			assertPublicStatsAvailable(data);
 			await assertBillingCompatibleWithPremiumMode(data);
 			const integrationsPatch = toIntegrationsPatch(data.integrations, await readSavedSmtpConfig());
 			await assertConsistentInstanceConfig(data, integrationsPatch);

@@ -68,6 +68,7 @@ import prunePostgresKvTtl from '@app/api/worker/tasks/PrunePostgresKvTtl';
 import purgeChannelMessages from '@app/api/worker/tasks/PurgeChannelMessages';
 import reconcileAttachmentDecay from '@app/api/worker/tasks/ReconcileAttachmentDecay';
 import reconcileUserPayments from '@app/api/worker/tasks/ReconcileUserPayments';
+import recordPublicStats from '@app/api/worker/tasks/RecordPublicStats';
 import refreshSearchIndex from '@app/api/worker/tasks/RefreshSearchIndex';
 import relayBillingEvent from '@app/api/worker/tasks/RelayBillingEvent';
 import removeChannelFollowers from '@app/api/worker/tasks/RemoveChannelFollowers';
@@ -161,6 +162,7 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	backfillFavoriteCopyDecay,
 	reconcileUserPayments,
 	prunePostgresKvTtl,
+	recordPublicStats,
 	sweepFilesystemStorage,
 	sweepVoiceParticipants,
 	syncStageRelays,
