@@ -27,8 +27,9 @@ import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useMemo} from 'react';
 
-function openForumPostTagsModal(post: Channel): void {
-	ModalCommands.push(
+function openForumPostTagsModal(post: Channel, onClose: () => void): void {
+	ModalCommands.pushAfterBottomSheetClose(
+		onClose,
 		modal(() => (
 			<ForumPostTagsModal
 				postId={post.id}
@@ -77,10 +78,7 @@ function useForumPostMenuData(post: Channel, onClose: () => void): Array<MenuGro
 		items.push({
 			icon: <TagIcon size={20} data-flx="forum.forum-post-context-menu.use-forum-post-menu-data.tag-icon" />,
 			label: i18n._(D.EDIT_TAGS_DESCRIPTOR),
-			onClick: () => {
-				openForumPostTagsModal(post);
-				onClose();
-			},
+			onClick: () => openForumPostTagsModal(post, onClose),
 		});
 	}
 	const reportItems: MenuGroupType['items'] = [];
