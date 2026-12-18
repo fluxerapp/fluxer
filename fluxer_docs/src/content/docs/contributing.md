@@ -27,47 +27,9 @@ Keep each pull request to one change, and put any unrelated fixes, refactoring o
 
 ## AI tools
 
-You write everything you submit yourself. That includes code, tests, comments, commit messages, pull request text, security reports and your replies to code reviews.
+You write everything you submit yourself. That includes code, tests, comments, commit messages, pull request text, security reports and your replies to code reviews. An AI tool must never write any of it. Never let an AI tool open, edit or comment on pull requests for you, even if you check its work.
 
-How you use AI tools privately is up to you. Asking an AI agent where something is in a large codebase or how a part of it works is a good idea, especially when you're new to it.
-
-<figure class="flx-diagram flx-diagram--start">
-<svg class="flx-diagram-wide" viewBox="0 0 560 300" role="img" aria-labelledby="flx-ai-venn-title flx-ai-venn-desc" fill="none" stroke="currentColor" font-family="inherit" font-size="13">
-	<title id="flx-ai-venn-title">Learning a codebase with an AI and vibe coding don't overlap</title>
-	<desc id="flx-ai-venn-desc">Two circles that don't touch. In one, you learn with an AI. You ask where code is and how a part works, then write every line yourself and can explain all of it. In the other, vibe coding, an AI writes the code, it ships unread, and nobody understands or can explain it. The circles have nothing in common.</desc>
-	<circle cx="130" cy="150" r="128" stroke-opacity="0.6" />
-	<text x="130" y="106" fill="currentColor" stroke="none" text-anchor="middle" font-weight="600" font-size="15">Learning with an AI</text>
-	<text x="130" y="134" fill="currentColor" stroke="none" text-anchor="middle">Ask where code is</text>
-	<text x="130" y="156" fill="currentColor" stroke="none" text-anchor="middle">Ask how a part works</text>
-	<text x="130" y="178" fill="currentColor" stroke="none" text-anchor="middle">You write every line</text>
-	<text x="130" y="200" fill="currentColor" stroke="none" text-anchor="middle">You can explain all of it</text>
-	<circle cx="430" cy="150" r="128" stroke-opacity="0.6" stroke-dasharray="5 5" />
-	<text x="430" y="106" fill="currentColor" stroke="none" text-anchor="middle" font-weight="600" font-size="15">Vibe coding</text>
-	<text x="430" y="134" fill="currentColor" stroke="none" text-anchor="middle">An AI writes the code</text>
-	<text x="430" y="156" fill="currentColor" stroke="none" text-anchor="middle">It ships unread</text>
-	<text x="430" y="178" fill="currentColor" stroke="none" text-anchor="middle">Nobody understands it</text>
-	<text x="430" y="200" fill="currentColor" stroke="none" text-anchor="middle">Nobody can explain it</text>
-</svg>
-<svg class="flx-diagram-narrow" viewBox="0 0 276 600" role="img" aria-labelledby="flx-ai-venn-title-narrow flx-ai-venn-desc-narrow" fill="none" stroke="currentColor" font-family="inherit" font-size="13">
-	<title id="flx-ai-venn-title-narrow">Learning a codebase with an AI and vibe coding don't overlap</title>
-	<desc id="flx-ai-venn-desc-narrow">Two circles that don't touch. In one, you learn with an AI. You ask where code is and how a part works, then write every line yourself and can explain all of it. In the other, vibe coding, an AI writes the code, it ships unread, and nobody understands or can explain it. The circles have nothing in common.</desc>
-	<circle cx="138" cy="152" r="136" stroke-opacity="0.6" />
-	<text x="138" y="108" fill="currentColor" stroke="none" text-anchor="middle" font-weight="600" font-size="15">Learning with an AI</text>
-	<text x="138" y="136" fill="currentColor" stroke="none" text-anchor="middle">Ask where code is</text>
-	<text x="138" y="158" fill="currentColor" stroke="none" text-anchor="middle">Ask how a part works</text>
-	<text x="138" y="180" fill="currentColor" stroke="none" text-anchor="middle">You write every line</text>
-	<text x="138" y="202" fill="currentColor" stroke="none" text-anchor="middle">You can explain all of it</text>
-	<circle cx="138" cy="448" r="136" stroke-opacity="0.6" stroke-dasharray="5 5" />
-	<text x="138" y="404" fill="currentColor" stroke="none" text-anchor="middle" font-weight="600" font-size="15">Vibe coding</text>
-	<text x="138" y="432" fill="currentColor" stroke="none" text-anchor="middle">An AI writes the code</text>
-	<text x="138" y="454" fill="currentColor" stroke="none" text-anchor="middle">It ships unread</text>
-	<text x="138" y="476" fill="currentColor" stroke="none" text-anchor="middle">Nobody understands it</text>
-	<text x="138" y="498" fill="currentColor" stroke="none" text-anchor="middle">Nobody can explain it</text>
-</svg>
-<figcaption>Learning a codebase with an AI and vibe coding have nothing in common.</figcaption>
-</figure>
-
-An AI agent must never write the code, tests or text you submit. Never let an AI agent open, edit or comment on pull requests for you, even when you check everything it does.
+This rule is about what you submit. We can't see how you research on your own machine, whether you read the code, search the web, ask someone or use an AI tool, so we don't make rules about that, and we don't recommend any of them over the others.
 
 Machine translation is fine for pull request descriptions and review comments you wrote yourself. Say that you used it, and include your original text with the translation.
 
