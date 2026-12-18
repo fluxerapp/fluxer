@@ -35,7 +35,6 @@ import {
 	ANNOUNCEMENT_CHANNEL_DESCRIPTOR,
 	TRY_AGAIN_IN_A_MOMENT_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
-import PollsRollout from '@app/features/messaging/state/PollsRollout';
 import Permission from '@app/features/permissions/state/Permission';
 import {failureCode, failureMessage} from '@app/features/platform/utils/ResponseInspection';
 import {ThreadDefaultsSection} from '@app/features/threads/components/ThreadDefaultsSection';
@@ -176,10 +175,7 @@ const ChannelOverviewTab: React.FC<{channelId: string}> = observer(({channelId})
 		ThreadGuilds.isActive(guildId) &&
 		canManageChannel;
 	const anonymousVotesSettingActive =
-		channel != null &&
-		MODERATOR_VOTES_SETTING_CHANNEL_TYPES.has(channel.type) &&
-		PollsRollout.isActiveIn(guildId) &&
-		canManageChannel;
+		channel != null && MODERATOR_VOTES_SETTING_CHANNEL_TYPES.has(channel.type) && canManageChannel;
 	const remoteValues: FormInputs | null = channel
 		? {
 				...(threadDefaultsActive
