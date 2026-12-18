@@ -2,6 +2,8 @@
 
 import type {LimitKey} from '@fluxer/constants/src/LimitConfigMetadata';
 
+export type RetiredLimitKey = 'max_bookmarks' | 'max_favorite_memes';
+
 export interface LimitFilter {
 	traits?: Array<string>;
 	guildFeatures?: Array<string>;
@@ -26,7 +28,7 @@ export interface LimitConfigWireFormat {
 	rules: Array<{
 		id: string;
 		filters?: LimitFilter;
-		overrides: Partial<Record<LimitKey, number>>;
+		overrides: Partial<Record<LimitKey | RetiredLimitKey, number>>;
 	}>;
 	defaultsHash: string;
 }

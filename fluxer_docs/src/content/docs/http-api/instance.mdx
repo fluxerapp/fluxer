@@ -311,7 +311,7 @@ Use the resolved values to show limits in your UI. The API still checks every li
 | --- | --- | --- |
 | id | string | The rule ID |
 | filters? | [limit filters](#limit-filters-object) object | What selects the rule, omitted when it always matches |
-| overrides | map[string, integer] | Values keyed by [limit key](#limit-keys). Negative values are ignored |
+| overrides | map[string, integer] | Values keyed by [limit key](#limit-keys). Negative values are ignored. Every rule also has `max_bookmarks` and `max_favorite_memes` set to 1000000 for older clients. Neither is a limit any more |
 
 ### Example
 
@@ -359,14 +359,12 @@ A `feature_` key is `1` when the feature is available and `0` when it isn't. The
 | max_attachment_file_size | Maximum size of each attachment in bytes (user and guild) |
 | max_attachments_per_message | Maximum attachments per message (user and guild) |
 | max_bio_length | Maximum characters in a bio, 320 by default and at most 1000 (user) |
-| max_bookmarks | Not enforced. Kept for older clients |
 | max_bot_attachment_file_size | Maximum size of each attachment a bot uploads in bytes, 52428800 by default. A bot gets the lower of this and `max_attachment_file_size` (user and guild) |
 | max_camera_resolution | Tallest camera video in pixels, 720 or 1080 (user) |
 | max_channels_per_category | Maximum channels per category (guild) |
 | max_custom_backgrounds | Maximum custom profile backgrounds (user) |
 | max_embeds_per_message | Maximum embeds per message (user and guild) |
 | max_favorite_meme_tags | Maximum meme tags to track (user) |
-| max_favorite_memes | Not enforced. Kept for older clients |
 | max_group_dm_recipients | Maximum members per group direct message, 100 by default (user) |
 | max_group_dms_per_user | Maximum group direct messages a user can own (user) |
 | max_guild_channels | Maximum channels per guild, counting forum and media channels but not threads (guild) |

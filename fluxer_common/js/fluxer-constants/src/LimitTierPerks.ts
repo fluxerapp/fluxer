@@ -111,16 +111,6 @@ export const LIMIT_TIER_PERKS: ReadonlyArray<LimitTierPerk> = [
 		unit: 'characters',
 	},
 	{
-		id: 'max_bookmarks',
-		type: 'numeric',
-		status: 'available',
-		i18nKey: 'bookmarked_messages',
-		restrictedValue: 50,
-		stockValue: 300,
-		limitKey: 'max_bookmarks',
-		unit: 'count',
-	},
-	{
 		id: 'max_attachment_file_size',
 		type: 'numeric',
 		status: 'available',
@@ -129,16 +119,6 @@ export const LIMIT_TIER_PERKS: ReadonlyArray<LimitTierPerk> = [
 		stockValue: 500 * 1024 * 1024,
 		limitKey: 'max_attachment_file_size',
 		unit: 'bytes',
-	},
-	{
-		id: 'max_favorite_memes',
-		type: 'numeric',
-		status: 'beta',
-		i18nKey: 'saved_media',
-		restrictedValue: 50,
-		stockValue: 500,
-		limitKey: 'max_favorite_memes',
-		unit: 'count',
 	},
 	{
 		id: 'use_animated_emojis',
