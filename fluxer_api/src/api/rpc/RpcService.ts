@@ -666,13 +666,6 @@ export class RpcService {
 					data: {config},
 				};
 			}
-			case 'get_channel_threads_config': {
-				const config = await this.instanceConfigRepository.getChannelThreadsConfig();
-				return {
-					type: 'get_channel_threads_config',
-					data: {config},
-				};
-			}
 			case 'list_thread_members':
 				return {
 					type: 'list_thread_members',
