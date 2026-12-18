@@ -52,6 +52,7 @@ import {favoritesSearchDocument, favoritesSearchFallback} from '@app/api/favorit
 import {type FavoritesStateStore, stateToResponse} from '@app/api/favorites/FavoritesStateStore';
 import {MessageMediaFinder} from '@app/api/favorites/MessageMediaFinder';
 import type {NatsGifProvider} from '@app/api/gif/NatsGifProvider';
+import type {IPurgeQueue} from '@app/api/infrastructure/CachePurgeQueue';
 import {contentModerationService} from '@app/api/infrastructure/ContentModerationService';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {IMediaService, MediaProxyMetadataResponse} from '@app/api/infrastructure/IMediaService';
@@ -160,6 +161,7 @@ export interface FavoritesServiceDeps {
 	snowflake: ISnowflakeService;
 	gateway: IGatewayService;
 	storage: IStorageService;
+	purgeQueue: IPurgeQueue;
 	media: IMediaService;
 	gifService: NatsGifProvider;
 	limitConfigService: LimitConfigService;
@@ -903,6 +905,7 @@ export class FavoritesService {
 		await this.deps.storage.deleteObject(Config.s3.buckets.cdn, key).catch((error) => {
 			Logger.warn({error, itemId: row.item_id.toString()}, 'Failed to delete the stored file of a favorite');
 		});
+		await this.deps.purgeQueue.addUrls([`${Config.endpoints.media}/${key}`]);
 	}
 
 	private async onSurfacesRemoved(row: FavoriteItemRow, removed: number): Promise<void> {
