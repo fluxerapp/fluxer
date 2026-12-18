@@ -53,6 +53,7 @@ type Env struct {
 	Project   *engine.Project
 	Host      *host.Info
 	Behind    bool
+	Migrating bool
 	Native    bool
 	Name      string
 	Container bool
