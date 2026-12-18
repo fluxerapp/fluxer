@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import type {FavoriteItem} from '@app/features/favorites/models/FavoriteItem';
 import {AppStorageKey} from '@app/features/platform/state/AppStorageKeys';
 import AppStorage from '@app/features/platform/state/PersistentStorage';
@@ -13,8 +12,20 @@ function readFlag(key: AppStorageKey, fallback: boolean): boolean {
 	return fallback;
 }
 
+const PROVIDER_GIF_PROVIDERS = new Set(['klipy', 'tenor']);
+const PROVIDER_GIF_DOMAINS = ['klipy.com', 'tenor.com'];
+
+function isProviderGifUrl(url: string | null): boolean {
+	if (!url || !URL.canParse(url)) return false;
+	const {hostname} = new URL(url);
+	return PROVIDER_GIF_DOMAINS.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`));
+}
+
 export function isProviderGif(item: FavoriteItem): boolean {
-	return item.kind === 'gif' && item.source.provider?.toLowerCase() === RuntimeConfig.gifProvider;
+	if (item.kind !== 'gif') return false;
+	if (PROVIDER_GIF_PROVIDERS.has(item.source.provider?.toLowerCase() ?? '')) return true;
+	const urls = [item.source.url, item.url, ...Object.values(item.media ?? {}).map((format) => format.src)];
+	return urls.some(isProviderGifUrl);
 }
 
 class FavoritesPickerSettings {
