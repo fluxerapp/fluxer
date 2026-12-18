@@ -1254,7 +1254,7 @@ msgstr "{count, plural, =0 {Nu se potrivește cu nimic în aplicație acum} one 
 #. Shown next to the Links label while typing, with how many web addresses were found in the text.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "{count, plural, =0 {No links found} one {# link} other {# links}}"
-msgstr ""
+msgstr "{count, plural, =0 {Nu s-a găsit niciun link} one {# link} few {# linkuri} other {# de linkuri}}"
 
 #. Number of people listening in a stage channel. Shown under the stage topic, on the stage card at the top of the channel list and in the channel list. In very large stages that you have not opened, the server rounds it, so it can be a round figure like 1,200.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -1459,7 +1459,7 @@ msgstr "{count, plural, one {# link pregătit} other {# linkuri pregătite}}"
 #. Toast after adding several links to Favorites where some of them were favorites already.
 #: src/features/favorites/commands/FavoritesLinkCommands.tsx
 msgid "{count, plural, one {# link was already in your Favorites} other {# links were already in your Favorites}}"
-msgstr ""
+msgstr "{count, plural, one {# link era deja la Favorite} few {# linkuri erau deja la Favorite} other {# de linkuri erau deja la Favorite}}"
 
 #. Status under the forum search box once results are in.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -1669,7 +1669,7 @@ msgstr "{count, plural, one {A fost adăugat # fișier la Favorite} few {Au fost
 #. Toast after several links were added to Favorites.
 #: src/features/favorites/commands/FavoritesLinkCommands.tsx
 msgid "{count, plural, one {Added # link to Favorites} other {Added # links to Favorites}}"
-msgstr ""
+msgstr "{count, plural, one {A fost adăugat # link la Favorite} few {Au fost adăugate # linkuri la Favorite} other {Au fost adăugate # de linkuri la Favorite}}"
 
 #. Checkout button in the gift purchase dialog when more than one gift is chosen. count is 2 or more and total is the formatted price of all of them.
 #: src/features/premium/components/modals/GiftPlutoniumModal.tsx
@@ -1807,7 +1807,7 @@ msgstr "{count, plural, one {Fișierul original al # favorit nu mai este disponi
 #. Shown above the list of links that failed when the dialog for adding links to Favorites opens again.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "{count, plural, one {This link couldn't be added. Fix it or remove it, then try again.} other {These links couldn't be added. Fix them or remove them, then try again.}}"
-msgstr ""
+msgstr "{count, plural, one {Acest link nu a putut fi adăugat. Corectează-l sau elimină-l, apoi încearcă din nou.} few {Aceste linkuri nu au putut fi adăugate. Corectează-le sau elimină-le, apoi încearcă din nou.} other {Aceste linkuri nu au putut fi adăugate. Corectează-le sau elimină-le, apoi încearcă din nou.}}"
 
 #. Body text of the emoji upload progress modal. {count} is the number of emojis being uploaded.
 #: src/features/emoji/components/modals/EmojiUploadModal.tsx
@@ -2100,12 +2100,12 @@ msgstr "{frameRate} FPS"
 #. Empty-state title in the Favorites picker when every favorite is a GIF from the GIF provider and those are hidden. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "{gifProviderName} GIFs are hidden"
-msgstr ""
+msgstr "GIF-urile {gifProviderName} sunt ascunse"
 
 #. Checkbox menu item in the favorite GIFs view of the gif picker. When on, only favorite GIFs from the GIF provider show. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
 msgid "{gifProviderName} GIFs only"
-msgstr ""
+msgstr "Doar GIF-uri {gifProviderName}"
 
 #. Short label in the app layout channel list content. Preserve {guildName}; it is inserted by code.
 #: src/features/app/components/layout/ChannelListContent.tsx
@@ -2451,7 +2451,7 @@ msgstr "câte {percent}"
 #. Settings search entry description. One-line summary of what the setting controls. Preserve {premiumProductName}; it is inserted by code.
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
 msgid "{premiumProductName} button in the direct messages list"
-msgstr ""
+msgstr "Butonul {premiumProductName} din lista de mesaje directe"
 
 #. Nagbar body shown to monthly subscribers who are still billed the older, higher price after a price cut. {premiumProductName} is the short paid product name. {currentPrice} and {newPrice} are monthly currency amounts already formatted and localized by code, and {effectiveDate} is a date already formatted and localized by code; never write an amount or a date into the translation. Keep the tone calm and plain.
 #: src/features/premium/config/PriceAnnouncementCampaign.ts
@@ -4631,7 +4631,7 @@ msgstr "Adaugă prieteni în grup"
 #. Menu item, button and dialog title for adding web links to Favorites. People can paste one link or many at once.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Add from links"
-msgstr ""
+msgstr "Adaugă din linkuri"
 
 #. Accessible label of the attach button in the new post composer.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -4931,12 +4931,12 @@ msgstr "Adăugat la Favorite"
 #. Progress toast while several links are added to Favorites one after another. Followed by a Cancel action.
 #: src/features/favorites/commands/FavoritesLinkCommands.tsx
 msgid "Adding link {done, number} of {total, number}"
-msgstr ""
+msgstr "Se adaugă linkul {done, number} din {total, number}"
 
 #. Read out by screen readers when adding several links to Favorites starts, in place of the changing progress.
 #: src/features/favorites/commands/FavoritesLinkCommands.tsx
 msgid "Adding links to Favorites"
-msgstr ""
+msgstr "Se adaugă linkuri la Favorite"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -5210,7 +5210,7 @@ msgstr "Toți utilizatorii"
 #. Empty-state text in the Favorites picker when every favorite is a GIF from the GIF provider and those are hidden. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "All your favorites are {gifProviderName} GIFs."
-msgstr ""
+msgstr "Toate favoritele tale sunt GIF-uri {gifProviderName}."
 
 #. Button label that makes macOS ask the user for a permission.
 #. Short label in the settings dialog permission components.
@@ -6064,7 +6064,7 @@ msgstr "Sunetul aplicației nu este disponibil momentan pe Windows."
 #. Settings section label for choosing the font used for text across the app. Also used as a search synonym in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "App font"
-msgstr ""
+msgstr "Fontul aplicației"
 
 #. Label for the icon branding image in the setup wizard.
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
@@ -7511,7 +7511,7 @@ msgstr "Blocat"
 #. Reason under a link that could not be added to Favorites because the safety systems flagged it.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "Blocked by our safety systems."
-msgstr ""
+msgstr "Blocat de sistemele noastre de siguranță."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
@@ -10175,7 +10175,7 @@ msgstr "Închise"
 #. Tooltip on the closed text of a poll. {dateTime} is the full date and time the poll closed, for example Friday, 18 December 2026 17:53:00.
 #: src/features/channel/components/Poll.tsx
 msgid "Closed {dateTime}"
-msgstr ""
+msgstr "Încheiat: {dateTime}"
 
 #. Summary chip on the confirm step indicating only previously-closed 1:1 DMs are included.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/data_request_modal/DataRequestModal.tsx
@@ -10200,7 +10200,7 @@ msgstr "A închis firul"
 #. Tooltip on the time left of an open poll. {dateTime} is the full end date and time, for example Friday, 18 December 2026 17:53:00.
 #: src/features/channel/components/Poll.tsx
 msgid "Closes {dateTime}"
-msgstr ""
+msgstr "Se încheie: {dateTime}"
 
 #. Label of a text field in the checkout dialogs, shown only to buyers in Brazil after they tick "I'm buying for a business". CNPJ is the Brazilian company registration number, keep the abbreviation CNPJ as is in every language.
 #: src/features/premium/components/BusinessPurchaseField.tsx
@@ -15709,7 +15709,7 @@ msgstr "Plasează elementul"
 #. Shown over Favorites while someone drags links or text with links in it over it.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Drop links to add them to Favorites"
-msgstr ""
+msgstr "Plasează linkurile aici pentru a le adăuga la Favorite"
 
 #: src/features/theme/components/modals/BackgroundImageGalleryModal.tsx
 msgid "Drop to upload background"
@@ -17237,7 +17237,7 @@ msgstr "Toți cei din {channel} te vor putea auzi."
 #. Bullet point in the P2P call dialog. Preserve {premiumProductName}; it is inserted by code. 4K and fps are video terms.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Everyone in the call gets {premiumProductName} stream quality for free, with up to 4K source resolution and 60 fps."
-msgstr ""
+msgstr "Toți cei din apel primesc gratuit calitatea de stream {premiumProductName}, cu rezoluția sursei de până la 4K și 60 fps."
 
 #. Body of the confirmation dialog before a moderator ends a live stage, when ending it disconnects everyone.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -17943,7 +17943,7 @@ msgstr "Favicon"
 #. Short label in the gif picker header when the favorite GIFs view shows only GIFs from the GIF provider. Keep it concise. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
 msgid "Favorite {gifProviderName} GIFs"
-msgstr ""
+msgstr "GIF-uri {gifProviderName} favorite"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
@@ -17974,7 +17974,7 @@ msgstr "Adaugă DM-ul la favorite"
 #. Tooltip and label of the menu button in the favorite GIFs view of the gif picker.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
 msgid "Favorite GIF options"
-msgstr ""
+msgstr "Opțiuni pentru GIF-urile favorite"
 
 #. Short label in the channel and chat gif picker header. Keep it concise.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
@@ -18398,7 +18398,7 @@ msgstr "Fluxer nu a găsit nicio cheie de securitate pe acest computer. Conectea
 #. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "Fluxer couldn't open this link."
-msgstr ""
+msgstr "Fluxer nu a putut deschide acest link."
 
 #. Instance selector error shown when the instance certificate failed verification and no details about it are available. Domain is interpolated.
 #: src/features/auth/flow/instance_selector/InstanceDiscoveryFailure.ts
@@ -23351,7 +23351,7 @@ msgstr "Linkuri"
 #. Accessible label of the list of links that failed to be added to Favorites.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "Links that couldn't be added"
-msgstr ""
+msgstr "Linkuri care nu au putut fi adăugate"
 
 #. User settings tab label shown on Linux desktop builds.
 #: src/features/user/components/settings_utils/SettingsConstants.tsx
@@ -26498,7 +26498,7 @@ msgstr "Niciun sunet de intrare setat aici"
 #. Empty-state title in the favorite GIFs view of the gif picker when only GIFs from the GIF provider are shown and none are favorited. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
 msgid "No favorite {gifProviderName} GIFs"
-msgstr ""
+msgstr "Niciun GIF {gifProviderName} favorit"
 
 #. Empty-state text in the channel and chat gif picker view.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
@@ -27716,7 +27716,7 @@ msgstr "Doar cei de pe scenă pot porni camera"
 #. Gift claim rule label. When on, people who already have the paid plan cannot claim the gift. premiumProductName is the paid plan name.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Only people without {premiumProductName}"
-msgstr ""
+msgstr "Doar persoanele fără {premiumProductName}"
 
 #. Registration mode option where only people with an invite link can sign up.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
@@ -27770,7 +27770,7 @@ msgstr "Doar difuzoare"
 #. Line under the "raised a hand" message in the stage chat. That message is shown only to stage moderators and only on their device.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Only stage moderators can see this."
-msgstr ""
+msgstr "Doar moderatorii scenei pot vedea acest mesaj."
 
 #. Tooltip on the 2FA-for-moderation switch in the community moderation settings tab when the viewer is not the owner. Plain explanatory tone.
 #: src/features/guild/components/modals/guild_tabs/GuildModerationTab.tsx
@@ -28317,7 +28317,7 @@ msgstr "Deschide centrul software"
 #: src/features/user/components/profile/VoiceActivityCard.tsx
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Open stage"
-msgstr ""
+msgstr "Deschide scena"
 
 #. Action that opens the sticker URL in an external browser.
 #: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
@@ -29083,7 +29083,7 @@ msgstr "Lipește și potrivește stilul"
 #. Placeholder of the field where people paste links to add to Favorites. Links can be on separate lines or separated by spaces or commas.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "Paste one or more links"
-msgstr ""
+msgstr "Lipește unul sau mai multe linkuri"
 
 #. Accessible label for the paste-template-JSON form element. Used by assistive tech only.
 #: src/features/guild/components/modals/add_guild_modal/shared.ts
@@ -29495,7 +29495,7 @@ msgstr "Permisiuni pentru {0}"
 #. Accessible label of the field in the send dialog that picks the one person who can claim the gift.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Person"
-msgstr ""
+msgstr "Persoană"
 
 #. Report flow: section heading above the card of the person being reported.
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
@@ -30027,7 +30027,7 @@ msgstr "Reguli de postare"
 #. Button in the gift send dialog that posts the gift in the channel the dialog was opened from.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Post in #{channelName}"
-msgstr ""
+msgstr "Postează în #{channelName}"
 
 #. Toast after the forum post link was copied.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -31067,7 +31067,7 @@ msgstr "Mâini ridicate"
 #. Tooltip of the disabled hand button for a stage listener when the moderators do not allow requests to speak.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Raising your hand is turned off"
-msgstr ""
+msgstr "Ridicarea mâinii este dezactivată"
 
 #. Reason under a greyed-out role in the self-assignable role section editor's role picker. {roleName} is the lowest role in the community's role list that can moderate members. Self-assignable roles must be ranked below it, so moving {roleName} higher in the role list makes this role available.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRolePicker.tsx
@@ -31188,7 +31188,7 @@ msgstr "Intri în direct?"
 #: src/features/gift/utils/GiftLinkExport.ts
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Ready to send"
-msgstr ""
+msgstr "Gata de trimis"
 
 #. DSA report page: step indicator label for the step where the reporter picks why they are reporting.
 #: src/features/guild/components/modals/guild_tabs/GuildAuditLogTab.tsx
@@ -31411,12 +31411,12 @@ msgstr "Formular de valorificare cod cadou"
 #. Menu action on a gift length in the gift inventory. Redeems one unsent gift of that length on your own account.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Redeem one for yourself"
-msgstr ""
+msgstr "Valorifică unul pentru tine"
 
 #. Title of the confirmation before the buyer redeems one of their own gifts.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Redeem this gift for yourself?"
-msgstr ""
+msgstr "Valorifici acest cadou pentru tine?"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ApplicationsIndex.ts
@@ -32375,7 +32375,7 @@ msgstr "Răspunde la mesajele de deasupra sau de dedesubt"
 #. Screen reader fragment in the spoken summary of a message that replies to another message. Lowercase because it appears inside a longer sentence. authorName is who wrote the message being replied to.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "replying to {authorName}"
-msgstr ""
+msgstr "ca răspuns la {authorName}"
 
 #. TTS sentence spoken for a reply message. {replyAuthorName} is the original author, {authorName} is the replier, {formatted} is the speakable message body.
 #: src/features/voice/utils/TtsTextFormatter.ts
@@ -32484,7 +32484,7 @@ msgstr "Solicită exportul"
 #. Permission name: allows members in the audience of a stage channel to ask to become a speaker. A stage channel is a voice channel where a few speakers talk and everyone else listens.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Request to speak"
-msgstr ""
+msgstr "Cere cuvântul"
 
 #: src/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep.tsx
 msgid "Requested scopes"
@@ -34748,7 +34748,7 @@ msgstr "Trimite ({selectedCount}/{selectionLimit})"
 #. Title of the dialog that sends one gift when only one gift length is ready. duration is the gift length such as "1 month of Plutonium".
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Send {duration}"
-msgstr ""
+msgstr "Trimite {duration}"
 
 #. Accessible label of a tile in the Favorites tab. Activating it sends the item. name is the item name.
 #: src/features/favorites/components/FavoritesMessages.ts
@@ -34773,7 +34773,7 @@ msgstr "Trimite o cerere de prietenie către {userName} sau folosește suprascri
 #. Title of the dialog that sends a gift from the gift list to a person, a community or anyone with the link.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Send a gift"
-msgstr ""
+msgstr "Trimite un cadou"
 
 #. Placeholder of the message box inside a forum post. name is the post title.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -34822,7 +34822,7 @@ msgstr "Trimitere animație"
 #. Button after a gift was sent. Keeps the same settings and clears the person to send the next gift.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Send another"
-msgstr ""
+msgstr "Trimite încă unul"
 
 #: src/features/moderation/components/report/ReportStepComplete.tsx
 msgid "Send another report"
@@ -34831,7 +34831,7 @@ msgstr "Trimite un alt raport"
 #. Button in the gift send dialog that sends the gift to the chosen person in a direct message.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Send as DM"
-msgstr ""
+msgstr "Trimite ca DM"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -34943,7 +34943,7 @@ msgstr "Trimite oferta"
 #. Button on a gift length in the gift inventory. Opens the send dialog with the oldest unsent gift of that length.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Send one"
-msgstr ""
+msgstr "Trimite unul"
 
 #. Switch in the Operators' wall settings. When on, new profile names and avatars go to the Operators' wall right away.
 #: src/features/user/components/modals/tabs/operator_pass_tab/OperatorPassWallSettings.tsx
@@ -34967,7 +34967,7 @@ msgstr "Trimite link de resetare"
 #. Button on a gift length in the gift inventory. Opens the send dialog to make links for several gifts of that length at once.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Send several"
-msgstr ""
+msgstr "Trimite mai multe"
 
 #. Permission description in the role/permission editor for the Send TTS Messages permission. Keep "text-to-speech" spelled out for clarity. "/tts" is a literal command prefix typed in the message box and must not be translated.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
@@ -35000,7 +35000,7 @@ msgstr "Trimite mesaj vocal"
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/GiftInventoryIndex.ts
 msgid "Send your gifts and choose who can claim them"
-msgstr ""
+msgstr "Trimite-ți cadourile și alege cine le poate revendica"
 
 #. Field label in the voice connection status popout. Shows total current outbound media bitrate.
 #: src/features/voice/components/voice_connection_status/shared.ts
@@ -35063,7 +35063,7 @@ msgstr "A trimis un atașament"
 #. Settings section label for gifts that were sent and not claimed yet.
 #: src/features/user/components/settings_utils/section_registry/GeneralSettingsSections.ts
 msgid "Sent gifts"
-msgstr ""
+msgstr "Cadouri trimise"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -35518,7 +35518,7 @@ msgstr "A setat subiectul la {text}"
 #. Activity log detail row under a started stage. Past tense record, never an instruction. {topic} is the stage topic, shown as quoted text by the app.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogStagePresentation.ts
 msgid "Set the topic to {topic}"
-msgstr ""
+msgstr "A setat subiectul la {topic}"
 
 #. Activity log detail line under a community settings update, shown when the community got a vanity URL, its custom invite link, when it had none. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person. Set is past tense here. {code} is the new vanity URL code, shown as boxed text.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogGuildMessages.ts
@@ -35860,12 +35860,12 @@ msgstr "Afișează {badgeLabel} pe profilul tău"
 #. Checkbox menu item and button in the Favorites picker. When off, favorite GIFs from the GIF provider are hidden from the picker. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Show {gifProviderName} GIFs"
-msgstr ""
+msgstr "Afișează GIF-urile {gifProviderName}"
 
 #. Toggle label and settings search entry for showing the premium button in the direct messages list. Preserve {premiumProductName}; it is inserted by code.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Show {premiumProductName} button"
-msgstr ""
+msgstr "Afișează butonul {premiumProductName}"
 
 #. Accessible label of a small dot under the slideshow in the Operator Pass checkout dialog. Selecting it shows that slide. {title} is the heading of the slide, such as The Operator badge.
 #: src/features/premium/components/operator_pass/checkout/OperatorPassShowcase.tsx
@@ -36309,7 +36309,7 @@ msgstr "Afișează reacții rapide"
 #. Tooltip of the stage header button that opens the requests to speak panel for stage moderators.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Show requests"
-msgstr ""
+msgstr "Afișează cererile"
 
 #. Button that shows the poll results before you vote.
 #. Label of the choice of when the vote counts of a poll are shown, when creating a poll.
@@ -36322,7 +36322,7 @@ msgstr "Arată rezultatele"
 #: src/features/voice/components/bottomsheets/VoiceSettingsBottomSheets.tsx
 #: src/features/voice/components/VoiceSettingsMenus.tsx
 msgid "Show screen share previews"
-msgstr ""
+msgstr "Afișează previzualizările partajărilor de ecran"
 
 #. Short label for an advanced message input preference.
 #. Short label in the channel and chat textarea plus menu. Keep it concise.
@@ -36871,12 +36871,12 @@ msgstr "Salt la conținut"
 #. Skip link for keyboard and screen reader users. Moves focus to the box where you type a message.
 #: src/app/SkipToContentLink.tsx
 msgid "Skip to message composer"
-msgstr ""
+msgstr "Salt la câmpul de mesaj"
 
 #. Skip link for keyboard and screen reader users. Moves focus to the newest message in the open channel.
 #: src/app/SkipToContentLink.tsx
 msgid "Skip to messages"
-msgstr ""
+msgstr "Salt la mesaje"
 
 #. Color name. Names a suggested theme color in the setup wizard branding step and is read out by screen readers.
 #: src/features/app/components/setup/SetupBrandingFields.tsx
@@ -37152,7 +37152,7 @@ msgstr "Cineva ți-a oferit cadou {premiumProductName}. Avantajele tale rămân 
 #. Error when the sender changes a gift while another person is claiming it at the same moment.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Someone is claiming this gift right now. Try again in a moment."
-msgstr ""
+msgstr "Cineva revendică acest cadou chiar acum. Încearcă din nou peste câteva momente."
 
 #. Startup failure screen text when no crash report can be sent.
 #: src/features/app/components/BootstrapErrorScreen.tsx
@@ -37648,54 +37648,54 @@ msgstr "Controale pentru personal"
 #: src/features/channel/utils/ChannelUtils.tsx
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Stage"
-msgstr ""
+msgstr "Scenă"
 
 #. Channel type chip label for a mature-content stage channel. A stage channel is a voice channel where a few speakers talk and everyone else listens.
 #: src/features/channel/utils/ChannelUtils.tsx
 msgid "Stage (mature)"
-msgstr ""
+msgstr "Scenă (pentru adulți)"
 
 #. Generic channel-type token used inside a wider delete confirmation string.
 #. Lowercase channel type label used inside channel-list accessible text. A stage is a live event where a few speakers talk.
 #: src/features/app/components/layout/ChannelItem.tsx
 #: src/features/ui/action_menu/items/ChannelMenuItems.tsx
 msgid "stage channel"
-msgstr ""
+msgstr "canal scenă"
 
 #. Generic label for a stage channel type. A stage channel is a voice channel where a few speakers talk and everyone else listens.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Stage channel"
-msgstr ""
+msgstr "Canal scenă"
 
 #. Activity log action filter option for stages that were ended.
 #: src/features/app/config/AuditLogConstants.ts
 msgid "Stage ended"
-msgstr ""
+msgstr "Scenă încheiată"
 
 #. Overlay text shown in the in-app stage area while the stage view is in a separate popped-out window.
 #: src/features/voice/components/popout/PoppedOutOverlay.tsx
 msgid "Stage is popped out"
-msgstr ""
+msgstr "Scena este într-o fereastră separată"
 
 #. Tooltip on the badge that marks a stage moderator on a speaker tile.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Stage moderator"
-msgstr ""
+msgstr "Moderatorul scenei"
 
 #. Activity log action filter option for stages that were started in a stage channel.
 #: src/features/app/config/AuditLogConstants.ts
 msgid "Stage started"
-msgstr ""
+msgstr "Scenă pornită"
 
 #. Activity log action filter option for live stages whose topic was changed.
 #: src/features/app/config/AuditLogConstants.ts
 msgid "Stage updated"
-msgstr ""
+msgstr "Scenă actualizată"
 
 #. Aria label for the compact stage view. {statusText} is one of the connection status strings.
 #: src/features/voice/components/compact_voice_call_view/shared.ts
 msgid "Stage. {statusText}."
-msgstr ""
+msgstr "Scenă. {statusText}."
 
 #. Body of the prompt shown when joining a stage you are already connected to on another device. Stages allow only one connection per user.
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
@@ -37707,7 +37707,7 @@ msgstr "Scenele permit un singur dispozitiv în același timp. Dacă comuți, in
 #: src/features/voice/commands/StageCommands.ts
 #: src/features/voice/engine/media_engine_facade/shared.ts
 msgid "Stages aren't available in this community right now."
-msgstr ""
+msgstr "Scenele nu sunt disponibile momentan în această comunitate."
 
 #. Short label in the hdr tab. Keep it concise.
 #: src/features/user/components/modals/tabs/appearance_tab/AppearanceTabHdrTab.tsx
@@ -38196,7 +38196,7 @@ msgstr "Oprești funcția de canal de anunțuri?"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/GiftInventoryIndex.ts
 msgid "Stop gift link"
-msgstr ""
+msgstr "Oprește linkul cadoului"
 
 #. Confirmation prompt in advanced settings.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
@@ -38206,7 +38206,7 @@ msgstr "Nu mai ascunzi canalele puse pe silențios în mod implicit?"
 #. Menu action on a sent gift in the gift inventory. The link stops working and the gift goes back to ready to send.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Stop link"
-msgstr ""
+msgstr "Oprește linkul"
 
 #: src/features/user/components/modals/tabs/components/MicTestSection.tsx
 msgid "Stop mic test"
@@ -38300,7 +38300,7 @@ msgstr "Oprește-te."
 #. Toast after someone cancelled adding several links to Favorites.
 #: src/features/favorites/commands/FavoritesLinkCommands.tsx
 msgid "Stopped adding links"
-msgstr ""
+msgstr "Adăugarea linkurilor a fost oprită"
 
 #. Activity log detail line under a community settings update, shown when the setting that allows flexible text channel names, such as capital letters and spaces, was turned off. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogGuildMessages.ts
@@ -38924,7 +38924,7 @@ msgstr "DM-urile de sistem nu pot găzdui apeluri vocale"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "System font"
-msgstr ""
+msgstr "Font de sistem"
 
 #. Regional format option that uses the date, time and number settings of the device or browser. Keep it concise.
 #: src/features/user/components/modals/tabs/LanguageTab.tsx
@@ -39330,7 +39330,7 @@ msgstr "Acest cod nu este valid pe {instanceHost}. Verifică codul din aplicați
 #. Calm error under the date of birth field when the date is less than 5 years ago, today or in the future, which usually means the wrong year was picked.
 #: src/features/auth/flow/DateOfBirthField.tsx
 msgid "That date of birth doesn't look right. Check the year."
-msgstr ""
+msgstr "Data nașterii nu pare corectă. Verifică anul."
 
 #. Body of the passkey page after the passkey prompt failed or was dismissed. Keep plain.
 #: src/features/auth/passkey_migration/PasskeyBridgePage.tsx
@@ -39567,7 +39567,7 @@ msgstr "Codul cadou nu mai funcționează, iar dacă cineva l-a valorificat, pie
 #. Shown in the gift send dialog when the gift link was made but posting or copying it failed.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "The gift link is ready, but it couldn't be sent. Copy it and send it yourself."
-msgstr ""
+msgstr "Linkul cadoului este gata, dar nu a putut fi trimis. Copiază-l și trimite-l tu."
 
 #. Describes a CSS attribute in the "Reference" tab of the quick CSS editor.
 #: src/features/theme_settings/editor/AppSelectors.ts
@@ -39686,7 +39686,7 @@ msgstr "Noul preț este deja programat pentru {effectiveDate}."
 
 #: src/features/channel/components/modals/ChannelDuplicateModal.tsx
 msgid "The new stage channel will reuse the permissions, participant limit, and bitrate from <0>{channelLabel}</0>."
-msgstr ""
+msgstr "Noul canal scenă va reutiliza permisiunile, limita de participanți și rata de biți de la <0>{channelLabel}</0>."
 
 #: src/features/channel/components/modals/ChannelDuplicateModal.tsx
 msgid "The new voice channel will reuse the permissions, user limit, and bitrate from <0>{channelLabel}</0>."
@@ -39729,7 +39729,7 @@ msgstr "Pass-ul îți deschide accesul la #operators, unde se discută despre au
 #. Error shown in the desktop app after a passkey sign-in prompt ends on a computer whose system prompt has no option to use a passkey from a phone. "Sign in with your browser" is the label of a button on the same screen.
 #: src/features/auth/utils/PasskeyErrorMessages.ts
 msgid "The passkey prompt ended. On this computer the app can't use a passkey from your phone. To use your phone, choose Sign in with your browser."
-msgstr ""
+msgstr "Solicitarea pentru cheia de acces s-a încheiat. Pe acest computer, aplicația nu poate folosi o cheie de acces de pe telefon. Ca să folosești telefonul, alege „Conectează-te cu browserul”."
 
 #. Error shown when the browser passkey prompt ends without a passkey.
 #: src/features/auth/utils/PasskeyErrorMessages.ts
@@ -39790,7 +39790,7 @@ msgstr "Sursa partajării ecranului a încetat să trimită video, astfel încâ
 #. Sentences after the privacy sentence in the Operator Pass checkout dialog that name the company selling the pass and how to reach it. Fluxer Platform AB is the company name and 559537-3993 its Swedish registration number, keep both as is. Haninge is the Swedish municipality where the company has its registered seat and stays as is. Translate registered seat with the legal term your language uses for the registered seat of a company. The address, phone number and email address are filled in and stay as is. Use the same word for seller as on a receipt.
 #: src/features/app/components/dialogs/components/PurchaseDisclaimer.tsx
 msgid "The seller is Fluxer Platform AB (reg. no. 559537-3993), a Swedish company with its registered seat in Haninge. Write to us at {OPERATOR_PASS_SELLER_ADDRESS}, call {sellerPhone} or email {SUPPORT_EMAIL}."
-msgstr ""
+msgstr "Vânzătorul este Fluxer Platform AB (nr. de înregistrare 559537-3993), o societate suedeză cu sediul social în Haninge. Scrie-ne la {OPERATOR_PASS_SELLER_ADDRESS}, sună-ne la {sellerPhone} sau trimite-ne un e-mail la {SUPPORT_EMAIL}."
 
 #. Setup wizard body explaining what the setup token is for.
 #: src/features/app/components/setup/SetupTokenStep.tsx
@@ -39831,18 +39831,18 @@ msgstr "Imaginea mică din fila browserului. Folosește un PNG pătrat, de cel p
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "The stage {topic} ended."
-msgstr ""
+msgstr "Scena {topic} s-a încheiat."
 
 #. Plain text of the system message posted when a stage ends on its own.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "The stage ended."
-msgstr ""
+msgstr "Scena s-a încheiat."
 
 #. Toast shown when inviting or promoting a stage speaker would go over the speaker limit.
 #: src/features/voice/commands/StageCommands.ts
 msgid "The stage is full."
-msgstr ""
+msgstr "Scena este plină."
 
 #. Describes a CSS attribute in the "Reference" tab of the quick CSS editor.
 #: src/features/theme_settings/editor/AppSelectors.ts
@@ -40045,7 +40045,7 @@ msgstr "Încă nu există favorite de exportat"
 #. Toast when someone drops text on Favorites that has no web address in it.
 #: src/features/favorites/hooks/useFavoritesDrop.ts
 msgid "There are no links in that text"
-msgstr ""
+msgstr "Textul nu conține niciun link"
 
 #. Title of the empty state in a forum channel without posts.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -40693,17 +40693,17 @@ msgstr "Acest cadou a fost deja revendicat."
 #. Shown on a gift and as a claim error when the sender chose that people who already have the paid plan cannot claim it. premiumProductName is the paid plan name.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "This gift is for people who don't have {premiumProductName} yet."
-msgstr ""
+msgstr "Acest cadou este pentru persoanele care nu au încă {premiumProductName}."
 
 #. Shown on a gift and as a claim error when the sender chose one specific person who can claim it.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "This gift is for someone else."
-msgstr ""
+msgstr "Acest cadou este pentru altcineva."
 
 #. Shown on a gift and as a claim error when the sender set the gift link to stop working after a time.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "This gift link has expired."
-msgstr ""
+msgstr "Linkul acestui cadou a expirat."
 
 #. Title of the error modal shown when a group DM would exceed the maximum number of recipients.
 #: src/features/app/components/alerts/DmActionErrorModal.tsx
@@ -40869,7 +40869,7 @@ msgstr "Așa te vor vedea ceilalți."
 #. Reason under a link that could not be added to Favorites because the address is not valid.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "This is not a valid link."
-msgstr ""
+msgstr "Acesta nu este un link valid."
 
 #: src/features/channel/components/ChannelLayout.tsx
 msgid "This is not the channel you're looking for."
@@ -41024,12 +41024,12 @@ msgstr "Acest membru nu mai este conectat la canalul vocal."
 #. Toast shown when a stage action targets someone who has left the stage.
 #: src/features/voice/commands/StageCommands.ts
 msgid "This member isn't in the stage anymore."
-msgstr ""
+msgstr "Acest membru nu mai este pe scenă."
 
 #. Forward dialog error shown when the forwarded message contains media that is only allowed in mature channels and the target channel is not a mature channel.
 #: src/features/app/components/dialogs/shared/UseForwardDestinations.ts
 msgid "This message can only be forwarded to mature channels"
-msgstr ""
+msgstr "Acest mesaj poate fi redirecționat doar în canale pentru adulți"
 
 #. Toast shown when someone tries to publish an announcement message that was already published.
 #: src/features/messaging/commands/MessageCommands.tsx
@@ -41139,12 +41139,12 @@ msgstr "Acest sondaj permite un singur răspuns."
 #. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a closed forum post. A post is a topic thread in a forum channel.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "This post is closed. Reopen it to edit messages."
-msgstr ""
+msgstr "Această postare este închisă. Redeschide-o pentru a edita mesajele."
 
 #. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a forum post that moderators locked. A post is a topic thread in a forum channel.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "This post is locked."
-msgstr ""
+msgstr "Această postare este blocată."
 
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "This purchase is not eligible for a refund."
@@ -41259,22 +41259,22 @@ msgstr "Astfel vei fi deconectat pe acest dispozitiv și setările locale vor fi
 #. Error shown when the gateway this session is connected to does not support stage channels yet, for example during an update.
 #: src/features/voice/engine/media_engine_facade/shared.ts
 msgid "This stage can't be joined from this connection yet. Reload Fluxer and try again."
-msgstr ""
+msgstr "Încă nu te poți alătura acestei scene de pe această conexiune. Reîncarcă Fluxer și încearcă din nou."
 
 #. Shown under the stage channel in the channel list for a few minutes after a live stage ended, and briefly in the voice panel spot when the end disconnected you.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "This stage has ended"
-msgstr ""
+msgstr "Scena s-a încheiat"
 
 #. Shown in a stage channel when no stage is live. A stage is a live event where a few speakers talk to an audience.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "This stage hasn't started yet"
-msgstr ""
+msgstr "Scena nu a început încă"
 
 #. Error shown when someone tries to join a stage channel that already has as many people as it can hold.
 #: src/features/voice/engine/media_engine_facade/shared.ts
 msgid "This stage is full right now. Try again in a little while."
-msgstr ""
+msgstr "Scena este plină momentan. Încearcă din nou puțin mai târziu."
 
 #. Status of the card at the top of the channel list while a stage in this community is live. Read by screen readers. On screen a green dot next to the topic shows it.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -41284,7 +41284,7 @@ msgstr "Această scenă este în direct"
 #. Toast shown when a stage action needs a live stage, for example when the stage ended or has not started yet.
 #: src/features/voice/commands/StageCommands.ts
 msgid "This stage isn't live."
-msgstr ""
+msgstr "Scena nu este în direct."
 
 #. Label above the community a sticker comes from in the sticker info card.
 #: src/features/expressions/components/ExpressionInfoCard.tsx
@@ -41342,7 +41342,7 @@ msgstr "Această temă este posibil să fi fost eliminată sau linkul este inval
 #. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a closed thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "This thread is closed. Reopen it to edit messages."
-msgstr ""
+msgstr "Acest fir de discuție este închis. Redeschide-l pentru a edita mesajele."
 
 #. Notice above the composer of an archived thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -41352,7 +41352,7 @@ msgstr "Acest fir este închis. Trimiterea unui mesaj îl va redeschide."
 #. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a thread that moderators locked.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "This thread is locked."
-msgstr ""
+msgstr "Acest fir de discuție este blocat."
 
 #. Barrier shown instead of the composer in a locked thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -41510,7 +41510,7 @@ msgstr "Fir"
 #. Screen reader fragment for a thread started from a message. threadName is the thread name, messageCount is text such as "4 messages".
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "thread {threadName}, {messageCount}"
-msgstr ""
+msgstr "fir {threadName}, {messageCount}"
 
 #. Activity log action filter option for threads that were started.
 #: src/features/app/config/AuditLogConstants.ts
@@ -41592,12 +41592,12 @@ msgstr "Previzualizare miniatură"
 #. Label under "The results were tied" in the message posted when a poll ends. The share of the votes each tied answer got is shown next to it.
 #: src/features/channel/components/PollResultMessage.tsx
 msgid "Tied answers"
-msgstr ""
+msgstr "Răspunsuri la egalitate"
 
 #. Accessible label for an answer that shares the most votes with another answer when the poll closed.
 #: src/features/channel/components/Poll.tsx
 msgid "Tied for most votes"
-msgstr ""
+msgstr "La egalitate cu cele mai multe voturi"
 
 #. Form field label for a time value.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -41923,7 +41923,7 @@ msgstr "Prea multe comunități"
 #. Toast shown when raising a hand in a stage fails because too many people are already asking to speak.
 #: src/features/voice/commands/StageCommands.ts
 msgid "Too many people are asking to speak right now."
-msgstr ""
+msgstr "Prea multe persoane cer cuvântul acum."
 
 #: src/features/platform/transport/RestTransport.ts
 msgid "Too many requests. Try again later."
@@ -42367,7 +42367,7 @@ msgstr "Dezactivează"
 #. Empty-state description in the favorite GIFs view of the gif picker. Refers to the checkbox menu item named "{gifProviderName} GIFs only". Preserve {gifProviderName}; it is inserted by code.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
 msgid "Turn off {gifProviderName} GIFs only in the menu to see all your favorite GIFs."
-msgstr ""
+msgstr "Dezactivează „Doar GIF-uri {gifProviderName}” din meniu ca să vezi toate GIF-urile tale favorite."
 
 #. Bulk voice action that turns off the camera on every active device of the current user.
 #: src/features/ui/action_menu/items/voice_participant_menu_data/shared.ts
@@ -42661,7 +42661,7 @@ msgstr "URL tastat în textul mesajului"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Typeface"
-msgstr ""
+msgstr "Tip de literă"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -43733,7 +43733,7 @@ msgstr "Încarcă fișier"
 #. Menu item and button that adds one or more images, GIFs, videos or audio files from this device to Favorites.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Upload files"
-msgstr ""
+msgstr "Încarcă fișiere"
 
 #. Permission description in the role/permission editor for the Attach Files permission at community scope.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
@@ -44189,7 +44189,7 @@ msgstr "Folosește stickere din alte comunități."
 #. Switch label in the App font settings section. When on, app text uses the device's own interface font, such as Segoe UI on Windows or San Francisco on macOS.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Use system font"
-msgstr ""
+msgstr "Folosește fontul sistemului"
 
 #. Switch label in Settings > Themes on the desktop app, also used as its settings search entry. When on, the account uses the theme shared by every account in the desktop app.
 #: src/features/theme_settings/utils/ThemeSettingsMessageDescriptors.ts
@@ -44495,7 +44495,7 @@ msgstr "Folosește centrul de notificări al sistemului de operare. Pentru contr
 #. Description under the Use system font switch. Also the settings search description for the App font section. Fluxer Sans is a font name and must not be translated.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Uses your device's interface font instead of Fluxer Sans."
-msgstr ""
+msgstr "Folosește fontul de interfață al dispozitivului în loc de Fluxer Sans."
 
 #: src/features/invite/components/InviteListItem.tsx
 msgid "Uses:"
@@ -45458,7 +45458,7 @@ msgstr "Se așteaptă începerea scenei"
 #. Shown in the speakers section to listeners who joined a stage that has not started yet.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Waiting for the stage to start."
-msgstr ""
+msgstr "Se așteaptă începerea scenei."
 
 #. Label in the messages tab.
 #: src/features/user/components/modals/tabs/appearance_tab/MessagesTab.tsx
@@ -46293,7 +46293,7 @@ msgstr "Cine poate apela"
 #: src/features/gift/components/GiftSendModal.tsx
 #: src/features/gift/utils/GiftLinkExport.ts
 msgid "Who can claim it"
-msgstr ""
+msgstr "Cine îl poate revendica"
 
 #. Review row label for the registration mode.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
@@ -46453,7 +46453,7 @@ msgstr "Implicit Windows"
 #. Error shown in the Windows desktop app when Windows refuses a passkey prompt because another passkey request is still open on the computer.
 #: src/features/auth/utils/PasskeyErrorMessages.ts
 msgid "Windows is still busy with another passkey request, maybe from another app or a browser tab. Close any open passkey prompt and try again."
-msgstr ""
+msgstr "Windows este încă ocupat cu o altă solicitare pentru cheia de acces, poate de la altă aplicație sau dintr-o filă de browser. Închide orice solicitare deschisă pentru cheia de acces și încearcă din nou."
 
 #. Accessible label for an answer that got the most votes when the poll closed.
 #. Label under the winning answer in the message posted when a poll ends. Its share of the votes is shown next to it.
@@ -46787,7 +46787,7 @@ msgstr "Poți adăuga prieteni după numele de utilizator."
 #. Error under the links field when more links were pasted than can be added in one go. max is 100.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "You can add up to {max, number} links at a time. Remove some and try again."
-msgstr ""
+msgstr "Poți adăuga cel mult {max, number} de linkuri odată. Elimină câteva și încearcă din nou."
 
 #: src/features/user/components/modals/tabs/privacy_safety_tab/ConnectionsTab.tsx
 msgid "You can also change this setting per-community by right-clicking the community name and selecting privacy settings."
@@ -46829,7 +46829,7 @@ msgstr "Poți obține o rambursare integrală până la {date}. Acest lucru îț
 #. Nagbar body shown on every device, telling people that the Fluxer app for phones and tablets can be installed from the App Store and Google Play. Two buttons with the store names follow it. {appStore} is the store brand name App Store and {googlePlay} is the store brand name Google Play, both must stay as is. Keep Fluxer, iPhone, iPad and Android untranslated. Keep the tone calm and plain.
 #: src/features/app/components/layout/app_layout/nagbars/MobileAppNagbar.tsx
 msgid "You can get the Fluxer app for iPhone, iPad and Android on the {appStore} and {googlePlay}."
-msgstr ""
+msgstr "Poți instala aplicația Fluxer pentru iPhone, iPad și Android din {appStore} și {googlePlay}."
 
 #. Line under "Full refund" in the Payments settings. {amount} is the price paid, with currency, and {date} is the last day of the refund window, such as Nov 2, 2026. Both are filled in by code.
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
@@ -46844,7 +46844,7 @@ msgstr "Poți primi înapoi întreaga sumă de {amount} până la {date}. Acest 
 #. Shown to listeners on a stage that has not started yet, above the Join button.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "You can join now and wait."
-msgstr ""
+msgstr "Te poți alătura acum și poți aștepta."
 
 #: src/features/premium/components/pages/PremiumCallbackPage.tsx
 msgid "You can now close this tab and return to the app."
@@ -47040,7 +47040,7 @@ msgstr "Nu te poți alătura acestei comunități"
 #. Tooltip on the disabled join button of the profile card that shows someone is in a stage channel.
 #: src/features/user/components/profile/VoiceActivityCard.tsx
 msgid "You can't join this stage"
-msgstr ""
+msgstr "Nu te poți alătura acestei scene"
 
 #. Label in the user settings voice activity card. Keep the tone plain and specific.
 #: src/features/user/components/profile/VoiceActivityCard.tsx
@@ -47273,7 +47273,7 @@ msgstr "Nu ai încă prieteni"
 #. Shown in the gift send dialog when the buyer has no unsent gifts left.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "You have no gifts ready to send."
-msgstr ""
+msgstr "Nu ai niciun cadou gata de trimis."
 
 #. Title of the error modal shown when a self-serve refund is blocked by the cooldown period.
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
@@ -47715,7 +47715,7 @@ msgstr "Transmiți live!"
 #. Body of the dialog when the last stage moderator on stage disconnects from a live stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "You're the last moderator on stage."
-msgstr ""
+msgstr "Ești ultimul moderator de pe scenă."
 
 #: src/features/channel/components/barriers/BarrierComponents.tsx
 msgid "You're timed out. Messaging, reactions, and voice are paused until the timeout expires."
@@ -48057,7 +48057,7 @@ msgstr "Dispozitivul tău îți va cere să salvezi o cheie de acces actualizat�
 #. Toast shown when raising a hand in a stage fails because the time sent from the device is far in the future.
 #: src/features/voice/commands/StageCommands.ts
 msgid "Your device's clock is set too far ahead. Check its date and time, then raise your hand again."
-msgstr ""
+msgstr "Ceasul dispozitivului tău este setat prea mult înainte. Verifică data și ora, apoi ridică din nou mâna."
 
 #. Error when copies of favorites cannot be written because the disk is full.
 #: src/features/favorites/components/FavoritesCopiesStatus.ts
