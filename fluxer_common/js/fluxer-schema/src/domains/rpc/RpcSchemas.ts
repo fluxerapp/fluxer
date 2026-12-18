@@ -494,7 +494,7 @@ export const RpcResponseSessionData = z.object({
 	read_states: z.array(ReadStateResponse).describe('Read state for each channel'),
 	private_channels: z.array(ChannelResponse).describe('List of DM and group DM channels'),
 	relationships: z.array(RelationshipResponse).describe('User relationships (friends, blocked, etc.)'),
-	favorite_memes: z.array(FavoriteMemeResponse).describe('List of user favorite memes'),
+	favorite_memes: z.array(FavoriteMemeResponse).optional().describe('List of user favorite memes'),
 	favorites: FavoritesStateResponse.nullish().describe('Favorites state, sent to sessions that read Favorites'),
 	guilds: z.array(GuildReadyResponse).describe('Guilds the user is a member of'),
 	pinned_dms: z.array(SnowflakeStringType).describe('IDs of pinned DM channels'),

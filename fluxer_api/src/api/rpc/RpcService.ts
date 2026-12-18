@@ -197,7 +197,7 @@ interface UserData {
 	guildIds: Array<GuildID>;
 	privateChannels: Array<Channel>;
 	relationships: Array<Relationship>;
-	favoriteMemes: Array<FavoriteMemeResponse>;
+	favoriteMemes: Array<FavoriteMemeResponse> | null;
 	favorites: FavoritesStateResponse | null;
 	pinnedDMs: Array<ChannelID>;
 	webAuthnCredentials: Array<WebAuthnCredential>;
@@ -1309,7 +1309,7 @@ export class RpcService {
 			guilds,
 			private_channels: privateChannels,
 			relationships,
-			favorite_memes: userData.favoriteMemes,
+			...(userData.favoriteMemes !== null && {favorite_memes: userData.favoriteMemes}),
 			...(userData.favorites !== null && {favorites: userData.favorites}),
 			pinned_dms: timeRpcStepSync(responseBuildSteps, 'map_pinned_dms', () => userData.pinnedDMs?.map(String) ?? []),
 			country_code: countryCode,
@@ -1866,13 +1866,21 @@ export class RpcService {
 	private async loadSavedMedia(
 		user: User,
 		favoritesCapable: boolean,
-	): Promise<{memes: Array<FavoriteMemeResponse>; favorites: FavoritesStateResponse | null}> {
-		const favorites = getFavorites();
-		if (favoritesCapable) {
-			return {memes: [], favorites: await favorites.service.getState(user)};
+	): Promise<{memes: Array<FavoriteMemeResponse> | null; favorites: FavoritesStateResponse | null}> {
+		try {
+			const favorites = getFavorites();
+			if (favoritesCapable) {
+				return {memes: [], favorites: await favorites.service.getState(user)};
+			}
+			const rows = await favorites.legacy.memesView(user.id);
+			return {memes: rows.map(mapFavoriteItemToFavoriteMeme), favorites: null};
+		} catch (error) {
+			Logger.error(
+				{userId: user.id.toString(), favoritesCapable, error},
+				'Failed to load favorites for session, sending ready without them',
+			);
+			return {memes: favoritesCapable ? [] : null, favorites: null};
 		}
-		const rows = await favorites.legacy.memesView(user.id);
-		return {memes: rows.map(mapFavoriteItemToFavoriteMeme), favorites: null};
 	}
 
 	private async ensurePrivateChannelsWithinLimit(params: {
