@@ -296,6 +296,22 @@ Fluxer can move people from the old address of the web app to a new one. Their s
 
 People who open the old domain then move to the new one. Turning the domain migration off stops new moves at once. Web apps installed on a computer move too once you turn on standalone forwarding there, which needs the new origin in [`FLUXER_APP_PROXY_MANIFEST_SCOPE_EXTENSIONS`](/operator/settings/#fluxer_app_proxy_manifest_scope_extensions) and a `/.well-known/web-app-origin-association` file on the new domain.
 
+## Share public statistics
+
+Your instance can share how many people use it at `/.well-known/fluxer-stats` on your domain, in the same format as fluxer.com. It needs the Postgres database. On an instance that uses Cassandra the setting can't be turned on. Anyone can read it, so it stays off until you turn it on in the admin panel under Public statistics. With rexctl, run `rexctl config set public_stats.enabled=true`.
+
+While it's on, the current number of users is always shared. The count leaves out bots, system accounts, deleted and banned accounts, and paused accounts. You choose what else to share:
+
+| Setting | What it adds | Default |
+| --- | --- | --- |
+| `public_stats.user_history` | The number of users at the end of each period and how much it changed | On |
+| `public_stats.signups` | How many accounts were created in each period, and the running total | Off |
+| `public_stats.granularities` | The periods to share, from `minute`, `hour`, `day` and `month` | `day,month` |
+
+On a small instance, the number of users or new accounts by minute or hour can show when a person joined or left. The current number of users changes every minute, so someone who checks it often can see the same thing. Share only the day and month periods unless your instance is large.
+
+Fluxer counts once a minute, and the documents change at most once a minute. It keeps the number of users for each minute for 7 days, for each hour for 90 days, and for each day and month for good. Only totals are shared, never usernames, IDs or anything about communities. A period you don't share, and every path while the setting is off, returns 404. Browsers and caches in front of your instance can keep showing documents they already have for a few minutes after you turn it off. Start at `/.well-known/fluxer-stats/`, which lists every document, and `/.well-known/fluxer-stats/schema.json` describes each field.
+
 ## Put the container on your own network
 
 Fluxer's container can join a Docker or Podman network you already made, such as a macvlan or ipvlan network that gives it its own address on your LAN, or a bridge network that your reverse proxy is on.

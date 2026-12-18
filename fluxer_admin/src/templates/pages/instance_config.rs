@@ -41,6 +41,7 @@ mod experiments;
 mod integrations;
 mod media;
 mod policy;
+mod public_stats;
 mod sso;
 
 use self::{
@@ -51,6 +52,7 @@ use self::{
     integrations::integrations_config_section,
     media::{HostingMode, media_access_section, media_config_section},
     policy::policy_config_section,
+    public_stats::public_stats_section,
     sso::sso_config_section,
 };
 
@@ -263,6 +265,13 @@ pub fn instance_config_page(
                                 config_form,
                                 &instance_config.integrations.connection_providers,
                             ),
+                    ))
+                }
+                @if instance_config.self_hosted {
+                    (config_group(
+                        "Public statistics",
+                        "User counts this instance shares with anyone, in the same format as fluxer.com.",
+                        public_stats_section(base, config_form, &instance_config.public_stats),
                     ))
                 }
                 (config_group(

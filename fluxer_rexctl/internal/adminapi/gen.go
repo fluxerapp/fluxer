@@ -1425,6 +1425,30 @@ func (e PendingRegistrationActionRequestStatus) Valid() bool {
 	}
 }
 
+// Defines values for PublicStatsGranularitySchema.
+const (
+	Day    PublicStatsGranularitySchema = "day"
+	Hour   PublicStatsGranularitySchema = "hour"
+	Minute PublicStatsGranularitySchema = "minute"
+	Month  PublicStatsGranularitySchema = "month"
+)
+
+// Valid indicates whether the value is a known member of the PublicStatsGranularitySchema enum.
+func (e PublicStatsGranularitySchema) Valid() bool {
+	switch e {
+	case Day:
+		return true
+	case Hour:
+		return true
+	case Minute:
+		return true
+	case Month:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SkippedNetworkBlockReason.
 const (
 	AlreadyBlocked SkippedNetworkBlockReason = "already_blocked"
@@ -2765,7 +2789,8 @@ type InstanceConfigResponse struct {
 		SingleCommunityEnabled bool    `json:"single_community_enabled"`
 		SingleCommunityGuildId *string `json:"single_community_guild_id"`
 	} `json:"policy"`
-	PushRelay    PushRelayConfigResponse `json:"push_relay"`
+	PublicStats  PublicStatsConfigResponse `json:"public_stats"`
+	PushRelay    PushRelayConfigResponse   `json:"push_relay"`
 	Registration struct {
 		AdminRegistrationUrlsEnabled bool `json:"admin_registration_urls_enabled"`
 
@@ -3094,7 +3119,8 @@ type InstanceConfigUpdateRequest struct {
 		// SingleCommunityName Name of the community created when this change turns on single_community_enabled, or the product name when left out
 		SingleCommunityName *string `json:"single_community_name,omitempty"`
 	} `json:"policy,omitempty"`
-	PushRelay    *PushRelayConfigUpdateRequest `json:"push_relay,omitempty"`
+	PublicStats  *PublicStatsConfigUpdateRequest `json:"public_stats,omitempty"`
+	PushRelay    *PushRelayConfigUpdateRequest   `json:"push_relay,omitempty"`
 	Registration *struct {
 		// AdminRegistrationUrlsEnabled Whether registration links that admins made still create accounts
 		AdminRegistrationUrlsEnabled *bool     `json:"admin_registration_urls_enabled,omitempty"`
@@ -3422,6 +3448,42 @@ type PremiumCurrency = string
 
 // PremiumFlags User premium-related flags (32-bit)
 type PremiumFlags = int32
+
+// PublicStatsConfigResponse defines model for PublicStatsConfigResponse.
+type PublicStatsConfigResponse struct {
+	// Available Whether this instance can share statistics, which needs a self-hosted instance on the Postgres database
+	Available bool `json:"available"`
+
+	// Enabled Whether the instance shares its user count and history at /.well-known/fluxer-stats. The current user count is always shared while this is on
+	Enabled bool `json:"enabled"`
+
+	// Granularities Which series are shared, from minute, hour, day and month
+	Granularities []PublicStatsGranularitySchema `json:"granularities"`
+
+	// Signups Whether series rows include how many accounts were created in each bucket and the running total
+	Signups bool `json:"signups"`
+
+	// UserHistory Whether series rows include the user count at the end of each bucket and its change
+	UserHistory bool `json:"user_history"`
+}
+
+// PublicStatsConfigUpdateRequest defines model for PublicStatsConfigUpdateRequest.
+type PublicStatsConfigUpdateRequest struct {
+	// Enabled Whether the instance shares its user count and history at /.well-known/fluxer-stats. The current user count is always shared while this is on
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// Granularities Which series are shared, from minute, hour, day and month
+	Granularities *[]PublicStatsGranularitySchema `json:"granularities,omitempty"`
+
+	// Signups Whether series rows include how many accounts were created in each bucket and the running total
+	Signups *bool `json:"signups,omitempty"`
+
+	// UserHistory Whether series rows include the user count at the end of each bucket and its change
+	UserHistory *bool `json:"user_history,omitempty"`
+}
+
+// PublicStatsGranularitySchema defines model for PublicStatsGranularitySchema.
+type PublicStatsGranularitySchema string
 
 // PushRelayConfigResponse defines model for PushRelayConfigResponse.
 type PushRelayConfigResponse struct {

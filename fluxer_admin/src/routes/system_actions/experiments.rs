@@ -5,7 +5,8 @@ use crate::{
     api::types::{
         DomainMigrationConfigUpdateRequest, EXPERIMENT_MAX_ROLLOUT_COUNTRY_CODES,
         EXPERIMENT_MAX_TARGETED_USERS, ExperimentDeliveryConfigUpdateRequest,
-        GuildVisitsConfigUpdateRequest, InstanceConfigUpdateRequest, STAGE_CHANNELS_LIMITS,
+        GuildVisitsConfigUpdateRequest, InstanceConfigUpdateRequest, PUBLIC_STATS_GRANULARITIES,
+        PublicStatsConfigUpdateRequest, STAGE_CHANNELS_LIMITS,
         SelfAssignableRolesConfigUpdateRequest, StageChannelsConfigUpdateRequest,
         VOICE_P2P_MAX_PARTICIPANTS_RANGE, VoiceP2pConfigUpdateRequest,
     },
@@ -246,6 +247,25 @@ pub(super) fn build_self_assignable_roles_update(
         }),
         ..Default::default()
     })
+}
+
+pub(super) fn build_public_stats_update(form: &MultiValueForm) -> InstanceConfigUpdateRequest {
+    let shared = form.values("public_stats_granularities");
+    InstanceConfigUpdateRequest {
+        public_stats: Some(PublicStatsConfigUpdateRequest {
+            enabled: Some(form.bool_value("public_stats_enabled")),
+            user_history: Some(form.bool_value("public_stats_user_history")),
+            signups: Some(form.bool_value("public_stats_signups")),
+            granularities: Some(
+                PUBLIC_STATS_GRANULARITIES
+                    .iter()
+                    .filter(|(value, _)| shared.iter().any(|selected| selected == value))
+                    .map(|(value, _)| (*value).to_owned())
+                    .collect(),
+            ),
+        }),
+        ..Default::default()
+    }
 }
 
 pub(super) fn build_stage_channels_update(

@@ -16543,6 +16543,7 @@
 					"guild_visits": {"$ref": "#/components/schemas/GuildVisitsConfigResponse"},
 					"self_assignable_roles": {"$ref": "#/components/schemas/SelfAssignableRolesConfigResponse"},
 					"stage_channels": {"$ref": "#/components/schemas/StageChannelsConfigResponse"},
+					"public_stats": {"$ref": "#/components/schemas/PublicStatsConfigResponse"},
 					"experiment_delivery": {"$ref": "#/components/schemas/ExperimentDeliveryConfigResponse"},
 					"registration": {
 						"type": "object",
@@ -17046,6 +17047,7 @@
 					"guild_visits",
 					"self_assignable_roles",
 					"stage_channels",
+					"public_stats",
 					"experiment_delivery",
 					"registration",
 					"self_hosted",
@@ -17278,6 +17280,10 @@
 					"stage_channels": {
 						"nullable": true,
 						"allOf": [{"$ref": "#/components/schemas/StageChannelsConfigUpdateRequest"}]
+					},
+					"public_stats": {
+						"nullable": true,
+						"allOf": [{"$ref": "#/components/schemas/PublicStatsConfigUpdateRequest"}]
 					},
 					"experiment_delivery": {
 						"nullable": true,
@@ -23849,6 +23855,29 @@
 					}
 				}
 			},
+			"PublicStatsConfigUpdateRequest": {
+				"type": "object",
+				"properties": {
+					"enabled": {
+						"type": "boolean",
+						"description": "Whether the instance shares its user count and history at /.well-known/fluxer-stats. The current user count is always shared while this is on"
+					},
+					"user_history": {
+						"type": "boolean",
+						"description": "Whether series rows include the user count at the end of each bucket and its change"
+					},
+					"signups": {
+						"type": "boolean",
+						"description": "Whether series rows include how many accounts were created in each bucket and the running total"
+					},
+					"granularities": {
+						"maxItems": 4,
+						"type": "array",
+						"items": {"$ref": "#/components/schemas/PublicStatsGranularitySchema"},
+						"description": "Which series are shared, from minute, hour, day and month"
+					}
+				}
+			},
 			"StageChannelsConfigUpdateRequest": {
 				"type": "object",
 				"properties": {
@@ -24435,6 +24464,7 @@
 				"enum": ["off", "ask", "require_new_accounts", "require_all"],
 				"type": "string"
 			},
+			"PublicStatsGranularitySchema": {"type": "string", "enum": ["minute", "hour", "day", "month"]},
 			"ConnectionProviderIdType": {
 				"type": "string",
 				"pattern": "^[a-z0-9][a-z0-9_-]{0,31}$",
@@ -24770,6 +24800,39 @@
 					}
 				},
 				"required": ["poll_interval_seconds", "poll_jitter_percent"],
+				"additionalProperties": false
+			},
+			"PublicStatsConfigResponse": {
+				"type": "object",
+				"properties": {
+					"enabled": {
+						"default": false,
+						"type": "boolean",
+						"description": "Whether the instance shares its user count and history at /.well-known/fluxer-stats. The current user count is always shared while this is on"
+					},
+					"user_history": {
+						"default": true,
+						"type": "boolean",
+						"description": "Whether series rows include the user count at the end of each bucket and its change"
+					},
+					"signups": {
+						"default": false,
+						"type": "boolean",
+						"description": "Whether series rows include how many accounts were created in each bucket and the running total"
+					},
+					"granularities": {
+						"default": ["day", "month"],
+						"maxItems": 4,
+						"type": "array",
+						"items": {"$ref": "#/components/schemas/PublicStatsGranularitySchema"},
+						"description": "Which series are shared, from minute, hour, day and month"
+					},
+					"available": {
+						"type": "boolean",
+						"description": "Whether this instance can share statistics, which needs a self-hosted instance on the Postgres database"
+					}
+				},
+				"required": ["enabled", "user_history", "signups", "granularities", "available"],
 				"additionalProperties": false
 			},
 			"StageChannelsConfigResponse": {

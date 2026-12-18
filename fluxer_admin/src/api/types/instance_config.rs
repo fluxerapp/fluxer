@@ -59,6 +59,8 @@ pub struct InstanceConfigResponse {
     #[serde(default)]
     pub stage_channels: StageChannelsConfigResponse,
     #[serde(default)]
+    pub public_stats: PublicStatsConfigResponse,
+    #[serde(default)]
     pub notice: Option<InstanceNoticeResponse>,
     #[serde(default)]
     pub warnings: Vec<String>,
@@ -1066,6 +1068,8 @@ pub struct InstanceConfigUpdateRequest {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stage_channels: Option<StageChannelsConfigUpdateRequest>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub public_stats: Option<PublicStatsConfigUpdateRequest>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub notice: Option<InstanceNoticeUpdateRequest>,
 }
 
@@ -1455,6 +1459,47 @@ pub struct GuildVisitsConfigUpdateRequest {
     pub included_user_ids: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub excluded_user_ids: Option<Vec<String>>,
+}
+
+pub const PUBLIC_STATS_GRANULARITIES: [(&str, &str); 4] = [
+    ("minute", "Minute"),
+    ("hour", "Hour"),
+    ("day", "Day"),
+    ("month", "Month"),
+];
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(default)]
+pub struct PublicStatsConfigResponse {
+    pub enabled: bool,
+    pub user_history: bool,
+    pub signups: bool,
+    pub granularities: Vec<String>,
+    pub available: bool,
+}
+
+impl Default for PublicStatsConfigResponse {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            user_history: true,
+            signups: false,
+            granularities: vec!["day".to_owned(), "month".to_owned()],
+            available: false,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct PublicStatsConfigUpdateRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user_history: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub signups: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub granularities: Option<Vec<String>>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
