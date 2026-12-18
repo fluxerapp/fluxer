@@ -14068,12 +14068,12 @@ msgid "Customizes the border and banner color on your profile"
 msgstr "Upravuje barvu okraje a banneru na vašem profilu"
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames and pronouns are available for everyone."
-msgstr "Úpravy avataru, banneru, barvy zvýraznění a popisu profilu pro jednotlivé komunity nejsou na této instanci zapnuté. Přezdívky v komunitách a zájmena jsou dostupné všem."
+msgid "Customizing your banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames, avatars, and pronouns are available for everyone."
+msgstr "Úpravy banneru, barvy zvýraznění a popisu profilu pro jednotlivé komunity nejsou na této instanci zapnuté. Přezdívky, avatary a zájmena v komunitách jsou dostupné všem."
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames and pronouns are free for everyone."
-msgstr "Úpravy avataru, banneru, barvy zvýraznění a popisu profilu pro jednotlivé komunity vyžadují {PREMIUM_PRODUCT_NAME}. Přezdívky v komunitách a zájmena jsou zdarma pro všechny."
+msgid "Customizing your banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames, avatars, and pronouns are free for everyone. Animated avatars need {PREMIUM_PRODUCT_NAME}."
+msgstr "Úpravy banneru, barvy zvýraznění a popisu profilu pro jednotlivé komunity vyžadují {PREMIUM_PRODUCT_NAME}. Přezdívky, avatary a zájmena v komunitách jsou zdarma pro všechny. Animované avatary vyžadují {PREMIUM_PRODUCT_NAME}."
 
 #. Native Edit menu item that cuts the selection to the clipboard. Imperative verb, not the noun.
 #. Textarea right-click context menu item that cuts the selected text.

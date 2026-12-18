@@ -13,8 +13,8 @@ export const PerGuildPremiumUpsell = observer(() => {
 		return (
 			<WarningAlert data-flx="user.my-profile-tab.per-guild-premium-upsell.instance-notice">
 				<Trans>
-					Customizing your avatar, banner, accent color, and bio for individual communities is not enabled on this
-					instance. Community nicknames and pronouns are available for everyone.
+					Customizing your banner, accent color, and bio for individual communities is not enabled on this instance.
+					Community nicknames, avatars, and pronouns are available for everyone.
 				</Trans>
 			</WarningAlert>
 		);
@@ -22,8 +22,8 @@ export const PerGuildPremiumUpsell = observer(() => {
 	return (
 		<PlutoniumUpsell data-flx="user.my-profile-tab.per-guild-premium-upsell.plutonium-upsell">
 			<Trans>
-				Customizing your avatar, banner, accent color, and bio for individual communities requires{' '}
-				{PREMIUM_PRODUCT_NAME}. Community nicknames and pronouns are free for everyone.
+				Customizing your banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}.
+				Community nicknames, avatars, and pronouns are free for everyone. Animated avatars need {PREMIUM_PRODUCT_NAME}.
 			</Trans>
 		</PlutoniumUpsell>
 	);

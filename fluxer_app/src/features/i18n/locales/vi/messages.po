@@ -14068,12 +14068,12 @@ msgid "Customizes the border and banner color on your profile"
 msgstr "Tùy chỉnh màu viền và màu ảnh bìa trên hồ sơ của bạn"
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames and pronouns are available for everyone."
-msgstr "Bạn không thể tùy chỉnh ảnh đại diện, ảnh bìa, màu nhấn và tiểu sử cho từng cộng đồng trên máy chủ này. Biệt danh và đại từ nhân xưng trong cộng đồng vẫn khả dụng cho mọi người."
+msgid "Customizing your banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames, avatars, and pronouns are available for everyone."
+msgstr "Bạn không thể tùy chỉnh ảnh bìa, màu nhấn và tiểu sử cho từng cộng đồng trên máy chủ này. Biệt danh, ảnh đại diện và đại từ nhân xưng trong cộng đồng vẫn khả dụng cho mọi người."
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames and pronouns are free for everyone."
-msgstr "Cần {PREMIUM_PRODUCT_NAME} để tùy chỉnh ảnh đại diện, ảnh bìa, màu nhấn và tiểu sử cho từng cộng đồng. Biệt danh và đại từ nhân xưng trong cộng đồng miễn phí cho mọi người."
+msgid "Customizing your banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames, avatars, and pronouns are free for everyone. Animated avatars need {PREMIUM_PRODUCT_NAME}."
+msgstr "Cần {PREMIUM_PRODUCT_NAME} để tùy chỉnh ảnh bìa, màu nhấn và tiểu sử cho từng cộng đồng. Biệt danh, ảnh đại diện và đại từ nhân xưng trong cộng đồng miễn phí cho mọi người. Ảnh đại diện động cần {PREMIUM_PRODUCT_NAME}."
 
 #. Native Edit menu item that cuts the selection to the clipboard. Imperative verb, not the noun.
 #. Textarea right-click context menu item that cuts the selected text.

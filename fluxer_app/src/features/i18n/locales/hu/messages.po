@@ -14068,12 +14068,12 @@ msgid "Customizes the border and banner color on your profile"
 msgstr "A profilod szegélyének és borítóképének színét szabályozza"
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames and pronouns are available for everyone."
-msgstr "Ezen a példányon nem szabhatod testre közösségenként a profilképedet, a borítóképedet, a kiemelőszínedet és a bemutatkozásodat. Közösségi becenevet és névmásokat mindenki beállíthat."
+msgid "Customizing your banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames, avatars, and pronouns are available for everyone."
+msgstr "Ezen a példányon nem szabhatod testre közösségenként a borítóképedet, a kiemelőszínedet és a bemutatkozásodat. Közösségi becenevet, profilképet és névmásokat mindenki beállíthat."
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames and pronouns are free for everyone."
-msgstr "A profilképed, a borítóképed, a kiemelőszíned és a bemutatkozásod közösségenkénti testreszabásához {PREMIUM_PRODUCT_NAME} szükséges. Közösségi becenevet és névmásokat mindenki ingyen beállíthat."
+msgid "Customizing your banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames, avatars, and pronouns are free for everyone. Animated avatars need {PREMIUM_PRODUCT_NAME}."
+msgstr "A borítóképed, a kiemelőszíned és a bemutatkozásod közösségenkénti testreszabásához {PREMIUM_PRODUCT_NAME} szükséges. Közösségi becenevet, profilképet és névmásokat mindenki ingyen beállíthat. Az animált profilképekhez {PREMIUM_PRODUCT_NAME} szükséges."
 
 #. Native Edit menu item that cuts the selection to the clipboard. Imperative verb, not the noun.
 #. Textarea right-click context menu item that cuts the selected text.

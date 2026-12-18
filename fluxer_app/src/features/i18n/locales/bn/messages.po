@@ -14062,12 +14062,12 @@ msgid "Customizes the border and banner color on your profile"
 msgstr "আপনার প্রোফাইলের বর্ডার ও ব্যানারের রং কাস্টমাইজ করে"
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames and pronouns are available for everyone."
-msgstr "আলাদা আলাদা কমিউনিটির জন্য অ্যাভাটার, ব্যানার, অ্যাকসেন্ট রং ও বায়ো কাস্টমাইজ করার সুবিধা এই ইনস্ট্যান্সে চালু নেই। কমিউনিটি ডাকনাম ও সর্বনাম সবার জন্য পাওয়া যায়।"
+msgid "Customizing your banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames, avatars, and pronouns are available for everyone."
+msgstr "আলাদা আলাদা কমিউনিটির জন্য ব্যানার, অ্যাকসেন্ট রং ও বায়ো কাস্টমাইজ করার সুবিধা এই ইনস্ট্যান্সে চালু নেই। কমিউনিটি ডাকনাম, অ্যাভাটার ও সর্বনাম সবার জন্য পাওয়া যায়।"
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames and pronouns are free for everyone."
-msgstr "আলাদা আলাদা কমিউনিটির জন্য অ্যাভাটার, ব্যানার, অ্যাকসেন্ট রং ও বায়ো কাস্টমাইজ করতে {PREMIUM_PRODUCT_NAME} লাগবে। কমিউনিটি ডাকনাম ও সর্বনাম সবার জন্য ফ্রি।"
+msgid "Customizing your banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames, avatars, and pronouns are free for everyone. Animated avatars need {PREMIUM_PRODUCT_NAME}."
+msgstr "আলাদা আলাদা কমিউনিটির জন্য ব্যানার, অ্যাকসেন্ট রং ও বায়ো কাস্টমাইজ করতে {PREMIUM_PRODUCT_NAME} লাগবে। কমিউনিটি ডাকনাম, অ্যাভাটার ও সর্বনাম সবার জন্য ফ্রি। অ্যানিমেটেড অ্যাভাটারের জন্য {PREMIUM_PRODUCT_NAME} লাগবে।"
 
 #. Native Edit menu item that cuts the selection to the clipboard. Imperative verb, not the noun.
 #. Textarea right-click context menu item that cuts the selected text.

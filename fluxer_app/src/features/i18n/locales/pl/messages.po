@@ -14068,12 +14068,12 @@ msgid "Customizes the border and banner color on your profile"
 msgstr "Dostosowuje kolor obramowania i banera w Twoim profilu"
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames and pronouns are available for everyone."
-msgstr "Dostosowywanie awatara, banera, koloru akcentu i biogramu dla poszczególnych społeczności nie jest włączone na tej instancji. Pseudonimy w społecznościach i zaimki są dostępne dla wszystkich."
+msgid "Customizing your banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames, avatars, and pronouns are available for everyone."
+msgstr "Dostosowywanie banera, koloru akcentu i biogramu dla poszczególnych społeczności nie jest włączone na tej instancji. Pseudonimy, awatary i zaimki w społecznościach są dostępne dla wszystkich."
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames and pronouns are free for everyone."
-msgstr "Dostosowywanie awatara, banera, koloru akcentu i biogramu dla poszczególnych społeczności wymaga {PREMIUM_PRODUCT_NAME}. Pseudonimy w społecznościach i zaimki są bezpłatne dla wszystkich."
+msgid "Customizing your banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames, avatars, and pronouns are free for everyone. Animated avatars need {PREMIUM_PRODUCT_NAME}."
+msgstr "Dostosowywanie banera, koloru akcentu i biogramu dla poszczególnych społeczności wymaga {PREMIUM_PRODUCT_NAME}. Pseudonimy, awatary i zaimki w społecznościach są bezpłatne dla wszystkich. Animowane awatary wymagają {PREMIUM_PRODUCT_NAME}."
 
 #. Native Edit menu item that cuts the selection to the clipboard. Imperative verb, not the noun.
 #. Textarea right-click context menu item that cuts the selected text.

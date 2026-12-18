@@ -14068,12 +14068,12 @@ msgid "Customizes the border and banner color on your profile"
 msgstr "Hiermee pas je de kleur van de rand en de banner op je profiel aan"
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames and pronouns are available for everyone."
-msgstr "Het aanpassen van je avatar, banner, accentkleur en bio voor afzonderlijke communities is niet ingeschakeld op deze instantie. Communitybijnamen en voornaamwoorden zijn voor iedereen beschikbaar."
+msgid "Customizing your banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames, avatars, and pronouns are available for everyone."
+msgstr "Het aanpassen van je banner, accentkleur en bio voor afzonderlijke communities is niet ingeschakeld op deze instantie. Communitybijnamen, avatars en voornaamwoorden zijn voor iedereen beschikbaar."
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames and pronouns are free for everyone."
-msgstr "Je avatar, banner, accentkleur en bio aanpassen voor afzonderlijke communities vereist {PREMIUM_PRODUCT_NAME}. Communitybijnamen en voornaamwoorden zijn gratis voor iedereen."
+msgid "Customizing your banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames, avatars, and pronouns are free for everyone. Animated avatars need {PREMIUM_PRODUCT_NAME}."
+msgstr "Je banner, accentkleur en bio aanpassen voor afzonderlijke communities vereist {PREMIUM_PRODUCT_NAME}. Communitybijnamen, avatars en voornaamwoorden zijn gratis voor iedereen. Geanimeerde avatars vereisen {PREMIUM_PRODUCT_NAME}."
 
 #. Native Edit menu item that cuts the selection to the clipboard. Imperative verb, not the noun.
 #. Textarea right-click context menu item that cuts the selected text.

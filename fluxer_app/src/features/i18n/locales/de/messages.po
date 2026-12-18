@@ -14068,12 +14068,12 @@ msgid "Customizes the border and banner color on your profile"
 msgstr "Passt die Rahmen- und Bannerfarbe deines Profils an"
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames and pronouns are available for everyone."
-msgstr "Das Anpassen von Avatar, Banner, Akzentfarbe und Bio für einzelne Communitys ist auf dieser Instanz nicht aktiviert. Community-Spitznamen und Pronomen sind für alle verfügbar."
+msgid "Customizing your banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames, avatars, and pronouns are available for everyone."
+msgstr "Das Anpassen von Banner, Akzentfarbe und Bio für einzelne Communitys ist auf dieser Instanz nicht aktiviert. Community-Spitznamen, Avatare und Pronomen sind für alle verfügbar."
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames and pronouns are free for everyone."
-msgstr "Das Anpassen von Avatar, Banner, Akzentfarbe und Bio für einzelne Communitys erfordert {PREMIUM_PRODUCT_NAME}. Community-Spitznamen und Pronomen sind für alle kostenlos."
+msgid "Customizing your banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames, avatars, and pronouns are free for everyone. Animated avatars need {PREMIUM_PRODUCT_NAME}."
+msgstr "Das Anpassen von Banner, Akzentfarbe und Bio für einzelne Communitys erfordert {PREMIUM_PRODUCT_NAME}. Community-Spitznamen, Avatare und Pronomen sind für alle kostenlos. Animierte Avatare erfordern {PREMIUM_PRODUCT_NAME}."
 
 #. Native Edit menu item that cuts the selection to the clipboard. Imperative verb, not the noun.
 #. Textarea right-click context menu item that cuts the selected text.

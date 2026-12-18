@@ -3,6 +3,7 @@
 import {Config} from '@app/api/Config';
 import {mapClientGuildFeatures} from '@app/api/guild/GuildFeatureUtils';
 import {
+	stripAnimationPrefix,
 	stripGuildBannerForFeatures,
 	stripGuildIconForFeatures,
 	stripGuildSplashForFeatures,
@@ -153,7 +154,8 @@ function mapMemberFields(member: GuildMember, userPartial: UserPartialResponse):
 	return {
 		user: userPartial,
 		nick: member.nickname,
-		avatar: member.isPremiumSanitized ? null : member.avatarHash,
+		avatar:
+			member.isPremiumSanitized && member.avatarHash ? stripAnimationPrefix(member.avatarHash) : member.avatarHash,
 		banner: member.isPremiumSanitized ? null : member.bannerHash,
 		accent_color: member.accentColor,
 		roles: Array.from(member.roleIds).map((id) => id.toString()),

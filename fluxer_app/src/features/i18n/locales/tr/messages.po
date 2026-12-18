@@ -14068,12 +14068,12 @@ msgid "Customizes the border and banner color on your profile"
 msgstr "Profilindeki kenarlık ve afiş rengini özelleştirir"
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames and pronouns are available for everyone."
-msgstr "Avatarını, afişini, vurgu rengini ve biyografini topluluk bazında özelleştirme bu kurulumda etkin değil. Topluluk takma adları ve zamirler herkes tarafından kullanılabilir."
+msgid "Customizing your banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames, avatars, and pronouns are available for everyone."
+msgstr "Afişini, vurgu rengini ve biyografini topluluk bazında özelleştirme bu kurulumda etkin değil. Topluluk takma adları, avatarlar ve zamirler herkes tarafından kullanılabilir."
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames and pronouns are free for everyone."
-msgstr "Avatarını, afişini, vurgu rengini ve biyografini topluluk bazında özelleştirmek için {PREMIUM_PRODUCT_NAME} gerekir. Topluluk takma adları ve zamirler herkes için ücretsizdir."
+msgid "Customizing your banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames, avatars, and pronouns are free for everyone. Animated avatars need {PREMIUM_PRODUCT_NAME}."
+msgstr "Afişini, vurgu rengini ve biyografini topluluk bazında özelleştirmek için {PREMIUM_PRODUCT_NAME} gerekir. Topluluk takma adları, avatarlar ve zamirler herkes için ücretsizdir. Hareketli avatarlar için {PREMIUM_PRODUCT_NAME} gerekir."
 
 #. Native Edit menu item that cuts the selection to the clipboard. Imperative verb, not the noun.
 #. Textarea right-click context menu item that cuts the selected text.

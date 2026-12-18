@@ -43,7 +43,7 @@ export async function sanitizeExpiredPremiumMemberPerks({
 			!error &&
 			member &&
 			!member.isPremiumSanitized &&
-			(member.avatarHash || member.bannerHash || member.bio || member.accentColor !== null),
+			(member.avatarHash?.startsWith('a_') || member.bannerHash || member.bio || member.accentColor !== null),
 	);
 	if (membersToSanitize.length === 0) {
 		return false;

@@ -14066,12 +14066,12 @@ msgid "Customizes the border and banner color on your profile"
 msgstr "Prilagodi barvo obrobe in pasice na tvojem profilu"
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames and pronouns are available for everyone."
-msgstr "Prilagajanje avatarja, pasice, poudarjene barve in opisa za posamezne skupnosti na tej instanci ni omogočeno. Vzdevki in zaimki v skupnostih so na voljo vsem."
+msgid "Customizing your banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames, avatars, and pronouns are available for everyone."
+msgstr "Prilagajanje pasice, poudarjene barve in opisa za posamezne skupnosti na tej instanci ni omogočeno. Vzdevki, avatarji in zaimki v skupnostih so na voljo vsem."
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames and pronouns are free for everyone."
-msgstr "Za prilagajanje avatarja, pasice, poudarjene barve in opisa za posamezne skupnosti potrebuješ {PREMIUM_PRODUCT_NAME}. Vzdevki in zaimki v skupnostih so brezplačni za vse."
+msgid "Customizing your banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames, avatars, and pronouns are free for everyone. Animated avatars need {PREMIUM_PRODUCT_NAME}."
+msgstr "Za prilagajanje pasice, poudarjene barve in opisa za posamezne skupnosti potrebuješ {PREMIUM_PRODUCT_NAME}. Vzdevki, avatarji in zaimki v skupnostih so brezplačni za vse. Za animirane avatarje potrebuješ {PREMIUM_PRODUCT_NAME}."
 
 #. Native Edit menu item that cuts the selection to the clipboard. Imperative verb, not the noun.
 #. Textarea right-click context menu item that cuts the selected text.

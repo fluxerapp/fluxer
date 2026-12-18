@@ -14068,12 +14068,12 @@ msgid "Customizes the border and banner color on your profile"
 msgstr "Personaliza a cor da borda e do banner no seu perfil"
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames and pronouns are available for everyone."
-msgstr "A personalização do seu avatar, banner, cor de destaque e biografia para cada comunidade não está ativada nesta instância. Apelidos e pronomes por comunidade estão disponíveis para todos."
+msgid "Customizing your banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames, avatars, and pronouns are available for everyone."
+msgstr "A personalização do seu banner, cor de destaque e biografia para cada comunidade não está ativada nesta instância. Apelidos, avatares e pronomes por comunidade estão disponíveis para todos."
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames and pronouns are free for everyone."
-msgstr "Personalizar seu avatar, banner, cor de destaque e biografia para cada comunidade exige {PREMIUM_PRODUCT_NAME}. Apelidos e pronomes por comunidade são gratuitos para todos."
+msgid "Customizing your banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames, avatars, and pronouns are free for everyone. Animated avatars need {PREMIUM_PRODUCT_NAME}."
+msgstr "Personalizar seu banner, cor de destaque e biografia para cada comunidade exige {PREMIUM_PRODUCT_NAME}. Apelidos, avatares e pronomes por comunidade são gratuitos para todos. Avatares animados exigem {PREMIUM_PRODUCT_NAME}."
 
 #. Native Edit menu item that cuts the selection to the clipboard. Imperative verb, not the noun.
 #. Textarea right-click context menu item that cuts the selected text.

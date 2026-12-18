@@ -104,16 +104,16 @@ describe('User Profile Image Validation', () => {
 				.execute();
 			expect(result.avatar).toBeTruthy();
 		});
-		it('rejects guild member avatar without premium', async () => {
+		it('rejects animated guild member avatar without premium', async () => {
 			const owner = await createTestAccount(harness);
 			await ensureSessionStarted(harness, owner.token);
 			const guild = await createTestGuild(harness, owner.token);
-			const json = await createBuilder<GuildMemberResponse>(harness, owner.token)
+			const json = await createBuilder<ValidationErrorResponse>(harness, owner.token)
 				.patch(`/guilds/${guild.id}/members/@me`)
-				.body({avatar: getPngDataUrl(VALID_PNG_BASE64)})
-				.expect(HTTP_STATUS.OK)
+				.body({avatar: getGifDataUrl(VALID_GIF_BASE64)})
+				.expect(HTTP_STATUS.BAD_REQUEST)
 				.execute();
-			expect(json.avatar).toBeNull();
+			expect(json.errors?.[0]?.code).toBe('ANIMATED_AVATARS_REQUIRE_PREMIUM');
 		});
 	});
 	describe('Guild member banner validation', () => {
