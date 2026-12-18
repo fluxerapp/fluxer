@@ -452,7 +452,7 @@ const VIEW_CHANNEL_DESCRIPTOR = msg({
 	message: 'View channel',
 	comment: 'Permission name: allows seeing a channel.',
 });
-const VIEW_CHANNEL_MEMBERS_DESCRIPTOR = msg({
+export const VIEW_CHANNEL_MEMBERS_DESCRIPTOR = msg({
 	message: 'View channel members',
 	comment: 'Permission name: allows seeing the member list for a channel.',
 });

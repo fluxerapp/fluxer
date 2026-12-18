@@ -24280,6 +24280,11 @@ msgstr "সদস্যকে বের করে দেওয়া হয়�
 msgid "Member list"
 msgstr "সদস্য তালিকা"
 
+#. Title in the member list when the viewer lacks the permission to see the members of this channel. Keep it short.
+#: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
+msgid "Member list hidden"
+msgstr "সদস্য তালিকা লুকানো"
+
 #. Short label in the channel and chat member list unavailable fallback. Keep it concise.
 #: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
 msgid "Member list unavailable"
@@ -28293,6 +28298,11 @@ msgstr "রসিদ খুলুন"
 #: src/features/app/components/dialogs/components/plutonium/InvoiceList.tsx
 msgid "Open receipt {invoiceLabel}"
 msgstr "রসিদ {invoiceLabel} খুলুন"
+
+#. Button under the hidden member list hint. Opens the Roles page of the community settings.
+#: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
+msgid "Open roles"
+msgstr "রোল খুলুন"
 
 #. Generic action label that opens the global app settings modal.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -42434,6 +42444,11 @@ msgstr "এখানে রং বেছে নিতে রঙিন ট্র�
 msgid "Turn on"
 msgstr "চালু করুন"
 
+#. Hint shown only to people who can manage roles or channels, under the hidden member list message. {permissionLabel} is the translated name of the permission, View channel members. {rolesSettingsPath} is the translated settings path, for example Community settings > Roles. Keep @everyone as is.
+#: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
+msgid "Turn on \"{permissionLabel}\" for @everyone in {rolesSettingsPath}, or in this channel's permissions."
+msgstr "{rolesSettingsPath}-এ @everyone-এর জন্য “{permissionLabel}” চালু করুন, অথবা এই চ্যানেলের অনুমতিতে।"
+
 #. Permission description in the channel-scoped permissions editor for the Stream Video permission. Covers both the webcam and screen sharing.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Turn on a camera or share a screen in this voice channel."
@@ -47134,16 +47149,6 @@ msgstr "এই চ্যানেলে ফাইল আপলোড করত�
 msgid "You can't use {productName} yet"
 msgstr "আপনি এখনো {productName} ব্যবহার করতে পারবেন না"
 
-#. Error message in the channel and chat member list unavailable fallback.
-#: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
-msgid "You can't view members"
-msgstr "সদস্যদের দেখতে পারবেন না"
-
-#. Description text in the channel and chat member list unavailable fallback. Keep the tone plain and specific.
-#: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
-msgid "You can't view the members of this channel in this community"
-msgstr "এই কমিউনিটিতে এই চ্যানেলের সদস্যদের দেখতে পারবেন না"
-
 #. Toast shown when someone who is timed out tries to vote in a poll.
 #: src/features/messaging/commands/PollCommands.tsx
 msgid "You can't vote in polls while you're timed out."
@@ -47378,6 +47383,11 @@ msgstr "এই চ্যানেলের ওয়েবহুক দেখত
 #: src/features/guild/components/modals/guild_tabs/GuildWebhooksTab.tsx
 msgid "You need the \"{manageWebhooksPermissionLabel}\" permission to view and edit webhooks for this community."
 msgstr "এই কমিউনিটির ওয়েবহুক দেখতে ও এডিট করতে আপনার “{manageWebhooksPermissionLabel}” অনুমতি লাগবে।"
+
+#. Description in the member list when it is hidden because the viewer lacks a permission. {permissionLabel} is the translated name of the permission, View channel members, exactly as it appears in the role and channel permission settings.
+#: src/features/channel/components/shared/MemberListUnavailableFallback.tsx
+msgid "You need the \"{permissionLabel}\" permission to see the members of this channel."
+msgstr "এই চ্যানেলের সদস্যদের দেখতে আপনার “{permissionLabel}” অনুমতি লাগবে।"
 
 #. Permission error shown when sending external emoji without the required permission.
 #: src/features/expressions/utils/ExpressionPermissionUtils.ts
