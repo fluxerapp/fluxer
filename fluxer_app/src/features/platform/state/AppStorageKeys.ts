@@ -19,6 +19,8 @@ export const AppStorageKey = Object.freeze({
 	AUTH_SESSION_USER_ID: AuthSessionStorageKey.UserId,
 	DELETED_KEYS: 'fluxer:internal:deleted-keys',
 	FAVORITES_LOCAL_COPIES_PREFIX: 'fluxer:favorites:local-copies',
+	FAVORITES_GIFS_PROVIDER_ONLY: 'fluxer:favorites:gifs-provider-only',
+	FAVORITES_PICKER_SHOW_PROVIDER_GIFS: 'fluxer:favorites:picker-show-provider-gifs',
 	FAVORITES_PICKER_SORT: 'fluxer:favorites:picker-sort',
 	I18N_CHOSEN_LOCALE: 'fluxer:i18n:chosen-locale',
 	INSTALLATION_THEME: 'InstallationTheme',
