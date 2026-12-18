@@ -1254,7 +1254,7 @@ msgstr "{count, plural, =0 {Şu anda uygulamada hiçbir şeyle eşleşmiyor} one
 #. Shown next to the Links label while typing, with how many web addresses were found in the text.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "{count, plural, =0 {No links found} one {# link} other {# links}}"
-msgstr ""
+msgstr "{count, plural, =0 {Bağlantı bulunamadı} one {# bağlantı} other {# bağlantı}}"
 
 #. Number of people listening in a stage channel. Shown under the stage topic, on the stage card at the top of the channel list and in the channel list. In very large stages that you have not opened, the server rounds it, so it can be a round figure like 1,200.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -1459,7 +1459,7 @@ msgstr "{count, plural, one {# bağlantı hazır} other {# bağlantı hazır}}"
 #. Toast after adding several links to Favorites where some of them were favorites already.
 #: src/features/favorites/commands/FavoritesLinkCommands.tsx
 msgid "{count, plural, one {# link was already in your Favorites} other {# links were already in your Favorites}}"
-msgstr ""
+msgstr "{count, plural, one {# bağlantı zaten Favorilerdeydi} other {# bağlantı zaten Favorilerdeydi}}"
 
 #. Status under the forum search box once results are in.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -1669,7 +1669,7 @@ msgstr "{count, plural, one {# dosya Favorilere eklendi} other {# dosya Favorile
 #. Toast after several links were added to Favorites.
 #: src/features/favorites/commands/FavoritesLinkCommands.tsx
 msgid "{count, plural, one {Added # link to Favorites} other {Added # links to Favorites}}"
-msgstr ""
+msgstr "{count, plural, one {# bağlantı Favorilere eklendi} other {# bağlantı Favorilere eklendi}}"
 
 #. Checkout button in the gift purchase dialog when more than one gift is chosen. count is 2 or more and total is the formatted price of all of them.
 #: src/features/premium/components/modals/GiftPlutoniumModal.tsx
@@ -1807,7 +1807,7 @@ msgstr "{count, plural, one {# favorinin orijinal dosyası artık kullanılamıy
 #. Shown above the list of links that failed when the dialog for adding links to Favorites opens again.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "{count, plural, one {This link couldn't be added. Fix it or remove it, then try again.} other {These links couldn't be added. Fix them or remove them, then try again.}}"
-msgstr ""
+msgstr "{count, plural, one {Bu bağlantı eklenemedi. Düzelt veya kaldır, ardından tekrar dene.} other {Bu bağlantılar eklenemedi. Düzelt veya kaldır, ardından tekrar dene.}}"
 
 #. Body text of the emoji upload progress modal. {count} is the number of emojis being uploaded.
 #: src/features/emoji/components/modals/EmojiUploadModal.tsx
@@ -2100,12 +2100,12 @@ msgstr "{frameRate} FPS"
 #. Empty-state title in the Favorites picker when every favorite is a GIF from the GIF provider and those are hidden. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "{gifProviderName} GIFs are hidden"
-msgstr ""
+msgstr "{gifProviderName} GIF'leri gizli"
 
 #. Checkbox menu item in the favorite GIFs view of the gif picker. When on, only favorite GIFs from the GIF provider show. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
 msgid "{gifProviderName} GIFs only"
-msgstr ""
+msgstr "Yalnızca {gifProviderName} GIF'leri"
 
 #. Short label in the app layout channel list content. Preserve {guildName}; it is inserted by code.
 #: src/features/app/components/layout/ChannelListContent.tsx
@@ -4631,7 +4631,7 @@ msgstr "Gruba arkadaş ekle"
 #. Menu item, button and dialog title for adding web links to Favorites. People can paste one link or many at once.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Add from links"
-msgstr ""
+msgstr "Bağlantılardan ekle"
 
 #. Accessible label of the attach button in the new post composer.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -4931,12 +4931,12 @@ msgstr "Favorilere eklendi"
 #. Progress toast while several links are added to Favorites one after another. Followed by a Cancel action.
 #: src/features/favorites/commands/FavoritesLinkCommands.tsx
 msgid "Adding link {done, number} of {total, number}"
-msgstr ""
+msgstr "Bağlantı ekleniyor: {done, number}/{total, number}"
 
 #. Read out by screen readers when adding several links to Favorites starts, in place of the changing progress.
 #: src/features/favorites/commands/FavoritesLinkCommands.tsx
 msgid "Adding links to Favorites"
-msgstr ""
+msgstr "Bağlantılar Favorilere ekleniyor"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -5210,7 +5210,7 @@ msgstr "Tüm kullanıcılar"
 #. Empty-state text in the Favorites picker when every favorite is a GIF from the GIF provider and those are hidden. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "All your favorites are {gifProviderName} GIFs."
-msgstr ""
+msgstr "Tüm favorilerin {gifProviderName} GIF'leri."
 
 #. Button label that makes macOS ask the user for a permission.
 #. Short label in the settings dialog permission components.
@@ -6064,7 +6064,7 @@ msgstr "Windows'ta uygulama sesi şu anda kullanılamıyor."
 #. Settings section label for choosing the font used for text across the app. Also used as a search synonym in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "App font"
-msgstr ""
+msgstr "Uygulama yazı tipi"
 
 #. Label for the icon branding image in the setup wizard.
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
@@ -7511,7 +7511,7 @@ msgstr "Engellendi"
 #. Reason under a link that could not be added to Favorites because the safety systems flagged it.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "Blocked by our safety systems."
-msgstr ""
+msgstr "Güvenlik sistemlerimiz tarafından engellendi."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
@@ -10175,7 +10175,7 @@ msgstr "Kapalı"
 #. Tooltip on the closed text of a poll. {dateTime} is the full date and time the poll closed, for example Friday, 18 December 2026 17:53:00.
 #: src/features/channel/components/Poll.tsx
 msgid "Closed {dateTime}"
-msgstr ""
+msgstr "{dateTime} tarihinde sona erdi"
 
 #. Summary chip on the confirm step indicating only previously-closed 1:1 DMs are included.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/data_request_modal/DataRequestModal.tsx
@@ -10200,7 +10200,7 @@ msgstr "Alt başlık kapatıldı"
 #. Tooltip on the time left of an open poll. {dateTime} is the full end date and time, for example Friday, 18 December 2026 17:53:00.
 #: src/features/channel/components/Poll.tsx
 msgid "Closes {dateTime}"
-msgstr ""
+msgstr "{dateTime} tarihinde sona erecek"
 
 #. Label of a text field in the checkout dialogs, shown only to buyers in Brazil after they tick "I'm buying for a business". CNPJ is the Brazilian company registration number, keep the abbreviation CNPJ as is in every language.
 #: src/features/premium/components/BusinessPurchaseField.tsx
@@ -15709,7 +15709,7 @@ msgstr "Öğeyi bırak"
 #. Shown over Favorites while someone drags links or text with links in it over it.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Drop links to add them to Favorites"
-msgstr ""
+msgstr "Favorilere eklemek için bağlantıları buraya bırak"
 
 #: src/features/theme/components/modals/BackgroundImageGalleryModal.tsx
 msgid "Drop to upload background"
@@ -17943,7 +17943,7 @@ msgstr "Favicon"
 #. Short label in the gif picker header when the favorite GIFs view shows only GIFs from the GIF provider. Keep it concise. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
 msgid "Favorite {gifProviderName} GIFs"
-msgstr ""
+msgstr "Favori {gifProviderName} GIF'leri"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
@@ -17974,7 +17974,7 @@ msgstr "DM'yi favorilere ekle"
 #. Tooltip and label of the menu button in the favorite GIFs view of the gif picker.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
 msgid "Favorite GIF options"
-msgstr ""
+msgstr "Favori GIF seçenekleri"
 
 #. Short label in the channel and chat gif picker header. Keep it concise.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
@@ -18398,7 +18398,7 @@ msgstr "Fluxer bu bilgisayarda bir güvenlik anahtarı bulamadı. Güvenlik anah
 #. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "Fluxer couldn't open this link."
-msgstr ""
+msgstr "Fluxer bu bağlantıyı açamadı."
 
 #. Instance selector error shown when the instance certificate failed verification and no details about it are available. Domain is interpolated.
 #: src/features/auth/flow/instance_selector/InstanceDiscoveryFailure.ts
@@ -23351,7 +23351,7 @@ msgstr "Bağlantılar"
 #. Accessible label of the list of links that failed to be added to Favorites.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "Links that couldn't be added"
-msgstr ""
+msgstr "Eklenemeyen bağlantılar"
 
 #. User settings tab label shown on Linux desktop builds.
 #: src/features/user/components/settings_utils/SettingsConstants.tsx
@@ -26498,7 +26498,7 @@ msgstr "Burada bir giriş sesi ayarlanmadı"
 #. Empty-state title in the favorite GIFs view of the gif picker when only GIFs from the GIF provider are shown and none are favorited. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
 msgid "No favorite {gifProviderName} GIFs"
-msgstr ""
+msgstr "Favori {gifProviderName} GIF'i yok"
 
 #. Empty-state text in the channel and chat gif picker view.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
@@ -29083,7 +29083,7 @@ msgstr "Yapıştır ve stili eşleştir"
 #. Placeholder of the field where people paste links to add to Favorites. Links can be on separate lines or separated by spaces or commas.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "Paste one or more links"
-msgstr ""
+msgstr "Bir veya daha fazla bağlantı yapıştır"
 
 #. Accessible label for the paste-template-JSON form element. Used by assistive tech only.
 #: src/features/guild/components/modals/add_guild_modal/shared.ts
@@ -35860,7 +35860,7 @@ msgstr "Profilinde {badgeLabel} göster"
 #. Checkbox menu item and button in the Favorites picker. When off, favorite GIFs from the GIF provider are hidden from the picker. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Show {gifProviderName} GIFs"
-msgstr ""
+msgstr "{gifProviderName} GIF'lerini göster"
 
 #. Toggle label and settings search entry for showing the premium button in the direct messages list. Preserve {premiumProductName}; it is inserted by code.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -38300,7 +38300,7 @@ msgstr "Dur."
 #. Toast after someone cancelled adding several links to Favorites.
 #: src/features/favorites/commands/FavoritesLinkCommands.tsx
 msgid "Stopped adding links"
-msgstr ""
+msgstr "Bağlantı ekleme durduruldu"
 
 #. Activity log detail line under a community settings update, shown when the setting that allows flexible text channel names, such as capital letters and spaces, was turned off. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogGuildMessages.ts
@@ -38924,7 +38924,7 @@ msgstr "Sistem DM'leri sesli arama barındıramaz"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "System font"
-msgstr ""
+msgstr "Sistem yazı tipi"
 
 #. Regional format option that uses the date, time and number settings of the device or browser. Keep it concise.
 #: src/features/user/components/modals/tabs/LanguageTab.tsx
@@ -40045,7 +40045,7 @@ msgstr "Henüz dışa aktarılacak favori yok"
 #. Toast when someone drops text on Favorites that has no web address in it.
 #: src/features/favorites/hooks/useFavoritesDrop.ts
 msgid "There are no links in that text"
-msgstr ""
+msgstr "Bu metinde bağlantı yok"
 
 #. Title of the empty state in a forum channel without posts.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -40869,7 +40869,7 @@ msgstr "Diğer kişiler seni böyle görecek."
 #. Reason under a link that could not be added to Favorites because the address is not valid.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "This is not a valid link."
-msgstr ""
+msgstr "Bu geçerli bir bağlantı değil."
 
 #: src/features/channel/components/ChannelLayout.tsx
 msgid "This is not the channel you're looking for."
@@ -41139,12 +41139,12 @@ msgstr "Bu ankette yalnızca bir cevap seçilebilir."
 #. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a closed forum post. A post is a topic thread in a forum channel.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "This post is closed. Reopen it to edit messages."
-msgstr ""
+msgstr "Bu gönderi kapatıldı. Mesajları düzenlemek için gönderiyi yeniden aç."
 
 #. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a forum post that moderators locked. A post is a topic thread in a forum channel.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "This post is locked."
-msgstr ""
+msgstr "Bu gönderi kilitli."
 
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "This purchase is not eligible for a refund."
@@ -41342,7 +41342,7 @@ msgstr "Bu tema kaldırılmış veya bağlantı geçersiz olabilir."
 #. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a closed thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "This thread is closed. Reopen it to edit messages."
-msgstr ""
+msgstr "Bu alt başlık kapatıldı. Mesajları düzenlemek için alt başlığı yeniden aç."
 
 #. Notice above the composer of an archived thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -41352,7 +41352,7 @@ msgstr "Bu alt başlık kapatıldı. Mesaj göndermek onu yeniden açar."
 #. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a thread that moderators locked.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "This thread is locked."
-msgstr ""
+msgstr "Bu alt başlık kilitli."
 
 #. Barrier shown instead of the composer in a locked thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -42367,7 +42367,7 @@ msgstr "Kapat"
 #. Empty-state description in the favorite GIFs view of the gif picker. Refers to the checkbox menu item named "{gifProviderName} GIFs only". Preserve {gifProviderName}; it is inserted by code.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
 msgid "Turn off {gifProviderName} GIFs only in the menu to see all your favorite GIFs."
-msgstr ""
+msgstr "Tüm favori GIF'lerini görmek için menüden \"Yalnızca {gifProviderName} GIF'leri\" seçeneğini kapat."
 
 #. Bulk voice action that turns off the camera on every active device of the current user.
 #: src/features/ui/action_menu/items/voice_participant_menu_data/shared.ts
@@ -42661,7 +42661,7 @@ msgstr "Mesaj metninde yazılı URL"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Typeface"
-msgstr ""
+msgstr "Yazı karakteri"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -43733,7 +43733,7 @@ msgstr "Dosya yükle"
 #. Menu item and button that adds one or more images, GIFs, videos or audio files from this device to Favorites.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Upload files"
-msgstr ""
+msgstr "Dosya yükle"
 
 #. Permission description in the role/permission editor for the Attach Files permission at community scope.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
@@ -44189,7 +44189,7 @@ msgstr "Diğer topluluklardaki çıkartmaları kullan."
 #. Switch label in the App font settings section. When on, app text uses the device's own interface font, such as Segoe UI on Windows or San Francisco on macOS.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Use system font"
-msgstr ""
+msgstr "Sistem yazı tipini kullan"
 
 #. Switch label in Settings > Themes on the desktop app, also used as its settings search entry. When on, the account uses the theme shared by every account in the desktop app.
 #: src/features/theme_settings/utils/ThemeSettingsMessageDescriptors.ts
@@ -44495,7 +44495,7 @@ msgstr "İşletim sistemi bildirim merkezini kullanır. Kanal/topluluk bazında 
 #. Description under the Use system font switch. Also the settings search description for the App font section. Fluxer Sans is a font name and must not be translated.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Uses your device's interface font instead of Fluxer Sans."
-msgstr ""
+msgstr "Fluxer Sans yerine cihazının arayüz yazı tipini kullanır."
 
 #: src/features/invite/components/InviteListItem.tsx
 msgid "Uses:"
@@ -46787,7 +46787,7 @@ msgstr "Kullanıcı adlarıyla arkadaş ekleyebilirsin."
 #. Error under the links field when more links were pasted than can be added in one go. max is 100.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "You can add up to {max, number} links at a time. Remove some and try again."
-msgstr ""
+msgstr "Tek seferde en fazla {max, number} bağlantı ekleyebilirsin. Bazılarını kaldırıp tekrar dene."
 
 #: src/features/user/components/modals/tabs/privacy_safety_tab/ConnectionsTab.tsx
 msgid "You can also change this setting per-community by right-clicking the community name and selecting privacy settings."

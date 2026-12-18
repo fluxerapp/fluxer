@@ -191,7 +191,7 @@ msgstr "{actor} mengubah penimpaan izin saluran media {channel}"
 #. Activity log summary for an older entry that only recorded that the permission overrides of a stage channel were changed, without saying which. A permission override is a channel-level exception to the permissions of a role or member. Use the same word for override as the channel permissions settings, such as Add override. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
 msgid "{actor} changed the permission overrides of the stage channel {channel}"
-msgstr ""
+msgstr "{actor} mengubah penimpaan izin saluran panggung {channel}"
 
 #. Activity log summary for an older entry that only recorded that the permission overrides of a text channel were changed, without saying which. A permission override is a channel-level exception to the permissions of a role or member. It allows or denies chosen permissions in one channel or category only. Use the same word for override as the channel permissions settings, such as Add override. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
@@ -306,12 +306,12 @@ msgstr "{actor} membuat peran {role}"
 #. Activity log summary when a stage channel was created. A stage channel is a voice channel where a few speakers talk to a large audience. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the new channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
 msgid "{actor} created the stage channel {channel}"
-msgstr ""
+msgstr "{actor} membuat saluran panggung {channel}"
 
 #. Activity log summary when a stage channel was created inside a category. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the new channel, shown as a channel chip with its name. {category} is the category that holds it, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
 msgid "{actor} created the stage channel {channel} in {category}"
-msgstr ""
+msgstr "{actor} membuat saluran panggung {channel} di {category}"
 
 #. Activity log summary when a text channel was created. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the new channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
@@ -441,7 +441,7 @@ msgstr "{actor} menghapus peran {role}"
 #. Activity log summary when a stage channel was deleted. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the deleted channel, shown as a channel chip with the name it had.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
 msgid "{actor} deleted the stage channel {channel}"
-msgstr ""
+msgstr "{actor} menghapus saluran panggung {channel}"
 
 #. Activity log summary for a sticker that was deleted from the community. {actor} is the member who deleted it, shown as a clickable user chip, or the word System. {name} is the name of the deleted sticker, shown in bold. The app adds the bold, so do not add ** or <b>.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogExpressionMessageMessages.ts
@@ -496,7 +496,7 @@ msgstr "{actor} terputus dari suara"
 #. Activity log summary when a stage was ended. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the stage channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogStagePresentation.ts
 msgid "{actor} ended the stage in {channel}"
-msgstr ""
+msgstr "{actor} mengakhiri panggung di {channel}"
 
 #. Activity log summary when a member followed an announcement channel, so messages published there are now copied into a channel of this community. {actor} is the member who followed it, shown as a clickable user chip, or the word System. {channel} is the channel in this community that receives the copies, shown as a channel chip.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogInviteWebhookMessages.ts
@@ -721,7 +721,7 @@ msgstr "{actor} mengganti nama peran {oldName} menjadi {newName}"
 #. Activity log summary when the only change to a stage channel was its name. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {oldName} is the name before the change and {newName} the name after, both shown in bold. The app adds the bold, so do not add ** or <b>.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
 msgid "{actor} renamed the stage channel {oldName} to {newName}"
-msgstr ""
+msgstr "{actor} mengganti nama saluran panggung {oldName} menjadi {newName}"
 
 #. Activity log summary for a sticker that got a new name and no other change. Only the name changed. The sticker was not replaced with a different one. {actor} is the member who renamed it, shown as a clickable user chip, or the word System. {oldName} is the previous sticker name and {newName} is the new one, both shown in bold. The app adds the bold, so do not add ** or <b>.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogExpressionMessageMessages.ts
@@ -806,7 +806,7 @@ msgstr "{actor} mengubah nama panggilannya menjadi {nick}"
 #. Activity log summary when a stage was started. A stage is a live event in a stage channel where a few speakers talk to a large audience. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the stage channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogStagePresentation.ts
 msgid "{actor} started the stage in {channel}"
-msgstr ""
+msgstr "{actor} memulai panggung di {channel}"
 
 #. Activity log summary when a thread was created. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the thread, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogThreadPresentation.ts
@@ -951,12 +951,12 @@ msgstr "{actor} memperbarui peran {target}"
 #. Activity log summary when settings of a stage channel were changed. The changes are listed as detail rows below it. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
 msgid "{actor} updated the stage channel {channel}"
-msgstr ""
+msgstr "{actor} memperbarui saluran panggung {channel}"
 
 #. Activity log summary when a live stage was changed, for example its topic. The changes are listed as detail rows below it. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the stage channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogStagePresentation.ts
 msgid "{actor} updated the stage in {channel}"
-msgstr ""
+msgstr "{actor} memperbarui panggung di {channel}"
 
 #. Activity log summary for a sticker that was edited. The changes are listed as detail lines below it. {actor} is the member who edited it, shown as a clickable user chip, or the word System. {name} is the sticker name, shown in bold. The app adds the bold, so do not add ** or <b>.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogExpressionMessageMessages.ts
@@ -1114,7 +1114,7 @@ msgstr "{appName} akan dimulai ulang untuk menyelesaikan pembaruan."
 #. Screen reader announcement when a message in a channel the reader is not looking at mentions them. authorName is who sent it, channelName is the channel name without a hash sign, messageText is a short preview of the message.
 #: src/features/ui/state/Notification.ts
 msgid "{authorName} mentioned you in {channelName}: {messageText}"
-msgstr ""
+msgstr "{authorName} menyebutmu di {channelName}: {messageText}"
 
 #. TTS sentence spoken for a normal message. {authorName} is the author display name, {formatted} is the speakable message body.
 #: src/features/voice/utils/TtsTextFormatter.ts
@@ -1141,7 +1141,7 @@ msgstr "{authorName}:"
 #. Screen reader announcement for one new message in the open channel. authorName is who sent it, messageText is a short preview of the message.
 #: src/features/channel/components/NewMessageAnnouncer.tsx
 msgid "{authorName}: {messageText}"
-msgstr ""
+msgstr "{authorName}: {messageText}"
 
 #. Tooltip line and screen reader text on the reply bar mention toggle. The person you are replying to asked for no @mention on replies and you are warned before turning it on. authorNickname is their display name. The @ character is literal.
 #: src/features/channel/components/ChannelReplyBar.tsx
@@ -1254,7 +1254,7 @@ msgstr "{count, plural, =0 {Tidak cocok dengan apa pun di aplikasi saat ini} one
 #. Shown next to the Links label while typing, with how many web addresses were found in the text.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "{count, plural, =0 {No links found} one {# link} other {# links}}"
-msgstr ""
+msgstr "{count, plural, =0 {Tidak ada tautan} other {# tautan}}"
 
 #. Number of people listening in a stage channel. Shown under the stage topic, on the stage card at the top of the channel list and in the channel list. In very large stages that you have not opened, the server rounds it, so it can be a round figure like 1,200.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -1316,7 +1316,7 @@ msgstr "{count, plural, other {{countLabel} tahun}}"
 #. Option in the send dialog for one gift length. duration is the gift length such as "1 month of Plutonium" and count is how many gifts of that length are waiting to be sent.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "{count, plural, one {{duration}, # ready} other {{duration}, # ready}}"
-msgstr ""
+msgstr "{count, plural, other {{duration}, # siap}}"
 
 #: src/features/channel/components/channel_header_components/developer_tools/StateSummaryMenu.tsx
 msgid "{count, plural, one {# active override} other {# active overrides}}"
@@ -1334,7 +1334,7 @@ msgstr "{count, plural, one {# lampiran} other {# lampiran}}"
 #. Screen reader fragment listing the files attached to a message. count is the number of files, fileNames is a comma separated list of their names or descriptions.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "{count, plural, one {# attachment} other {# attachments}}: {fileNames}"
-msgstr ""
+msgstr "{count, plural, other {# lampiran}}: {fileNames}"
 
 #. Read out by screen readers while typing in the badge filter of the "Badges" profile settings, with the number of badges that match.
 #: src/features/user/components/modals/tabs/my_profile_tab/ProfileBadgeSettings.tsx
@@ -1449,17 +1449,17 @@ msgstr "{count, plural, other {# item tidak dapat ditambahkan}}"
 #. Screen reader fragment for link previews (embeds) without a title on a message. count is the number.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "{count, plural, one {# link preview} other {# link previews}}"
-msgstr ""
+msgstr "{count, plural, other {# pratinjau tautan}}"
 
 #. Title of the gift send dialog after several gift links were made at once. The links are listed under it.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "{count, plural, one {# link ready} other {# links ready}}"
-msgstr ""
+msgstr "{count, plural, other {# tautan siap}}"
 
 #. Toast after adding several links to Favorites where some of them were favorites already.
 #: src/features/favorites/commands/FavoritesLinkCommands.tsx
 msgid "{count, plural, one {# link was already in your Favorites} other {# links were already in your Favorites}}"
-msgstr ""
+msgstr "{count, plural, other {# tautan sudah ada di Favorit}}"
 
 #. Status under the forum search box once results are in.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -1506,7 +1506,7 @@ msgstr "{count, plural, one {# pesan baru} other {# pesan baru}}"
 #. Screen reader announcement when several new messages arrive in the open channel at once. count is how many, authorName and messageText describe the newest one.
 #: src/features/channel/components/NewMessageAnnouncer.tsx
 msgid "{count, plural, one {# new message} other {# new messages}}, latest from {authorName}: {messageText}"
-msgstr ""
+msgstr "{count, plural, other {# pesan baru}}, terbaru dari {authorName}: {messageText}"
 
 #. Short label in the footer of a forum post card, meaning "# new messages". count is the number of unread messages. Keep it as short as possible. It shares one line with the message count and the time.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -1559,7 +1559,7 @@ msgstr "{count, plural, one {# orang} other {# orang}}"
 #. Line on a gift length in the gift inventory. count is how many gifts of that length are waiting to be sent.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "{count, plural, one {# ready} other {# ready}}"
-msgstr ""
+msgstr "{count, plural, other {# siap}}"
 
 #. Line above Favorites search results. query is what the person typed.
 #: src/features/favorites/components/FavoritesMessages.ts
@@ -1593,7 +1593,7 @@ msgstr "{count, plural, other {# stiker}}"
 #. Screen reader fragment listing the stickers on a message. count is the number of stickers, stickerNames is a comma separated list of their names.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "{count, plural, one {# sticker} other {# stickers}}: {stickerNames}"
-msgstr ""
+msgstr "{count, plural, other {# stiker}}: {stickerNames}"
 
 #. Screen-reader live-region announcement listing the number of message search suggestions. Preserve {count}; it is inserted by code.
 #: src/features/channel/components/message_search_bar/MessageSearchBar.tsx
@@ -1669,12 +1669,12 @@ msgstr "{count, plural, other {# file ditambahkan ke Favorit}}"
 #. Toast after several links were added to Favorites.
 #: src/features/favorites/commands/FavoritesLinkCommands.tsx
 msgid "{count, plural, one {Added # link to Favorites} other {Added # links to Favorites}}"
-msgstr ""
+msgstr "{count, plural, other {# tautan ditambahkan ke Favorit}}"
 
 #. Checkout button in the gift purchase dialog when more than one gift is chosen. count is 2 or more and total is the formatted price of all of them.
 #: src/features/premium/components/modals/GiftPlutoniumModal.tsx
 msgid "{count, plural, one {Buy # gift for {total}} other {Buy # gifts for {total}}}"
-msgstr ""
+msgstr "{count, plural, other {Beli # hadiah seharga {total}}}"
 
 #. Short muted line under a row of Operator Passes in the Operator Pass settings. {numbers} is the six-digit number of the certificate page of each pass in the row, such as 000123 or 000123, 000124. {count} is how many numbers there are. Use the usual abbreviation for number in your language, as on a certificate.
 #: src/features/premium/components/operator_pass/OperatorPassHoldingsSection.tsx
@@ -1745,7 +1745,7 @@ msgstr "{count, plural, other {Tetap tonton # streaming dan tambahkan yang ini}}
 #. Button in the gift send dialog that makes one link for each of the chosen number of gifts.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "{count, plural, one {Make # link} other {Make # links}}"
-msgstr ""
+msgstr "{count, plural, other {Buat # tautan}}"
 
 #. Toast after an import of favorites where every item in the file was already a favorite.
 #: src/features/favorites/commands/FavoritesTransferCommands.tsx
@@ -1774,12 +1774,12 @@ msgstr "{count, plural, one {Cabut # aplikasi} other {Cabut # aplikasi}}"
 #. Question in the bar above the message box after buying a gift from a group or community channel. count is how many gifts were bought, length is the gift length like 1 month.
 #: src/features/gift/components/ChatGiftSendBar.tsx
 msgid "{count, plural, one {Send your {length} gift here?} other {Send your # gifts here?}}"
-msgstr ""
+msgstr "{count, plural, other {Kirim # hadiah {length} milikmu di sini?}}"
 
 #. Question in the bar above the message box after buying a gift from a direct message. count is how many gifts were bought, length is the gift length like 1 month, name is the display name of the other person.
 #: src/features/gift/components/ChatGiftSendBar.tsx
 msgid "{count, plural, one {Send your {length} gift to {name}?} other {Send your # gifts to {name}?}}"
-msgstr ""
+msgstr "{count, plural, other {Kirim # hadiah {length} milikmu ke {name}?}}"
 
 #: src/features/app/components/layout/GroupedVoiceParticipant.tsx
 msgid "{count, plural, one {Show # device} other {Show # devices}}"
@@ -1807,7 +1807,7 @@ msgstr "{count, plural, other {File asli dari # favorit sudah tidak tersedia. An
 #. Shown above the list of links that failed when the dialog for adding links to Favorites opens again.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "{count, plural, one {This link couldn't be added. Fix it or remove it, then try again.} other {These links couldn't be added. Fix them or remove them, then try again.}}"
-msgstr ""
+msgstr "{count, plural, other {Tautan ini tidak dapat ditambahkan. Perbaiki atau hapus, lalu coba lagi.}}"
 
 #. Body text of the emoji upload progress modal. {count} is the number of emojis being uploaded.
 #: src/features/emoji/components/modals/EmojiUploadModal.tsx
@@ -1843,7 +1843,7 @@ msgstr "{count} × {price}, termasuk pajak, sekali bayar."
 #. Character counter next to the stage topic field. {count} is the current length and {max} the limit.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{count}/{max}"
-msgstr ""
+msgstr "{count}/{max}"
 
 #. Custom status clear-time label. dayLabel is a relative day such as "today" or a formatted date; timeString is the localized time.
 #: src/features/user/components/modals/CustomStatusModal.tsx
@@ -1933,7 +1933,7 @@ msgstr "{duration} lebih lambat darimu"
 #. Short gift length in the gift list, where every gift is Plutonium.
 #: src/features/gift/utils/GiftUtils.ts
 msgid "{durationQuantity, plural, one {# day} other {# days}}"
-msgstr ""
+msgstr "{durationQuantity, plural, other {# hari}}"
 
 #. Gift duration label. PREMIUM_PRODUCT_NAME is the paid plan name.
 #: src/features/gift/utils/GiftUtils.ts
@@ -1943,7 +1943,7 @@ msgstr "{durationQuantity, plural, one {# hari} other {# hari}} {premiumProductN
 #. Short gift length in the gift list, where every gift is Plutonium.
 #: src/features/gift/utils/GiftUtils.ts
 msgid "{durationQuantity, plural, one {# month} other {# months}}"
-msgstr ""
+msgstr "{durationQuantity, plural, other {# bulan}}"
 
 #. Gift duration label. PREMIUM_PRODUCT_NAME is the paid plan name.
 #: src/features/gift/utils/GiftUtils.ts
@@ -1953,7 +1953,7 @@ msgstr "{durationQuantity, plural, one {# bulan} other {# bulan}} {premiumProduc
 #. Short gift length in the gift list, where every gift is Plutonium.
 #: src/features/gift/utils/GiftUtils.ts
 msgid "{durationQuantity, plural, one {# week} other {# weeks}}"
-msgstr ""
+msgstr "{durationQuantity, plural, other {# minggu}}"
 
 #. Gift duration label. PREMIUM_PRODUCT_NAME is the paid plan name.
 #: src/features/gift/utils/GiftUtils.ts
@@ -1963,7 +1963,7 @@ msgstr "{durationQuantity, plural, one {# minggu} other {# minggu}} {premiumProd
 #. Short gift length in the gift list, where every gift is Plutonium.
 #: src/features/gift/utils/GiftUtils.ts
 msgid "{durationQuantity, plural, one {# year} other {# years}}"
-msgstr ""
+msgstr "{durationQuantity, plural, other {# tahun}}"
 
 #. Gift duration label. PREMIUM_PRODUCT_NAME is the paid plan name.
 #: src/features/gift/utils/GiftUtils.ts
@@ -1990,7 +1990,7 @@ msgstr "{emojiName} (gagal dimuat)"
 #. Screen reader fragment for one reaction on a message, such as "thumbsup, 2 reactions". emojiName is the emoji name, count is how many people reacted with it.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "{emojiName}, {count, plural, one {# reaction} other {# reactions}}"
-msgstr ""
+msgstr "{emojiName}, {count, plural, other {# reaksi}}"
 
 #. Short label in the shared app message reactions content. Preserve placeholders {emojiName}, {reactionCountText}; they are inserted by code.
 #: src/features/app/components/shared/MessageReactionsContent.tsx
@@ -2100,12 +2100,12 @@ msgstr "{frameRate} FPS"
 #. Empty-state title in the Favorites picker when every favorite is a GIF from the GIF provider and those are hidden. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "{gifProviderName} GIFs are hidden"
-msgstr ""
+msgstr "GIF {gifProviderName} disembunyikan"
 
 #. Checkbox menu item in the favorite GIFs view of the gif picker. When on, only favorite GIFs from the GIF provider show. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
 msgid "{gifProviderName} GIFs only"
-msgstr ""
+msgstr "Hanya GIF {gifProviderName}"
 
 #. Short label in the app layout channel list content. Preserve {guildName}; it is inserted by code.
 #: src/features/app/components/layout/ChannelListContent.tsx
@@ -2234,27 +2234,27 @@ msgstr "{length, plural, other {# penonton}}"
 #. Accessible name of one option in the gift length select, such as "1 year for $49.99". length is the gift length and price is a formatted price.
 #: src/features/premium/components/modals/GiftPlutoniumModal.tsx
 msgid "{length} for {price}"
-msgstr ""
+msgstr "{length} seharga {price}"
 
 #. Title of the action sheet for a sent gift that one person can claim. length is the gift length, like 1 month. userTag is the display name of that person.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "{length} for {userTag}"
-msgstr ""
+msgstr "{length} untuk {userTag}"
 
 #. Title of the action sheet for a sent gift that only members of one community can claim. length is the gift length, like 1 month. communityName is the community name.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "{length} for members of {communityName}"
-msgstr ""
+msgstr "{length} untuk anggota {communityName}"
 
 #. Title of the action sheet for gifts that wait to be sent. length is the gift length, like 1 month. count is how many gifts of that length are waiting to be sent.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "{length}, {count, plural, one {# ready} other {# ready}}"
-msgstr ""
+msgstr "{length}, {count, plural, other {# siap}}"
 
 #. Title of the action sheet for a sent gift that anyone with the link can claim. length is the gift length, like 1 month.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "{length}, anyone with the link"
-msgstr ""
+msgstr "{length}, siapa saja yang punya tautannya"
 
 #. Tooltip of the line and column button in the status bar of the quick CSS editor.
 #: src/features/theme_settings/components/QuickCssStatusBar.tsx
@@ -2334,7 +2334,7 @@ msgstr "{name} ({host})"
 #. Says who is speaking on a live stage, on the live stage card and under the stage in the channel list. The placeholder is the first speaker, the count is how many more people are speaking.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{name} and {count, plural, one {# other} other {# others}}"
-msgstr ""
+msgstr "{name} dan {count, plural, other {# lainnya}}"
 
 #. Line at the bottom of the stage waiting screen when three or more people are in the stage. {name} is one display name, {count} is how many others are there.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -2394,7 +2394,7 @@ msgstr "{name}, file tidak ada"
 #. Accessible label of a listener in a stage who raised a hand. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{name}, hand raised"
-msgstr ""
+msgstr "{name}, mengangkat tangan"
 
 #. Accessible label of the tile of someone on stage. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -2717,7 +2717,7 @@ msgstr "{productName} memerlukan akses perekaman layar. Izinkan perekaman layar 
 #. Text under the date of birth heading. productName is the app name. It says the app never asks for ID or a face scan, what the date is used for, and that it cannot be changed once entered.
 #: src/features/auth/components/date_of_birth/DateOfBirthGate.tsx
 msgid "{productName} only asks for your date of birth, never for ID or a face scan. It's used to apply the minimum age for your country and to decide which mature content you can see, and it isn't shown to anyone. You can't change it later, so please make sure it's right."
-msgstr ""
+msgstr "{productName} hanya meminta tanggal lahirmu, tidak pernah meminta tanda pengenal atau pemindaian wajah. Tanggal lahir digunakan untuk menerapkan usia minimum di negaramu dan untuk menentukan konten dewasa mana yang boleh kamu lihat, dan tidak ditampilkan kepada siapa pun. Kamu tidak bisa mengubahnya nanti, jadi pastikan tanggalnya benar."
 
 #. Title of the printed or downloaded recovery kit. productName is the app name.
 #: src/features/auth/components/modals/RecoveryKitModal.tsx
@@ -2837,7 +2837,7 @@ msgstr "{renderedPresenceCount} online"
 #. Shown under the list of new gift links when fewer gifts were ready to send than the number chosen, for example because some were sent from another device.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "{requested, plural, one {You chose # gift, but fewer were ready.} other {You chose # gifts, but fewer were ready.}}"
-msgstr ""
+msgstr "{requested, plural, other {Kamu memilih # hadiah, tetapi yang siap lebih sedikit.}}"
 
 #: src/features/voice/utils/noise_suppression/NoiseSuppressionLabels.ts
 msgid "{requestedLabel} could not start. Using {effectiveLabel} instead."
@@ -3031,19 +3031,19 @@ msgstr "{username} mengubah nama saluran."
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "{username} changed the stage topic to {topic}."
-msgstr ""
+msgstr "{username} mengubah topik panggung menjadi {topic}."
 
 #. Plain text of the system message posted when someone ends a stage. {topic} is the stage topic.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "{username} ended the stage {topic}."
-msgstr ""
+msgstr "{username} mengakhiri panggung {topic}."
 
 #. Plain text of the system message posted when a stage ends.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "{username} ended the stage."
-msgstr ""
+msgstr "{username} mengakhiri panggung."
 
 #. Plain-text system message used in previews and screen readers when someone makes this channel follow an announcement channel. name is the follower webhook name, usually the source community and channel.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
@@ -3489,7 +3489,7 @@ msgstr "3 bulan"
 #. Option in the gift link expiry field. The link stops working after 30 days.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "30 days"
-msgstr ""
+msgstr "30 hari"
 
 #. Fixed duration label for a 30-minute interval. Used as a standalone label in duration text or option lists.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -3733,7 +3733,7 @@ msgstr "Tanda kecil di samping nama instance-mu di pengalih akun dan daftar inst
 #. Option in the send dialog. Only one chosen person can claim the gift.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "A specific person"
-msgstr ""
+msgstr "Orang tertentu"
 
 #. Heading of a slide in the Operator Pass checkout dialog about the Operators' wall. The Operators' wall is a section on the website's homepage that shows Operators, the people who have an Operator Pass, with their avatars and names. Keep the word Operators in English. Never suggest the spot belongs to the buyer or is what the price pays for.
 #: src/features/premium/components/operator_pass/checkout/OperatorPassShowcaseSlides.ts
@@ -4631,7 +4631,7 @@ msgstr "Tambahkan teman ke grup"
 #. Menu item, button and dialog title for adding web links to Favorites. People can paste one link or many at once.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Add from links"
-msgstr ""
+msgstr "Tambahkan dari tautan"
 
 #. Accessible label of the attach button in the new post composer.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -4931,12 +4931,12 @@ msgstr "Ditambahkan ke Favorit"
 #. Progress toast while several links are added to Favorites one after another. Followed by a Cancel action.
 #: src/features/favorites/commands/FavoritesLinkCommands.tsx
 msgid "Adding link {done, number} of {total, number}"
-msgstr ""
+msgstr "Menambahkan tautan {done, number} dari {total, number}"
 
 #. Read out by screen readers when adding several links to Favorites starts, in place of the changing progress.
 #: src/features/favorites/commands/FavoritesLinkCommands.tsx
 msgid "Adding links to Favorites"
-msgstr ""
+msgstr "Menambahkan tautan ke Favorit"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -5210,7 +5210,7 @@ msgstr "Semua pengguna"
 #. Empty-state text in the Favorites picker when every favorite is a GIF from the GIF provider and those are hidden. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "All your favorites are {gifProviderName} GIFs."
-msgstr ""
+msgstr "Semua favoritmu adalah GIF {gifProviderName}."
 
 #. Button label that makes macOS ask the user for a permission.
 #. Short label in the settings dialog permission components.
@@ -6032,14 +6032,14 @@ msgstr "Siapa pun yang menemukanmu dapat mengirim permintaan. Matikan ini untuk 
 #. One-line note in the gift send dialog when anyone with the link can claim the gift. A script is a program some people run to claim gifts automatically.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Anyone who sees the link can claim it, even with a script."
-msgstr ""
+msgstr "Siapa saja yang melihat tautannya bisa mengklaimnya, bahkan dengan skrip."
 
 #. Line in the gift list that says anyone who has the gift link can claim it.
 #. Option in the send dialog. Anyone who has the gift link can claim the gift.
 #: src/features/gift/components/GiftSendModal.tsx
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Anyone with the link"
-msgstr ""
+msgstr "Siapa saja yang punya tautannya"
 
 #. Warning under the recovery key in the recovery kit modal.
 #: src/features/auth/components/modals/RecoveryKitModal.tsx
@@ -6064,7 +6064,7 @@ msgstr "Audio aplikasi tidak tersedia saat ini di Windows."
 #. Settings section label for choosing the font used for text across the app. Also used as a search synonym in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "App font"
-msgstr ""
+msgstr "Font aplikasi"
 
 #. Label for the icon branding image in the setup wizard.
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
@@ -7511,7 +7511,7 @@ msgstr "Diblokir"
 #. Reason under a link that could not be added to Favorites because the safety systems flagged it.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "Blocked by our safety systems."
-msgstr ""
+msgstr "Diblokir oleh sistem keamanan kami."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
@@ -7939,7 +7939,7 @@ msgstr "Beli hadiah {premiumProductName} dari tab {premiumProductName} untuk dib
 #. Button in the gift send dialog when there are no gifts ready to send. Opens the gift purchase dialog.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Buy a gift"
-msgstr ""
+msgstr "Beli hadiah"
 
 #. Checkout button for buying a gift subscription.
 #: src/features/premium/utils/PremiumMessageDescriptors.ts
@@ -7949,7 +7949,7 @@ msgstr "Beli hadiah"
 #. Button in the gift send dialog that opens the gift purchase dialog with the gift length and count of the last purchase already chosen.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Buy more"
-msgstr ""
+msgstr "Beli lagi"
 
 #: src/features/guild/components/modals/add_guild_modal/GuildCreateShared.tsx
 msgid "By creating a community, you agree to follow and uphold the <0>{PRODUCT_NAME} community guidelines</0>."
@@ -8185,7 +8185,7 @@ msgstr "Bisakah instance-mu mengirim email?"
 #. Line on a sent gift when the only person who can claim it deleted their account.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Can't be claimed right now. Edit it to choose someone else."
-msgstr ""
+msgstr "Tidak dapat diklaim saat ini. Edit untuk memilih orang lain."
 
 #. Title of the native dialog shown when the desktop app has repeatedly failed to load because it cannot reach the servers.
 #: src/features/app/components/BootstrapErrorScreen.tsx
@@ -8291,7 +8291,7 @@ msgstr "Batalkan jika kamu ingin memilih nama pengguna lain."
 #. Action for stage moderators that takes back an open ask to go on stage, so the person keeps listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Cancel invite"
-msgstr ""
+msgstr "Batalkan undangan"
 
 #. Billing button that cancels a scheduled move to a lower subscription price.
 #: src/features/app/components/dialogs/components/plutonium/SubscriptionActions.tsx
@@ -8922,7 +8922,7 @@ msgstr "Mengubah topik dari {oldText} menjadi {newText}"
 #. Activity log detail row under an updated stage whose topic changed. Past tense record, never an instruction. {oldTopic} and {newTopic} are shown as quoted text by the app.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogStagePresentation.ts
 msgid "Changed the topic from {oldTopic} to {newTopic}"
-msgstr ""
+msgstr "Mengubah topik dari {oldTopic} menjadi {newTopic}"
 
 #. Activity log detail row under an updated voice channel whose maximum number of people who can join at once changed. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person. {oldCount} is the maximum before the change and {newCount} the maximum after, both plain numbers.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
@@ -9448,7 +9448,7 @@ msgstr "Pilih kata sandi baru. Kamu akan mendapatkan kit pemulihan baru dan kit 
 #. Placeholder of the person picker in the gift send dialog.
 #: src/features/gift/components/GiftRecipientField.tsx
 msgid "Choose a person"
-msgstr ""
+msgstr "Pilih orang"
 
 #. Description text in the accessibility tab.
 #: src/features/user/components/modals/tabs/AccessibilityTab.tsx
@@ -9789,22 +9789,22 @@ msgstr "Klaim hadiahmu untuk mengaktifkan langganan {premiumProductName}!"
 #: src/features/gift/utils/GiftLinkExport.ts
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Claimed"
-msgstr ""
+msgstr "Sudah diklaim"
 
 #. Line on a claimed gift in the gift inventory. userTag is the display name of the person who claimed it.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Claimed by {userTag} on {date}"
-msgstr ""
+msgstr "Diklaim oleh {userTag} pada {date}"
 
 #. Settings section label for gifts claimed in the last 7 days.
 #: src/features/user/components/settings_utils/section_registry/GeneralSettingsSections.ts
 msgid "Claimed gifts"
-msgstr ""
+msgstr "Hadiah yang sudah diklaim"
 
 #. Line on a claimed gift in the gift inventory when the person who claimed it is not known.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Claimed on {date}"
-msgstr ""
+msgstr "Diklaim pada {date}"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
@@ -10175,7 +10175,7 @@ msgstr "Tertutup"
 #. Tooltip on the closed text of a poll. {dateTime} is the full date and time the poll closed, for example Friday, 18 December 2026 17:53:00.
 #: src/features/channel/components/Poll.tsx
 msgid "Closed {dateTime}"
-msgstr ""
+msgstr "Ditutup pada {dateTime}"
 
 #. Summary chip on the confirm step indicating only previously-closed 1:1 DMs are included.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/data_request_modal/DataRequestModal.tsx
@@ -10200,7 +10200,7 @@ msgstr "Menutup utas"
 #. Tooltip on the time left of an open poll. {dateTime} is the full end date and time, for example Friday, 18 December 2026 17:53:00.
 #: src/features/channel/components/Poll.tsx
 msgid "Closes {dateTime}"
-msgstr ""
+msgstr "Akan ditutup pada {dateTime}"
 
 #. Label of a text field in the checkout dialogs, shown only to buyers in Brazil after they tick "I'm buying for a business". CNPJ is the Brazilian company registration number, keep the abbreviation CNPJ as is in every language.
 #: src/features/premium/components/BusinessPurchaseField.tsx
@@ -10286,7 +10286,7 @@ msgstr "Ciutkan {folderName}"
 #. Accessible label of the stage section heading button while the section is open. The placeholder is the section name, On stage or Listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Collapse {section}"
-msgstr ""
+msgstr "Ciutkan {section}"
 
 #. Action label that collapses every channel category.
 #: src/features/ui/action_menu/items/CategoryMenuData.tsx
@@ -10460,7 +10460,7 @@ msgstr "Komunitas yang terdaftar di Jelajahi minimal memerlukan verifikasi email
 #. Screen reader label for the vertical list of communities and direct messages on the left edge of the app.
 #: src/features/app/components/layout/GuildsLayout.tsx
 msgid "Communities sidebar"
-msgstr ""
+msgstr "Bilah sisi komunitas"
 
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/DefaultNotificationsSection.tsx
 msgid "Communities with over 250 people are forced onto the \"mentions only\" setting. Your original setting is preserved and will be restored if the community drops below 250 members."
@@ -11812,7 +11812,7 @@ msgstr "Salin tautan ke bagian"
 #: src/features/gift/components/GiftSendModal.tsx
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Copy links"
-msgstr ""
+msgstr "Salin tautan"
 
 #. Generic media context menu action label when the specific type is unknown.
 #: src/features/ui/action_menu/items/MediaMenuData.tsx
@@ -12447,7 +12447,7 @@ msgstr "Tidak dapat membuka portal penagihan"
 #. Title of the error shown when posting a gift link in a channel fails. The gift link still works.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Couldn't post the gift"
-msgstr ""
+msgstr "Tidak dapat memposting hadiah"
 
 #. Title of the error modal shown when a cropped group icon cannot be processed.
 #: src/features/channel/components/modals/EditGroupModal.tsx
@@ -12741,7 +12741,7 @@ msgstr "Tidak dapat memperbarui kloning emoji"
 #. Title of the error shown when changing a gift link or who can claim a gift fails.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Couldn't update gift"
-msgstr ""
+msgstr "Tidak dapat memperbarui hadiah"
 
 #. Title of the error modal shown when the passkey two-factor setting could not be saved.
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
@@ -14771,7 +14771,7 @@ msgstr "Pesan langsung"
 #. Screen reader announcement when a direct message arrives in a conversation the reader is not looking at. authorName is who sent it, messageText is a short preview of the message.
 #: src/features/ui/state/Notification.ts
 msgid "Direct message from {authorName}: {messageText}"
-msgstr ""
+msgstr "Pesan langsung dari {authorName}: {messageText}"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
@@ -15063,7 +15063,7 @@ msgstr "Putuskan semua perangkat"
 #. Button in the dialog when the last stage moderator disconnects. Disconnects and ends the stage for everyone.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Disconnect and end"
-msgstr ""
+msgstr "Putuskan dan akhiri"
 
 #. Voice menu action that disconnects one active device or session from voice chat.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
@@ -15133,7 +15133,7 @@ msgstr "Abaikan sebutan"
 #. Button that hides the "raised a hand" message in the stage chat for a stage moderator.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Dismiss message"
-msgstr ""
+msgstr "Sembunyikan pesan"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleEditor.tsx
@@ -15303,7 +15303,7 @@ msgstr "Apakah kamu juga ingin memblokir pesan langsung dari anggota komunitas y
 #. Title of the dialog when the last stage moderator on stage disconnects from a live stage. The moderator can leave and keep the stage live, or leave and end it.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Do you want to also end the stage?"
-msgstr ""
+msgstr "Akhiri panggung juga?"
 
 #. Body of the confirmation shown before joining a community listed in Explore from an expression info card. {communityName} is the community name.
 #: src/features/expressions/components/ExpressionInfoCard.tsx
@@ -15537,7 +15537,7 @@ msgstr "Unduh penginstal"
 #. Accessible label of the button in the heading of the sent gifts section that downloads all sent gift links as a spreadsheet file.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Download links"
-msgstr ""
+msgstr "Unduh tautan"
 
 #. Button or menu action label in the channel and chat media container. Keep it concise.
 #. Generic media context menu download action when the specific type is unknown.
@@ -15709,7 +15709,7 @@ msgstr "Lepas item"
 #. Shown over Favorites while someone drags links or text with links in it over it.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Drop links to add them to Favorites"
-msgstr ""
+msgstr "Lepaskan tautan untuk menambahkannya ke Favorit"
 
 #: src/features/theme/components/modals/BackgroundImageGalleryModal.tsx
 msgid "Drop to upload background"
@@ -15928,7 +15928,7 @@ msgstr "Edit detail"
 #. Title of the dialog that changes who can claim a gift that was already sent.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Edit gift"
-msgstr ""
+msgstr "Edit hadiah"
 
 #. Permission description in the role/permission editor for the Manage Community permission. Refers to top-level community settings, not per-channel.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
@@ -16103,7 +16103,7 @@ msgstr "Teks yang bisa diedit:"
 #. Screen reader fragment for a message that has been edited. Lowercase because it appears inside a longer sentence.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "edited"
-msgstr ""
+msgstr "diedit"
 
 #. Shown on a bookmarked message when the original was edited after the bookmark was made. The bookmark keeps the old text.
 #: src/features/favorites/components/BookmarkMessages.ts
@@ -16708,17 +16708,17 @@ msgstr "Berhenti berbagi layar"
 #. Button for stage moderators that ends the live stage for everyone.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "End stage"
-msgstr ""
+msgstr "Akhiri panggung"
 
 #. Menu item for stage moderators, in the menu on the disconnect button and in the stage options menu. Ends the live stage for everyone in it.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "End stage for everyone"
-msgstr ""
+msgstr "Akhiri panggung untuk semua orang"
 
 #. Title of the confirmation dialog before a moderator ends a live stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "End the stage?"
-msgstr ""
+msgstr "Akhiri panggung?"
 
 #. Pre-join indicator shown beneath the Join button on a DM or group DM call where at least one connected participant (typically an outdated bot) does not support E2EE.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
@@ -17242,7 +17242,7 @@ msgstr "Semua orang dalam panggilan mendapatkan kualitas streaming {premiumProdu
 #. Body of the confirmation dialog before a moderator ends a live stage, when ending it disconnects everyone.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Everyone in the stage is disconnected."
-msgstr ""
+msgstr "Semua orang di panggung akan terputus."
 
 #. Body of the confirmation dialog before a moderator ends a live stage, when the moderator cannot disconnect people.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -17333,7 +17333,7 @@ msgstr "Perluas"
 #. Accessible label of the stage section heading button while the section is collapsed. The placeholder is the section name, On stage or Listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Expand {section}"
-msgstr ""
+msgstr "Luaskan {section}"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
@@ -17943,7 +17943,7 @@ msgstr "Favicon"
 #. Short label in the gif picker header when the favorite GIFs view shows only GIFs from the GIF provider. Keep it concise. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
 msgid "Favorite {gifProviderName} GIFs"
-msgstr ""
+msgstr "GIF {gifProviderName} favorit"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
@@ -17974,7 +17974,7 @@ msgstr "Tambahkan DM ke favorit"
 #. Tooltip and label of the menu button in the favorite GIFs view of the gif picker.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
 msgid "Favorite GIF options"
-msgstr ""
+msgstr "Opsi GIF favorit"
 
 #. Short label in the channel and chat gif picker header. Keep it concise.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
@@ -18398,7 +18398,7 @@ msgstr "Fluxer tidak menemukan kunci keamanan di komputer ini. Hubungkan kunci k
 #. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "Fluxer couldn't open this link."
-msgstr ""
+msgstr "Fluxer tidak dapat membuka tautan ini."
 
 #. Instance selector error shown when the instance certificate failed verification and no details about it are available. Domain is interpolated.
 #: src/features/auth/flow/instance_selector/InstanceDiscoveryFailure.ts
@@ -18653,7 +18653,7 @@ msgstr "Selama {twentyFourHours} jam"
 #. Line on a gift that says which one person can claim it. userTag is the display name of that person.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "For {userTag}"
-msgstr ""
+msgstr "Untuk {userTag}"
 
 #: src/features/user/components/modals/tabs/LanguageTab.tsx
 msgid "For British eyes only..."
@@ -18662,7 +18662,7 @@ msgstr "Hanya untuk orang Inggris..."
 #. Line on a gift that says only members of one community can claim it. communityName is the community name.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "For members of {communityName}"
-msgstr ""
+msgstr "Untuk anggota {communityName}"
 
 #. Warning on GNOME when the push-to-mute shortcut uses a key combination. Letting go of a modifier key such as Ctrl before the main key can leave the microphone muted.
 #: src/features/user/components/modals/tabs/components/SystemShortcutsSection.tsx
@@ -19522,17 +19522,17 @@ msgstr "Tautan hadiah"
 #. Title of the gift send dialog after the gift link was copied. The gift link is shown under it.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Gift link copied"
-msgstr ""
+msgstr "Tautan hadiah disalin"
 
 #. Title of the gift send dialog when the gift link was made but posting or copying it failed.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Gift link ready"
-msgstr ""
+msgstr "Tautan hadiah siap"
 
 #. Accessible label of the field that lists several gift links, one per line.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Gift links"
-msgstr ""
+msgstr "Tautan hadiah"
 
 #. Title for gift claim or redemption errors when the gift code does not exist or cannot be found.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
@@ -19557,7 +19557,7 @@ msgstr "Hadiah berhasil ditukarkan!"
 #. Title of the gift send dialog after the gift was posted in a channel or direct message. The gift link is shown under it.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Gift sent"
-msgstr ""
+msgstr "Hadiah terkirim"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/PlutoniumIndex.ts
@@ -19567,7 +19567,7 @@ msgstr "Langganan hadiah"
 #. Toast after saving changes to who can claim a gift.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Gift updated"
-msgstr ""
+msgstr "Hadiah diperbarui"
 
 #. Toast after copying a gift link in the gift inventory.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
@@ -19621,12 +19621,12 @@ msgstr "Hadiah tidak tersedia saat ini."
 #. Description of the gift inventory section with recently claimed gifts.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Gifts claimed in the last 7 days."
-msgstr ""
+msgstr "Hadiah yang diklaim dalam 7 hari terakhir."
 
 #. Settings section label for bought gifts that have not been sent yet.
 #: src/features/user/components/settings_utils/section_registry/GeneralSettingsSections.ts
 msgid "Gifts ready to send"
-msgstr ""
+msgstr "Hadiah siap dikirim"
 
 #. Short description of donations on the Plutonium page.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
@@ -20429,7 +20429,7 @@ msgstr "Sembunyikan gambar mini pratinjau"
 #. Tooltip of the stage header button that closes the requests to speak panel for stage moderators.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Hide requests"
-msgstr ""
+msgstr "Sembunyikan permintaan"
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
@@ -20439,7 +20439,7 @@ msgstr "Sembunyikan jendela saat diminimalkan dan buka kembali dari baki sistem"
 #. Label of the X button on the stage card at the top of the channel list, and of the full width button on that card after the stage ended. Hides the card. It comes back for the next stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Hide this stage"
-msgstr ""
+msgstr "Sembunyikan panggung ini"
 
 #. Short label in the messages tab. Keep it concise.
 #: src/features/user/components/modals/tabs/appearance_tab/MessagesTab.tsx
@@ -20569,7 +20569,7 @@ msgstr "Host"
 #. One-line description of the stage channel type in the create channel modal.
 #: src/features/channel/utils/ChannelCreateModalUtils.ts
 msgid "Host talks and events for a large audience"
-msgstr ""
+msgstr "Adakan diskusi dan acara untuk banyak pendengar"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -20628,7 +20628,7 @@ msgstr "Berapa lama mereka diberi batas waktu."
 #: src/features/gift/components/GiftQuantityStepper.tsx
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "How many"
-msgstr ""
+msgstr "Jumlah"
 
 #. Description for the /ban delete_messages option.
 #: src/features/devtools/hooks/useCommands.ts
@@ -21257,7 +21257,7 @@ msgstr "Di grup kecil, perubahan jumlah suara bisa membocorkan pilihanmu."
 
 #: src/features/user/components/profile/VoiceActivityCard.tsx
 msgid "In a stage"
-msgstr ""
+msgstr "Di panggung"
 
 #. Status label in the mobile direct-call lobby bottom sheet when the user is connected.
 #. Status text in the DM channel header pill while the user is actively in the call on this device.
@@ -21936,7 +21936,7 @@ msgstr "Undangan dicabut"
 #. Disabled button in the raised hands panel after a moderator asked someone to come on stage, until that person says yes or no.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Invite sent"
-msgstr ""
+msgstr "Undangan terkirim"
 
 #. Toast confirming a community invite was sent to a DM recipient. guildName is the community name.
 #: src/features/ui/action_menu/items/dm_menu_data/shared.ts
@@ -22090,7 +22090,7 @@ msgstr "Diterbitkan untuk"
 #. Body of the confirmation before the buyer redeems one of their own gifts. duration is the gift length such as "1 month of Plutonium".
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "It adds {duration} to your account, and you can't send it to anyone afterwards."
-msgstr ""
+msgstr "Hadiah ini menambahkan {duration} ke akunmu, dan setelah itu kamu tidak bisa mengirimkannya ke siapa pun."
 
 #. Line in the dialog for an Operator Pass someone passed on to you. It is the pass.
 #: src/features/premium/components/operator_pass/OperatorPassOfferModal.tsx
@@ -22248,7 +22248,7 @@ msgstr "Gabung panggilan"
 #. Confirm dialog body shown before joining a stage channel from a context where confirmation is required.
 #: src/features/voice/hooks/usePendingVoiceConnection.tsx
 msgid "Join this stage as a listener?"
-msgstr ""
+msgstr "Bergabung ke panggung ini sebagai pendengar?"
 
 #. Notice above the composer when the user is not a member of the thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -22485,7 +22485,7 @@ msgstr "Simpan salinan di komputer ini"
 #. Option in the gift link expiry field when editing a gift. Keeps the link and its current expiry.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Keep current"
-msgstr ""
+msgstr "Biarkan seperti sekarang"
 
 #. Review value when attachments are kept.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
@@ -22538,7 +22538,7 @@ msgstr "Tulis kutipan dalam satu baris."
 #. Error under the stage topic field when the topic is too long. {max} is the largest number of characters allowed.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Keep the topic to {max} characters or fewer."
-msgstr ""
+msgstr "Topik maksimal {max} karakter."
 
 #. Description text in the secrets section.
 #: src/features/user/components/modals/tabs/applications_tab/application_detail/SecretsSection.tsx
@@ -22873,7 +22873,7 @@ msgstr "Keluar diam-diam"
 #. Button for a stage speaker that moves them back to the audience and turns off their camera and screen share. They stay connected and keep listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Leave the stage"
-msgstr ""
+msgstr "Turun dari panggung"
 
 #. Note under the SMTP username and password fields in the setup wizard. SMTP relays on a private network often need no sign-in.
 #: src/features/app/components/setup/SetupEmailSteps.tsx
@@ -22947,7 +22947,7 @@ msgstr "Harga lama"
 #. Column heading in the downloaded spreadsheet of gift links. The gift length, such as "1 month".
 #: src/features/gift/utils/GiftLinkExport.ts
 msgid "Length"
-msgstr ""
+msgstr "Durasi"
 
 #. Time left before a poll closes, when it closes within a minute.
 #: src/features/messaging/utils/PollUtils.ts
@@ -23200,7 +23200,7 @@ msgstr "Tautan disalin."
 #. Line in the gift list when the gift link has stopped working. The gift itself can still be sent again.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Link expired"
-msgstr ""
+msgstr "Tautan kedaluwarsa"
 
 #: src/features/auth/components/pages/VerifyEmailPage.tsx
 msgid "Link expired. Your email was likely already verified."
@@ -23256,7 +23256,7 @@ msgstr "Pratinjau atau sematan tautan"
 #. Screen reader fragment for a link preview (embed) on a message. title is the title of the linked page or post.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "link preview: {title}"
-msgstr ""
+msgstr "pratinjau tautan: {title}"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -23266,19 +23266,19 @@ msgstr "Pratinjau tautan"
 #. Toast after stopping a gift link.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Link stopped. The gift is ready to send again."
-msgstr ""
+msgstr "Tautan dihentikan. Hadiah siap dikirim lagi."
 
 #. Column heading in the downloaded spreadsheet of gift links. The date and time the link stops working, or "Never".
 #. Label of the field in the gift send dialog that picks when the gift link stops working. The gift itself never expires.
 #: src/features/gift/components/GiftSendModal.tsx
 #: src/features/gift/utils/GiftLinkExport.ts
 msgid "Link stops working"
-msgstr ""
+msgstr "Tautan berhenti berfungsi"
 
 #. Line in the gift list saying when a gift link stops working. relativeTime is a localised relative time such as "in 3 days" or "in 2 hours".
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Link stops working {relativeTime}"
-msgstr ""
+msgstr "Tautan berhenti berfungsi {relativeTime}"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
@@ -23351,7 +23351,7 @@ msgstr "Tautan"
 #. Accessible label of the list of links that failed to be added to Favorites.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "Links that couldn't be added"
-msgstr ""
+msgstr "Tautan yang tidak dapat ditambahkan"
 
 #. User settings tab label shown on Linux desktop builds.
 #: src/features/user/components/settings_utils/SettingsConstants.tsx
@@ -23389,7 +23389,7 @@ msgstr "Terdaftar di Jelajahi"
 #. Heading above the people listening in a stage channel. The number of listeners follows it.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Listening"
-msgstr ""
+msgstr "Pendengar"
 
 #. Short label in the markdown tab. Keep it concise.
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
@@ -23414,7 +23414,7 @@ msgstr "Lituania"
 #. Lowercase state label used inside channel-list accessible text for a stage channel with a stage running.
 #: src/features/app/components/layout/ChannelItem.tsx
 msgid "live"
-msgstr ""
+msgstr "live"
 
 #. Badge label shown on a live or actively-streaming surface.
 #: src/features/ui/components/LiveBadge.tsx
@@ -23801,7 +23801,7 @@ msgstr "Kelola emoji & stiker"
 #. Button on a gift the viewer sent. Opens the gift list in settings at that gift.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Manage gift"
-msgstr ""
+msgstr "Kelola hadiah"
 
 #: src/features/channel/components/modals/channel_tabs/ChannelWebhooksTab.tsx
 msgid "Manage incoming webhooks that can post messages into this channel."
@@ -24393,7 +24393,7 @@ msgstr "Anggota tidak akan melihat bagian ini sampai ada perannya."
 #. Option in the send dialog. Only members of one chosen community can claim the gift.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Members of a community"
-msgstr ""
+msgstr "Anggota komunitas"
 
 #. Description of the "Not 18+" choice in channel settings when the community is not 18+.
 #: src/features/channel/components/modals/channel_tabs/channel_overview_tab/AgeRestrictionSection.tsx
@@ -24614,7 +24614,7 @@ msgstr "Bilah tindakan pesan"
 #. Screen reader label for the row of buttons (react, reply, more) shown on a focused or hovered message.
 #: src/features/channel/components/MessageActionBar.tsx
 msgid "Message actions"
-msgstr ""
+msgstr "Tindakan pesan"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
@@ -24846,7 +24846,7 @@ msgstr "Pesan dari orang yang kamu blokir sama sekali tidak muncul di saluran"
 #. Screen reader label for the list of messages in a community channel or thread. Preserve {channelName}; it is inserted by code.
 #: src/features/channel/components/ChannelMessages.tsx
 msgid "Messages in {channelName}"
-msgstr ""
+msgstr "Pesan di {channelName}"
 
 #. Label in the sensitive content tab.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
@@ -24876,7 +24876,7 @@ msgstr "Pesan hingga {count, plural, other {# karakter}}"
 #. Screen reader label for the list of messages in a direct message or group. recipientName is the person or group name.
 #: src/features/channel/components/ChannelMessages.tsx
 msgid "Messages with {recipientName}"
-msgstr ""
+msgstr "Pesan dengan {recipientName}"
 
 #. Title of the error modal shown when an action fails because messaging is paused on the current account until the user completes one quick step described in an email. Keep the tone calm and friendly.
 #: src/features/user/utils/AccountLimitUtils.ts
@@ -25035,7 +25035,7 @@ msgstr "Kata salah eja"
 #. Developer / debug surface — keep terse and technical. Label in the developer Nagbar controls panel for the banner that points to the Fluxer app on the App Store and Google Play.
 #: src/features/devtools/components/NagbarControls.ts
 msgid "Mobile app nagbar"
-msgstr ""
+msgstr "Bilah notifikasi aplikasi seluler"
 
 #. Aria label on a participant tile icon that indicates the participant is on mobile.
 #. Name of one of several voice connections of the same person, shown in place of the connection ID when the user hides connection IDs.
@@ -25241,7 +25241,7 @@ msgstr "Opsi lainnya untuk {name}"
 #. Accessible label of the menu button in the stage header with Edit topic and End stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "More stage options"
-msgstr ""
+msgstr "Opsi panggung lainnya"
 
 #. Submenu label that contains additional sticker context menu actions.
 #: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
@@ -25325,7 +25325,7 @@ msgstr "Mundur melalui riwayat saluran yang dilihat"
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. The sections are the community list, the channel list, your user area, the messages, the message composer and the member list. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Move between sections of the app"
-msgstr ""
+msgstr "Berpindah antarbagian aplikasi"
 
 #. Row in the quick CSS editor shortcuts dialog.
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx
@@ -26116,12 +26116,12 @@ msgstr "Grup baru"
 #. Menu action on a sent gift in the gift inventory. Makes a new link and the old link stops working at once.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "New link"
-msgstr ""
+msgstr "Tautan baru"
 
 #. Toast after making a new gift link.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "New link made. The old link no longer works."
-msgstr ""
+msgstr "Tautan baru dibuat. Tautan lama tidak berfungsi lagi."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Tooltip on the new message button at the top of the DM list.
@@ -26498,7 +26498,7 @@ msgstr "Belum ada suara masuk yang disetel di sini"
 #. Empty-state title in the favorite GIFs view of the gif picker when only GIFs from the GIF provider are shown and none are favorited. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
 msgid "No favorite {gifProviderName} GIFs"
-msgstr ""
+msgstr "Tidak ada GIF {gifProviderName} favorit"
 
 #. Empty-state text in the channel and chat gif picker view.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
@@ -26953,7 +26953,7 @@ msgstr "Tidak, setiap nama pengguna unik"
 #. Button in the dialog when the last stage moderator disconnects. Disconnects and keeps the stage live.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "No, just disconnect"
-msgstr ""
+msgstr "Tidak, putuskan saja"
 
 #. Setup wizard option that keeps attachments until someone deletes them.
 #: src/features/app/components/setup/SetupAttachmentsStep.tsx
@@ -26963,7 +26963,7 @@ msgstr "Tidak, simpan semuanya"
 #. One-line description of the gift inventory section with bought gifts that have not been sent yet.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Nobody can claim these until you send them."
-msgstr ""
+msgstr "Tidak ada yang bisa mengklaim hadiah ini sampai kamu mengirimkannya."
 
 #. Description of leaving personal notes off in the setup wizard.
 #: src/features/app/components/setup/SetupPolicySteps.tsx
@@ -27108,7 +27108,7 @@ msgstr "Belum ditetapkan"
 #. Status of a gift in the downloaded spreadsheet of gift links. The link works and nobody has claimed it.
 #: src/features/gift/utils/GiftLinkExport.ts
 msgid "Not claimed yet"
-msgstr ""
+msgstr "Belum diklaim"
 
 #. Explanation in the desktop update window when the computer has no free disk space left for the update files.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -27565,12 +27565,12 @@ msgstr "Satu komunitas, {name}"
 #. Accessible label of the button that lowers the number of gifts to buy or send by one.
 #: src/features/gift/components/GiftQuantityStepper.tsx
 msgid "One gift fewer"
-msgstr ""
+msgstr "Kurangi satu hadiah"
 
 #. Accessible label of the button that raises the number of gifts to buy or send by one.
 #: src/features/gift/components/GiftQuantityStepper.tsx
 msgid "One gift more"
-msgstr ""
+msgstr "Tambah satu hadiah"
 
 #. Error message in the message send failed modal.
 #: src/features/messaging/components/alerts/MessageSendFailedModal.tsx
@@ -27667,12 +27667,12 @@ msgstr "Hanya huruf, angka, dan garis bawah"
 #. Shown on a gift and as a claim error when the sender chose that only members of one community can claim it. communityName is the community name.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Only members of {communityName} can claim this gift."
-msgstr ""
+msgstr "Hanya anggota {communityName} yang dapat mengklaim hadiah ini."
 
 #. Claim error when only members of one community can claim a gift and the community name is not known.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Only members of the community this gift is for can claim it."
-msgstr ""
+msgstr "Hanya anggota komunitas tujuan hadiah ini yang dapat mengklaimnya."
 
 #. Shown on the Roles page under a self-assignable role section that only members with certain roles can see.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRolesView.tsx
@@ -27716,7 +27716,7 @@ msgstr "Hanya orang di panggung yang bisa menyalakan kamera"
 #. Gift claim rule label. When on, people who already have the paid plan cannot claim the gift. premiumProductName is the paid plan name.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Only people without {premiumProductName}"
-msgstr ""
+msgstr "Hanya orang yang belum punya {premiumProductName}"
 
 #. Registration mode option where only people with an invite link can sign up.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
@@ -27770,7 +27770,7 @@ msgstr "Hanya speaker"
 #. Line under the "raised a hand" message in the stage chat. That message is shown only to stage moderators and only on their device.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Only stage moderators can see this."
-msgstr ""
+msgstr "Hanya moderator panggung yang dapat melihat ini."
 
 #. Tooltip on the 2FA-for-moderation switch in the community moderation settings tab when the viewer is not the owner. Plain explanatory tone.
 #: src/features/guild/components/modals/guild_tabs/GuildModerationTab.tsx
@@ -28317,7 +28317,7 @@ msgstr "Buka pusat perangkat lunak"
 #: src/features/user/components/profile/VoiceActivityCard.tsx
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Open stage"
-msgstr ""
+msgstr "Buka panggung"
 
 #. Action that opens the sticker URL in an external browser.
 #: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
@@ -29083,7 +29083,7 @@ msgstr "Tempel dan samakan gaya"
 #. Placeholder of the field where people paste links to add to Favorites. Links can be on separate lines or separated by spaces or commas.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "Paste one or more links"
-msgstr ""
+msgstr "Tempel satu tautan atau lebih"
 
 #. Accessible label for the paste-template-JSON form element. Used by assistive tech only.
 #: src/features/guild/components/modals/add_guild_modal/shared.ts
@@ -29495,7 +29495,7 @@ msgstr "Izin untuk {0}"
 #. Accessible label of the field in the send dialog that picks the one person who can claim the gift.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Person"
-msgstr ""
+msgstr "Orang"
 
 #. Report flow: section heading above the card of the person being reported.
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
@@ -30027,7 +30027,7 @@ msgstr "Panduan postingan"
 #. Button in the gift send dialog that posts the gift in the channel the dialog was opened from.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Post in #{channelName}"
-msgstr ""
+msgstr "Posting di #{channelName}"
 
 #. Toast after the forum post link was copied.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -31067,7 +31067,7 @@ msgstr "Tangan terangkat"
 #. Tooltip of the disabled hand button for a stage listener when the moderators do not allow requests to speak.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Raising your hand is turned off"
-msgstr ""
+msgstr "Fitur angkat tangan dinonaktifkan"
 
 #. Reason under a greyed-out role in the self-assignable role section editor's role picker. {roleName} is the lowest role in the community's role list that can moderate members. Self-assignable roles must be ranked below it, so moving {roleName} higher in the role list makes this role available.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRolePicker.tsx
@@ -31188,7 +31188,7 @@ msgstr "Siap mulai siaran?"
 #: src/features/gift/utils/GiftLinkExport.ts
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Ready to send"
-msgstr ""
+msgstr "Siap dikirim"
 
 #. DSA report page: step indicator label for the step where the reporter picks why they are reporting.
 #: src/features/guild/components/modals/guild_tabs/GuildAuditLogTab.tsx
@@ -31411,12 +31411,12 @@ msgstr "Formulir penukaran kode hadiah"
 #. Menu action on a gift length in the gift inventory. Redeems one unsent gift of that length on your own account.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Redeem one for yourself"
-msgstr ""
+msgstr "Tukarkan satu untuk dirimu"
 
 #. Title of the confirmation before the buyer redeems one of their own gifts.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Redeem this gift for yourself?"
-msgstr ""
+msgstr "Tukarkan hadiah ini untuk dirimu sendiri?"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ApplicationsIndex.ts
@@ -32375,7 +32375,7 @@ msgstr "Balas pesan di atas atau di bawah"
 #. Screen reader fragment in the spoken summary of a message that replies to another message. Lowercase because it appears inside a longer sentence. authorName is who wrote the message being replied to.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "replying to {authorName}"
-msgstr ""
+msgstr "membalas {authorName}"
 
 #. TTS sentence spoken for a reply message. {replyAuthorName} is the original author, {authorName} is the replier, {formatted} is the speakable message body.
 #: src/features/voice/utils/TtsTextFormatter.ts
@@ -32484,7 +32484,7 @@ msgstr "Minta ekspor"
 #. Permission name: allows members in the audience of a stage channel to ask to become a speaker. A stage channel is a voice channel where a few speakers talk and everyone else listens.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Request to speak"
-msgstr ""
+msgstr "Minta izin bicara"
 
 #: src/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep.tsx
 msgid "Requested scopes"
@@ -34748,7 +34748,7 @@ msgstr "Kirim ({selectedCount}/{selectionLimit})"
 #. Title of the dialog that sends one gift when only one gift length is ready. duration is the gift length such as "1 month of Plutonium".
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Send {duration}"
-msgstr ""
+msgstr "Kirim {duration}"
 
 #. Accessible label of a tile in the Favorites tab. Activating it sends the item. name is the item name.
 #: src/features/favorites/components/FavoritesMessages.ts
@@ -34773,7 +34773,7 @@ msgstr "Kirim permintaan pertemanan ke {userName}, atau gunakan penimpaan staf u
 #. Title of the dialog that sends a gift from the gift list to a person, a community or anyone with the link.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Send a gift"
-msgstr ""
+msgstr "Kirim hadiah"
 
 #. Placeholder of the message box inside a forum post. name is the post title.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -34822,7 +34822,7 @@ msgstr "Kirim animasi"
 #. Button after a gift was sent. Keeps the same settings and clears the person to send the next gift.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Send another"
-msgstr ""
+msgstr "Kirim satu lagi"
 
 #: src/features/moderation/components/report/ReportStepComplete.tsx
 msgid "Send another report"
@@ -34831,7 +34831,7 @@ msgstr "Kirim laporan lain"
 #. Button in the gift send dialog that sends the gift to the chosen person in a direct message.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Send as DM"
-msgstr ""
+msgstr "Kirim sebagai DM"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -34943,7 +34943,7 @@ msgstr "Kirim tawaran"
 #. Button on a gift length in the gift inventory. Opens the send dialog with the oldest unsent gift of that length.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Send one"
-msgstr ""
+msgstr "Kirim satu"
 
 #. Switch in the Operators' wall settings. When on, new profile names and avatars go to the Operators' wall right away.
 #: src/features/user/components/modals/tabs/operator_pass_tab/OperatorPassWallSettings.tsx
@@ -34967,7 +34967,7 @@ msgstr "Kirim tautan setel ulang"
 #. Button on a gift length in the gift inventory. Opens the send dialog to make links for several gifts of that length at once.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Send several"
-msgstr ""
+msgstr "Kirim beberapa"
 
 #. Permission description in the role/permission editor for the Send TTS Messages permission. Keep "text-to-speech" spelled out for clarity. "/tts" is a literal command prefix typed in the message box and must not be translated.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
@@ -35000,7 +35000,7 @@ msgstr "Kirim pesan suara"
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/GiftInventoryIndex.ts
 msgid "Send your gifts and choose who can claim them"
-msgstr ""
+msgstr "Kirim hadiahmu dan pilih siapa yang dapat mengklaimnya"
 
 #. Field label in the voice connection status popout. Shows total current outbound media bitrate.
 #: src/features/voice/components/voice_connection_status/shared.ts
@@ -35063,7 +35063,7 @@ msgstr "Mengirim lampiran"
 #. Settings section label for gifts that were sent and not claimed yet.
 #: src/features/user/components/settings_utils/section_registry/GeneralSettingsSections.ts
 msgid "Sent gifts"
-msgstr ""
+msgstr "Hadiah yang sudah dikirim"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -35518,7 +35518,7 @@ msgstr "Mengatur topik ke {text}"
 #. Activity log detail row under a started stage. Past tense record, never an instruction. {topic} is the stage topic, shown as quoted text by the app.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogStagePresentation.ts
 msgid "Set the topic to {topic}"
-msgstr ""
+msgstr "Mengatur topik menjadi {topic}"
 
 #. Activity log detail line under a community settings update, shown when the community got a vanity URL, its custom invite link, when it had none. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person. Set is past tense here. {code} is the new vanity URL code, shown as boxed text.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogGuildMessages.ts
@@ -35860,7 +35860,7 @@ msgstr "Tampilkan {badgeLabel} di profilmu"
 #. Checkbox menu item and button in the Favorites picker. When off, favorite GIFs from the GIF provider are hidden from the picker. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Show {gifProviderName} GIFs"
-msgstr ""
+msgstr "Tampilkan GIF {gifProviderName}"
 
 #. Toggle label and settings search entry for showing the premium button in the direct messages list. Preserve {premiumProductName}; it is inserted by code.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -36309,7 +36309,7 @@ msgstr "Tampilkan reaksi cepat"
 #. Tooltip of the stage header button that opens the requests to speak panel for stage moderators.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Show requests"
-msgstr ""
+msgstr "Tampilkan permintaan"
 
 #. Button that shows the poll results before you vote.
 #. Label of the choice of when the vote counts of a poll are shown, when creating a poll.
@@ -36322,7 +36322,7 @@ msgstr "Lihat hasil"
 #: src/features/voice/components/bottomsheets/VoiceSettingsBottomSheets.tsx
 #: src/features/voice/components/VoiceSettingsMenus.tsx
 msgid "Show screen share previews"
-msgstr ""
+msgstr "Tampilkan pratinjau berbagi layar"
 
 #. Short label for an advanced message input preference.
 #. Short label in the channel and chat textarea plus menu. Keep it concise.
@@ -36871,12 +36871,12 @@ msgstr "Lewati ke konten"
 #. Skip link for keyboard and screen reader users. Moves focus to the box where you type a message.
 #: src/app/SkipToContentLink.tsx
 msgid "Skip to message composer"
-msgstr ""
+msgstr "Lewati ke kotak pesan"
 
 #. Skip link for keyboard and screen reader users. Moves focus to the newest message in the open channel.
 #: src/app/SkipToContentLink.tsx
 msgid "Skip to messages"
-msgstr ""
+msgstr "Lewati ke pesan"
 
 #. Color name. Names a suggested theme color in the setup wizard branding step and is read out by screen readers.
 #: src/features/app/components/setup/SetupBrandingFields.tsx
@@ -37152,7 +37152,7 @@ msgstr "Seseorang menghadiahkan {premiumProductName} untukmu. Keuntunganmu tetap
 #. Error when the sender changes a gift while another person is claiming it at the same moment.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Someone is claiming this gift right now. Try again in a moment."
-msgstr ""
+msgstr "Seseorang sedang mengklaim hadiah ini. Coba lagi sebentar lagi."
 
 #. Startup failure screen text when no crash report can be sent.
 #: src/features/app/components/BootstrapErrorScreen.tsx
@@ -37648,54 +37648,54 @@ msgstr "Kontrol staf"
 #: src/features/channel/utils/ChannelUtils.tsx
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Stage"
-msgstr ""
+msgstr "Panggung"
 
 #. Channel type chip label for a mature-content stage channel. A stage channel is a voice channel where a few speakers talk and everyone else listens.
 #: src/features/channel/utils/ChannelUtils.tsx
 msgid "Stage (mature)"
-msgstr ""
+msgstr "Panggung (dewasa)"
 
 #. Generic channel-type token used inside a wider delete confirmation string.
 #. Lowercase channel type label used inside channel-list accessible text. A stage is a live event where a few speakers talk.
 #: src/features/app/components/layout/ChannelItem.tsx
 #: src/features/ui/action_menu/items/ChannelMenuItems.tsx
 msgid "stage channel"
-msgstr ""
+msgstr "saluran panggung"
 
 #. Generic label for a stage channel type. A stage channel is a voice channel where a few speakers talk and everyone else listens.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Stage channel"
-msgstr ""
+msgstr "Saluran panggung"
 
 #. Activity log action filter option for stages that were ended.
 #: src/features/app/config/AuditLogConstants.ts
 msgid "Stage ended"
-msgstr ""
+msgstr "Panggung diakhiri"
 
 #. Overlay text shown in the in-app stage area while the stage view is in a separate popped-out window.
 #: src/features/voice/components/popout/PoppedOutOverlay.tsx
 msgid "Stage is popped out"
-msgstr ""
+msgstr "Panggung dibuka di jendela terpisah"
 
 #. Tooltip on the badge that marks a stage moderator on a speaker tile.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Stage moderator"
-msgstr ""
+msgstr "Moderator panggung"
 
 #. Activity log action filter option for stages that were started in a stage channel.
 #: src/features/app/config/AuditLogConstants.ts
 msgid "Stage started"
-msgstr ""
+msgstr "Panggung dimulai"
 
 #. Activity log action filter option for live stages whose topic was changed.
 #: src/features/app/config/AuditLogConstants.ts
 msgid "Stage updated"
-msgstr ""
+msgstr "Panggung diperbarui"
 
 #. Aria label for the compact stage view. {statusText} is one of the connection status strings.
 #: src/features/voice/components/compact_voice_call_view/shared.ts
 msgid "Stage. {statusText}."
-msgstr ""
+msgstr "Panggung. {statusText}."
 
 #. Body of the prompt shown when joining a stage you are already connected to on another device. Stages allow only one connection per user.
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
@@ -37707,7 +37707,7 @@ msgstr "Panggung hanya mengizinkan satu perangkat dalam satu waktu. Jika beralih
 #: src/features/voice/commands/StageCommands.ts
 #: src/features/voice/engine/media_engine_facade/shared.ts
 msgid "Stages aren't available in this community right now."
-msgstr ""
+msgstr "Panggung sedang tidak tersedia di komunitas ini."
 
 #. Short label in the hdr tab. Keep it concise.
 #: src/features/user/components/modals/tabs/appearance_tab/AppearanceTabHdrTab.tsx
@@ -38196,7 +38196,7 @@ msgstr "Berhenti menjadi saluran pengumuman?"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/GiftInventoryIndex.ts
 msgid "Stop gift link"
-msgstr ""
+msgstr "Hentikan tautan hadiah"
 
 #. Confirmation prompt in advanced settings.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
@@ -38206,7 +38206,7 @@ msgstr "Berhenti menyembunyikan saluran yang dibisukan secara default?"
 #. Menu action on a sent gift in the gift inventory. The link stops working and the gift goes back to ready to send.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Stop link"
-msgstr ""
+msgstr "Hentikan tautan"
 
 #: src/features/user/components/modals/tabs/components/MicTestSection.tsx
 msgid "Stop mic test"
@@ -38300,7 +38300,7 @@ msgstr "Berhenti."
 #. Toast after someone cancelled adding several links to Favorites.
 #: src/features/favorites/commands/FavoritesLinkCommands.tsx
 msgid "Stopped adding links"
-msgstr ""
+msgstr "Berhenti menambahkan tautan"
 
 #. Activity log detail line under a community settings update, shown when the setting that allows flexible text channel names, such as capital letters and spaces, was turned off. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogGuildMessages.ts
@@ -38924,7 +38924,7 @@ msgstr "DM sistem tidak dapat melakukan panggilan suara"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "System font"
-msgstr ""
+msgstr "Font sistem"
 
 #. Regional format option that uses the date, time and number settings of the device or browser. Keep it concise.
 #: src/features/user/components/modals/tabs/LanguageTab.tsx
@@ -39330,7 +39330,7 @@ msgstr "Kode itu tidak valid di {instanceHost}. Periksa kode di aplikasi {produc
 #. Calm error under the date of birth field when the date is less than 5 years ago, today or in the future, which usually means the wrong year was picked.
 #: src/features/auth/flow/DateOfBirthField.tsx
 msgid "That date of birth doesn't look right. Check the year."
-msgstr ""
+msgstr "Tanggal lahir itu sepertinya tidak benar. Periksa tahunnya."
 
 #. Body of the passkey page after the passkey prompt failed or was dismissed. Keep plain.
 #: src/features/auth/passkey_migration/PasskeyBridgePage.tsx
@@ -39567,7 +39567,7 @@ msgstr "Kode hadiah tidak berlaku lagi, dan jika seseorang sudah menukarnya, ia 
 #. Shown in the gift send dialog when the gift link was made but posting or copying it failed.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "The gift link is ready, but it couldn't be sent. Copy it and send it yourself."
-msgstr ""
+msgstr "Tautan hadiah sudah siap, tetapi tidak dapat dikirim. Salin dan kirim sendiri."
 
 #. Describes a CSS attribute in the "Reference" tab of the quick CSS editor.
 #: src/features/theme_settings/editor/AppSelectors.ts
@@ -39686,7 +39686,7 @@ msgstr "Harga baru sudah dijadwalkan pada {effectiveDate}."
 
 #: src/features/channel/components/modals/ChannelDuplicateModal.tsx
 msgid "The new stage channel will reuse the permissions, participant limit, and bitrate from <0>{channelLabel}</0>."
-msgstr ""
+msgstr "Saluran panggung baru akan memakai izin, batas peserta, dan bitrate yang sama seperti <0>{channelLabel}</0>."
 
 #: src/features/channel/components/modals/ChannelDuplicateModal.tsx
 msgid "The new voice channel will reuse the permissions, user limit, and bitrate from <0>{channelLabel}</0>."
@@ -39729,7 +39729,7 @@ msgstr "Pass membuka #operators untuk mengobrol tentang hosting mandiri, bot, da
 #. Error shown in the desktop app after a passkey sign-in prompt ends on a computer whose system prompt has no option to use a passkey from a phone. "Sign in with your browser" is the label of a button on the same screen.
 #: src/features/auth/utils/PasskeyErrorMessages.ts
 msgid "The passkey prompt ended. On this computer the app can't use a passkey from your phone. To use your phone, choose Sign in with your browser."
-msgstr ""
+msgstr "Permintaan kunci sandi berakhir. Di komputer ini, aplikasi tidak dapat menggunakan kunci sandi dari ponselmu. Untuk menggunakan ponselmu, pilih Masuk dengan browsermu."
 
 #. Error shown when the browser passkey prompt ends without a passkey.
 #: src/features/auth/utils/PasskeyErrorMessages.ts
@@ -39831,18 +39831,18 @@ msgstr "Gambar kecil di tab browser. Gunakan PNG persegi, minimal 64 × 64 pikse
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "The stage {topic} ended."
-msgstr ""
+msgstr "Panggung {topic} telah berakhir."
 
 #. Plain text of the system message posted when a stage ends on its own.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "The stage ended."
-msgstr ""
+msgstr "Panggung telah berakhir."
 
 #. Toast shown when inviting or promoting a stage speaker would go over the speaker limit.
 #: src/features/voice/commands/StageCommands.ts
 msgid "The stage is full."
-msgstr ""
+msgstr "Panggung sudah penuh."
 
 #. Describes a CSS attribute in the "Reference" tab of the quick CSS editor.
 #: src/features/theme_settings/editor/AppSelectors.ts
@@ -40045,7 +40045,7 @@ msgstr "Belum ada favorit untuk diekspor"
 #. Toast when someone drops text on Favorites that has no web address in it.
 #: src/features/favorites/hooks/useFavoritesDrop.ts
 msgid "There are no links in that text"
-msgstr ""
+msgstr "Tidak ada tautan dalam teks itu"
 
 #. Title of the empty state in a forum channel without posts.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -40368,7 +40368,7 @@ msgstr "Saluran ini belum memiliki tautan undangan. Buat tautan untuk mengundang
 #. Warning in the follow announcement channel dialog when the followed channel has a content warning.
 #: src/features/channel/components/modals/ChannelFollowModal.tsx
 msgid "This channel has a content warning. Updates can only go to mature channels or channels with a content warning."
-msgstr ""
+msgstr "Saluran ini memiliki peringatan konten. Pembaruan hanya dapat dikirim ke saluran dewasa atau saluran dengan peringatan konten."
 
 #. Error shown when enabling the camera is rejected because the channel already has the maximum number of users sharing video. {voiceChannelCameraUserLimit} is the configured cap.
 #: src/features/voice/engine/media_engine_facade/shared.ts
@@ -40693,17 +40693,17 @@ msgstr "Hadiah ini sudah diklaim."
 #. Shown on a gift and as a claim error when the sender chose that people who already have the paid plan cannot claim it. premiumProductName is the paid plan name.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "This gift is for people who don't have {premiumProductName} yet."
-msgstr ""
+msgstr "Hadiah ini untuk orang yang belum punya {premiumProductName}."
 
 #. Shown on a gift and as a claim error when the sender chose one specific person who can claim it.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "This gift is for someone else."
-msgstr ""
+msgstr "Hadiah ini untuk orang lain."
 
 #. Shown on a gift and as a claim error when the sender set the gift link to stop working after a time.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "This gift link has expired."
-msgstr ""
+msgstr "Tautan hadiah ini sudah kedaluwarsa."
 
 #. Title of the error modal shown when a group DM would exceed the maximum number of recipients.
 #: src/features/app/components/alerts/DmActionErrorModal.tsx
@@ -40842,7 +40842,7 @@ msgstr "Ini adalah stiker kustom dari sebuah komunitas."
 #. Warning in the follow announcement channel dialog when the followed channel is a mature channel.
 #: src/features/channel/components/modals/ChannelFollowModal.tsx
 msgid "This is a mature channel. Updates can only go to mature channels."
-msgstr ""
+msgstr "Ini saluran dewasa. Pembaruan hanya dapat dikirim ke saluran dewasa."
 
 #. Error message in the inputs tab.
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabInputsTab.tsx
@@ -40869,7 +40869,7 @@ msgstr "Begini orang lain akan melihatmu."
 #. Reason under a link that could not be added to Favorites because the address is not valid.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "This is not a valid link."
-msgstr ""
+msgstr "Ini bukan tautan yang valid."
 
 #: src/features/channel/components/ChannelLayout.tsx
 msgid "This is not the channel you're looking for."
@@ -41024,12 +41024,12 @@ msgstr "Anggota ini sudah tidak terhubung ke suara."
 #. Toast shown when a stage action targets someone who has left the stage.
 #: src/features/voice/commands/StageCommands.ts
 msgid "This member isn't in the stage anymore."
-msgstr ""
+msgstr "Anggota ini sudah tidak ada di panggung."
 
 #. Forward dialog error shown when the forwarded message contains media that is only allowed in mature channels and the target channel is not a mature channel.
 #: src/features/app/components/dialogs/shared/UseForwardDestinations.ts
 msgid "This message can only be forwarded to mature channels"
-msgstr ""
+msgstr "Pesan ini hanya dapat diteruskan ke saluran dewasa"
 
 #. Toast shown when someone tries to publish an announcement message that was already published.
 #: src/features/messaging/commands/MessageCommands.tsx
@@ -41139,12 +41139,12 @@ msgstr "Polling ini hanya mengizinkan satu jawaban."
 #. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a closed forum post. A post is a topic thread in a forum channel.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "This post is closed. Reopen it to edit messages."
-msgstr ""
+msgstr "Postingan ini ditutup. Buka kembali untuk mengedit pesan."
 
 #. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a forum post that moderators locked. A post is a topic thread in a forum channel.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "This post is locked."
-msgstr ""
+msgstr "Postingan ini dikunci."
 
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "This purchase is not eligible for a refund."
@@ -41259,22 +41259,22 @@ msgstr "Ini akan mengeluarkanmu dari akun di perangkat ini dan menghapus pengatu
 #. Error shown when the gateway this session is connected to does not support stage channels yet, for example during an update.
 #: src/features/voice/engine/media_engine_facade/shared.ts
 msgid "This stage can't be joined from this connection yet. Reload Fluxer and try again."
-msgstr ""
+msgstr "Panggung ini belum dapat diikuti dari koneksi ini. Muat ulang Fluxer dan coba lagi."
 
 #. Shown under the stage channel in the channel list for a few minutes after a live stage ended, and briefly in the voice panel spot when the end disconnected you.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "This stage has ended"
-msgstr ""
+msgstr "Panggung ini telah berakhir"
 
 #. Shown in a stage channel when no stage is live. A stage is a live event where a few speakers talk to an audience.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "This stage hasn't started yet"
-msgstr ""
+msgstr "Panggung ini belum dimulai"
 
 #. Error shown when someone tries to join a stage channel that already has as many people as it can hold.
 #: src/features/voice/engine/media_engine_facade/shared.ts
 msgid "This stage is full right now. Try again in a little while."
-msgstr ""
+msgstr "Panggung ini sedang penuh. Coba lagi nanti."
 
 #. Status of the card at the top of the channel list while a stage in this community is live. Read by screen readers. On screen a green dot next to the topic shows it.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -41284,7 +41284,7 @@ msgstr "Panggung ini sedang siaran langsung"
 #. Toast shown when a stage action needs a live stage, for example when the stage ended or has not started yet.
 #: src/features/voice/commands/StageCommands.ts
 msgid "This stage isn't live."
-msgstr ""
+msgstr "Panggung ini tidak sedang live."
 
 #. Label above the community a sticker comes from in the sticker info card.
 #: src/features/expressions/components/ExpressionInfoCard.tsx
@@ -41342,7 +41342,7 @@ msgstr "Tema ini mungkin sudah dihapus atau tautannya tidak valid."
 #. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a closed thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "This thread is closed. Reopen it to edit messages."
-msgstr ""
+msgstr "Utas ini ditutup. Buka kembali untuk mengedit pesan."
 
 #. Notice above the composer of an archived thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -41352,7 +41352,7 @@ msgstr "Utas ini ditutup. Mengirim pesan akan membukanya kembali."
 #. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a thread that moderators locked.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "This thread is locked."
-msgstr ""
+msgstr "Utas ini dikunci."
 
 #. Barrier shown instead of the composer in a locked thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -41510,7 +41510,7 @@ msgstr "Utas"
 #. Screen reader fragment for a thread started from a message. threadName is the thread name, messageCount is text such as "4 messages".
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "thread {threadName}, {messageCount}"
-msgstr ""
+msgstr "utas {threadName}, {messageCount}"
 
 #. Activity log action filter option for threads that were started.
 #: src/features/app/config/AuditLogConstants.ts
@@ -41592,12 +41592,12 @@ msgstr "Pratinjau gambar mini"
 #. Label under "The results were tied" in the message posted when a poll ends. The share of the votes each tied answer got is shown next to it.
 #: src/features/channel/components/PollResultMessage.tsx
 msgid "Tied answers"
-msgstr ""
+msgstr "Jawaban yang seri"
 
 #. Accessible label for an answer that shares the most votes with another answer when the poll closed.
 #: src/features/channel/components/Poll.tsx
 msgid "Tied for most votes"
-msgstr ""
+msgstr "Seri dengan suara terbanyak"
 
 #. Form field label for a time value.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -41923,7 +41923,7 @@ msgstr "Terlalu banyak komunitas"
 #. Toast shown when raising a hand in a stage fails because too many people are already asking to speak.
 #: src/features/voice/commands/StageCommands.ts
 msgid "Too many people are asking to speak right now."
-msgstr ""
+msgstr "Terlalu banyak orang yang sedang meminta izin bicara."
 
 #: src/features/platform/transport/RestTransport.ts
 msgid "Too many requests. Try again later."
@@ -42367,7 +42367,7 @@ msgstr "Matikan"
 #. Empty-state description in the favorite GIFs view of the gif picker. Refers to the checkbox menu item named "{gifProviderName} GIFs only". Preserve {gifProviderName}; it is inserted by code.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
 msgid "Turn off {gifProviderName} GIFs only in the menu to see all your favorite GIFs."
-msgstr ""
+msgstr "Nonaktifkan Hanya GIF {gifProviderName} di menu untuk melihat semua GIF favoritmu."
 
 #. Bulk voice action that turns off the camera on every active device of the current user.
 #: src/features/ui/action_menu/items/voice_participant_menu_data/shared.ts
@@ -42661,7 +42661,7 @@ msgstr "URL yang diketik di teks pesan"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Typeface"
-msgstr ""
+msgstr "Jenis huruf"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -43733,7 +43733,7 @@ msgstr "Unggah file"
 #. Menu item and button that adds one or more images, GIFs, videos or audio files from this device to Favorites.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Upload files"
-msgstr ""
+msgstr "Unggah file"
 
 #. Permission description in the role/permission editor for the Attach Files permission at community scope.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
@@ -44189,7 +44189,7 @@ msgstr "Gunakan stiker dari komunitas lain."
 #. Switch label in the App font settings section. When on, app text uses the device's own interface font, such as Segoe UI on Windows or San Francisco on macOS.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Use system font"
-msgstr ""
+msgstr "Gunakan font sistem"
 
 #. Switch label in Settings > Themes on the desktop app, also used as its settings search entry. When on, the account uses the theme shared by every account in the desktop app.
 #: src/features/theme_settings/utils/ThemeSettingsMessageDescriptors.ts
@@ -44495,7 +44495,7 @@ msgstr "Menggunakan pusat notifikasi OS. Untuk kontrol per-saluran/per-komunitas
 #. Description under the Use system font switch. Also the settings search description for the App font section. Fluxer Sans is a font name and must not be translated.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Uses your device's interface font instead of Fluxer Sans."
-msgstr ""
+msgstr "Menggunakan font antarmuka perangkatmu, bukan Fluxer Sans."
 
 #: src/features/invite/components/InviteListItem.tsx
 msgid "Uses:"
@@ -45458,7 +45458,7 @@ msgstr "Menunggu panggung dimulai"
 #. Shown in the speakers section to listeners who joined a stage that has not started yet.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Waiting for the stage to start."
-msgstr ""
+msgstr "Menunggu panggung dimulai."
 
 #. Label in the messages tab.
 #: src/features/user/components/modals/tabs/appearance_tab/MessagesTab.tsx
@@ -46293,7 +46293,7 @@ msgstr "Siapa yang bisa menelepon"
 #: src/features/gift/components/GiftSendModal.tsx
 #: src/features/gift/utils/GiftLinkExport.ts
 msgid "Who can claim it"
-msgstr ""
+msgstr "Siapa yang dapat mengklaim"
 
 #. Review row label for the registration mode.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
@@ -46453,7 +46453,7 @@ msgstr "Windows (default)"
 #. Error shown in the Windows desktop app when Windows refuses a passkey prompt because another passkey request is still open on the computer.
 #: src/features/auth/utils/PasskeyErrorMessages.ts
 msgid "Windows is still busy with another passkey request, maybe from another app or a browser tab. Close any open passkey prompt and try again."
-msgstr ""
+msgstr "Windows masih memproses permintaan kunci sandi lain, mungkin dari aplikasi lain atau tab browser. Tutup permintaan kunci sandi yang masih terbuka, lalu coba lagi."
 
 #. Accessible label for an answer that got the most votes when the poll closed.
 #. Label under the winning answer in the message posted when a poll ends. Its share of the votes is shown next to it.
@@ -46787,7 +46787,7 @@ msgstr "Kamu bisa menambahkan teman dengan nama pengguna mereka."
 #. Error under the links field when more links were pasted than can be added in one go. max is 100.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "You can add up to {max, number} links at a time. Remove some and try again."
-msgstr ""
+msgstr "Kamu dapat menambahkan hingga {max, number} tautan sekaligus. Hapus beberapa, lalu coba lagi."
 
 #: src/features/user/components/modals/tabs/privacy_safety_tab/ConnectionsTab.tsx
 msgid "You can also change this setting per-community by right-clicking the community name and selecting privacy settings."
@@ -46829,7 +46829,7 @@ msgstr "Kamu bisa mendapatkan pengembalian dana penuh hingga {date}. Ini juga ak
 #. Nagbar body shown on every device, telling people that the Fluxer app for phones and tablets can be installed from the App Store and Google Play. Two buttons with the store names follow it. {appStore} is the store brand name App Store and {googlePlay} is the store brand name Google Play, both must stay as is. Keep Fluxer, iPhone, iPad and Android untranslated. Keep the tone calm and plain.
 #: src/features/app/components/layout/app_layout/nagbars/MobileAppNagbar.tsx
 msgid "You can get the Fluxer app for iPhone, iPad and Android on the {appStore} and {googlePlay}."
-msgstr ""
+msgstr "Kamu bisa mendapatkan aplikasi Fluxer untuk iPhone, iPad, dan Android di {appStore} dan {googlePlay}."
 
 #. Line under "Full refund" in the Payments settings. {amount} is the price paid, with currency, and {date} is the last day of the refund window, such as Nov 2, 2026. Both are filled in by code.
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
@@ -46844,7 +46844,7 @@ msgstr "Kamu bisa mendapatkan {amount} penuh kembali hingga {date}. Ini juga aka
 #. Shown to listeners on a stage that has not started yet, above the Join button.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "You can join now and wait."
-msgstr ""
+msgstr "Kamu bisa bergabung sekarang dan menunggu."
 
 #: src/features/premium/components/pages/PremiumCallbackPage.tsx
 msgid "You can now close this tab and return to the app."
@@ -47040,7 +47040,7 @@ msgstr "Kamu tidak dapat bergabung dengan komunitas ini"
 #. Tooltip on the disabled join button of the profile card that shows someone is in a stage channel.
 #: src/features/user/components/profile/VoiceActivityCard.tsx
 msgid "You can't join this stage"
-msgstr ""
+msgstr "Kamu tidak dapat bergabung ke panggung ini"
 
 #. Label in the user settings voice activity card. Keep the tone plain and specific.
 #: src/features/user/components/profile/VoiceActivityCard.tsx
@@ -47273,7 +47273,7 @@ msgstr "Kamu belum punya teman"
 #. Shown in the gift send dialog when the buyer has no unsent gifts left.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "You have no gifts ready to send."
-msgstr ""
+msgstr "Kamu tidak punya hadiah yang siap dikirim."
 
 #. Title of the error modal shown when a self-serve refund is blocked by the cooldown period.
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
@@ -47715,7 +47715,7 @@ msgstr "Kamu sedang streaming!"
 #. Body of the dialog when the last stage moderator on stage disconnects from a live stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "You're the last moderator on stage."
-msgstr ""
+msgstr "Kamu moderator terakhir di panggung."
 
 #: src/features/channel/components/barriers/BarrierComponents.tsx
 msgid "You're timed out. Messaging, reactions, and voice are paused until the timeout expires."
@@ -48057,7 +48057,7 @@ msgstr "Perangkatmu akan memintamu menyimpan kunci sandi yang diperbarui untuk {
 #. Toast shown when raising a hand in a stage fails because the time sent from the device is far in the future.
 #: src/features/voice/commands/StageCommands.ts
 msgid "Your device's clock is set too far ahead. Check its date and time, then raise your hand again."
-msgstr ""
+msgstr "Jam perangkatmu terlalu cepat. Periksa tanggal dan waktunya, lalu angkat tangan lagi."
 
 #. Error when copies of favorites cannot be written because the disk is full.
 #: src/features/favorites/components/FavoritesCopiesStatus.ts

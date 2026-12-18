@@ -191,7 +191,7 @@ msgstr "{actor} 變更了媒體頻道 {channel} 的權限覆寫"
 #. Activity log summary for an older entry that only recorded that the permission overrides of a stage channel were changed, without saying which. A permission override is a channel-level exception to the permissions of a role or member. Use the same word for override as the channel permissions settings, such as Add override. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
 msgid "{actor} changed the permission overrides of the stage channel {channel}"
-msgstr ""
+msgstr "{actor} 變更了舞台頻道 {channel} 的權限覆寫"
 
 #. Activity log summary for an older entry that only recorded that the permission overrides of a text channel were changed, without saying which. A permission override is a channel-level exception to the permissions of a role or member. It allows or denies chosen permissions in one channel or category only. Use the same word for override as the channel permissions settings, such as Add override. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
@@ -306,12 +306,12 @@ msgstr "{actor} 建立了身分組 {role}"
 #. Activity log summary when a stage channel was created. A stage channel is a voice channel where a few speakers talk to a large audience. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the new channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
 msgid "{actor} created the stage channel {channel}"
-msgstr ""
+msgstr "{actor} 建立了舞台頻道 {channel}"
 
 #. Activity log summary when a stage channel was created inside a category. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the new channel, shown as a channel chip with its name. {category} is the category that holds it, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
 msgid "{actor} created the stage channel {channel} in {category}"
-msgstr ""
+msgstr "{actor} 在 {category} 中建立了舞台頻道 {channel}"
 
 #. Activity log summary when a text channel was created. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the new channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
@@ -441,7 +441,7 @@ msgstr "{actor} 刪除了身分組 {role}"
 #. Activity log summary when a stage channel was deleted. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the deleted channel, shown as a channel chip with the name it had.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
 msgid "{actor} deleted the stage channel {channel}"
-msgstr ""
+msgstr "{actor} 刪除了舞台頻道 {channel}"
 
 #. Activity log summary for a sticker that was deleted from the community. {actor} is the member who deleted it, shown as a clickable user chip, or the word System. {name} is the name of the deleted sticker, shown in bold. The app adds the bold, so do not add ** or <b>.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogExpressionMessageMessages.ts
@@ -496,7 +496,7 @@ msgstr "{actor} 已從語音中斷連線"
 #. Activity log summary when a stage was ended. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the stage channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogStagePresentation.ts
 msgid "{actor} ended the stage in {channel}"
-msgstr ""
+msgstr "{actor} 結束了 {channel} 的舞台"
 
 #. Activity log summary when a member followed an announcement channel, so messages published there are now copied into a channel of this community. {actor} is the member who followed it, shown as a clickable user chip, or the word System. {channel} is the channel in this community that receives the copies, shown as a channel chip.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogInviteWebhookMessages.ts
@@ -721,7 +721,7 @@ msgstr "{actor} 將身分組 {oldName} 改名為 {newName}"
 #. Activity log summary when the only change to a stage channel was its name. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {oldName} is the name before the change and {newName} the name after, both shown in bold. The app adds the bold, so do not add ** or <b>.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
 msgid "{actor} renamed the stage channel {oldName} to {newName}"
-msgstr ""
+msgstr "{actor} 將舞台頻道 {oldName} 改名為 {newName}"
 
 #. Activity log summary for a sticker that got a new name and no other change. Only the name changed. The sticker was not replaced with a different one. {actor} is the member who renamed it, shown as a clickable user chip, or the word System. {oldName} is the previous sticker name and {newName} is the new one, both shown in bold. The app adds the bold, so do not add ** or <b>.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogExpressionMessageMessages.ts
@@ -806,7 +806,7 @@ msgstr "{actor} 將自己的暱稱設為 {nick}"
 #. Activity log summary when a stage was started. A stage is a live event in a stage channel where a few speakers talk to a large audience. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the stage channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogStagePresentation.ts
 msgid "{actor} started the stage in {channel}"
-msgstr ""
+msgstr "{actor} 開啟了 {channel} 的舞台"
 
 #. Activity log summary when a thread was created. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the thread, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogThreadPresentation.ts
@@ -951,12 +951,12 @@ msgstr "{actor} 更新了 {target} 的身分組"
 #. Activity log summary when settings of a stage channel were changed. The changes are listed as detail rows below it. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
 msgid "{actor} updated the stage channel {channel}"
-msgstr ""
+msgstr "{actor} 更新了舞台頻道 {channel}"
 
 #. Activity log summary when a live stage was changed, for example its topic. The changes are listed as detail rows below it. {actor} is the member who made the change, shown as a clickable user chip, or the word System. {channel} is the stage channel, shown as a channel chip with its name.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogStagePresentation.ts
 msgid "{actor} updated the stage in {channel}"
-msgstr ""
+msgstr "{actor} 更新了 {channel} 的舞台"
 
 #. Activity log summary for a sticker that was edited. The changes are listed as detail lines below it. {actor} is the member who edited it, shown as a clickable user chip, or the word System. {name} is the sticker name, shown in bold. The app adds the bold, so do not add ** or <b>.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogExpressionMessageMessages.ts
@@ -1114,7 +1114,7 @@ msgstr "{appName} 將重新啟動以完成更新。"
 #. Screen reader announcement when a message in a channel the reader is not looking at mentions them. authorName is who sent it, channelName is the channel name without a hash sign, messageText is a short preview of the message.
 #: src/features/ui/state/Notification.ts
 msgid "{authorName} mentioned you in {channelName}: {messageText}"
-msgstr ""
+msgstr "{authorName} 在 {channelName} 中提及了您：{messageText}"
 
 #. TTS sentence spoken for a normal message. {authorName} is the author display name, {formatted} is the speakable message body.
 #: src/features/voice/utils/TtsTextFormatter.ts
@@ -1141,7 +1141,7 @@ msgstr "{authorName}："
 #. Screen reader announcement for one new message in the open channel. authorName is who sent it, messageText is a short preview of the message.
 #: src/features/channel/components/NewMessageAnnouncer.tsx
 msgid "{authorName}: {messageText}"
-msgstr ""
+msgstr "{authorName}：{messageText}"
 
 #. Tooltip line and screen reader text on the reply bar mention toggle. The person you are replying to asked for no @mention on replies and you are warned before turning it on. authorNickname is their display name. The @ character is literal.
 #: src/features/channel/components/ChannelReplyBar.tsx
@@ -1254,7 +1254,7 @@ msgstr "{count, plural, =0 {目前在應用程式中沒有符合項目} one {目
 #. Shown next to the Links label while typing, with how many web addresses were found in the text.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "{count, plural, =0 {No links found} one {# link} other {# links}}"
-msgstr ""
+msgstr "{count, plural, =0 {找不到連結} other {# 個連結}}"
 
 #. Number of people listening in a stage channel. Shown under the stage topic, on the stage card at the top of the channel list and in the channel list. In very large stages that you have not opened, the server rounds it, so it can be a round figure like 1,200.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -1316,7 +1316,7 @@ msgstr "{count, plural, one {{countLabel} 年} other {{countLabel} 年}}"
 #. Option in the send dialog for one gift length. duration is the gift length such as "1 month of Plutonium" and count is how many gifts of that length are waiting to be sent.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "{count, plural, one {{duration}, # ready} other {{duration}, # ready}}"
-msgstr ""
+msgstr "{count, plural, other {{duration}，# 份待傳送}}"
 
 #: src/features/channel/components/channel_header_components/developer_tools/StateSummaryMenu.tsx
 msgid "{count, plural, one {# active override} other {# active overrides}}"
@@ -1334,7 +1334,7 @@ msgstr "{count, plural, one {# 個附件} other {# 個附件}}"
 #. Screen reader fragment listing the files attached to a message. count is the number of files, fileNames is a comma separated list of their names or descriptions.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "{count, plural, one {# attachment} other {# attachments}}: {fileNames}"
-msgstr ""
+msgstr "{count, plural, other {# 個附件}}：{fileNames}"
 
 #. Read out by screen readers while typing in the badge filter of the "Badges" profile settings, with the number of badges that match.
 #: src/features/user/components/modals/tabs/my_profile_tab/ProfileBadgeSettings.tsx
@@ -1449,17 +1449,17 @@ msgstr "{count, plural, other {有 # 個項目無法加入}}"
 #. Screen reader fragment for link previews (embeds) without a title on a message. count is the number.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "{count, plural, one {# link preview} other {# link previews}}"
-msgstr ""
+msgstr "{count, plural, other {# 個連結預覽}}"
 
 #. Title of the gift send dialog after several gift links were made at once. The links are listed under it.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "{count, plural, one {# link ready} other {# links ready}}"
-msgstr ""
+msgstr "{count, plural, other {# 個連結已準備好}}"
 
 #. Toast after adding several links to Favorites where some of them were favorites already.
 #: src/features/favorites/commands/FavoritesLinkCommands.tsx
 msgid "{count, plural, one {# link was already in your Favorites} other {# links were already in your Favorites}}"
-msgstr ""
+msgstr "{count, plural, other {有 # 個連結已在我的最愛中}}"
 
 #. Status under the forum search box once results are in.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -1506,7 +1506,7 @@ msgstr "{count, plural, one {# 則新訊息} other {# 則新訊息}}"
 #. Screen reader announcement when several new messages arrive in the open channel at once. count is how many, authorName and messageText describe the newest one.
 #: src/features/channel/components/NewMessageAnnouncer.tsx
 msgid "{count, plural, one {# new message} other {# new messages}}, latest from {authorName}: {messageText}"
-msgstr ""
+msgstr "{count, plural, other {# 則新訊息}}，最新一則來自 {authorName}：{messageText}"
 
 #. Short label in the footer of a forum post card, meaning "# new messages". count is the number of unread messages. Keep it as short as possible. It shares one line with the message count and the time.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -1559,7 +1559,7 @@ msgstr "{count, plural, one {# 位反應者} other {# 位反應者}}"
 #. Line on a gift length in the gift inventory. count is how many gifts of that length are waiting to be sent.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "{count, plural, one {# ready} other {# ready}}"
-msgstr ""
+msgstr "{count, plural, other {# 份待傳送}}"
 
 #. Line above Favorites search results. query is what the person typed.
 #: src/features/favorites/components/FavoritesMessages.ts
@@ -1593,7 +1593,7 @@ msgstr "{count, plural, other {# 個貼圖}}"
 #. Screen reader fragment listing the stickers on a message. count is the number of stickers, stickerNames is a comma separated list of their names.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "{count, plural, one {# sticker} other {# stickers}}: {stickerNames}"
-msgstr ""
+msgstr "{count, plural, other {# 張貼圖}}：{stickerNames}"
 
 #. Screen-reader live-region announcement listing the number of message search suggestions. Preserve {count}; it is inserted by code.
 #: src/features/channel/components/message_search_bar/MessageSearchBar.tsx
@@ -1669,12 +1669,12 @@ msgstr "{count, plural, other {已將 # 個檔案加入我的最愛}}"
 #. Toast after several links were added to Favorites.
 #: src/features/favorites/commands/FavoritesLinkCommands.tsx
 msgid "{count, plural, one {Added # link to Favorites} other {Added # links to Favorites}}"
-msgstr ""
+msgstr "{count, plural, other {已將 # 個連結加入我的最愛}}"
 
 #. Checkout button in the gift purchase dialog when more than one gift is chosen. count is 2 or more and total is the formatted price of all of them.
 #: src/features/premium/components/modals/GiftPlutoniumModal.tsx
 msgid "{count, plural, one {Buy # gift for {total}} other {Buy # gifts for {total}}}"
-msgstr ""
+msgstr "{count, plural, other {以 {total} 購買 # 份禮物}}"
 
 #. Short muted line under a row of Operator Passes in the Operator Pass settings. {numbers} is the six-digit number of the certificate page of each pass in the row, such as 000123 or 000123, 000124. {count} is how many numbers there are. Use the usual abbreviation for number in your language, as on a certificate.
 #: src/features/premium/components/operator_pass/OperatorPassHoldingsSection.tsx
@@ -1745,7 +1745,7 @@ msgstr "{count, plural, other {繼續觀看 # 個直播並加入此直播}}"
 #. Button in the gift send dialog that makes one link for each of the chosen number of gifts.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "{count, plural, one {Make # link} other {Make # links}}"
-msgstr ""
+msgstr "{count, plural, other {建立 # 個連結}}"
 
 #. Toast after an import of favorites where every item in the file was already a favorite.
 #: src/features/favorites/commands/FavoritesTransferCommands.tsx
@@ -1774,12 +1774,12 @@ msgstr "{count, plural, one {撤銷 # 個應用程式} other {撤銷 # 個應用
 #. Question in the bar above the message box after buying a gift from a group or community channel. count is how many gifts were bought, length is the gift length like 1 month.
 #: src/features/gift/components/ChatGiftSendBar.tsx
 msgid "{count, plural, one {Send your {length} gift here?} other {Send your # gifts here?}}"
-msgstr ""
+msgstr "{count, plural, other {要在這裡傳送您的 # 份 {length} 禮物嗎？}}"
 
 #. Question in the bar above the message box after buying a gift from a direct message. count is how many gifts were bought, length is the gift length like 1 month, name is the display name of the other person.
 #: src/features/gift/components/ChatGiftSendBar.tsx
 msgid "{count, plural, one {Send your {length} gift to {name}?} other {Send your # gifts to {name}?}}"
-msgstr ""
+msgstr "{count, plural, other {要將您的 # 份 {length} 禮物傳送給 {name} 嗎？}}"
 
 #: src/features/app/components/layout/GroupedVoiceParticipant.tsx
 msgid "{count, plural, one {Show # device} other {Show # devices}}"
@@ -1807,7 +1807,7 @@ msgstr "{count, plural, other {# 個最愛的原始檔案已無法使用。你�
 #. Shown above the list of links that failed when the dialog for adding links to Favorites opens again.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "{count, plural, one {This link couldn't be added. Fix it or remove it, then try again.} other {These links couldn't be added. Fix them or remove them, then try again.}}"
-msgstr ""
+msgstr "{count, plural, other {無法新增連結。請修正或移除後再試一次。}}"
 
 #. Body text of the emoji upload progress modal. {count} is the number of emojis being uploaded.
 #: src/features/emoji/components/modals/EmojiUploadModal.tsx
@@ -1843,7 +1843,7 @@ msgstr "{count} × {price}，含稅，一次性付款。"
 #. Character counter next to the stage topic field. {count} is the current length and {max} the limit.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{count}/{max}"
-msgstr ""
+msgstr "{count}/{max}"
 
 #. Custom status clear-time label. dayLabel is a relative day such as "today" or a formatted date; timeString is the localized time.
 #: src/features/user/components/modals/CustomStatusModal.tsx
@@ -1933,7 +1933,7 @@ msgstr "比您晚 {duration}"
 #. Short gift length in the gift list, where every gift is Plutonium.
 #: src/features/gift/utils/GiftUtils.ts
 msgid "{durationQuantity, plural, one {# day} other {# days}}"
-msgstr ""
+msgstr "{durationQuantity, plural, other {# 天}}"
 
 #. Gift duration label. PREMIUM_PRODUCT_NAME is the paid plan name.
 #: src/features/gift/utils/GiftUtils.ts
@@ -1943,7 +1943,7 @@ msgstr "{durationQuantity, plural, one {# 天} other {# 天}}的 {premiumProduct
 #. Short gift length in the gift list, where every gift is Plutonium.
 #: src/features/gift/utils/GiftUtils.ts
 msgid "{durationQuantity, plural, one {# month} other {# months}}"
-msgstr ""
+msgstr "{durationQuantity, plural, other {# 個月}}"
 
 #. Gift duration label. PREMIUM_PRODUCT_NAME is the paid plan name.
 #: src/features/gift/utils/GiftUtils.ts
@@ -1953,7 +1953,7 @@ msgstr "{durationQuantity, plural, one {# 個月} other {# 個月}}的 {premiumP
 #. Short gift length in the gift list, where every gift is Plutonium.
 #: src/features/gift/utils/GiftUtils.ts
 msgid "{durationQuantity, plural, one {# week} other {# weeks}}"
-msgstr ""
+msgstr "{durationQuantity, plural, other {# 週}}"
 
 #. Gift duration label. PREMIUM_PRODUCT_NAME is the paid plan name.
 #: src/features/gift/utils/GiftUtils.ts
@@ -1963,7 +1963,7 @@ msgstr "{durationQuantity, plural, one {# 週} other {# 週}}的 {premiumProduct
 #. Short gift length in the gift list, where every gift is Plutonium.
 #: src/features/gift/utils/GiftUtils.ts
 msgid "{durationQuantity, plural, one {# year} other {# years}}"
-msgstr ""
+msgstr "{durationQuantity, plural, other {# 年}}"
 
 #. Gift duration label. PREMIUM_PRODUCT_NAME is the paid plan name.
 #: src/features/gift/utils/GiftUtils.ts
@@ -1990,7 +1990,7 @@ msgstr "{emojiName}（載入失敗）"
 #. Screen reader fragment for one reaction on a message, such as "thumbsup, 2 reactions". emojiName is the emoji name, count is how many people reacted with it.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "{emojiName}, {count, plural, one {# reaction} other {# reactions}}"
-msgstr ""
+msgstr "{emojiName}，{count, plural, other {# 個反應}}"
 
 #. Short label in the shared app message reactions content. Preserve placeholders {emojiName}, {reactionCountText}; they are inserted by code.
 #: src/features/app/components/shared/MessageReactionsContent.tsx
@@ -2100,12 +2100,12 @@ msgstr "{frameRate} FPS"
 #. Empty-state title in the Favorites picker when every favorite is a GIF from the GIF provider and those are hidden. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "{gifProviderName} GIFs are hidden"
-msgstr ""
+msgstr "{gifProviderName} GIF 已隱藏"
 
 #. Checkbox menu item in the favorite GIFs view of the gif picker. When on, only favorite GIFs from the GIF provider show. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
 msgid "{gifProviderName} GIFs only"
-msgstr ""
+msgstr "僅限 {gifProviderName} GIF"
 
 #. Short label in the app layout channel list content. Preserve {guildName}; it is inserted by code.
 #: src/features/app/components/layout/ChannelListContent.tsx
@@ -2234,27 +2234,27 @@ msgstr "{length, plural, one {# 位觀眾} other {# 位觀眾}}"
 #. Accessible name of one option in the gift length select, such as "1 year for $49.99". length is the gift length and price is a formatted price.
 #: src/features/premium/components/modals/GiftPlutoniumModal.tsx
 msgid "{length} for {price}"
-msgstr ""
+msgstr "{length}，{price}"
 
 #. Title of the action sheet for a sent gift that one person can claim. length is the gift length, like 1 month. userTag is the display name of that person.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "{length} for {userTag}"
-msgstr ""
+msgstr "給 {userTag} 的 {length}"
 
 #. Title of the action sheet for a sent gift that only members of one community can claim. length is the gift length, like 1 month. communityName is the community name.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "{length} for members of {communityName}"
-msgstr ""
+msgstr "給 {communityName} 成員的 {length}"
 
 #. Title of the action sheet for gifts that wait to be sent. length is the gift length, like 1 month. count is how many gifts of that length are waiting to be sent.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "{length}, {count, plural, one {# ready} other {# ready}}"
-msgstr ""
+msgstr "{length}，{count, plural, other {# 份待傳送}}"
 
 #. Title of the action sheet for a sent gift that anyone with the link can claim. length is the gift length, like 1 month.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "{length}, anyone with the link"
-msgstr ""
+msgstr "{length}，任何擁有連結的人"
 
 #. Tooltip of the line and column button in the status bar of the quick CSS editor.
 #: src/features/theme_settings/components/QuickCssStatusBar.tsx
@@ -2334,7 +2334,7 @@ msgstr "{name} ({host})"
 #. Says who is speaking on a live stage, on the live stage card and under the stage in the channel list. The placeholder is the first speaker, the count is how many more people are speaking.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{name} and {count, plural, one {# other} other {# others}}"
-msgstr ""
+msgstr "{name} 和{count, plural, other {其他 # 人}}"
 
 #. Line at the bottom of the stage waiting screen when three or more people are in the stage. {name} is one display name, {count} is how many others are there.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -2394,7 +2394,7 @@ msgstr "{name}，檔案遺失"
 #. Accessible label of a listener in a stage who raised a hand. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{name}, hand raised"
-msgstr ""
+msgstr "{name}，已舉手"
 
 #. Accessible label of the tile of someone on stage. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -2717,7 +2717,7 @@ msgstr "{productName} 需要螢幕錄影權限。請在您的作業系統隱私�
 #. Text under the date of birth heading. productName is the app name. It says the app never asks for ID or a face scan, what the date is used for, and that it cannot be changed once entered.
 #: src/features/auth/components/date_of_birth/DateOfBirthGate.tsx
 msgid "{productName} only asks for your date of birth, never for ID or a face scan. It's used to apply the minimum age for your country and to decide which mature content you can see, and it isn't shown to anyone. You can't change it later, so please make sure it's right."
-msgstr ""
+msgstr "{productName} 只會詢問您的出生日期，絕不會要求身分證件或臉部掃描。出生日期用於套用您所在國家/地區的最低年齡限制，以及決定您可以看到哪些成人內容，且不會向任何人顯示。出生日期日後無法變更，因此請確認填寫正確。"
 
 #. Title of the printed or downloaded recovery kit. productName is the app name.
 #: src/features/auth/components/modals/RecoveryKitModal.tsx
@@ -2837,7 +2837,7 @@ msgstr "{renderedPresenceCount} 人在線上"
 #. Shown under the list of new gift links when fewer gifts were ready to send than the number chosen, for example because some were sent from another device.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "{requested, plural, one {You chose # gift, but fewer were ready.} other {You chose # gifts, but fewer were ready.}}"
-msgstr ""
+msgstr "{requested, plural, other {您選擇了 # 份禮物，但待傳送的禮物不足這個數量。}}"
 
 #: src/features/voice/utils/noise_suppression/NoiseSuppressionLabels.ts
 msgid "{requestedLabel} could not start. Using {effectiveLabel} instead."
@@ -3031,19 +3031,19 @@ msgstr "{username} 更改了頻道名稱。"
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "{username} changed the stage topic to {topic}."
-msgstr ""
+msgstr "{username} 將舞台主題變更為 {topic}。"
 
 #. Plain text of the system message posted when someone ends a stage. {topic} is the stage topic.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "{username} ended the stage {topic}."
-msgstr ""
+msgstr "{username} 已結束舞台 {topic}。"
 
 #. Plain text of the system message posted when a stage ends.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "{username} ended the stage."
-msgstr ""
+msgstr "{username} 已結束舞台。"
 
 #. Plain-text system message used in previews and screen readers when someone makes this channel follow an announcement channel. name is the follower webhook name, usually the source community and channel.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
@@ -3489,7 +3489,7 @@ msgstr "3 個月"
 #. Option in the gift link expiry field. The link stops working after 30 days.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "30 days"
-msgstr ""
+msgstr "30 天"
 
 #. Fixed duration label for a 30-minute interval. Used as a standalone label in duration text or option lists.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -3733,7 +3733,7 @@ msgstr "顯示在帳號切換器和實例清單中、實例名稱旁邊的小標
 #. Option in the send dialog. Only one chosen person can claim the gift.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "A specific person"
-msgstr ""
+msgstr "特定的人"
 
 #. Heading of a slide in the Operator Pass checkout dialog about the Operators' wall. The Operators' wall is a section on the website's homepage that shows Operators, the people who have an Operator Pass, with their avatars and names. Keep the word Operators in English. Never suggest the spot belongs to the buyer or is what the price pays for.
 #: src/features/premium/components/operator_pass/checkout/OperatorPassShowcaseSlides.ts
@@ -4631,7 +4631,7 @@ msgstr "新增好友至群組"
 #. Menu item, button and dialog title for adding web links to Favorites. People can paste one link or many at once.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Add from links"
-msgstr ""
+msgstr "從連結新增"
 
 #. Accessible label of the attach button in the new post composer.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -4931,12 +4931,12 @@ msgstr "已加入我的最愛"
 #. Progress toast while several links are added to Favorites one after another. Followed by a Cancel action.
 #: src/features/favorites/commands/FavoritesLinkCommands.tsx
 msgid "Adding link {done, number} of {total, number}"
-msgstr ""
+msgstr "正在新增第 {done, number} 個連結，共 {total, number} 個"
 
 #. Read out by screen readers when adding several links to Favorites starts, in place of the changing progress.
 #: src/features/favorites/commands/FavoritesLinkCommands.tsx
 msgid "Adding links to Favorites"
-msgstr ""
+msgstr "正在將連結加入我的最愛"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -5210,7 +5210,7 @@ msgstr "所有使用者"
 #. Empty-state text in the Favorites picker when every favorite is a GIF from the GIF provider and those are hidden. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "All your favorites are {gifProviderName} GIFs."
-msgstr ""
+msgstr "您的所有最愛都是 {gifProviderName} GIF。"
 
 #. Button label that makes macOS ask the user for a permission.
 #. Short label in the settings dialog permission components.
@@ -6032,14 +6032,14 @@ msgstr "任何找到您的人都可以傳送好友邀請。關閉此選項即可
 #. One-line note in the gift send dialog when anyone with the link can claim the gift. A script is a program some people run to claim gifts automatically.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Anyone who sees the link can claim it, even with a script."
-msgstr ""
+msgstr "任何看到連結的人都能領取，即使是用腳本也一樣。"
 
 #. Line in the gift list that says anyone who has the gift link can claim it.
 #. Option in the send dialog. Anyone who has the gift link can claim the gift.
 #: src/features/gift/components/GiftSendModal.tsx
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Anyone with the link"
-msgstr ""
+msgstr "任何擁有連結的人"
 
 #. Warning under the recovery key in the recovery kit modal.
 #: src/features/auth/components/modals/RecoveryKitModal.tsx
@@ -6064,7 +6064,7 @@ msgstr "Windows 上目前無法使用應用程式音訊。"
 #. Settings section label for choosing the font used for text across the app. Also used as a search synonym in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "App font"
-msgstr ""
+msgstr "應用程式字型"
 
 #. Label for the icon branding image in the setup wizard.
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
@@ -7511,7 +7511,7 @@ msgstr "已封鎖"
 #. Reason under a link that could not be added to Favorites because the safety systems flagged it.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "Blocked by our safety systems."
-msgstr ""
+msgstr "已遭我們的安全系統封鎖。"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
@@ -7939,7 +7939,7 @@ msgstr "從「{premiumProductName}」分頁購買 {premiumProductName} 禮物，
 #. Button in the gift send dialog when there are no gifts ready to send. Opens the gift purchase dialog.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Buy a gift"
-msgstr ""
+msgstr "購買禮物"
 
 #. Checkout button for buying a gift subscription.
 #: src/features/premium/utils/PremiumMessageDescriptors.ts
@@ -7949,7 +7949,7 @@ msgstr "購買禮物"
 #. Button in the gift send dialog that opens the gift purchase dialog with the gift length and count of the last purchase already chosen.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Buy more"
-msgstr ""
+msgstr "購買更多"
 
 #: src/features/guild/components/modals/add_guild_modal/GuildCreateShared.tsx
 msgid "By creating a community, you agree to follow and uphold the <0>{PRODUCT_NAME} community guidelines</0>."
@@ -8185,7 +8185,7 @@ msgstr "您的實例能寄送電子郵件嗎？"
 #. Line on a sent gift when the only person who can claim it deleted their account.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Can't be claimed right now. Edit it to choose someone else."
-msgstr ""
+msgstr "目前無法領取。請編輯禮物並改選其他人。"
 
 #. Title of the native dialog shown when the desktop app has repeatedly failed to load because it cannot reach the servers.
 #: src/features/app/components/BootstrapErrorScreen.tsx
@@ -8291,7 +8291,7 @@ msgstr "如果您想選擇其他使用者名稱，請取消。"
 #. Action for stage moderators that takes back an open ask to go on stage, so the person keeps listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Cancel invite"
-msgstr ""
+msgstr "取消邀請"
 
 #. Billing button that cancels a scheduled move to a lower subscription price.
 #: src/features/app/components/dialogs/components/plutonium/SubscriptionActions.tsx
@@ -8922,7 +8922,7 @@ msgstr "變更了主題，從 {oldText} 改為 {newText}"
 #. Activity log detail row under an updated stage whose topic changed. Past tense record, never an instruction. {oldTopic} and {newTopic} are shown as quoted text by the app.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogStagePresentation.ts
 msgid "Changed the topic from {oldTopic} to {newTopic}"
-msgstr ""
+msgstr "已將主題從 {oldTopic} 改為 {newTopic}"
 
 #. Activity log detail row under an updated voice channel whose maximum number of people who can join at once changed. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person. {oldCount} is the maximum before the change and {newCount} the maximum after, both plain numbers.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
@@ -9448,7 +9448,7 @@ msgstr "設定新密碼。您會收到一份新的復原套件，而這份將會
 #. Placeholder of the person picker in the gift send dialog.
 #: src/features/gift/components/GiftRecipientField.tsx
 msgid "Choose a person"
-msgstr ""
+msgstr "選擇一個人"
 
 #. Description text in the accessibility tab.
 #: src/features/user/components/modals/tabs/AccessibilityTab.tsx
@@ -9789,22 +9789,22 @@ msgstr "領取您的禮物，啟用您的 {premiumProductName} 訂閱！"
 #: src/features/gift/utils/GiftLinkExport.ts
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Claimed"
-msgstr ""
+msgstr "已領取"
 
 #. Line on a claimed gift in the gift inventory. userTag is the display name of the person who claimed it.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Claimed by {userTag} on {date}"
-msgstr ""
+msgstr "{userTag} 已於 {date} 領取"
 
 #. Settings section label for gifts claimed in the last 7 days.
 #: src/features/user/components/settings_utils/section_registry/GeneralSettingsSections.ts
 msgid "Claimed gifts"
-msgstr ""
+msgstr "已領取的禮物"
 
 #. Line on a claimed gift in the gift inventory when the person who claimed it is not known.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Claimed on {date}"
-msgstr ""
+msgstr "已於 {date} 領取"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
@@ -10175,7 +10175,7 @@ msgstr "已關閉"
 #. Tooltip on the closed text of a poll. {dateTime} is the full date and time the poll closed, for example Friday, 18 December 2026 17:53:00.
 #: src/features/channel/components/Poll.tsx
 msgid "Closed {dateTime}"
-msgstr ""
+msgstr "已於 {dateTime} 結束"
 
 #. Summary chip on the confirm step indicating only previously-closed 1:1 DMs are included.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/data_request_modal/DataRequestModal.tsx
@@ -10200,7 +10200,7 @@ msgstr "關閉了討論串"
 #. Tooltip on the time left of an open poll. {dateTime} is the full end date and time, for example Friday, 18 December 2026 17:53:00.
 #: src/features/channel/components/Poll.tsx
 msgid "Closes {dateTime}"
-msgstr ""
+msgstr "將於 {dateTime} 結束"
 
 #. Label of a text field in the checkout dialogs, shown only to buyers in Brazil after they tick "I'm buying for a business". CNPJ is the Brazilian company registration number, keep the abbreviation CNPJ as is in every language.
 #: src/features/premium/components/BusinessPurchaseField.tsx
@@ -10286,7 +10286,7 @@ msgstr "收合「{folderName}」"
 #. Accessible label of the stage section heading button while the section is open. The placeholder is the section name, On stage or Listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Collapse {section}"
-msgstr ""
+msgstr "收合 {section}"
 
 #. Action label that collapses every channel category.
 #: src/features/ui/action_menu/items/CategoryMenuData.tsx
@@ -10460,7 +10460,7 @@ msgstr "列在探索中的社群至少需要驗證電子郵件。您的社群列
 #. Screen reader label for the vertical list of communities and direct messages on the left edge of the app.
 #: src/features/app/components/layout/GuildsLayout.tsx
 msgid "Communities sidebar"
-msgstr ""
+msgstr "社群側邊欄"
 
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/DefaultNotificationsSection.tsx
 msgid "Communities with over 250 people are forced onto the \"mentions only\" setting. Your original setting is preserved and will be restored if the community drops below 250 members."
@@ -11812,7 +11812,7 @@ msgstr "複製區段連結"
 #: src/features/gift/components/GiftSendModal.tsx
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Copy links"
-msgstr ""
+msgstr "複製連結"
 
 #. Generic media context menu action label when the specific type is unknown.
 #: src/features/ui/action_menu/items/MediaMenuData.tsx
@@ -12447,7 +12447,7 @@ msgstr "無法開啟帳務入口網站"
 #. Title of the error shown when posting a gift link in a channel fails. The gift link still works.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Couldn't post the gift"
-msgstr ""
+msgstr "無法發布禮物"
 
 #. Title of the error modal shown when a cropped group icon cannot be processed.
 #: src/features/channel/components/modals/EditGroupModal.tsx
@@ -12741,7 +12741,7 @@ msgstr "無法更新表情符號複製設定"
 #. Title of the error shown when changing a gift link or who can claim a gift fails.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Couldn't update gift"
-msgstr ""
+msgstr "無法更新禮物"
 
 #. Title of the error modal shown when the passkey two-factor setting could not be saved.
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
@@ -14771,7 +14771,7 @@ msgstr "私訊"
 #. Screen reader announcement when a direct message arrives in a conversation the reader is not looking at. authorName is who sent it, messageText is a short preview of the message.
 #: src/features/ui/state/Notification.ts
 msgid "Direct message from {authorName}: {messageText}"
-msgstr ""
+msgstr "來自 {authorName} 的私訊：{messageText}"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
@@ -15063,7 +15063,7 @@ msgstr "中斷所有裝置連線"
 #. Button in the dialog when the last stage moderator disconnects. Disconnects and ends the stage for everyone.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Disconnect and end"
-msgstr ""
+msgstr "中斷連線並結束"
 
 #. Voice menu action that disconnects one active device or session from voice chat.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
@@ -15133,7 +15133,7 @@ msgstr "清除提及"
 #. Button that hides the "raised a hand" message in the stage chat for a stage moderator.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Dismiss message"
-msgstr ""
+msgstr "關閉訊息"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleEditor.tsx
@@ -15303,7 +15303,7 @@ msgstr "是否也要封鎖您現有社群中成員傳送的私訊？"
 #. Title of the dialog when the last stage moderator on stage disconnects from a live stage. The moderator can leave and keep the stage live, or leave and end it.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Do you want to also end the stage?"
-msgstr ""
+msgstr "也要結束舞台嗎？"
 
 #. Body of the confirmation shown before joining a community listed in Explore from an expression info card. {communityName} is the community name.
 #: src/features/expressions/components/ExpressionInfoCard.tsx
@@ -15537,7 +15537,7 @@ msgstr "下載安裝程式"
 #. Accessible label of the button in the heading of the sent gifts section that downloads all sent gift links as a spreadsheet file.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Download links"
-msgstr ""
+msgstr "下載連結"
 
 #. Button or menu action label in the channel and chat media container. Keep it concise.
 #. Generic media context menu download action when the specific type is unknown.
@@ -15709,7 +15709,7 @@ msgstr "放下項目"
 #. Shown over Favorites while someone drags links or text with links in it over it.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Drop links to add them to Favorites"
-msgstr ""
+msgstr "將連結拖放到這裡以加入我的最愛"
 
 #: src/features/theme/components/modals/BackgroundImageGalleryModal.tsx
 msgid "Drop to upload background"
@@ -15928,7 +15928,7 @@ msgstr "編輯詳細資訊"
 #. Title of the dialog that changes who can claim a gift that was already sent.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Edit gift"
-msgstr ""
+msgstr "編輯禮物"
 
 #. Permission description in the role/permission editor for the Manage Community permission. Refers to top-level community settings, not per-channel.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
@@ -16103,7 +16103,7 @@ msgstr "可編輯文字："
 #. Screen reader fragment for a message that has been edited. Lowercase because it appears inside a longer sentence.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "edited"
-msgstr ""
+msgstr "已編輯"
 
 #. Shown on a bookmarked message when the original was edited after the bookmark was made. The bookmark keeps the old text.
 #: src/features/favorites/components/BookmarkMessages.ts
@@ -16708,17 +16708,17 @@ msgstr "結束螢幕分享"
 #. Button for stage moderators that ends the live stage for everyone.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "End stage"
-msgstr ""
+msgstr "結束舞台"
 
 #. Menu item for stage moderators, in the menu on the disconnect button and in the stage options menu. Ends the live stage for everyone in it.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "End stage for everyone"
-msgstr ""
+msgstr "為所有人結束舞台"
 
 #. Title of the confirmation dialog before a moderator ends a live stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "End the stage?"
-msgstr ""
+msgstr "要結束舞台嗎？"
 
 #. Pre-join indicator shown beneath the Join button on a DM or group DM call where at least one connected participant (typically an outdated bot) does not support E2EE.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
@@ -17242,7 +17242,7 @@ msgstr "通話中的每個人都能免費享有 {premiumProductName} 串流品�
 #. Body of the confirmation dialog before a moderator ends a live stage, when ending it disconnects everyone.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Everyone in the stage is disconnected."
-msgstr ""
+msgstr "舞台中的所有人都會中斷連線。"
 
 #. Body of the confirmation dialog before a moderator ends a live stage, when the moderator cannot disconnect people.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -17333,7 +17333,7 @@ msgstr "展開"
 #. Accessible label of the stage section heading button while the section is collapsed. The placeholder is the section name, On stage or Listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Expand {section}"
-msgstr ""
+msgstr "展開 {section}"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
@@ -17943,7 +17943,7 @@ msgstr "網站圖示"
 #. Short label in the gif picker header when the favorite GIFs view shows only GIFs from the GIF provider. Keep it concise. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
 msgid "Favorite {gifProviderName} GIFs"
-msgstr ""
+msgstr "最愛的 {gifProviderName} GIF"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
@@ -17974,7 +17974,7 @@ msgstr "將私訊加入我的最愛"
 #. Tooltip and label of the menu button in the favorite GIFs view of the gif picker.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
 msgid "Favorite GIF options"
-msgstr ""
+msgstr "最愛 GIF 選項"
 
 #. Short label in the channel and chat gif picker header. Keep it concise.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
@@ -18398,7 +18398,7 @@ msgstr "Fluxer 在這台電腦上找不到安全金鑰。請連接您的安全�
 #. Reason under a link that could not be added to Favorites because the media behind it could not be loaded.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "Fluxer couldn't open this link."
-msgstr ""
+msgstr "Fluxer 無法開啟此連結。"
 
 #. Instance selector error shown when the instance certificate failed verification and no details about it are available. Domain is interpolated.
 #: src/features/auth/flow/instance_selector/InstanceDiscoveryFailure.ts
@@ -18653,7 +18653,7 @@ msgstr "持續 {twentyFourHours} 小時"
 #. Line on a gift that says which one person can claim it. userTag is the display name of that person.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "For {userTag}"
-msgstr ""
+msgstr "給 {userTag}"
 
 #: src/features/user/components/modals/tabs/LanguageTab.tsx
 msgid "For British eyes only..."
@@ -18662,7 +18662,7 @@ msgstr "限英國地區觀看…"
 #. Line on a gift that says only members of one community can claim it. communityName is the community name.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "For members of {communityName}"
-msgstr ""
+msgstr "給 {communityName} 的成員"
 
 #. Warning on GNOME when the push-to-mute shortcut uses a key combination. Letting go of a modifier key such as Ctrl before the main key can leave the microphone muted.
 #: src/features/user/components/modals/tabs/components/SystemShortcutsSection.tsx
@@ -19522,17 +19522,17 @@ msgstr "禮物連結"
 #. Title of the gift send dialog after the gift link was copied. The gift link is shown under it.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Gift link copied"
-msgstr ""
+msgstr "已複製禮物連結"
 
 #. Title of the gift send dialog when the gift link was made but posting or copying it failed.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Gift link ready"
-msgstr ""
+msgstr "禮物連結已準備好"
 
 #. Accessible label of the field that lists several gift links, one per line.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Gift links"
-msgstr ""
+msgstr "禮物連結"
 
 #. Title for gift claim or redemption errors when the gift code does not exist or cannot be found.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
@@ -19557,7 +19557,7 @@ msgstr "禮物已兌換！"
 #. Title of the gift send dialog after the gift was posted in a channel or direct message. The gift link is shown under it.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Gift sent"
-msgstr ""
+msgstr "禮物已送出"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/PlutoniumIndex.ts
@@ -19567,7 +19567,7 @@ msgstr "贈送訂閱"
 #. Toast after saving changes to who can claim a gift.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Gift updated"
-msgstr ""
+msgstr "禮物已更新"
 
 #. Toast after copying a gift link in the gift inventory.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
@@ -19621,12 +19621,12 @@ msgstr "目前無法購買禮物。"
 #. Description of the gift inventory section with recently claimed gifts.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Gifts claimed in the last 7 days."
-msgstr ""
+msgstr "過去 7 天內被領取的禮物。"
 
 #. Settings section label for bought gifts that have not been sent yet.
 #: src/features/user/components/settings_utils/section_registry/GeneralSettingsSections.ts
 msgid "Gifts ready to send"
-msgstr ""
+msgstr "待傳送的禮物"
 
 #. Short description of donations on the Plutonium page.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
@@ -20429,7 +20429,7 @@ msgstr "隱藏預覽縮圖"
 #. Tooltip of the stage header button that closes the requests to speak panel for stage moderators.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Hide requests"
-msgstr ""
+msgstr "隱藏發言申請"
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
@@ -20439,7 +20439,7 @@ msgstr "視窗最小化時隱藏，並可從系統匣重新開啟"
 #. Label of the X button on the stage card at the top of the channel list, and of the full width button on that card after the stage ended. Hides the card. It comes back for the next stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Hide this stage"
-msgstr ""
+msgstr "隱藏此舞台"
 
 #. Short label in the messages tab. Keep it concise.
 #: src/features/user/components/modals/tabs/appearance_tab/MessagesTab.tsx
@@ -20569,7 +20569,7 @@ msgstr "主機"
 #. One-line description of the stage channel type in the create channel modal.
 #: src/features/channel/utils/ChannelCreateModalUtils.ts
 msgid "Host talks and events for a large audience"
-msgstr ""
+msgstr "為大量觀眾舉辦講座和活動"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -20628,7 +20628,7 @@ msgstr "對方的禁言期限。"
 #: src/features/gift/components/GiftQuantityStepper.tsx
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "How many"
-msgstr ""
+msgstr "數量"
 
 #. Description for the /ban delete_messages option.
 #: src/features/devtools/hooks/useCommands.ts
@@ -21257,7 +21257,7 @@ msgstr "在小群組裡，票數的變化可能洩露您的投票。"
 
 #: src/features/user/components/profile/VoiceActivityCard.tsx
 msgid "In a stage"
-msgstr ""
+msgstr "在舞台中"
 
 #. Status label in the mobile direct-call lobby bottom sheet when the user is connected.
 #. Status text in the DM channel header pill while the user is actively in the call on this device.
@@ -21936,7 +21936,7 @@ msgstr "邀請已撤銷"
 #. Disabled button in the raised hands panel after a moderator asked someone to come on stage, until that person says yes or no.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Invite sent"
-msgstr ""
+msgstr "已送出邀請"
 
 #. Toast confirming a community invite was sent to a DM recipient. guildName is the community name.
 #: src/features/ui/action_menu/items/dm_menu_data/shared.ts
@@ -22090,7 +22090,7 @@ msgstr "簽發對象"
 #. Body of the confirmation before the buyer redeems one of their own gifts. duration is the gift length such as "1 month of Plutonium".
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "It adds {duration} to your account, and you can't send it to anyone afterwards."
-msgstr ""
+msgstr "這會為您的帳號加入 {duration}，之後就無法再送給任何人。"
 
 #. Line in the dialog for an Operator Pass someone passed on to you. It is the pass.
 #: src/features/premium/components/operator_pass/OperatorPassOfferModal.tsx
@@ -22248,7 +22248,7 @@ msgstr "加入通話"
 #. Confirm dialog body shown before joining a stage channel from a context where confirmation is required.
 #: src/features/voice/hooks/usePendingVoiceConnection.tsx
 msgid "Join this stage as a listener?"
-msgstr ""
+msgstr "要以聽眾身分加入此舞台嗎？"
 
 #. Notice above the composer when the user is not a member of the thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -22485,7 +22485,7 @@ msgstr "在這台電腦上保留副本"
 #. Option in the gift link expiry field when editing a gift. Keeps the link and its current expiry.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Keep current"
-msgstr ""
+msgstr "保留目前設定"
 
 #. Review value when attachments are kept.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
@@ -22538,7 +22538,7 @@ msgstr "請把這句話寫在一行內。"
 #. Error under the stage topic field when the topic is too long. {max} is the largest number of characters allowed.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Keep the topic to {max} characters or fewer."
-msgstr ""
+msgstr "主題請勿超過 {max} 個字元。"
 
 #. Description text in the secrets section.
 #: src/features/user/components/modals/tabs/applications_tab/application_detail/SecretsSection.tsx
@@ -22873,7 +22873,7 @@ msgstr "悄悄離開"
 #. Button for a stage speaker that moves them back to the audience and turns off their camera and screen share. They stay connected and keep listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Leave the stage"
-msgstr ""
+msgstr "下台"
 
 #. Note under the SMTP username and password fields in the setup wizard. SMTP relays on a private network often need no sign-in.
 #: src/features/app/components/setup/SetupEmailSteps.tsx
@@ -22947,7 +22947,7 @@ msgstr "舊版費率"
 #. Column heading in the downloaded spreadsheet of gift links. The gift length, such as "1 month".
 #: src/features/gift/utils/GiftLinkExport.ts
 msgid "Length"
-msgstr ""
+msgstr "時長"
 
 #. Time left before a poll closes, when it closes within a minute.
 #: src/features/messaging/utils/PollUtils.ts
@@ -23200,7 +23200,7 @@ msgstr "連結已複製。"
 #. Line in the gift list when the gift link has stopped working. The gift itself can still be sent again.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Link expired"
-msgstr ""
+msgstr "連結已過期"
 
 #: src/features/auth/components/pages/VerifyEmailPage.tsx
 msgid "Link expired. Your email was likely already verified."
@@ -23256,7 +23256,7 @@ msgstr "連結預覽或嵌入內容"
 #. Screen reader fragment for a link preview (embed) on a message. title is the title of the linked page or post.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "link preview: {title}"
-msgstr ""
+msgstr "連結預覽：{title}"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -23266,19 +23266,19 @@ msgstr "連結預覽"
 #. Toast after stopping a gift link.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Link stopped. The gift is ready to send again."
-msgstr ""
+msgstr "連結已停用。這份禮物可以再次傳送。"
 
 #. Column heading in the downloaded spreadsheet of gift links. The date and time the link stops working, or "Never".
 #. Label of the field in the gift send dialog that picks when the gift link stops working. The gift itself never expires.
 #: src/features/gift/components/GiftSendModal.tsx
 #: src/features/gift/utils/GiftLinkExport.ts
 msgid "Link stops working"
-msgstr ""
+msgstr "連結失效時間"
 
 #. Line in the gift list saying when a gift link stops working. relativeTime is a localised relative time such as "in 3 days" or "in 2 hours".
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Link stops working {relativeTime}"
-msgstr ""
+msgstr "連結將於 {relativeTime}失效"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
@@ -23351,7 +23351,7 @@ msgstr "連結"
 #. Accessible label of the list of links that failed to be added to Favorites.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "Links that couldn't be added"
-msgstr ""
+msgstr "無法新增的連結"
 
 #. User settings tab label shown on Linux desktop builds.
 #: src/features/user/components/settings_utils/SettingsConstants.tsx
@@ -23389,7 +23389,7 @@ msgstr "已列在探索中"
 #. Heading above the people listening in a stage channel. The number of listeners follows it.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Listening"
-msgstr ""
+msgstr "聽眾"
 
 #. Short label in the markdown tab. Keep it concise.
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
@@ -23414,7 +23414,7 @@ msgstr "立陶宛文"
 #. Lowercase state label used inside channel-list accessible text for a stage channel with a stage running.
 #: src/features/app/components/layout/ChannelItem.tsx
 msgid "live"
-msgstr ""
+msgstr "直播中"
 
 #. Badge label shown on a live or actively-streaming surface.
 #: src/features/ui/components/LiveBadge.tsx
@@ -23801,7 +23801,7 @@ msgstr "管理表情符號和貼圖"
 #. Button on a gift the viewer sent. Opens the gift list in settings at that gift.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Manage gift"
-msgstr ""
+msgstr "管理禮物"
 
 #: src/features/channel/components/modals/channel_tabs/ChannelWebhooksTab.tsx
 msgid "Manage incoming webhooks that can post messages into this channel."
@@ -24393,7 +24393,7 @@ msgstr "在加入身分組之前，成員看不到這個區段。"
 #. Option in the send dialog. Only members of one chosen community can claim the gift.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Members of a community"
-msgstr ""
+msgstr "社群成員"
 
 #. Description of the "Not 18+" choice in channel settings when the community is not 18+.
 #: src/features/channel/components/modals/channel_tabs/channel_overview_tab/AgeRestrictionSection.tsx
@@ -24614,7 +24614,7 @@ msgstr "訊息操作列"
 #. Screen reader label for the row of buttons (react, reply, more) shown on a focused or hovered message.
 #: src/features/channel/components/MessageActionBar.tsx
 msgid "Message actions"
-msgstr ""
+msgstr "訊息動作"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
@@ -24846,7 +24846,7 @@ msgstr "您封鎖的使用者所傳送的訊息完全不會顯示在頻道中"
 #. Screen reader label for the list of messages in a community channel or thread. Preserve {channelName}; it is inserted by code.
 #: src/features/channel/components/ChannelMessages.tsx
 msgid "Messages in {channelName}"
-msgstr ""
+msgstr "{channelName} 中的訊息"
 
 #. Label in the sensitive content tab.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
@@ -24876,7 +24876,7 @@ msgstr "訊息最長 {count, plural, other {# 個字元}}"
 #. Screen reader label for the list of messages in a direct message or group. recipientName is the person or group name.
 #: src/features/channel/components/ChannelMessages.tsx
 msgid "Messages with {recipientName}"
-msgstr ""
+msgstr "與 {recipientName} 的訊息"
 
 #. Title of the error modal shown when an action fails because messaging is paused on the current account until the user completes one quick step described in an email. Keep the tone calm and friendly.
 #: src/features/user/utils/AccountLimitUtils.ts
@@ -25035,7 +25035,7 @@ msgstr "錯字"
 #. Developer / debug surface — keep terse and technical. Label in the developer Nagbar controls panel for the banner that points to the Fluxer app on the App Store and Google Play.
 #: src/features/devtools/components/NagbarControls.ts
 msgid "Mobile app nagbar"
-msgstr ""
+msgstr "行動應用程式提示列"
 
 #. Aria label on a participant tile icon that indicates the participant is on mobile.
 #. Name of one of several voice connections of the same person, shown in place of the connection ID when the user hides connection IDs.
@@ -25241,7 +25241,7 @@ msgstr "{name} 更多選項"
 #. Accessible label of the menu button in the stage header with Edit topic and End stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "More stage options"
-msgstr ""
+msgstr "更多舞台選項"
 
 #. Submenu label that contains additional sticker context menu actions.
 #: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
@@ -25325,7 +25325,7 @@ msgstr "在瀏覽過的頻道記錄中往回移動"
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. The sections are the community list, the channel list, your user area, the messages, the message composer and the member list. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Move between sections of the app"
-msgstr ""
+msgstr "在應用程式的各區塊之間移動"
 
 #. Row in the quick CSS editor shortcuts dialog.
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx
@@ -26116,12 +26116,12 @@ msgstr "建立群組"
 #. Menu action on a sent gift in the gift inventory. Makes a new link and the old link stops working at once.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "New link"
-msgstr ""
+msgstr "建立新連結"
 
 #. Toast after making a new gift link.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "New link made. The old link no longer works."
-msgstr ""
+msgstr "已建立新連結。舊連結已失效。"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Tooltip on the new message button at the top of the DM list.
@@ -26498,7 +26498,7 @@ msgstr "這裡沒有設定任何進場音效"
 #. Empty-state title in the favorite GIFs view of the gif picker when only GIFs from the GIF provider are shown and none are favorited. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
 msgid "No favorite {gifProviderName} GIFs"
-msgstr ""
+msgstr "沒有最愛的 {gifProviderName} GIF"
 
 #. Empty-state text in the channel and chat gif picker view.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
@@ -26953,7 +26953,7 @@ msgstr "否，每個使用者名稱都是唯一的"
 #. Button in the dialog when the last stage moderator disconnects. Disconnects and keeps the stage live.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "No, just disconnect"
-msgstr ""
+msgstr "不，只中斷連線"
 
 #. Setup wizard option that keeps attachments until someone deletes them.
 #: src/features/app/components/setup/SetupAttachmentsStep.tsx
@@ -26963,7 +26963,7 @@ msgstr "否，全部保留"
 #. One-line description of the gift inventory section with bought gifts that have not been sent yet.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Nobody can claim these until you send them."
-msgstr ""
+msgstr "在您傳送之前，任何人都無法領取這些禮物。"
 
 #. Description of leaving personal notes off in the setup wizard.
 #: src/features/app/components/setup/SetupPolicySteps.tsx
@@ -27108,7 +27108,7 @@ msgstr "未指定"
 #. Status of a gift in the downloaded spreadsheet of gift links. The link works and nobody has claimed it.
 #: src/features/gift/utils/GiftLinkExport.ts
 msgid "Not claimed yet"
-msgstr ""
+msgstr "尚未領取"
 
 #. Explanation in the desktop update window when the computer has no free disk space left for the update files.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -27565,12 +27565,12 @@ msgstr "一個社群：{name}"
 #. Accessible label of the button that lowers the number of gifts to buy or send by one.
 #: src/features/gift/components/GiftQuantityStepper.tsx
 msgid "One gift fewer"
-msgstr ""
+msgstr "減少一份禮物"
 
 #. Accessible label of the button that raises the number of gifts to buy or send by one.
 #: src/features/gift/components/GiftQuantityStepper.tsx
 msgid "One gift more"
-msgstr ""
+msgstr "增加一份禮物"
 
 #. Error message in the message send failed modal.
 #: src/features/messaging/components/alerts/MessageSendFailedModal.tsx
@@ -27667,12 +27667,12 @@ msgstr "僅限使用字母、數字和底線"
 #. Shown on a gift and as a claim error when the sender chose that only members of one community can claim it. communityName is the community name.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Only members of {communityName} can claim this gift."
-msgstr ""
+msgstr "只有 {communityName} 的成員可以領取這份禮物。"
 
 #. Claim error when only members of one community can claim a gift and the community name is not known.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Only members of the community this gift is for can claim it."
-msgstr ""
+msgstr "只有這份禮物指定社群的成員可以領取。"
 
 #. Shown on the Roles page under a self-assignable role section that only members with certain roles can see.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRolesView.tsx
@@ -27716,7 +27716,7 @@ msgstr "只有台上的人才能開啟相機"
 #. Gift claim rule label. When on, people who already have the paid plan cannot claim the gift. premiumProductName is the paid plan name.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Only people without {premiumProductName}"
-msgstr ""
+msgstr "僅限沒有 {premiumProductName} 的人"
 
 #. Registration mode option where only people with an invite link can sign up.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
@@ -27770,7 +27770,7 @@ msgstr "僅限揚聲器"
 #. Line under the "raised a hand" message in the stage chat. That message is shown only to stage moderators and only on their device.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Only stage moderators can see this."
-msgstr ""
+msgstr "只有舞台版主可以看到這則訊息。"
 
 #. Tooltip on the 2FA-for-moderation switch in the community moderation settings tab when the viewer is not the owner. Plain explanatory tone.
 #: src/features/guild/components/modals/guild_tabs/GuildModerationTab.tsx
@@ -28317,7 +28317,7 @@ msgstr "開啟軟體中心"
 #: src/features/user/components/profile/VoiceActivityCard.tsx
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Open stage"
-msgstr ""
+msgstr "前往舞台"
 
 #. Action that opens the sticker URL in an external browser.
 #: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
@@ -29083,7 +29083,7 @@ msgstr "貼上並符合樣式"
 #. Placeholder of the field where people paste links to add to Favorites. Links can be on separate lines or separated by spaces or commas.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "Paste one or more links"
-msgstr ""
+msgstr "貼上一個或多個連結"
 
 #. Accessible label for the paste-template-JSON form element. Used by assistive tech only.
 #: src/features/guild/components/modals/add_guild_modal/shared.ts
@@ -29495,7 +29495,7 @@ msgstr "{0} 的權限"
 #. Accessible label of the field in the send dialog that picks the one person who can claim the gift.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Person"
-msgstr ""
+msgstr "對象"
 
 #. Report flow: section heading above the card of the person being reported.
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
@@ -30027,7 +30027,7 @@ msgstr "發文規範"
 #. Button in the gift send dialog that posts the gift in the channel the dialog was opened from.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Post in #{channelName}"
-msgstr ""
+msgstr "在 #{channelName} 中發布"
 
 #. Toast after the forum post link was copied.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -31067,7 +31067,7 @@ msgstr "舉手的人"
 #. Tooltip of the disabled hand button for a stage listener when the moderators do not allow requests to speak.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Raising your hand is turned off"
-msgstr ""
+msgstr "舉手功能已關閉"
 
 #. Reason under a greyed-out role in the self-assignable role section editor's role picker. {roleName} is the lowest role in the community's role list that can moderate members. Self-assignable roles must be ranked below it, so moving {roleName} higher in the role list makes this role available.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRolePicker.tsx
@@ -31188,7 +31188,7 @@ msgstr "準備好開始直播了嗎？"
 #: src/features/gift/utils/GiftLinkExport.ts
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Ready to send"
-msgstr ""
+msgstr "待傳送"
 
 #. DSA report page: step indicator label for the step where the reporter picks why they are reporting.
 #: src/features/guild/components/modals/guild_tabs/GuildAuditLogTab.tsx
@@ -31411,12 +31411,12 @@ msgstr "兌換禮物代碼表單"
 #. Menu action on a gift length in the gift inventory. Redeems one unsent gift of that length on your own account.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Redeem one for yourself"
-msgstr ""
+msgstr "兌換一份給自己"
 
 #. Title of the confirmation before the buyer redeems one of their own gifts.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Redeem this gift for yourself?"
-msgstr ""
+msgstr "要為自己兌換這份禮物嗎？"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ApplicationsIndex.ts
@@ -32375,7 +32375,7 @@ msgstr "回覆上方或下方的訊息"
 #. Screen reader fragment in the spoken summary of a message that replies to another message. Lowercase because it appears inside a longer sentence. authorName is who wrote the message being replied to.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "replying to {authorName}"
-msgstr ""
+msgstr "回覆 {authorName}"
 
 #. TTS sentence spoken for a reply message. {replyAuthorName} is the original author, {authorName} is the replier, {formatted} is the speakable message body.
 #: src/features/voice/utils/TtsTextFormatter.ts
@@ -32484,7 +32484,7 @@ msgstr "要求匯出資料"
 #. Permission name: allows members in the audience of a stage channel to ask to become a speaker. A stage channel is a voice channel where a few speakers talk and everyone else listens.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Request to speak"
-msgstr ""
+msgstr "申請發言"
 
 #: src/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep.tsx
 msgid "Requested scopes"
@@ -34748,7 +34748,7 @@ msgstr "傳送（{selectedCount}/{selectionLimit}）"
 #. Title of the dialog that sends one gift when only one gift length is ready. duration is the gift length such as "1 month of Plutonium".
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Send {duration}"
-msgstr ""
+msgstr "傳送 {duration}"
 
 #. Accessible label of a tile in the Favorites tab. Activating it sends the item. name is the item name.
 #: src/features/favorites/components/FavoritesMessages.ts
@@ -34773,7 +34773,7 @@ msgstr "傳送好友邀請給 {userName}，或使用員工覆寫功能立即將�
 #. Title of the dialog that sends a gift from the gift list to a person, a community or anyone with the link.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Send a gift"
-msgstr ""
+msgstr "傳送禮物"
 
 #. Placeholder of the message box inside a forum post. name is the post title.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -34822,7 +34822,7 @@ msgstr "傳送動畫"
 #. Button after a gift was sent. Keeps the same settings and clears the person to send the next gift.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Send another"
-msgstr ""
+msgstr "再傳送一份"
 
 #: src/features/moderation/components/report/ReportStepComplete.tsx
 msgid "Send another report"
@@ -34831,7 +34831,7 @@ msgstr "再送出一則檢舉"
 #. Button in the gift send dialog that sends the gift to the chosen person in a direct message.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Send as DM"
-msgstr ""
+msgstr "以私訊傳送"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -34943,7 +34943,7 @@ msgstr "送出轉交請求"
 #. Button on a gift length in the gift inventory. Opens the send dialog with the oldest unsent gift of that length.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Send one"
-msgstr ""
+msgstr "傳送一份"
 
 #. Switch in the Operators' wall settings. When on, new profile names and avatars go to the Operators' wall right away.
 #: src/features/user/components/modals/tabs/operator_pass_tab/OperatorPassWallSettings.tsx
@@ -34967,7 +34967,7 @@ msgstr "傳送重設連結"
 #. Button on a gift length in the gift inventory. Opens the send dialog to make links for several gifts of that length at once.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Send several"
-msgstr ""
+msgstr "傳送多份"
 
 #. Permission description in the role/permission editor for the Send TTS Messages permission. Keep "text-to-speech" spelled out for clarity. "/tts" is a literal command prefix typed in the message box and must not be translated.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
@@ -35000,7 +35000,7 @@ msgstr "傳送語音訊息"
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/GiftInventoryIndex.ts
 msgid "Send your gifts and choose who can claim them"
-msgstr ""
+msgstr "傳送您的禮物並選擇誰可以領取"
 
 #. Field label in the voice connection status popout. Shows total current outbound media bitrate.
 #: src/features/voice/components/voice_connection_status/shared.ts
@@ -35063,7 +35063,7 @@ msgstr "傳送了附件"
 #. Settings section label for gifts that were sent and not claimed yet.
 #: src/features/user/components/settings_utils/section_registry/GeneralSettingsSections.ts
 msgid "Sent gifts"
-msgstr ""
+msgstr "已傳送的禮物"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -35518,7 +35518,7 @@ msgstr "將主題設為 {text}"
 #. Activity log detail row under a started stage. Past tense record, never an instruction. {topic} is the stage topic, shown as quoted text by the app.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogStagePresentation.ts
 msgid "Set the topic to {topic}"
-msgstr ""
+msgstr "已將主題設為 {topic}"
 
 #. Activity log detail line under a community settings update, shown when the community got a vanity URL, its custom invite link, when it had none. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person. Set is past tense here. {code} is the new vanity URL code, shown as boxed text.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogGuildMessages.ts
@@ -35860,7 +35860,7 @@ msgstr "在您的個人檔案中顯示 {badgeLabel}"
 #. Checkbox menu item and button in the Favorites picker. When off, favorite GIFs from the GIF provider are hidden from the picker. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Show {gifProviderName} GIFs"
-msgstr ""
+msgstr "顯示 {gifProviderName} GIF"
 
 #. Toggle label and settings search entry for showing the premium button in the direct messages list. Preserve {premiumProductName}; it is inserted by code.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -36309,7 +36309,7 @@ msgstr "顯示快速反應"
 #. Tooltip of the stage header button that opens the requests to speak panel for stage moderators.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Show requests"
-msgstr ""
+msgstr "顯示發言申請"
 
 #. Button that shows the poll results before you vote.
 #. Label of the choice of when the vote counts of a poll are shown, when creating a poll.
@@ -36322,7 +36322,7 @@ msgstr "查看結果"
 #: src/features/voice/components/bottomsheets/VoiceSettingsBottomSheets.tsx
 #: src/features/voice/components/VoiceSettingsMenus.tsx
 msgid "Show screen share previews"
-msgstr ""
+msgstr "顯示螢幕分享預覽"
 
 #. Short label for an advanced message input preference.
 #. Short label in the channel and chat textarea plus menu. Keep it concise.
@@ -36871,12 +36871,12 @@ msgstr "跳到內容"
 #. Skip link for keyboard and screen reader users. Moves focus to the box where you type a message.
 #: src/app/SkipToContentLink.tsx
 msgid "Skip to message composer"
-msgstr ""
+msgstr "跳到訊息輸入框"
 
 #. Skip link for keyboard and screen reader users. Moves focus to the newest message in the open channel.
 #: src/app/SkipToContentLink.tsx
 msgid "Skip to messages"
-msgstr ""
+msgstr "跳到訊息"
 
 #. Color name. Names a suggested theme color in the setup wizard branding step and is read out by screen readers.
 #: src/features/app/components/setup/SetupBrandingFields.tsx
@@ -37152,7 +37152,7 @@ msgstr "有人贈送您 {premiumProductName}。您的福利會持續到 {date}�
 #. Error when the sender changes a gift while another person is claiming it at the same moment.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Someone is claiming this gift right now. Try again in a moment."
-msgstr ""
+msgstr "有人正在領取這份禮物。請稍後再試。"
 
 #. Startup failure screen text when no crash report can be sent.
 #: src/features/app/components/BootstrapErrorScreen.tsx
@@ -37648,54 +37648,54 @@ msgstr "員工控制項"
 #: src/features/channel/utils/ChannelUtils.tsx
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Stage"
-msgstr ""
+msgstr "舞台"
 
 #. Channel type chip label for a mature-content stage channel. A stage channel is a voice channel where a few speakers talk and everyone else listens.
 #: src/features/channel/utils/ChannelUtils.tsx
 msgid "Stage (mature)"
-msgstr ""
+msgstr "舞台（成人內容）"
 
 #. Generic channel-type token used inside a wider delete confirmation string.
 #. Lowercase channel type label used inside channel-list accessible text. A stage is a live event where a few speakers talk.
 #: src/features/app/components/layout/ChannelItem.tsx
 #: src/features/ui/action_menu/items/ChannelMenuItems.tsx
 msgid "stage channel"
-msgstr ""
+msgstr "舞台頻道"
 
 #. Generic label for a stage channel type. A stage channel is a voice channel where a few speakers talk and everyone else listens.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Stage channel"
-msgstr ""
+msgstr "舞台頻道"
 
 #. Activity log action filter option for stages that were ended.
 #: src/features/app/config/AuditLogConstants.ts
 msgid "Stage ended"
-msgstr ""
+msgstr "舞台已結束"
 
 #. Overlay text shown in the in-app stage area while the stage view is in a separate popped-out window.
 #: src/features/voice/components/popout/PoppedOutOverlay.tsx
 msgid "Stage is popped out"
-msgstr ""
+msgstr "舞台已在獨立視窗開啟"
 
 #. Tooltip on the badge that marks a stage moderator on a speaker tile.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Stage moderator"
-msgstr ""
+msgstr "舞台版主"
 
 #. Activity log action filter option for stages that were started in a stage channel.
 #: src/features/app/config/AuditLogConstants.ts
 msgid "Stage started"
-msgstr ""
+msgstr "舞台已開始"
 
 #. Activity log action filter option for live stages whose topic was changed.
 #: src/features/app/config/AuditLogConstants.ts
 msgid "Stage updated"
-msgstr ""
+msgstr "舞台已更新"
 
 #. Aria label for the compact stage view. {statusText} is one of the connection status strings.
 #: src/features/voice/components/compact_voice_call_view/shared.ts
 msgid "Stage. {statusText}."
-msgstr ""
+msgstr "舞台。{statusText}。"
 
 #. Body of the prompt shown when joining a stage you are already connected to on another device. Stages allow only one connection per user.
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
@@ -37707,7 +37707,7 @@ msgstr "舞台一次只允許一部裝置。切換後，您將從此裝置加入
 #: src/features/voice/commands/StageCommands.ts
 #: src/features/voice/engine/media_engine_facade/shared.ts
 msgid "Stages aren't available in this community right now."
-msgstr ""
+msgstr "此社群目前無法使用舞台。"
 
 #. Short label in the hdr tab. Keep it concise.
 #: src/features/user/components/modals/tabs/appearance_tab/AppearanceTabHdrTab.tsx
@@ -38196,7 +38196,7 @@ msgstr "要停止將此頻道設為公告頻道嗎？"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/GiftInventoryIndex.ts
 msgid "Stop gift link"
-msgstr ""
+msgstr "停用禮物連結"
 
 #. Confirmation prompt in advanced settings.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
@@ -38206,7 +38206,7 @@ msgstr "要停止預設隱藏已設為靜音的頻道嗎？"
 #. Menu action on a sent gift in the gift inventory. The link stops working and the gift goes back to ready to send.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Stop link"
-msgstr ""
+msgstr "停用連結"
 
 #: src/features/user/components/modals/tabs/components/MicTestSection.tsx
 msgid "Stop mic test"
@@ -38300,7 +38300,7 @@ msgstr "停止。"
 #. Toast after someone cancelled adding several links to Favorites.
 #: src/features/favorites/commands/FavoritesLinkCommands.tsx
 msgid "Stopped adding links"
-msgstr ""
+msgstr "已停止新增連結"
 
 #. Activity log detail line under a community settings update, shown when the setting that allows flexible text channel names, such as capital letters and spaces, was turned off. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogGuildMessages.ts
@@ -38924,7 +38924,7 @@ msgstr "系統私訊無法進行語音通話"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "System font"
-msgstr ""
+msgstr "系統字型"
 
 #. Regional format option that uses the date, time and number settings of the device or browser. Keep it concise.
 #: src/features/user/components/modals/tabs/LanguageTab.tsx
@@ -39330,7 +39330,7 @@ msgstr "該代碼在 {instanceHost} 上無效。請檢查 {productName} 應用�
 #. Calm error under the date of birth field when the date is less than 5 years ago, today or in the future, which usually means the wrong year was picked.
 #: src/features/auth/flow/DateOfBirthField.tsx
 msgid "That date of birth doesn't look right. Check the year."
-msgstr ""
+msgstr "這個出生日期看起來不正確。請檢查年份。"
 
 #. Body of the passkey page after the passkey prompt failed or was dismissed. Keep plain.
 #: src/features/auth/passkey_migration/PasskeyBridgePage.tsx
@@ -39567,7 +39567,7 @@ msgstr "禮物代碼將失效，如果已有人兌換，對方會失去禮物代
 #. Shown in the gift send dialog when the gift link was made but posting or copying it failed.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "The gift link is ready, but it couldn't be sent. Copy it and send it yourself."
-msgstr ""
+msgstr "禮物連結已準備好，但無法送出。請複製連結並自行傳送。"
 
 #. Describes a CSS attribute in the "Reference" tab of the quick CSS editor.
 #: src/features/theme_settings/editor/AppSelectors.ts
@@ -39686,7 +39686,7 @@ msgstr "新價格已排定於 {effectiveDate} 生效。"
 
 #: src/features/channel/components/modals/ChannelDuplicateModal.tsx
 msgid "The new stage channel will reuse the permissions, participant limit, and bitrate from <0>{channelLabel}</0>."
-msgstr ""
+msgstr "新的舞台頻道將沿用 <0>{channelLabel}</0> 的權限、參與人數上限和位元率。"
 
 #: src/features/channel/components/modals/ChannelDuplicateModal.tsx
 msgid "The new voice channel will reuse the permissions, user limit, and bitrate from <0>{channelLabel}</0>."
@@ -39729,7 +39729,7 @@ msgstr "通行證會開放 #operators 頻道，讓您討論自架、機器人和
 #. Error shown in the desktop app after a passkey sign-in prompt ends on a computer whose system prompt has no option to use a passkey from a phone. "Sign in with your browser" is the label of a button on the same screen.
 #: src/features/auth/utils/PasskeyErrorMessages.ts
 msgid "The passkey prompt ended. On this computer the app can't use a passkey from your phone. To use your phone, choose Sign in with your browser."
-msgstr ""
+msgstr "通行金鑰提示已結束。在這台電腦上，應用程式無法使用您手機上的通行金鑰。如要使用手機，請選擇「使用您的瀏覽器登入」。"
 
 #. Error shown when the browser passkey prompt ends without a passkey.
 #: src/features/auth/utils/PasskeyErrorMessages.ts
@@ -39831,18 +39831,18 @@ msgstr "顯示在瀏覽器分頁中的小圖。請使用方形 PNG，至少 64 �
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "The stage {topic} ended."
-msgstr ""
+msgstr "舞台 {topic} 已結束。"
 
 #. Plain text of the system message posted when a stage ends on its own.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "The stage ended."
-msgstr ""
+msgstr "舞台已結束。"
 
 #. Toast shown when inviting or promoting a stage speaker would go over the speaker limit.
 #: src/features/voice/commands/StageCommands.ts
 msgid "The stage is full."
-msgstr ""
+msgstr "台上人數已滿。"
 
 #. Describes a CSS attribute in the "Reference" tab of the quick CSS editor.
 #: src/features/theme_settings/editor/AppSelectors.ts
@@ -40045,7 +40045,7 @@ msgstr "還沒有可匯出的最愛"
 #. Toast when someone drops text on Favorites that has no web address in it.
 #: src/features/favorites/hooks/useFavoritesDrop.ts
 msgid "There are no links in that text"
-msgstr ""
+msgstr "這段文字中沒有連結"
 
 #. Title of the empty state in a forum channel without posts.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -40368,7 +40368,7 @@ msgstr "這個頻道還沒有任何邀請連結。建立一個來邀請大家加
 #. Warning in the follow announcement channel dialog when the followed channel has a content warning.
 #: src/features/channel/components/modals/ChannelFollowModal.tsx
 msgid "This channel has a content warning. Updates can only go to mature channels or channels with a content warning."
-msgstr ""
+msgstr "此頻道有內容警示。更新只能發送到成人頻道或有內容警示的頻道。"
 
 #. Error shown when enabling the camera is rejected because the channel already has the maximum number of users sharing video. {voiceChannelCameraUserLimit} is the configured cap.
 #: src/features/voice/engine/media_engine_facade/shared.ts
@@ -40693,17 +40693,17 @@ msgstr "這個禮物已經被領取了。"
 #. Shown on a gift and as a claim error when the sender chose that people who already have the paid plan cannot claim it. premiumProductName is the paid plan name.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "This gift is for people who don't have {premiumProductName} yet."
-msgstr ""
+msgstr "這份禮物僅限尚未擁有 {premiumProductName} 的人領取。"
 
 #. Shown on a gift and as a claim error when the sender chose one specific person who can claim it.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "This gift is for someone else."
-msgstr ""
+msgstr "這份禮物是給其他人的。"
 
 #. Shown on a gift and as a claim error when the sender set the gift link to stop working after a time.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "This gift link has expired."
-msgstr ""
+msgstr "這個禮物連結已過期。"
 
 #. Title of the error modal shown when a group DM would exceed the maximum number of recipients.
 #: src/features/app/components/alerts/DmActionErrorModal.tsx
@@ -40842,7 +40842,7 @@ msgstr "這是來自某個社群的自訂貼圖。"
 #. Warning in the follow announcement channel dialog when the followed channel is a mature channel.
 #: src/features/channel/components/modals/ChannelFollowModal.tsx
 msgid "This is a mature channel. Updates can only go to mature channels."
-msgstr ""
+msgstr "這是成人頻道。更新只能發送到成人頻道。"
 
 #. Error message in the inputs tab.
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabInputsTab.tsx
@@ -40869,7 +40869,7 @@ msgstr "其他人會這樣看到您。"
 #. Reason under a link that could not be added to Favorites because the address is not valid.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "This is not a valid link."
-msgstr ""
+msgstr "這不是有效的連結。"
 
 #: src/features/channel/components/ChannelLayout.tsx
 msgid "This is not the channel you're looking for."
@@ -41024,12 +41024,12 @@ msgstr "此成員已不在語音連線中。"
 #. Toast shown when a stage action targets someone who has left the stage.
 #: src/features/voice/commands/StageCommands.ts
 msgid "This member isn't in the stage anymore."
-msgstr ""
+msgstr "此成員已不在舞台中。"
 
 #. Forward dialog error shown when the forwarded message contains media that is only allowed in mature channels and the target channel is not a mature channel.
 #: src/features/app/components/dialogs/shared/UseForwardDestinations.ts
 msgid "This message can only be forwarded to mature channels"
-msgstr ""
+msgstr "此訊息只能轉傳到成人頻道"
 
 #. Toast shown when someone tries to publish an announcement message that was already published.
 #: src/features/messaging/commands/MessageCommands.tsx
@@ -41139,12 +41139,12 @@ msgstr "這個投票只能選一個答案。"
 #. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a closed forum post. A post is a topic thread in a forum channel.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "This post is closed. Reopen it to edit messages."
-msgstr ""
+msgstr "此貼文已關閉。重新開啟後才能編輯訊息。"
 
 #. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a forum post that moderators locked. A post is a topic thread in a forum channel.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "This post is locked."
-msgstr ""
+msgstr "此貼文已鎖定。"
 
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "This purchase is not eligible for a refund."
@@ -41259,22 +41259,22 @@ msgstr "這會讓您在此裝置上登出並清除本機設定。您的帳號和
 #. Error shown when the gateway this session is connected to does not support stage channels yet, for example during an update.
 #: src/features/voice/engine/media_engine_facade/shared.ts
 msgid "This stage can't be joined from this connection yet. Reload Fluxer and try again."
-msgstr ""
+msgstr "目前還無法從此連線加入這個舞台。請重新載入 Fluxer 後再試一次。"
 
 #. Shown under the stage channel in the channel list for a few minutes after a live stage ended, and briefly in the voice panel spot when the end disconnected you.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "This stage has ended"
-msgstr ""
+msgstr "此舞台已結束"
 
 #. Shown in a stage channel when no stage is live. A stage is a live event where a few speakers talk to an audience.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "This stage hasn't started yet"
-msgstr ""
+msgstr "此舞台尚未開始"
 
 #. Error shown when someone tries to join a stage channel that already has as many people as it can hold.
 #: src/features/voice/engine/media_engine_facade/shared.ts
 msgid "This stage is full right now. Try again in a little while."
-msgstr ""
+msgstr "此舞台目前已滿。請稍後再試。"
 
 #. Status of the card at the top of the channel list while a stage in this community is live. Read by screen readers. On screen a green dot next to the topic shows it.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -41284,7 +41284,7 @@ msgstr "此舞台正在直播"
 #. Toast shown when a stage action needs a live stage, for example when the stage ended or has not started yet.
 #: src/features/voice/commands/StageCommands.ts
 msgid "This stage isn't live."
-msgstr ""
+msgstr "此舞台目前沒有在直播。"
 
 #. Label above the community a sticker comes from in the sticker info card.
 #: src/features/expressions/components/ExpressionInfoCard.tsx
@@ -41342,7 +41342,7 @@ msgstr "此主題可能已被移除或連結無效。"
 #. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a closed thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "This thread is closed. Reopen it to edit messages."
-msgstr ""
+msgstr "此討論串已關閉。重新開啟後才能編輯訊息。"
 
 #. Notice above the composer of an archived thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -41352,7 +41352,7 @@ msgstr "這個討論串已關閉。傳送訊息將會重新開啟它。"
 #. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a thread that moderators locked.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "This thread is locked."
-msgstr ""
+msgstr "此討論串已鎖定。"
 
 #. Barrier shown instead of the composer in a locked thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -41510,7 +41510,7 @@ msgstr "討論串"
 #. Screen reader fragment for a thread started from a message. threadName is the thread name, messageCount is text such as "4 messages".
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "thread {threadName}, {messageCount}"
-msgstr ""
+msgstr "討論串 {threadName}，{messageCount}"
 
 #. Activity log action filter option for threads that were started.
 #: src/features/app/config/AuditLogConstants.ts
@@ -41592,12 +41592,12 @@ msgstr "縮圖預覽"
 #. Label under "The results were tied" in the message posted when a poll ends. The share of the votes each tied answer got is shown next to it.
 #: src/features/channel/components/PollResultMessage.tsx
 msgid "Tied answers"
-msgstr ""
+msgstr "平手的答案"
 
 #. Accessible label for an answer that shares the most votes with another answer when the poll closed.
 #: src/features/channel/components/Poll.tsx
 msgid "Tied for most votes"
-msgstr ""
+msgstr "並列最高票"
 
 #. Form field label for a time value.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -41923,7 +41923,7 @@ msgstr "社群數量過多"
 #. Toast shown when raising a hand in a stage fails because too many people are already asking to speak.
 #: src/features/voice/commands/StageCommands.ts
 msgid "Too many people are asking to speak right now."
-msgstr ""
+msgstr "目前申請發言的人太多。"
 
 #: src/features/platform/transport/RestTransport.ts
 msgid "Too many requests. Try again later."
@@ -42367,7 +42367,7 @@ msgstr "關閉"
 #. Empty-state description in the favorite GIFs view of the gif picker. Refers to the checkbox menu item named "{gifProviderName} GIFs only". Preserve {gifProviderName}; it is inserted by code.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
 msgid "Turn off {gifProviderName} GIFs only in the menu to see all your favorite GIFs."
-msgstr ""
+msgstr "在選單中關閉「僅限 {gifProviderName} GIF」，即可查看所有最愛的 GIF。"
 
 #. Bulk voice action that turns off the camera on every active device of the current user.
 #: src/features/ui/action_menu/items/voice_participant_menu_data/shared.ts
@@ -42661,7 +42661,7 @@ msgstr "訊息文字中的網址"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Typeface"
-msgstr ""
+msgstr "字體"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -43733,7 +43733,7 @@ msgstr "上傳檔案"
 #. Menu item and button that adds one or more images, GIFs, videos or audio files from this device to Favorites.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Upload files"
-msgstr ""
+msgstr "上傳檔案"
 
 #. Permission description in the role/permission editor for the Attach Files permission at community scope.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
@@ -44189,7 +44189,7 @@ msgstr "使用其他社群的貼圖。"
 #. Switch label in the App font settings section. When on, app text uses the device's own interface font, such as Segoe UI on Windows or San Francisco on macOS.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Use system font"
-msgstr ""
+msgstr "使用系統字型"
 
 #. Switch label in Settings > Themes on the desktop app, also used as its settings search entry. When on, the account uses the theme shared by every account in the desktop app.
 #: src/features/theme_settings/utils/ThemeSettingsMessageDescriptors.ts
@@ -44495,7 +44495,7 @@ msgstr "使用作業系統的通知中心。如要設定個別頻道或社群的
 #. Description under the Use system font switch. Also the settings search description for the App font section. Fluxer Sans is a font name and must not be translated.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Uses your device's interface font instead of Fluxer Sans."
-msgstr ""
+msgstr "使用裝置的介面字型，而非 Fluxer Sans。"
 
 #: src/features/invite/components/InviteListItem.tsx
 msgid "Uses:"
@@ -45458,7 +45458,7 @@ msgstr "正在等待舞台開始"
 #. Shown in the speakers section to listeners who joined a stage that has not started yet.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Waiting for the stage to start."
-msgstr ""
+msgstr "正在等待舞台開始。"
 
 #. Label in the messages tab.
 #: src/features/user/components/modals/tabs/appearance_tab/MessagesTab.tsx
@@ -46293,7 +46293,7 @@ msgstr "誰可以打電話給我"
 #: src/features/gift/components/GiftSendModal.tsx
 #: src/features/gift/utils/GiftLinkExport.ts
 msgid "Who can claim it"
-msgstr ""
+msgstr "誰可以領取"
 
 #. Review row label for the registration mode.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
@@ -46453,7 +46453,7 @@ msgstr "Windows 預設值"
 #. Error shown in the Windows desktop app when Windows refuses a passkey prompt because another passkey request is still open on the computer.
 #: src/features/auth/utils/PasskeyErrorMessages.ts
 msgid "Windows is still busy with another passkey request, maybe from another app or a browser tab. Close any open passkey prompt and try again."
-msgstr ""
+msgstr "Windows 仍在處理另一個通行金鑰要求，可能來自其他應用程式或瀏覽器分頁。請關閉所有開啟中的通行金鑰提示，然後再試一次。"
 
 #. Accessible label for an answer that got the most votes when the poll closed.
 #. Label under the winning answer in the message posted when a poll ends. Its share of the votes is shown next to it.
@@ -46787,7 +46787,7 @@ msgstr "您可以透過使用者名稱新增好友。"
 #. Error under the links field when more links were pasted than can be added in one go. max is 100.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
 msgid "You can add up to {max, number} links at a time. Remove some and try again."
-msgstr ""
+msgstr "一次最多可新增 {max, number} 個連結。請移除一些後再試一次。"
 
 #: src/features/user/components/modals/tabs/privacy_safety_tab/ConnectionsTab.tsx
 msgid "You can also change this setting per-community by right-clicking the community name and selecting privacy settings."
@@ -46829,7 +46829,7 @@ msgstr "您可以在 {date} 前申請全額退款。這也會立即結束您的�
 #. Nagbar body shown on every device, telling people that the Fluxer app for phones and tablets can be installed from the App Store and Google Play. Two buttons with the store names follow it. {appStore} is the store brand name App Store and {googlePlay} is the store brand name Google Play, both must stay as is. Keep Fluxer, iPhone, iPad and Android untranslated. Keep the tone calm and plain.
 #: src/features/app/components/layout/app_layout/nagbars/MobileAppNagbar.tsx
 msgid "You can get the Fluxer app for iPhone, iPad and Android on the {appStore} and {googlePlay}."
-msgstr ""
+msgstr "您可以在 {appStore} 和 {googlePlay} 取得適用於 iPhone、iPad 和 Android 的 Fluxer 應用程式。"
 
 #. Line under "Full refund" in the Payments settings. {amount} is the price paid, with currency, and {date} is the last day of the refund window, such as Nov 2, 2026. Both are filled in by code.
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
@@ -46844,7 +46844,7 @@ msgstr "您可以在 {date} 前取回全部 {amount}。這也會立即結束您�
 #. Shown to listeners on a stage that has not started yet, above the Join button.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "You can join now and wait."
-msgstr ""
+msgstr "您可以現在加入並等待。"
 
 #: src/features/premium/components/pages/PremiumCallbackPage.tsx
 msgid "You can now close this tab and return to the app."
@@ -47040,7 +47040,7 @@ msgstr "您無法加入此社群"
 #. Tooltip on the disabled join button of the profile card that shows someone is in a stage channel.
 #: src/features/user/components/profile/VoiceActivityCard.tsx
 msgid "You can't join this stage"
-msgstr ""
+msgstr "您無法加入此舞台"
 
 #. Label in the user settings voice activity card. Keep the tone plain and specific.
 #: src/features/user/components/profile/VoiceActivityCard.tsx
@@ -47273,7 +47273,7 @@ msgstr "您還沒有任何好友"
 #. Shown in the gift send dialog when the buyer has no unsent gifts left.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "You have no gifts ready to send."
-msgstr ""
+msgstr "您沒有待傳送的禮物。"
 
 #. Title of the error modal shown when a self-serve refund is blocked by the cooldown period.
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
@@ -47715,7 +47715,7 @@ msgstr "您正在直播！"
 #. Body of the dialog when the last stage moderator on stage disconnects from a live stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "You're the last moderator on stage."
-msgstr ""
+msgstr "您是台上最後一位版主。"
 
 #: src/features/channel/components/barriers/BarrierComponents.tsx
 msgid "You're timed out. Messaging, reactions, and voice are paused until the timeout expires."
@@ -48057,7 +48057,7 @@ msgstr "您的裝置會要求您儲存 {name} 的更新通行金鑰。請使用�
 #. Toast shown when raising a hand in a stage fails because the time sent from the device is far in the future.
 #: src/features/voice/commands/StageCommands.ts
 msgid "Your device's clock is set too far ahead. Check its date and time, then raise your hand again."
-msgstr ""
+msgstr "您裝置的時鐘比實際時間快太多。請檢查日期和時間，然後再舉手一次。"
 
 #. Error when copies of favorites cannot be written because the disk is full.
 #: src/features/favorites/components/FavoritesCopiesStatus.ts
