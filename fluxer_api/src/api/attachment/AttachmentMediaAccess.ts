@@ -291,31 +291,41 @@ export async function mediaUrlForRequester(ctx: Context<HonoEnv>, url: string): 
 	return `${Config.endpoints.media.replace(/\/+$/u, '')}/${encodeStorageKey(storageKey)}`;
 }
 
-async function isAnimatedFavoriteCopy(location: ApiAttachmentLocation): Promise<boolean> {
-	if (!favoritesIsWritten()) return false;
+interface OwnMediaFacts {
+	animated: boolean;
+	description: string | null;
+}
+
+async function favoriteCopyFacts(location: ApiAttachmentLocation): Promise<OwnMediaFacts | null> {
+	if (!favoritesIsWritten()) return null;
 	const userId = channelIdToUserId(location.channelId);
 	const favorites = getFavorites().service;
 	const file = await favorites.repository.getFile(userId, location.attachmentId);
-	if (!file || file.filename !== location.filename) return false;
+	if (!file || file.filename !== location.filename) return null;
 	const item = await favorites.repository.getItem(userId, file.item_id);
-	return item?.stored_attachment_id === location.attachmentId && isGifvItem(item);
+	if (item?.stored_attachment_id !== location.attachmentId) return null;
+	return {animated: isGifvItem(item), description: item.alt_text || null};
 }
 
-async function isAnimatedMessageAttachment(location: ApiAttachmentLocation): Promise<boolean> {
+async function messageAttachmentFacts(location: ApiAttachmentLocation): Promise<OwnMediaFacts | null> {
 	const messages = getChannelRepository().messages;
 	const messageId =
 		location.messageId ??
 		(await messages.lookupAttachmentByChannelAndFilename(location.channelId, location.attachmentId, location.filename));
-	if (messageId === null) return false;
+	if (messageId === null) return null;
 	const message = await messages.getMessage(location.channelId, messageId);
 	const attachment = message?.attachments.find(
 		(item) => item.id === location.attachmentId && item.filename === location.filename,
 	);
-	return attachment !== undefined && (attachment.flags & MessageAttachmentFlags.IS_ANIMATED) !== 0;
+	if (attachment === undefined) return null;
+	return {
+		animated: (attachment.flags & MessageAttachmentFlags.IS_ANIMATED) !== 0,
+		description: attachment.description || null,
+	};
 }
 
-export async function isAnimatedOwnVideo(url: string): Promise<boolean> {
+export async function ownMediaFacts(url: string): Promise<OwnMediaFacts | null> {
 	const location = ownAttachmentLocation(url);
-	if (location === null) return false;
-	return (await isAnimatedFavoriteCopy(location)) || (await isAnimatedMessageAttachment(location));
+	if (location === null) return null;
+	return (await favoriteCopyFacts(location)) ?? (await messageAttachmentFacts(location));
 }
