@@ -3,7 +3,6 @@
 import {useAnimatedMediaVideoPlayback} from '@app/features/app/hooks/useAnimatedMediaPlayback';
 import {useShouldAnimate} from '@app/features/app/hooks/useShouldAnimate';
 import styles from '@app/features/channel/components/AutocompleteEmoji.module.css';
-import type {FavoriteMeme} from '@app/features/expressions/models/FavoriteMeme';
 import {
 	favoriteTileSrc,
 	freshUrl,
@@ -11,11 +10,8 @@ import {
 	KindGlyph,
 	previewOf,
 } from '@app/features/favorites/components/FavoriteDisplay';
-import {FavoriteItem} from '@app/features/favorites/models/FavoriteItem';
+import type {FavoriteItem} from '@app/features/favorites/models/FavoriteItem';
 import {useApiAttachmentPlaybackSrc, useApiAttachmentSrc} from '@app/features/messaging/hooks/useApiAttachmentSources';
-import AttachmentUrlRefresher from '@app/features/messaging/state/AttachmentUrlRefresher';
-import {buildStaticGifPreviewURL} from '@app/features/messaging/utils/MediaProxyUtils';
-import {MusicNoteIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import {useRef} from 'react';
 
@@ -79,45 +75,6 @@ const AutocompleteFavoritePreview = observer(({item}: {item: FavoriteItem}) => {
 	);
 });
 
-const AutocompleteSavedMemePreview = observer(({meme}: {meme: Pick<FavoriteMeme, 'contentType' | 'url' | 'name'>}) => {
-	const contentType = meme.contentType.toLowerCase();
-	const isAudioMeme = contentType.startsWith('audio/');
-	const isVideoMeme = contentType.startsWith('video/');
-	const isAnimatedImageMeme = !isVideoMeme && !isAudioMeme && contentType.includes('gif');
-	const motionAllowed = useShouldAnimate({kind: 'gif', isAnimated: isVideoMeme || isAnimatedImageMeme});
-	const memeUrl = AttachmentUrlRefresher.freshWhenReady(meme.url, {refreshUnsigned: true}) ?? '';
-	const needsStillFrame = (isVideoMeme || isAnimatedImageMeme) && !motionAllowed;
-	const imageSrc = needsStillFrame && memeUrl ? buildStaticGifPreviewURL(memeUrl) : memeUrl;
-	const imageDisplaySrc = useApiAttachmentSrc(imageSrc, !isAudioMeme && !(isVideoMeme && motionAllowed));
-	if (isAudioMeme) {
-		return (
-			<div className={styles.audioIconWrapper} data-flx="channel.autocomplete-meme-preview.audio-icon-wrapper">
-				<MusicNoteIcon
-					className={styles.audioIcon}
-					weight="fill"
-					data-flx="channel.autocomplete-meme-preview.audio-icon"
-				/>
-			</div>
-		);
-	}
-	if (isVideoMeme && motionAllowed) {
-		return <AutocompleteMemeVideo src={memeUrl} data-flx="channel.autocomplete-meme-preview.autocomplete-meme-video" />;
-	}
-	return (
-		<img
-			draggable={false}
-			className={styles.memeIcon}
-			src={imageDisplaySrc || undefined}
-			alt={meme.name}
-			aria-hidden={true}
-			data-flx="channel.autocomplete-meme-preview.meme-icon"
-		/>
-	);
-});
-
-export const AutocompleteMemePreview = observer(({meme}: {meme: FavoriteMeme | FavoriteItem}) => {
-	if (meme instanceof FavoriteItem) {
-		return <AutocompleteFavoritePreview item={meme} data-flx="channel.autocomplete-meme-preview.favorite" />;
-	}
-	return <AutocompleteSavedMemePreview meme={meme} data-flx="channel.autocomplete-meme-preview.saved" />;
-});
+export const AutocompleteMemePreview = observer(({meme}: {meme: FavoriteItem}) => (
+	<AutocompleteFavoritePreview item={meme} data-flx="channel.autocomplete-meme-preview.favorite" />
+));

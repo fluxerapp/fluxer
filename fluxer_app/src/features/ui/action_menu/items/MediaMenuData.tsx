@@ -1,27 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {showGenericErrorModal} from '@app/features/app/components/alerts/GenericErrorModalCommands';
-import * as FavoriteGifCommands from '@app/features/expressions/commands/FavoriteGifCommands';
-import * as FavoriteMemeCommands from '@app/features/expressions/commands/FavoriteMemeCommands';
-import {AddFavoriteMemeModal} from '@app/features/expressions/components/modals/AddFavoriteMemeModal';
-import FavoriteGif from '@app/features/expressions/state/FavoriteGif';
-import FavoriteMemes from '@app/features/expressions/state/FavoriteMemes';
-import * as FavoriteGifUtils from '@app/features/expressions/utils/FavoriteGifUtils';
-import * as FavoriteMemeUtils from '@app/features/expressions/utils/FavoriteMemeUtils';
 import {
 	ADD_TO_FAVORITES_DESCRIPTOR as ADD_TO_FAVORITES_COLLECTION_DESCRIPTOR,
 	REMOVE_FROM_FAVORITES_DESCRIPTOR as REMOVE_FROM_FAVORITES_COLLECTION_DESCRIPTOR,
 } from '@app/features/favorites/components/FavoritesMessages';
 import {useFavoriteToggle} from '@app/features/favorites/hooks/useFavoriteToggle';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {mediaFavoriteTarget} from '@app/features/favorites/utils/FavoriteTargets';
 import {isMediaDownloadHidden} from '@app/features/forum/utils/MediaDownloadPolicy';
 import {
-	ADD_TO_FAVORITES_DESCRIPTOR,
 	COPY_LINK_DESCRIPTOR,
 	LINK_COPIED_TO_CLIPBOARD_DESCRIPTOR,
 	OPEN_LINK_DESCRIPTOR,
-	REMOVE_FROM_FAVORITES_DESCRIPTOR,
 	SOMETHING_WENT_WRONG_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {EditAltTextModal} from '@app/features/messaging/components/modals/EditAltTextModal';
@@ -59,8 +49,7 @@ import type {I18n, MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {PencilSimpleIcon} from '@phosphor-icons/react';
-import {autorun} from 'mobx';
-import {useCallback, useMemo, useSyncExternalStore} from 'react';
+import {useCallback, useMemo} from 'react';
 
 const COPY_IMAGE_DESCRIPTOR = msg({
 	message: 'Copy image',
@@ -182,22 +171,6 @@ const EDIT_ALT_TEXT_DESCRIPTOR = msg({
 	message: 'Edit alt text',
 	comment: 'Action that opens the modal for editing an image or video accessibility description.',
 });
-const ADD_TO_URL_ONLY_GIF_FAVORITES_DESCRIPTOR = msg({
-	message: 'Add to URL-only GIF favorites',
-	comment: 'Media context menu action that saves a GIF favorite by URL without uploading it.',
-});
-const REMOVE_FROM_URL_ONLY_GIF_FAVORITES_DESCRIPTOR = msg({
-	message: 'Remove from URL-only GIF favorites',
-	comment: 'Media context menu action that removes a GIF favorite saved by URL.',
-});
-const ADD_TO_SAVED_MEDIA_DESCRIPTOR = msg({
-	message: 'Add to saved media',
-	comment: 'Action that adds the selected media to saved media.',
-});
-const REMOVE_FROM_SAVED_MEDIA_DESCRIPTOR = msg({
-	message: 'Remove from saved media',
-	comment: 'Action that removes the selected media from saved media.',
-});
 const logger = new Logger('MediaMenuData');
 
 function showMediaErrorModal(i18n: I18n, message: MessageDescriptor, dataFlx: string, defer = false): void {
@@ -309,7 +282,6 @@ export interface MediaMenuDataProps {
 	originalSrc: string;
 	proxyURL?: string;
 	type: MediaType;
-	contentHash?: string | null;
 	attachmentId?: string;
 	embedIndex?: number;
 	defaultName?: string;
@@ -545,7 +517,6 @@ export function useMediaMenuData(props: MediaMenuDataProps, options: MediaMenuDa
 		originalSrc,
 		proxyURL,
 		type,
-		contentHash,
 		attachmentId,
 		embedIndex,
 		defaultName,
@@ -556,39 +527,9 @@ export function useMediaMenuData(props: MediaMenuDataProps, options: MediaMenuDa
 	} = props;
 	const snapshotAttachments =
 		snapshotIndex !== undefined ? (message.messageSnapshots?.[snapshotIndex]?.attachments ?? []) : null;
-	const memes = useSyncExternalStore(
-		(listener) => {
-			const dispose = autorun(listener);
-			return () => dispose();
-		},
-		() => FavoriteMemes.memes,
-	);
-	const gifFavoriteState = useSyncExternalStore(
-		(listener) => {
-			const dispose = autorun(listener);
-			return () => dispose();
-		},
-		() => {
-			if (type !== 'gif' && type !== 'gifv') return 'none';
-			const useSavedMedia = FavoriteGif.saveGifFavoritesAsSavedMedia;
-			const hasUrl = FavoriteGif.hasUrl(originalSrc);
-			return `${useSavedMedia ? 'sm' : 'url'}:${hasUrl ? '1' : '0'}`;
-		},
-	);
-	const isGifFavoriteMedia = type === 'gif' || type === 'gifv';
-	const hasUrlOnlyGifFavorite = isGifFavoriteMedia && gifFavoriteState.endsWith(':1');
-	const hasSavedMediaFavorite = contentHash ? FavoriteMemeUtils.isFavorited(memes, {contentHash}) : false;
-	const isFavorited = isGifFavoriteMedia
-		? FavoriteGifUtils.isGifFavoriteActive({
-				hasUrlOnlyFavorite: hasUrlOnlyGifFavorite,
-				hasSavedMediaFavorite,
-				saveAsSavedMedia: gifFavoriteState.startsWith('sm:'),
-			})
-		: hasSavedMediaFavorite;
-	const favoritesEnabled = FavoritesRollout.enabled;
 	const favoriteTarget = useMemo(
 		() =>
-			favoritesEnabled && type !== 'file'
+			type !== 'file'
 				? mediaFavoriteTarget(i18n, {
 						channelId: snapshotIndex === undefined ? message.channelId : undefined,
 						messageId: snapshotIndex === undefined ? message.id : undefined,
@@ -606,7 +547,6 @@ export function useMediaMenuData(props: MediaMenuDataProps, options: MediaMenuDa
 					})
 				: null,
 		[
-			favoritesEnabled,
 			type,
 			message.channelId,
 			message.id,
@@ -623,7 +563,7 @@ export function useMediaMenuData(props: MediaMenuDataProps, options: MediaMenuDa
 			i18n,
 		],
 	);
-	const {toggle: toggleFavoriteItem, isFavorited: favoriteIsFavorited} = useFavoriteToggle(favoriteTarget);
+	const {toggle: toggleFavoriteItem, isFavorited} = useFavoriteToggle(favoriteTarget);
 	const currentUserId = Users.currentUserId;
 	const canManageMessages = Permission.can(Permissions.MANAGE_MESSAGES, {channelId: message.channelId});
 	const canEditAltText = useMemo(() => {
@@ -637,53 +577,6 @@ export function useMediaMenuData(props: MediaMenuDataProps, options: MediaMenuDa
 		const isMessageAuthor = currentUserId === message.author?.id;
 		return isMessageAuthor || canManageMessages;
 	}, [attachmentId, canManageMessages, currentUserId, message, snapshotAttachments, snapshotIndex]);
-	const handleAddToFavorites = useCallback(() => {
-		ModalCommands.pushAfterBottomSheetClose(
-			onClose,
-			modal(() => (
-				<AddFavoriteMemeModal
-					channelId={message.channelId}
-					messageId={message.id}
-					attachmentId={attachmentId}
-					embedIndex={embedIndex}
-					defaultName={
-						defaultName ||
-						FavoriteMemeUtils.deriveDefaultNameFromEmbedMedia(i18n, {
-							url: originalSrc,
-							proxy_url: originalSrc,
-							flags: 0,
-						})
-					}
-					defaultAltText={defaultAltText}
-					data-flx="ui.action-menu.items.media-menu-data.handle-add-to-favorites.add-favorite-meme-modal"
-				/>
-			)),
-		);
-	}, [message, attachmentId, embedIndex, defaultName, defaultAltText, originalSrc, onClose, i18n]);
-	const handleAddToUrlOnlyGifFavorites = useCallback(() => {
-		if (!originalSrc) return;
-		FavoriteGifCommands.addFavoriteGifFromMedia(i18n, {
-			url: originalSrc,
-			proxyUrl: proxyURL ?? originalSrc,
-			width: naturalWidth ?? 0,
-			height: naturalHeight ?? 0,
-			media: {},
-			placeholder: null,
-		});
-		onClose();
-	}, [i18n, naturalHeight, naturalWidth, onClose, originalSrc, proxyURL]);
-	const handleRemoveFromUrlOnlyGifFavorites = useCallback(() => {
-		if (!originalSrc) return;
-		FavoriteGifCommands.removeFavoriteGifByUrl(i18n, originalSrc);
-		onClose();
-	}, [i18n, onClose, originalSrc]);
-	const handleRemoveFromFavorites = useCallback(async () => {
-		if (!contentHash) return;
-		const meme = memes.find((m) => m.contentHash === contentHash);
-		if (!meme) return;
-		await FavoriteMemeCommands.deleteFavoriteMeme(i18n, meme.id);
-		onClose();
-	}, [contentHash, memes, onClose, i18n]);
 	const handleEditAltText = useCallback(() => {
 		if (!canEditAltText || !attachmentId) return;
 		const attachmentSource = snapshotAttachments ?? message.attachments;
@@ -777,103 +670,24 @@ export function useMediaMenuData(props: MediaMenuDataProps, options: MediaMenuDa
 			copyLabel,
 			downloadLabel,
 		}),
-		[isFavorited, copyLabel, downloadLabel],
+		[copyLabel, downloadLabel],
 	);
 	const groups = useMemo(() => {
 		const result: Array<MenuGroupType> = [];
-		if (favoritesEnabled) {
-			if (favoriteTarget) {
-				result.push({
-					items: [
-						{
-							id: mediaMenuItemIds.favorite,
-							icon: <FavoriteIcon size={20} data-flx="ui.action-menu.items.media-menu-data.groups.favorite-icon" />,
-							label: i18n._(
-								favoriteIsFavorited
-									? REMOVE_FROM_FAVORITES_COLLECTION_DESCRIPTOR
-									: ADD_TO_FAVORITES_COLLECTION_DESCRIPTOR,
-							),
-							onClick: () => {
-								toggleFavoriteItem();
-								onClose();
-							},
+		if (favoriteTarget) {
+			result.push({
+				items: [
+					{
+						id: mediaMenuItemIds.favorite,
+						icon: <FavoriteIcon size={20} data-flx="ui.action-menu.items.media-menu-data.groups.favorite-icon" />,
+						label: i18n._(
+							isFavorited ? REMOVE_FROM_FAVORITES_COLLECTION_DESCRIPTOR : ADD_TO_FAVORITES_COLLECTION_DESCRIPTOR,
+						),
+						onClick: () => {
+							toggleFavoriteItem();
+							onClose();
 						},
-					],
-				});
-			}
-		} else if (isGifFavoriteMedia) {
-			result.push({
-				items: [
-					hasUrlOnlyGifFavorite
-						? {
-								id: `${mediaMenuItemIds.favorite}-url`,
-								icon: (
-									<FavoriteIcon
-										filled
-										size={20}
-										data-flx="ui.action-menu.items.media-menu-data.groups.favorite-icon.url-remove"
-									/>
-								),
-								label: i18n._(REMOVE_FROM_URL_ONLY_GIF_FAVORITES_DESCRIPTOR),
-								onClick: handleRemoveFromUrlOnlyGifFavorites,
-							}
-						: {
-								id: `${mediaMenuItemIds.favorite}-url`,
-								icon: (
-									<FavoriteIcon
-										size={20}
-										data-flx="ui.action-menu.items.media-menu-data.groups.favorite-icon.url-add"
-									/>
-								),
-								label: i18n._(ADD_TO_URL_ONLY_GIF_FAVORITES_DESCRIPTOR),
-								onClick: handleAddToUrlOnlyGifFavorites,
-							},
-					hasSavedMediaFavorite
-						? {
-								id: `${mediaMenuItemIds.favorite}-saved-media`,
-								icon: (
-									<FavoriteIcon
-										filled
-										size={20}
-										data-flx="ui.action-menu.items.media-menu-data.groups.favorite-icon.saved-media-remove"
-									/>
-								),
-								label: i18n._(REMOVE_FROM_SAVED_MEDIA_DESCRIPTOR),
-								onClick: handleRemoveFromFavorites,
-							}
-						: {
-								id: `${mediaMenuItemIds.favorite}-saved-media`,
-								icon: (
-									<FavoriteIcon
-										size={20}
-										data-flx="ui.action-menu.items.media-menu-data.groups.favorite-icon.saved-media-add"
-									/>
-								),
-								label: i18n._(ADD_TO_SAVED_MEDIA_DESCRIPTOR),
-								onClick: handleAddToFavorites,
-							},
-				],
-			});
-		} else {
-			result.push({
-				items: [
-					isFavorited
-						? {
-								id: mediaMenuItemIds.favorite,
-								icon: (
-									<FavoriteIcon filled size={20} data-flx="ui.action-menu.items.media-menu-data.groups.favorite-icon" />
-								),
-								label: i18n._(REMOVE_FROM_FAVORITES_DESCRIPTOR),
-								onClick: handleRemoveFromFavorites,
-							}
-						: {
-								id: mediaMenuItemIds.favorite,
-								icon: (
-									<FavoriteIcon size={20} data-flx="ui.action-menu.items.media-menu-data.groups.favorite-icon--2" />
-								),
-								label: i18n._(ADD_TO_FAVORITES_DESCRIPTOR),
-								onClick: handleAddToFavorites,
-							},
+					},
 				],
 			});
 		}
@@ -895,7 +709,7 @@ export function useMediaMenuData(props: MediaMenuDataProps, options: MediaMenuDa
 			});
 		}
 		if (isMediaDownloadHidden(message.channelId, type)) return result;
-		const showCopy = !favoritesEnabled || type === 'image';
+		const showCopy = type === 'image';
 		result.push({
 			items: [
 				...(showCopy
@@ -940,9 +754,7 @@ export function useMediaMenuData(props: MediaMenuDataProps, options: MediaMenuDa
 		});
 		return result;
 	}, [
-		favoritesEnabled,
 		favoriteTarget,
-		favoriteIsFavorited,
 		toggleFavoriteItem,
 		onClose,
 		isFavorited,
@@ -952,13 +764,6 @@ export function useMediaMenuData(props: MediaMenuDataProps, options: MediaMenuDa
 		openLinkLabel,
 		type,
 		message,
-		isGifFavoriteMedia,
-		hasUrlOnlyGifFavorite,
-		hasSavedMediaFavorite,
-		handleAddToFavorites,
-		handleAddToUrlOnlyGifFavorites,
-		handleRemoveFromUrlOnlyGifFavorites,
-		handleRemoveFromFavorites,
 		handleEditAltText,
 		handleCopyMedia,
 		handleDownloadMedia,

@@ -433,12 +433,7 @@ export const LexicalChannelTextareaContent = observer(
 					sendOptimisticMessage(messageData, sendOptions);
 					return;
 				}
-				onSubmitOverride(
-					messageData.content,
-					sendOptions.hasAttachments,
-					messageData.stickers ?? [],
-					sendOptions.favoriteMemeId,
-				);
+				onSubmitOverride(messageData.content, sendOptions.hasAttachments, messageData.stickers ?? []);
 			},
 			[onSubmitOverride, sendOptimisticMessage],
 		);

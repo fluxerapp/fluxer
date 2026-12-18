@@ -7,8 +7,6 @@ import type {ChannelRecipientAddPayload} from '@app/features/channel/events/Chan
 import type {ChannelRecipientRemovePayload} from '@app/features/channel/events/ChannelRecipientRemove';
 import type {ChannelUpdatePayload} from '@app/features/channel/events/ChannelUpdate';
 import type {ChannelUpdateBulkPayload} from '@app/features/channel/events/ChannelUpdateBulk';
-import type {FavoriteMemeDeletePayload} from '@app/features/expressions/events/FavoriteMemeDelete';
-import type {FavoriteMemeWire} from '@app/features/expressions/models/FavoriteMeme';
 import type {ReadyPayload} from '@app/features/gateway/events/GatewayReady';
 import type {
 	SnapshotThreadDeletePayload,
@@ -57,7 +55,6 @@ export interface SnapshotUserConnectionsUpdatePayload {
 	readonly connections: ConnectionListResponse;
 }
 
-export type SnapshotFavoriteMemeDeletePayload = FavoriteMemeDeletePayload;
 export type SnapshotChannelUpdatePayload = ChannelUpdatePayload;
 export type SnapshotChannelDeletePayload = ChannelDeletePayload;
 export type SnapshotChannelPinsUpdatePayload = ChannelPinsUpdatePayload;
@@ -122,9 +119,6 @@ interface SnapshotDispatchDataMap {
 	readonly RELATIONSHIP_REMOVE: SnapshotRelationshipRemovePayload;
 	readonly USER_UPDATE: UserUpdatePayload;
 	readonly PRESENCE_UPDATE: PresenceRecord;
-	readonly FAVORITE_MEME_CREATE: FavoriteMemeWire;
-	readonly FAVORITE_MEME_UPDATE: FavoriteMemeWire;
-	readonly FAVORITE_MEME_DELETE: FavoriteMemeDeletePayload;
 	readonly VOICE_STATE_UPDATE: SnapshotVoiceStateUpdatePayload;
 	readonly THREAD_CREATE: SnapshotThreadWire;
 	readonly THREAD_UPDATE: SnapshotThreadWire;
@@ -176,9 +170,6 @@ const SnapshotDispatchEvent = Object.freeze({
 	RELATIONSHIP_REMOVE: 'RELATIONSHIP_REMOVE',
 	USER_UPDATE: 'USER_UPDATE',
 	PRESENCE_UPDATE: 'PRESENCE_UPDATE',
-	FAVORITE_MEME_CREATE: 'FAVORITE_MEME_CREATE',
-	FAVORITE_MEME_UPDATE: 'FAVORITE_MEME_UPDATE',
-	FAVORITE_MEME_DELETE: 'FAVORITE_MEME_DELETE',
 	VOICE_STATE_UPDATE: 'VOICE_STATE_UPDATE',
 	THREAD_CREATE: 'THREAD_CREATE',
 	THREAD_UPDATE: 'THREAD_UPDATE',

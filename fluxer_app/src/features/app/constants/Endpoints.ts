@@ -280,8 +280,6 @@ export const Endpoints = {
 	USER_ENTRANCE_SOUND: (soundId: string) => `/users/@me/entrance-sounds/${soundId}`,
 	USER_ENTRANCE_SOUND_SELECTIONS: '/users/@me/entrance-sound-selections',
 	VOICE_CHANNEL_ENTRANCE_SOUND: (channelId: string) => `/voice/channels/${channelId}/entrance-sound`,
-	USER_FAVORITE_MEMES: (query = ME) => `/users/${query}/memes`,
-	USER_FAVORITE_MEME: (query = ME, memeId: string) => `/users/${query}/memes/${memeId}`,
 	USER_FAVORITE_GIFS_RESOLVE: (query = ME) => `/users/${query}/favorite-gifs/resolve`,
 	USER_FAVORITES: (query = ME) => `/users/${query}/favorites`,
 	USER_FAVORITES_BOOT: (query = ME) => `/users/${query}/favorites/boot`,
@@ -291,8 +289,6 @@ export const Endpoints = {
 	USER_FAVORITES_UPLOAD: (query = ME) => `/users/${query}/favorites/upload`,
 	USER_FAVORITE_ITEM: (query = ME, itemId: string) => `/users/${query}/favorites/${itemId}`,
 	USER_FAVORITE_ITEM_FILE: (query = ME, itemId: string) => `/users/${query}/favorites/${itemId}/file`,
-	CHANNEL_MESSAGE_FAVORITE_MEMES: (channelId: string, messageId: string) =>
-		`/channels/${channelId}/messages/${messageId}/memes`,
 	STREAM_PREVIEW: (streamKey: string) => `/streams/${streamKey}/preview`,
 	STREAM_PREVIEW_UPLOAD_URL: (streamKey: string) => `/streams/${streamKey}/preview/upload-url`,
 	USER_SETTINGS: '/users/@me/settings',

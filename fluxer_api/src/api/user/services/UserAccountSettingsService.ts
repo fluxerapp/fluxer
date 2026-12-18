@@ -11,7 +11,6 @@ import {
 } from '@app/api/BrandedTypes';
 import type {ChannelOverride, UserGuildSettingsRow} from '@app/api/database/types/UserTypes';
 import {type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
-import {favoritesIsWritten} from '@app/api/favorites/FavoritesConfig';
 import {diffGifEntries, favoriteGifEntries} from '@app/api/favorites/FavoritesGifSync';
 import {enqueueFavoritesGifSync} from '@app/api/favorites/FavoritesJobs';
 import {getFavorites} from '@app/api/favorites/FavoritesModule';
@@ -335,7 +334,7 @@ export class UserAccountSettingsService {
 		next: string,
 		allowRemovals: boolean,
 	): Promise<void> {
-		if (!favoritesIsWritten() || stored === next) return;
+		if (stored === next) return;
 		const diff = diffGifEntries(favoriteGifEntries(stored), favoriteGifEntries(next), allowRemovals);
 		const changes = diff.added.length + diff.removed.length;
 		if (changes === 0) return;

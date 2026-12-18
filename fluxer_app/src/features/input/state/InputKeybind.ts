@@ -2,7 +2,6 @@
 
 import type {HoldAction} from '@app/features/app/keybindings/utils/RuntimeKeybinds';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {COPY_TEXT_DESCRIPTOR, DELETE_MESSAGE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import AccountKeybinds from '@app/features/input/state/AccountKeybinds';
 import GlobalShortcuts from '@app/features/input/state/GlobalShortcuts';
@@ -102,7 +101,6 @@ import {
 	TOGGLE_MUTE_DESCRIPTOR,
 	TOGGLE_PINNED_MESSAGES_DESCRIPTOR,
 	TOGGLE_QUICK_SWITCHER_DESCRIPTOR,
-	TOGGLE_SAVED_MEDIA_DESCRIPTOR,
 	TOGGLE_THE_DOWNLOADS_PANEL_DESCRIPTOR,
 	TOGGLE_THE_EMOJI_PICKER_DESCRIPTOR,
 	TOGGLE_THE_GIF_PICKER_DESCRIPTOR,
@@ -896,8 +894,8 @@ const getDefaultKeybinds = (
 		},
 		{
 			action: 'chat_toggle_saved_media',
-			label: i18n._(FavoritesRollout.enabled ? TOGGLE_FAVORITES_DESCRIPTOR : TOGGLE_SAVED_MEDIA_DESCRIPTOR),
-			combo: {key: FavoritesRollout.enabled ? 'f' : 'g', ctrlOrMeta: true, shift: true},
+			label: i18n._(TOGGLE_FAVORITES_DESCRIPTOR),
+			combo: {key: 'f', ctrlOrMeta: true, shift: true},
 			section: 'chat',
 		},
 		{

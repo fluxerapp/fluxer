@@ -138,9 +138,7 @@ export const MoreOptionsSheet: React.FC<MoreOptionsSheetProps> = ({
 		if (showFavorites && !isPersonalNotes) {
 			commonItems.push({
 				id: 'favorite',
-				icon: (
-					<FavoriteIcon filled={isFavorited} size={20} data-flx="channel.channel-details-bottom-sheet.favorite-icon" />
-				),
+				icon: <FavoriteIcon size={20} data-flx="channel.channel-details-bottom-sheet.favorite-icon" />,
 				label: isFavorited ? i18n._(removeFromFavoriteChannelsDescriptor()) : i18n._(addToFavoriteChannelsDescriptor()),
 				onClick: () => {
 					onToggleFavorite();

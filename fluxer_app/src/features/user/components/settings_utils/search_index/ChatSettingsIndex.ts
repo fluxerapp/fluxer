@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {
 	HIDE_MUTED_CHANNELS_DESCRIPTOR,
 	MARK_AS_READ_DESCRIPTOR,
@@ -28,7 +27,6 @@ import {
 	CONVERT_EMOTICONS_TO_EMOJI_DESCRIPTOR,
 	HIDE_MUTED_CHANNELS_BY_DEFAULT_DESCRIPTOR,
 	KEEP_ATTACHMENTS_WHEN_CLEARING_AN_EDIT_DESCRIPTOR,
-	SAVE_GIF_FAVORITES_AS_SAVED_MEDIA_DESCRIPTOR,
 	SCROLL_TO_BOTTOM_WHEN_SENDING_A_MESSAGE_DESCRIPTOR,
 	SEQUENTIAL_FILE_SEND_DESCRIPTOR,
 	SKIP_MARK_ALL_AS_READ_CONFIRMATION_DESCRIPTOR,
@@ -64,38 +62,6 @@ const AUTOMATICALLY_SEND_GIFS_FROM_THE_PICKER_WITHOUT_CONFIRMATION_DESCRIPTOR = 
 	comment: 'Settings search entry description. One-line summary of what the settings search entry controls.',
 });
 
-const FAVORITE_ANIMATION_DESCRIPTOR = msg({
-	message: 'Favorite animation',
-	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
-});
-const FAVORITE_ANIMATIONS_DESCRIPTOR = msg({
-	message: 'Favorite animations',
-	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
-});
-const ANIMATION_FAVORITES_DESCRIPTOR = msg({
-	message: 'Animation favorites',
-	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
-});
-const SAVED_MEDIA_DESCRIPTOR = msg({
-	message: 'Saved media',
-	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
-});
-const STAR_ANIMATION_DESCRIPTOR = msg({
-	message: 'Star animation',
-	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
-});
-const ANIMATION_SAVING_DESCRIPTOR = msg({
-	message: 'Animation saving',
-	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
-});
-const SAVE_ANIMATION_DESCRIPTOR = msg({
-	message: 'Save animation',
-	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
-});
-const CHOOSE_HOW_STARRED_GIF_FAVORITES_ARE_STORED_DESCRIPTOR = msg({
-	message: 'Choose how starred GIF favorites are stored',
-	comment: 'Settings search entry description. One-line summary of what the settings search entry controls.',
-});
 const MEDIA_BUTTONS_DESCRIPTOR = msg({
 	message: 'Media buttons',
 	comment: 'Settings search entry label. Names the settings search entry in the settings UI.',
@@ -485,27 +451,6 @@ export const chatSettingsIndex: Array<SearchableSettingDescriptor> = [
 		tags: ['chat', 'media'],
 	},
 	{
-		id: 'chat-settings-save-gif-favorites',
-		tabType: 'chat_settings',
-		label: SAVE_GIF_FAVORITES_AS_SAVED_MEDIA_DESCRIPTOR,
-		keywords: [
-			ANIMATION_DESCRIPTOR,
-			ANIMATIONS_DESCRIPTOR,
-			FAVORITE_ANIMATION_DESCRIPTOR,
-			FAVORITE_ANIMATIONS_DESCRIPTOR,
-			ANIMATION_FAVORITES_DESCRIPTOR,
-			SAVED_MEDIA_DESCRIPTOR,
-			STAR_ANIMATION_DESCRIPTOR,
-			ANIMATION_BEHAVIOR_DESCRIPTOR,
-			ANIMATION_SAVING_DESCRIPTOR,
-			SAVE_ANIMATION_DESCRIPTOR,
-		],
-		description: CHOOSE_HOW_STARRED_GIF_FAVORITES_ARE_STORED_DESCRIPTOR,
-		audience: 'advanced',
-		tags: ['chat', 'media'],
-		isVisible: () => !FavoritesRollout.enabled,
-	},
-	{
 		id: 'chat-settings-media-buttons',
 		tabType: 'chat_settings',
 		label: MEDIA_BUTTONS_DESCRIPTOR,
@@ -634,12 +579,7 @@ export const chatSettingsIndex: Array<SearchableSettingDescriptor> = [
 		tabType: 'chat_settings',
 		sectionId: 'input',
 		label: EXPRESSION_AUTOCOMPLETE_DESCRIPTOR,
-		keywords: [
-			COLON_AUTOCOMPLETE_DESCRIPTOR,
-			EMOJI_AUTOCOMPLETE_DESCRIPTOR,
-			STICKER_AUTOCOMPLETE_DESCRIPTOR,
-			SAVED_MEDIA_DESCRIPTOR,
-		],
+		keywords: [COLON_AUTOCOMPLETE_DESCRIPTOR, EMOJI_AUTOCOMPLETE_DESCRIPTOR, STICKER_AUTOCOMPLETE_DESCRIPTOR],
 		description: PICK_WHAT_SHOWS_UP_WHEN_TYPING_A_COLON_DESCRIPTOR,
 		audience: 'advanced',
 		tags: ['chat'],
@@ -649,13 +589,7 @@ export const chatSettingsIndex: Array<SearchableSettingDescriptor> = [
 		tabType: 'chat_settings',
 		sectionId: 'input',
 		label: MESSAGE_INPUT_BUTTONS_DESCRIPTOR,
-		keywords: [
-			COMPOSER_BUTTONS_DESCRIPTOR,
-			GIF_BUTTON_DESCRIPTOR,
-			EMOJI_BUTTON_DESCRIPTOR,
-			SEND_BUTTON_DESCRIPTOR,
-			SAVED_MEDIA_DESCRIPTOR,
-		],
+		keywords: [COMPOSER_BUTTONS_DESCRIPTOR, GIF_BUTTON_DESCRIPTOR, EMOJI_BUTTON_DESCRIPTOR, SEND_BUTTON_DESCRIPTOR],
 		description: PICK_WHICH_BUTTONS_SHOW_IN_THE_MESSAGE_INPUT_DESCRIPTOR,
 		audience: 'advanced',
 		tags: ['chat'],

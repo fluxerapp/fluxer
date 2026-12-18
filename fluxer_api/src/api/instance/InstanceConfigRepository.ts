@@ -17,7 +17,12 @@ import type {InstanceConfigurationRow} from '@app/api/database/types/InstanceCon
 import {syncChannelThreadsConfig} from '@app/api/experiment/ChannelThreadsGate';
 import {setCachedGuildVisitsConfig} from '@app/api/experiment/GuildVisitsGate';
 import {setCachedSelfAssignableRolesConfig} from '@app/api/experiment/SelfAssignableRolesGate';
-import {setCachedFavoritesConfig} from '@app/api/favorites/FavoritesConfig';
+import {
+	finalFavoritesRow,
+	readStoredFavoritesState,
+	type StoredFavoritesState,
+	setFavoritesBackfillEpoch,
+} from '@app/api/favorites/FavoritesConfig';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
 import {resolveAccountIdentity, setCachedAccountIdentity} from '@app/api/instance/AccountIdentityModeCache';
 import {
@@ -153,7 +158,6 @@ import {
 	type DomainMigrationConfig,
 	DomainMigrationConfigSchema,
 } from '@fluxer/schema/src/domains/admin/DomainMigrationSchemas';
-import {type FavoritesConfig, FavoritesConfigSchema} from '@fluxer/schema/src/domains/admin/FavoritesConfigSchemas';
 import {
 	type GatewayRolloutConfig,
 	GatewayRolloutConfigSchema,
@@ -633,7 +637,6 @@ type StoredConfigSection =
 	| 'guild visits'
 	| 'self-assignable roles'
 	| 'stage channels'
-	| 'favorites'
 	| 'channel threads'
 	| 'experiment delivery'
 	| 'instance policy'
@@ -1003,10 +1006,6 @@ function parseStoredSelfAssignableRolesConfig(raw: string | null): SelfAssignabl
 
 function parseStoredStageChannelsConfig(raw: string | null): StageChannelsConfig {
 	return parseStoredConfigOrDefault(StageChannelsConfigSchema, raw, 'stage channels');
-}
-
-function parseStoredFavoritesConfig(raw: string | null): FavoritesConfig {
-	return parseStoredConfigOrDefault(FavoritesConfigSchema, raw, 'favorites');
 }
 
 const StoredChannelThreadsVersionSchema = z.object({config_version: z.number().int().min(0)});
@@ -1967,7 +1966,7 @@ export class InstanceConfigRepository {
 			parseStoredSelfAssignableRolesConfig(snapshot.get(SELF_ASSIGNABLE_ROLES_CONFIG_KEY) ?? null),
 		);
 		setCachedStageChannelsConfig(parseStoredStageChannelsConfig(snapshot.get(STAGE_CHANNELS_CONFIG_KEY) ?? null));
-		setCachedFavoritesConfig(parseStoredFavoritesConfig(snapshot.get(FAVORITES_CONFIG_KEY) ?? null));
+		setFavoritesBackfillEpoch(snapshot.get(FAVORITES_CONFIG_KEY) ?? null);
 		syncChannelThreadsConfig(snapshot.get(CHANNEL_THREADS_CONFIG_KEY) ?? null, parseStoredChannelThreadsConfig);
 		parseStoredExperimentDeliveryConfig(snapshot.get(EXPERIMENT_DELIVERY_CONFIG_KEY) ?? null);
 		parseStoredInstancePolicyConfig(snapshot.get(INSTANCE_POLICY_CONFIG_KEY) ?? null);
@@ -2045,7 +2044,7 @@ export class InstanceConfigRepository {
 		setCachedGuildVisitsConfig(null);
 		setCachedSelfAssignableRolesConfig(null);
 		setCachedStageChannelsConfig(null);
-		setCachedFavoritesConfig(null);
+		setFavoritesBackfillEpoch(null);
 		syncChannelThreadsConfig(null, parseStoredChannelThreadsConfig);
 		const shutdown = this.shutdown();
 		this.configCache = this.createConfigCache(shutdown);
@@ -2629,28 +2628,15 @@ export class InstanceConfigRepository {
 		return config;
 	}
 
-	async getFavoritesConfig(): Promise<FavoritesConfig> {
-		const config = parseStoredFavoritesConfig(await this.getConfig(FAVORITES_CONFIG_KEY));
-		setCachedFavoritesConfig(config);
-		return config;
+	async readStoredFavoritesState(): Promise<StoredFavoritesState> {
+		return readStoredFavoritesState(await this.fetchConfigFromDatabase(FAVORITES_CONFIG_KEY));
 	}
 
-	async refreshFavoritesConfig(): Promise<FavoritesConfig> {
-		const config = parseStoredFavoritesConfig(await this.fetchConfigFromDatabase(FAVORITES_CONFIG_KEY));
-		setCachedFavoritesConfig(config);
-		return config;
-	}
-
-	async updateFavoritesConfig(patch: Partial<FavoritesConfig>): Promise<FavoritesConfig> {
-		const config = await this.updateStoredConfig(FAVORITES_CONFIG_KEY, (raw) =>
-			validateStoredConfig(
-				FavoritesConfigSchema,
-				{...parseStoredFavoritesConfig(raw), ...omitUndefined(patch)},
-				'favorites',
-			),
+	async finalizeFavoritesState(): Promise<void> {
+		const row = await this.updateStoredConfig(FAVORITES_CONFIG_KEY, (raw) =>
+			finalFavoritesRow(readStoredFavoritesState(raw)),
 		);
-		setCachedFavoritesConfig(config);
-		return config;
+		setFavoritesBackfillEpoch(JSON.stringify(row));
 	}
 
 	async ensureAccountsDefaults(): Promise<void> {

@@ -152,7 +152,6 @@ const VoiceMessagePlayer: React.FC<VoiceMessagePlayerProps> = observer(
 						sourceChannel={messageViewContext?.channel}
 						originalSrc={src}
 						type="audio"
-						contentHash={contentHash}
 						attachmentId={attachmentId}
 						snapshotIndex={snapshotIndex}
 						onClose={onClose}

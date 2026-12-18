@@ -57,7 +57,6 @@ function build(): FavoritesModule {
 		},
 		findUser,
 		ensureReady: (userId) => backfill!.ensureReady(userId),
-		afterLegacyViewChange: (row, change) => legacy.writeThrough(row, change),
 	});
 	const gifSync = new FavoritesGifSync(service, findUser, async (userId) => {
 		const settings = await getUserRepository().findSettings(userId);
@@ -84,4 +83,9 @@ export function getFavorites(channel?: ChannelService): FavoritesModule {
 	if (channel && channelServiceRef === null) channelServiceRef = channel;
 	cached ??= build();
 	return cached;
+}
+
+export function resetFavoritesForTesting(): void {
+	channelServiceRef = null;
+	cached = null;
 }

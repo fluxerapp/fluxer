@@ -305,7 +305,6 @@ const EmbedVideo: FC<EmbedVideoProps> = observer(
 						sourceChannel={messageViewContext?.channel}
 						originalSrc={src}
 						type="video"
-						contentHash={contentHash}
 						attachmentId={attachmentId}
 						embedIndex={embedIndex}
 						defaultName={defaultName}

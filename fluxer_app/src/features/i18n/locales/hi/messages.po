@@ -1831,10 +1831,6 @@ msgstr "{count, plural, one {आप पहले से ही इस वॉइ�
 msgid "{count, plural, one {You're already using the one allowed connection for this voice channel. Switch to this device or cancel.} other {You're already using all # allowed connections for this voice channel. Switch to this device or cancel.}}"
 msgstr "{count, plural, one {आप इस वॉइस चैनल के लिए पहले से ही एक अनुमत कनेक्शन का इस्तेमाल कर रहे हैं। इस डिवाइस पर स्विच करें या रद्द करें।} other {आप इस वॉइस चैनल के लिए पहले से ही सभी # अनुमत कनेक्शन का इस्तेमाल कर रहे हैं। इस डिवाइस पर स्विच करें या रद्द करें।}}"
 
-#: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
-msgid "{count, plural, one {You're at the cap of # saved media item. Remove one to add another.} other {You're at the cap of # saved media items. Remove one to add another.}}"
-msgstr "{count, plural, one {आप # सेव किए गए मीडिया आइटम की सीमा पर हैं। दूसरा जोड़ने के लिए एक हटाएँ।} other {आप # सेव किए गए मीडिया आइटम की सीमा पर हैं। दूसरा जोड़ने के लिए एक हटाएँ।}}"
-
 #: src/features/guild/components/alerts/MaxGuildsModal.tsx
 msgid "{count, plural, one {You're in # community, the most you can join. Leave a community before joining another one.} other {You're in # communities, the most you can join. Leave a community before joining another one.}}"
 msgstr "{count, plural, one {आप अधिकतम संख्या में कम्युनिटी में शामिल हो चुके हैं (# कम्युनिटी)। किसी दूसरी कम्युनिटी में शामिल होने से पहले एक कम्युनिटी छोड़ दें।} other {आप अधिकतम संख्या में कम्युनिटी में शामिल हो चुके हैं (# कम्युनिटी)। किसी दूसरी कम्युनिटी में शामिल होने से पहले एक कम्युनिटी छोड़ दें।}}"
@@ -4807,18 +4803,6 @@ msgstr "पसंदीदा में जोड़ें"
 msgid "Add to group"
 msgstr "ग्रुप में जोड़ें"
 
-#. Action that adds the selected media to saved media.
-#. Action that adds the selected media to saved media.
-#: src/features/expressions/components/modals/AddFavoriteMemeModal.tsx
-#: src/features/ui/action_menu/items/MediaMenuData.tsx
-msgid "Add to saved media"
-msgstr "सेव किए गए मीडिया में जोड़ें"
-
-#. Media context menu action that saves a GIF favorite by URL without uploading it.
-#: src/features/ui/action_menu/items/MediaMenuData.tsx
-msgid "Add to URL-only GIF favorites"
-msgstr "सिर्फ़ URL वाले पसंदीदा GIF में जोड़ें"
-
 #. Button or menu action label in the add custom search engine modal. Keep it concise.
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
 msgid "Add translation provider"
@@ -4924,11 +4908,6 @@ msgstr "{name} टैग जोड़ा गया"
 msgid "Added to bookmarks"
 msgstr "बुकमार्क में जोड़ा गया"
 
-#. Toast confirming a GIF was added to favorites.
-#: src/features/expressions/commands/FavoriteGifCommands.ts
-msgid "Added to favorite GIFs"
-msgstr "पसंदीदा GIF में जोड़ा गया"
-
 #. Toast confirming an item was added to the favorites list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Added to favorites"
@@ -4938,11 +4917,6 @@ msgstr "पसंदीदा में जोड़ा गया"
 #: src/features/favorites/commands/FavoriteItemCommands.tsx
 msgid "Added to Favorites"
 msgstr "पसंदीदा में जोड़ा गया"
-
-#. Toast confirming a media was added to saved media (favorite memes).
-#: src/features/expressions/commands/FavoriteMemeCommands.tsx
-msgid "Added to saved media"
-msgstr "सेव किए गए मीडिया में जोड़ा गया"
 
 #. Progress toast while several links are added to Favorites one after another. Followed by a Cancel action.
 #: src/features/favorites/commands/FavoritesLinkCommands.tsx
@@ -5096,11 +5070,9 @@ msgstr "अलाइनमेंट कंट्रोल केवल चौड
 #. Column header in the notification overrides table. Short label for the All messages option. Standalone word; refers to "all messages".
 #. Date-range filter option meaning no time window is applied. Used on the community members page.
 #. Label for all categories in the Explore tabs and search filters.
-#. Short label in the channel and chat memes picker header. Keep it concise.
 #. Tab label in the DM friends view showing all friends.
 #: src/features/channel/components/direct_message/DMFriendsView.tsx
 #: src/features/channel/components/guild_members_page/GuildMembersPageDescriptors.ts
-#: src/features/channel/components/pickers/memes/MemesPickerHeader.tsx
 #: src/features/discovery/utils/DiscoveryCategoryLabels.ts
 #: src/features/guild/components/modals/GuildNotificationSettingsModal.tsx
 msgid "All"
@@ -5560,9 +5532,7 @@ msgctxt "alt text badge"
 msgid "ALT"
 msgstr "ALT"
 
-#. Form field label for the accessibility description of an image or video.
 #. Label of the field that describes a favorite for people using screen readers.
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Alt text"
 msgstr "ऑल्ट टेक्स्ट"
@@ -5573,11 +5543,6 @@ msgstr "ऑल्ट टेक्स्ट"
 #: src/features/messaging/components/modals/EditAltTextModal.tsx
 msgid "Alt text description"
 msgstr "ऑल्ट टेक्स्ट विवरण"
-
-#. Form validation error for an alt text that is too long.
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
-msgid "Alt text must be 500 characters or fewer"
-msgstr "ऑल्ट टेक्स्ट 500 वर्णों या उससे कम का होना चाहिए"
 
 #. Accessible label in the edit alt text modal. Keep it concise.
 #: src/features/messaging/components/modals/EditAltTextModal.tsx
@@ -5863,11 +5828,6 @@ msgstr "एनिमेशन व्यवहार"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Animation favorites"
-msgstr "पसंदीदा एनिमेशन"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Animation picker"
 msgstr "एनिमेशन पिकर"
 
@@ -5875,11 +5835,6 @@ msgstr "एनिमेशन पिकर"
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
 msgid "Animation playback"
 msgstr "एनिमेशन प्लेबैक"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Animation saving"
-msgstr "एनिमेशन सेव करना"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -7609,13 +7564,8 @@ msgstr "बुकमार्क"
 msgid "Bookmark message"
 msgstr "मैसेज को बुकमार्क करें"
 
-#. Description text in the saved messages content popout.
 #. Description text in the saved messages page.
-#. Description text in the saved messages page.
-#: src/features/channel/components/modals/BookmarksBottomSheet.tsx
 #: src/features/favorites/components/BookmarkMessages.ts
-#: src/features/messaging/components/pages/SavedMessagesPage.tsx
-#: src/features/messaging/components/popouts/SavedMessagesContent.tsx
 msgid "Bookmark messages to save them for later."
 msgstr "मैसेज बुकमार्क करें ताकि वे बाद के लिए सेव रहें।"
 
@@ -8278,9 +8228,7 @@ msgstr "यहाँ फ़ाइलें अपलोड नहीं की �
 #: src/features/connection/components/modals/AddConnectionModal.tsx
 #: src/features/connection/components/modals/EditConnectionModal.tsx
 #: src/features/emoji/components/emojis/EmojiListItem.tsx
-#: src/features/expressions/components/modals/AddFavoriteMemeModal.tsx
 #: src/features/expressions/components/modals/AddGuildStickerModal.tsx
-#: src/features/expressions/components/modals/EditFavoriteMemeModal.tsx
 #: src/features/expressions/components/modals/EditGuildStickerModal.tsx
 #: src/features/guild/components/modals/TransferOwnershipModal.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -8324,11 +8272,6 @@ msgstr "फ़्रेंड रिक्वेस्ट रद्द करे
 #: src/features/user/components/modals/FluxerTagChangeModal.tsx
 msgid "Cancel if you want to choose a different username instead."
 msgstr "अगर आप कोई दूसरा यूज़रनेम चुनना चाहते हैं, तो रद्द करें।"
-
-#. Danger button in the favorite GIF import modal. Stops the active import.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Cancel import"
-msgstr "इंपोर्ट रद्द करें"
 
 #. Action for stage moderators that takes back an open ask to go on stage, so the person keeps listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -9596,11 +9539,6 @@ msgstr "चुनें कि तारीख, समय और संख्य
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Choose how messages are displayed in chat channels."
 msgstr "चुनें कि चैट चैनलों में मैसेज कैसे दिखते हैं।"
-
-#. Settings search entry description. One-line summary of what the settings search entry controls.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Choose how starred GIF favorites are stored"
-msgstr "चुनें कि स्टार किए गए GIF पसंदीदा कैसे स्टोर किए जाते हैं"
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/LanguageIndex.ts
@@ -14063,7 +14001,6 @@ msgstr "बैटरी बचाने और डेटा इस्तेम�
 #. Button or menu action label in the channel and chat embed audio. Keep it concise. Keep the tone plain and specific.
 #. Button or menu action label in the channel and chat media container. Keep it concise. Keep the tone plain and specific.
 #. Button or menu action label in the messaging commands. Keep it concise. Keep the tone plain and specific.
-#. Confirm button label on the destructive delete-saved-media alert.
 #. Danger button label that confirms deleting a custom emoji.
 #. Destructive action label. Surface varies, see surrounding code for the specific object being deleted.
 #. Native Edit menu item that deletes the current selection. Imperative verb.
@@ -14071,7 +14008,6 @@ msgstr "बैटरी बचाने और डेटा इस्तेम�
 #. Tooltip for the custom emoji delete button.
 #: src/features/channel/components/embeds/media/EmbedAudio.tsx
 #: src/features/channel/components/embeds/media/MediaContainer.tsx
-#: src/features/channel/components/pickers/memes/DeleteMemeConfirmation.tsx
 #: src/features/emoji/components/emojis/EmojiListItem.tsx
 #: src/features/emoji/components/stickers/StickerGridItem.tsx
 #: src/features/messaging/commands/MessageCommands.tsx
@@ -14092,11 +14028,6 @@ msgstr "मिटाएँ"
 #: src/features/emoji/components/emojis/EmojiListItem.tsx
 msgid "Delete :{emojiName}:? Can't be undone."
 msgstr ":{emojiName}: मिटाएँ? इसे पहले जैसा नहीं किया जा सकता।"
-
-#. Body of the destructive delete confirmation alert in the saved media picker. memeName is the user-chosen name. Keep quotation marks.
-#: src/features/channel/components/pickers/memes/DeleteMemeConfirmation.tsx
-msgid "Delete \"{memeName}\"? Can't be undone."
-msgstr "\"{memeName}\" मिटाएँ? इसे पहले जैसा नहीं किया जा सकता।"
 
 #. Confirm dialog body before deleting a sticker.
 #: src/features/emoji/components/stickers/StickerGridItem.tsx
@@ -14203,11 +14134,6 @@ msgstr "इनवाइट मिटाएँ"
 msgid "Delete keybind"
 msgstr "शॉर्टकट मिटाएँ"
 
-#. Accessible label for the delete button on a saved media tile in the picker.
-#: src/features/channel/components/pickers/memes/MemeGridItem.tsx
-msgid "Delete media"
-msgstr "मीडिया मिटाएँ"
-
 #. Destructive action label for deleting a message.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Delete message"
@@ -14273,13 +14199,6 @@ msgstr "रीडायरेक्ट URI मिटाएँ"
 #: src/features/ui/action_menu/RoleContextMenu.tsx
 msgid "Delete role"
 msgstr "रोल मिटाएँ"
-
-#. Accessible label and tooltip for the delete button on a saved media tile in the mobile memes picker.
-#. Title of the destructive delete confirmation alert in the saved media (memes) picker.
-#: src/features/channel/components/MobileMemesPicker.tsx
-#: src/features/channel/components/pickers/memes/DeleteMemeConfirmation.tsx
-msgid "Delete saved media"
-msgstr "सेव किया गया मीडिया मिटाएँ"
 
 #. Accessible label of the button that removes a section in the self-assignable role editor. {sectionNumber} is the 1-based position of the section.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
@@ -14477,11 +14396,6 @@ msgstr "अस्वीकार करें"
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Describe it for people using screen readers"
 msgstr "स्क्रीन रीडर इस्तेमाल करने वालों के लिए इसका विवरण लिखें"
-
-#. Form helper text for the media alt text input.
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
-msgid "Describe the media"
-msgstr "मीडिया का वर्णन करें"
 
 #. Form helper text for the sticker description input.
 #: src/features/expressions/components/modals/sticker_form/StickerFormFields.tsx
@@ -16021,11 +15935,6 @@ msgstr "शॉर्टकट एडिट करें"
 msgid "Edit label"
 msgstr "लेबल बदलें"
 
-#. Tooltip on the edit button on a saved media tile in the picker.
-#: src/features/channel/components/pickers/memes/MemeGridItem.tsx
-msgid "Edit media"
-msgstr "मीडिया एडिट करें"
-
 #. Generic action label that opens the message edit composer.
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -16075,20 +15984,6 @@ msgstr "प्रकाशित मैसेज एडिट करें?"
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
 msgid "Edit reverse image search engine"
 msgstr "रिवर्स इमेज सर्च इंजन एडिट करें"
-
-#. Accessible label for the edit button on a saved media tile in the picker.
-#. Action that opens the editor for a saved media (favorite meme) entry.
-#. Button or menu action label in the channel and chat mobile memes picker. Keep it concise.
-#: src/features/channel/components/MobileMemesPicker.tsx
-#: src/features/channel/components/pickers/memes/MemeGridItem.tsx
-#: src/features/expressions/components/modals/EditFavoriteMemeModal.tsx
-msgid "Edit saved media"
-msgstr "सेव किया गया मीडिया एडिट करें"
-
-#. Accessible label for the edit saved media form.
-#: src/features/expressions/components/modals/EditFavoriteMemeModal.tsx
-msgid "Edit saved media form"
-msgstr "सेव किए गए मीडिया को एडिट करने का फ़ॉर्म"
 
 #. Button or menu action label in the add custom search engine modal. Keep it concise.
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
@@ -17625,11 +17520,6 @@ msgstr "आपके द्वारा भेजे गए सभी मैस�
 msgid "Export favorites"
 msgstr "पसंदीदा एक्सपोर्ट करें"
 
-#. Short label in the channel and chat gif picker header. Downloads favorite GIF URLs as a text file.
-#: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
-msgid "Export GIF URLs"
-msgstr "GIF URL एक्सपोर्ट करें"
-
 #. Row title and button in Settings > Themes that saves every theme and asset to one file, also used as its settings search entry.
 #: src/features/theme_settings/utils/ThemeSettingsMessageDescriptors.ts
 msgid "Export library"
@@ -18027,16 +17917,6 @@ msgstr "फ़ेविकॉन"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Favorite animation"
-msgstr "पसंदीदा एनिमेशन"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Favorite animations"
-msgstr "पसंदीदा एनिमेशन"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Favorite button"
 msgstr "पसंदीदा बटन"
 
@@ -18061,11 +17941,6 @@ msgstr "पसंदीदा चैनल"
 msgid "Favorite DM"
 msgstr "DM को पसंदीदा में जोड़ें"
 
-#. Emoji context menu action that adds the emoji to favorites.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Favorite emoji"
-msgstr "इमोजी को पसंदीदा में जोड़ें"
-
 #. Short label in the channel and chat gif picker header. Keep it concise.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
 msgid "Favorite GIFs"
@@ -18077,18 +17952,6 @@ msgstr "पसंदीदा GIF"
 #: src/features/ui/action_menu/items/ChannelMenuItems.tsx
 msgid "Favorite group DM"
 msgstr "ग्रुप DM को पसंदीदा में जोड़ें"
-
-#. Sticker context menu action that adds the sticker to favorites.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Favorite sticker"
-msgstr "स्टिकर को पसंदीदा में जोड़ें"
-
-#. Short label in the use virtual rows hook. Keep it concise.
-#. Short label in the use virtual rows hook. Keep it concise.
-#: src/features/channel/components/emoji_picker/hooks/useVirtualRows.ts
-#: src/features/channel/components/sticker_picker/hooks/useVirtualRows.ts
-msgid "Favorited"
-msgstr "पसंदीदा"
 
 #. Name of Favorites, the collection of images, GIFs, videos, stickers and links someone keeps. Used as a tab, a heading and a settings tab.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -19525,11 +19388,6 @@ msgstr "GIF खोज"
 #: src/features/app/components/setup/SetupServicesStep.tsx
 msgid "GIF search and YouTube previews"
 msgstr "GIF खोज और YouTube प्रीव्यू"
-
-#. Short label in the channel and chat import favorite gifs modal. Keep it concise.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "GIF URLs"
-msgstr "GIF URL"
 
 #. Filter that shows only GIF favorites.
 #. Generic tab / section / category label for animated GIFs.
@@ -21225,8 +21083,6 @@ msgstr "इमेज अपलोड"
 
 #. Filter that shows only image favorites.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#. Short label in the channel and chat memes picker header. Keep it concise.
-#: src/features/channel/components/pickers/memes/MemesPickerHeader.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Images"
@@ -21251,9 +21107,7 @@ msgstr "18+ चैनलों में इमेज और वीडियो 
 msgid "Images pasted from your clipboard are sent as attachments, and you don't have permission to attach files in this channel."
 msgstr "आपके क्लिपबोर्ड से पेस्ट की गई इमेज अटैचमेंट के तौर पर भेजी जाती हैं, और आपको इस चैनल में फ़ाइलें अटैच करने की अनुमति नहीं है।"
 
-#. Primary button in the favorite GIF import modal. Starts importing pasted GIF URLs.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Import"
 msgstr "इंपोर्ट करें"
@@ -21278,27 +21132,12 @@ msgstr "इंपोर्ट रद्द किया गया"
 msgid "Import cancelled."
 msgstr "इंपोर्ट रद्द किया गया।"
 
-#. Completion text in the favorite GIF import modal. importedCount is the number added; skippedCount is the number skipped.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Import complete. Added {importedCount, plural, one {# GIF} other {# GIFs}}, skipped {skippedCount, number} (duplicates or over the limit)."
-msgstr "इंपोर्ट पूरा हुआ। {importedCount, plural, one {# GIF जोड़ा गया} other {# GIF जोड़े गए}}, {skippedCount, number} छोड़े गए (डुप्लिकेट या सीमा पूरी हो गई)।"
-
-#. Completion text in the favorite GIF import modal. importedCount is the number added.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Import complete. Added {importedCount, plural, one {# GIF} other {# GIFs}}."
-msgstr "इंपोर्ट पूरा हुआ। {importedCount, plural, one {# GIF जोड़ा गया} other {# GIF जोड़े गए}}।"
-
 #. Title of the native file picker that imports CSS theme files on the desktop app. Imported files stay linked and update live when saved.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/theme_settings/components/QuickCssFiles.tsx
 #: src/features/theme_settings/components/YourThemesSection.tsx
 msgid "Import CSS"
 msgstr "CSS इंपोर्ट करें"
-
-#. Short label in the channel and chat import favorite gifs modal. Keep it concise.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Import favorite GIFs"
-msgstr "पसंदीदा GIF इंपोर्ट करें"
 
 #. Button in the empty Favorites tab and in Favorites settings that adds favorites from an exported .zip file.
 #: src/features/favorites/components/FavoritesMessages.ts
@@ -21311,20 +21150,10 @@ msgstr "पसंदीदा इंपोर्ट करें"
 msgid "Import folder"
 msgstr "फ़ोल्डर इंपोर्ट करें"
 
-#. Short label in the channel and chat gif picker header. Keep it concise.
-#: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
-msgid "Import GIFs"
-msgstr "GIF इंपोर्ट करें"
-
 #. Row title and button in Settings > Themes that adds themes and assets from a library file, also used as its settings search entry.
 #: src/features/theme_settings/utils/ThemeSettingsMessageDescriptors.ts
 msgid "Import library"
 msgstr "लाइब्रेरी इंपोर्ट करें"
-
-#. Button in the favorite GIF import modal after a completed import.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Import more"
-msgstr "और इंपोर्ट करें"
 
 #. Accessible label for the import-template form element. Used by assistive tech only.
 #: src/features/guild/components/modals/add_guild_modal/shared.ts
@@ -21368,11 +21197,6 @@ msgstr "{length, plural, one {# थीम फ़ाइल इंपोर्ट 
 #: src/features/theme_settings/components/ShareAndBackUpSection.tsx
 msgid "Imported {themes, plural, one {# theme} other {# themes}} and {assets, plural, one {# asset} other {# assets}}."
 msgstr "{themes, plural, one {# थीम} other {# थीम}} और {assets, plural, one {# एसेट} other {# एसेट}} इंपोर्ट किए गए।"
-
-#. Progress text in the favorite GIF import modal. processedCount is completed URLs, totalCount is queued URLs, importedCount is successfully added GIFs.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Importing… {processedCount, number} / {totalCount, number} processed, {importedCount, number} added."
-msgstr "इंपोर्ट हो रहा है… {processedCount, number} / {totalCount, number} प्रोसेस किए गए, {importedCount, number} जोड़े गए।"
 
 #. Filter category label in the mobile channel search sheet for the in: channel filter.
 #: src/features/channel/components/bottomsheets/ChannelSearchBottomSheet.tsx
@@ -22500,8 +22324,6 @@ msgid "Jump to first unread message"
 msgstr "पहले बिना पढ़े मैसेज पर जाएँ"
 
 #. Menu item that opens the message a favorite came from.
-#. Short label in the bookmarks bottom sheet. Keep it concise.
-#: src/features/channel/components/modals/BookmarksBottomSheet.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Jump to message"
 msgstr "मैसेज पर जाएँ"
@@ -24273,8 +24095,6 @@ msgstr "यह देखने वालों के लिए अनुकू�
 msgid "May include call audio from mixer apps"
 msgstr "मिक्सर ऐप से आने वाला कॉल ऑडियो भी शामिल हो सकता है"
 
-#. Short label in the max favorite memes modal.
-#: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
 #: src/features/expressions/components/modals/GiftAcceptModal.tsx
 msgid "Maybe later"
 msgstr "बाद में करें"
@@ -24335,11 +24155,6 @@ msgstr "18+ के रूप में चिह्नित नहीं कि
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
 msgid "Media in group chats and in direct messages from people who aren't your friends."
 msgstr "ग्रुप चैट में मीडिया, और उन लोगों के डायरेक्ट मैसेज में मीडिया जो आपके दोस्त नहीं हैं।"
-
-#. Plutonium page list item for the saved media limit.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Media items you can save for later"
-msgstr "मीडिया आइटम जिन्हें आप बाद के लिए सेव कर सकते हैं"
 
 #: src/features/input/utils/KeybindUtils.ts
 msgctxt "keyboard-key-name"
@@ -25027,11 +24842,6 @@ msgstr "{count, plural, one {# कैरेक्टर} other {# कैरे�
 #: src/features/channel/components/ChannelMessages.tsx
 msgid "Messages with {recipientName}"
 msgstr ""
-
-#. Plutonium page list item for the bookmark limit.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Messages you can bookmark"
-msgstr "ऐसे मैसेज जिन्हें आप बुकमार्क कर सकते हैं"
 
 #. Title of the error modal shown when an action fails because messaging is paused on the current account until the user completes one quick step described in an email. Keep the tone calm and friendly.
 #: src/features/user/utils/AccountLimitUtils.ts
@@ -25936,11 +25746,6 @@ msgstr "मेरा ऐप्लिकेशन"
 msgid "My awesome community"
 msgstr "मेरी शानदार कम्युनिटी"
 
-#. Form placeholder example for a media name input.
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
-msgid "My awesome media"
-msgstr "मेरा शानदार मीडिया"
-
 #. Form placeholder example for a sticker name input.
 #: src/features/expressions/components/modals/sticker_form/StickerFormFields.tsx
 msgid "My awesome sticker"
@@ -26004,7 +25809,6 @@ msgstr "name"
 #. Column header for custom emoji names.
 #. Field label in the theme details modal in Settings > Themes.
 #. Form field label for the name of the item being edited.
-#. Form field label for the name of the item being edited.
 #. Form label for the editable webhook display name.
 #. Form label for the name that messages from a followed announcement channel are posted under.
 #. Label for the instance name field in the setup wizard.
@@ -26019,7 +25823,6 @@ msgstr "name"
 #: src/features/channel/components/guild_members_page/MembersTableHeaderRow.tsx
 #: src/features/channel/components/modals/CategoryCreateModal.tsx
 #: src/features/emoji/components/emojis/EmojiListItem.tsx
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
 #: src/features/expressions/components/modals/sticker_form/StickerFormFields.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/BrandingSection.tsx
@@ -26031,8 +25834,6 @@ msgid "Name"
 msgstr "नाम"
 
 #. Form validation error shown when the name field is empty.
-#. Form validation error shown when the name field is empty.
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
 #: src/features/expressions/components/modals/sticker_form/StickerFormFields.tsx
 msgid "Name is required"
 msgstr "नाम ज़रूरी है"
@@ -26041,11 +25842,6 @@ msgstr "नाम ज़रूरी है"
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
 msgid "Name is required."
 msgstr "नाम ज़रूरी है।"
-
-#. Form validation error for a name that exceeds 100 characters.
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
-msgid "Name must be 100 characters or fewer"
-msgstr "नाम 100 वर्णों या उससे कम का होना चाहिए"
 
 #. Form validation error for a name that exceeds 30 characters.
 #: src/features/expressions/components/modals/sticker_form/StickerFormFields.tsx
@@ -26538,14 +26334,6 @@ msgstr "आपकी खोज से मेल खाने वाला को
 msgid "No blocked users"
 msgstr "कोई ब्लॉक किया गया यूज़र नहीं"
 
-#. Empty-state text in the saved messages content popout.
-#. Empty-state text in the saved messages page.
-#: src/features/channel/components/modals/BookmarksBottomSheet.tsx
-#: src/features/messaging/components/pages/SavedMessagesPage.tsx
-#: src/features/messaging/components/popouts/SavedMessagesContent.tsx
-msgid "No bookmarks"
-msgstr "कोई बुकमार्क नहीं"
-
 #. Title of the empty state in the list of bookmarked messages.
 #: src/features/favorites/components/BookmarkMessages.ts
 msgid "No bookmarks yet"
@@ -26922,13 +26710,9 @@ msgstr "अभी कोई अनुरोध नहीं"
 msgid "No response body received"
 msgstr "कोई रिस्पॉन्स बॉडी नहीं मिली"
 
-#. Empty state title in the mobile memes picker when the search query matches nothing.
-#. Empty-state text in the channel and chat memes picker view.
 #. Heading shown when the channel search query returned zero matches.
 #. Title when a search or filter in Favorites finds nothing.
 #: src/features/channel/components/channel_search_results/ChannelSearchResultsShared.tsx
-#: src/features/channel/components/MobileMemesPicker.tsx
-#: src/features/channel/components/pickers/memes/MemesPickerView.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "No results"
 msgstr "कोई नतीजा नहीं"
@@ -26968,13 +26752,6 @@ msgstr "\"{filter}\" से कोई नियम मेल नहीं खा
 #: src/features/theme_settings/components/QuickCssOutline.tsx
 msgid "No rules yet."
 msgstr "अभी कोई नियम नहीं।"
-
-#. Empty state title in the mobile memes picker when the user has saved nothing yet.
-#. Empty-state text in the channel and chat memes picker view.
-#: src/features/channel/components/MobileMemesPicker.tsx
-#: src/features/channel/components/pickers/memes/MemesPickerView.tsx
-msgid "No saved media"
-msgstr "कोई सेव किया गया मीडिया नहीं"
 
 #. Body of the screen-share-unsupported modal shown when xdg-desktop-portal returns no capturable sources.
 #: src/features/voice/components/alerts/ScreenShareUnsupportedModal.tsx
@@ -29252,11 +29029,6 @@ msgstr "{theOtherPlatform} टेम्पलेट URL पेस्ट कर�
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Paste and match style"
 msgstr "पेस्ट करें और स्टाइल मिलाएँ"
-
-#. Instruction text in the favorite GIF import modal.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Paste GIF URLs below, one per line."
-msgstr "नीचे GIF URL पेस्ट करें, हर लाइन में एक।"
 
 #. Placeholder of the field where people paste links to add to Favorites. Links can be on separate lines or separated by spaces or commas.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
@@ -32043,11 +31815,6 @@ msgstr "सूची से हटाएँ"
 msgid "Remove from recent instances"
 msgstr "हाल के इंस्टेंस से हटाएँ"
 
-#. Action that removes the selected media from saved media.
-#: src/features/ui/action_menu/items/MediaMenuData.tsx
-msgid "Remove from saved media"
-msgstr "सेव किए गए मीडिया से हटाएँ"
-
 #. Moderation action that removes the selected member from a thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "Remove from thread"
@@ -32057,11 +31824,6 @@ msgstr "थ्रेड से हटाएँ"
 #: src/features/ui/popout_window/PopoutTitlebar.tsx
 msgid "Remove from top"
 msgstr "सबसे ऊपर रखना बंद करें"
-
-#. Media context menu action that removes a GIF favorite saved by URL.
-#: src/features/ui/action_menu/items/MediaMenuData.tsx
-msgid "Remove from URL-only GIF favorites"
-msgstr "सिर्फ़ URL वाले पसंदीदा GIF से हटाएँ"
 
 #: src/features/channel/components/modals/EditGroupModal.tsx
 #: src/features/guild/components/modals/add_guild_modal/GuildCreateShared.tsx
@@ -32193,11 +31955,6 @@ msgstr "हटाया गया"
 msgid "Removed from bookmarks"
 msgstr "बुकमार्क से हटाया गया"
 
-#. Toast confirming a GIF was removed from favorites.
-#: src/features/expressions/commands/FavoriteGifCommands.ts
-msgid "Removed from favorite GIFs"
-msgstr "पसंदीदा GIF से हटाया गया"
-
 #. Toast confirming an item was removed from the favorites list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Removed from favorites"
@@ -32212,11 +31969,6 @@ msgstr "पसंदीदा से हटाया गया।"
 #: src/features/ui/action_menu/GroupDMContextMenu.tsx
 msgid "Removed from group"
 msgstr "ग्रुप से हटा दिया गया"
-
-#. Toast confirming a saved media entry was removed.
-#: src/features/expressions/commands/FavoriteMemeCommands.tsx
-msgid "Removed from saved media"
-msgstr "सेव किए गए मीडिया से हटा दिया गया"
 
 #. Activity log detail line under a community settings update, shown when the community stopped having an AFK channel, the voice channel idle members are moved to. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogGuildMessages.ts
@@ -33785,8 +33537,6 @@ msgstr "सैचुरेशन"
 #: src/features/channel/components/modals/RenameChannelModal.tsx
 #: src/features/connection/components/modals/EditConnectionModal.tsx
 #: src/features/emoji/components/emojis/EmojiListItem.tsx
-#: src/features/expressions/components/modals/AddFavoriteMemeModal.tsx
-#: src/features/expressions/components/modals/EditFavoriteMemeModal.tsx
 #: src/features/expressions/components/modals/EditGuildStickerModal.tsx
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 #: src/features/guild/components/modals/guild_tabs/GuildVanityURLTab.tsx
@@ -33822,11 +33572,6 @@ msgstr "रिकवरी किट सेव करें"
 msgid "Save all your themes and assets to one file."
 msgstr "अपनी सभी थीम और एसेट को एक फ़ाइल में सेव करें।"
 
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Save animation"
-msgstr "एनिमेशन सेव करें"
-
 #. Text button that keeps SMTP details even though the connection check failed.
 #: src/features/app/components/setup/SetupEmailSteps.tsx
 msgid "Save anyway"
@@ -33858,22 +33603,10 @@ msgstr "बदलाव सेव करें"
 msgid "Save favorite"
 msgstr "पसंदीदा में सेव करें"
 
-#. Settings search entry label. Names the settings search entry in the settings UI.
-#: src/features/user/utils/UserMessageDescriptors.ts
-msgid "Save GIF favorites as saved media"
-msgstr "GIF पसंदीदा को सेव किए गए मीडिया के तौर पर सेव करें"
-
 #. Primary button label in the icon crop modal.
 #: src/features/expressions/components/modals/AssetCropModal.tsx
 msgid "Save icon"
 msgstr "आइकॉन सेव करें"
-
-#. Button or menu action label in the channel and chat memes picker view. Keep it concise.
-#. Empty state body in the mobile memes picker explaining how to save media. Tone can be friendly.
-#: src/features/channel/components/MobileMemesPicker.tsx
-#: src/features/channel/components/pickers/memes/MemesPickerView.tsx
-msgid "Save some media from messages to get started!"
-msgstr "शुरू करने के लिए मैसेज से कुछ मीडिया सेव करें!"
 
 #. Row in the quick CSS editor shortcuts dialog.
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx
@@ -33900,19 +33633,9 @@ msgid "Saved accounts"
 msgstr "सेव किए गए अकाउंट"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Saved media"
-msgstr "सेव किया गया मीडिया"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Saved media autocomplete"
 msgstr "सेव किए गए मीडिया का ऑटो-कम्प्लीट"
-
-#. Error shown when the user picks a saved favourite media item while writing a new forum or media channel post.
-#: src/features/forum/utils/ForumMessageDescriptors.ts
-msgid "Saved media cannot start a post. Upload the file instead."
-msgstr "सेव किए गए मीडिया से पोस्ट शुरू नहीं की जा सकती। इसकी जगह फ़ाइल अपलोड करें।"
 
 #. Button or menu action label in the buttons tab. Keep it concise.
 #. Toast after saving the Operators' wall settings.
@@ -34457,11 +34180,6 @@ msgstr "रोल या सदस्य खोजें"
 msgid "Search roles or members…"
 msgstr "रोल या सदस्य खोजें…"
 
-#. Button or menu action label in the channel and chat memes picker header. Keep it concise.
-#: src/features/channel/components/pickers/memes/MemesPickerHeader.tsx
-msgid "Search saved media"
-msgstr "सेव किया गया मीडिया खोजें"
-
 #. Tooltip and aria-label for the search scope button when no scope label is available. Sentence case.
 #: src/features/channel/components/message_search_bar/MessageSearchBar.tsx
 msgid "Search scope"
@@ -34714,11 +34432,6 @@ msgstr "सीक प्रीव्यू"
 #: src/features/voice/components/modals/ScreenSharePickerModal.tsx
 msgid "Select"
 msgstr "चुनें"
-
-#. Accessible label for a saved media tile in the mobile memes picker. accessibleName is the media filename or alt text.
-#: src/features/channel/components/MobileMemesPicker.tsx
-msgid "Select {accessibleName}"
-msgstr "{accessibleName} चुनें"
 
 #. Button or menu action label in the idle settings section. Keep it concise.
 #. Button or menu action label in the system welcome section. Keep it concise.
@@ -35031,11 +34744,6 @@ msgstr "नया कोड भेजें"
 msgid "Send a new code in {seconds}s"
 msgstr "{seconds} सेकंड बाद नया कोड भेजें"
 
-#. Slash-command description for /favorites. Sends a saved / favorited media item.
-#: src/features/devtools/hooks/useCommands.ts
-msgid "Send a saved media item."
-msgstr "सेव किया गया मीडिया आइटम भेजें।"
-
 #. Slash-command description for /spoiler. Wraps the message in spoiler tags so recipients must click to reveal.
 #: src/features/devtools/hooks/useCommands.ts
 msgid "Send a spoiler message (wraps in spoiler tags)."
@@ -35205,11 +34913,6 @@ msgstr "रिक्वेस्ट भेजें"
 #: src/features/auth/flow/ForgotPasswordForm.tsx
 msgid "Send reset link"
 msgstr "रीसेट लिंक भेजें"
-
-#. Accessible label for a saved media tile in the picker. Activating sends it. memeName is the user-chosen name.
-#: src/features/channel/components/pickers/memes/MemeGridItem.tsx
-msgid "Send saved media {memeName}"
-msgstr "सेव किया गया मीडिया {memeName} भेजें"
 
 #. Button on a gift length in the gift inventory. Opens the send dialog to make links for several gifts of that length at once.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
@@ -36418,13 +36121,6 @@ msgstr "तरीका दिखाएँ"
 msgid "Show me on the Operators' wall"
 msgstr "मुझे Operators वॉल पर दिखाएँ"
 
-#. Plus menu submenu toggle that shows the saved media (memes) button next to the textarea.
-#. Short label for an advanced message input preference.
-#: src/features/channel/components/textarea/TextareaPlusMenu.tsx
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
-msgid "Show media button"
-msgstr "मीडिया बटन दिखाएँ"
-
 #. Tooltip / aria label on the members-row toggle pill above the voice control bar (currently hidden).
 #. Tooltip on the channel header members toggle when the members panel is currently hidden.
 #: src/features/channel/components/channel_header/shared.ts
@@ -36566,11 +36262,6 @@ msgstr ""
 #: src/features/messaging/components/modals/poll/PollForm.tsx
 msgid "Show results"
 msgstr "नतीजे दिखाएँ"
-
-#. Short label for an advanced message input preference.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
-msgid "Show saved media in expression autocomplete"
-msgstr "एक्सप्रेशन ऑटो-कम्प्लीट में सेव किया गया मीडिया दिखाएँ"
 
 #. Toggle label in the mobile video settings bottom sheet. Controls whether screen share previews are shown in the grid.
 #: src/features/voice/components/bottomsheets/VoiceSettingsBottomSheets.tsx
@@ -37979,13 +37670,8 @@ msgstr "तारा"
 
 #. Description text in the channel and chat gif picker view.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
-msgid "Star a GIF or import a list to see it here."
-msgstr "यहाँ दिखाने के लिए किसी GIF को स्टार करें या कोई सूची इंपोर्ट करें।"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Star animation"
-msgstr "स्टार एनिमेशन"
+msgid "Star a GIF to see it here."
+msgstr "यहाँ दिखाने के लिए किसी GIF को स्टार करें।"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
@@ -39645,11 +39331,7 @@ msgid "That setup token doesn't match. Check that you copied all of it."
 msgstr "यह सेटअप टोकन मेल नहीं खाता। जाँचें कि आपने पूरा टोकन कॉपी किया है।"
 
 #. End-of-list line in the saved messages popout after every bookmark has been shown.
-#. End-of-list line in the saved messages popout after every bookmark has been shown.
-#. End-of-list line on the saved messages page after every bookmark has been shown.
 #: src/features/favorites/components/BookmarkMessages.ts
-#: src/features/messaging/components/pages/SavedMessagesPage.tsx
-#: src/features/messaging/components/popouts/SavedMessagesContent.tsx
 msgid "That's all of them."
 msgstr "बस इतना ही था।"
 
@@ -42099,11 +41781,6 @@ msgstr "पिन किए गए मैसेज टॉगल करें"
 msgid "Toggle quick switcher"
 msgstr "क्विक स्विचर टॉगल करें"
 
-#. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
-#: src/features/input/state/input_keybind/shared.ts
-msgid "Toggle saved media"
-msgstr "सेव किया गया मीडिया टॉगल करें"
-
 #: src/features/user/components/modals/tabs/component_gallery_tab/SelectionsTab.tsx
 msgid "Toggle switches on and off to see state changes."
 msgstr "स्टेट में बदलाव देखने के लिए स्विच को चालू और बंद करें।"
@@ -42480,13 +42157,6 @@ msgstr "कोई दूसरा नाम आज़माएँ।"
 #: src/features/channel/components/channel_search_results/ChannelSearchResultsShared.tsx
 msgid "Try a different search query."
 msgstr "कोई अलग खोज क्वेरी आज़माएँ।"
-
-#. Empty state body in the mobile memes picker suggesting query changes.
-#. Label in the channel and chat memes picker view.
-#: src/features/channel/components/MobileMemesPicker.tsx
-#: src/features/channel/components/pickers/memes/MemesPickerView.tsx
-msgid "Try a different search term or filter"
-msgstr "कोई दूसरा खोज शब्द या फ़िल्टर आज़माएँ"
 
 #. Label in the channel and chat mobile stickers picker.
 #: src/features/channel/components/MobileStickersPicker.tsx
@@ -43181,22 +42851,12 @@ msgstr "चैनल को पसंदीदा से हटाएँ"
 msgid "Unfavorite DM"
 msgstr "DM को पसंदीदा से हटाएँ"
 
-#. Emoji context menu action that removes the emoji from favorites.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Unfavorite emoji"
-msgstr "इमोजी को पसंदीदा से हटाएँ"
-
 #. Action that removes a group DM from the favorites list.
 #. DM list context menu item that removes a group DM from favorites.
 #: src/features/channel/components/direct_message/DMListItemMenuGroups.tsx
 #: src/features/ui/action_menu/items/ChannelMenuItems.tsx
 msgid "Unfavorite group DM"
 msgstr "ग्रुप DM को पसंदीदा से हटाएँ"
-
-#. Sticker context menu action that removes the sticker from favorites.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Unfavorite sticker"
-msgstr "स्टिकर को पसंदीदा से हटाएँ"
 
 #. Voice call layout action that removes focus from the currently pinned participant.
 #: src/features/ui/action_menu/items/voice_participant_menu_data/shared.ts
@@ -43285,12 +42945,10 @@ msgstr "अज्ञात चैनल"
 #. Fallback label in the add favorite channels modal when a community name is unavailable.
 #. Short label in the authentication bot guilds. Keep the tone plain and specific.
 #. Short label in the entrance sound section. Keep it concise.
-#. Short label in the recent mentions content popout. Keep it concise.
 #. Short label in the unread channels content.
 #: src/features/app/components/floating/UnreadChannelsContent.tsx
 #: src/features/auth/components/pages/oauth_authorize_page/hooks/useBotInviteDestinations.ts
 #: src/features/expressions/components/modals/AddFavoriteChannelModal.tsx
-#: src/features/messaging/components/popouts/RecentMentionsContent.tsx
 #: src/features/user/components/modals/tabs/components/EntranceSoundSection.tsx
 msgid "Unknown community"
 msgstr "अज्ञात कम्युनिटी"
@@ -43893,11 +43551,6 @@ msgstr "अपना पासवर्ड अपडेट करें"
 msgid "Updated policies"
 msgstr "अपडेट की गई नीतियाँ"
 
-#. Toast confirming the saved media entry was updated.
-#: src/features/expressions/commands/FavoriteMemeCommands.tsx
-msgid "Updated saved media"
-msgstr "सेव किया गया मीडिया अपडेट किया गया"
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
 msgid "Updates"
@@ -43918,11 +43571,6 @@ msgstr "इस चैनल से अपडेट यहाँ नहीं आ
 msgid "Updating {appName}…"
 msgstr "{appName} अपडेट हो रहा है…"
 
-#. Short label in the channel and chat gif picker grid item. Keep it concise.
-#: src/features/channel/components/pickers/gif/GifPickerGridItem.tsx
-msgid "Updating favorites…"
-msgstr "पसंदीदा अपडेट किए जा रहे हैं…"
-
 #. Tooltip and accessible label on the channel header updater icon in the desktop app while an update the user started is being applied. The app reloads or restarts by itself when it is done.
 #: src/features/channel/components/channel_header_components/UpdaterIcon.tsx
 msgid "Updating…"
@@ -43932,13 +43580,6 @@ msgstr "अपडेट हो रहा है…"
 #: src/features/user/components/settings_utils/search_index/SubscriptionsIndex.ts
 msgid "Upgrade"
 msgstr "अपग्रेड करें"
-
-#. Short label in the max bookmarks modal. Preserve {premiumProductName}; it is inserted by code.
-#. Short label in the max favorite memes modal. Preserve {premiumProductName}; it is inserted by code.
-#: src/features/app/components/alerts/MaxBookmarksModal.tsx
-#: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
-msgid "Upgrade to {premiumProductName}"
-msgstr "{premiumProductName} पर अपग्रेड करें"
 
 #: src/features/theme/components/modals/BackgroundImageGalleryModal.tsx
 msgid "Upgrade to store up to 15 custom backgrounds and unlock HD video quality, higher frame rates, and more."
@@ -45123,8 +44764,6 @@ msgstr "वीडियो अपलोड"
 
 #. Filter that shows only video favorites.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#. Short label in the channel and chat memes picker header. Keep it concise.
-#: src/features/channel/components/pickers/memes/MemesPickerHeader.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Videos"
@@ -47112,11 +46751,6 @@ msgstr "आप इसे कभी भी अपनी गोपनीयता 
 msgid "You can change your spot on the Operators' wall and your welcome in #operators in <0><1>your {OPERATOR_PASS_NAME} settings</1></0>."
 msgstr "Operators वॉल पर अपनी जगह और #operators में अपना स्वागत आप <0><1>अपनी {OPERATOR_PASS_NAME} सेटिंग्स</1></0> में बदल सकते हैं।"
 
-#. Informational text in the favorite GIF import modal while import is running.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "You can close this modal. The import will continue in the background."
-msgstr "आप इस मोडल को बंद कर सकते हैं। इंपोर्ट बैकग्राउंड में जारी रहेगा।"
-
 #. Heading of the page shown after a passkey confirmation finished in a separate tab.
 #: src/features/auth/passkey_migration/PasskeyBridgePage.tsx
 msgid "You can close this tab"
@@ -47562,26 +47196,6 @@ msgstr "आपके पास इस इमोजी का नाम बदल
 msgid "You get a full refund to your original payment method. The pass ends now, and our records show its certificate page as canceled."
 msgstr "आपको आपके मूल भुगतान तरीके पर पूरा रिफंड मिलेगा। पास अभी खत्म हो जाता है, और हमारे रिकॉर्ड में इसका सर्टिफ़िकेट पेज रद्द दिखता है।"
 
-#. Modal body shown when the free bookmarks limit is reached and Plutonium would increase it. {count} is the free cap, {premiumCount} the Plutonium cap.
-#: src/features/app/components/alerts/MaxBookmarksModal.tsx
-msgid "You have {count, plural, one {# bookmark} other {# bookmarks}}, the most you can have for free. With {premiumProductName} you can have up to {premiumCount, plural, one {# bookmark} other {# bookmarks}}, or you can remove one to add another."
-msgstr "आप {count, plural, one {# बुकमार्क} other {# बुकमार्क}} की मुफ़्त सीमा पर हैं। {premiumProductName} के साथ यह सीमा {premiumCount, plural, one {# बुकमार्क} other {# बुकमार्क}} हो जाती है, या दूसरा जोड़ने के लिए एक हटाएँ।"
-
-#. Modal body shown when the bookmarks limit is reached on a self-hosted instance with no upgrade path. {count} is the bookmark cap.
-#: src/features/app/components/alerts/MaxBookmarksModal.tsx
-msgid "You have {count, plural, one {# bookmark} other {# bookmarks}}, the most your instance admin allows. Remove one to add another."
-msgstr "आप {count, plural, one {# बुकमार्क} other {# बुकमार्क}} की सीमा पर हैं। यह सीमा आपके इंस्टेंस एडमिन तय करते हैं। दूसरा जोड़ने के लिए एक हटाएँ।"
-
-#. Modal body shown when the free favorite-memes limit is reached and Plutonium would increase it. {count} is the free cap, {premiumCount} the Plutonium cap.
-#: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
-msgid "You have {count, plural, one {# saved media item} other {# saved media items}}, the most you can have for free. With {premiumProductName} you can have up to {premiumCount, plural, one {# saved media item} other {# saved media items}}."
-msgstr "आप {count, plural, one {# सेव किए गए मीडिया आइटम} other {# सेव किए गए मीडिया आइटम}} की मुफ़्त सीमा पर हैं। {premiumProductName} के साथ यह सीमा {premiumCount, plural, one {# सेव किए गए मीडिया आइटम} other {# सेव किए गए मीडिया आइटम}} हो जाती है।"
-
-#. Modal body shown when the favorite-memes limit is reached on a self-hosted instance with no Plutonium upgrade path. {count} is the saved media cap.
-#: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
-msgid "You have {count, plural, one {# saved media item} other {# saved media items}}, the most your instance admin allows."
-msgstr "आप {count, plural, one {# सेव किए गए मीडिया आइटम} other {# सेव किए गए मीडिया आइटम}} की सीमा पर हैं। यह सीमा आपके इंस्टेंस एडमिन तय करते हैं।"
-
 #. Body of the error modal shown when the user is banned from a community in Explore.
 #: src/features/discovery/commands/DiscoveryJoinCommands.tsx
 msgid "You have been banned from this community."
@@ -47895,16 +47509,6 @@ msgstr "आप पहले से ही इस यूज़र के दो�
 msgid "You're already Visionary"
 msgstr "आप पहले से ही Visionary हैं"
 
-#. Modal body shown when the bookmarks limit is reached and Plutonium is unavailable on this instance. {count} is the bookmark cap.
-#: src/features/app/components/alerts/MaxBookmarksModal.tsx
-msgid "You're at {count, plural, one {# bookmark} other {# bookmarks}}. Remove one to add another."
-msgstr "आप {count, plural, one {# बुकमार्क} other {# बुकमार्क}} की सीमा पर हैं। दूसरा जोड़ने के लिए एक हटाएँ।"
-
-#. Short label in the max bookmarks modal.
-#: src/features/app/components/alerts/MaxBookmarksModal.tsx
-msgid "You're at the bookmark limit"
-msgstr "बुकमार्क की सीमा पूरी हो गई"
-
 #. Title of the error modal shown when the user is already in the maximum number of communities.
 #: src/features/discovery/commands/DiscoveryJoinCommands.tsx
 msgid "You're at the community limit"
@@ -47912,35 +47516,18 @@ msgstr "आप कम्युनिटी की अधिकतम सीम�
 
 #. Label in the message list page.
 #. Label in the saved messages content popout.
-#. Label in the saved messages content popout.
 #. Short label in the shared app channel pins content.
 #: src/features/app/components/shared/ChannelPinsContent.tsx
 #: src/features/favorites/components/BookmarkMessages.ts
 #: src/features/messaging/components/pages/MessageListPage.tsx
 #: src/features/messaging/components/popouts/RecentMentionsContent.tsx
-#: src/features/messaging/components/popouts/SavedMessagesContent.tsx
 msgid "You're at the end"
 msgstr "आप अंत तक पहुँच गए हैं"
-
-#. Title of the error modal shown when no more favorite GIFs can be added.
-#: src/features/expressions/commands/FavoriteGifCommands.ts
-msgid "You're at the favorite GIF limit"
-msgstr "पसंदीदा GIF की सीमा पूरी हो गई है"
-
-#. Limit text shown when no more favorite GIFs can be added.
-#: src/features/expressions/utils/FavoriteGifMessageDescriptors.ts
-msgid "You're at the favorite GIF limit."
-msgstr "आप पसंदीदा GIF की सीमा तक पहुँच गए हैं।"
 
 #. Title of the error modal shown when the user or a recipient has too many open group DMs.
 #: src/features/app/components/alerts/DmActionErrorModal.tsx
 msgid "You're at the group DM limit"
 msgstr "आप ग्रुप DM की सीमा तक पहुँच गए हैं"
-
-#. Short label in the max favorite memes modal.
-#: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
-msgid "You're at the saved media limit"
-msgstr "सेव किए गए मीडिया की सीमा पूरी हो गई"
 
 #. Toast / error shown when the user tries to join voice with too many active connections in the same channel.
 #: src/features/voice/engine/media_engine_facade/shared.ts

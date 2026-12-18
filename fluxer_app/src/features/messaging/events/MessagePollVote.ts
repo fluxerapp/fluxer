@@ -4,7 +4,6 @@ import ChannelPins from '@app/features/channel/state/ChannelPins';
 import type {GatewayHandlerContext} from '@app/features/gateway/events/EventRouter';
 import MessagePollVotes, {type PollVoteChange} from '@app/features/messaging/state/MessagePollVotes';
 import Messages from '@app/features/messaging/state/MessagingMessages';
-import SavedMessages from '@app/features/messaging/state/SavedMessages';
 import MentionFeed from '@app/features/notification/state/MentionFeed';
 
 interface PollVote {
@@ -49,7 +48,6 @@ function applyVotes(
 			else MessagePollVotes.handleRemove(messageId, userId, vote.answer_id);
 		}
 	});
-	SavedMessages.handleMessageReactionChange(messageId);
 	ChannelPins.handleMessageReactionAdd(channelId, messageId);
 	MentionFeed.handleMessageReactionChange(messageId);
 	Messages.handlePollVote({channelId, messageId});

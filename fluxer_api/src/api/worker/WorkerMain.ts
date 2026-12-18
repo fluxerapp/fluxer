@@ -8,6 +8,7 @@ import {
 } from '@app/api/database/capture/CassandraWriteCaptureLifecycle';
 import {ensurePostgresKvSchema, PostgresKvQueryExecutor} from '@app/api/database/PostgresKvQueryExecutor';
 import {startEmailOutboxSampler} from '@app/api/email/EmailOutboxSampler';
+import {finalizeFavorites} from '@app/api/favorites/FavoritesFinalize';
 import {queueSendPollsBackfill} from '@app/api/guild/services/PollPermissionBackfill';
 import {
 	productEventSpoolEnabled,
@@ -238,6 +239,9 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 		} catch (error) {
 			Logger.warn({err: error}, 'Failed to normalise stored instance branding assets');
 		}
+		await finalizeFavorites(getInstanceConfigRepository()).catch((error: unknown) => {
+			Logger.warn({err: error}, 'Failed to move Favorites to its final state');
+		});
 		const emailLane = activeWorkerLanes.find((lane) => lane.name === 'email');
 		if (emailLane) {
 			stopEmailOutboxSampler = startEmailOutboxSampler(queue, emailLane.consumerName, dependencies.cacheService);

@@ -212,7 +212,6 @@ export const AttachmentFile = observer(({attachment, message, isPreview, spoiler
 				originalSrc={attachment.url ?? ''}
 				proxyURL={attachment.proxy_url ?? undefined}
 				type="file"
-				contentHash={attachment.content_hash}
 				attachmentId={attachment.id}
 				defaultName={attachment.filename}
 				defaultAltText={attachment.filename}

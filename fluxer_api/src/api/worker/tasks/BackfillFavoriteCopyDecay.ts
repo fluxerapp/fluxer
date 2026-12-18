@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createUserID} from '@app/api/BrandedTypes';
-import {favoritesIsTruth} from '@app/api/favorites/FavoritesConfig';
 import {favoriteCopyGraceFloor} from '@app/api/favorites/FavoritesCopyDecay';
 import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import {Logger} from '@app/api/Logger';
@@ -22,11 +21,8 @@ async function backfillFavoriteCopyDecayChunk(
 ): Promise<BackfillFavoriteCopyDecayPayload | null> {
 	const {instanceConfigRepository} = getWorkerDependencies();
 	const config = await instanceConfigRepository.getEffectiveAttachmentDecayConfig();
-	if (!config.enabled || !favoritesIsTruth()) {
-		Logger.info(
-			{chunk: payload.chunk},
-			'Attachment decay off or Favorites not primary; stopping backfillFavoriteCopyDecay task',
-		);
+	if (!config.enabled) {
+		Logger.info({chunk: payload.chunk}, 'Attachment decay off; stopping backfillFavoriteCopyDecay task');
 		return null;
 	}
 	const floor = payload.floor ? new Date(payload.floor) : favoriteCopyGraceFloor();

@@ -33,10 +33,7 @@ import {
 import {createNetworkBlockError, type NetworkBlock} from '@app/api/enforcement/NetworkBlockError';
 import {getChannelThreadsConfig, isTainted, type ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
 import {hasExtensionUserData, withExtensionUserData} from '@app/api/extension/ExtensionUserData';
-import {mapFavoriteMemeToResponse} from '@app/api/favorite_meme/FavoriteMemeModel';
-import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
 import {mapFavoriteItemToFavoriteMeme} from '@app/api/favorites/FavoriteItem';
-import {favoritesActiveForUser, favoritesIsTruth} from '@app/api/favorites/FavoritesConfig';
 import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import {
 	mapGuildEmojiToResponse,
@@ -238,7 +235,6 @@ export class RpcService {
 		private apiContext: ApiContext,
 		private gatewayService: IGatewayService,
 		private discriminatorService: DiscriminatorService,
-		private favoriteMemeRepository: FavoriteMemeRepository,
 		private botAuthService: BotAuthService,
 		private inviteRepository: InviteRepository,
 		private webhookRepository: WebhookRepository,
@@ -1871,12 +1867,8 @@ export class RpcService {
 		user: User,
 		favoritesCapable: boolean,
 	): Promise<{memes: Array<FavoriteMemeResponse>; favorites: FavoritesStateResponse | null}> {
-		if (!favoritesIsTruth()) {
-			const memes = await this.favoriteMemeRepository.findByUserId(user.id);
-			return {memes: memes.map(mapFavoriteMemeToResponse), favorites: null};
-		}
 		const favorites = getFavorites();
-		if (favoritesCapable && (await favoritesActiveForUser(user.id))) {
+		if (favoritesCapable) {
 			return {memes: [], favorites: await favorites.service.getState(user)};
 		}
 		const rows = await favorites.legacy.memesView(user.id);

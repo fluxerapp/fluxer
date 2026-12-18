@@ -3,6 +3,7 @@
 import {resetSudoModeServiceForTesting} from '@app/api/auth/services/SudoModeService';
 import {resetIpBanExemptionsForTesting} from '@app/api/ban/IpBanExemptions';
 import {ipBlockExemptEmailCache} from '@app/api/ban/IpBlockExemptEmails';
+import {resetFavoritesForTesting} from '@app/api/favorites/FavoritesModule';
 import {resetSsoRequestUrlPolicyForTesting} from '@app/api/instance/SsoConfigValidation';
 import {resetGlobalLimitConfigServiceForTesting} from '@app/api/limits/LimitConfigService';
 import {bannedAvatarHashCache} from '@app/api/middleware/BannedAvatarHashCache';
@@ -15,6 +16,7 @@ import {resetServiceRegistryForTesting} from '@app/api/middleware/ServiceRegistr
 import {resetServiceSingletonsForTesting} from '@app/api/middleware/ServiceSingletons';
 import {urlBlocklistCache} from '@app/api/middleware/UrlBlocklistCache';
 import {resetAdminSecretHashForTesting} from '@app/api/oauth/repositories/ApplicationRepository';
+import {resetSavedMessagesForTesting} from '@app/api/saved_messages/SavedMessageModule';
 import {setThemeCssMaxBytesForTesting} from '@app/api/theme/ThemeService';
 import {resetGeoipReadersForTesting} from '@pkgs/geoip/src/GeoipLookup';
 
@@ -22,6 +24,8 @@ export async function resetServiceStateForTesting(): Promise<void> {
 	resetServiceRegistryForTesting();
 	resetServiceSingletonsForTesting();
 	resetServiceMiddlewareForTesting();
+	resetFavoritesForTesting();
+	resetSavedMessagesForTesting();
 	resetIpBanExemptionsForTesting();
 	resetGlobalLimitConfigServiceForTesting();
 	resetSudoModeServiceForTesting();

@@ -42,8 +42,7 @@ export type SendMessageFunction = (
 	content: string,
 	hasAttachments: boolean,
 	stickersOrTts?: Array<MessageStickerItem> | boolean,
-	favoriteMemeIdOrStickers?: string | Array<MessageStickerItem>,
-	maybeFavoriteMemeId?: string,
+	ttsStickers?: Array<MessageStickerItem>,
 ) => boolean;
 
 function isBlockedBySlowmode(channel: Channel): boolean {
@@ -103,27 +102,15 @@ export const useMessageSubmission = ({
 			content: string,
 			hasAttachments: boolean,
 			stickersOrTts: Array<MessageStickerItem> | boolean = [],
-			favoriteMemeIdOrStickers?: string | Array<MessageStickerItem>,
-			maybeFavoriteMemeId?: string,
+			ttsStickers?: Array<MessageStickerItem>,
 		) => {
 			const isTtsCall = typeof stickersOrTts === 'boolean';
 			const tts = isTtsCall ? stickersOrTts : undefined;
-			let stickers: Array<MessageStickerItem>;
-			let favoriteMemeId: string | undefined;
-			if (isTtsCall) {
-				stickers = Array.isArray(favoriteMemeIdOrStickers) ? favoriteMemeIdOrStickers : [];
-				favoriteMemeId = maybeFavoriteMemeId;
-			} else {
-				stickers = stickersOrTts;
-				favoriteMemeId = typeof favoriteMemeIdOrStickers === 'string' ? favoriteMemeIdOrStickers : undefined;
-			}
+			const stickers = isTtsCall ? (ttsStickers ?? []) : stickersOrTts;
 			const currentUser = Users.getCurrentUser();
 			if (!channel || !currentUser || !accountOwnsActiveView(accountKey)) return false;
 			const hasNonTextContent =
-				hasAttachments ||
-				stickers.length > 0 ||
-				favoriteMemeId !== undefined ||
-				CloudUpload.getTextareaAttachments(channel.id).length > 0;
+				hasAttachments || stickers.length > 0 || CloudUpload.getTextareaAttachments(channel.id).length > 0;
 			if (!canSubmitMessage(content, hasNonTextContent)) return false;
 			if (isBlockedBySlowmode(channel)) return false;
 			const nonce = SnowflakeUtils.fromTimestamp(Date.now());
@@ -155,7 +142,6 @@ export const useMessageSubmission = ({
 					referencedMessage,
 					replyMentioning: replyingMessage?.mentioning,
 					stickers,
-					favoriteMemeId,
 				},
 				uploadingAttachments,
 			);
@@ -173,7 +159,6 @@ export const useMessageSubmission = ({
 				messageReference,
 				flags: message.flags,
 				stickers,
-				favoriteMemeId,
 				tts,
 			});
 			recordExpressionUsageWhenSent(
@@ -182,7 +167,6 @@ export const useMessageSubmission = ({
 				{
 					content,
 					stickerIds: stickers.map((sticker) => sticker.id),
-					favoriteMemeId,
 				},
 				nonce,
 			);
@@ -242,7 +226,6 @@ export const useMessageSubmission = ({
 			},
 			sendOptions: {
 				hasAttachments: boolean;
-				favoriteMemeId?: string;
 			},
 		) => {
 			const currentUser = Users.getCurrentUser();
@@ -289,7 +272,6 @@ export const useMessageSubmission = ({
 					: undefined,
 				flags: 0,
 				stickers: messageData.stickers || [],
-				favoriteMemeId: sendOptions.favoriteMemeId,
 			});
 			recordExpressionUsageWhenSent(
 				channel.id,
@@ -297,7 +279,6 @@ export const useMessageSubmission = ({
 				{
 					content: messageData.content,
 					stickerIds: (messageData.stickers ?? []).map((sticker) => sticker.id),
-					favoriteMemeId: sendOptions.favoriteMemeId,
 				},
 				nonce,
 			);

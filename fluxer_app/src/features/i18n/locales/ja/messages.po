@@ -1831,10 +1831,6 @@ msgstr "{count, plural, other {このボイスチャンネルには、すでに�
 msgid "{count, plural, one {You're already using the one allowed connection for this voice channel. Switch to this device or cancel.} other {You're already using all # allowed connections for this voice channel. Switch to this device or cancel.}}"
 msgstr "{count, plural, =1 {このボイスチャンネルで許可されている接続を1つすでに使用しています。このデバイスに切り替えるか、キャンセルしてください。} other {このボイスチャンネルで許可されている#件の接続をすでにすべて使用しています。このデバイスに切り替えるか、キャンセルしてください。}}"
 
-#: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
-msgid "{count, plural, one {You're at the cap of # saved media item. Remove one to add another.} other {You're at the cap of # saved media items. Remove one to add another.}}"
-msgstr "{count, plural, other {保存済みメディアは上限の#件に達しています。新しく追加するには、いずれか1つを削除してください。}}"
-
 #: src/features/guild/components/alerts/MaxGuildsModal.tsx
 msgid "{count, plural, one {You're in # community, the most you can join. Leave a community before joining another one.} other {You're in # communities, the most you can join. Leave a community before joining another one.}}"
 msgstr "{count, plural, other {参加できるコミュニティ数の上限に達しました（コミュニティ#件）。新しいコミュニティに参加する前に、いずれかのコミュニティを脱退してください。}}"
@@ -4807,18 +4803,6 @@ msgstr "お気に入りに追加"
 msgid "Add to group"
 msgstr "グループに追加"
 
-#. Action that adds the selected media to saved media.
-#. Action that adds the selected media to saved media.
-#: src/features/expressions/components/modals/AddFavoriteMemeModal.tsx
-#: src/features/ui/action_menu/items/MediaMenuData.tsx
-msgid "Add to saved media"
-msgstr "保存済みメディアに追加"
-
-#. Media context menu action that saves a GIF favorite by URL without uploading it.
-#: src/features/ui/action_menu/items/MediaMenuData.tsx
-msgid "Add to URL-only GIF favorites"
-msgstr "URLのみのお気に入りGIFに追加"
-
 #. Button or menu action label in the add custom search engine modal. Keep it concise.
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
 msgid "Add translation provider"
@@ -4924,11 +4908,6 @@ msgstr "{name}タグを追加しました"
 msgid "Added to bookmarks"
 msgstr "ブックマークに追加しました"
 
-#. Toast confirming a GIF was added to favorites.
-#: src/features/expressions/commands/FavoriteGifCommands.ts
-msgid "Added to favorite GIFs"
-msgstr "お気に入りGIFに追加しました"
-
 #. Toast confirming an item was added to the favorites list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Added to favorites"
@@ -4938,11 +4917,6 @@ msgstr "お気に入りに追加しました"
 #: src/features/favorites/commands/FavoriteItemCommands.tsx
 msgid "Added to Favorites"
 msgstr "お気に入りに追加しました"
-
-#. Toast confirming a media was added to saved media (favorite memes).
-#: src/features/expressions/commands/FavoriteMemeCommands.tsx
-msgid "Added to saved media"
-msgstr "保存済みメディアに追加しました"
 
 #. Progress toast while several links are added to Favorites one after another. Followed by a Cancel action.
 #: src/features/favorites/commands/FavoritesLinkCommands.tsx
@@ -5096,11 +5070,9 @@ msgstr "配置調整は、画面幅が広い場合のみ利用できます"
 #. Column header in the notification overrides table. Short label for the All messages option. Standalone word; refers to "all messages".
 #. Date-range filter option meaning no time window is applied. Used on the community members page.
 #. Label for all categories in the Explore tabs and search filters.
-#. Short label in the channel and chat memes picker header. Keep it concise.
 #. Tab label in the DM friends view showing all friends.
 #: src/features/channel/components/direct_message/DMFriendsView.tsx
 #: src/features/channel/components/guild_members_page/GuildMembersPageDescriptors.ts
-#: src/features/channel/components/pickers/memes/MemesPickerHeader.tsx
 #: src/features/discovery/utils/DiscoveryCategoryLabels.ts
 #: src/features/guild/components/modals/GuildNotificationSettingsModal.tsx
 msgid "All"
@@ -5560,9 +5532,7 @@ msgctxt "alt text badge"
 msgid "ALT"
 msgstr "ALT"
 
-#. Form field label for the accessibility description of an image or video.
 #. Label of the field that describes a favorite for people using screen readers.
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Alt text"
 msgstr "代替テキスト"
@@ -5573,11 +5543,6 @@ msgstr "代替テキスト"
 #: src/features/messaging/components/modals/EditAltTextModal.tsx
 msgid "Alt text description"
 msgstr "代替テキストの説明"
-
-#. Form validation error for an alt text that is too long.
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
-msgid "Alt text must be 500 characters or fewer"
-msgstr "代替テキストは500文字以下にしてください"
 
 #. Accessible label in the edit alt text modal. Keep it concise.
 #: src/features/messaging/components/modals/EditAltTextModal.tsx
@@ -5863,11 +5828,6 @@ msgstr "アニメーションの動作"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Animation favorites"
-msgstr "アニメーションお気に入り"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Animation picker"
 msgstr "アニメーションピッカー"
 
@@ -5875,11 +5835,6 @@ msgstr "アニメーションピッカー"
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
 msgid "Animation playback"
 msgstr "アニメーション再生"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Animation saving"
-msgstr "アニメーションの保存"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -7609,13 +7564,8 @@ msgstr "ブックマーク"
 msgid "Bookmark message"
 msgstr "メッセージをブックマーク"
 
-#. Description text in the saved messages content popout.
 #. Description text in the saved messages page.
-#. Description text in the saved messages page.
-#: src/features/channel/components/modals/BookmarksBottomSheet.tsx
 #: src/features/favorites/components/BookmarkMessages.ts
-#: src/features/messaging/components/pages/SavedMessagesPage.tsx
-#: src/features/messaging/components/popouts/SavedMessagesContent.tsx
 msgid "Bookmark messages to save them for later."
 msgstr "メッセージをブックマークして後で見返しましょう。"
 
@@ -8278,9 +8228,7 @@ msgstr "ここにファイルをアップロードできません"
 #: src/features/connection/components/modals/AddConnectionModal.tsx
 #: src/features/connection/components/modals/EditConnectionModal.tsx
 #: src/features/emoji/components/emojis/EmojiListItem.tsx
-#: src/features/expressions/components/modals/AddFavoriteMemeModal.tsx
 #: src/features/expressions/components/modals/AddGuildStickerModal.tsx
-#: src/features/expressions/components/modals/EditFavoriteMemeModal.tsx
 #: src/features/expressions/components/modals/EditGuildStickerModal.tsx
 #: src/features/guild/components/modals/TransferOwnershipModal.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -8324,11 +8272,6 @@ msgstr "友達リクエストをキャンセル"
 #: src/features/user/components/modals/FluxerTagChangeModal.tsx
 msgid "Cancel if you want to choose a different username instead."
 msgstr "別のユーザー名を選択したい場合はキャンセルしてください。"
-
-#. Danger button in the favorite GIF import modal. Stops the active import.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Cancel import"
-msgstr "インポートをキャンセル"
 
 #. Action for stage moderators that takes back an open ask to go on stage, so the person keeps listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -9596,11 +9539,6 @@ msgstr "日付、時刻、数値の表示形式を選択"
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Choose how messages are displayed in chat channels."
 msgstr "チャットチャンネルでのメッセージ表示方法を選択します。"
-
-#. Settings search entry description. One-line summary of what the settings search entry controls.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Choose how starred GIF favorites are stored"
-msgstr "お気に入りのGIFの保存方法を選択"
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/LanguageIndex.ts
@@ -14063,7 +14001,6 @@ msgstr "バッテリーとデータ使用量を節約するため、モバイル
 #. Button or menu action label in the channel and chat embed audio. Keep it concise. Keep the tone plain and specific.
 #. Button or menu action label in the channel and chat media container. Keep it concise. Keep the tone plain and specific.
 #. Button or menu action label in the messaging commands. Keep it concise. Keep the tone plain and specific.
-#. Confirm button label on the destructive delete-saved-media alert.
 #. Danger button label that confirms deleting a custom emoji.
 #. Destructive action label. Surface varies, see surrounding code for the specific object being deleted.
 #. Native Edit menu item that deletes the current selection. Imperative verb.
@@ -14071,7 +14008,6 @@ msgstr "バッテリーとデータ使用量を節約するため、モバイル
 #. Tooltip for the custom emoji delete button.
 #: src/features/channel/components/embeds/media/EmbedAudio.tsx
 #: src/features/channel/components/embeds/media/MediaContainer.tsx
-#: src/features/channel/components/pickers/memes/DeleteMemeConfirmation.tsx
 #: src/features/emoji/components/emojis/EmojiListItem.tsx
 #: src/features/emoji/components/stickers/StickerGridItem.tsx
 #: src/features/messaging/commands/MessageCommands.tsx
@@ -14092,11 +14028,6 @@ msgstr "Delete"
 #: src/features/emoji/components/emojis/EmojiListItem.tsx
 msgid "Delete :{emojiName}:? Can't be undone."
 msgstr "「:{emojiName}:」を削除しますか？この操作は元に戻せません。"
-
-#. Body of the destructive delete confirmation alert in the saved media picker. memeName is the user-chosen name. Keep quotation marks.
-#: src/features/channel/components/pickers/memes/DeleteMemeConfirmation.tsx
-msgid "Delete \"{memeName}\"? Can't be undone."
-msgstr "「{memeName}」を削除しますか？この操作は元に戻せません。"
 
 #. Confirm dialog body before deleting a sticker.
 #: src/features/emoji/components/stickers/StickerGridItem.tsx
@@ -14203,11 +14134,6 @@ msgstr "招待を削除"
 msgid "Delete keybind"
 msgstr "ショートカットを削除"
 
-#. Accessible label for the delete button on a saved media tile in the picker.
-#: src/features/channel/components/pickers/memes/MemeGridItem.tsx
-msgid "Delete media"
-msgstr "メディアを削除"
-
 #. Destructive action label for deleting a message.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Delete message"
@@ -14273,13 +14199,6 @@ msgstr "リダイレクトURIを削除"
 #: src/features/ui/action_menu/RoleContextMenu.tsx
 msgid "Delete role"
 msgstr "ロールを削除"
-
-#. Accessible label and tooltip for the delete button on a saved media tile in the mobile memes picker.
-#. Title of the destructive delete confirmation alert in the saved media (memes) picker.
-#: src/features/channel/components/MobileMemesPicker.tsx
-#: src/features/channel/components/pickers/memes/DeleteMemeConfirmation.tsx
-msgid "Delete saved media"
-msgstr "保存済みメディアを削除"
 
 #. Accessible label of the button that removes a section in the self-assignable role editor. {sectionNumber} is the 1-based position of the section.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
@@ -14477,11 +14396,6 @@ msgstr "拒否"
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Describe it for people using screen readers"
 msgstr "スクリーンリーダーを使う人のために説明を入力"
-
-#. Form helper text for the media alt text input.
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
-msgid "Describe the media"
-msgstr "メディアの説明"
 
 #. Form helper text for the sticker description input.
 #: src/features/expressions/components/modals/sticker_form/StickerFormFields.tsx
@@ -16021,11 +15935,6 @@ msgstr "ショートカットを編集"
 msgid "Edit label"
 msgstr "ラベルを編集"
 
-#. Tooltip on the edit button on a saved media tile in the picker.
-#: src/features/channel/components/pickers/memes/MemeGridItem.tsx
-msgid "Edit media"
-msgstr "メディアを編集"
-
 #. Generic action label that opens the message edit composer.
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -16075,20 +15984,6 @@ msgstr "公開済みのメッセージを編集しますか？"
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
 msgid "Edit reverse image search engine"
 msgstr "画像検索エンジンを編集"
-
-#. Accessible label for the edit button on a saved media tile in the picker.
-#. Action that opens the editor for a saved media (favorite meme) entry.
-#. Button or menu action label in the channel and chat mobile memes picker. Keep it concise.
-#: src/features/channel/components/MobileMemesPicker.tsx
-#: src/features/channel/components/pickers/memes/MemeGridItem.tsx
-#: src/features/expressions/components/modals/EditFavoriteMemeModal.tsx
-msgid "Edit saved media"
-msgstr "保存済みメディアを編集"
-
-#. Accessible label for the edit saved media form.
-#: src/features/expressions/components/modals/EditFavoriteMemeModal.tsx
-msgid "Edit saved media form"
-msgstr "保存済みメディア編集フォーム"
 
 #. Button or menu action label in the add custom search engine modal. Keep it concise.
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
@@ -17625,11 +17520,6 @@ msgstr "送信したすべてのメッセージ、アカウント設定、メン
 msgid "Export favorites"
 msgstr "お気に入りをエクスポート"
 
-#. Short label in the channel and chat gif picker header. Downloads favorite GIF URLs as a text file.
-#: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
-msgid "Export GIF URLs"
-msgstr "GIFのURLをエクスポート"
-
 #. Row title and button in Settings > Themes that saves every theme and asset to one file, also used as its settings search entry.
 #: src/features/theme_settings/utils/ThemeSettingsMessageDescriptors.ts
 msgid "Export library"
@@ -18027,16 +17917,6 @@ msgstr "ファビコン"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Favorite animation"
-msgstr "お気に入りのアニメーション"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Favorite animations"
-msgstr "お気に入りアニメーション"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Favorite button"
 msgstr "お気に入りボタン"
 
@@ -18061,11 +17941,6 @@ msgstr "お気に入りチャンネル"
 msgid "Favorite DM"
 msgstr "DMをお気に入りに追加"
 
-#. Emoji context menu action that adds the emoji to favorites.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Favorite emoji"
-msgstr "絵文字をお気に入りに追加"
-
 #. Short label in the channel and chat gif picker header. Keep it concise.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
 msgid "Favorite GIFs"
@@ -18077,18 +17952,6 @@ msgstr "お気に入りGIF"
 #: src/features/ui/action_menu/items/ChannelMenuItems.tsx
 msgid "Favorite group DM"
 msgstr "グループDMをお気に入りに追加"
-
-#. Sticker context menu action that adds the sticker to favorites.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Favorite sticker"
-msgstr "スタンプをお気に入りに追加"
-
-#. Short label in the use virtual rows hook. Keep it concise.
-#. Short label in the use virtual rows hook. Keep it concise.
-#: src/features/channel/components/emoji_picker/hooks/useVirtualRows.ts
-#: src/features/channel/components/sticker_picker/hooks/useVirtualRows.ts
-msgid "Favorited"
-msgstr "お気に入り登録済み"
 
 #. Name of Favorites, the collection of images, GIFs, videos, stickers and links someone keeps. Used as a tab, a heading and a settings tab.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -19525,11 +19388,6 @@ msgstr "GIF検索"
 #: src/features/app/components/setup/SetupServicesStep.tsx
 msgid "GIF search and YouTube previews"
 msgstr "GIF検索とYouTubeプレビュー"
-
-#. Short label in the channel and chat import favorite gifs modal. Keep it concise.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "GIF URLs"
-msgstr "GIFのURL"
 
 #. Filter that shows only GIF favorites.
 #. Generic tab / section / category label for animated GIFs.
@@ -21225,8 +21083,6 @@ msgstr "画像アップロード"
 
 #. Filter that shows only image favorites.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#. Short label in the channel and chat memes picker header. Keep it concise.
-#: src/features/channel/components/pickers/memes/MemesPickerHeader.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Images"
@@ -21251,9 +21107,7 @@ msgstr "18+チャンネルの画像や動画は最初はぼかして表示され
 msgid "Images pasted from your clipboard are sent as attachments, and you don't have permission to attach files in this channel."
 msgstr "クリップボードから貼り付けた画像は添付ファイルとして送信されますが、このチャンネルではファイルを添付する権限がありません。"
 
-#. Primary button in the favorite GIF import modal. Starts importing pasted GIF URLs.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Import"
 msgstr "インポート"
@@ -21278,27 +21132,12 @@ msgstr "インポートをキャンセルしました"
 msgid "Import cancelled."
 msgstr "インポートをキャンセルしました。"
 
-#. Completion text in the favorite GIF import modal. importedCount is the number added; skippedCount is the number skipped.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Import complete. Added {importedCount, plural, one {# GIF} other {# GIFs}}, skipped {skippedCount, number} (duplicates or over the limit)."
-msgstr "インポートが完了しました。{importedCount, plural, other {#件のGIF}}を追加し、{skippedCount, number}件をスキップしました（重複または上限到達のため）。"
-
-#. Completion text in the favorite GIF import modal. importedCount is the number added.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Import complete. Added {importedCount, plural, one {# GIF} other {# GIFs}}."
-msgstr "インポートが完了しました。{importedCount, plural, other {#件のGIF}}を追加しました。"
-
 #. Title of the native file picker that imports CSS theme files on the desktop app. Imported files stay linked and update live when saved.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/theme_settings/components/QuickCssFiles.tsx
 #: src/features/theme_settings/components/YourThemesSection.tsx
 msgid "Import CSS"
 msgstr "CSSをインポート"
-
-#. Short label in the channel and chat import favorite gifs modal. Keep it concise.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Import favorite GIFs"
-msgstr "お気に入りのGIFをインポート"
 
 #. Button in the empty Favorites tab and in Favorites settings that adds favorites from an exported .zip file.
 #: src/features/favorites/components/FavoritesMessages.ts
@@ -21311,20 +21150,10 @@ msgstr "お気に入りをインポート"
 msgid "Import folder"
 msgstr "フォルダーをインポート"
 
-#. Short label in the channel and chat gif picker header. Keep it concise.
-#: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
-msgid "Import GIFs"
-msgstr "GIFをインポート"
-
 #. Row title and button in Settings > Themes that adds themes and assets from a library file, also used as its settings search entry.
 #: src/features/theme_settings/utils/ThemeSettingsMessageDescriptors.ts
 msgid "Import library"
 msgstr "ライブラリをインポート"
-
-#. Button in the favorite GIF import modal after a completed import.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Import more"
-msgstr "さらにインポート"
 
 #. Accessible label for the import-template form element. Used by assistive tech only.
 #: src/features/guild/components/modals/add_guild_modal/shared.ts
@@ -21368,11 +21197,6 @@ msgstr "{length, plural, other {#件のテーマファイル}}をインポート
 #: src/features/theme_settings/components/ShareAndBackUpSection.tsx
 msgid "Imported {themes, plural, one {# theme} other {# themes}} and {assets, plural, one {# asset} other {# assets}}."
 msgstr "{themes, plural, other {#件のテーマ}}と{assets, plural, other {#件のアセット}}をインポートしました。"
-
-#. Progress text in the favorite GIF import modal. processedCount is completed URLs, totalCount is queued URLs, importedCount is successfully added GIFs.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Importing… {processedCount, number} / {totalCount, number} processed, {importedCount, number} added."
-msgstr "インポート中… {processedCount, number}/{totalCount, number}件を処理、{importedCount, number}件を追加しました。"
 
 #. Filter category label in the mobile channel search sheet for the in: channel filter.
 #: src/features/channel/components/bottomsheets/ChannelSearchBottomSheet.tsx
@@ -22500,8 +22324,6 @@ msgid "Jump to first unread message"
 msgstr "未読の最初のメッセージに移動"
 
 #. Menu item that opens the message a favorite came from.
-#. Short label in the bookmarks bottom sheet. Keep it concise.
-#: src/features/channel/components/modals/BookmarksBottomSheet.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Jump to message"
 msgstr "メッセージに移動"
@@ -24273,8 +24095,6 @@ msgstr "視聴者に互換性の問題が発生する可能性があります。
 msgid "May include call audio from mixer apps"
 msgstr "ミキサーアプリからの通話音声が含まれる場合があります"
 
-#. Short label in the max favorite memes modal.
-#: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
 #: src/features/expressions/components/modals/GiftAcceptModal.tsx
 msgid "Maybe later"
 msgstr "また今度"
@@ -24335,11 +24155,6 @@ msgstr "18+に指定されていないチャンネルのメディア。18+に指
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
 msgid "Media in group chats and in direct messages from people who aren't your friends."
 msgstr "グループチャットや、友達以外からのダイレクトメッセージ内のメディア。"
-
-#. Plutonium page list item for the saved media limit.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Media items you can save for later"
-msgstr "後で見るために保存できるメディア"
 
 #: src/features/input/utils/KeybindUtils.ts
 msgctxt "keyboard-key-name"
@@ -25027,11 +24842,6 @@ msgstr "最大{count, plural, other {#文字}}のメッセージ"
 #: src/features/channel/components/ChannelMessages.tsx
 msgid "Messages with {recipientName}"
 msgstr ""
-
-#. Plutonium page list item for the bookmark limit.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Messages you can bookmark"
-msgstr "ブックマークできるメッセージ"
 
 #. Title of the error modal shown when an action fails because messaging is paused on the current account until the user completes one quick step described in an email. Keep the tone calm and friendly.
 #: src/features/user/utils/AccountLimitUtils.ts
@@ -25936,11 +25746,6 @@ msgstr "自分のアプリ"
 msgid "My awesome community"
 msgstr "私の素敵なコミュニティ"
 
-#. Form placeholder example for a media name input.
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
-msgid "My awesome media"
-msgstr "私の素敵なメディア"
-
 #. Form placeholder example for a sticker name input.
 #: src/features/expressions/components/modals/sticker_form/StickerFormFields.tsx
 msgid "My awesome sticker"
@@ -26004,7 +25809,6 @@ msgstr "name"
 #. Column header for custom emoji names.
 #. Field label in the theme details modal in Settings > Themes.
 #. Form field label for the name of the item being edited.
-#. Form field label for the name of the item being edited.
 #. Form label for the editable webhook display name.
 #. Form label for the name that messages from a followed announcement channel are posted under.
 #. Label for the instance name field in the setup wizard.
@@ -26019,7 +25823,6 @@ msgstr "name"
 #: src/features/channel/components/guild_members_page/MembersTableHeaderRow.tsx
 #: src/features/channel/components/modals/CategoryCreateModal.tsx
 #: src/features/emoji/components/emojis/EmojiListItem.tsx
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
 #: src/features/expressions/components/modals/sticker_form/StickerFormFields.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/BrandingSection.tsx
@@ -26031,8 +25834,6 @@ msgid "Name"
 msgstr "名前"
 
 #. Form validation error shown when the name field is empty.
-#. Form validation error shown when the name field is empty.
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
 #: src/features/expressions/components/modals/sticker_form/StickerFormFields.tsx
 msgid "Name is required"
 msgstr "名前は必須です"
@@ -26041,11 +25842,6 @@ msgstr "名前は必須です"
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
 msgid "Name is required."
 msgstr "名前は必須です。"
-
-#. Form validation error for a name that exceeds 100 characters.
-#: src/features/expressions/components/modals/meme_form/MemeFormFields.tsx
-msgid "Name must be 100 characters or fewer"
-msgstr "名前は100文字以内で入力してください"
 
 #. Form validation error for a name that exceeds 30 characters.
 #: src/features/expressions/components/modals/sticker_form/StickerFormFields.tsx
@@ -26538,14 +26334,6 @@ msgstr "検索条件に一致するBANユーザーはいません。"
 msgid "No blocked users"
 msgstr "ブロックしたユーザーはいません"
 
-#. Empty-state text in the saved messages content popout.
-#. Empty-state text in the saved messages page.
-#: src/features/channel/components/modals/BookmarksBottomSheet.tsx
-#: src/features/messaging/components/pages/SavedMessagesPage.tsx
-#: src/features/messaging/components/popouts/SavedMessagesContent.tsx
-msgid "No bookmarks"
-msgstr "ブックマークなし"
-
 #. Title of the empty state in the list of bookmarked messages.
 #: src/features/favorites/components/BookmarkMessages.ts
 msgid "No bookmarks yet"
@@ -26922,13 +26710,9 @@ msgstr "リクエストはまだありません"
 msgid "No response body received"
 msgstr "応答の本文を受信できませんでした"
 
-#. Empty state title in the mobile memes picker when the search query matches nothing.
-#. Empty-state text in the channel and chat memes picker view.
 #. Heading shown when the channel search query returned zero matches.
 #. Title when a search or filter in Favorites finds nothing.
 #: src/features/channel/components/channel_search_results/ChannelSearchResultsShared.tsx
-#: src/features/channel/components/MobileMemesPicker.tsx
-#: src/features/channel/components/pickers/memes/MemesPickerView.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "No results"
 msgstr "結果なし"
@@ -26968,13 +26752,6 @@ msgstr "「{filter}」に一致するルールはありません。"
 #: src/features/theme_settings/components/QuickCssOutline.tsx
 msgid "No rules yet."
 msgstr "まだルールがありません。"
-
-#. Empty state title in the mobile memes picker when the user has saved nothing yet.
-#. Empty-state text in the channel and chat memes picker view.
-#: src/features/channel/components/MobileMemesPicker.tsx
-#: src/features/channel/components/pickers/memes/MemesPickerView.tsx
-msgid "No saved media"
-msgstr "保存済みメディアはありません"
 
 #. Body of the screen-share-unsupported modal shown when xdg-desktop-portal returns no capturable sources.
 #: src/features/voice/components/alerts/ScreenShareUnsupportedModal.tsx
@@ -29252,11 +29029,6 @@ msgstr "構造を新しいコミュニティにインポートするには、{th
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Paste and match style"
 msgstr "貼り付けてスタイルを合わせる"
-
-#. Instruction text in the favorite GIF import modal.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "Paste GIF URLs below, one per line."
-msgstr "GIFのURLを1行に1つずつ貼り付けてください。"
 
 #. Placeholder of the field where people paste links to add to Favorites. Links can be on separate lines or separated by spaces or commas.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
@@ -32043,11 +31815,6 @@ msgstr "リストから削除"
 msgid "Remove from recent instances"
 msgstr "最近のインスタンスから削除"
 
-#. Action that removes the selected media from saved media.
-#: src/features/ui/action_menu/items/MediaMenuData.tsx
-msgid "Remove from saved media"
-msgstr "保存済みメディアから削除"
-
 #. Moderation action that removes the selected member from a thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "Remove from thread"
@@ -32057,11 +31824,6 @@ msgstr "スレッドから削除"
 #: src/features/ui/popout_window/PopoutTitlebar.tsx
 msgid "Remove from top"
 msgstr "最前面表示を解除"
-
-#. Media context menu action that removes a GIF favorite saved by URL.
-#: src/features/ui/action_menu/items/MediaMenuData.tsx
-msgid "Remove from URL-only GIF favorites"
-msgstr "URLのみで保存されたGIFをお気に入りから削除"
 
 #: src/features/channel/components/modals/EditGroupModal.tsx
 #: src/features/guild/components/modals/add_guild_modal/GuildCreateShared.tsx
@@ -32193,11 +31955,6 @@ msgstr "削除済み"
 msgid "Removed from bookmarks"
 msgstr "ブックマークから削除しました"
 
-#. Toast confirming a GIF was removed from favorites.
-#: src/features/expressions/commands/FavoriteGifCommands.ts
-msgid "Removed from favorite GIFs"
-msgstr "GIFをお気に入りから削除しました"
-
 #. Toast confirming an item was removed from the favorites list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Removed from favorites"
@@ -32212,11 +31969,6 @@ msgstr "お気に入りから削除しました"
 #: src/features/ui/action_menu/GroupDMContextMenu.tsx
 msgid "Removed from group"
 msgstr "グループから削除しました"
-
-#. Toast confirming a saved media entry was removed.
-#: src/features/expressions/commands/FavoriteMemeCommands.tsx
-msgid "Removed from saved media"
-msgstr "保存済みメディアから削除しました"
 
 #. Activity log detail line under a community settings update, shown when the community stopped having an AFK channel, the voice channel idle members are moved to. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogGuildMessages.ts
@@ -33785,8 +33537,6 @@ msgstr "彩度"
 #: src/features/channel/components/modals/RenameChannelModal.tsx
 #: src/features/connection/components/modals/EditConnectionModal.tsx
 #: src/features/emoji/components/emojis/EmojiListItem.tsx
-#: src/features/expressions/components/modals/AddFavoriteMemeModal.tsx
-#: src/features/expressions/components/modals/EditFavoriteMemeModal.tsx
 #: src/features/expressions/components/modals/EditGuildStickerModal.tsx
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 #: src/features/guild/components/modals/guild_tabs/GuildVanityURLTab.tsx
@@ -33822,11 +33572,6 @@ msgstr "リカバリーキットを保存"
 msgid "Save all your themes and assets to one file."
 msgstr "すべてのテーマとアセットを1つのファイルに保存します。"
 
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Save animation"
-msgstr "アニメーションを保存"
-
 #. Text button that keeps SMTP details even though the connection check failed.
 #: src/features/app/components/setup/SetupEmailSteps.tsx
 msgid "Save anyway"
@@ -33858,22 +33603,10 @@ msgstr "変更を保存"
 msgid "Save favorite"
 msgstr "お気に入り登録"
 
-#. Settings search entry label. Names the settings search entry in the settings UI.
-#: src/features/user/utils/UserMessageDescriptors.ts
-msgid "Save GIF favorites as saved media"
-msgstr "GIFのお気に入りを保存済みメディアとして保存"
-
 #. Primary button label in the icon crop modal.
 #: src/features/expressions/components/modals/AssetCropModal.tsx
 msgid "Save icon"
 msgstr "アイコンを保存"
-
-#. Button or menu action label in the channel and chat memes picker view. Keep it concise.
-#. Empty state body in the mobile memes picker explaining how to save media. Tone can be friendly.
-#: src/features/channel/components/MobileMemesPicker.tsx
-#: src/features/channel/components/pickers/memes/MemesPickerView.tsx
-msgid "Save some media from messages to get started!"
-msgstr "メッセージからメディアを保存して始めましょう！"
 
 #. Row in the quick CSS editor shortcuts dialog.
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx
@@ -33900,19 +33633,9 @@ msgid "Saved accounts"
 msgstr "保存されたアカウント"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Saved media"
-msgstr "保存済みメディア"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Saved media autocomplete"
 msgstr "保存済みメディアのオートコンプリート"
-
-#. Error shown when the user picks a saved favourite media item while writing a new forum or media channel post.
-#: src/features/forum/utils/ForumMessageDescriptors.ts
-msgid "Saved media cannot start a post. Upload the file instead."
-msgstr "保存されたメディアを投稿の開始に使用することはできません。代わりにファイルをアップロードしてください。"
 
 #. Button or menu action label in the buttons tab. Keep it concise.
 #. Toast after saving the Operators' wall settings.
@@ -34457,11 +34180,6 @@ msgstr "ロールまたはメンバーを検索"
 msgid "Search roles or members…"
 msgstr "ロールまたはメンバーを検索…"
 
-#. Button or menu action label in the channel and chat memes picker header. Keep it concise.
-#: src/features/channel/components/pickers/memes/MemesPickerHeader.tsx
-msgid "Search saved media"
-msgstr "保存済みメディアを検索"
-
 #. Tooltip and aria-label for the search scope button when no scope label is available. Sentence case.
 #: src/features/channel/components/message_search_bar/MessageSearchBar.tsx
 msgid "Search scope"
@@ -34714,11 +34432,6 @@ msgstr "シークプレビュー"
 #: src/features/voice/components/modals/ScreenSharePickerModal.tsx
 msgid "Select"
 msgstr "選択"
-
-#. Accessible label for a saved media tile in the mobile memes picker. accessibleName is the media filename or alt text.
-#: src/features/channel/components/MobileMemesPicker.tsx
-msgid "Select {accessibleName}"
-msgstr "{accessibleName}を選択"
 
 #. Button or menu action label in the idle settings section. Keep it concise.
 #. Button or menu action label in the system welcome section. Keep it concise.
@@ -35031,11 +34744,6 @@ msgstr "新しいコードを送信"
 msgid "Send a new code in {seconds}s"
 msgstr "{seconds}秒後に新しいコードを送信"
 
-#. Slash-command description for /favorites. Sends a saved / favorited media item.
-#: src/features/devtools/hooks/useCommands.ts
-msgid "Send a saved media item."
-msgstr "保存済みメディアを送信します。"
-
 #. Slash-command description for /spoiler. Wraps the message in spoiler tags so recipients must click to reveal.
 #: src/features/devtools/hooks/useCommands.ts
 msgid "Send a spoiler message (wraps in spoiler tags)."
@@ -35205,11 +34913,6 @@ msgstr "リクエストを送信"
 #: src/features/auth/flow/ForgotPasswordForm.tsx
 msgid "Send reset link"
 msgstr "再設定リンクを送信"
-
-#. Accessible label for a saved media tile in the picker. Activating sends it. memeName is the user-chosen name.
-#: src/features/channel/components/pickers/memes/MemeGridItem.tsx
-msgid "Send saved media {memeName}"
-msgstr "保存済みメディア「{memeName}」を送信"
 
 #. Button on a gift length in the gift inventory. Opens the send dialog to make links for several gifts of that length at once.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
@@ -36418,13 +36121,6 @@ msgstr "手順を見る"
 msgid "Show me on the Operators' wall"
 msgstr "Operatorsウォールに表示する"
 
-#. Plus menu submenu toggle that shows the saved media (memes) button next to the textarea.
-#. Short label for an advanced message input preference.
-#: src/features/channel/components/textarea/TextareaPlusMenu.tsx
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
-msgid "Show media button"
-msgstr "メディアボタンを表示"
-
 #. Tooltip / aria label on the members-row toggle pill above the voice control bar (currently hidden).
 #. Tooltip on the channel header members toggle when the members panel is currently hidden.
 #: src/features/channel/components/channel_header/shared.ts
@@ -36566,11 +36262,6 @@ msgstr ""
 #: src/features/messaging/components/modals/poll/PollForm.tsx
 msgid "Show results"
 msgstr "結果を見る"
-
-#. Short label for an advanced message input preference.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
-msgid "Show saved media in expression autocomplete"
-msgstr "エクスプレッションの入力候補に保存済みメディアを表示"
 
 #. Toggle label in the mobile video settings bottom sheet. Controls whether screen share previews are shown in the grid.
 #: src/features/voice/components/bottomsheets/VoiceSettingsBottomSheets.tsx
@@ -37979,13 +37670,8 @@ msgstr "スター"
 
 #. Description text in the channel and chat gif picker view.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
-msgid "Star a GIF or import a list to see it here."
-msgstr "GIFにスターを付けるか、リストをインポートすると、ここに表示されます。"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Star animation"
-msgstr "スターアニメーション"
+msgid "Star a GIF to see it here."
+msgstr "GIFにスターを付けると、ここに表示されます。"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
@@ -39645,11 +39331,7 @@ msgid "That setup token doesn't match. Check that you copied all of it."
 msgstr "このセットアップトークンは一致しません。全部コピーできているか確認してください。"
 
 #. End-of-list line in the saved messages popout after every bookmark has been shown.
-#. End-of-list line in the saved messages popout after every bookmark has been shown.
-#. End-of-list line on the saved messages page after every bookmark has been shown.
 #: src/features/favorites/components/BookmarkMessages.ts
-#: src/features/messaging/components/pages/SavedMessagesPage.tsx
-#: src/features/messaging/components/popouts/SavedMessagesContent.tsx
 msgid "That's all of them."
 msgstr "ブックマークは以上です。"
 
@@ -42099,11 +41781,6 @@ msgstr "ピン留めメッセージの表示を切り替え"
 msgid "Toggle quick switcher"
 msgstr "クイックスイッチャーを切り替え"
 
-#. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
-#: src/features/input/state/input_keybind/shared.ts
-msgid "Toggle saved media"
-msgstr "保存済みメディアを切り替え"
-
 #: src/features/user/components/modals/tabs/component_gallery_tab/SelectionsTab.tsx
 msgid "Toggle switches on and off to see state changes."
 msgstr "スイッチをオン/オフして状態の変化を確認します。"
@@ -42480,13 +42157,6 @@ msgstr "別の名前を試してください。"
 #: src/features/channel/components/channel_search_results/ChannelSearchResultsShared.tsx
 msgid "Try a different search query."
 msgstr "別の検索クエリを試してください。"
-
-#. Empty state body in the mobile memes picker suggesting query changes.
-#. Label in the channel and chat memes picker view.
-#: src/features/channel/components/MobileMemesPicker.tsx
-#: src/features/channel/components/pickers/memes/MemesPickerView.tsx
-msgid "Try a different search term or filter"
-msgstr "別の検索語句またはフィルターをお試しください"
 
 #. Label in the channel and chat mobile stickers picker.
 #: src/features/channel/components/MobileStickersPicker.tsx
@@ -43181,22 +42851,12 @@ msgstr "チャンネルをお気に入りから削除"
 msgid "Unfavorite DM"
 msgstr "DMをお気に入りから削除"
 
-#. Emoji context menu action that removes the emoji from favorites.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Unfavorite emoji"
-msgstr "絵文字をお気に入りから削除"
-
 #. Action that removes a group DM from the favorites list.
 #. DM list context menu item that removes a group DM from favorites.
 #: src/features/channel/components/direct_message/DMListItemMenuGroups.tsx
 #: src/features/ui/action_menu/items/ChannelMenuItems.tsx
 msgid "Unfavorite group DM"
 msgstr "グループDMをお気に入りから削除"
-
-#. Sticker context menu action that removes the sticker from favorites.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Unfavorite sticker"
-msgstr "スタンプをお気に入りから削除"
 
 #. Voice call layout action that removes focus from the currently pinned participant.
 #: src/features/ui/action_menu/items/voice_participant_menu_data/shared.ts
@@ -43285,12 +42945,10 @@ msgstr "不明なチャンネル"
 #. Fallback label in the add favorite channels modal when a community name is unavailable.
 #. Short label in the authentication bot guilds. Keep the tone plain and specific.
 #. Short label in the entrance sound section. Keep it concise.
-#. Short label in the recent mentions content popout. Keep it concise.
 #. Short label in the unread channels content.
 #: src/features/app/components/floating/UnreadChannelsContent.tsx
 #: src/features/auth/components/pages/oauth_authorize_page/hooks/useBotInviteDestinations.ts
 #: src/features/expressions/components/modals/AddFavoriteChannelModal.tsx
-#: src/features/messaging/components/popouts/RecentMentionsContent.tsx
 #: src/features/user/components/modals/tabs/components/EntranceSoundSection.tsx
 msgid "Unknown community"
 msgstr "不明なコミュニティ"
@@ -43893,11 +43551,6 @@ msgstr "パスワードを更新"
 msgid "Updated policies"
 msgstr "ポリシーの更新"
 
-#. Toast confirming the saved media entry was updated.
-#: src/features/expressions/commands/FavoriteMemeCommands.tsx
-msgid "Updated saved media"
-msgstr "保存済みメディアを更新しました"
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
 msgid "Updates"
@@ -43918,11 +43571,6 @@ msgstr "このチャンネルからの更新は届かなくなります。すで
 msgid "Updating {appName}…"
 msgstr "{appName}をアップデート中…"
 
-#. Short label in the channel and chat gif picker grid item. Keep it concise.
-#: src/features/channel/components/pickers/gif/GifPickerGridItem.tsx
-msgid "Updating favorites…"
-msgstr "お気に入りを更新中…"
-
 #. Tooltip and accessible label on the channel header updater icon in the desktop app while an update the user started is being applied. The app reloads or restarts by itself when it is done.
 #: src/features/channel/components/channel_header_components/UpdaterIcon.tsx
 msgid "Updating…"
@@ -43932,13 +43580,6 @@ msgstr "更新中…"
 #: src/features/user/components/settings_utils/search_index/SubscriptionsIndex.ts
 msgid "Upgrade"
 msgstr "アップグレード"
-
-#. Short label in the max bookmarks modal. Preserve {premiumProductName}; it is inserted by code.
-#. Short label in the max favorite memes modal. Preserve {premiumProductName}; it is inserted by code.
-#: src/features/app/components/alerts/MaxBookmarksModal.tsx
-#: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
-msgid "Upgrade to {premiumProductName}"
-msgstr "{premiumProductName}にアップグレード"
 
 #: src/features/theme/components/modals/BackgroundImageGalleryModal.tsx
 msgid "Upgrade to store up to 15 custom backgrounds and unlock HD video quality, higher frame rates, and more."
@@ -45123,8 +44764,6 @@ msgstr "動画アップロード"
 
 #. Filter that shows only video favorites.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#. Short label in the channel and chat memes picker header. Keep it concise.
-#: src/features/channel/components/pickers/memes/MemesPickerHeader.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Videos"
@@ -47112,11 +46751,6 @@ msgstr "いつでもプライバシー設定で変更できます。コミュニ
 msgid "You can change your spot on the Operators' wall and your welcome in #operators in <0><1>your {OPERATOR_PASS_NAME} settings</1></0>."
 msgstr "Operatorsウォールでの掲載と#operatorsでの歓迎は、<0><1>{OPERATOR_PASS_NAME}の設定</1></0>で変更できます。"
 
-#. Informational text in the favorite GIF import modal while import is running.
-#: src/features/channel/components/pickers/gif/ImportFavoriteGifsModal.tsx
-msgid "You can close this modal. The import will continue in the background."
-msgstr "この画面を閉じても、バックグラウンドでインポートが続行されます。"
-
 #. Heading of the page shown after a passkey confirmation finished in a separate tab.
 #: src/features/auth/passkey_migration/PasskeyBridgePage.tsx
 msgid "You can close this tab"
@@ -47562,26 +47196,6 @@ msgstr "この絵文字の名前を変更する権限がありません。名前
 msgid "You get a full refund to your original payment method. The pass ends now, and our records show its certificate page as canceled."
 msgstr "元の支払い方法に全額返金されます。パスは今すぐ終了し、記録上その証明書ページは取り消し済みになります。"
 
-#. Modal body shown when the free bookmarks limit is reached and Plutonium would increase it. {count} is the free cap, {premiumCount} the Plutonium cap.
-#: src/features/app/components/alerts/MaxBookmarksModal.tsx
-msgid "You have {count, plural, one {# bookmark} other {# bookmarks}}, the most you can have for free. With {premiumProductName} you can have up to {premiumCount, plural, one {# bookmark} other {# bookmarks}}, or you can remove one to add another."
-msgstr "ブックマークは無料プランの上限の{count, plural, other {#件}}に達しています。{premiumProductName}なら{premiumCount, plural, other {#件}}まで増やせます。または、1つ削除してから新しく追加してください。"
-
-#. Modal body shown when the bookmarks limit is reached on a self-hosted instance with no upgrade path. {count} is the bookmark cap.
-#: src/features/app/components/alerts/MaxBookmarksModal.tsx
-msgid "You have {count, plural, one {# bookmark} other {# bookmarks}}, the most your instance admin allows. Remove one to add another."
-msgstr "ブックマークは上限の{count, plural, other {#件}}に達しています。この上限はインスタンス管理者が設定しています。新しく追加するには、いずれか1つを削除してください。"
-
-#. Modal body shown when the free favorite-memes limit is reached and Plutonium would increase it. {count} is the free cap, {premiumCount} the Plutonium cap.
-#: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
-msgid "You have {count, plural, one {# saved media item} other {# saved media items}}, the most you can have for free. With {premiumProductName} you can have up to {premiumCount, plural, one {# saved media item} other {# saved media items}}."
-msgstr "保存済みメディアは無料プランの上限の{count, plural, other {#件}}に達しています。{premiumProductName}なら{premiumCount, plural, other {#件}}まで増やせます。"
-
-#. Modal body shown when the favorite-memes limit is reached on a self-hosted instance with no Plutonium upgrade path. {count} is the saved media cap.
-#: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
-msgid "You have {count, plural, one {# saved media item} other {# saved media items}}, the most your instance admin allows."
-msgstr "保存済みメディアは上限の{count, plural, other {#件}}に達しています。この上限はインスタンス管理者が設定しています。"
-
 #. Body of the error modal shown when the user is banned from a community in Explore.
 #: src/features/discovery/commands/DiscoveryJoinCommands.tsx
 msgid "You have been banned from this community."
@@ -47895,16 +47509,6 @@ msgstr "このユーザーとはすでに友達です。"
 msgid "You're already Visionary"
 msgstr "すでにVisionaryです"
 
-#. Modal body shown when the bookmarks limit is reached and Plutonium is unavailable on this instance. {count} is the bookmark cap.
-#: src/features/app/components/alerts/MaxBookmarksModal.tsx
-msgid "You're at {count, plural, one {# bookmark} other {# bookmarks}}. Remove one to add another."
-msgstr "ブックマークは上限の{count, plural, other {#件}}に達しています。新しく追加するには、いずれか1つを削除してください。"
-
-#. Short label in the max bookmarks modal.
-#: src/features/app/components/alerts/MaxBookmarksModal.tsx
-msgid "You're at the bookmark limit"
-msgstr "ブックマークの上限に達しました"
-
 #. Title of the error modal shown when the user is already in the maximum number of communities.
 #: src/features/discovery/commands/DiscoveryJoinCommands.tsx
 msgid "You're at the community limit"
@@ -47912,35 +47516,18 @@ msgstr "コミュニティ数の上限に達しました"
 
 #. Label in the message list page.
 #. Label in the saved messages content popout.
-#. Label in the saved messages content popout.
 #. Short label in the shared app channel pins content.
 #: src/features/app/components/shared/ChannelPinsContent.tsx
 #: src/features/favorites/components/BookmarkMessages.ts
 #: src/features/messaging/components/pages/MessageListPage.tsx
 #: src/features/messaging/components/popouts/RecentMentionsContent.tsx
-#: src/features/messaging/components/popouts/SavedMessagesContent.tsx
 msgid "You're at the end"
 msgstr "最後まで表示しました"
-
-#. Title of the error modal shown when no more favorite GIFs can be added.
-#: src/features/expressions/commands/FavoriteGifCommands.ts
-msgid "You're at the favorite GIF limit"
-msgstr "お気に入りGIFの上限に達しました"
-
-#. Limit text shown when no more favorite GIFs can be added.
-#: src/features/expressions/utils/FavoriteGifMessageDescriptors.ts
-msgid "You're at the favorite GIF limit."
-msgstr "お気に入りのGIFの上限に達しました。"
 
 #. Title of the error modal shown when the user or a recipient has too many open group DMs.
 #: src/features/app/components/alerts/DmActionErrorModal.tsx
 msgid "You're at the group DM limit"
 msgstr "グループDMの上限に達しました"
-
-#. Short label in the max favorite memes modal.
-#: src/features/app/components/alerts/MaxFavoriteMemesModal.tsx
-msgid "You're at the saved media limit"
-msgstr "保存済みメディアの上限に達しました"
 
 #. Toast / error shown when the user tries to join voice with too many active connections in the same channel.
 #: src/features/voice/engine/media_engine_facade/shared.ts

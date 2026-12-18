@@ -5,7 +5,6 @@ import {buildDecayRules, resolveDefaultAttachmentDecayConfig} from '@app/api/att
 import {createMessageID, userIdToChannelId} from '@app/api/BrandedTypes';
 import type {FavoriteItemRow} from '@app/api/database/types/FavoritesTypes';
 import {hasStoredFile} from '@app/api/favorites/FavoriteItem';
-import {favoritesIsTruth} from '@app/api/favorites/FavoritesConfig';
 import type {InstanceAttachmentDecayEffectiveConfig} from '@app/api/instance/InstanceConfigRepository';
 import {
 	computeCost,
@@ -35,7 +34,7 @@ export class FavoritesCopyDecay {
 	) {}
 
 	async track(row: FavoriteItemRow, floor: Date | null = null): Promise<Date | null> {
-		if (!hasStoredFile(row) || !favoritesIsTruth()) return null;
+		if (!hasStoredFile(row)) return null;
 		const config = await this.resolveConfig();
 		if (!config.enabled) return null;
 		const uploadedAt = snowflakeToDate(BigInt(row.stored_attachment_id!));

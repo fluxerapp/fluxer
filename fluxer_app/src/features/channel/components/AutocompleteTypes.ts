@@ -4,7 +4,6 @@ import type {Channel} from '@app/features/channel/models/Channel';
 import type {Command} from '@app/features/devtools/hooks/useCommands';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import type {Gif} from '@app/features/expressions/commands/GifCommands';
-import type {FavoriteMeme} from '@app/features/expressions/models/FavoriteMeme';
 import type {GuildSticker} from '@app/features/expressions/models/GuildSticker';
 import type {FavoriteItem} from '@app/features/favorites/models/FavoriteItem';
 import type {GuildRole} from '@app/features/guild/models/GuildRole';
@@ -44,7 +43,7 @@ export type AutocompleteOption =
 	| {type: 'guildNavigation'; navigation: 'roles'; label: string}
 	| {type: 'emoji'; emoji: FlatEmoji}
 	| {type: 'command'; command: Command}
-	| {type: 'meme'; meme: FavoriteMeme | FavoriteItem}
+	| {type: 'meme'; meme: FavoriteItem}
 	| {type: 'gif'; gif: Gif}
 	| {type: 'sticker'; sticker: GuildSticker}
 	| {type: 'commandChoice'; choice: {name: string; value: string}; description: string}
@@ -79,8 +78,7 @@ export const isGuildNavigation = (
 ): o is {type: 'guildNavigation'; navigation: 'roles'; label: string} => o.type === 'guildNavigation';
 export const isEmoji = (o: AutocompleteOption): o is {type: 'emoji'; emoji: FlatEmoji} => o.type === 'emoji';
 export const isCommand = (o: AutocompleteOption): o is {type: 'command'; command: Command} => o.type === 'command';
-export const isMeme = (o: AutocompleteOption): o is {type: 'meme'; meme: FavoriteMeme | FavoriteItem} =>
-	o.type === 'meme';
+export const isMeme = (o: AutocompleteOption): o is {type: 'meme'; meme: FavoriteItem} => o.type === 'meme';
 export const isGif = (o: AutocompleteOption): o is {type: 'gif'; gif: Gif} => o.type === 'gif';
 export const isSticker = (o: AutocompleteOption): o is {type: 'sticker'; sticker: GuildSticker} => o.type === 'sticker';
 export const isCommandChoice = (

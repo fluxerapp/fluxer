@@ -18,7 +18,6 @@ import type {MessageRequestService} from '@app/api/channel/services/message/Mess
 import {type ThreadViewer, viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
 import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
 import {isGifvItem} from '@app/api/favorites/FavoriteItem';
-import {favoritesIsTruth, favoritesIsWritten} from '@app/api/favorites/FavoritesConfig';
 import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import {isBackfilled} from '@app/api/favorites/FavoritesStateStore';
 import {isApiProxiedAttachments} from '@app/api/instance/AttachmentAccessMode';
@@ -203,12 +202,10 @@ async function resolveFavoriteMeme(
 	{user, location}: AttachmentMediaAccessRequest,
 ): Promise<string | null> {
 	const ownKey = makeAttachmentCdnKey(userIdToChannelId(user.id), location.attachmentId, location.filename);
-	if (favoritesIsWritten()) {
-		const favorites = getFavorites().service;
-		const file = await favorites.repository.getFile(user.id, location.attachmentId);
-		if (file) return file.filename === location.filename ? ownKey : null;
-		if (favoritesIsTruth() && isBackfilled(await favorites.stateStore.read(user.id))) return null;
-	}
+	const favorites = getFavorites().service;
+	const file = await favorites.repository.getFile(user.id, location.attachmentId);
+	if (file) return file.filename === location.filename ? ownKey : null;
+	if (isBackfilled(await favorites.stateStore.read(user.id))) return null;
 	const memes = await deps.favoriteMemeRepository.findByUserId(user.id);
 	const owned = memes.some(
 		(meme) => meme.attachmentId === location.attachmentId && meme.filename === location.filename,
@@ -297,7 +294,6 @@ interface OwnMediaFacts {
 }
 
 async function favoriteCopyFacts(location: ApiAttachmentLocation): Promise<OwnMediaFacts | null> {
-	if (!favoritesIsWritten()) return null;
 	const userId = channelIdToUserId(location.channelId);
 	const favorites = getFavorites().service;
 	const file = await favorites.repository.getFile(userId, location.attachmentId);

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {ResettableStates} from '@app/features/app/state/ResettableStates';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import type {Message as WireMessage} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import {makeAutoObservable} from 'mobx';
 
@@ -25,7 +24,7 @@ class SavedMessageState {
 	}
 
 	get readQuery(): {with_saved?: true} {
-		return FavoritesRollout.enabled ? {with_saved: true} : {};
+		return {with_saved: true};
 	}
 
 	get(messageId: string): boolean | undefined {

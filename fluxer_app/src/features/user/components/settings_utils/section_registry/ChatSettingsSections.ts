@@ -6,7 +6,6 @@ import {
 	FAVORITES_TRANSFER_DESCRIPTOR,
 	YOUR_FAVORITES_DESCRIPTOR,
 } from '@app/features/favorites/components/FavoritesMessages';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {
 	FAVORITES_DESCRIPTOR,
 	MEDIA_DESCRIPTOR as MEDIA_2_DESCRIPTOR,
@@ -272,7 +271,6 @@ export const chatSettingsSections = [
 		label: FAVORITES_DISPLAY_DESCRIPTOR,
 		keywords: [FAVORITES_DESCRIPTOR, SAVED_MEDIA_AUTOCOMPLETE_DESCRIPTOR, COMPOSER_BUTTONS_DESCRIPTOR],
 		isAdvanced: false,
-		isVisible: () => FavoritesRollout.enabled,
 		tags: ['chat'],
 	},
 	{
@@ -281,7 +279,7 @@ export const chatSettingsSections = [
 		label: COPIES_ON_THIS_COMPUTER_DESCRIPTOR,
 		keywords: [COPIES_ON_THIS_COMPUTER_DESCRIPTOR, FOLDER_KEYWORD_DESCRIPTOR, RESTORE_KEYWORD_DESCRIPTOR],
 		isAdvanced: false,
-		isVisible: () => FavoritesRollout.enabled && isDesktop(),
+		isVisible: () => isDesktop(),
 		tags: ['chat'],
 	},
 	{
@@ -290,7 +288,6 @@ export const chatSettingsSections = [
 		label: FAVORITES_TRANSFER_DESCRIPTOR,
 		keywords: [EXPORT_KEYWORD_DESCRIPTOR, IMPORT_KEYWORD_DESCRIPTOR],
 		isAdvanced: false,
-		isVisible: () => FavoritesRollout.enabled,
 		tags: ['chat'],
 	},
 	{
@@ -306,7 +303,6 @@ export const chatSettingsSections = [
 			IMPORT_KEYWORD_DESCRIPTOR,
 		],
 		isAdvanced: false,
-		isVisible: () => FavoritesRollout.enabled,
 		tags: ['chat'],
 	},
 ] as const satisfies ReadonlyArray<SectionDefinition>;

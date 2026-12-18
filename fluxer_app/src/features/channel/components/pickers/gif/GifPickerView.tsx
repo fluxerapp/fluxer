@@ -9,19 +9,13 @@ import {GifPickerGrid} from '@app/features/channel/components/pickers/gif/GifPic
 import {GifPickerHeader} from '@app/features/channel/components/pickers/gif/GifPickerHeader';
 import {GifPickerLoadingSkeletonGrid} from '@app/features/channel/components/pickers/gif/GifPickerLoadingSkeletonGrid';
 import {GifPickerState} from '@app/features/channel/components/pickers/gif/GifPickerState';
-import {ImportFavoriteGifsModal} from '@app/features/channel/components/pickers/gif/ImportFavoriteGifsModal';
 import {useScrollerViewport} from '@app/features/channel/components/pickers/shared/useScrollerViewport';
 import {PickerEmptyState} from '@app/features/channel/components/shared/PickerEmptyState';
-import * as FavoriteGifCommands from '@app/features/expressions/commands/FavoriteGifCommands';
 import {
 	ExpressionPickerHeaderPortal,
 	useExpressionPickerHeaderPortal,
 } from '@app/features/expressions/components/popouts/ExpressionPickerPopout';
-import FavoriteGif from '@app/features/expressions/state/FavoriteGif';
 import FavoriteItems from '@app/features/favorites/state/FavoriteItems';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
-import {downloadTextFile} from '@app/features/platform/utils/DownloadFile';
-import {modal, push} from '@app/features/ui/commands/ModalCommands';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
 import {Spinner} from '@app/features/ui/components/Spinner';
 import {useWindowFocusVideoControl} from '@app/features/voice/hooks/useWindowFocusVideoControl';
@@ -29,7 +23,7 @@ import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {SmileySadIcon, StarIcon, WarningCircleIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 
 const NO_SEARCH_RESULTS_DESCRIPTOR = msg({
 	message: 'No search results',
@@ -51,8 +45,8 @@ const NO_FAVORITE_GIFS_YET_DESCRIPTOR = msg({
 	message: 'No favorite GIFs yet',
 	comment: 'Empty-state text in the channel and chat gif picker view.',
 });
-const STAR_A_GIF_OR_IMPORT_A_LIST_TO_DESCRIPTOR = msg({
-	message: 'Star a GIF or import a list to see it here.',
+const STAR_A_GIF_TO_SEE_IT_HERE_DESCRIPTOR = msg({
+	message: 'Star a GIF to see it here.',
 	comment: 'Description text in the channel and chat gif picker view.',
 });
 export const GifPickerView = observer(({onClose, selectGif}: GifPickerProps = {}) => {
@@ -85,31 +79,10 @@ export const GifPickerView = observer(({onClose, selectGif}: GifPickerProps = {}
 			jumpToStartEdge();
 		}
 	}, [store.loading, store.shouldRenderSearchResults, store.searchTerm, jumpToStartEdge]);
-	const favoritesEnabled = FavoritesRollout.enabled;
-	useEffect(() => {
-		if (favoritesEnabled || !store.isShowingFavorites || FavoriteGif.totalCount === 0) return;
-		void FavoriteGifCommands.refreshFavoriteGifPreviews();
-	}, [favoritesEnabled, store.isShowingFavorites, FavoriteGif.totalCount]);
-	const handleOpenImport = useCallback(() => {
-		push(
-			modal(() => (
-				<ImportFavoriteGifsModal data-flx="channel.pickers.gif.gif-picker-view.handle-open-import.import-favorite-gifs-modal" />
-			)),
-		);
-	}, []);
-	const handleExportFavorites = useCallback(() => {
-		const urls = FavoriteGif.favoriteGifs.map((entry) => entry.url.trim()).filter((url) => url.length > 0);
-		if (urls.length === 0) return;
-		downloadTextFile(`${urls.join('\n')}\n`, 'fluxer-favorite-gifs.txt');
-	}, []);
-	const isSelectionMode = selectGif != null;
 	const header = (
 		<GifPickerHeader
 			store={store}
 			inputRef={searchInputRef}
-			onOpenImport={isSelectionMode || favoritesEnabled ? undefined : handleOpenImport}
-			onExportFavorites={isSelectionMode || favoritesEnabled ? undefined : handleExportFavorites}
-			canExportFavorites={FavoriteGif.totalCount > 0}
 			data-flx="channel.pickers.gif.gif-picker-view.gif-picker-header"
 		/>
 	);
@@ -185,9 +158,7 @@ export const GifPickerView = observer(({onClose, selectGif}: GifPickerProps = {}
 			</div>
 		);
 	}
-	const favoriteGifCount = favoritesEnabled
-		? FavoriteItems.items.filter((item) => item.kind === 'gif').length
-		: FavoriteGif.totalCount;
+	const favoriteGifCount = FavoriteItems.items.filter((item) => item.kind === 'gif').length;
 	if (store.isShowingFavorites && favoriteGifCount === 0) {
 		return (
 			<div className={styles.gifPickerContainer} data-flx="channel.pickers.gif.gif-picker-view.gif-picker-container--3">
@@ -196,7 +167,7 @@ export const GifPickerView = observer(({onClose, selectGif}: GifPickerProps = {}
 					<PickerEmptyState
 						icon={StarIcon}
 						title={i18n._(NO_FAVORITE_GIFS_YET_DESCRIPTOR)}
-						description={i18n._(STAR_A_GIF_OR_IMPORT_A_LIST_TO_DESCRIPTOR)}
+						description={i18n._(STAR_A_GIF_TO_SEE_IT_HERE_DESCRIPTOR)}
 						data-flx="channel.pickers.gif.gif-picker-view.picker-empty-state--2"
 					/>
 				</div>

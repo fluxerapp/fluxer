@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import type {GatewayHandlerContext} from '@app/features/gateway/events/EventRouter';
 import GuildReadState from '@app/features/guild/state/GuildReadState';
 import GuildMembers from '@app/features/member/state/GuildMembers';
@@ -40,7 +39,7 @@ export function handleMessageCreate(data: Message, _context: GatewayHandlerConte
 	}
 	RollingTypingStore.remove(data.channel_id, data.author.id);
 	Messages.handleIncomingMessage({channelId: data.channel_id, message: data});
-	if (FavoritesRollout.enabled && data.author.id === SessionManager.userId) {
+	if (data.author.id === SessionManager.userId) {
 		SavedMessageState.handleOwnMessageCreate(data.id, data.channel_id);
 	}
 	MessageReferences.handleMessageCreate(data, false);

@@ -697,11 +697,8 @@ class RequestServices implements RequestScopedServices {
 		this.cachedFavoriteMemeService ??= new FavoriteMemeService(
 			this.context,
 			getFavoriteMemeRepository(),
-			this.channelService,
 			getStorageService(),
-			getUnfurlerService(),
 			getLimitConfigService(),
-			getGifService(),
 		);
 		return this.cachedFavoriteMemeService;
 	}
@@ -789,7 +786,6 @@ class RequestServices implements RequestScopedServices {
 			this.context,
 			this.gatewayService,
 			getDiscriminatorService(),
-			getFavoriteMemeRepository(),
 			getBotAuthService(),
 			getInviteRepository(),
 			getWebhookRepository(),

@@ -7,18 +7,16 @@ import textareaButtonsStyles from '@app/features/channel/components/textarea/Tex
 import styles from '@app/features/channel/components/textarea/TextareaInput.module.css';
 import VoiceMessageRecorder from '@app/features/channel/components/VoiceMessageRecorder';
 import type {ExpressionPickerTabType} from '@app/features/expressions/components/popouts/ExpressionPickerPopout';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {
 	EMOJIS_DESCRIPTOR,
 	FAVORITES_DESCRIPTOR,
 	GIFS_DESCRIPTOR,
-	MEDIA_DESCRIPTOR,
 	STICKERS_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {getReducedMotionProps, type MotionAnimation} from '@app/features/ui/utils/ReducedMotionAnimation';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {GifIcon, ImageSquareIcon, PaperPlaneRightIcon, SmileyIcon, StarIcon, StickerIcon} from '@phosphor-icons/react';
+import {GifIcon, PaperPlaneRightIcon, SmileyIcon, StarIcon, StickerIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {AnimatePresence, motion} from 'framer-motion';
 import React, {useMemo} from 'react';
@@ -147,8 +145,8 @@ export const TextareaButtons = React.forwardRef<HTMLDivElement, TextareaButtonsP
 						)}
 						{showMemesButton && (
 							<TextareaButton
-								icon={FavoritesRollout.enabled ? StarIcon : ImageSquareIcon}
-								label={i18n._(FavoritesRollout.enabled ? FAVORITES_DESCRIPTOR : MEDIA_DESCRIPTOR)}
+								icon={StarIcon}
+								label={i18n._(FAVORITES_DESCRIPTOR)}
 								isSelected={expressionPickerOpen && selectedTab === 'memes'}
 								onClick={() => onExpressionPickerToggle('memes')}
 								data-expression-picker-tab="memes"

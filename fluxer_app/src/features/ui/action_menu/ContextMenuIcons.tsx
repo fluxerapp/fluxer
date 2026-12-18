@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {
 	ArrowBendUpLeftIcon,
@@ -157,19 +156,15 @@ export const RemoveAllReactionsIcon: React.FC<IconProps> = observer(({size = 16}
 		data-flx="ui.action-menu.context-menu-icons.remove-all-reactions-icon.x-icon"
 	/>
 ));
-export const BookmarkIcon: React.FC<IconProps & {filled?: boolean}> = observer(({size = 16, filled = false}) => (
+export const BookmarkIcon: React.FC<IconProps> = observer(({size = 16}) => (
 	<BookmarkSimpleIcon
 		size={remFromPx(size)}
-		weight={filled || FavoritesRollout.enabled ? 'fill' : 'regular'}
+		weight="fill"
 		data-flx="ui.action-menu.context-menu-icons.bookmark-icon.bookmark-simple-icon"
 	/>
 ));
-export const FavoriteIcon: React.FC<IconProps & {filled?: boolean}> = observer(({size = 16, filled = false}) => (
-	<StarIcon
-		size={remFromPx(size)}
-		weight={filled || FavoritesRollout.enabled ? 'fill' : 'regular'}
-		data-flx="ui.action-menu.context-menu-icons.favorite-icon.star-icon"
-	/>
+export const FavoriteIcon: React.FC<IconProps> = observer(({size = 16}) => (
+	<StarIcon size={remFromPx(size)} weight="fill" data-flx="ui.action-menu.context-menu-icons.favorite-icon.star-icon" />
 ));
 export const CopyTextIcon: React.FC<IconProps> = observer(({size = 16}) => (
 	<ClipboardTextIcon

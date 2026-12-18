@@ -93,12 +93,6 @@
 	min-width: 0;
 }
 
-.searchBarActions {
-	display: flex;
-	align-items: center;
-	gap: 0.25rem;
-}
-
 .searchBarBackButton {
 	display: flex;
 	align-items: center;
@@ -481,27 +475,7 @@
 	background-color: color-mix(in srgb, var(--brand-primary) 40%, transparent);
 }
 
-.favoriteButtonSpinner {
-	width: 1.125rem;
-	height: 1.125rem;
-	border-radius: 62.4375rem;
-	box-sizing: border-box;
-
-	border: 0.125rem solid color-mix(in srgb, var(--brand-primary-light) 20%, transparent);
-	border-top-color: var(--brand-primary-light);
-	border-inline-end-color: var(--brand-primary-light);
-
-	animation: gifFavoriteSpinner 600ms linear infinite;
-}
-
-@keyframes gifFavoriteSpinner {
-	to {
-		transform: rotate(360deg);
-	}
-}
-
 .gridItemGif:focus-within .hoverActionButtons,
-.gridItemFavoritePending .hoverActionButtons,
 .gridItemFocused .hoverActionButtons {
 	opacity: 1;
 	transform: translateY(0);

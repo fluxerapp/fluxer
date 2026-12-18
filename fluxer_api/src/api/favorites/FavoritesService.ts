@@ -31,7 +31,7 @@ import {
 	referencedAttachmentId,
 	storedFileKey,
 } from '@app/api/favorites/FavoriteItem';
-import {favoritesIsTruth, favoritesIsWritten, getFavoritesConfig} from '@app/api/favorites/FavoritesConfig';
+import {FAVORITES_RAM_LIMIT, FAVORITES_SEARCH_SCAN_LIMIT} from '@app/api/favorites/FavoritesConfig';
 import {FavoritesCopyDecay, favoriteCopyGraceFloor} from '@app/api/favorites/FavoritesCopyDecay';
 import {
 	enqueueFavoritesGifMirror,
@@ -166,7 +166,6 @@ export interface FavoritesServiceDeps {
 	channelService: ChannelService;
 	findUser: (userId: UserID) => Promise<User | null>;
 	ensureReady: (userId: UserID) => Promise<FavoritesStateRow>;
-	afterLegacyViewChange: (row: FavoriteItemRow, change: 'upsert' | 'delete') => Promise<void>;
 }
 
 function sortNewestFirst(rows: Array<FavoriteItemRow>): Array<FavoriteItemRow> {
@@ -375,16 +374,13 @@ export class FavoritesService {
 	}
 
 	private async afterLegacyMemeUpdate(row: FavoriteItemRow): Promise<void> {
-		if (!favoritesIsTruth() || !hasSurface(row, FavoritesSurface.MEMES)) return;
+		if (!hasSurface(row, FavoritesSurface.MEMES)) return;
 		await this.dispatch(row.user_id, 'FAVORITE_MEME_UPDATE', mapFavoriteItemToFavoriteMeme(row));
-		await this.deps.afterLegacyViewChange(row, 'upsert');
 	}
 
 	private async onSurfacesAdded(row: FavoriteItemRow, added: number): Promise<void> {
-		if (!favoritesIsTruth()) return;
 		if ((added & FavoritesSurface.MEMES) !== 0) {
 			await this.dispatch(row.user_id, 'FAVORITE_MEME_CREATE', mapFavoriteItemToFavoriteMeme(row));
-			await this.deps.afterLegacyViewChange(row, 'upsert');
 		}
 		if ((added & FavoritesSurface.GIFS) !== 0) enqueueFavoritesGifMirror(row.user_id);
 	}
@@ -910,10 +906,8 @@ export class FavoritesService {
 	}
 
 	private async onSurfacesRemoved(row: FavoriteItemRow, removed: number): Promise<void> {
-		if (!favoritesIsTruth()) return;
 		if ((removed & FavoritesSurface.MEMES) !== 0) {
 			await this.dispatch(row.user_id, 'FAVORITE_MEME_DELETE', {meme_id: row.item_id.toString()});
-			await this.deps.afterLegacyViewChange(row, 'delete');
 		}
 		if ((removed & FavoritesSurface.GIFS) !== 0) enqueueFavoritesGifMirror(row.user_id);
 	}
@@ -927,7 +921,7 @@ export class FavoritesService {
 	}
 
 	async touchSentCopies(userId: UserID, content: string | null | undefined): Promise<void> {
-		if (!content?.includes(':') || !favoritesIsWritten()) return;
+		if (!content?.includes(':')) return;
 		const storageChannelId = userIdToChannelId(userId);
 		const attachmentIds = new Set<AttachmentID>();
 		const [refs] = await createMessageResponseDataService().analyzeContents([content], MESSAGE_MARKDOWN_PARSER_FLAGS);
@@ -1095,17 +1089,16 @@ export class FavoritesService {
 
 	async boot(userId: UserID, cursor: string | null): Promise<FavoriteItemListResponse> {
 		const state = await this.deps.ensureReady(userId);
-		const ramLimit = getFavoritesConfig().ram_limit;
 		const [beforeRaw, takenRaw] = (cursor ?? '').split(':');
 		const before = beforeRaw ? createFavoriteItemID(BigInt(beforeRaw)) : null;
 		const taken = takenRaw ? Number.parseInt(takenRaw, 10) || 0 : 0;
-		const budget = state.mode === 'server' ? Math.max(0, ramLimit - taken) : BOOT_PAGE;
+		const budget = state.mode === 'server' ? Math.max(0, FAVORITES_RAM_LIMIT - taken) : BOOT_PAGE;
 		const limit = Math.min(BOOT_PAGE, budget);
 		if (limit === 0) return {items: [], next_cursor: null};
 		const page = await this.deps.repository.pageItems(userId, {before, limit});
 		const rows = sortNewestFirst(page.rows);
 		const nextTaken = taken + rows.length;
-		const done = page.exhausted || rows.length === 0 || (state.mode === 'server' && nextTaken >= ramLimit);
+		const done = page.exhausted || rows.length === 0 || (state.mode === 'server' && nextTaken >= FAVORITES_RAM_LIMIT);
 		return {
 			items: rows.map(mapFavoriteItemToResponse),
 			next_cursor: done ? null : `${rows.at(-1)!.item_id}:${nextTaken}`,
@@ -1148,7 +1141,7 @@ export class FavoritesService {
 		return favoritesSearchFallback(this.deps.repository, userId, query.q, {
 			kinds: query.kinds,
 			limit,
-			scanLimit: getFavoritesConfig().search_scan_limit,
+			scanLimit: FAVORITES_SEARCH_SCAN_LIMIT,
 		});
 	}
 

@@ -7,7 +7,6 @@ import Channels from '@app/features/channel/state/Channels';
 import UserConnection from '@app/features/connection/state/UserConnection';
 import Emoji from '@app/features/emoji/state/Emoji';
 import Sticker from '@app/features/emoji/state/EmojiSticker';
-import FavoriteMemes from '@app/features/expressions/state/FavoriteMemes';
 import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
 import {
 	parseSnapshotEntity,
@@ -221,7 +220,6 @@ function parseSnapshot(entries: StateSnapshotEntries, selfUserId: string): Parse
 function hydrateAccountMetadata(metadata: SnapshotAccountMetadataRow): void {
 	UserNote.loadNotes(metadata.notes);
 	UserPinnedDM.setPinnedDMs(metadata.pinnedDmIds);
-	FavoriteMemes.loadFavoriteMemes(metadata.favoriteMemes);
 	void FavoriteItemCommands.hydrateFromCache();
 	RtcRegions.setRegions(metadata.rtcRegions as Array<RtcRegionResponse>);
 	AuthSession.handleGatewayReady(metadata.authSessionIdHash);
@@ -424,7 +422,6 @@ export function hydrateVisibleSnapshot(
 		yield;
 		UserNote.loadNotes(parsed.accountMetadata.notes);
 		yield;
-		FavoriteMemes.loadFavoriteMemes(parsed.accountMetadata.favoriteMemes);
 		void FavoriteItemCommands.hydrateFromCache();
 		yield;
 		RtcRegions.setRegions(parsed.accountMetadata.rtcRegions as Array<RtcRegionResponse>);

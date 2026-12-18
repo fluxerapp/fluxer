@@ -259,10 +259,8 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `MAX_ACTIVE_THREADS` | This community is at its active thread limit of {count} |
 | `MAX_APPLICATIONS` | You can't have more than {limit} applications |
 | `MAX_BADGES` | The limit is {count} badges |
-| `MAX_BOOKMARKS` | You can't have more than {count} bookmarks |
 | `MAX_CATEGORY_CHANNELS` | You can't have more than {count} category channels |
 | `MAX_EMOJIS` | You can't have more than {count} emojis |
-| `MAX_FAVORITE_MEMES` | You can't have more than {count} saved media items |
 | `MAX_FORUM_TAGS` | This channel is at its tag limit of {count} |
 | `MAX_FRIENDS` | You can't have more than {count} friends |
 | `MAX_GROUP_DMS` | You can't have more than {count} group DMs |
@@ -354,7 +352,6 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `STAGE_UNAVAILABLE` | Stages are unavailable right now. Try again later |
 | `FAVORITE_ITEM_UNAVAILABLE` | The original of this favorite is no longer available |
 | `FAVORITE_FILE_MISMATCH` | That file isn't the one this favorite had |
-| `FAVORITES_UNAVAILABLE` | Favorites isn't available yet |
 | `STREAM_KEY_CHANNEL_MISMATCH` | Stream key channel mismatch |
 | `STREAM_KEY_SCOPE_MISMATCH` | Stream key scope mismatch |
 | `STRIPE_BILLING_CYCLE_CHANGE_NEEDS_RESUBSCRIBE` | A Pix or UPI subscription can't switch between monthly and yearly |

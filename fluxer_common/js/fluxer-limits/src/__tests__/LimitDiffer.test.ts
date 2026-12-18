@@ -19,7 +19,9 @@ function expectWireCompatibilityOverrides(
 	overrides: Partial<typeof DEFAULT_RESTRICTED_LIMITS>,
 	limits: typeof DEFAULT_RESTRICTED_LIMITS,
 ): void {
-	expect(Object.keys(overrides).sort()).toEqual([...WIRE_COMPATIBILITY_LIMIT_KEYS].sort());
+	expect(Object.keys(overrides).sort()).toEqual(
+		[...WIRE_COMPATIBILITY_LIMIT_KEYS, 'max_bookmarks', 'max_favorite_memes'].sort(),
+	);
 	for (const key of WIRE_COMPATIBILITY_LIMIT_KEYS) {
 		expect(overrides[key]).toBe(limits[key]);
 	}

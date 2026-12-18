@@ -255,7 +255,6 @@ const MobileMediaOptionsSheet: FC<MobileMediaOptionsSheetProps> = observer(funct
 			originalSrc: currentItem.originalSrc,
 			proxyURL: currentItem.src,
 			type: currentItem.type,
-			contentHash: currentItem.contentHash,
 			attachmentId: currentItem.attachmentId,
 			embedIndex: currentItem.embedIndex,
 			defaultName,
@@ -453,7 +452,6 @@ const MediaViewerModalComponent: FC = observer(() => {
 					originalSrc={item.originalSrc}
 					proxyURL={item.src}
 					type={item.type}
-					contentHash={item.contentHash}
 					attachmentId={item.attachmentId}
 					embedIndex={item.embedIndex}
 					defaultName={defaultName}

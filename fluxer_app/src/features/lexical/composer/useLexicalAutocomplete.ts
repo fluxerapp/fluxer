@@ -28,14 +28,11 @@ import MemesPicker from '@app/features/emoji/state/MemesPicker';
 import StickerPicker from '@app/features/emoji/state/StickerPicker';
 import type {Gif} from '@app/features/expressions/commands/GifCommands';
 import type {GuildSticker} from '@app/features/expressions/models/GuildSticker';
-import FavoriteMemes from '@app/features/expressions/state/FavoriteMemes';
 import {filterStickersForAutocomplete} from '@app/features/expressions/utils/ExpressionPermissionUtils';
 import * as KlipyUtils from '@app/features/expressions/utils/KlipyUtils';
 import {useFavoritesRemote} from '@app/features/favorites/hooks/useFavoritesRemote';
-import {FavoriteItem} from '@app/features/favorites/models/FavoriteItem';
 import FavoriteItems, {filterFavoriteItems, mergeFavoritesResults} from '@app/features/favorites/state/FavoriteItems';
 import FavoritesCopies from '@app/features/favorites/state/FavoritesCopies';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import Guilds from '@app/features/guild/state/Guilds';
 import {shouldShowSelfAssignableRolesEntry} from '@app/features/guild/utils/SelfAssignableRoles';
 import {ROLES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
@@ -284,13 +281,12 @@ export function useLexicalAutocomplete({
 		? `${autocompleteTrigger.type}:${autocompleteTrigger.match.index == null ? -1 : autocompleteTrigger.match.index}:${autocompleteTrigger.match[0]}:${autocompleteTrigger.matchedText}`
 		: '';
 	const autocompleteQuery = useMemo(() => getAutocompleteQuery(autocompleteTrigger), [autocompleteTrigger]);
-	const favoritesEnabled = FavoritesRollout.enabled;
 	const favoriteItems = FavoriteItems.items;
 	const favoritesQuery =
 		autocompleteTriggerType === 'emoji' || autocompleteTriggerType === 'meme' ? autocompleteQuery : '';
 	const favoritesRemote = useFavoritesRemote({
-		enabled: favoritesEnabled && !FavoriteItems.isComplete && favoritesQuery.length > 0,
-		query: favoritesEnabled ? favoritesQuery : '',
+		enabled: !FavoriteItems.isComplete && favoritesQuery.length > 0,
+		query: favoritesQuery,
 		kind: 'all',
 		searchLimit: MENTION_RESULT_LIMIT,
 	});
@@ -501,32 +497,17 @@ export function useLexicalAutocomplete({
 			case 'meme': {
 				type = 'meme';
 				const searchQuery = (autocompleteTrigger.match[2] == null ? '' : autocompleteTrigger.match[2]).trim();
-				if (favoritesEnabled) {
-					const items =
-						searchQuery.length > 0
-							? mergeFavoritesResults(
-									filterFavoriteItems(favoriteItems, {kind: 'all', query: searchQuery}),
-									favoritesRemote.items,
-								)
-							: mergeFavoritesResults(MemesPicker.getFrecentMemes(favoriteItems, MENTION_RESULT_LIMIT), favoriteItems);
-					options = items
-						.filter((item) => !item.isUnavailable)
-						.slice(0, MENTION_RESULT_LIMIT)
-						.map((item) => ({type: 'meme' as const, meme: item}));
-					break;
-				}
-				const allMemes = FavoriteMemes.getAllMemes();
-				const memes =
+				const items =
 					searchQuery.length > 0
-						? matchSorter(allMemes, searchQuery, {
-								keys: ['name', 'altText', 'filename', 'tags'],
-								threshold: matchSorter.rankings.CONTAINS,
-							})
-						: allMemes;
-				options = memes.slice(0, MENTION_RESULT_LIMIT).map((meme) => ({
-					type: 'meme' as const,
-					meme,
-				}));
+						? mergeFavoritesResults(
+								filterFavoriteItems(favoriteItems, {kind: 'all', query: searchQuery}),
+								favoritesRemote.items,
+							)
+						: mergeFavoritesResults(MemesPicker.getFrecentMemes(favoriteItems, MENTION_RESULT_LIMIT), favoriteItems);
+				options = items
+					.filter((item) => !item.isUnavailable)
+					.slice(0, MENTION_RESULT_LIMIT)
+					.map((item) => ({type: 'meme' as const, meme: item}));
 				break;
 			}
 			case 'gif': {
@@ -589,7 +570,6 @@ export function useLexicalAutocomplete({
 		memberSearchResults,
 		permissionVersion,
 		specialMentionsAllowed,
-		favoritesEnabled,
 		favoriteItems,
 		favoritesRemote.items,
 	]);
@@ -724,14 +704,9 @@ export function useLexicalAutocomplete({
 				handle.applyOptionalChoice(option.name);
 				return;
 			}
-			if (isMeme(option) && option.meme instanceof FavoriteItem) {
+			if (isMeme(option)) {
 				handle.clear();
 				FavoritesCopies.sendItem(option.meme, {shiftKey: false});
-				return;
-			}
-			if (isMeme(option)) {
-				ComponentBus.dispatch('FAVORITE_MEME_SELECT', {meme: option.meme, autoSend: true});
-				handle.clear();
 				return;
 			}
 			if (isGif(option)) {

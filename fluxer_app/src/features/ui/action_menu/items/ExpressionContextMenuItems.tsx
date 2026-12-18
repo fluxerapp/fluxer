@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {LINK_COPIED_TO_CLIPBOARD_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {SubMenu as MenuItemSubmenu} from '@app/features/ui/action_menu/ContextMenu';
 import {CloneExpressionMenuItem} from '@app/features/ui/action_menu/items/CloneExpressionMenuItem';
@@ -17,7 +16,7 @@ import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {openExternalUrl} from '@app/features/ui/utils/NativeUtils';
 import {useLingui} from '@lingui/react/macro';
-import {ClipboardIcon, PushPinIcon, StarIcon} from '@phosphor-icons/react';
+import {ClipboardIcon, PushPinIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import {useCallback} from 'react';
 
@@ -76,7 +75,6 @@ export const ExpressionContextMenuItems = observer(
 			onClose,
 		);
 		const shouldShowPrimaryGroup = canFavorite || Boolean(emoji.id);
-		const PinIcon = FavoritesRollout.enabled ? PushPinIcon : StarIcon;
 		return (
 			<>
 				{shouldShowPrimaryGroup && (
@@ -84,7 +82,7 @@ export const ExpressionContextMenuItems = observer(
 						{canFavorite && (
 							<MenuItem
 								icon={
-									<PinIcon
+									<PushPinIcon
 										className={styles.iconSmall}
 										weight={isFavorite ? 'fill' : 'bold'}
 										data-flx="ui.action-menu.items.expression-context-menu-items.icon-small"

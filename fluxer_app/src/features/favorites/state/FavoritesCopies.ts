@@ -9,7 +9,6 @@ import {
 } from '@app/features/favorites/components/FavoritesMessages';
 import type {FavoriteItem, FavoriteItemWire} from '@app/features/favorites/models/FavoriteItem';
 import FavoriteItems from '@app/features/favorites/state/FavoriteItems';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {archivePathFor, fetchableFileUrl, manifestItemFor} from '@app/features/favorites/utils/FavoritesFiles';
 import {openFilePicker} from '@app/features/messaging/utils/FilePickerUtils';
 import {favoritesLocalCopiesKey} from '@app/features/platform/state/AppStorageKeys';
@@ -27,7 +26,7 @@ import {
 	OFF_STATUS,
 } from '@fluxer/desktop_ipc/src/FavoritesCopiesContract';
 import {type I18n, i18n} from '@lingui/core';
-import {computed, makeAutoObservable, reaction, runInAction, when} from 'mobx';
+import {computed, makeAutoObservable, reaction, runInAction} from 'mobx';
 
 const SYNC_DELAY_MS = 1500;
 const PREVIEW_CACHE_SIZE = 200;
@@ -181,10 +180,7 @@ class FavoritesCopiesState {
 		const api = bridge();
 		if (this.started || api === null) return;
 		this.started = true;
-		when(
-			() => FavoritesRollout.enabled,
-			() => this.attach(api),
-		);
+		this.attach(api);
 	}
 
 	private attach(api: DesktopFavoritesCopiesAPI): void {
@@ -192,8 +188,8 @@ class FavoritesCopiesState {
 		window.addEventListener('online', () => api.setOnline(true));
 		window.addEventListener('offline', () => api.setOnline(false));
 		reaction(
-			() => [SessionManager.userId, FavoritesRollout.enabled] as const,
-			([userId, enabled]) => void this.loadFor(enabled ? userId : null),
+			() => SessionManager.userId,
+			(userId) => void this.loadFor(userId),
 			{fireImmediately: true},
 		);
 		reaction(

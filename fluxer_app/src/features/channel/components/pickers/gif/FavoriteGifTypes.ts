@@ -95,65 +95,11 @@ export function pickBestPreviewFormat(
 	return {key: best.key, format: best.format};
 }
 
-export function pickCanonicalPreviewFormat(
-	media: Record<string, FavoriteGifMediaFormat> | null | undefined,
-): {key: string; format: FavoriteGifMediaFormat} | null {
-	if (!media) return null;
-	for (const key of PREVIEW_FORMAT_PRIORITY) {
-		const format = media[key];
-		if (isUsablePreviewFormat(format)) return {key, format};
-	}
-	for (const [key, format] of Object.entries(media)) {
-		if (isUsablePreviewFormat(format)) return {key, format};
-	}
-	return null;
-}
-
-const STORED_PREVIEW_DEVICE_PIXEL_RATIO = 2;
-
 export function stripOwnAttachmentSignature(url: string): string {
 	if (isApiAttachmentUrl(url)) return withoutAttachmentToken(url);
 	const mediaEndpoint = RuntimeConfig.getSnapshotOrNull()?.mediaEndpoint;
 	if (mediaEndpoint === undefined) return stripAttachmentSignature(url);
 	return isAttachmentCdnUrl(url, mediaEndpoint) ? stripAttachmentSignature(url) : url;
-}
-
-export function stripFavoriteGifEntrySignatures(entry: FavoriteGifEntry): FavoriteGifEntry {
-	const url = stripOwnAttachmentSignature(entry.url);
-	const proxyUrl = stripOwnAttachmentSignature(entry.proxy_url);
-	const media: Record<string, FavoriteGifMediaFormat> = {};
-	let mediaChanged = false;
-	for (const [key, format] of Object.entries(entry.media)) {
-		const src = stripOwnAttachmentSignature(format.src);
-		const proxySrc = stripOwnAttachmentSignature(format.proxy_src);
-		if (src === format.src && proxySrc === format.proxy_src) {
-			media[key] = format;
-			continue;
-		}
-		mediaChanged = true;
-		media[key] = {...format, src, proxy_src: proxySrc};
-	}
-	if (url === entry.url && proxyUrl === entry.proxy_url && !mediaChanged) return entry;
-	return {...entry, url, proxy_url: proxyUrl, media};
-}
-
-export function slimFavoriteGifEntry(entry: FavoriteGifEntry): FavoriteGifEntry {
-	const stripped = stripFavoriteGifEntrySignatures(entry);
-	const best = pickBestPreviewFormat(stripped.media, 'any', {
-		cssWidth: PREVIEW_TILE_CSS_WIDTH,
-		devicePixelRatio: STORED_PREVIEW_DEVICE_PIXEL_RATIO,
-	});
-	if (best == null) {
-		return Object.keys(stripped.media).length === 0 ? stripped : {...stripped, media: {}};
-	}
-	return {
-		...stripped,
-		proxy_url: best.format.proxy_src,
-		width: best.format.width,
-		height: best.format.height,
-		content_type: inferFormatContentType(best.key),
-		media: {},
-	};
 }
 
 export {inferFormatContentType};

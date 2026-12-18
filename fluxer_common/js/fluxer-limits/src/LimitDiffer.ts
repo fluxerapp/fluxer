@@ -3,7 +3,7 @@
 import {LIMIT_KEYS, type LimitKey} from '@fluxer/constants/src/LimitConfigMetadata';
 import {DEFAULT_RESTRICTED_LIMITS} from '@fluxer/limits/src/LimitDefaults';
 import {computeDefaultsHash} from '@fluxer/limits/src/LimitHashing';
-import type {LimitConfigSnapshot, LimitConfigWireFormat} from '@fluxer/limits/src/LimitTypes';
+import type {LimitConfigSnapshot, LimitConfigWireFormat, RetiredLimitKey} from '@fluxer/limits/src/LimitTypes';
 
 const WIRE_COMPATIBILITY_LIMIT_KEYS: ReadonlySet<LimitKey> = new Set<LimitKey>([
 	'max_guild_emojis',
@@ -14,6 +14,11 @@ const WIRE_COMPATIBILITY_LIMIT_KEYS: ReadonlySet<LimitKey> = new Set<LimitKey>([
 	'max_guild_stickers_more',
 	'max_guild_stickers',
 ]);
+
+const RETIRED_LIMIT_VALUES: Readonly<Record<RetiredLimitKey, number>> = {
+	max_bookmarks: 1_000_000,
+	max_favorite_memes: 1_000_000,
+};
 
 export function computeOverrides(
 	fullLimits: Partial<Record<LimitKey, number>>,
@@ -45,7 +50,7 @@ export function computeWireFormat(config: LimitConfigSnapshot): LimitConfigWireF
 		return {
 			id: rule.id,
 			filters: rule.filters,
-			overrides,
+			overrides: {...overrides, ...RETIRED_LIMIT_VALUES},
 		};
 	});
 	return {
@@ -58,10 +63,11 @@ export function computeWireFormat(config: LimitConfigSnapshot): LimitConfigWireF
 
 export function expandWireFormat(wireFormat: LimitConfigWireFormat): LimitConfigSnapshot {
 	const rules = wireFormat.rules.map((rule) => {
-		const limits: Partial<Record<LimitKey, number>> = {
-			...DEFAULT_RESTRICTED_LIMITS,
-			...rule.overrides,
-		};
+		const limits: Partial<Record<LimitKey, number>> = {...DEFAULT_RESTRICTED_LIMITS};
+		for (const key of LIMIT_KEYS) {
+			const value = rule.overrides[key];
+			if (value !== undefined) limits[key] = value;
+		}
 		return {
 			id: rule.id,
 			filters: rule.filters,

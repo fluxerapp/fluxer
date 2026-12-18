@@ -87,8 +87,7 @@ interface UseTextareaSubmitOptions {
 		content: string,
 		hasAttachments: boolean,
 		stickersOrTts?: Array<MessageStickerItem> | boolean,
-		favoriteMemeIdOrStickers?: string | Array<MessageStickerItem>,
-		maybeFavoriteMemeId?: string,
+		ttsStickers?: Array<MessageStickerItem>,
 	) => boolean;
 	onMentionConfirmationNeeded?: (info: MentionConfirmationInfo) => void;
 	commandsEnabled?: boolean;

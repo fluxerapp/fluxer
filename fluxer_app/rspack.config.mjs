@@ -725,7 +725,6 @@ export default () => {
 						'@app/features/channel/components/EmojiPicker$',
 						'@app/features/channel/components/StickersPicker$',
 						'@app/features/channel/components/pickers/gif/GifPicker$',
-						'@app/features/channel/components/pickers/memes/MemesPicker$',
 						'@app/features/expressions/components/modals/ExpressionPickerSheet$',
 						'@app/features/ui/action_menu/UserContextMenu$',
 						'@app/features/ui/action_menu/GuildMemberContextMenu$',

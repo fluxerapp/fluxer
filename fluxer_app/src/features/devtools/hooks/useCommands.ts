@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {BAN_DELETE_MESSAGE_OPTIONS} from '@app/features/moderation/constants/BanDeleteMessageOptions';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
@@ -49,10 +48,6 @@ const BAN_A_MEMBER_FROM_THIS_COMMUNITY_DESCRIPTOR = msg({
 const SEND_A_DIRECT_MESSAGE_TO_A_USER_DESCRIPTOR = msg({
 	message: 'Send a direct message to a user.',
 	comment: 'Slash-command description for /dm. Sends a direct message to a user.',
-});
-const SEND_A_SAVED_MEDIA_ITEM_DESCRIPTOR = msg({
-	message: 'Send a saved media item.',
-	comment: 'Slash-command description for /favorites. Sends a saved / favorited media item.',
 });
 const SEND_A_FAVORITE_DESCRIPTOR = msg({
 	message: 'Send a favorite.',
@@ -122,7 +117,6 @@ export type Command = SimpleCommand | ActionCommand;
 export function useCommands(): Array<Command> {
 	const {i18n} = useLingui();
 	const directMessagesDisabled = RuntimeConfig.directMessagesDisabled;
-	const favoritesEnabled = FavoritesRollout.enabled;
 	return useMemo(() => {
 		const commands: Array<Command> = [
 			{type: 'simple', name: '/shrug', content: '¯\\_(ツ)_/¯', description: i18n._(APPENDS_TO_YOUR_MESSAGE_DESCRIPTOR)},
@@ -287,8 +281,8 @@ export function useCommands(): Array<Command> {
 			},
 			{
 				type: 'action',
-				name: favoritesEnabled ? '/favorites' : '/saved',
-				description: i18n._(favoritesEnabled ? SEND_A_FAVORITE_DESCRIPTOR : SEND_A_SAVED_MEDIA_ITEM_DESCRIPTOR),
+				name: '/favorites',
+				description: i18n._(SEND_A_FAVORITE_DESCRIPTOR),
 				options: [
 					{
 						name: 'query',
@@ -332,5 +326,5 @@ export function useCommands(): Array<Command> {
 			},
 		];
 		return directMessagesDisabled ? commands.filter((command) => command.name !== '/msg') : commands;
-	}, [i18n.locale, directMessagesDisabled, favoritesEnabled]);
+	}, [i18n.locale, directMessagesDisabled]);
 }

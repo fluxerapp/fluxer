@@ -137,7 +137,6 @@ function buildFavoriteGroups(i18n: I18n, handlers: DMListItemHandlers): Array<Me
 					icon: (
 						<FavoriteIcon
 							size={20}
-							filled={true}
 							data-flx="channel.direct-message.dm-list-item-menu-groups.build-favorite-groups.favorite-icon"
 						/>
 					),
@@ -148,7 +147,6 @@ function buildFavoriteGroups(i18n: I18n, handlers: DMListItemHandlers): Array<Me
 					icon: (
 						<FavoriteIcon
 							size={20}
-							filled={true}
 							data-flx="channel.direct-message.dm-list-item-menu-groups.build-favorite-groups.favorite-icon--2"
 						/>
 					),
@@ -257,7 +255,6 @@ export function buildMobileMenuGroups({
 				icon: (
 					<FavoriteIcon
 						size={20}
-						filled={true}
 						data-flx="channel.direct-message.dm-list-item-menu-groups.build-mobile-menu-groups.favorite-icon"
 					/>
 				),
@@ -269,7 +266,6 @@ export function buildMobileMenuGroups({
 				icon: (
 					<FavoriteIcon
 						size={20}
-						filled={true}
 						data-flx="channel.direct-message.dm-list-item-menu-groups.build-mobile-menu-groups.favorite-icon--2"
 					/>
 				),
@@ -281,7 +277,6 @@ export function buildMobileMenuGroups({
 				icon: (
 					<FavoriteIcon
 						size={20}
-						filled={true}
 						data-flx="channel.direct-message.dm-list-item-menu-groups.build-mobile-menu-groups.favorite-icon--3"
 					/>
 				),

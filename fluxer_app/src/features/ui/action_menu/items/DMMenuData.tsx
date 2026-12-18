@@ -484,13 +484,7 @@ export function useDMMenuData(
 			menuGroups.push({
 				items: [
 					{
-						icon: (
-							<FavoriteIcon
-								size={20}
-								filled={isFavorited}
-								data-flx="ui.action-menu.items.dm-menu-data.groups.favorite-icon"
-							/>
-						),
+						icon: <FavoriteIcon size={20} data-flx="ui.action-menu.items.dm-menu-data.groups.favorite-icon" />,
 						label: isFavorited
 							? i18n._(removeFromFavoriteChannelsDescriptor())
 							: i18n._(addToFavoriteChannelsDescriptor()),

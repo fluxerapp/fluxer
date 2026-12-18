@@ -9,13 +9,7 @@ import {selectGifPickerGif} from '@app/features/channel/components/pickers/gif/G
 import type {GifPickerGridItemData} from '@app/features/channel/components/pickers/gif/GifPickerTypes';
 import {PickerThumbnail} from '@app/features/channel/components/pickers/shared/PickerThumbnail';
 import {usePooledVideo} from '@app/features/channel/components/pickers/shared/usePooledVideo';
-import * as FavoriteGifCommands from '@app/features/expressions/commands/FavoriteGifCommands';
-import * as FavoriteMemeCommands from '@app/features/expressions/commands/FavoriteMemeCommands';
 import type {Gif} from '@app/features/expressions/commands/GifCommands';
-import FavoriteGif from '@app/features/expressions/state/FavoriteGif';
-import FavoriteMemes from '@app/features/expressions/state/FavoriteMemes';
-import * as FavoriteGifUtils from '@app/features/expressions/utils/FavoriteGifUtils';
-import * as FavoriteMemeUtils from '@app/features/expressions/utils/FavoriteMemeUtils';
 import * as GifSlugUtils from '@app/features/expressions/utils/GifSlugUtils';
 import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
 import {
@@ -23,7 +17,6 @@ import {
 	REMOVE_FROM_FAVORITES_DESCRIPTOR as REMOVE_FROM_FAVORITES_COLLECTION_DESCRIPTOR,
 } from '@app/features/favorites/components/FavoritesMessages';
 import FavoriteItems from '@app/features/favorites/state/FavoriteItems';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {
 	type FavoritePreview,
 	type FavoriteTarget,
@@ -51,10 +44,6 @@ const OPEN_DESCRIPTOR = msg({
 	message: 'Open {title}',
 	comment:
 		'Button or menu action label in the channel and chat gif picker grid item. Keep it concise. Preserve {title}; it is inserted by code.',
-});
-const UPDATING_FAVORITES_DESCRIPTOR = msg({
-	message: 'Updating favorites…',
-	comment: 'Short label in the channel and chat gif picker grid item. Keep it concise.',
 });
 const SEND_GIF_DESCRIPTOR = msg({
 	message: 'Send GIF {title}',
@@ -102,7 +91,6 @@ export const GifPickerGridItem = observer(function GifPickerGridItem({
 	itemKey?: string;
 }) {
 	const {i18n} = useLingui();
-	const [isFavoritePending, setIsFavoritePending] = useState(false);
 	const [isHovering, setIsHovering] = useState(false);
 	const isSkeleton = item.type === 'skeleton';
 	const proxySrc = (() => {
@@ -251,18 +239,9 @@ export const GifPickerGridItem = observer(function GifPickerGridItem({
 	}
 	const gif = item.gif;
 	const provider = RuntimeConfig.gifProvider;
-	const useSavedMedia = FavoriteGif.saveGifFavoritesAsSavedMedia;
 	const persistedGifSlug = GifSlugUtils.resolveShareId(provider, gif);
-	const favoriteMemes = FavoriteMemes.memes;
-	const favoriteGifUrl = gif.favoriteGifLookup?.url ?? gif.url;
-	const favoriteMeme = FavoriteGifUtils.findFavoriteMemeForGif(favoriteMemes, {
-		gifProvider: provider,
-		primaryGifSlug: persistedGifSlug,
-		fallbackGifSlug: gif.id,
-	});
-	const favoritesEnabled = FavoritesRollout.enabled;
 	const favoritePreview: FavoritePreview = {
-		url: favoriteGifUrl,
+		url: gif.favoriteGifLookup?.url ?? gif.url,
 		proxyUrl: gif.proxy_src,
 		width: gif.width,
 		height: gif.height,
@@ -272,83 +251,19 @@ export const GifPickerGridItem = observer(function GifPickerGridItem({
 		isGifv: true,
 		media: gif.media ?? null,
 	};
-	let favoriteTarget: FavoriteTarget | null = null;
-	if (favoritesEnabled && persistedGifSlug)
-		favoriteTarget = {...favoritePreview, type: 'provider', provider, slug: persistedGifSlug};
-	else if (favoritesEnabled) favoriteTarget = {...favoritePreview, type: 'url'};
-	const favoriteItem = favoriteTarget ? FavoriteItems.findByKeys(favoriteTargetKeys(favoriteTarget)) : null;
-	const isFavorited = favoritesEnabled
-		? favoriteItem !== null
-		: FavoriteGifUtils.isGifFavoriteActive({
-				hasUrlOnlyFavorite: FavoriteGif.hasUrl(favoriteGifUrl),
-				hasSavedMediaFavorite: favoriteMeme !== null,
-				saveAsSavedMedia: useSavedMedia,
-			});
-	const performFavoriteToggle = async () => {
-		if (favoriteTarget) {
-			if (favoriteItem) void FavoriteItemCommands.unfavorite(i18n, favoriteItem);
-			else void FavoriteItemCommands.favorite(i18n, favoriteTarget);
-			return;
-		}
-		const useSavedMediaNow = FavoriteGif.saveGifFavoritesAsSavedMedia;
-		if (!useSavedMediaNow) {
-			if (FavoriteGif.hasUrl(favoriteGifUrl)) {
-				FavoriteGifCommands.removeFavoriteGifByUrl(i18n, favoriteGifUrl);
-			} else {
-				FavoriteGifCommands.addFavoriteGifFromMedia(i18n, {
-					url: favoriteGifUrl,
-					proxyUrl: gif.proxy_src,
-					width: gif.width,
-					height: gif.height,
-					media: gif.media ?? {},
-					placeholder: gif.placeholder ?? null,
-				});
-			}
-			return;
-		}
-		setIsFavoritePending(true);
-		try {
-			if (FavoriteGif.hasUrl(favoriteGifUrl)) {
-				FavoriteGifCommands.removeFavoriteGifByUrl(i18n, favoriteGifUrl);
-			} else if (isFavorited) {
-				const meme = FavoriteGifUtils.findFavoriteMemeForGif(favoriteMemes, {
-					gifProvider: provider,
-					primaryGifSlug: persistedGifSlug,
-					fallbackGifSlug: gif.id,
-				});
-				if (meme) {
-					await FavoriteMemeCommands.deleteFavoriteMeme(i18n, meme.id);
-				}
-			} else {
-				const defaultName = FavoriteMemeUtils.deriveDefaultNameFromEmbedMedia(i18n, {
-					url: gif.url,
-					proxy_url: gif.proxy_src,
-					flags: 0,
-				});
-				await FavoriteMemeCommands.createFavoriteMemeFromUrl(i18n, {
-					url: gif.proxy_src,
-					name: defaultName || gif.title,
-					gifSlug: persistedGifSlug ?? undefined,
-					gifProvider: persistedGifSlug ? provider : undefined,
-					media: gif.media,
-				});
-			}
-		} finally {
-			setIsFavoritePending(false);
-		}
-	};
+	const favoriteTarget: FavoriteTarget = persistedGifSlug
+		? {...favoritePreview, type: 'provider', provider, slug: persistedGifSlug}
+		: {...favoritePreview, type: 'url'};
+	const favoriteItem = FavoriteItems.findByKeys(favoriteTargetKeys(favoriteTarget));
+	const isFavorited = favoriteItem !== null;
 	const handleFavoriteClick = (e: React.MouseEvent) => {
 		e.stopPropagation();
-		if (isFavoritePending) return;
-		void performFavoriteToggle();
+		if (favoriteItem) void FavoriteItemCommands.unfavorite(i18n, favoriteItem);
+		else void FavoriteItemCommands.favorite(i18n, favoriteTarget);
 	};
-	const favoriteTooltipText = (() => {
-		if (isFavoritePending) return i18n._(UPDATING_FAVORITES_DESCRIPTOR);
-		if (favoritesEnabled)
-			return i18n._(isFavorited ? REMOVE_FROM_FAVORITES_COLLECTION_DESCRIPTOR : ADD_TO_FAVORITES_COLLECTION_DESCRIPTOR);
-		if (isFavorited) return i18n._(REMOVE_FROM_FAVORITES_DESCRIPTOR);
-		return i18n._(ADD_TO_FAVORITES_DESCRIPTOR);
-	})();
+	const favoriteTooltipText = i18n._(
+		isFavorited ? REMOVE_FROM_FAVORITES_COLLECTION_DESCRIPTOR : ADD_TO_FAVORITES_COLLECTION_DESCRIPTOR,
+	);
 	return (
 		<FocusRing offset={-2} data-flx="channel.pickers.gif.gif-picker-grid-item.focus-ring">
 			<div
@@ -359,7 +274,6 @@ export const GifPickerGridItem = observer(function GifPickerGridItem({
 					styles.gridItemGif,
 					styles.gridItemGifPicker,
 					isFocused && styles.gridItemFocused,
-					isFavoritePending && styles.gridItemFavoritePending,
 				)}
 				onClick={handleClick}
 				onKeyDown={handleKeyDown}
@@ -378,7 +292,7 @@ export const GifPickerGridItem = observer(function GifPickerGridItem({
 					proxySrc={gif.proxy_src}
 					mediaSourceUrl={gif.src}
 					contentType={gif.contentType ?? ''}
-					placeholder={gif.placeholder ?? FavoriteGif.findByUrl(favoriteGifUrl)?.placeholder ?? null}
+					placeholder={gif.placeholder ?? null}
 					alt={gif.title || ''}
 					isHovering={isHovering}
 					isFocused={isFocused}
@@ -410,25 +324,15 @@ export const GifPickerGridItem = observer(function GifPickerGridItem({
 									aria-label={
 										isFavorited ? i18n._(REMOVE_FROM_FAVORITES_DESCRIPTOR) : i18n._(ADD_TO_FAVORITES_DESCRIPTOR)
 									}
-									aria-busy={isFavoritePending}
 									aria-pressed={isFavorited}
-									disabled={isFavoritePending}
 									data-flx="channel.pickers.gif.gif-picker-grid-item.favorite-button.favorite-click"
 								>
-									{isFavoritePending ? (
-										<span
-											className={styles.favoriteButtonSpinner}
-											aria-hidden="true"
-											data-flx="channel.pickers.gif.gif-picker-grid-item.favorite-button-spinner"
-										/>
-									) : (
-										<StarIcon
-											size={remFromPx(18)}
-											weight={isFavorited ? 'fill' : 'bold'}
-											className={isFavorited ? styles.favoriteButtonActiveIcon : styles.favoriteButtonIcon}
-											data-flx="channel.pickers.gif.gif-picker-grid-item.favorite-button"
-										/>
-									)}
+									<StarIcon
+										size={remFromPx(18)}
+										weight={isFavorited ? 'fill' : 'bold'}
+										className={isFavorited ? styles.favoriteButtonActiveIcon : styles.favoriteButtonIcon}
+										data-flx="channel.pickers.gif.gif-picker-grid-item.favorite-button"
+									/>
 								</button>
 							</FocusRing>
 						</Tooltip>

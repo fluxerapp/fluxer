@@ -29,7 +29,6 @@ export function retryFailedMessage(message: Message): boolean {
 		allowedMentions: message._allowedMentions,
 		messageReference: message.messageReference,
 		flags: message.flags,
-		favoriteMemeId: message._favoriteMemeId,
 		stickers: [...(message.stickers ?? [])],
 		poll: message._pollRequest,
 	});

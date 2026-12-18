@@ -9,12 +9,9 @@ import {HTTP_STATUS} from '@app/api/test/TestConstants';
 import {createBuilder} from '@app/api/test/TestRequestBuilder';
 import {
 	createFavoriteMemeFromMessage,
-	createFavoriteMemeFromUrl,
 	createMessageWithImageAttachment,
-	listFavoriteMemes,
 } from '@app/api/user/tests/FavoriteMemeTestUtils';
-import {MAX_FAVORITE_MEMES_NON_PREMIUM} from '@fluxer/constants/src/LimitConstants';
-import {afterEach, beforeEach, describe, expect, test} from 'vitest';
+import {afterEach, beforeEach, describe, test} from 'vitest';
 
 describe('Favorite Meme Limits', () => {
 	let harness: ApiTestHarness;
@@ -24,25 +21,6 @@ describe('Favorite Meme Limits', () => {
 	afterEach(async () => {
 		await harness?.shutdown();
 	});
-	test('should enforce maximum favorite memes limit for non-premium users', async () => {
-		const account = await createTestAccountForAttachmentTests(harness);
-		for (let i = 0; i < MAX_FAVORITE_MEMES_NON_PREMIUM; i++) {
-			await createFavoriteMemeFromUrl(harness, account.token, {
-				url: `https://cdn.example.test/memes/${i + 1}.png`,
-				name: `Meme ${i + 1}`,
-			});
-		}
-		const memes = await listFavoriteMemes(harness, account.token);
-		expect(memes.length).toBe(MAX_FAVORITE_MEMES_NON_PREMIUM);
-		await createBuilder(harness, account.token)
-			.post('/users/@me/memes')
-			.body({
-				url: 'https://cdn.example.test/memes/one-too-many.png',
-				name: 'One Too Many',
-			})
-			.expect(HTTP_STATUS.BAD_REQUEST)
-			.execute();
-	}, 10000);
 	test('should return error for inaccessible channel', async () => {
 		const account1 = await createTestAccountForAttachmentTests(harness);
 		const account2 = await createTestAccountForAttachmentTests(harness);

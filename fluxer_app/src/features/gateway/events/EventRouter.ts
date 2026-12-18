@@ -8,9 +8,6 @@ import {handleChannelRecipientAdd} from '@app/features/channel/events/ChannelRec
 import {handleChannelRecipientRemove} from '@app/features/channel/events/ChannelRecipientRemove';
 import {handleChannelUpdate} from '@app/features/channel/events/ChannelUpdate';
 import {handleChannelUpdateBulk} from '@app/features/channel/events/ChannelUpdateBulk';
-import {handleFavoriteMemeCreate} from '@app/features/expressions/events/FavoriteMemeCreate';
-import {handleFavoriteMemeDelete} from '@app/features/expressions/events/FavoriteMemeDelete';
-import {handleFavoriteMemeUpdate} from '@app/features/expressions/events/FavoriteMemeUpdate';
 import {handleWebhooksUpdate} from '@app/features/expressions/events/WebhooksUpdate';
 import * as BookmarkCommands from '@app/features/favorites/commands/BookmarkCommands';
 import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
@@ -56,8 +53,6 @@ import {handleMessageReactionRemoveAll} from '@app/features/messaging/events/Mes
 import {handleMessageReactionRemoveEmoji} from '@app/features/messaging/events/MessageReactionRemoveEmoji';
 import {handleMessageUpdate} from '@app/features/messaging/events/MessageUpdate';
 import {handleRecentMentionDelete} from '@app/features/messaging/events/RecentMentionDelete';
-import {handleSavedMessageCreate} from '@app/features/messaging/events/SavedMessageCreate';
-import {handleSavedMessageDelete} from '@app/features/messaging/events/SavedMessageDelete';
 import {handleTypingStart} from '@app/features/messaging/events/TypingStart';
 import {handleOperatorPassUpdate} from '@app/features/premium/events/OperatorPassUpdate';
 import {handlePresenceUpdate} from '@app/features/presence/events/PresenceUpdate';
@@ -183,8 +178,6 @@ export function createHandlerRegistry(): GatewayHandlerRegistry {
 	registry.set('MESSAGE_REACTION_REMOVE_EMOJI', handleMessageReactionRemoveEmoji as GatewayEventHandler);
 	registry.set('TYPING_START', handleTypingStart as GatewayEventHandler);
 	registry.set('RECENT_MENTION_DELETE', handleRecentMentionDelete as GatewayEventHandler);
-	registry.set('SAVED_MESSAGE_CREATE', handleSavedMessageCreate as GatewayEventHandler);
-	registry.set('SAVED_MESSAGE_DELETE', handleSavedMessageDelete as GatewayEventHandler);
 	registry.set('PRESENCE_UPDATE', handlePresenceUpdate as GatewayEventHandler);
 	registry.set('VOICE_STATE_UPDATE', handleVoiceStateUpdate as GatewayEventHandler);
 	registry.set('VOICE_SERVER_UPDATE', handleVoiceServerUpdate as GatewayEventHandler);
@@ -206,9 +199,6 @@ export function createHandlerRegistry(): GatewayHandlerRegistry {
 	registry.set('RELATIONSHIP_UPDATE', handleRelationshipUpdate as GatewayEventHandler);
 	registry.set('RELATIONSHIP_REMOVE', handleRelationshipRemove as GatewayEventHandler);
 	registry.set('WEBHOOKS_UPDATE', handleWebhooksUpdate as GatewayEventHandler);
-	registry.set('FAVORITE_MEME_CREATE', handleFavoriteMemeCreate as GatewayEventHandler);
-	registry.set('FAVORITE_MEME_UPDATE', handleFavoriteMemeUpdate as GatewayEventHandler);
-	registry.set('FAVORITE_MEME_DELETE', handleFavoriteMemeDelete as GatewayEventHandler);
 	registry.set('FAVORITE_ITEM_CREATE', BookmarkCommands.handleItemCreate as GatewayEventHandler);
 	registry.set('FAVORITE_ITEM_UPDATE', BookmarkCommands.handleItemUpdate as GatewayEventHandler);
 	registry.set('FAVORITE_ITEMS_UPDATE', FavoriteItemCommands.handleItemsUpdate as GatewayEventHandler);

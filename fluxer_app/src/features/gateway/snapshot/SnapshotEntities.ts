@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {FavoriteMemeWire} from '@app/features/expressions/models/FavoriteMeme';
 import {SNAPSHOT_SCHEMA_EPOCH} from '@app/features/gateway/snapshot/SnapshotSchemaEpoch';
 import type {StateSnapshotEntries} from '@app/features/gateway/snapshot/SnapshotTypes';
 import type {VoiceState} from '@app/features/gateway/types/GatewayVoiceTypes';
@@ -208,7 +207,6 @@ export interface SnapshotAccountMetadataRow {
 	staticClientSessionId: string | null;
 	countryCode: string | null;
 	pinnedDmIds: Array<string>;
-	favoriteMemes: Array<FavoriteMemeWire>;
 	rtcRegions: Array<RtcRegionResponse>;
 	webAuthnCredentials: Array<WebAuthnCredential>;
 	notes: Record<string, string>;
@@ -398,7 +396,6 @@ export function accountMetadataFromReady(data: {
 	static_client_session_id?: string;
 	country_code?: string;
 	pinned_dms?: Array<string>;
-	favorite_memes?: Array<FavoriteMemeWire>;
 	rtc_regions?: Array<RtcRegionResponse>;
 	webauthn_credentials?: Array<WebAuthnCredential>;
 	notes?: Record<string, string>;
@@ -408,7 +405,6 @@ export function accountMetadataFromReady(data: {
 		staticClientSessionId: data.static_client_session_id ?? null,
 		countryCode: data.country_code ?? null,
 		pinnedDmIds: [...(data.pinned_dms ?? [])],
-		favoriteMemes: [...(data.favorite_memes ?? [])],
 		rtcRegions: [...(data.rtc_regions ?? [])],
 		webAuthnCredentials: [...(data.webauthn_credentials ?? [])],
 		notes: {...(data.notes ?? {})},

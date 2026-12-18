@@ -8,7 +8,6 @@ import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import {isSystemDmChannel} from '@app/features/channel/utils/ChannelUtils';
 import type {UnicodeEmoji} from '@app/features/emoji/types/EmojiTypes';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {getPostForum} from '@app/features/forum/utils/ForumChannelUtils';
 import Guilds from '@app/features/guild/state/Guilds';
 import GuildVerification from '@app/features/guild/state/GuildVerification';
@@ -25,7 +24,6 @@ import MessageEdit from '@app/features/messaging/state/MessageEdit';
 import MessageReply from '@app/features/messaging/state/MessageReply';
 import Messages from '@app/features/messaging/state/MessagingMessages';
 import SavedMessageState from '@app/features/messaging/state/SavedMessageState';
-import SavedMessages from '@app/features/messaging/state/SavedMessages';
 import {refreshAttachmentUrlsInText} from '@app/features/messaging/utils/MessageCopyTextUtils';
 import {buildMessageJumpLink} from '@app/features/messaging/utils/MessageLinkUtils';
 import {retryFailedMessage} from '@app/features/messaging/utils/MessageRetryUtils';
@@ -749,15 +747,6 @@ export function requestCopyMessageId(message: Message, i18n: I18n): void {
 
 export async function requestToggleBookmark(message: Message, i18n: I18n): Promise<void> {
 	if (isClientSystemMessage(message)) {
-		return;
-	}
-	if (!FavoritesRollout.enabled) {
-		await SavedMessageCommands.ensureAllLoaded();
-		if (SavedMessages.isSaved(message.id)) {
-			SavedMessageCommands.remove(i18n, message.id);
-			return;
-		}
-		void SavedMessageCommands.create(i18n, message.channelId, message.id);
 		return;
 	}
 	if (SavedMessageState.needsRefresh(message.id)) {
