@@ -11,6 +11,7 @@ import {computeMasonryColumns} from '@app/features/channel/components/pickers/sh
 import {MasonryVirtualGrid} from '@app/features/channel/components/pickers/shared/MasonryVirtualGrid';
 import type {Gif} from '@app/features/expressions/commands/GifCommands';
 import FavoriteItems from '@app/features/favorites/state/FavoriteItems';
+import FavoritesPickerSettings from '@app/features/favorites/state/FavoritesPickerSettings';
 import {favoritesGifEntries} from '@app/features/favorites/utils/FavoriteTargets';
 import {FAVORITES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import AttachmentUrlRefresher from '@app/features/messaging/state/AttachmentUrlRefresher';
@@ -50,7 +51,11 @@ export const GifPickerGrid = observer(
 		const {i18n} = useLingui();
 		const columns = computeMasonryColumns(viewportWidth, {minColumns: 2});
 		const heldItems = FavoriteItems.items;
-		const favoriteGifs = useMemo(() => favoritesGifEntries(heldItems), [heldItems]);
+		const providerOnly = FavoritesPickerSettings.gifsProviderOnly;
+		const favoriteGifs = useMemo(
+			() => favoritesGifEntries(FavoritesPickerSettings.gifPickerItems(heldItems)),
+			[heldItems, providerOnly],
+		);
 		const favoriteGifsVersion = favoriteGifs.length;
 		const attachmentUrlRevision = AttachmentUrlRefresher.revision;
 		const data: Array<GifPickerGridItemData> = useMemo(() => {

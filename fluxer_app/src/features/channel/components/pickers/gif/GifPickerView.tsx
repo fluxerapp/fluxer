@@ -2,6 +2,7 @@
 
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {useSearchInputAutofocus} from '@app/features/app/hooks/useSearchInputAutofocus';
+import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import styles from '@app/features/channel/components/GifPicker.module.css';
 import {useGifVideoPool} from '@app/features/channel/components/GifVideoPool';
 import type {GifPickerProps} from '@app/features/channel/components/pickers/gif/GifPicker';
@@ -17,6 +18,7 @@ import {
 } from '@app/features/expressions/components/popouts/ExpressionPickerPopout';
 import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
 import FavoriteItems from '@app/features/favorites/state/FavoriteItems';
+import FavoritesPickerSettings from '@app/features/favorites/state/FavoritesPickerSettings';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
 import {Spinner} from '@app/features/ui/components/Spinner';
 import {useWindowFocusVideoControl} from '@app/features/voice/hooks/useWindowFocusVideoControl';
@@ -49,6 +51,16 @@ const NO_FAVORITE_GIFS_YET_DESCRIPTOR = msg({
 const STAR_A_GIF_TO_SEE_IT_HERE_DESCRIPTOR = msg({
 	message: 'Star a GIF to see it here.',
 	comment: 'Description text in the channel and chat gif picker view.',
+});
+const NO_FAVORITE_PROVIDER_GIFS_DESCRIPTOR = msg({
+	message: 'No favorite {gifProviderName} GIFs',
+	comment:
+		'Empty-state title in the favorite GIFs view of the gif picker when only GIFs from the GIF provider are shown and none are favorited. Preserve {gifProviderName}; it is inserted by code.',
+});
+const TURN_OFF_PROVIDER_GIFS_ONLY_DESCRIPTOR = msg({
+	message: 'Turn off {gifProviderName} GIFs only in the menu to see all your favorite GIFs.',
+	comment:
+		'Empty-state description in the favorite GIFs view of the gif picker. Refers to the checkbox menu item named "{gifProviderName} GIFs only". Preserve {gifProviderName}; it is inserted by code.',
 });
 export const GifPickerView = observer(({onClose, selectGif}: GifPickerProps = {}) => {
 	const {i18n} = useLingui();
@@ -162,7 +174,10 @@ export const GifPickerView = observer(({onClose, selectGif}: GifPickerProps = {}
 			</div>
 		);
 	}
-	const favoriteGifCount = FavoriteItems.items.filter((item) => item.kind === 'gif').length;
+	const favoriteGifCount = FavoritesPickerSettings.gifPickerItems(FavoriteItems.items).filter(
+		(item) => item.kind === 'gif',
+	).length;
+	const hiddenFavoriteGifs = favoriteGifCount === 0 && FavoriteItems.items.some((item) => item.kind === 'gif');
 	const favoritesLoadFailed = FavoriteItems.loadFailed && FavoriteItems.status !== 'loaded';
 	const favoritesLoading =
 		!favoritesLoadFailed && (FavoriteItems.status !== 'loaded' || FavoriteItems.state?.ready === false);
@@ -200,6 +215,28 @@ export const GifPickerView = observer(({onClose, selectGif}: GifPickerProps = {}
 					data-flx="channel.pickers.gif.gif-picker-view.gif-picker-main--favorites-loading"
 				>
 					<Spinner size="large" data-flx="channel.pickers.gif.gif-picker-view.favorites-spinner" />
+				</div>
+			</div>
+		);
+	}
+	if (store.isShowingFavorites && hiddenFavoriteGifs) {
+		const gifProviderName = RuntimeConfig.gifProviderDisplayName;
+		return (
+			<div
+				className={styles.gifPickerContainer}
+				data-flx="channel.pickers.gif.gif-picker-view.gif-picker-container--provider-only-empty"
+			>
+				{headerElement}
+				<div
+					className={styles.gifPickerMain}
+					data-flx="channel.pickers.gif.gif-picker-view.gif-picker-main--provider-only-empty"
+				>
+					<PickerEmptyState
+						icon={StarIcon}
+						title={i18n._(NO_FAVORITE_PROVIDER_GIFS_DESCRIPTOR, {gifProviderName})}
+						description={i18n._(TURN_OFF_PROVIDER_GIFS_ONLY_DESCRIPTOR, {gifProviderName})}
+						data-flx="channel.pickers.gif.gif-picker-view.provider-only-empty-state"
+					/>
 				</div>
 			</div>
 		);

@@ -2091,6 +2091,16 @@ msgstr "{fps} FPS"
 msgid "{frameRate} FPS"
 msgstr "{frameRate} FPS"
 
+#. Empty-state title in the Favorites picker when every favorite is a GIF from the GIF provider and those are hidden. Preserve {gifProviderName}; it is inserted by code.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "{gifProviderName} GIFs are hidden"
+msgstr ""
+
+#. Checkbox menu item in the favorite GIFs view of the gif picker. When on, only favorite GIFs from the GIF provider show. Preserve {gifProviderName}; it is inserted by code.
+#: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
+msgid "{gifProviderName} GIFs only"
+msgstr ""
+
 #. Short label in the app layout channel list content. Preserve {guildName}; it is inserted by code.
 #: src/features/app/components/layout/ChannelListContent.tsx
 msgid "{guildName} channels"
@@ -5190,6 +5200,11 @@ msgstr "Tots els tipus"
 #: src/features/guild/components/modals/guild_tabs/GuildAuditLogTab.tsx
 msgid "All users"
 msgstr "Tots els usuaris"
+
+#. Empty-state text in the Favorites picker when every favorite is a GIF from the GIF provider and those are hidden. Preserve {gifProviderName}; it is inserted by code.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "All your favorites are {gifProviderName} GIFs."
+msgstr ""
 
 #. Button label that makes macOS ask the user for a permission.
 #. Short label in the settings dialog permission components.
@@ -10151,6 +10166,11 @@ msgstr "Vols tancar el MD amb {username}? Pots tornar-lo a obrir quan vulguis."
 msgid "Closed"
 msgstr "Tancats"
 
+#. Tooltip on the closed text of a poll. {dateTime} is the full date and time the poll closed, for example Friday, 18 December 2026 17:53:00.
+#: src/features/channel/components/Poll.tsx
+msgid "Closed {dateTime}"
+msgstr ""
+
 #. Summary chip on the confirm step indicating only previously-closed 1:1 DMs are included.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/data_request_modal/DataRequestModal.tsx
 msgid "Closed direct messages"
@@ -10170,6 +10190,11 @@ msgstr "Privats tancats"
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogThreadPresentation.ts
 msgid "Closed the thread"
 msgstr "Ha tancat el fil"
+
+#. Tooltip on the time left of an open poll. {dateTime} is the full end date and time, for example Friday, 18 December 2026 17:53:00.
+#: src/features/channel/components/Poll.tsx
+msgid "Closes {dateTime}"
+msgstr ""
 
 #. Label of a text field in the checkout dialogs, shown only to buyers in Brazil after they tick "I'm buying for a business". CNPJ is the Brazilian company registration number, keep the abbreviation CNPJ as is in every language.
 #: src/features/premium/components/BusinessPurchaseField.tsx
@@ -17909,6 +17934,11 @@ msgstr "No s'han pogut pujar els emojis. Torna-ho a provar."
 msgid "Favicon"
 msgstr "Icona del lloc"
 
+#. Short label in the gif picker header when the favorite GIFs view shows only GIFs from the GIF provider. Keep it concise. Preserve {gifProviderName}; it is inserted by code.
+#: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
+msgid "Favorite {gifProviderName} GIFs"
+msgstr ""
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Favorite button"
@@ -17934,6 +17964,11 @@ msgstr "Canals preferits"
 #: src/features/ui/action_menu/items/ChannelMenuItems.tsx
 msgid "Favorite DM"
 msgstr "Afegeix el MD als preferits"
+
+#. Tooltip and label of the menu button in the favorite GIFs view of the gif picker.
+#: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
+msgid "Favorite GIF options"
+msgstr ""
 
 #. Short label in the channel and chat gif picker header. Keep it concise.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
@@ -26453,6 +26488,11 @@ msgstr "Cap emoji coincideix amb la cerca"
 #: src/features/user/components/modals/tabs/components/EntranceSoundSection.tsx
 msgid "No entrance sound set here"
 msgstr "Aquí no hi ha cap so d'entrada configurat"
+
+#. Empty-state title in the favorite GIFs view of the gif picker when only GIFs from the GIF provider are shown and none are favorited. Preserve {gifProviderName}; it is inserted by code.
+#: src/features/channel/components/pickers/gif/GifPickerView.tsx
+msgid "No favorite {gifProviderName} GIFs"
+msgstr ""
 
 #. Empty-state text in the channel and chat gif picker view.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
@@ -35801,6 +35841,11 @@ msgstr "Mostra {appName}"
 msgid "Show {badgeLabel} on your profile"
 msgstr "Mostra {badgeLabel} al teu perfil"
 
+#. Checkbox menu item and button in the Favorites picker. When off, favorite GIFs from the GIF provider are hidden from the picker. Preserve {gifProviderName}; it is inserted by code.
+#: src/features/favorites/components/FavoritesMessages.ts
+msgid "Show {gifProviderName} GIFs"
+msgstr ""
+
 #. Toggle label and settings search entry for showing the premium button in the direct messages list. Preserve {premiumProductName}; it is inserted by code.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Show {premiumProductName} button"
@@ -42302,6 +42347,11 @@ msgstr "Activa o desactiva el CSS personalitzat"
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
 msgid "Turn off"
 msgstr "Desactiva"
+
+#. Empty-state description in the favorite GIFs view of the gif picker. Refers to the checkbox menu item named "{gifProviderName} GIFs only". Preserve {gifProviderName}; it is inserted by code.
+#: src/features/channel/components/pickers/gif/GifPickerView.tsx
+msgid "Turn off {gifProviderName} GIFs only in the menu to see all your favorite GIFs."
+msgstr ""
 
 #. Bulk voice action that turns off the camera on every active device of the current user.
 #: src/features/ui/action_menu/items/voice_participant_menu_data/shared.ts
