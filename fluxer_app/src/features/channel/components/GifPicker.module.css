@@ -129,33 +129,7 @@
 	color: var(--text-tertiary);
 }
 
-.grid {
-	display: flex;
-	flex-wrap: nowrap;
-	gap: var(--spacing-3);
-	padding: 0 0.625rem 1rem 0.625rem;
-	justify-content: flex-start;
-}
-
-.column {
-	display: flex;
-	flex-direction: column;
-	flex: 1;
-	gap: var(--spacing-3);
-	min-width: 14.1875rem;
-}
-
 @media (max-width: 768px) {
-	.grid {
-		gap: var(--spacing-2);
-		padding: 0 0.625rem 1rem 0.625rem;
-	}
-
-	.column {
-		gap: var(--spacing-2);
-		min-width: calc(50svw - 1.25rem);
-	}
-
 	.gridItem {
 		border-radius: var(--radius-sm);
 	}
@@ -369,12 +343,6 @@
 	--action-toolbar-border: var(--background-modifier-accent);
 	--gif-hover-action-hover-background: var(--surface-interactive-hover-bg);
 	--gif-hover-action-selected-background: var(--surface-interactive-selected-bg);
-	--gif-hover-action-danger-text: color-mix(in srgb, var(--status-danger) 78%, var(--text-primary) 22%);
-	--gif-hover-action-danger-background: color-mix(
-		in srgb,
-		var(--status-danger) 6%,
-		var(--surface-interactive-hover-bg)
-	);
 	position: absolute;
 	top: 0.5rem;
 	inset-inline-end: 0.5rem;
@@ -391,24 +359,15 @@
 
 @media (hover: hover) {
 	:global(:where(html.window-focused, html.unfocused-fully-interactive):not(.window-focus-activation-guard))
-		.favoriteButton:not(.favoriteButtonDanger):not(.favoriteButtonActive):hover {
+		.favoriteButton:not(.favoriteButtonActive):hover {
 		color: var(--text-primary);
 		background: var(--gif-hover-action-hover-background);
-	}
-
-	:global(:where(html.window-focused, html.unfocused-fully-interactive):not(.window-focus-activation-guard))
-		.favoriteButtonDanger:hover {
-		background: var(--gif-hover-action-danger-background);
 	}
 }
 
 .favoriteButtonActive {
 	color: var(--text-primary);
 	background: var(--gif-hover-action-selected-background);
-}
-
-.favoriteButtonDanger {
-	color: var(--gif-hover-action-danger-text);
 }
 
 .favoriteButtonIcon {
