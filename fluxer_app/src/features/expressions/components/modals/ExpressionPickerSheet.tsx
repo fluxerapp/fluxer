@@ -32,7 +32,7 @@ import type {MessageDescriptor} from '@lingui/core';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useCallback, useMemo, useState} from 'react';
 
 interface ExpressionPickerCategoryDescriptor {
 	type: ExpressionPickerTabType;
@@ -178,12 +178,6 @@ export const ExpressionPickerSheet = observer(
 			}
 		}, []);
 		const selectedCategory = categories.find((category) => category.type === selectedTab) || categories[0];
-		useEffect(() => {
-			if (!isOpen) return;
-			if (channelId && ExpressionPicker.channelId !== channelId) {
-				ExpressionPicker.open(channelId, selectedTab);
-			}
-		}, [isOpen, channelId, selectedTab]);
 		const handleEmojiSelect = useCallback(
 			(emoji: FlatEmoji, shiftKey?: boolean) => {
 				onEmojiSelect(emoji, shiftKey);
