@@ -11,10 +11,7 @@ export interface PreparedMessageAttachments {
 	files?: Array<File>;
 }
 
-export async function prepareAttachmentsForNonce(
-	nonce: string,
-	favoriteMemeId?: string,
-): Promise<PreparedMessageAttachments> {
+export async function prepareAttachmentsForNonce(nonce: string): Promise<PreparedMessageAttachments> {
 	logger.debug(`Preparing attachments for nonce ${nonce}`);
 	const messageUpload = CloudUpload.getMessageUpload(nonce);
 	if (!messageUpload) {
@@ -22,7 +19,7 @@ export async function prepareAttachmentsForNonce(
 	}
 	const inlineAttachments = messageUpload.attachments;
 	const files = inlineAttachments.map((att) => att.file);
-	const attachments = favoriteMemeId ? undefined : mapMessageUploadAttachments(messageUpload.attachments);
+	const attachments = mapMessageUploadAttachments(messageUpload.attachments);
 	return {attachments, files};
 }
 

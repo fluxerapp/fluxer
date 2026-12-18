@@ -33637,11 +33637,6 @@ msgstr "Αποθηκευμένοι λογαριασμοί"
 msgid "Saved media autocomplete"
 msgstr "Αυτόματη συμπλήρωση αποθηκευμένων πολυμέσων"
 
-#. Error shown when the user picks a saved favourite media item while writing a new forum or media channel post.
-#: src/features/forum/utils/ForumMessageDescriptors.ts
-msgid "Saved media cannot start a post. Upload the file instead."
-msgstr "Δεν μπορείτε να ξεκινήσετε δημοσίευση με αποθηκευμένα πολυμέσα. Μεταφορτώστε το αρχείο."
-
 #. Button or menu action label in the buttons tab. Keep it concise.
 #. Toast after saving the Operators' wall settings.
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabButtonsTab.tsx
@@ -37675,8 +37670,8 @@ msgstr "Αστέρι"
 
 #. Description text in the channel and chat gif picker view.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
-msgid "Star a GIF or import a list to see it here."
-msgstr "Προσθέστε ένα GIF στα αγαπημένα ή εισαγάγετε μια λίστα για να το δείτε εδώ."
+msgid "Star a GIF to see it here."
+msgstr "Προσθέστε ένα GIF στα αγαπημένα για να το δείτε εδώ."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts

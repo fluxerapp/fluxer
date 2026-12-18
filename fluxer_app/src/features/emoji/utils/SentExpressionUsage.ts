@@ -3,14 +3,12 @@
 import Channels from '@app/features/channel/state/Channels';
 import Emoji from '@app/features/emoji/state/Emoji';
 import Sticker from '@app/features/emoji/state/EmojiSticker';
-import MemesPicker from '@app/features/emoji/state/MemesPicker';
 import StickerPicker from '@app/features/emoji/state/StickerPicker';
 import Users from '@app/features/user/state/Users';
 
 type SentExpressions = Readonly<{
 	content: string;
 	stickerIds?: ReadonlyArray<string>;
-	favoriteMemeId?: string;
 }>;
 
 type UnsentExpressions = Readonly<{
@@ -38,7 +36,6 @@ export function recordSentExpressionUsage(channelId: string, sent: SentExpressio
 		const sticker = Sticker.getStickerById(stickerId);
 		if (sticker) StickerPicker.recordStickerUse(sticker);
 	}
-	if (sent.favoriteMemeId) MemesPicker.recordMemeUse(sent.favoriteMemeId);
 }
 
 function recordWhenSent(sending: Promise<unknown>, unsent: UnsentExpressions, nonce: string | undefined): void {

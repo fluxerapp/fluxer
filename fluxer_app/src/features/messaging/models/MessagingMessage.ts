@@ -177,7 +177,6 @@ export class Message {
 	readonly gifts: ReadonlyArray<string>;
 	readonly themes: ReadonlyArray<string>;
 	readonly _allowedMentions?: AllowedMentions;
-	readonly _favoriteMemeId?: string;
 	readonly _pollRequest?: MessageCreatePoll;
 	readonly stickers?: ReadonlyArray<MessageStickerItem>;
 
@@ -254,7 +253,6 @@ export class Message {
 		this.gifts = Object.freeze(GiftCodeUtils.findGifts(embeddableCodeLinkContent));
 		this.themes = Object.freeze(ThemeUtils.findThemes(embeddableCodeLinkContent));
 		this._allowedMentions = message._allowedMentions;
-		this._favoriteMemeId = message._favoriteMemeId;
 		this._pollRequest = message._pollRequest;
 		this.stickers = message.stickers ? Object.freeze(message.stickers) : undefined;
 	}
@@ -364,7 +362,6 @@ export class Message {
 				state: updates.state ?? this.state,
 				nonce: updates.nonce ?? this.nonce,
 				_allowedMentions: updates._allowedMentions ?? this._allowedMentions,
-				_favoriteMemeId: updates._favoriteMemeId ?? this._favoriteMemeId,
 				_pollRequest: updates._pollRequest ?? this._pollRequest,
 			},
 			{skipUserCache: true, instanceId: this.instanceId},
@@ -548,7 +545,6 @@ export class Message {
 			state: this.state,
 			nonce: this.nonce,
 			_allowedMentions: this._allowedMentions,
-			_favoriteMemeId: this._favoriteMemeId,
 			_pollRequest: this._pollRequest,
 		};
 	}

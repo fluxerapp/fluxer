@@ -33631,11 +33631,6 @@ msgstr "সেভ করা অ্যাকাউন্ট"
 msgid "Saved media autocomplete"
 msgstr "সেভ করা মিডিয়া অটোকমপ্লিট"
 
-#. Error shown when the user picks a saved favourite media item while writing a new forum or media channel post.
-#: src/features/forum/utils/ForumMessageDescriptors.ts
-msgid "Saved media cannot start a post. Upload the file instead."
-msgstr "সেভ করা মিডিয়া দিয়ে পোস্ট শুরু করা যায় না। এর বদলে ফাইলটি আপলোড করুন।"
-
 #. Button or menu action label in the buttons tab. Keep it concise.
 #. Toast after saving the Operators' wall settings.
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabButtonsTab.tsx
@@ -37669,8 +37664,8 @@ msgstr "তারা"
 
 #. Description text in the channel and chat gif picker view.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
-msgid "Star a GIF or import a list to see it here."
-msgstr "দেখতে চাইলে কোনো GIF-এ তারা দিন বা একটি তালিকা ইমপোর্ট করুন।"
+msgid "Star a GIF to see it here."
+msgstr "দেখতে চাইলে কোনো GIF-এ তারা দিন।"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts

@@ -423,7 +423,6 @@ interface SendMessageParams {
 	allowedMentions?: AllowedMentions;
 	messageReference?: MessageReference;
 	flags?: number;
-	favoriteMemeId?: string;
 	stickers?: Array<MessageStickerItem>;
 	poll?: MessageCreatePoll;
 	tts?: boolean;
@@ -708,7 +707,6 @@ async function prepareSendAttachments(
 	const prepared = await MessageQueue.prepareAttachmentsForSend({
 		channelId,
 		nonce: params.nonce,
-		favoriteMemeId: params.favoriteMemeId,
 	});
 	if (!prepared) {
 		return null;
@@ -746,7 +744,6 @@ export async function send(channelId: string, params: SendMessageParams): Promis
 		allowedMentions: params.allowedMentions,
 		messageReference: params.messageReference,
 		flags: params.flags,
-		favoriteMemeId: params.favoriteMemeId,
 		stickers: params.stickers,
 		poll: params.poll,
 		tts: params.tts,

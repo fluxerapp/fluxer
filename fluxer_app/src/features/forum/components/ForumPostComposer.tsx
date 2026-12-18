@@ -28,7 +28,7 @@ import markupStyles from '@app/features/theme/styles/Markup.module.css';
 import {openThread} from '@app/features/threads/commands/ThreadNavigation';
 import ThreadPanel from '@app/features/threads/state/ThreadPanel';
 import * as ThreadD from '@app/features/threads/utils/ThreadMessageDescriptors';
-import {resolveStarterArgs, useThreadCreateCooldownSeconds} from '@app/features/threads/utils/ThreadStarterSend';
+import {resolveStarterStickers, useThreadCreateCooldownSeconds} from '@app/features/threads/utils/ThreadStarterSend';
 import {Button} from '@app/features/ui/button/Button';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {Popout} from '@app/features/ui/popover/PopoverPopout';
@@ -71,16 +71,8 @@ export const ForumPostComposer = observer(({forum, onClose}: ForumPostComposerPr
 
 	const cooldownSeconds = useThreadCreateCooldownSeconds(forum);
 	const handleSubmit: SendMessageFunction = useCallback(
-		(content, _hasAttachments, stickersOrTts, favoriteMemeIdOrStickers, maybeFavoriteMemeId) => {
-			const {stickers, favoriteMemeId} = resolveStarterArgs(
-				stickersOrTts,
-				favoriteMemeIdOrStickers,
-				maybeFavoriteMemeId,
-			);
-			if (favoriteMemeId) {
-				setError(i18n._(D.POST_FAVORITE_MEDIA_UNSUPPORTED_DESCRIPTOR));
-				return false;
-			}
+		(content, _hasAttachments, stickersOrTts, ttsStickers) => {
+			const stickers = resolveStarterStickers(stickersOrTts, ttsStickers);
 			const current = ForumPostDrafts.get(forum.id);
 			const name = current?.title.trim() ?? '';
 			if (!name) {

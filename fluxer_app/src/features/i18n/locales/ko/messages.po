@@ -33637,11 +33637,6 @@ msgstr "저장된 계정"
 msgid "Saved media autocomplete"
 msgstr "저장된 미디어 자동 완성"
 
-#. Error shown when the user picks a saved favourite media item while writing a new forum or media channel post.
-#: src/features/forum/utils/ForumMessageDescriptors.ts
-msgid "Saved media cannot start a post. Upload the file instead."
-msgstr "저장된 미디어로는 게시물을 시작할 수 없습니다. 대신 파일을 업로드하세요."
-
 #. Button or menu action label in the buttons tab. Keep it concise.
 #. Toast after saving the Operators' wall settings.
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabButtonsTab.tsx
@@ -37675,8 +37670,8 @@ msgstr "별"
 
 #. Description text in the channel and chat gif picker view.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
-msgid "Star a GIF or import a list to see it here."
-msgstr "GIF에 별표를 표시하거나 목록을 가져오면 여기에 표시됩니다."
+msgid "Star a GIF to see it here."
+msgstr "GIF에 별표를 표시하면 여기에 표시됩니다."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts

@@ -376,7 +376,6 @@ export interface Message {
 	readonly state?: string;
 	readonly nonce?: string;
 	readonly _allowedMentions?: AllowedMentions;
-	readonly _favoriteMemeId?: string;
 	readonly _pollRequest?: MessageCreatePoll;
 }
 

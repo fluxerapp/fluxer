@@ -33637,11 +33637,6 @@ msgstr "Tài khoản đã lưu"
 msgid "Saved media autocomplete"
 msgstr "Tự động hoàn tất phương tiện đã lưu"
 
-#. Error shown when the user picks a saved favourite media item while writing a new forum or media channel post.
-#: src/features/forum/utils/ForumMessageDescriptors.ts
-msgid "Saved media cannot start a post. Upload the file instead."
-msgstr "Không thể dùng phương tiện đã lưu để bắt đầu bài đăng. Hãy tải tệp lên."
-
 #. Button or menu action label in the buttons tab. Keep it concise.
 #. Toast after saving the Operators' wall settings.
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabButtonsTab.tsx
@@ -37675,8 +37670,8 @@ msgstr "Ngôi sao"
 
 #. Description text in the channel and chat gif picker view.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
-msgid "Star a GIF or import a list to see it here."
-msgstr "Gắn dấu sao cho GIF hoặc nhập danh sách để xem tại đây."
+msgid "Star a GIF to see it here."
+msgstr "Gắn dấu sao cho GIF để xem tại đây."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts

@@ -28,7 +28,6 @@ interface UseTextareaExpressionHandlersOptions {
 		},
 		sendOptions: {
 			hasAttachments: boolean;
-			favoriteMemeId?: string;
 		},
 	) => void;
 	enabled?: boolean;

@@ -48,7 +48,6 @@ export interface MessageCreateRequest {
 	message_reference?: MessageReference;
 	flags?: number;
 	favorite_meme_id?: string;
-	favorite_item_id?: string;
 	sticker_ids?: Array<string>;
 	poll?: MessageCreatePoll;
 	tts?: true;
@@ -75,7 +74,6 @@ export interface MessageCreatePayload {
 	allowedMentions?: AllowedMentions;
 	messageReference?: MessageReference;
 	flags?: number;
-	favoriteMemeId?: string;
 	stickers?: Array<MessageStickerItem>;
 	poll?: MessageCreatePoll;
 	tts?: boolean;
@@ -132,8 +130,7 @@ function normalizeMessageEditContent(content: string): string {
 }
 
 export function buildMessageCreateRequest(payload: MessageCreatePayload): MessageCreateRequest {
-	const {content, nonce, attachments, allowedMentions, messageReference, flags, favoriteMemeId, stickers, poll, tts} =
-		payload;
+	const {content, nonce, attachments, allowedMentions, messageReference, flags, stickers, poll, tts} = payload;
 	const requestBody: MessageCreateRequest = {};
 	if (content != null && hasVisibleMessageContent(content)) {
 		requestBody.content = content;
@@ -152,9 +149,6 @@ export function buildMessageCreateRequest(payload: MessageCreatePayload): Messag
 	}
 	if (flags != null) {
 		requestBody.flags = flags;
-	}
-	if (favoriteMemeId) {
-		requestBody.favorite_item_id = favoriteMemeId;
 	}
 	if (stickers?.length) {
 		requestBody.sticker_ids = stickers.map((sticker) => sticker.id);
