@@ -6,6 +6,7 @@ import {GifVideoPoolProvider} from '@app/features/channel/components/GifVideoPoo
 import {GifPickerLoadingSkeletonGrid} from '@app/features/channel/components/pickers/gif/GifPickerLoadingSkeletonGrid';
 import {PickerThumbnail} from '@app/features/channel/components/pickers/shared/PickerThumbnail';
 import {PickerSearchAddonButton, PickerSearchInput} from '@app/features/channel/components/shared/PickerSearchInput';
+import {usePickerGridKeyboard} from '@app/features/channel/components/shared/usePickerGridKeyboard';
 import {
 	ExpressionPickerHeaderPortal,
 	useExpressionPickerHeaderPortal,
@@ -32,6 +33,7 @@ import {
 import {copiesStatusIcon, copiesStatusText} from '@app/features/favorites/components/FavoritesCopiesStatus';
 import {
 	FavoritesGrid,
+	favoriteOptionId,
 	type PickerView,
 	type PopoverPlacement,
 	placeBelowTile,
@@ -119,10 +121,19 @@ import {
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useId, useMemo, useRef, useState} from 'react';
 
 const TAG_EDITOR_PX = 148;
 const TAG_EDITOR_GAP_PX = 6;
+
+interface GridSelection {
+	key: string;
+	reveal: boolean;
+	scope: string;
+}
+
+const sameSizes = (a: ReadonlyArray<number>, b: ReadonlyArray<number>) =>
+	a.length === b.length && a.every((size, index) => size === b[index]);
 
 interface FavoritesCollectionProps {
 	onClose?: () => void;
@@ -561,7 +572,9 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 	const [query, setQuery] = useState('');
 	const [chosenView, setChosenView] = useState<PickerView>('all');
 	const [sort, setSortState] = useState<FavoriteSort>(readSort);
-	const [activeKey, setActiveKey] = useState<string | null>(null);
+	const [selection, setSelection] = useState<GridSelection | null>(null);
+	const [navRowSizes, setNavRowSizes] = useState<ReadonlyArray<number>>([]);
+	const listId = useId();
 	const [renamingKey, setRenamingKey] = useState<string | null>(null);
 	const [tagEditor, setTagEditor] = useState<{key: string; placement: PopoverPlacement} | null>(null);
 	const [hintId, setHintId] = useState<string | null>(null);
@@ -600,7 +613,25 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 		return filterQuery ? merged : sortFavoriteItems(merged, view === 'recent' ? 'used' : sort);
 	}, [allItems, view, kindFilter, filterQuery, sort, remote.items]);
 	const itemByKey = useMemo(() => new Map(items.map((item) => [item.renderKey, item])), [items]);
-	const activeItem = (activeKey ? itemByKey.get(activeKey) : undefined) ?? items[0] ?? null;
+	const selectionScope = `${view}|${query}|${sort}`;
+	const activeSelection = selection?.scope === selectionScope ? selection : null;
+	const selectedItem = (activeSelection ? itemByKey.get(activeSelection.key) : undefined) ?? items[0] ?? null;
+	const gridRows = useMemo(() => {
+		const rows: Array<ReadonlyArray<FavoriteItem>> = [];
+		let start = 0;
+		for (const size of navRowSizes) {
+			rows.push(items.slice(start, start + size));
+			start += size;
+		}
+		return start === items.length ? rows : [];
+	}, [items, navRowSizes]);
+	const sections = useMemo(() => gridRows.map((row) => row.length), [gridRows]);
+	const selectedRow = selectedItem ? gridRows.findIndex((row) => row.includes(selectedItem)) : -1;
+	const selectedColumn = selectedRow >= 0 && selectedItem ? gridRows[selectedRow]!.indexOf(selectedItem) : -1;
+	const handleNavRowSizes = useCallback(
+		(next: ReadonlyArray<number>) => setNavRowSizes((current) => (sameSizes(current, next) ? current : next)),
+		[],
+	);
 
 	const intro = FavoritesIntro.pendingItemId;
 	useEffect(() => {
@@ -610,7 +641,6 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 		setQuery('');
 		setChosenView('all');
 		setSort('added');
-		setActiveKey(FavoriteItems.get(claimed)?.renderKey ?? claimed);
 		setHintId(claimed);
 	}, [intro, FavoriteItems.status, setSort]);
 	useEffect(() => {
@@ -680,7 +710,31 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 		},
 		[items, i18n, focusTile],
 	);
-	const handleHover = useCallback((item: FavoriteItem | null) => setActiveKey(item?.renderKey ?? null), []);
+	const handleHover = useCallback(
+		(item: FavoriteItem) => setSelection({key: item.renderKey, reveal: false, scope: selectionScope}),
+		[selectionScope],
+	);
+	const handleGridSelect = useCallback(
+		(row: number | null, column: number | null, event?: React.KeyboardEvent) => {
+			const item = row === null || column === null ? undefined : gridRows[row]?.[column];
+			if (item) activate(item, event?.shiftKey ?? false);
+		},
+		[gridRows, activate],
+	);
+	const handleGridSelectionChange = useCallback(
+		(row: number, column: number, reveal = false) => {
+			const item = gridRows[row]?.[column];
+			if (item) setSelection({key: item.renderKey, reveal, scope: selectionScope});
+		},
+		[gridRows, selectionScope],
+	);
+	const handleSearchKeyDown = usePickerGridKeyboard({
+		selectedRow,
+		selectedColumn,
+		sections,
+		onSelect: handleGridSelect,
+		onSelectionChange: handleGridSelectionChange,
+	});
 	const actionsFor = useCallback(
 		(item: FavoriteItem): FavoriteItemActions => ({
 			onSend: () => FavoritesCopies.sendItem(item, {shiftKey: false, autoSend: true, onClose}),
@@ -751,6 +805,9 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 				onChange={setQuery}
 				placeholder={i18n._(SEARCH_FAVORITES_DESCRIPTOR)}
 				inputRef={inputRef}
+				onKeyDown={handleSearchKeyDown}
+				controlsId={listId}
+				activeDescendantId={selectedItem ? favoriteOptionId(listId, selectedItem) : undefined}
 				trailingAddon={
 					<PickerSearchAddonButton
 						icon={SlidersHorizontalIcon}
@@ -845,8 +902,13 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 		body = (
 			<FavoritesGrid
 				items={items}
+				listId={listId}
+				listLabel={i18n._(FAVORITES_DESCRIPTOR)}
+				selectedKey={selectedItem?.renderKey ?? null}
+				revealSelected={activeSelection?.reveal === true}
+				onNavRowSizesChange={handleNavRowSizes}
 				view={view}
-				resetKey={`${view}|${query}|${sort}`}
+				resetKey={selectionScope}
 				touch={touch}
 				hintId={hintId}
 				renamingKey={renamingKey}
@@ -930,7 +992,7 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 					{sectionHead}
 					{body}
 					{!touch && !loading && !failed && items.length > 0 && (
-						<Inspector item={activeItem} data-flx="favorites.favorites-collection.inspector-row" />
+						<Inspector item={selectedItem} data-flx="favorites.favorites-collection.inspector-row" />
 					)}
 					{tagItem && tagEditor && (
 						<TagsEditor

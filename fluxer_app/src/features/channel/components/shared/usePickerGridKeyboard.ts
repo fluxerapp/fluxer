@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {isEditableElement} from '@app/features/app/keybindings/utils/EditableElement';
 import {isIMEComposing} from '@app/features/messaging/utils/IMECompositionUtils';
 import type React from 'react';
 import {useCallback, useEffect} from 'react';
@@ -117,6 +118,9 @@ export function usePickerGridKeyboard({
 				return;
 			}
 			const keyboardEvent = event as KeyboardEvent;
+			if (keyboardEvent.defaultPrevented || isEditableElement(keyboardEvent.target)) {
+				return;
+			}
 			if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(keyboardEvent.key)) {
 				return;
 			}
