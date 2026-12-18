@@ -132,6 +132,8 @@ A role is a permission mask that a guild assigns to its members.
 | mentionable | boolean | Whether members without `MENTION_EVERYONE` can mention the role |
 | icon | ?string | The hash of the role icon image, or null |
 | unicode_emoji | ?string | The Unicode emoji used as the role icon, or null |
+| managed | boolean | Whether the role [belongs to a bot](#bot-roles) |
+| tags? | [role tags](#role-tags-object) object | What manages the role. Only present when `managed` is true |
 
 The everyone role has the guild's ID, is called `@everyone` and is always at position 0. You can change its colour and permissions, but you can't delete it, move it, give it a hoist position or give it an icon.
 
@@ -150,9 +152,20 @@ A role has at most one of `icon` and `unicode_emoji`. Clients show the icon of a
   "hoist": true,
   "mentionable": false,
   "icon": "5d4c7a1e",
-  "unicode_emoji": null
+  "unicode_emoji": null,
+  "managed": false
 }
 ```
+
+### Role tags object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| bot_id? | snowflake | The ID of the bot the role belongs to |
+
+### Bot roles
+
+When a bot joins through an OAuth2 authorization that asks for permissions, Fluxer creates a role with the application's name and those permissions at position 1 and gives it to the bot. In communities in the self-assignable roles rollout this role is managed: `managed` is true and `tags.bot_id` is the bot. Nobody, the guild owner included, can add a managed role to a member, remove it from one or put it in a self-assignable role section. It can't be deleted while the bot is in the guild, and Fluxer deletes it when the bot leaves, is kicked or banned, or its application is deleted. Its name, colour, icon, permissions and position can still be changed like any other role.
 
 ## Role position object
 
@@ -189,6 +202,20 @@ Returns every [guild role object](#guild-role-object) in the guild, highest `pos
 | 200 | array[[guild role](#guild-role-object) object] | The roles were returned |
 
 The rate limit is 60 requests per 10 seconds, on the `guild:role:list::guild_id` bucket.
+
+## Get guild role member counts
+
+<RouteHeader method="GET" path="/v1/guilds/{guild_id}/roles/member-counts" bot />
+
+Returns an object that maps the ID of every role except the everyone role to the number of members who have it. You need [MANAGE_ROLES](#elevated-permissions). Counts can be up to 30 seconds old.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | map[snowflake, integer] | The counts were returned |
+
+The rate limit is 10 requests per 10 seconds, on the `guild:role:member_counts::guild_id` bucket.
 
 ## Create guild role
 
@@ -350,5 +377,6 @@ Deletes a role, removes it from every member who has it and returns 204. You nee
 | Status | Body | Condition |
 | --- | --- | --- |
 | 204 | empty | The role was deleted |
+| 403 | [error response](/http-api/#error-response) | `MANAGED_ROLE_CANNOT_BE_DELETED` when the role [belongs to a bot](#bot-roles) that is still in the guild |
 
 The rate limit is 10 requests per minute, on the `guild:role:delete::guild_id` bucket.

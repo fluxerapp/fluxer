@@ -115,6 +115,8 @@ export function mapGuildRoleToResponse(role: GuildRole): GuildRoleResponse {
 		mentionable: role.isMentionable,
 		icon: role.iconHash,
 		unicode_emoji: role.unicodeEmoji,
+		managed: role.isManaged,
+		...(role.managedBotId !== null ? {tags: {bot_id: role.managedBotId.toString()}} : {}),
 	};
 }
 

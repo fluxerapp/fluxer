@@ -2057,6 +2057,7 @@ const AdminGuildRoleSummarySchema = z.object({
 	mentionable: z.boolean(),
 	icon: z.string().nullable().describe('The hash of the role icon image, or null'),
 	unicode_emoji: z.string().nullable().describe('The Unicode emoji used as the role icon, or null'),
+	managed: z.boolean().describe('Whether this role belongs to a bot'),
 });
 const AdminLookupGuildSchema = z.object({
 	id: SnowflakeStringType,

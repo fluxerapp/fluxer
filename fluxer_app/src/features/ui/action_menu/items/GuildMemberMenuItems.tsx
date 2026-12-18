@@ -2,6 +2,7 @@
 
 import Authentication from '@app/features/auth/state/Authentication';
 import Guilds from '@app/features/guild/state/Guilds';
+import {describeManagedRoleOwner} from '@app/features/guild/utils/ManagedRoleUtils';
 import {CHANGE_NICKNAME_DESCRIPTOR, ROLES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import * as GuildMemberCommands from '@app/features/member/commands/GuildMemberCommands';
 import type {GuildMember} from '@app/features/member/models/GuildMember';
@@ -75,13 +76,15 @@ export const ManageRolesMenuItem: React.FC<ManageRolesMenuItemProps> = observer(
 					{canManageRoles
 						? visibleRoles.map(({role, canManage}) => {
 								const hasRole = heldRoleIds.has(role.id);
-								const canToggle = canManageRoles && canManage;
+								const managedHint = describeManagedRoleOwner(i18n, role);
+								const canToggle = canManageRoles && canManage && managedHint == null;
 								return (
 									<RoleCheckboxMenuItem
 										key={role.id}
 										role={role}
 										checked={hasRole}
 										disabled={!canToggle}
+										hint={managedHint ?? undefined}
 										onToggle={() => handleToggleRole(role.id, hasRole, canToggle)}
 										onRoleContextMenu={(event) => openRoleContextMenu(event, role.id)}
 										data-flx="ui.action-menu.items.guild-member-menu-items.manage-roles-menu-item.checkbox-item"

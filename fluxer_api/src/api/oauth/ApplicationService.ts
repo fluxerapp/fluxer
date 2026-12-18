@@ -3,9 +3,11 @@
 import type {ApiContext} from '@app/api/ApiContext';
 import type {ApplicationID, UserID} from '@app/api/BrandedTypes';
 import {applicationIdToUserId} from '@app/api/BrandedTypes';
+import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import type {ApplicationRow} from '@app/api/database/types/OAuth2Types';
 import {EMPTY_USER_ROW, type UserRow} from '@app/api/database/types/UserTypes';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
+import type {ManagedBotRoleCleanup} from '@app/api/guild/services/GuildRoleService';
 import {contentModerationService} from '@app/api/infrastructure/ContentModerationService';
 import type {DiscriminatorService} from '@app/api/infrastructure/DiscriminatorService';
 import type {EntityAssetService, PreparedAssetUpload} from '@app/api/infrastructure/EntityAssetService';
@@ -49,6 +51,7 @@ interface ApplicationServiceDeps {
 	entityAssetService: EntityAssetService;
 	userCacheService: UserCacheService;
 	guildRepository: GuildRepository;
+	managedBotRoles: ManagedBotRoleCleanup;
 }
 
 const BOT_IMAGE_FIELDS = [
@@ -259,6 +262,7 @@ export class ApplicationService {
 						data: {user: {id: botUserId.toString()}},
 					});
 					await this.apiContext.services.gateway.leaveGuild({userId: botUserId, guildId});
+					await this.deps.managedBotRoles.deleteManagedRolesForBot({guildId, botUserId, actorId: SYSTEM_USER_ID});
 				} catch (error) {
 					Logger.error(
 						{

@@ -1,134 +1,190 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 
+.srOnly {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
 .pageScroller {
 	height: 100%;
 	min-height: 0;
 }
 
-.layoutContainer {
+.page {
 	container-type: inline-size;
-	--roles-card: var(--background-secondary-alt);
-	--roles-row: var(--background-tertiary);
-	--roles-row-hover: color-mix(in srgb, var(--text-primary) 5%, var(--roles-row));
-	--roles-row-pressed: color-mix(in srgb, var(--text-primary) 8%, var(--roles-row));
-	--roles-accent: var(--brand-primary-light);
-	--roles-selected-bg: color-mix(in srgb, var(--roles-accent) 10%, var(--roles-row));
-	--roles-selected-bg-hover: color-mix(in srgb, var(--roles-accent) 13%, var(--roles-row));
-	--roles-selected-border: color-mix(in srgb, var(--roles-accent) 55%, var(--roles-row));
-	--roles-mark-bg: var(--roles-accent);
-	--roles-mark-fg: var(--roles-card);
-	--roles-ring: var(--text-tertiary-muted);
-	--roles-ring-disabled: color-mix(in srgb, var(--roles-ring) 50%, var(--roles-row));
-	--roles-meta: var(--text-tertiary);
-	--roles-outline: color-mix(in srgb, var(--text-primary) 10%, var(--roles-card));
-}
-
-:global(.theme-light) .layoutContainer {
-	--roles-card: var(--background-secondary);
-	--roles-row: var(--background-primary);
-	--roles-row-hover: color-mix(in srgb, var(--text-primary) 4%, var(--roles-row));
-	--roles-row-pressed: color-mix(in srgb, var(--text-primary) 7%, var(--roles-row));
-	--roles-accent: var(--brand-primary);
-	--roles-selected-bg: color-mix(in srgb, var(--roles-accent) 6%, var(--roles-row));
-	--roles-selected-bg-hover: color-mix(in srgb, var(--roles-accent) 8%, var(--roles-row));
-	--roles-mark-bg: color-mix(in srgb, var(--roles-accent) 80%, var(--roles-row));
-	--roles-mark-fg: var(--text-on-brand-primary);
-	--roles-meta: var(--text-primary-muted);
-	--roles-outline: color-mix(in srgb, var(--text-primary) 14%, var(--roles-card));
-}
-
-:global(.theme-coal) .layoutContainer {
-	--roles-row: color-mix(in srgb, var(--text-primary) 5%, var(--background-secondary-alt));
-}
-
-.layout {
-	display: grid;
-	grid-template-areas:
-		'roles'
-		'profile';
-	grid-template-columns: minmax(0, 1fr);
-	gap: 1.5rem;
-	width: 100%;
-	max-width: 45rem;
-	margin-inline: auto;
-	padding: 1.5rem 1.25rem;
+	display: flex;
+	flex: 1 0 auto;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 100%;
 	box-sizing: border-box;
 }
 
-.layoutInModal {
-	max-width: none;
-	padding: 0 0 1rem;
+.unavailable {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 100%;
+	min-height: 0;
+	padding: 1rem;
+	box-sizing: border-box;
 }
 
-.profileColumn {
-	grid-area: profile;
+.modalContent.modalContent {
+	padding-bottom: 0;
+}
+
+.modalBody {
+	flex: 1 0 auto;
+}
+
+.emptyPage {
 	display: flex;
+	flex: 1 0 auto;
+	flex-direction: column;
+	align-items: center;
 	justify-content: center;
+	gap: var(--spacing-3);
+	padding: 1.5rem 1rem;
+}
+
+.layout {
+	--sar-profile-w: 19.125rem;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-areas:
+		'intro'
+		'cards';
+	row-gap: 1.5rem;
+	width: 100%;
+	max-width: 46rem;
+	margin-inline: auto;
+	padding: 1.5rem 1rem;
+	box-sizing: border-box;
+}
+
+.layout[data-variant='modal'] {
+	max-width: none;
+	padding: 0 0 2rem;
+}
+
+@container (min-width: 40rem) {
+	.layout[data-variant='page'] {
+		max-width: 48rem;
+		padding-inline: 2rem;
+	}
+}
+
+@container (min-width: 60rem) {
+	.layout[data-variant='page'][data-mode='view'] {
+		grid-template-columns: minmax(0, 44rem) var(--sar-profile-w);
+		grid-template-areas:
+			'intro .'
+			'cards profile';
+		column-gap: 2rem;
+		align-items: start;
+		max-width: calc(44rem + var(--sar-profile-w) + 6rem);
+	}
+
+	.layout[data-variant='page'][data-mode='view'] .profile {
+		display: flex;
+		position: sticky;
+		top: 1.5rem;
+	}
+}
+
+.main {
+	grid-area: intro / 1 / cards / 2;
 	min-width: 0;
 }
 
-.view {
-	grid-area: roles;
+.intro {
+	grid-area: intro;
 	display: flex;
 	flex-direction: column;
 	gap: 1rem;
 	min-width: 0;
 }
 
-@container (min-width: 50rem) {
-	.layout:not(.layoutInModal) {
-		grid-template-areas: 'roles profile';
-		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: start;
-		max-width: 68rem;
-	}
-
-	.layout:not(.layoutInModal) .profileColumn {
-		position: sticky;
-		inset-block-start: 1.5rem;
-	}
+.pageHeader {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem 1rem;
 }
 
-.intro {
+.pageDescription {
+	flex: 1 1 16rem;
+	margin: 0;
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+	color: var(--text-primary-muted);
+}
+
+.cards {
+	grid-area: cards;
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	min-width: 0;
+}
+
+.profile {
+	grid-area: profile;
+	display: none;
+	min-width: 0;
+}
+
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	min-width: 0;
+	padding: 1rem;
+	border: 0.0625rem solid var(--background-modifier-accent);
+	border-radius: 0.5rem;
+	background: transparent;
+	box-sizing: border-box;
+}
+
+.cardHeader {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 0.75rem;
 	min-width: 0;
+	margin-block: -0.3125rem;
 }
 
-.introAction {
-	margin-inline-start: auto;
-}
-
-.editor {
-	display: contents;
-	min-inline-size: 0;
-	margin: 0;
-	padding: 0;
-	border: 0;
-}
-
-.introText {
-	margin: 0;
+.cardTitle {
 	min-width: 0;
-	font-size: 0.875rem;
-	line-height: 1.25rem;
-	color: var(--roles-meta);
+	margin: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 1rem;
+	font-weight: 600;
+	line-height: 1.5rem;
+	color: var(--text-primary);
 }
 
-.section {
+.memberCard {
 	container-type: inline-size;
 	display: flex;
 	flex-direction: column;
 	gap: 0.75rem;
 	min-width: 0;
-	padding: 1rem;
-	border-radius: var(--radius-xl);
-	background-color: var(--roles-card);
 }
 
-.sectionContent {
+.markdown {
 	min-width: 0;
 	font-size: 0.9375rem;
 	line-height: 1.375rem;
@@ -136,414 +192,610 @@
 	overflow-wrap: anywhere;
 }
 
-.sectionHint {
-	margin: 0;
-	font-size: 0.875rem;
-	line-height: 1.25rem;
-	font-variant-numeric: tabular-nums;
-	color: var(--roles-meta);
+.markdown > :first-child,
+.markdown > :first-child > :first-child {
+	margin-top: 0;
 }
 
-.sectionContent + .sectionHint {
-	margin-block-start: -0.5rem;
+.markdown > :last-child,
+.markdown > :last-child > :last-child {
+	margin-bottom: 0;
 }
 
-.roleOptions {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	gap: 0.5rem;
-	min-width: 0;
-}
-
-@container (min-width: 28rem) {
-	.roleOptionsSplit {
-		grid-template-rows: repeat(var(--role-option-rows), auto);
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		grid-auto-flow: column;
-	}
-}
-
-.roleOption {
-	display: flex;
-	align-items: center;
-	gap: 0.625rem;
-	box-sizing: border-box;
-	min-width: 0;
-	min-height: 2.75rem;
-	padding: 0.5rem 0.75rem;
-	border: 0.0625rem solid transparent;
-	border-radius: var(--radius-lg);
-	background-color: var(--roles-row);
-	color: var(--text-primary);
-	font: inherit;
-	text-align: start;
-	cursor: pointer;
-	transition:
-		background-color 120ms ease,
-		border-color 120ms ease;
-}
-
-.roleOptionCard {
-	align-items: flex-start;
-	min-height: 3rem;
-	padding: 0.625rem 0.875rem;
-}
-
-.roleOption:hover:not(:disabled) {
-	background-color: var(--roles-row-hover);
-}
-
-.roleOption:active:not(:disabled) {
-	background-color: var(--roles-row-pressed);
-}
-
-.roleOptionSelected {
-	border-color: var(--roles-selected-border);
-	background-color: var(--roles-selected-bg);
-}
-
-.roleOptionSelected:hover:not(:disabled),
-.roleOptionSelected:active:not(:disabled) {
-	background-color: var(--roles-selected-bg-hover);
-}
-
-.roleOption:disabled {
-	cursor: default;
-}
-
-.roleOptionText {
-	display: flex;
-	flex: 1 1 auto;
-	flex-direction: column;
-	gap: 0.125rem;
-	min-width: 0;
-}
-
-.roleOptionName {
-	display: -webkit-box;
-	overflow: hidden;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
-	line-clamp: 2;
-	font-size: 0.9375rem;
-	font-weight: 500;
-	line-height: 1.25rem;
-	overflow-wrap: break-word;
-	unicode-bidi: plaintext;
-	text-align: match-parent;
-}
-
-.roleOptionDescription {
-	font-size: 0.8125rem;
-	line-height: 1.125rem;
-	color: var(--roles-meta);
-	overflow-wrap: break-word;
-	unicode-bidi: plaintext;
-	text-align: match-parent;
-}
-
-@supports (text-align: -webkit-match-parent) {
-	.roleOptionName,
-	.roleOptionDescription {
-		text-align: -webkit-match-parent;
-	}
-}
-
-.roleOption:disabled .roleOptionName {
-	color: var(--text-secondary);
-}
-
-.roleOption:disabled:not(.roleOptionSelected) .roleSwatch {
-	opacity: 0.5;
-}
-
-.roleOptionCard .roleSwatch {
-	margin-block-start: 0.3125rem;
-}
-
-.roleMark {
-	display: flex;
-	flex: none;
-	align-items: center;
-	justify-content: center;
-	width: 1.125rem;
-	height: 1.125rem;
-	border-radius: var(--radius-full);
-	background: transparent;
-	box-shadow: inset 0 0 0 0.09375rem var(--roles-ring);
-	color: var(--roles-mark-fg);
-}
-
-.roleMarkSquare {
-	border-radius: var(--radius-sm);
-}
-
-.roleOptionCard .roleMark {
-	margin-block-start: 0.0625rem;
-}
-
-.roleOption:disabled .roleMark {
-	box-shadow: inset 0 0 0 0.09375rem var(--roles-ring-disabled);
-}
-
-.roleMarkChecked,
-.roleOption:disabled .roleMarkChecked {
-	background: var(--roles-mark-bg);
-	box-shadow: none;
-}
-
-.roleMark svg {
-	width: 0.75rem;
-	height: 0.75rem;
-	transform: scale(0.6);
-	opacity: 0;
-	transition:
-		transform 120ms ease,
-		opacity 120ms ease;
-}
-
-.roleMarkChecked svg {
-	transform: scale(1);
-	opacity: 1;
-}
-
-.roleSwatch {
-	width: 0.625rem;
-	height: 0.625rem;
-	border-radius: 50%;
-	flex-shrink: 0;
-}
-
-.roleChipName {
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.emptyState {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 0.75rem;
-	padding: 2rem 1rem;
-	border-radius: var(--radius-xl);
-	border: 0.0625rem dashed var(--roles-outline);
-	text-align: center;
-}
-
-.emptyStateText {
-	margin: 0;
-	font-size: 0.875rem;
-	line-height: 1.25rem;
-	color: var(--roles-meta);
-}
-
-.editorSectionHeader {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 0.5rem;
-	min-width: 0;
-}
-
-.editorSectionTitle {
-	margin: 0;
-	min-width: 0;
-	font-size: 0.875rem;
-	font-weight: 600;
-	line-height: 1.25rem;
-	color: var(--text-primary);
-}
-
-.editorSectionActions {
-	display: flex;
-	flex-shrink: 0;
-	gap: 0.25rem;
-}
-
-.editorRoles {
-	display: flex;
-	flex-direction: column;
-	gap: 0.5rem;
-	min-width: 0;
-}
-
-.editorRoleList {
+.hintRow {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.375rem;
+	justify-content: flex-start;
+	gap: 0.5rem 0.75rem;
+}
+
+.hint {
+	flex: 1 1 100%;
 	min-width: 0;
-}
-
-.editorRolePill {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.375rem;
-	min-height: 1.75rem;
-	max-width: 100%;
-	padding-inline-start: 0.5rem;
-	padding-inline-end: 0.125rem;
-	border-radius: var(--radius-md);
-	background-color: var(--roles-row);
+	margin: 0;
 	font-size: 0.8125rem;
-	font-weight: 600;
 	line-height: 1.125rem;
-	color: var(--text-primary);
+	color: var(--text-primary-muted);
 }
 
-.editorRolePillRemove {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	flex-shrink: 0;
-	width: 1.5rem;
-	height: 1.5rem;
-	border: none;
-	border-radius: 0.25rem;
-	background: transparent;
-	color: var(--text-tertiary);
-	cursor: pointer;
-}
-
-.editorRolePillRemove:hover {
-	color: var(--text-primary);
-	background-color: var(--roles-row-hover);
-}
-
-.editorRoleRows {
-	container-type: inline-size;
+.choices {
 	display: flex;
 	flex-direction: column;
-	gap: 0.375rem;
-	min-width: 0;
+	gap: var(--spacing-1-5);
 }
 
-.editorRoleRows > .addRoleButton {
-	align-self: flex-start;
-}
+@container (min-width: 34rem) {
+	.hintRow {
+		flex-wrap: nowrap;
+	}
 
-.editorRoleRow {
-	display: grid;
-	grid-template-areas: 'handle role description remove';
-	grid-template-columns: auto minmax(0, 12rem) minmax(0, 1fr) auto;
-	align-items: center;
-	gap: 0.25rem 0.5rem;
-	min-width: 0;
-	padding: 0.25rem;
-	border-radius: var(--radius-lg);
-	border: 0.0625rem solid transparent;
-	background-color: var(--roles-row);
-}
+	.hint {
+		flex-basis: auto;
+	}
 
-@container (max-width: 32rem) {
-	.editorRoleRow {
-		grid-template-areas:
-			'handle role remove'
-			'handle description description';
-		grid-template-columns: auto minmax(0, 1fr) auto;
+	.removePick {
+		flex-shrink: 0;
+		margin-block: -0.5rem;
+	}
+
+	.choices.choicesSplit {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-rows: repeat(var(--choice-rows), auto);
+		grid-auto-flow: column;
+		column-gap: 0.75rem;
+		row-gap: var(--spacing-1-5);
 	}
 }
 
-.editorRoleRowDragging {
-	opacity: 0.35;
+.choice {
+	align-items: flex-start;
+	padding: 0.375rem 0 0.25rem;
 }
 
-.editorRoleRowInvalid {
-	border-color: var(--status-danger);
+.choiceLabel {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.5rem;
+	min-width: 0;
 }
 
-.editorRoleHandle {
+.choiceDot {
+	flex-shrink: 0;
+	width: 0.75rem;
+	height: 0.75rem;
+	margin-top: calc((0.9375rem * 1.4 - 0.75rem) / 2);
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 0.0625rem color-mix(in srgb, var(--text-primary) 32%, transparent);
+}
+
+.choiceText {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	min-width: 0;
+}
+
+.choiceName {
+	font-size: 0.9375rem;
+	font-weight: 500;
+	line-height: 1.4;
+	color: var(--text-primary);
+	overflow-wrap: anywhere;
+}
+
+.choiceDescription {
+	font-size: 0.875rem;
+	line-height: 1.4;
+	color: var(--text-secondary);
+	overflow-wrap: anywhere;
+}
+
+.choices .choice,
+.choices [role='radio'][data-disabled] {
+	opacity: 1;
+}
+
+.choices [role='checkbox'][data-disabled],
+.choices [role='radio'][data-disabled] > svg {
+	opacity: 0.55;
+}
+
+.choice [role='checkbox'] {
+	margin-top: 0;
+}
+
+.choiceLabelDisabled .choiceName,
+.choiceLabelDisabled .choiceDescription {
+	color: var(--text-tertiary);
+}
+
+:global(.theme-light) .choiceLabelDisabled .choiceName,
+:global(.theme-light) .choiceLabelDisabled .choiceDescription {
+	color: var(--text-primary-muted);
+}
+
+.verificationNotice {
+	min-width: 0;
+}
+
+.editor {
+	container-type: inline-size;
+	display: flex;
+	flex-direction: column;
+	gap: 1.5rem;
+	min-width: 0;
+	padding-bottom: 1rem;
+}
+
+.editorHeader {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.5rem;
+	min-width: 0;
+}
+
+.editorTitleBlock {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	min-width: 0;
+}
+
+.editorTitle {
+	margin: 0;
+	font-size: 1.125rem;
+	font-weight: 600;
+	line-height: 2.125rem;
+	letter-spacing: -0.01em;
+	color: var(--text-primary);
+	outline: none;
+}
+
+.editorMeta {
+	margin: 0;
+	font-size: 0.8125rem;
+	line-height: 1.125rem;
+	color: var(--text-primary-muted);
+}
+
+.staleNotice {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.5rem;
+}
+
+.editorFieldset {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	min-width: 0;
+	min-inline-size: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.editorCard {
+	display: flex;
+	flex-direction: column;
+	gap: 1.25rem;
+	min-width: 0;
+}
+
+.fieldLabel {
+	display: block;
+	font-size: 0.875rem;
+	font-weight: 500;
+	line-height: 1.25rem;
+	color: var(--text-primary);
+}
+
+.fieldHint {
+	margin: 0.25rem 0 0;
+	font-size: 0.75rem;
+	line-height: 1rem;
+	color: var(--text-primary-muted);
+}
+
+.rolesBlock {
+	container-type: inline-size;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	min-width: 0;
+}
+
+.roleList {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	min-width: 0;
+}
+
+.roleItem {
+	position: relative;
+	display: grid;
+	grid-template-columns: 1rem 0.75rem minmax(0, 10rem) minmax(0, 1fr) auto;
+	grid-template-areas: 'handle dot name description remove';
+	align-items: center;
+	column-gap: 0.5rem;
+	row-gap: 0.5rem;
+	min-width: 0;
+	margin-inline: -0.5rem;
+	padding: 0.375rem 0.5rem;
+	border-radius: 0.5rem;
+	background: transparent;
+	box-sizing: border-box;
+}
+
+.roleItem:hover,
+.roleItemDragging {
+	background: var(--background-modifier-hover);
+}
+
+.roleItemDragging {
+	opacity: 0.5;
+}
+
+.dropLine {
+	position: absolute;
+	inset-inline: 0;
+	height: 0.125rem;
+	border-radius: 0.0625rem;
+	background: var(--brand-primary-light);
+	pointer-events: none;
+	z-index: 1;
+}
+
+:global(.theme-light) .dropLine {
+	background: var(--brand-primary);
+}
+
+.dropLineBefore {
+	top: -0.1875rem;
+}
+
+.dropLineAfter {
+	bottom: -0.1875rem;
+}
+
+.handle {
 	grid-area: handle;
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	align-self: stretch;
-	width: 1.5rem;
+	width: 1rem;
+	height: 1.75rem;
 	padding: 0;
 	border: none;
 	border-radius: 0.25rem;
 	background: transparent;
 	color: var(--text-tertiary);
 	cursor: grab;
+	touch-action: none;
 }
 
-.editorRoleHandle:hover:not(:disabled) {
-	color: var(--text-primary);
-	background-color: var(--background-modifier-hover);
+.handle::after {
+	content: '';
+	position: absolute;
+	inset: -0.375rem;
 }
 
-.editorRoleHandle:disabled {
-	cursor: default;
-	opacity: 0.4;
+.handle > svg {
+	width: 1rem;
+	height: 1rem;
 }
 
-.editorRoleName {
-	grid-area: role;
-	display: flex;
-	align-items: center;
-	gap: 0.375rem;
+.handle:hover {
+	color: var(--text-secondary);
+}
+
+.handleHidden {
+	visibility: hidden;
+}
+
+.roleDot {
+	grid-area: dot;
+	display: inline-block;
+	width: 0.75rem;
+	height: 0.75rem;
+	border-radius: 50%;
+	flex-shrink: 0;
+	background: var(--text-tertiary);
+	box-shadow: inset 0 0 0 0.0625rem color-mix(in srgb, var(--text-primary) 32%, transparent);
+}
+
+.roleName {
+	grid-area: name;
 	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	font-size: 0.875rem;
-	font-weight: 600;
+	font-weight: 500;
 	line-height: 1.25rem;
 	color: var(--text-primary);
 }
 
-.editorRoleDescription {
+.nameDeleted {
+	color: var(--text-secondary);
+}
+
+.roleDescription {
 	grid-area: description;
 	min-width: 0;
 }
 
-.editorRoleRemove {
+.roleRemove {
 	grid-area: remove;
-}
-
-.addRoleButton {
 	display: inline-flex;
-	align-items: center;
-	gap: 0.25rem;
-	min-height: 1.75rem;
-	padding-inline: 0.5rem;
-	border-radius: 0.25rem;
-	border: 0.0625rem dashed var(--roles-outline);
-	background: transparent;
-	color: var(--roles-meta);
-	font-size: 0.8125rem;
-	font-weight: 500;
-	cursor: pointer;
 }
 
-.addRoleButton:hover:not(:disabled),
-.addRoleButton[data-context-menu-open='true'] {
-	color: var(--text-primary);
-	border-color: var(--roles-ring);
-	background-color: var(--roles-row-hover);
+.roleLines {
+	grid-column: 3 / -1;
+	grid-row: 2;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	min-width: 0;
 }
 
-.addRoleButton:disabled {
-	cursor: not-allowed;
-	opacity: 0.6;
+.roleLines:focus,
+.roleLines :focus {
+	outline: none;
 }
 
-.editorFooter {
+@container (max-width: 32rem) {
+	.roleItem {
+		grid-template-columns: 1rem 0.75rem minmax(0, 1fr) auto;
+		grid-template-areas: 'handle dot name remove';
+	}
+
+	.roleDescription {
+		grid-area: auto;
+		grid-column: 3 / -1;
+		grid-row: 2;
+	}
+
+	.roleLines {
+		grid-row: 3;
+	}
+}
+
+.addRole,
+.addRequired {
+	display: flex;
+}
+
+.disclosure.disclosure {
+	padding-block: 1.25rem 0;
+}
+
+.disclosure [data-flx='ui.accordion.accordion.caret-button.toggle.button'] {
+	width: 2.125rem;
+	margin-block: -0.25rem;
+}
+
+.advancedBody {
+	display: flex;
+	flex-direction: column;
+	gap: 1.25rem;
+	min-width: 0;
+	padding-block: 0.25rem 0.5rem;
+}
+
+.switchField {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	min-width: 0;
+}
+
+.stepperRow {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+	color: var(--text-primary);
+}
+
+.stepper {
+	display: inline-flex;
+	box-sizing: border-box;
+	align-items: center;
+	gap: 0.125rem;
+	min-height: 2.5rem;
+	padding: 0 0.25rem;
+	border: 0.0625rem solid var(--background-modifier-accent);
+	border-radius: 0.5rem;
+	background-color: var(--form-surface-background);
+}
+
+.stepper:has(.stepperValue:focus) {
+	border-color: var(--background-modifier-accent-focus);
+}
+
+.stepperValue {
+	box-sizing: border-box;
+	width: 2.5rem;
+	height: 2rem;
+	padding: 0 0.375rem;
+	border: none;
+	background: transparent;
+	font-family: inherit;
+	font-size: 0.9375rem;
+	font-weight: 600;
+	line-height: 1.25rem;
+	text-align: center;
+	color: var(--text-primary);
+	font-variant-numeric: tabular-nums;
+}
+
+.stepperValue:focus,
+.stepperValue:focus-visible {
+	outline: none;
+}
+
+.accessBody {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	min-width: 0;
+}
+
+.requiredList {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	min-width: 0;
+}
+
+.requiredRow {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 2.5rem;
+	margin-inline: -0.5rem;
+	padding: 0 0.5rem 0 2rem;
+	border-radius: 0.5rem;
+	box-sizing: border-box;
+	min-width: 0;
+}
+
+.requiredRow:hover {
+	background: var(--background-modifier-hover);
+}
+
+.requiredRow .roleDot {
+	grid-area: auto;
+}
+
+.requiredName {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 0.875rem;
+	font-weight: 500;
+	line-height: 1.25rem;
+	color: var(--text-primary);
+}
+
+.addSection {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.5rem;
+}
+
+.deletedSection {
+	padding: 0.75rem 1rem;
+	border: 0.0625rem dashed var(--background-modifier-accent);
+	border-radius: 0.5rem;
+}
+
+.editorEmpty {
+	display: flex;
+	justify-content: center;
+	padding: 2rem 1rem;
+}
+
+.preview {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	min-width: 0;
+	padding: 1rem;
+	border: 0.0625rem solid var(--background-modifier-accent);
+	border-radius: 0.5rem;
+	background: var(--background-primary);
+}
+
+.saveBar {
+	position: sticky;
+	bottom: 1rem;
+	z-index: 2;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
+	padding: 0.625rem 1rem;
+	border: 0.0625rem solid var(--background-modifier-accent);
+	border-radius: 0.5rem;
+	background: var(--background-secondary-alt);
+	box-shadow: var(--shadow-lg);
+}
+
+.saveBarText {
+	flex: 1 1 12rem;
+	min-width: 0;
+	font-size: 0.875rem;
+	font-weight: 500;
+	line-height: 1.25rem;
+	color: var(--text-primary);
+}
+
+.saveBarActions {
+	display: flex;
 	align-items: center;
 	gap: 0.75rem;
 }
 
-.editorFooterActions {
+.pickerHints {
 	display: flex;
-	flex-wrap: wrap;
-	gap: 0.5rem;
-	margin-inline-start: auto;
+	flex-direction: column;
+	gap: 0.125rem;
 }
 
-.pickerNote {
-	margin: 0;
-	font-size: 0.875rem;
-	line-height: 1.5;
-	color: var(--text-secondary);
+.pickerHint {
+	color: var(--text-primary-muted);
+}
+
+.pickerWarning {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.375rem;
+	color: var(--text-primary-muted);
+}
+
+.pickerWarningIcon {
+	flex-shrink: 0;
+	width: 0.875rem;
+	height: 0.875rem;
+	margin-top: 0.0625rem;
+	color: var(--alert-warning-color);
+}
+
+:global(.theme-light) .pickerWarningIcon {
+	color: color-mix(in srgb, var(--alert-warning-color) 65%, var(--text-primary));
+}
+
+@media (pointer: coarse) {
+	.handle {
+		height: 2rem;
+	}
+
+	.handle::after {
+		inset-block: 0;
+	}
+}
+
+.disabledInput:disabled {
+	cursor: not-allowed;
+	opacity: 0.5;
 }

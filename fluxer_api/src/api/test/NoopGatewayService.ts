@@ -429,6 +429,16 @@ export class NoopGatewayService implements IGatewayService {
 		return [];
 	}
 
+	async getRoleMemberCounts(guildId: GuildID): Promise<Record<string, number>> {
+		const counts: Record<string, number> = {};
+		for (const member of await guildRepository.listMembers(guildId)) {
+			for (const roleId of member.roleIds) {
+				counts[roleId.toString()] = (counts[roleId.toString()] ?? 0) + 1;
+			}
+		}
+		return counts;
+	}
+
 	async getGuildData(params: {
 		guildId: GuildID;
 		userId: UserID;

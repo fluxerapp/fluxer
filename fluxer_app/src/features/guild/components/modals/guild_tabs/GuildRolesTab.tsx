@@ -9,6 +9,10 @@ import {MobileRoleList} from '@app/features/guild/components/modals/guild_tabs/g
 import {RoleEditor} from '@app/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleEditor';
 import {RoleSidebar} from '@app/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleSidebar';
 import {
+	getRoleSelfAssignableBlock,
+	getSelfAssignableRoleContext,
+} from '@app/features/guild/components/modals/guild_tabs/guild_roles_tab/SelfAssignableRoleBlock';
+import {
 	applyRoleUpdate,
 	GUILD_ROLES_TAB_ID,
 	type RoleUpdate,
@@ -20,11 +24,7 @@ import {
 import type {GuildRole} from '@app/features/guild/models/GuildRole';
 import Guilds from '@app/features/guild/state/Guilds';
 import {createSubmittableRoleOrderIds} from '@app/features/guild/utils/GuildRoleOrderUtils';
-import {
-	getRoleSelfAssignableBlock,
-	getSelfAssignableRoleContext,
-	isRoleSelfAssignable,
-} from '@app/features/guild/utils/SelfAssignableRoles';
+import {isRoleSelfAssignable} from '@app/features/guild/utils/SelfAssignableRoles';
 import {CANCEL_DESCRIPTOR, TRY_AGAIN_IN_A_MOMENT_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import Permission from '@app/features/permissions/state/Permission';

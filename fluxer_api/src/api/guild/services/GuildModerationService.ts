@@ -10,6 +10,7 @@ import {mapGuildBansToResponse} from '@app/api/guild/GuildModel';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {assertNotBannedFromGuild} from '@app/api/guild/services/GuildBanChecks';
 import {requireGuildPermission} from '@app/api/guild/services/GuildMfaEnforcement';
+import type {ManagedBotRoleCleanup} from '@app/api/guild/services/GuildRoleService';
 import {GuildMemberSearchIndexService} from '@app/api/guild/services/member/GuildMemberSearchIndexService';
 import {onGuildBanAdded} from '@app/api/guild/visits/GuildVisitLifecycle';
 import {emitGuildMemberBanned, emitGuildMemberUnbanned} from '@app/api/infrastructure/events/DomainEvents';
@@ -56,6 +57,7 @@ export class GuildModerationService {
 		private readonly userCacheService: UserCacheService,
 		private readonly workerService: IWorkerService<WorkerTaskName>,
 		private readonly guildAuditLogService: GuildAuditLogService,
+		private readonly managedBotRoles: ManagedBotRoleCleanup,
 	) {
 		this.searchIndexService = new GuildMemberSearchIndexService();
 	}
@@ -176,6 +178,9 @@ export class GuildModerationService {
 			await this.guildRepository.syncMemberCount(guildId);
 			await this.dispatchGuildMemberRemove({guildId, userId: targetId});
 			await this.gatewayService.leaveGuild({userId: targetId, guildId});
+			if (targetUser.isBot) {
+				await this.managedBotRoles.deleteManagedRolesForBot({guildId, botUserId: targetId, actorId});
+			}
 			const guildForSearch = await this.guildRepository.findUnique(guildId);
 			if (guildForSearch) {
 				const includeDefault = guildForSearch.membersIndexedAt != null;

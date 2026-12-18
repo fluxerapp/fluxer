@@ -690,19 +690,21 @@ export const ERROR_I18N_MESSAGES = {
 	'roles.cannot_reorder_everyone_role': "You can't reorder the @everyone role.",
 	'roles.cannot_set_everyone_hoist': "You can't set hoist position for the @everyone role.",
 	'roles.cannot_set_everyone_icon': "The @everyone role can't have an icon.",
-	'roles.duplicate_self_assignable_role': 'Each role can only be in one self-assignable role section.',
+	'roles.duplicate_self_assignable_role': '{role} is already in another section. A role can be in one section.',
 	'roles.icon_and_emoji_exclusive': 'A role can have an image icon or an emoji, not both.',
 	'roles.icon_source_and_icon_exclusive': 'Set a role icon or copy one from another role, not both.',
 	'roles.invalid_role_id': 'Invalid role ID: {roleId}.',
+	'roles.managed_role_cannot_be_assigned':
+		"This role belongs to a bot. It can't be added to or removed from members by hand.",
+	'roles.managed_role_cannot_be_deleted': 'This role belongs to a bot. Remove the bot from the community to delete it.',
 	'roles.max_self_assigned_roles_reached':
 		"You can't have more than {count, plural, one {# role} other {# roles}} from this section.",
 	'roles.parse_and_users_or_roles_cannot_be_used_together':
 		"You can't use `parse` together with `allowed_mentions.users` or `allowed_mentions.roles`.",
-	'roles.self_assignable_role_above_moderator_roles':
-		'Self-assignable roles must be below every role with moderation permissions.',
-	'roles.self_assignable_role_has_elevated_permissions':
-		"Roles with moderation or admin permissions can't be self-assignable.",
-	'roles.self_assignable_roles_unavailable': "Self-assignable roles aren't available in this community.",
+	'roles.self_assignable_role_above_editor':
+		"You can't add {role} or show its section to more members. It's at or above your highest role.",
+	'roles.self_assignable_role_managed': "{role} belongs to a bot, so it can't be on the Roles page.",
+	'roles.self_assignable_roles_unavailable': "The Roles page isn't available in this community.",
 	'stages.cannot_be_peer_to_peer': 'Stages always connect through a voice server.',
 	'stages.cannot_change_channel_type': "Voice channels and stages can't be converted into each other.",
 	'stages.channel_must_be_stage': "This channel isn't a stage.",

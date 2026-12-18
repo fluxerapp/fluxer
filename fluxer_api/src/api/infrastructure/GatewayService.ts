@@ -900,6 +900,15 @@ export class GatewayService {
 		return result.user_ids.map((id: string) => createUserID(BigInt(id)));
 	}
 
+	async getRoleMemberCounts(guildId: GuildID): Promise<Record<string, number>> {
+		const result = await this.call<{
+			counts: Record<string, number>;
+		}>('guild.get_role_member_counts', {
+			guild_id: guildId.toString(),
+		});
+		return result.counts;
+	}
+
 	async checkTargetMember({guildId, userId, targetUserId}: CheckTargetMemberParams): Promise<boolean> {
 		const result = await this.call<{
 			can_manage: boolean;

@@ -1,261 +1,500 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {ROLE_ABOVE_MODERATOR_ROLES_DESCRIPTOR} from '@app/features/guild/components/self_assignable_roles/SelfAssignableRoleMessages';
+import AppI18n from '@app/app/I18n';
+import {
+	describeDangerousPermissions,
+	describeSelfAssignableRoleReason,
+	getDangerousPermissionLabels,
+} from '@app/features/guild/components/self_assignable_roles/SelfAssignableRoleReasons';
 import styles from '@app/features/guild/components/self_assignable_roles/SelfAssignableRoles.module.css';
 import type {Guild} from '@app/features/guild/models/Guild';
+import type {GuildRole} from '@app/features/guild/models/GuildRole';
 import Guilds from '@app/features/guild/state/Guilds';
-import {getRoleSelfAssignableBlock, getSelfAssignableRoleContext} from '@app/features/guild/utils/SelfAssignableRoles';
-import {ROLES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
-import {type GuildRoleOption, useGuildRoleOptions} from '@app/features/permissions/hooks/useGuildRoleOptions';
-import {MenuGroupLabel} from '@app/features/ui/action_menu/ContextMenu';
+import {
+	getSelfAssignableRolePickerReason,
+	type SelfAssignableRoleReason,
+} from '@app/features/guild/utils/SelfAssignableRoles';
+import {useGuildRoleOptions} from '@app/features/permissions/hooks/useGuildRoleOptions';
+import {useRoleHierarchy} from '@app/features/permissions/hooks/useRoleHierarchy';
+import {MenuGroup, MenuGroupLabel, MenuItem} from '@app/features/ui/action_menu/ContextMenu';
+import itemStyles from '@app/features/ui/action_menu/items/MenuItems.module.css';
 import {RoleCheckboxMenuItem, roleCheckboxSheetItem} from '@app/features/ui/action_menu/items/RoleMenuItems';
-import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
-import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
+import {MENU_SEARCH_ROLES_DESCRIPTOR, menuSearch} from '@app/features/ui/action_menu/MenuSearch';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
-import {MenuBottomSheet, type MenuGroupType} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
+import {
+	MenuBottomSheet,
+	type MenuGroupType,
+	type MenuSheetItem,
+} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
+import Users from '@app/features/user/state/Users';
 import {MAX_SELF_ASSIGNABLE_ROLES_PER_SECTION} from '@fluxer/constants/src/GuildConstants';
-import {SelfAssignableRoleBlock} from '@fluxer/constants/src/SelfAssignableRoleRules';
-import type {I18n} from '@lingui/core';
+import {getSelfAssignableDangerousPermissions} from '@fluxer/constants/src/SelfAssignableRoleRules';
+import type {I18n, MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
+import {WarningCircleIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useMemo, useState} from 'react';
+import {useRef, useState} from 'react';
 
-const NO_ROLES_TO_ADD_DESCRIPTOR = msg({
-	message: 'No roles to add',
+const IN_THIS_SECTION_DESCRIPTOR = msg({
+	message: 'In this section',
 	comment:
-		'Shown in the role picker of the self-assignable role section editor when every role is already used or none exist.',
+		'Heading of the group of roles that are already in this self-assignable role section in the role picker. Unchecking one takes it out.',
 });
-
-const ROLE_HAS_MODERATION_PERMISSIONS_DESCRIPTOR = msg({
-	message: 'This role has moderation permissions.',
+const CAN_BE_ADDED_DESCRIPTOR = msg({
+	message: 'Can be added',
+	comment: 'Heading of the group of roles that can be added to a self-assignable role section in the role picker.',
+});
+const CANT_BE_ADDED_DESCRIPTOR = msg({
+	message: "Can't be added",
 	comment:
-		"Reason under a greyed-out role in the self-assignable role section editor's role picker. The role has moderation or admin permissions, in the community or in a channel, so it can't be self-assignable.",
+		'Heading of the group of roles that cannot be added to a self-assignable role section. Each role shows why under its name.',
 });
-const ROLE_RANKED_ABOVE_MODERATOR_ROLE_DESCRIPTOR = msg({
-	message: 'Ranked above {roleName}, which can moderate members. Move {roleName} higher to unlock this role.',
+const MOVES_HERE_DESCRIPTOR = msg({
+	message: 'In {section}. Checking it moves it here.',
 	comment:
-		"Reason under a greyed-out role in the self-assignable role section editor's role picker. {roleName} is the lowest role in the community's role list that can moderate members. Self-assignable roles must be ranked below it, so moving {roleName} higher in the role list makes this role available.",
+		'Hint under a role in the self-assignable role picker when the role is in another section. Checking the role takes it out of that section and adds it to this one. Nothing is saved until Save changes. {section} is the other section, for example "section 2 (What do you make?)".',
 });
-const MOVE_MODERATOR_ROLE_TO_UNLOCK_DESCRIPTOR = msg({
+const DANGEROUS_SHORT_DESCRIPTOR = msg({
 	message:
-		"{roleName} can moderate members, and roles ranked above it can't be self-assignable. Move {roleName} higher in the role list to unlock them.",
+		'{more, plural, =0 {Gives {permission}} one {Gives {permission} and # more} other {Gives {permission} and # more}}',
 	comment:
-		"Note at the top of the self-assignable role section editor's role picker when no role can be added. {roleName} is the lowest role in the community's role list that can moderate members.",
+		'Short warning under a role in the self-assignable role picker when the role has potentially dangerous permissions. The role can still be added. {permission} is the first permission name, for example "Kick members". {more} is how many other such permissions the role has. Screen readers get the full list.',
+});
+const LAST_REQUIRED_ROLE_DESCRIPTOR = msg({
+	message:
+		'Removing it would show this section to more members. Someone with a higher role, or the owner, can remove it.',
+	comment:
+		'Hint under the last checked role in the picker for "Only show this section to members with certain roles" of a self-assignable role section. The section has a role above the current user, so they cannot let more members see it.',
+});
+const WOULD_WIDEN_DESCRIPTOR = msg({
+	message: 'Adding it would show this section to more members. Someone with a higher role, or the owner, can add it.',
+	comment:
+		'Hint under a disabled role in the picker for "Only show this section to members with certain roles" of a self-assignable role section. The section has a role above the current user, so they cannot let more members see it.',
+});
+const OWN_SECTION_ROLE_DESCRIPTOR = msg({
+	message: 'This role is in this section. Requiring it would hide the section from everyone who could pick it.',
+	comment:
+		'Hint under a role in the picker for "Only show this section to members with" of a self-assignable role section, when the role is one of the roles the section offers. Requiring it would hide the section from everyone who could pick it.',
+});
+const ALL_IN_SECTION_DESCRIPTOR = msg({
+	message: 'Every role is already in this section.',
+	comment: 'Shown in the role picker of the self-assignable role section editor when every role is already added.',
+});
+const NO_ROLES_DESCRIPTOR = msg({
+	message: 'This community has no roles yet. Create one in Community settings.',
+	comment: 'Shown in the role picker of the self-assignable role section editor when the community has no roles.',
+});
+const NONE_CAN_BE_ADDED_DESCRIPTOR = msg({
+	message: "None of this community's roles can be added yet. The reasons are below.",
+	comment:
+		'Shown in the role picker of the self-assignable role section editor when no role can be added. The list below says why for each role.',
+});
+const CAN_SEE_SECTION_DESCRIPTOR = msg({
+	message: 'Can see this section',
+	comment:
+		'Heading of the group of roles already chosen in the picker for "Only show this section to members with" of a self-assignable role section. Members with one of these roles can see the section. Unchecking one takes it out.',
+});
+const OTHER_ROLES_DESCRIPTOR = msg({
+	message: 'Other roles',
+	comment:
+		'Heading of the group of roles not chosen yet in the picker for "Only show this section to members with" of a self-assignable role section.',
+});
+const ADD_ROLES_DESCRIPTOR = msg({
+	message: 'Add roles',
+	comment: 'Title of the role picker, a menu or a sheet on phones, that adds roles to a self-assignable role section.',
+});
+const ADD_REQUIRED_ROLES_DESCRIPTOR = msg({
+	message: 'Who can see this section',
+	comment:
+		'Title of the role picker, a menu or a sheet on phones, that picks the roles a member needs to see a self-assignable role section.',
 });
 
-interface PickerOption extends GuildRoleOption {
-	readonly block: SelfAssignableRoleBlock | null;
-}
-
-interface PickerOptions {
-	readonly options: Array<PickerOption>;
-	readonly moderatorRoleName: string | null;
-}
-
-function usePickerOptions(guild: Guild | undefined, unavailableRoleIds: ReadonlySet<string>): PickerOptions {
-	const options = useGuildRoleOptions(guild);
-	const context = guild ? getSelfAssignableRoleContext(guild) : null;
-	const blockKey = options
-		.map(({role}) => {
-			const block =
-				context == null ? SelfAssignableRoleBlock.ELEVATED_PERMISSIONS : getRoleSelfAssignableBlock(role, context);
-			return `${role.id}:${block ?? ''}`;
-		})
-		.join(',');
-	const moderatorRoleId = context?.lowestModeratorRole?.id;
-	const moderatorRoleName = moderatorRoleId == null ? null : (guild?.roles[String(moderatorRoleId)]?.name ?? null);
-	const pickerOptions = useMemo(() => {
-		const blocks = new Map(
-			blockKey.split(',').map((entry) => {
-				const [roleId, block] = entry.split(':');
-				return [roleId, (block || null) as SelfAssignableRoleBlock | null];
-			}),
-		);
-		return options
-			.filter(({role}) => !unavailableRoleIds.has(role.id))
-			.map((option) => ({...option, block: blocks.get(option.role.id) ?? null}));
-	}, [options, unavailableRoleIds, blockKey]);
-	return {options: pickerOptions, moderatorRoleName};
-}
-
-function getBlockReason(
-	i18n: I18n,
-	option: PickerOption,
-	moderatorRoleName: string | null,
-	allowUnmanageable: boolean,
-): string | undefined {
-	if (allowUnmanageable || option.block == null) return undefined;
-	if (option.block === SelfAssignableRoleBlock.ELEVATED_PERMISSIONS) {
-		return i18n._(ROLE_HAS_MODERATION_PERMISSIONS_DESCRIPTOR);
-	}
-	if (moderatorRoleName == null) return i18n._(ROLE_ABOVE_MODERATOR_ROLES_DESCRIPTOR);
-	return i18n._(ROLE_RANKED_ABOVE_MODERATOR_ROLE_DESCRIPTOR, {roleName: moderatorRoleName});
-}
-
-function getPickerNote(
-	i18n: I18n,
-	options: ReadonlyArray<PickerOption>,
-	moderatorRoleName: string | null,
-	allowUnmanageable: boolean,
-): string | null {
-	if (allowUnmanageable || moderatorRoleName == null) return null;
-	if (options.some((option) => option.block == null)) return null;
-	if (!options.some((option) => option.block === SelfAssignableRoleBlock.ABOVE_MODERATOR_ROLES)) return null;
-	return i18n._(MOVE_MODERATOR_ROLE_TO_UNLOCK_DESCRIPTOR, {roleName: moderatorRoleName});
-}
-
-function isOptionLocked(
-	option: PickerOption,
-	checked: boolean,
-	selectedCount: number,
-	allowUnmanageable: boolean,
-): boolean {
-	if (checked) return false;
-	if (allowUnmanageable) return selectedCount >= MAX_SELF_ASSIGNABLE_ROLES_PER_SECTION;
-	return !option.canManage || option.block != null || selectedCount >= MAX_SELF_ASSIGNABLE_ROLES_PER_SECTION;
-}
-
-interface PickerProps {
+export interface SelfAssignableRolePickerProps {
 	readonly guildId: string;
-	readonly unavailableRoleIds: ReadonlySet<string>;
-	readonly allowUnmanageable?: boolean;
-	readonly onChange: (roleId: string, checked: boolean) => void;
-}
-
-const SelfAssignableRolePickerMenu: React.FC<PickerProps & {readonly initialSelectedRoleIds: ReadonlyArray<string>}> =
-	observer(function SelfAssignableRolePickerMenu({
-		guildId,
-		unavailableRoleIds,
-		allowUnmanageable = false,
-		initialSelectedRoleIds,
-		onChange,
-	}) {
-		const {i18n} = useLingui();
-		const {options, moderatorRoleName} = usePickerOptions(Guilds.getGuild(guildId), unavailableRoleIds);
-		const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set(initialSelectedRoleIds));
-		if (options.length === 0) {
-			return (
-				<MenuGroup data-flx="guild.self-assignable-roles.self-assignable-role-picker.self-assignable-role-picker-menu.menu-group">
-					<MenuItem
-						disabled={true}
-						data-flx="guild.self-assignable-roles.self-assignable-role-picker.self-assignable-role-picker-menu.menu-item"
-					>
-						{i18n._(NO_ROLES_TO_ADD_DESCRIPTOR)}
-					</MenuItem>
-				</MenuGroup>
-			);
-		}
-		const note = getPickerNote(i18n, options, moderatorRoleName, allowUnmanageable);
-		return (
-			<MenuGroup data-flx="guild.self-assignable-roles.self-assignable-role-picker.self-assignable-role-picker-menu.menu-group--2">
-				{note != null && (
-					<MenuGroupLabel data-flx="guild.self-assignable-roles.self-assignable-role-picker.self-assignable-role-picker-menu.note">
-						{note}
-					</MenuGroupLabel>
-				)}
-				{options.map((option) => {
-					const checked = selected.has(option.role.id);
-					const locked = isOptionLocked(option, checked, selected.size, allowUnmanageable);
-					return (
-						<RoleCheckboxMenuItem
-							key={option.role.id}
-							role={option.role}
-							checked={checked}
-							disabled={locked}
-							hint={getBlockReason(i18n, option, moderatorRoleName, allowUnmanageable)}
-							onToggle={() => {
-								const next = new Set(selected);
-								if (checked) {
-									next.delete(option.role.id);
-								} else {
-									next.add(option.role.id);
-								}
-								setSelected(next);
-								onChange(option.role.id, !checked);
-							}}
-							data-flx="guild.self-assignable-roles.self-assignable-role-picker.self-assignable-role-picker-menu.checkbox-item"
-						/>
-					);
-				})}
-			</MenuGroup>
-		);
-	});
-
-export function openSelfAssignableRolePickerMenu(
-	event: React.MouseEvent,
-	props: PickerProps & {readonly selectedRoleIds: ReadonlyArray<string>},
-): void {
-	ContextMenuCommands.openFromEvent(event, () => (
-		<SelfAssignableRolePickerMenu
-			guildId={props.guildId}
-			unavailableRoleIds={props.unavailableRoleIds}
-			allowUnmanageable={props.allowUnmanageable}
-			initialSelectedRoleIds={props.selectedRoleIds}
-			onChange={props.onChange}
-			data-flx="guild.self-assignable-roles.self-assignable-role-picker.open-self-assignable-role-picker-menu.self-assignable-role-picker-menu.change"
-		/>
-	));
-}
-
-interface SelfAssignableRolePickerSheetProps extends PickerProps {
-	readonly isOpen: boolean;
-	readonly onClose: () => void;
+	readonly sectionReferences: ReadonlyArray<string>;
+	readonly mode: 'section' | 'required';
 	readonly selectedRoleIds: ReadonlyArray<string>;
+	readonly sectionRoleIds: ReadonlyArray<string>;
+	readonly otherSectionIndexByRoleId: ReadonlyMap<string, number>;
+	readonly savedRequiredByRoleId: ReadonlyMap<string, ReadonlyArray<string>>;
+	readonly targetRequiredRoleIds: ReadonlyArray<string>;
+	readonly allowedRequiredRoleIds: ReadonlyArray<string> | null;
+	readonly onToggle: (roleId: string, checked: boolean) => void;
+	readonly onMoveHere: (roleId: string) => void;
+	readonly onMoveBack: (roleId: string) => void;
+	readonly onClose: () => void;
 }
 
-export const SelfAssignableRolePickerSheet: React.FC<SelfAssignableRolePickerSheetProps> = observer(
-	function SelfAssignableRolePickerSheet({
-		isOpen,
-		onClose,
-		guildId,
-		unavailableRoleIds,
-		allowUnmanageable = false,
-		selectedRoleIds,
-		onChange,
-	}) {
-		const {i18n} = useLingui();
-		const {options, moderatorRoleName} = usePickerOptions(Guilds.getGuild(guildId), unavailableRoleIds);
-		const note = getPickerNote(i18n, options, moderatorRoleName, allowUnmanageable);
-		const groups: Array<MenuGroupType> = useMemo(() => {
-			const selected = new Set(selectedRoleIds);
-			if (options.length === 0) {
-				return [{items: [{label: i18n._(NO_ROLES_TO_ADD_DESCRIPTOR), onClick: onClose, disabled: true}]}];
-			}
-			return [
-				{
-					items: options.map((option) => {
-						const checked = selected.has(option.role.id);
-						return roleCheckboxSheetItem({
-							role: option.role,
-							checked,
-							disabled: isOptionLocked(option, checked, selected.size, allowUnmanageable),
-							subtext: getBlockReason(i18n, option, moderatorRoleName, allowUnmanageable),
-							onChange: (value) => onChange(option.role.id, value),
-						});
-					}),
+type PickerGroup = 'current' | 'addable' | 'locked';
+
+interface PickerWarning {
+	readonly short: string;
+	readonly full: string;
+}
+
+interface PickerEntry {
+	readonly role: GuildRole;
+	readonly checked: boolean;
+	readonly hint: string | undefined;
+	readonly warning: PickerWarning | undefined;
+	readonly disabled: boolean;
+	readonly onChange: () => void;
+}
+
+interface PickerModel {
+	readonly groups: ReadonlyArray<{readonly group: PickerGroup; readonly entries: ReadonlyArray<PickerEntry>}>;
+	readonly note: string | null;
+}
+
+function describeReason(
+	i18n: I18n,
+	guild: Guild,
+	role: GuildRole,
+	reason: SelfAssignableRoleReason,
+	sectionReferences: ReadonlyArray<string>,
+): string {
+	if (reason.kind === 'IN_OTHER_SECTION') {
+		return i18n._(MOVES_HERE_DESCRIPTOR, {section: sectionReferences[reason.sectionIndex] ?? ''});
+	}
+	return describeSelfAssignableRoleReason(i18n, guild, role, reason);
+}
+
+function describeDangerousWarning(i18n: I18n, permissions: bigint): PickerWarning | undefined {
+	if (permissions === 0n) return undefined;
+	const labels = getDangerousPermissionLabels(i18n, permissions);
+	return {
+		short: i18n._(DANGEROUS_SHORT_DESCRIPTOR, {permission: labels[0] ?? '', more: labels.length - 1}),
+		full: describeDangerousPermissions(i18n, permissions),
+	};
+}
+
+function useSelfAssignableRolePickerModel({
+	guildId,
+	mode,
+	selectedRoleIds,
+	sectionRoleIds,
+	otherSectionIndexByRoleId,
+	savedRequiredByRoleId,
+	targetRequiredRoleIds,
+	allowedRequiredRoleIds,
+	sectionReferences,
+	onToggle,
+	onMoveHere,
+	onMoveBack,
+}: Omit<SelfAssignableRolePickerProps, 'onClose'>): PickerModel | null {
+	const {i18n} = useLingui();
+	const guild = Guilds.getGuild(guildId);
+	const options = useGuildRoleOptions(guild);
+	const {canManageRole, currentUserHighestRole} = useRoleHierarchy(guild);
+	const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set(selectedRoleIds));
+	const [originSections] = useState(() => new Map(otherSectionIndexByRoleId));
+	const [otherSections, setOtherSections] = useState(() => new Map(otherSectionIndexByRoleId));
+	const groupByRoleId = useRef<Map<string, PickerGroup> | null>(null);
+	if (!guild) return null;
+	const currentUserId = Users.currentUserId;
+	const scope = {
+		canManageRole,
+		editorTopRoleId: currentUserHighestRole?.id ?? null,
+		isOwner: currentUserId != null && guild.isOwner(currentUserId),
+	};
+	const toggle = (roleId: string, checked: boolean) => {
+		if (checked && selected.size >= MAX_SELF_ASSIGNABLE_ROLES_PER_SECTION) return;
+		const next = new Set(selected);
+		if (checked) next.add(roleId);
+		else next.delete(roleId);
+		setSelected(next);
+		const origin = originSections.get(roleId);
+		if (!checked && origin != null && !otherSections.has(roleId)) {
+			setOtherSections(new Map(otherSections).set(roleId, origin));
+			onMoveBack(roleId);
+			return;
+		}
+		onToggle(roleId, checked);
+	};
+	const moveHere = (roleId: string) => {
+		const next = new Map(otherSections);
+		next.delete(roleId);
+		setOtherSections(next);
+		setSelected(new Set([...selected, roleId]));
+		onMoveHere(roleId);
+	};
+	const firstRender = groupByRoleId.current == null;
+	const groups = groupByRoleId.current ?? new Map<string, PickerGroup>();
+	groupByRoleId.current = groups;
+	const entries: Array<{readonly group: PickerGroup; readonly entry: PickerEntry}> = [];
+	for (const {role} of options) {
+		const checked = selected.has(role.id);
+		if (mode === 'required') {
+			const full = !checked && selected.size >= MAX_SELF_ASSIGNABLE_ROLES_PER_SECTION;
+			const widens = !checked && allowedRequiredRoleIds != null && !allowedRequiredRoleIds.includes(role.id);
+			const lastAllowed = checked && allowedRequiredRoleIds != null && selected.size === 1;
+			const ownRole = sectionRoleIds.includes(role.id);
+			const locked = (ownRole ? !checked : widens) || lastAllowed;
+			let hint: string | undefined;
+			if (lastAllowed) hint = i18n._(LAST_REQUIRED_ROLE_DESCRIPTOR);
+			else if (ownRole) hint = i18n._(OWN_SECTION_ROLE_DESCRIPTOR);
+			else if (widens) hint = i18n._(WOULD_WIDEN_DESCRIPTOR);
+			let group: PickerGroup = locked ? 'locked' : 'addable';
+			if (firstRender && checked) group = 'current';
+			if (!groups.has(role.id)) groups.set(role.id, group);
+			entries.push({
+				group: groups.get(role.id)!,
+				entry: {
+					role,
+					checked,
+					hint,
+					warning: undefined,
+					disabled: full || locked,
+					onChange: () => toggle(role.id, !checked),
 				},
-			];
-		}, [options, moderatorRoleName, selectedRoleIds, allowUnmanageable, onChange, onClose, i18n.locale]);
+			});
+			continue;
+		}
+		const reason = checked
+			? null
+			: getSelfAssignableRolePickerReason({
+					role,
+					scope,
+					otherSectionIndex: otherSections.get(role.id) ?? null,
+					sectionRoleCount: selected.size,
+					savedRequiredRoleIds: savedRequiredByRoleId.get(role.id),
+					targetRequiredRoleIds,
+				});
+		const dangerous = describeDangerousWarning(i18n, getSelfAssignableDangerousPermissions(role.permissions));
+		let entry: PickerEntry;
+		let group: PickerGroup;
+		if (reason == null) {
+			entry = {
+				role,
+				checked,
+				hint: undefined,
+				warning: dangerous,
+				disabled: false,
+				onChange: () => toggle(role.id, !checked),
+			};
+			group = 'addable';
+		} else if (reason.kind === 'IN_OTHER_SECTION') {
+			entry = {
+				role,
+				checked,
+				hint: describeReason(i18n, guild, role, reason, sectionReferences),
+				warning: dangerous,
+				disabled: false,
+				onChange: () => moveHere(role.id),
+			};
+			group = 'addable';
+		} else {
+			entry = {
+				role,
+				checked,
+				hint: describeReason(i18n, guild, role, reason, sectionReferences),
+				warning: undefined,
+				disabled: true,
+				onChange: () => {},
+			};
+			group = 'locked';
+		}
+		if (firstRender && checked) group = 'current';
+		if (!groups.has(role.id)) groups.set(role.id, group);
+		entries.push({group: groups.get(role.id)!, entry});
+	}
+	let note: string | null = null;
+	if (options.length === 0) note = i18n._(NO_ROLES_DESCRIPTOR);
+	else if (mode === 'section' && options.every(({role}) => selected.has(role.id))) {
+		note = i18n._(ALL_IN_SECTION_DESCRIPTOR);
+	} else if (mode === 'section' && !entries.some(({entry}) => !entry.checked && !entry.disabled)) {
+		note = i18n._(NONE_CAN_BE_ADDED_DESCRIPTOR);
+	}
+	const order: ReadonlyArray<PickerGroup> = ['current', 'addable', 'locked'];
+	return {
+		groups: order
+			.map((group) => ({group, entries: entries.filter((item) => item.group === group).map((item) => item.entry)}))
+			.filter(({entries: groupEntries}) => groupEntries.length > 0),
+		note,
+	};
+}
+
+const GROUP_LABELS: Record<SelfAssignableRolePickerProps['mode'], Record<PickerGroup, MessageDescriptor>> = {
+	section: {
+		current: IN_THIS_SECTION_DESCRIPTOR,
+		addable: CAN_BE_ADDED_DESCRIPTOR,
+		locked: CANT_BE_ADDED_DESCRIPTOR,
+	},
+	required: {
+		current: CAN_SEE_SECTION_DESCRIPTOR,
+		addable: OTHER_ROLES_DESCRIPTOR,
+		locked: CANT_BE_ADDED_DESCRIPTOR,
+	},
+};
+
+function pickerTitle(i18n: I18n, mode: SelfAssignableRolePickerProps['mode']): string {
+	return i18n._(mode === 'section' ? ADD_ROLES_DESCRIPTOR : ADD_REQUIRED_ROLES_DESCRIPTOR);
+}
+
+function SelfAssignableRolePickerHint({
+	hint,
+	warning,
+}: {
+	readonly hint: string | undefined;
+	readonly warning: PickerWarning | undefined;
+}) {
+	return (
+		<span className={styles.pickerHints} data-flx="guild.self-assignable-roles.self-assignable-role-picker.menu.hints">
+			{hint != null && (
+				<span
+					className={styles.pickerHint}
+					data-flx="guild.self-assignable-roles.self-assignable-role-picker.menu.hint"
+				>
+					{hint}
+				</span>
+			)}
+			{warning != null && (
+				<span
+					className={styles.pickerWarning}
+					data-flx="guild.self-assignable-roles.self-assignable-role-picker.menu.warning"
+				>
+					<WarningCircleIcon
+						weight="fill"
+						className={styles.pickerWarningIcon}
+						aria-hidden={true}
+						data-flx="guild.self-assignable-roles.self-assignable-role-picker.menu.warning-icon"
+					/>
+					<span aria-hidden={true} data-flx="guild.self-assignable-roles.self-assignable-role-picker.menu.warning-text">
+						{warning.short}
+					</span>
+					<span
+						className={styles.srOnly}
+						data-flx="guild.self-assignable-roles.self-assignable-role-picker.menu.warning-full"
+					>
+						{warning.full}
+					</span>
+				</span>
+			)}
+		</span>
+	);
+}
+
+const SelfAssignableRolePickerMenu: React.FC<Omit<SelfAssignableRolePickerProps, 'onClose'>> = observer(
+	function SelfAssignableRolePickerMenu(props) {
+		const {i18n} = useLingui();
+		const model = useSelfAssignableRolePickerModel(props);
+		if (model == null) return null;
+		const labelled = model.groups.length > 1;
+		return (
+			<>
+				<span
+					className={itemStyles.pickerWidth}
+					aria-hidden={true}
+					data-flx="guild.self-assignable-roles.self-assignable-role-picker.menu.width"
+				/>
+				{model.note != null && (
+					<MenuGroup data-flx="guild.self-assignable-roles.self-assignable-role-picker.menu.note-group">
+						<MenuItem
+							label={model.note}
+							disabled={true}
+							data-flx="guild.self-assignable-roles.self-assignable-role-picker.menu.note"
+						/>
+					</MenuGroup>
+				)}
+				{model.groups.map(({group, entries}) => (
+					<MenuGroup key={group} data-flx={`guild.self-assignable-roles.self-assignable-role-picker.menu.${group}`}>
+						{labelled && (
+							<MenuGroupLabel data-flx="guild.self-assignable-roles.self-assignable-role-picker.menu.group-label">
+								{i18n._(GROUP_LABELS[props.mode][group])}
+							</MenuGroupLabel>
+						)}
+						{entries.map((entry) => (
+							<RoleCheckboxMenuItem
+								key={entry.role.id}
+								role={entry.role}
+								checked={entry.checked}
+								disabled={entry.disabled}
+								inPicker={true}
+								hint={
+									entry.hint == null && entry.warning == null ? undefined : (
+										<SelfAssignableRolePickerHint
+											hint={entry.hint}
+											warning={entry.warning}
+											data-flx="guild.self-assignable-roles.self-assignable-role-picker.menu.role-hint"
+										/>
+									)
+								}
+								onToggle={entry.onChange}
+								data-flx="guild.self-assignable-roles.self-assignable-role-picker.menu.role"
+							/>
+						))}
+					</MenuGroup>
+				))}
+			</>
+		);
+	},
+);
+
+export function openSelfAssignableRolePickerPopout(
+	target: HTMLElement,
+	props: Omit<SelfAssignableRolePickerProps, 'onClose'>,
+): void {
+	const guild = Guilds.getGuild(props.guildId);
+	const roleCount = guild ? Object.values(guild.roles).filter((role) => !role.isEveryone).length : 0;
+	ContextMenuCommands.openForElement(
+		target,
+		() => (
+			<SelfAssignableRolePickerMenu
+				{...props}
+				data-flx="guild.self-assignable-roles.self-assignable-role-picker.open-popout.menu"
+			/>
+		),
+		{
+			config: {
+				anchorToTarget: true,
+				collisionAvoidance: {side: 'flip', align: 'shift', fallbackAxisSide: 'none'},
+				title: pickerTitle(AppI18n, props.mode),
+				search: menuSearch(AppI18n, MENU_SEARCH_ROLES_DESCRIPTOR, roleCount),
+				returnFocusTarget: target,
+			},
+		},
+	);
+}
+
+function sheetItems(entries: ReadonlyArray<PickerEntry>): Array<MenuSheetItem> {
+	return entries.map((entry) =>
+		roleCheckboxSheetItem({
+			role: entry.role,
+			checked: entry.checked,
+			disabled: entry.disabled,
+			subtext: entry.hint,
+			warning: entry.warning?.short,
+			inPicker: true,
+			onChange: entry.onChange,
+		}),
+	);
+}
+
+export const SelfAssignableRolePickerSheet: React.FC<SelfAssignableRolePickerProps & {readonly isOpen: boolean}> =
+	observer(function SelfAssignableRolePickerSheet({isOpen, onClose, ...props}) {
+		const {i18n} = useLingui();
+		const model = useSelfAssignableRolePickerModel(props);
+		const groups: Array<MenuGroupType> = [];
+		if (model?.note != null) {
+			groups.push({items: [{label: model.note, disabled: true, onClick: () => {}}]});
+		}
+		const labelled = (model?.groups.length ?? 0) > 1;
+		for (const group of model?.groups ?? []) {
+			groups.push({
+				title: labelled ? i18n._(GROUP_LABELS[props.mode][group.group]) : undefined,
+				items: sheetItems(group.entries),
+			});
+		}
 		return (
 			<MenuBottomSheet
 				isOpen={isOpen}
 				onClose={onClose}
-				title={i18n._(ROLES_DESCRIPTOR)}
+				title={pickerTitle(i18n, props.mode)}
 				groups={groups}
-				headerContent={
-					note == null ? undefined : (
-						<p
-							className={styles.pickerNote}
-							data-flx="guild.self-assignable-roles.self-assignable-role-picker.self-assignable-role-picker-sheet.note"
-						>
-							{note}
-						</p>
-					)
-				}
-				data-flx="guild.self-assignable-roles.self-assignable-role-picker.self-assignable-role-picker-sheet.menu-bottom-sheet"
+				searchPlaceholder={i18n._(MENU_SEARCH_ROLES_DESCRIPTOR)}
+				data-flx="guild.self-assignable-roles.self-assignable-role-picker.sheet"
 			/>
 		);
-	},
-);
+	});

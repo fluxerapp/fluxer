@@ -29,7 +29,7 @@ const ChannelPermissionsTab = createDefaultLoadableComponent<ChannelSettingsTabP
 	displayName: 'ChannelPermissionsTab',
 	LoadingComponent: ChannelSettingsTabPending,
 	ErrorComponent: ChannelSettingsTabUnavailable,
-	load: () => import('@app/features/channel/components/modals/channel_tabs/ChannelPermissionsTab'),
+	load: () => import('@app/features/channel/components/modals/channel_tabs/ChannelPermissionsTabGate'),
 });
 const ChannelInvitesTab = createDefaultLoadableComponent<ChannelSettingsTabProps>({
 	displayName: 'ChannelInvitesTab',

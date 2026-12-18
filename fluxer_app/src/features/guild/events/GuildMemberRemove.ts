@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {GatewayHandlerContext} from '@app/features/gateway/events/EventRouter';
+import RoleMemberCounts from '@app/features/guild/state/RoleMemberCounts';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import MemberSearch from '@app/features/member/state/MemberSearch';
 import Permission from '@app/features/permissions/state/Permission';
@@ -21,4 +22,5 @@ export function handleGuildMemberRemove(data: GuildMemberRemovePayload, _context
 	Permission.handleGuildMemberUpdate(data.user.id);
 	Presence.handleGuildMemberRemove(data.guild_id, data.user.id);
 	UserProfile.handleGuildMemberRemove(data.user.id);
+	RoleMemberCounts.invalidate(data.guild_id);
 }

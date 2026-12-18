@@ -1,23 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import Channels from '@app/features/channel/state/Channels';
 import type {Guild, GuildSelfAssignableRole, GuildSelfAssignableRoleSection} from '@app/features/guild/models/Guild';
 import type {GuildRole} from '@app/features/guild/models/GuildRole';
 import SelfAssignableRolesRollout from '@app/features/guild/state/SelfAssignableRolesRollout';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import Permission from '@app/features/permissions/state/Permission';
 import Users from '@app/features/user/state/Users';
-import {ChannelOverwriteTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {MAX_SELF_ASSIGNABLE_ROLES_PER_SECTION} from '@fluxer/constants/src/GuildConstants';
 import {
-	buildSelfAssignableRoleContext,
 	canUseSelfAssignableRoleSection,
-	getSelfAssignableRoleBlock,
 	guildOffersSelfAssignableRoles,
-	type SelfAssignableRoleBlock,
-	type SelfAssignableRoleContext,
+	widensSelfAssignableRoleAccess,
 } from '@fluxer/constants/src/SelfAssignableRoleRules';
 
-export interface AvailableSelfAssignableRole {
+export type SelfAssignableRoleReason =
+	| {readonly kind: 'MANAGED'}
+	| {readonly kind: 'NOT_MANAGEABLE'; readonly editorTopRoleId: string | null}
+	| {readonly kind: 'IN_OTHER_SECTION'; readonly sectionIndex: number}
+	| {readonly kind: 'SECTION_FULL'};
+
+export type SelfAssignableRoleRowReason = Exclude<SelfAssignableRoleReason, {readonly kind: 'IN_OTHER_SECTION'}>;
+
+interface AvailableSelfAssignableRole {
 	readonly role: GuildRole;
 	readonly description: string;
 }
@@ -27,7 +32,7 @@ export interface AvailableSelfAssignableRoleSection {
 	readonly roles: ReadonlyArray<AvailableSelfAssignableRole>;
 }
 
-export function resolveSelfAssignableRoles(
+function resolveSelfAssignableRoles(
 	guild: Guild,
 	roles: ReadonlyArray<GuildSelfAssignableRole>,
 ): Array<AvailableSelfAssignableRole> {
@@ -37,27 +42,38 @@ export function resolveSelfAssignableRoles(
 	});
 }
 
-function toRankedRole(role: GuildRole): {readonly id: bigint; readonly position: number; readonly permissions: bigint} {
-	return {id: BigInt(role.id), position: role.position, permissions: role.permissions};
+interface SelfAssignableRoleEditorScope {
+	readonly canManageRole: (role: GuildRole) => boolean;
+	readonly editorTopRoleId: string | null;
+	readonly isOwner: boolean;
 }
 
-export function getSelfAssignableRoleContext(guild: Guild): SelfAssignableRoleContext {
-	return buildSelfAssignableRoleContext({
-		roles: Object.values(guild.roles).map(toRankedRole),
-		everyoneRoleId: BigInt(guild.id),
-		roleOverwrites: Channels.getGuildChannels(guild.id).flatMap((channel) =>
-			Object.values(channel.permissionOverwrites)
-				.filter((overwrite) => overwrite.type === ChannelOverwriteTypes.ROLE)
-				.map((overwrite) => ({roleId: BigInt(overwrite.id), allow: overwrite.allow})),
-		),
-	});
+export function getSelfAssignableRolePickerReason(input: {
+	readonly role: GuildRole;
+	readonly scope: SelfAssignableRoleEditorScope;
+	readonly otherSectionIndex: number | null;
+	readonly sectionRoleCount: number;
+	readonly savedRequiredRoleIds: ReadonlyArray<string> | undefined;
+	readonly targetRequiredRoleIds: ReadonlyArray<string>;
+}): SelfAssignableRoleReason | null {
+	const {role, scope} = input;
+	if (role.managed) return {kind: 'MANAGED'};
+	const opens =
+		input.savedRequiredRoleIds === undefined ||
+		widensSelfAssignableRoleAccess(input.savedRequiredRoleIds, input.targetRequiredRoleIds);
+	if (!scope.isOwner && opens && !scope.canManageRole(role)) {
+		return {kind: 'NOT_MANAGEABLE', editorTopRoleId: scope.editorTopRoleId};
+	}
+	if (input.sectionRoleCount >= MAX_SELF_ASSIGNABLE_ROLES_PER_SECTION) return {kind: 'SECTION_FULL'};
+	if (input.otherSectionIndex != null) return {kind: 'IN_OTHER_SECTION', sectionIndex: input.otherSectionIndex};
+	return null;
 }
 
-export function getRoleSelfAssignableBlock(
-	role: GuildRole,
-	context: SelfAssignableRoleContext,
-): SelfAssignableRoleBlock | null {
-	return getSelfAssignableRoleBlock(toRankedRole(role), context);
+export function getSelfAssignableRoleSectionIndex(guild: Guild, roleId: string): number | null {
+	const index = guild.selfAssignableRoleSections.findIndex((section) =>
+		section.roles.some((role) => role.id === roleId),
+	);
+	return index === -1 ? null : index;
 }
 
 export function getAvailableSelfAssignableRoleSections(guild: Guild): Array<AvailableSelfAssignableRoleSection> {
@@ -85,13 +101,11 @@ export function getVisibleSelfAssignableRoleSections(
 	guild: Guild,
 	memberRoleIds: ReadonlySet<string>,
 ): Array<AvailableSelfAssignableRoleSection> {
-	const context = getSelfAssignableRoleContext(guild);
 	return getAvailableSelfAssignableRoleSections(guild)
-		.filter((entry) => canUseSelfAssignableRoleSection(entry.section.requiredRoleIds, memberRoleIds))
-		.map((entry) => ({
-			...entry,
-			roles: entry.roles.filter(({role}) => getRoleSelfAssignableBlock(role, context) == null),
-		}))
+		.map((entry) => {
+			const usable = canUseSelfAssignableRoleSection(entry.section.requiredRoleIds, memberRoleIds);
+			return {...entry, roles: entry.roles.filter(({role}) => usable || memberRoleIds.has(role.id))};
+		})
 		.filter((entry) => entry.roles.length > 0);
 }
 
@@ -100,7 +114,7 @@ function currentMemberRoleIds(guildId: string): ReadonlySet<string> {
 	return (userId ? GuildMembers.getMember(guildId, userId)?.roles : null) ?? new Set<string>();
 }
 
-export function hasAvailableSelfAssignableRoles(guild: Guild): boolean {
+function hasAvailableSelfAssignableRoles(guild: Guild): boolean {
 	return getVisibleSelfAssignableRoleSections(guild, currentMemberRoleIds(guild.id)).length > 0;
 }
 
@@ -119,4 +133,8 @@ export function canEditSelfAssignableRoles(guildId: string): boolean {
 export function shouldShowSelfAssignableRolesEntry(guild: Guild): boolean {
 	if (!selfAssignableRolesOffered(guild) || guild.visiting) return false;
 	return canEditSelfAssignableRoles(guild.id) || hasAvailableSelfAssignableRoles(guild);
+}
+
+export function canOpenSelfAssignableRolesPage(guild: Guild): boolean {
+	return shouldShowSelfAssignableRolesEntry(guild) || (!guild.visiting && canEditSelfAssignableRoles(guild.id));
 }

@@ -9,7 +9,14 @@ export interface SelfAssignableRoleDraftSection {
 	readonly content: string;
 	readonly roles: ReadonlyArray<GuildSelfAssignableRole>;
 	readonly maxRoles: number | null;
+	readonly lastMaxRoles?: number | null;
+	readonly restricted: boolean;
 	readonly requiredRoleIds: ReadonlyArray<string>;
+}
+
+export interface RoleSettingsFocus {
+	readonly guildId: string;
+	readonly roleId: string;
 }
 
 interface SelfAssignableRoleDraft {
@@ -21,6 +28,9 @@ interface SelfAssignableRoleDraft {
 class SelfAssignableRoleEditor {
 	private drafts = new Map<string, SelfAssignableRoleDraft>();
 	openRequests: ReadonlySet<string> = new Set();
+	resetRevisions: ReadonlyMap<string, number> = new Map();
+	focusRequest: RoleSettingsFocus | null = null;
+	openModalGuildId: string | null = null;
 
 	constructor() {
 		makeAutoObservable<SelfAssignableRoleEditor, 'drafts'>(this, {drafts: false}, {autoBind: true});
@@ -38,8 +48,31 @@ class SelfAssignableRoleEditor {
 		this.drafts.delete(guildId);
 	}
 
+	resetDraft(guildId: string): void {
+		this.drafts.delete(guildId);
+		this.resetRevisions = new Map(this.resetRevisions).set(guildId, this.getResetRevision(guildId) + 1);
+	}
+
+	getResetRevision(guildId: string): number {
+		return this.resetRevisions.get(guildId) ?? 0;
+	}
+
 	requestOpen(guildId: string): void {
 		this.openRequests = new Set([...this.openRequests, guildId]);
+	}
+
+	setOpenModalGuildId(guildId: string | null): void {
+		this.openModalGuildId = guildId;
+	}
+
+	requestFocus(focus: RoleSettingsFocus): void {
+		this.focusRequest = focus;
+	}
+
+	takeFocusRequest(): RoleSettingsFocus | null {
+		const focus = this.focusRequest;
+		this.focusRequest = null;
+		return focus;
 	}
 
 	takeOpenRequest(guildId: string): boolean {

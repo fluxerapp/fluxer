@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {applicationIdToUserId, createApplicationID, type GuildID} from '@app/api/BrandedTypes';
+import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import {mapGuildMemberToResponse} from '@app/api/guild/GuildModel';
 import {Logger} from '@app/api/Logger';
 import {createRequestCache} from '@app/api/middleware/RequestCacheMiddleware';
@@ -24,7 +25,7 @@ const applicationProcessDeletion: WorkerTaskHandler = async (payload, helpers) =
 	helpers.logger.debug({payload: validated}, 'Processing applicationProcessDeletion task');
 	const applicationId = createApplicationID(BigInt(validated.applicationId));
 	const botUserId = applicationIdToUserId(applicationId);
-	const {userRepository, guildRepository, applicationRepository, userCacheService, gatewayService} =
+	const {userRepository, guildRepository, applicationRepository, userCacheService, gatewayService, guildService} =
 		getWorkerDependencies();
 	Logger.debug({applicationId, botUserId}, 'Starting application deletion');
 	try {
@@ -67,6 +68,7 @@ const applicationProcessDeletion: WorkerTaskHandler = async (payload, helpers) =
 			await Promise.all(
 				chunk.map(async (guildId: GuildID) => {
 					try {
+						await guildService.roles.deleteManagedRolesForBot({guildId, botUserId, actorId: SYSTEM_USER_ID});
 						const member = await guildRepository.getMember(guildId, botUserId);
 						if (!member) {
 							Logger.debug({botUserId, guildId}, 'Member not found in guild, skipping');

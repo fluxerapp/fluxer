@@ -104,6 +104,10 @@ export const GuildRateLimitConfigs = {
 		bucket: 'guild:role:list::guild_id',
 		config: {limit: 60, windowMs: ms('10 seconds')},
 	} as RouteRateLimitConfig,
+	GUILD_ROLE_MEMBER_COUNTS: {
+		bucket: 'guild:role:member_counts::guild_id',
+		config: {limit: 10, windowMs: ms('10 seconds')},
+	} as RouteRateLimitConfig,
 	GUILD_ROLE_HOIST_POSITIONS: {
 		bucket: 'guild:role:hoist_positions::guild_id',
 		config: {limit: 20, windowMs: ms('10 seconds')},
