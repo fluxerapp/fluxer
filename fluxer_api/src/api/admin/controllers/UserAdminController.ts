@@ -929,6 +929,40 @@ export function UserAdminController(app: HonoApp) {
 			);
 		},
 	);
+	app.delete(
+		'/admin/users/:user_id/email-bounce',
+		RateLimitMiddleware(RateLimitConfigs.ADMIN_USER_MODIFY),
+		requireAdminACL(AdminACLs.USER_UPDATE_EMAIL_BOUNCE),
+		RequireEmailAccountIdentity,
+		Validator('param', UserIdParam),
+		OpenAPI({
+			operationId: 'clear_admin_user_email_bounce',
+			summary: 'Clear user email bounce',
+			responseSchema: UserMutationResponse,
+			statusCode: 200,
+			security: 'adminApiKey',
+			tags: 'Admin',
+			description:
+				'Clears the bounce recorded for the email address of a user without marking the address as verified. Requires the USER_UPDATE_EMAIL_BOUNCE permission and an audit log reason.',
+		}),
+		async (ctx) => {
+			const auditLogReason = ctx.get('auditLogReason');
+			if (!auditLogReason) {
+				throw InputValidationError.fromCode(
+					'X-Audit-Log-Reason',
+					ValidationErrorCodes.ENFORCEMENT_INTERNAL_NOTE_REQUIRED,
+				);
+			}
+			return ctx.json(
+				await ctx.get('adminService').userService.profileService.clearUserEmailBounce({
+					userId: createUserID(ctx.req.valid('param').user_id),
+					adminUserId: ctx.get('adminUserId'),
+					auditLogReason,
+					acls: ctx.get('adminUserAcls'),
+				}),
+			);
+		},
+	);
 	app.post(
 		'/admin/users/:user_id/verification-email',
 		RateLimitMiddleware(RateLimitConfigs.ADMIN_USER_MODIFY),

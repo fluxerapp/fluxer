@@ -11,6 +11,7 @@ import {dispatchUserUpdate} from '@app/api/user/UserMappers';
 import {extractEmailDomain} from '@app/api/utils/EmailDomainUtils';
 import {isJsonRecord, parseJsonUnknown} from '@app/api/utils/JsonBoundaryUtils';
 import {
+	bounceDetailsForStorage,
 	classifyBounce,
 	type EmailBounceBucket,
 	isPermanentAddressError,
@@ -313,6 +314,9 @@ export class SendGridWebhookService {
 				email_verified: false,
 				email_bounced_reason: bucket,
 				email_bounced_at: eventTime(event),
+				email_bounced_provider: 'sendgrid',
+				email_bounced_details: bounceDetailsForStorage(details),
+				email_delivered_after_bounce_at: null,
 			},
 			user.toRow(),
 		);

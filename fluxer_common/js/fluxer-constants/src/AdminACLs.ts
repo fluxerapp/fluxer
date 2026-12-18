@@ -104,6 +104,7 @@ export const AdminACLs = {
 	USER_UPDATE_BOT_STATUS: 'user:update:bot_status',
 	USER_UPDATE_DOB: 'user:update:dob',
 	USER_UPDATE_EMAIL: 'user:update:email',
+	USER_UPDATE_EMAIL_BOUNCE: 'user:update:email_bounce',
 	USER_UPDATE_FLAGS: 'user:update:flags',
 	USER_UPDATE_MFA: 'user:update:mfa',
 	USER_UPDATE_PROFILE: 'user:update:profile',

@@ -200,6 +200,7 @@ const (
 	UserUpdateBotStatus           AdminAclType = "user:update:bot_status"
 	UserUpdateDob                 AdminAclType = "user:update:dob"
 	UserUpdateEmail               AdminAclType = "user:update:email"
+	UserUpdateEmailBounce         AdminAclType = "user:update:email_bounce"
 	UserUpdateFlags               AdminAclType = "user:update:flags"
 	UserUpdateMfa                 AdminAclType = "user:update:mfa"
 	UserUpdateProfile             AdminAclType = "user:update:profile"
@@ -422,6 +423,8 @@ func (e AdminAclType) Valid() bool {
 	case UserUpdateDob:
 		return true
 	case UserUpdateEmail:
+		return true
+	case UserUpdateEmailBounce:
 		return true
 	case UserUpdateFlags:
 		return true
@@ -1482,6 +1485,24 @@ func (e TagStyleSchema) Valid() bool {
 	case TagStyleSchemaNONE:
 		return true
 	case TagStyleSchemaRANDOM:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UserAdminResponseSchemaEmailBounceProvider.
+const (
+	Sendgrid UserAdminResponseSchemaEmailBounceProvider = "sendgrid"
+	Sweego   UserAdminResponseSchemaEmailBounceProvider = "sweego"
+)
+
+// Valid indicates whether the value is a known member of the UserAdminResponseSchemaEmailBounceProvider enum.
+func (e UserAdminResponseSchemaEmailBounceProvider) Valid() bool {
+	switch e {
+	case Sendgrid:
+		return true
+	case Sweego:
 		return true
 	default:
 		return false
@@ -3824,8 +3845,26 @@ type UserAdminResponseSchema struct {
 	DeletionScheduledBy *SnowflakeStringType `json:"deletion_scheduled_by"`
 	Discriminator       Int32Type            `json:"discriminator"`
 	Email               *string              `json:"email"`
-	EmailBounced        bool                 `json:"email_bounced"`
-	EmailVerified       bool                 `json:"email_verified"`
+
+	// EmailBounce The last recorded bounce of the email address, null when none is recorded or without the email view permission
+	EmailBounce *struct {
+		// BouncedAt ISO 8601 timestamp of the bounce, null for bounces recorded before the time was kept
+		BouncedAt *string `json:"bounced_at"`
+
+		// DeliveredAfterBounceAt ISO 8601 timestamp of a delivery to the address after the bounce, which cleared the bounce
+		DeliveredAfterBounceAt *string `json:"delivered_after_bounce_at"`
+
+		// Details The rejection text from the provider, shortened and without email addresses
+		Details *string `json:"details"`
+
+		// Provider The mail provider that reported the bounce
+		Provider *UserAdminResponseSchemaEmailBounceProvider `json:"provider"`
+
+		// Reason How the bounce was classified: no_such_user, disabled_account, bad_domain or suppressed
+		Reason *string `json:"reason"`
+	} `json:"email_bounce"`
+	EmailBounced  bool `json:"email_bounced"`
+	EmailVerified bool `json:"email_verified"`
 
 	// EnforcementDecisionId The enforcement decision behind the current suspension or closure, null when none owns it
 	EnforcementDecisionId *SnowflakeStringType `json:"enforcement_decision_id"`
@@ -3858,6 +3897,9 @@ type UserAdminResponseSchema struct {
 	Traits          []string                    `json:"traits"`
 	Username        string                      `json:"username"`
 }
+
+// UserAdminResponseSchemaEmailBounceProvider The mail provider that reported the bounce
+type UserAdminResponseSchemaEmailBounceProvider string
 
 // UserFlags User account flags (64-bit)
 type UserFlags = string

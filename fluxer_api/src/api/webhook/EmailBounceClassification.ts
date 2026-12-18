@@ -14,6 +14,8 @@ export type EmailBounceBucket =
 	| 'temporary'
 	| 'other';
 
+const STORED_DETAILS_MAX_LENGTH = 300;
+
 const ADDRESS_ERROR_BUCKETS: ReadonlySet<EmailBounceBucket> = new Set([
 	'no_such_user',
 	'disabled_account',
@@ -71,4 +73,9 @@ export function classifyBounce(details: string, responseCode?: number | null): E
 
 export function isPermanentAddressError(bucket: EmailBounceBucket): boolean {
 	return ADDRESS_ERROR_BUCKETS.has(bucket);
+}
+
+export function bounceDetailsForStorage(details: string): string | null {
+	const text = details.replace(/\s+/g, ' ').trim();
+	return text.length > 0 ? text.slice(0, STORED_DETAILS_MAX_LENGTH) : null;
 }

@@ -242,6 +242,16 @@ pub async fn dispatch(
             "Email verified successfully",
             "Failed to verify email",
         ),
+        "clear_email_bounce" => {
+            let Some(internal_note) = get("internal_note") else {
+                return DispatchOutcome::error("Add an internal note");
+            };
+            DispatchOutcome::from_result(
+                client.clear_email_bounce(user_id, &internal_note).await,
+                "Email bounce cleared",
+                "Failed to clear the email bounce",
+            )
+        }
         "terminate_sessions" => DispatchOutcome::from_result(
             client.terminate_user_sessions(user_id).await,
             "User sessions terminated successfully",

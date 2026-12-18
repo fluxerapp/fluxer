@@ -46,6 +46,18 @@ async function buildAdminProfileBadges(
 	});
 }
 
+function mapEmailBounce(user: User): UserAdminResponse['email_bounce'] {
+	if (!user.emailBounced && user.emailBouncedAt === null) return null;
+	const provider = user.emailBouncedProvider;
+	return {
+		bounced_at: user.emailBouncedAt?.toISOString() ?? null,
+		reason: user.emailBouncedReason,
+		provider: provider === 'sweego' || provider === 'sendgrid' ? provider : null,
+		details: user.emailBouncedDetails,
+		delivered_after_bounce_at: user.emailDeliveredAfterBounceAt?.toISOString() ?? null,
+	};
+}
+
 export async function mapUserToAdminResponse(
 	user: User,
 	cacheService?: ICacheService,
@@ -88,6 +100,7 @@ export async function mapUserToAdminResponse(
 		email: canViewEmail ? (user.email ?? null) : null,
 		email_verified: canViewEmail ? user.emailVerified : false,
 		email_bounced: canViewEmail ? user.emailBounced : false,
+		email_bounce: canViewEmail ? mapEmailBounce(user) : null,
 		date_of_birth: canViewDob ? user.dateOfBirth : null,
 		locale: user.locale,
 		premium_type: user.premiumType,
