@@ -994,7 +994,6 @@ export class RpcService {
 					tokenType,
 					tokenHashPrefix,
 					...applicationIdField,
-					ip,
 					refused,
 					retryAfter: rateLimitResult.retryAfter,
 					limit: rateLimitResult.limit,
@@ -1038,7 +1037,6 @@ export class RpcService {
 					tokenHashPrefix,
 					...applicationIdField,
 					...(rejectionReason !== undefined ? {rejectionReason} : {}),
-					ip,
 				},
 				'RPC session token validation failed',
 			);

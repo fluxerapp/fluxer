@@ -103,7 +103,7 @@ export async function resolveUploadRelayDecision(clientIp: string | undefined | 
 		const geo = await lookupGeoip(clientIp);
 		countryCode = geo.countryCode;
 	} catch (error) {
-		logger.warn({clientIp, error}, 'geoip lookup failed for upload relay decision; using upload relay');
+		logger.warn({error}, 'geoip lookup failed for upload relay decision; using upload relay');
 		return relayConfig;
 	}
 	const keepDirectCountries = new Set(relayConfig.keepDirectCountries.map((code) => code.toUpperCase()));
