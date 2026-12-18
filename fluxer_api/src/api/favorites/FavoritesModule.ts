@@ -13,6 +13,7 @@ import {
 	getFavoriteMemeRepository,
 	getGifService,
 	getLimitConfigService,
+	getPurgeQueue,
 	getStorageService,
 	getUserRepository,
 } from '@app/api/middleware/ServiceSingletons';
@@ -49,6 +50,7 @@ function build(): FavoritesModule {
 		snowflake,
 		gateway: getGatewayService(),
 		storage: getStorageService(),
+		purgeQueue: getPurgeQueue(),
 		media: getMediaService(),
 		gifService: getGifService(),
 		limitConfigService: getLimitConfigService(),
