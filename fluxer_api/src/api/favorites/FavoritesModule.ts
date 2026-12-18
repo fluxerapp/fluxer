@@ -15,6 +15,7 @@ import {
 	getLimitConfigService,
 	getPurgeQueue,
 	getStorageService,
+	getUnfurlerService,
 	getUserRepository,
 } from '@app/api/middleware/ServiceSingletons';
 import {mapUserSettingsToResponse} from '@app/api/user/UserMappers';
@@ -52,6 +53,7 @@ function build(): FavoritesModule {
 		storage: getStorageService(),
 		purgeQueue: getPurgeQueue(),
 		media: getMediaService(),
+		unfurler: getUnfurlerService(),
 		gifService: getGifService(),
 		limitConfigService: getLimitConfigService(),
 		get channelService() {
