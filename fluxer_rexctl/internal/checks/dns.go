@@ -91,6 +91,10 @@ func runDNS(ctx context.Context, e *Env) Result {
 		return skip(fmt.Sprintf("Couldn't find this machine's public IP address to compare with %s.", e.Domain))
 	}
 	problem := fmt.Sprintf("%s points to %s and %s %s.", e.Domain, addrs[0].IP, here, public)
+	if e.Migrating && !e.installed() {
+		return warn(fmt.Sprintf("%s Fluxer doesn't run during the move, so rexctl can't check yet that %s forwards to this machine.", problem, addrs[0].IP),
+			fmt.Sprintf("If %s is a proxy that passes ports 80 and 443 through to this machine, you can ignore this. rexctl doctor checks it again once Fluxer runs. If the proxy serves HTTPS itself, run rexctl proxy on --proxy remote after the move and point the proxy at the address you pass with --bind.", addrs[0].IP))
+	}
 	if reason != "" {
 		return fail(problem+" "+reason,
 			fmt.Sprintf("If a proxy such as Cloudflare is in front of this machine, let requests to https://%s/_edge through without a challenge, then run rexctl doctor. Otherwise, change the %s record to %s.", e.Domain, record, public))
@@ -128,11 +132,11 @@ func (e *Env) checkDomainIP(ctx context.Context, ip netip.Addr) Result {
 }
 
 func (e *Env) publicListenIP() net.IP {
-	ip := net.ParseIP(e.value(settings.EdgeListenVar))
-	if ip == nil || !ip.IsGlobalUnicast() || ip.IsPrivate() {
+	ip, err := netip.ParseAddr(e.value(settings.EdgeListenVar))
+	if err != nil || !publicAddress(ip) {
 		return nil
 	}
-	return ip
+	return ip.AsSlice()
 }
 
 func matchHere(addrs []net.IPAddr, public string, anyLocal bool) []string {
