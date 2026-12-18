@@ -33,6 +33,7 @@ import {
 	MARK_AS_READ_DESCRIPTOR,
 	MUTE_COMMUNITY_DESCRIPTOR,
 	NOTIFICATION_SETTINGS_DESCRIPTOR,
+	OPEN_IN_ADMIN_PANEL_DESCRIPTOR,
 	PRIVACY_SETTINGS_DESCRIPTOR,
 	RESET_MATURE_CONTENT_AGREE_STATE_DESCRIPTOR,
 	UNMUTE_COMMUNITY_DESCRIPTOR,
@@ -58,10 +59,12 @@ import {
 	MarkAsReadIcon,
 	MuteIcon,
 	NotificationSettingsIcon,
+	OpenLinkIcon,
 	PrivacySettingsIcon,
 	ReportMessageIcon,
 	SettingsIcon,
 } from '@app/features/ui/action_menu/ContextMenuIcons';
+import {canOpenGuildsInAdminPanel, openGuildInAdminPanel} from '@app/features/ui/action_menu/items/AdminPanelMenuItems';
 import {unreadBadgesSubmenu} from '@app/features/ui/action_menu/items/UnreadBadgesMenuData';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -280,6 +283,10 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 			handleCopyGuildId: () => {
 				void TextCopyCommands.copy(i18n, guild.id);
 				onClose();
+			},
+			handleOpenGuildInAdminPanel: () => {
+				onClose();
+				openGuildInAdminPanel(guild.id);
 			},
 			handleDebugGuild: () => {
 				ModalCommands.pushAfterBottomSheetClose(
@@ -523,6 +530,13 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 				onClick: handlers.handleCopyGuildId,
 			},
 		];
+		if (canOpenGuildsInAdminPanel()) {
+			utilityItems.push({
+				icon: <OpenLinkIcon size={20} data-flx="ui.action-menu.items.guild-menu-data.groups.open-link-icon" />,
+				label: i18n._(OPEN_IN_ADMIN_PANEL_DESCRIPTOR),
+				onClick: handlers.handleOpenGuildInAdminPanel,
+			});
+		}
 		menuGroups.push({items: utilityItems});
 		return menuGroups;
 	}, [

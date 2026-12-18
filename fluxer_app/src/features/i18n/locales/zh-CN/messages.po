@@ -28051,6 +28051,11 @@ msgstr "打开颜色选择器"
 msgid "Open community"
 msgstr "打开社区"
 
+#. Action for instance admins that opens the selected ID as a community in the admin panel.
+#: src/features/ui/action_menu/items/AdminPanelMenuItems.tsx
+msgid "Open community in admin panel"
+msgstr ""
+
 #. Short label in the app layout guild header. Preserve {guildName}; it is inserted by code.
 #: src/features/app/components/layout/GuildHeader.tsx
 msgid "Open community menu for {guildName}"
@@ -28186,7 +28191,7 @@ msgstr "在桌面版 {productName} 中打开"
 msgid "Open in a new window"
 msgstr "在新窗口中打开"
 
-#. Action for instance admins that opens the selected user in the admin panel.
+#. Action for instance admins that opens the selected user or community in the admin panel.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Open in admin panel"
 msgstr "在管理面板中打开"
@@ -28418,6 +28423,11 @@ msgstr "重新开启子区"
 #: src/features/premium/components/operator_pass/OperatorPassWithdrawModal.tsx
 msgid "Open until {date}."
 msgstr "可撤回至 {date}。"
+
+#. Action for instance admins that opens the selected ID as a user in the admin panel.
+#: src/features/ui/action_menu/items/AdminPanelMenuItems.tsx
+msgid "Open user in admin panel"
+msgstr ""
 
 #. Short label in the app layout user area. Preserve {displayName}; it is inserted by code.
 #: src/features/app/components/layout/UserArea.tsx

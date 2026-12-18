@@ -187,7 +187,7 @@ export const COPY_USER_ID_DESCRIPTOR = msg({
 });
 export const OPEN_IN_ADMIN_PANEL_DESCRIPTOR = msg({
 	message: 'Open in admin panel',
-	comment: 'Action for instance admins that opens the selected user in the admin panel.',
+	comment: 'Action for instance admins that opens the selected user or community in the admin panel.',
 });
 export const OPEN_DM_DESCRIPTOR = msg({
 	message: 'Open DM',

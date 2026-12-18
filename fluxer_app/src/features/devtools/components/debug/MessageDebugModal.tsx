@@ -63,6 +63,10 @@ function normaliseMessageUserObjects(message: WireMessage): WireMessage {
 	};
 }
 
+export function messageDebugRecordJson(message: Message): string {
+	return JSON.stringify(normaliseMessageUserObjects(message.toJSON()), null, 2);
+}
+
 export const MessageDebugModal: React.FC<MessageDebugModalProps> = observer(({title, message}) => {
 	const {i18n} = useLingui();
 	const recordJsonData = useMemo(() => normaliseMessageUserObjects(message.toJSON()), [message]);

@@ -17,6 +17,7 @@ import {
 	DEBUG_USER_DESCRIPTOR,
 	KICK_MEMBER_DESCRIPTOR,
 	OPEN_DM_DESCRIPTOR,
+	OPEN_IN_ADMIN_PANEL_DESCRIPTOR,
 	START_VOICE_CALL_DESCRIPTOR,
 	TURN_OFF_CAMERA_DESCRIPTOR,
 	USER_DEBUG_DESCRIPTOR,
@@ -72,6 +73,7 @@ import {
 	LocalMuteIcon,
 	MentionUserIcon,
 	MessageUserIcon,
+	OpenLinkIcon,
 	PopOutIcon,
 	RemoveFriendIcon,
 	ReportMessageIcon,
@@ -87,6 +89,7 @@ import {
 	ViewProfileIcon,
 	VoiceCallIcon,
 } from '@app/features/ui/action_menu/ContextMenuIcons';
+import {canOpenUsersInAdminPanel, openUserInAdminPanel} from '@app/features/ui/action_menu/items/AdminPanelMenuItems';
 import {
 	normalizeVoiceParticipantMenuRequest,
 	type VoiceParticipantMenuRequest,
@@ -1468,6 +1471,18 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 				TextCopyCommands.copy(i18n, user.id, true);
 			},
 		});
+		if (canOpenUsersInAdminPanel()) {
+			advancedActions.push({
+				icon: (
+					<OpenLinkIcon size={16} data-flx="ui.action-menu.items.voice-participant-menu-data.groups.open-link-icon" />
+				),
+				label: i18n._(OPEN_IN_ADMIN_PANEL_DESCRIPTOR),
+				onClick: () => {
+					onClose();
+					openUserInAdminPanel(user.id);
+				},
+			});
+		}
 		if (stageActions.length > 0) menuGroups.unshift({items: stageActions});
 		if (!isCurrentUser && volumeActions.length > 0) menuGroups.push({items: volumeActions});
 		const participantActions: Array<VoiceParticipantMenuLeafItem> = [
