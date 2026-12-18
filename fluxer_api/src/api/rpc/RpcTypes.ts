@@ -20,7 +20,7 @@ export interface UserData {
 	guildIds: Array<GuildID>;
 	privateChannels: Array<Channel>;
 	relationships: Array<Relationship>;
-	favoriteMemes: Array<FavoriteMemeResponse>;
+	favoriteMemes: Array<FavoriteMemeResponse> | null;
 	favorites: FavoritesStateResponse | null;
 	pinnedDMs: Array<ChannelID>;
 	webAuthnCredentials: Array<WebAuthnCredential>;
