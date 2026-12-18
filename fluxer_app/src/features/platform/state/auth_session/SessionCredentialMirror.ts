@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {parseAccountStorageKey} from '@app/features/auth/state/AccountStorageKey';
+import {isDesktopTabsView} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {
 	AuthSessionStorageKey,
 	parseStoredSessionValue,
@@ -147,6 +148,9 @@ export class DurableSessionCredentialMirror implements SessionCredentialMirror {
 
 	async persist(mirror: StoredSessionMirror): Promise<void> {
 		this.write(mirror);
+		if (isDesktopTabsView()) {
+			return;
+		}
 		const storage = globalThis.window?.electron?.desktopStorage;
 		if (
 			storage == null ||

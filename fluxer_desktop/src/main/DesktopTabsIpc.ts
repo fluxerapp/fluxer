@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import {getTabsEnabledSetting, setTabsEnabledSetting} from '@electron/common/DesktopConfig';
+import {createChildLogger} from '@electron/common/Logger';
+import {type AccountViewRegistry, getAccountViewRegistry} from '@electron/main/AccountViewRegistry';
+import {readAccountRoute, readChannelAck, registerDesktopTabsSearchAnswers} from '@electron/main/DesktopTabsSearch';
+import {
+	isPrivilegedRendererDocumentSender,
+	requirePrivilegedRendererDocumentSender,
+} from '@electron/main/PrivilegedRendererDocuments';
+import {resolveTabsModeAfterFirstImport} from '@electron/main/TabsMode';
+import {relaunchAndExit} from '@electron/main/Troubleshooting';
+import {
+	DESKTOP_TABS_CHANNELS,
+	type DesktopTabsFocusTarget,
+	type DesktopTabsMode,
+} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
+import {ipcMain} from 'electron';
+
+const log = createChildLogger('DesktopTabsIpc');
+
+const MAX_SLOT = 9;
+
+function readFocusTarget(value: unknown): DesktopTabsFocusTarget | null {
+	if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
+	const record = value as Record<string, unknown>;
+	const keys = Object.keys(record);
+	if (keys.length !== 1) return null;
+	if (
+		typeof record.slot === 'number' &&
+		Number.isSafeInteger(record.slot) &&
+		record.slot >= 1 &&
+		record.slot <= MAX_SLOT
+	) {
+		return {slot: record.slot};
+	}
+	if (record.direction === 'next' || record.direction === 'prev' || record.direction === 'recent') {
+		return {direction: record.direction};
+	}
+	if (record.mention === 'next') return {mention: 'next'};
+	if (record.rail === true) return {rail: true};
+	return null;
+}
+
+function modeFor(sender: Electron.WebContents): DesktopTabsMode {
+	const registry = getAccountViewRegistry();
+	const binding = registry?.bindingFor(sender) ?? null;
+	if (registry === null || binding === null) return {enabled: false};
+	return {
+		enabled: true,
+		binding: {state: binding.state, instanceKey: binding.instanceKey},
+		railVisible: registry.railVisible(),
+	};
+}
+
+function activeSender(registry: AccountViewRegistry, sender: Electron.WebContents, channel: string): boolean {
+	if (registry.isActiveSender(sender)) return true;
+	if (registry.bindingFor(sender) !== null)
+		log.warn('Dropped a tabs request from an account view in the background', {channel});
+	return false;
+}
+
+function activeBoundSender(
+	registry: AccountViewRegistry,
+	event: Pick<Electron.IpcMainInvokeEvent, 'senderFrame' | 'sender'>,
+	channel: string,
+): boolean {
+	if (!isPrivilegedRendererDocumentSender(event)) {
+		log.warn('Dropped a tabs request from a frame that is not the app document', {channel});
+		return false;
+	}
+	if (!activeSender(registry, event.sender, channel)) return false;
+	if (registry.bindingFor(event.sender)?.state === 'bound') return true;
+	log.warn('Dropped a tabs request from a view that is not signed in', {channel});
+	return false;
+}
+
+let registered = false;
+
+export function registerDesktopTabsIpc(): void {
+	if (registered) return;
+	registered = true;
+	ipcMain.on(DESKTOP_TABS_CHANNELS.getMode, (event) => {
+		event.returnValue = modeFor(event.sender);
+	});
+	ipcMain.on(DESKTOP_TABS_CHANNELS.getEnabledSetting, (event) => {
+		event.returnValue = getTabsEnabledSetting();
+	});
+	ipcMain.handle(DESKTOP_TABS_CHANNELS.setEnabled, async (event, enabled: unknown) => {
+		requirePrivilegedRendererDocumentSender(event, DESKTOP_TABS_CHANNELS.setEnabled);
+		if (typeof enabled !== 'boolean') throw new TypeError('Tabs can only be turned on or off');
+		const registry = getAccountViewRegistry();
+		if (registry !== null && registry.bindingFor(event.sender)?.state !== 'bound') {
+			throw new Error('Only a signed-in account view can change the tabs setting');
+		}
+		if (registry !== null && !registry.isActiveSender(event.sender)) {
+			throw new Error('Only the account in front can change the tabs setting');
+		}
+		if (registry === null) {
+			setTabsEnabledSetting(enabled);
+			log.info('Tabs setting changed, it applies on the next launch', {enabled});
+			return true;
+		}
+		if (enabled || !(await registry.confirmTurnTabsOff())) return false;
+		await registry.handBackWorkspace();
+		setTabsEnabledSetting(false);
+		log.info('Turned tabs off, restarting');
+		await registry.prepareRestart();
+		relaunchAndExit();
+		return true;
+	});
+	ipcMain.on(DESKTOP_TABS_CHANNELS.storageImportCommitted, (event) => {
+		if (getAccountViewRegistry() !== null || !isPrivilegedRendererDocumentSender(event)) return;
+		void resolveTabsModeAfterFirstImport()
+			.then((ready) => {
+				if (!ready) return;
+				log.info('The first account import finished, restarting into tabs');
+				relaunchAndExit();
+			})
+			.catch((error: unknown) => log.warn('Could not decide on tabs after the first import', {error}));
+	});
+	ipcMain.on(DESKTOP_TABS_CHANNELS.focusAccount, (event, value: unknown) => {
+		const registry = getAccountViewRegistry();
+		const target = readFocusTarget(value);
+		if (registry === null || target === null || !activeSender(registry, event.sender, 'focusAccount')) return;
+		registry.focusTarget(event.sender, target);
+	});
+	ipcMain.on(DESKTOP_TABS_CHANNELS.addAccount, (event) => {
+		const registry = getAccountViewRegistry();
+		if (registry === null || !activeSender(registry, event.sender, 'addAccount')) return;
+		registry.addAccount();
+	});
+	ipcMain.on(DESKTOP_TABS_CHANNELS.showAccountsMenu, (event) => {
+		const registry = getAccountViewRegistry();
+		if (registry === null || !activeSender(registry, event.sender, 'showAccountsMenu')) return;
+		registry.showAccountsMenu(event.sender);
+	});
+	ipcMain.on(DESKTOP_TABS_CHANNELS.cancelSignIn, (event) => {
+		getAccountViewRegistry()?.cancelSignIn(event.sender);
+	});
+	ipcMain.handle(DESKTOP_TABS_CHANNELS.voiceAcquire, async (event, request: unknown) => {
+		const registry = getAccountViewRegistry();
+		if (registry === null) throw new Error('The call lease only exists with tabs');
+		const channel =
+			typeof request === 'object' && request !== null ? (request as Record<string, unknown>).channel : undefined;
+		const result = await registry.voiceAcquire(event.sender, channel);
+		if (result === null) throw new Error('Only a signed-in account view can join a call');
+		return result;
+	});
+	ipcMain.on(DESKTOP_TABS_CHANNELS.voiceRelease, (event, gen: unknown) => {
+		getAccountViewRegistry()?.voiceRelease(event.sender, gen);
+	});
+	ipcMain.on(DESKTOP_TABS_CHANNELS.voiceAck, (event, gen: unknown) => {
+		getAccountViewRegistry()?.voiceAck(event.sender, gen);
+	});
+	ipcMain.on(DESKTOP_TABS_CHANNELS.tabClosable, (event, closable: unknown) => {
+		getAccountViewRegistry()?.noteTabClosable(event.sender, closable === true);
+	});
+	registerDesktopTabsSearchAnswers();
+	ipcMain.handle(DESKTOP_TABS_CHANNELS.search, async (event, request: unknown) => {
+		const registry = getAccountViewRegistry();
+		if (registry === null || !activeBoundSender(registry, event, 'search')) return [];
+		return registry.searchOtherAccounts(event.sender, request);
+	});
+	ipcMain.on(DESKTOP_TABS_CHANNELS.openAccountRoute, (event, railId: unknown, path: unknown) => {
+		const registry = getAccountViewRegistry();
+		const route = path === null ? null : readAccountRoute(path);
+		if (registry === null || typeof railId !== 'string' || (path !== null && route === null)) return;
+		if (!activeBoundSender(registry, event, 'openAccountRoute')) return;
+		registry.openAccountRoute(railId, route);
+	});
+	ipcMain.handle(DESKTOP_TABS_CHANNELS.ackAccountChannel, async (event, railId: unknown, value: unknown) => {
+		const registry = getAccountViewRegistry();
+		const ack = readChannelAck(value);
+		if (registry === null || typeof railId !== 'string' || ack === null) return false;
+		if (!activeBoundSender(registry, event, 'ackAccountChannel')) return false;
+		return registry.ackAccountChannel(event.sender, railId, ack);
+	});
+}

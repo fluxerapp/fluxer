@@ -72,6 +72,7 @@ import {
 	type SplashStatus,
 	setSplashState,
 } from '@electron/main/SplashWindow';
+import {isTabsModeRequested} from '@electron/main/TabsMode';
 import {UpdateServerRetry} from '@electron/main/UpdateServerRetry';
 import {createWindow, getMainWindow} from '@electron/main/Window';
 import {repairWindowsShortcuts} from '@electron/main/WindowsShortcuts';
@@ -223,10 +224,13 @@ async function runBootstrap(): Promise<void> {
 	const bootStateReady = whenBootStatePrewarmed(null);
 	const localProtocol = getDesktopLocalAppProtocol();
 	const windowCreated = new Promise<void>((resolve) => onMainWindowCreated(() => resolve()));
+	const tabsMode = mainApp.decideStartupTabsMode(moduleReady, storageReady);
 	const frameAdmission = localProtocol
 		.prepareBootFrame(moduleReady, async (format) => {
+			if (await tabsMode) return;
 			await Promise.all([bootStateReady, storageReady, windowCreated]);
-			void mainApp.prepareStartupBootFrame(format, storageReady).catch((error: unknown) => {
+			const accountKey = mainApp.readStartupBootAccountKey(storageReady);
+			void mainApp.prepareStartupBootFrame(format, accountKey).catch((error: unknown) => {
 				if (!hasQuitStarted()) logger.warn('Failed to prepare the native boot frame', {error});
 			});
 		})
@@ -280,8 +284,16 @@ async function runBootstrap(): Promise<void> {
 		})
 		.catch(rejectRendererReady);
 	if (hasQuitStarted()) return;
-	initialWindowDispatched = true;
-	createStartupWindow();
+	if (!isTabsModeRequested()) {
+		initialWindowDispatched = true;
+		createStartupWindow();
+	} else {
+		void tabsMode.then((tabs) => {
+			if (tabs || hasQuitStarted()) return;
+			initialWindowDispatched = true;
+			createStartupWindow();
+		});
+	}
 	resolveStorageReady(mainApp.openStartupAppStorage());
 	void mainApp.startMainApp(moduleReady, storageReady, frameAdmission).then(
 		(bootSession) => {

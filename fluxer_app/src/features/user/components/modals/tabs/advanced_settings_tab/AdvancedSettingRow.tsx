@@ -5,6 +5,7 @@ import {Button} from '@app/features/ui/button/Button';
 import {ArrowRightIcon} from '@app/features/ui/icons/DirectionalIcons';
 import {
 	AdvancedSettingControl,
+	AdvancedSettingNote,
 	COMPACT_SWITCH_CONTROL_ITEM_IDS,
 	DIRECT_CONTROL_ITEM_IDS,
 	FULL_WIDTH_CONTROL_ITEM_IDS,
@@ -73,6 +74,11 @@ export const AdvancedSettingRow = observer(
 						{item.description}
 					</p>
 				)}
+				<AdvancedSettingNote
+					item={item}
+					className={styles.settingDescription}
+					data-flx="user.advanced-settings-tab.advanced-setting-row.setting-description"
+				/>
 			</MainComponent>
 		);
 		const actionClassName = clsx(styles.settingAction, hasFullWidthControl && styles.settingActionFullWidth);

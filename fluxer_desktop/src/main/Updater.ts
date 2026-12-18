@@ -10,6 +10,7 @@ import {
 	ShellUpdateCapability,
 	type ShellUpdatePlan,
 } from '@electron/main/ShellUpdateCapability';
+import {sendToAppContentsOf} from '@electron/main/TabsViewLookup';
 import {
 	DOWNLOAD_PAGE_URL,
 	getManualDownloadFile,
@@ -50,7 +51,7 @@ type UpdaterEvent =
 	  };
 
 function send(win: BrowserWindow | null, event: UpdaterEvent) {
-	win?.webContents.send('updater-event', event);
+	if (win !== null && !win.isDestroyed()) sendToAppContentsOf(win, 'updater-event', event);
 }
 
 let manualLatestCache: {at: number; info: ManualLatestInfo} | null = null;

@@ -1,18 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {DESKTOP_APP_NAME} from '@electron/common/DesktopIdentity';
+import {getAccountViewRegistry} from '@electron/main/AccountViewRegistry';
 import {registeredDesktopInstanceOrigins} from '@electron/main/DesktopOutboundHTTP';
 import {quitFromTray} from '@electron/main/DesktopTray';
 import {canCheckForUpdatesFromShell, checkForUpdatesFromShell} from '@electron/main/DesktopUpdatePrompt';
 import {onLocaleChange, t} from '@electron/main/MainI18n';
 import {openExternalDeduped} from '@electron/main/OpenExternal';
+import {getTabsViewLookup, isTabsModeActive, tabsBindingFor} from '@electron/main/TabsViewLookup';
 import {buildTroubleshootingMenuItems} from '@electron/main/Troubleshooting';
 import {
 	closeWindowFromUser,
+	getAppContents,
 	getMainWindow,
 	reloadWindowAfterBootStateFlush,
+	sendToAppContents,
 	toggleWindowDevTools,
 } from '@electron/main/Window';
+import {DESKTOP_TABS_CHANNELS, DesktopTabsNotice} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {isOfficialInstanceHost, OFFICIAL_FEEDBACK_URL} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 import {app, type BaseWindow, BrowserWindow, Menu, type MenuItem, type MenuItemConstructorOptions} from 'electron';
 
@@ -25,6 +30,50 @@ function checkForUpdatesItem(): MenuItemConstructorOptions {
 			void checkForUpdatesFromShell();
 		},
 	};
+}
+
+function reloadFocusedApp(browserWindow: BaseWindow | undefined, ignoreCache: boolean): void {
+	const targetWindow = browserWindow instanceof BrowserWindow ? browserWindow : getMainWindow();
+	const registry = getAccountViewRegistry();
+	if (registry !== null && targetWindow === getMainWindow()) {
+		registry.reloadActive(ignoreCache);
+		return;
+	}
+	if (targetWindow) reloadWindowAfterBootStateFlush(targetWindow, ignoreCache);
+}
+
+function closeMainWindowFromUser(): void {
+	const mainWindow = getMainWindow();
+	if (mainWindow && !mainWindow.isDestroyed()) closeWindowFromUser(mainWindow);
+}
+
+function macFileMenuItems(): Array<MenuItemConstructorOptions> {
+	if (!isTabsModeActive()) {
+		return [{role: 'close', label: t('desktop.appMenu.close')}];
+	}
+	return [
+		{
+			label: t('desktop.appMenu.closeTab'),
+			accelerator: 'Cmd+W',
+			click: () => {
+				const focused = BrowserWindow.getFocusedWindow();
+				if (focused !== null && focused !== getMainWindow()) {
+					focused.close();
+					return;
+				}
+				if (getAccountViewRegistry()?.activeTabClosable() === true) {
+					sendToAppContents(DESKTOP_TABS_CHANNELS.notice, DesktopTabsNotice.CLOSE_TAB);
+					return;
+				}
+				closeMainWindowFromUser();
+			},
+		},
+		{
+			label: t('desktop.appMenu.closeWindow'),
+			accelerator: 'Cmd+Shift+W',
+			click: closeMainWindowFromUser,
+		},
+	];
 }
 
 function buildTemplate(): Array<MenuItemConstructorOptions> {
@@ -45,10 +94,7 @@ function buildTemplate(): Array<MenuItemConstructorOptions> {
 					label: t('desktop.appMenu.preferences'),
 					accelerator: 'Cmd+,',
 					click: () => {
-						const mainWindow = getMainWindow();
-						if (mainWindow) {
-							mainWindow.webContents.send('open-settings');
-						}
+						sendToAppContents('open-settings');
 					},
 				},
 				{type: 'separator'},
@@ -71,16 +117,13 @@ function buildTemplate(): Array<MenuItemConstructorOptions> {
 	template.push({
 		label: t('desktop.appMenu.file'),
 		submenu: isMac
-			? [{role: 'close', label: t('desktop.appMenu.close')}]
+			? macFileMenuItems()
 			: [
 					{
 						label: t('desktop.appMenu.preferencesPlain'),
 						accelerator: 'Ctrl+,',
 						click: () => {
-							const mainWindow = getMainWindow();
-							if (mainWindow) {
-								mainWindow.webContents.send('open-settings');
-							}
+							sendToAppContents('open-settings');
 						},
 					},
 					{type: 'separator'},
@@ -121,10 +164,7 @@ function buildTemplate(): Array<MenuItemConstructorOptions> {
 		],
 	});
 	const zoomInHandler = () => {
-		const mainWindow = getMainWindow();
-		if (mainWindow) {
-			mainWindow.webContents.send('zoom-in');
-		}
+		sendToAppContents('zoom-in');
 	};
 	template.push({
 		label: t('desktop.appMenu.view'),
@@ -132,24 +172,22 @@ function buildTemplate(): Array<MenuItemConstructorOptions> {
 			{
 				label: t('desktop.appMenu.reload'),
 				accelerator: 'CmdOrCtrl+R',
-				click: (_menuItem, browserWindow) => {
-					const targetWindow = browserWindow instanceof BrowserWindow ? browserWindow : getMainWindow();
-					if (targetWindow) reloadWindowAfterBootStateFlush(targetWindow, false);
-				},
+				click: (_menuItem, browserWindow) => reloadFocusedApp(browserWindow, false),
 			},
 			{
 				label: t('desktop.appMenu.forceReload'),
 				accelerator: 'Shift+CmdOrCtrl+R',
-				click: (_menuItem, browserWindow) => {
-					const targetWindow = browserWindow instanceof BrowserWindow ? browserWindow : getMainWindow();
-					if (targetWindow) reloadWindowAfterBootStateFlush(targetWindow, true);
-				},
+				click: (_menuItem, browserWindow) => reloadFocusedApp(browserWindow, true),
 			},
 			{
 				label: t('desktop.appMenu.toggleDeveloperTools'),
 				accelerator: isMac ? 'Alt+Command+I' : 'Ctrl+Shift+I',
 				click: (_menuItem, browserWindow) => {
 					const targetWindow = browserWindow instanceof BrowserWindow ? browserWindow : getMainWindow();
+					if (isTabsModeActive() && targetWindow === getMainWindow()) {
+						getAppContents()?.toggleDevTools();
+						return;
+					}
 					if (targetWindow) {
 						toggleWindowDevTools(targetWindow);
 					}
@@ -160,10 +198,7 @@ function buildTemplate(): Array<MenuItemConstructorOptions> {
 				label: t('desktop.appMenu.actualSize'),
 				accelerator: 'CmdOrCtrl+0',
 				click: () => {
-					const mainWindow = getMainWindow();
-					if (mainWindow) {
-						mainWindow.webContents.send('zoom-reset');
-					}
+					sendToAppContents('zoom-reset');
 				},
 			},
 			{
@@ -181,10 +216,7 @@ function buildTemplate(): Array<MenuItemConstructorOptions> {
 				label: t('desktop.appMenu.zoomOut'),
 				accelerator: 'CmdOrCtrl+-',
 				click: () => {
-					const mainWindow = getMainWindow();
-					if (mainWindow) {
-						mainWindow.webContents.send('zoom-out');
-					}
+					sendToAppContents('zoom-out');
 				},
 			},
 			{type: 'separator'},
@@ -269,6 +301,12 @@ function buildTemplate(): Array<MenuItemConstructorOptions> {
 }
 
 function usesOfficialInstance(): boolean {
+	const lookup = getTabsViewLookup();
+	if (lookup !== null) {
+		const contents = lookup.activeContents();
+		const instanceKey = contents === null ? null : (tabsBindingFor(contents)?.instanceKey ?? null);
+		return instanceKey !== null && isOfficialInstanceHost(instanceKey);
+	}
 	return registeredDesktopInstanceOrigins().some(isOfficialInstanceHost);
 }
 

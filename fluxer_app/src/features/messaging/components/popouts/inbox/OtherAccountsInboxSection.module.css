@@ -233,6 +233,21 @@
 	line-height: 1rem;
 }
 
+.notice {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.25rem 0.5rem;
+}
+
+.noticeText {
+	min-width: 0;
+	flex: 1 1 auto;
+	color: var(--text-tertiary);
+	font-size: 0.75rem;
+	line-height: 1rem;
+}
+
 .mention {
 	display: flex;
 	border-radius: 0.375rem;
@@ -304,4 +319,20 @@
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 2;
 	line-clamp: 2;
+}
+
+.loadingRow {
+	display: flex;
+	min-height: 2.5rem;
+	align-items: center;
+	gap: 0.625rem;
+	padding: 0.25rem 0.5rem;
+}
+
+.loadingText {
+	display: flex;
+	min-width: 0;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 0.375rem;
 }

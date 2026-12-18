@@ -6,6 +6,7 @@ import {moveToAdjacentJumpSection} from '@app/features/accessibility/utils/JumpS
 import {openContextMenuForFocusedElement} from '@app/features/accessibility/utils/KeyboardContextMenu';
 import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import {registerAccountKeybindHandlers} from '@app/features/app/keybindings/keybind_manager/handlers/accountHandlers';
+import {registerDesktopTabsKeybindHandlers} from '@app/features/app/keybindings/keybind_manager/handlers/desktopTabsHandlers';
 import type {HandlerHost} from '@app/features/app/keybindings/keybind_manager/handlers/types';
 import {
 	PUSH_TO_TALK_WHILE_DEAFENED_DESCRIPTION_DESCRIPTOR,
@@ -131,6 +132,7 @@ export function registerDefaultKeybindHandlers(host: HandlerHost, i18n: I18n): v
 		);
 	});
 	registerAccountKeybindHandlers(host, i18n);
+	registerDesktopTabsKeybindHandlers(host);
 	host.register('misc_help', ({type}) => {
 		if (type !== 'press') return;
 		const helpUrl = Routes.help();

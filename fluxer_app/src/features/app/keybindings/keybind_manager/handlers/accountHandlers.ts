@@ -14,10 +14,15 @@ import {
 } from '@app/features/auth/state/AccountSwitcherAccounts';
 import Accounts from '@app/features/auth/state/Accounts';
 import {switchToSavedAccount} from '@app/features/auth/utils/AccountSwitcherModalUtils';
-import {ACCOUNT_SWITCHER_SLOT_ACTIONS} from '@app/features/input/state/input_keybind/KeybindCommands';
+import {getDesktopTabsBridge, isDesktopTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {
+	ACCOUNT_SWITCHER_SLOT_ACTIONS,
+	type KeybindCommand,
+} from '@app/features/input/state/input_keybind/KeybindCommands';
 import type {Account} from '@app/features/platform/state/AuthSession';
 import QuickSwitcher from '@app/features/search/state/QuickSwitcher';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
+import type {DesktopTabsAPI, DesktopTabsFocusTarget} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 
@@ -64,7 +69,33 @@ async function jumpToNewestOtherAccountMention(i18n: I18n): Promise<void> {
 	});
 }
 
+function registerDesktopTabsAccountHandlers(host: HandlerHost, bridge: DesktopTabsAPI): void {
+	const focus = (target: DesktopTabsFocusTarget) => () => bridge.focusAccount(target);
+	const bindings: Array<[KeybindCommand, () => void]> = [
+		['system_open_account_switcher', focus({rail: true})],
+		['nav_quick_switcher_accounts', focus({rail: true})],
+		['system_switch_account_next', focus({direction: 'next'})],
+		['system_switch_account_prev', focus({direction: 'prev'})],
+		['system_switch_account_recent', focus({direction: 'recent'})],
+		['system_jump_account_mention', focus({mention: 'next'})],
+		...ACCOUNT_SWITCHER_SLOT_ACTIONS.map((action, index): [KeybindCommand, () => void] => [
+			action,
+			focus({slot: index + 1}),
+		]),
+	];
+	for (const [action, run] of bindings) {
+		host.register(action, ({type}) => {
+			if (type === 'press') run();
+		});
+	}
+}
+
 export function registerAccountKeybindHandlers(host: HandlerHost, i18n: I18n): void {
+	const tabsBridge = isDesktopTabsActive() ? getDesktopTabsBridge() : null;
+	if (tabsBridge !== null) {
+		registerDesktopTabsAccountHandlers(host, tabsBridge);
+		return;
+	}
 	host.register('system_open_account_switcher', ({type}) => {
 		if (type !== 'press') return;
 		toggleAccountSwitcherModal();

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {isDesktopTabsView} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {AppStorageKey} from '@app/features/platform/state/AppStorageKeys';
 import AppStorage from '@app/features/platform/state/PersistentStorage';
 import {Logger} from '@app/features/platform/utils/AppLogger';
@@ -35,6 +36,7 @@ import {
 } from '@app/features/theme/utils/ThemeLibraryDb';
 import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
 import {readFileText} from '@app/features/user/components/modals/tabs/appearance_tab/theme/ThemeUtils';
+import {hashString} from '@app/lib/placeholder-gradient';
 import type {
 	ThemeDirectoryCssFile,
 	ThemeFolderChange,
@@ -117,6 +119,12 @@ interface ThemeFolderFileChanges {
 
 function createThemeLibraryId(prefix: string): string {
 	return `${prefix}-${randomUuid()}`;
+}
+
+function folderThemeId(folder: string, path: string): string {
+	const forward = hashString(`${folder}\u0000${path}`).toString(16).padStart(8, '0');
+	const backward = hashString(`${path}\u0000${folder}`).toString(16).padStart(8, '0');
+	return `theme-folder-${forward}${backward}`;
 }
 
 function sanitizeFileName(name: string): string {
@@ -548,13 +556,11 @@ class ThemeLibrary {
 		file: ThemeDirectoryCssFile,
 		existing: ThemeLibraryTheme | undefined,
 	): ThemeLibraryTheme {
+		let identity: {id: string; createdAt?: number} | undefined;
+		if (existing) identity = {id: existing.id, createdAt: existing.createdAt};
+		else if (isDesktopTabsView()) identity = {id: folderThemeId(folder, file.path)};
 		return {
-			...this.createThemeFromCss(
-				file.css,
-				file.fileName,
-				'desktop_directory',
-				existing ? {id: existing.id, createdAt: existing.createdAt} : undefined,
-			),
+			...this.createThemeFromCss(file.css, file.fileName, 'desktop_directory', identity),
 			linkedPath: file.path,
 			folderPath: folder,
 		};

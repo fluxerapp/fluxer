@@ -9,6 +9,7 @@ import {isAccountHandoffArrival} from '@app/features/auth/state/AccountHandoffCa
 import {notifyFirstContentPainted, removeReloadCover} from '@app/features/boot_state/BootDomFrame';
 import {afterBootReveal, releaseBootReveal} from '@app/features/boot_state/BootReveal';
 import {startBootStateRead} from '@app/features/boot_state/BootStateBridge';
+import {startDesktopTabsAfterFirstImport} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {installSelfXssNotice} from '@app/features/devtools/utils/SelfXssNotice';
 import {AppI18nProvider} from '@app/features/i18n/components/AppI18nProvider';
 import {installLocaleSwitchWatchdog} from '@app/features/i18n/utils/LocaleSwitchWatchdog';
@@ -283,6 +284,9 @@ async function bootstrapApp(storageBootstrap: AppStorageBootstrapHandle, i18nRea
 		);
 		await migrateThemeProfiles(SessionManager.accounts.map((account) => account.storageKey));
 	});
+	void Promise.all([storageReady, themeReady])
+		.then(([storage]) => (storage.desktopBackendInstalled ? startDesktopTabsAfterFirstImport() : undefined))
+		.catch(() => undefined);
 	const infrastructure = storageReady
 		.then(() =>
 			Promise.all([

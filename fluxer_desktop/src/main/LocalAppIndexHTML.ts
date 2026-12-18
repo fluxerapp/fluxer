@@ -48,13 +48,17 @@ export function randomLocalAppCSPNonce(): string {
 	return randomBytes(CSP_NONCE_BYTES).toString('hex');
 }
 
-export function readDeclaredBootStateFormat(html: string): string | null {
+export function readDeclaredMeta(html: string, name: string): string | null {
 	for (const [element] of html.matchAll(META_ELEMENT)) {
-		if (META_NAME_ATTRIBUTE.exec(element)?.[1] === BOOT_STATE_FORMAT_META_NAME) {
+		if (META_NAME_ATTRIBUTE.exec(element)?.[1] === name) {
 			return META_CONTENT_ATTRIBUTE.exec(element)?.[1] ?? null;
 		}
 	}
 	return null;
+}
+
+export function readDeclaredBootStateFormat(html: string): string | null {
+	return readDeclaredMeta(html, BOOT_STATE_FORMAT_META_NAME);
 }
 
 export function rewriteLocalAppIndexHTML(input: LocalAppIndexHTMLInput): string {

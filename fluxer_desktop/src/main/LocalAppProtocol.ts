@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {DESKTOP_APP_SCHEME} from '@electron/common/Constants';
-import {getLaunchProductName, getPrebootTheme} from '@electron/common/DesktopConfig';
+import {DESKTOP_APP_SCHEME, DESKTOP_APP_URL} from '@electron/common/Constants';
+import {getInstanceProductName, getLaunchProductName, getPrebootTheme} from '@electron/common/DesktopConfig';
 import {createChildLogger} from '@electron/common/Logger';
 import {resolveDesktopLandingUrl} from '@electron/main/DesktopLastRoute';
-import {getDesktopOutboundHTTP} from '@electron/main/DesktopOutboundHTTP';
+import {getDesktopOutboundHTTP, requireDesktopHTTPOrigin} from '@electron/main/DesktopOutboundHTTP';
 import {restoreRememberedRuntimePlan} from '@electron/main/DesktopRuntimeDiscovery';
 import {recordGatewayOriginAnchor} from '@electron/main/GatewayOriginRegistry';
 import {readStagedHarvestLocalStorageSync} from '@electron/main/LegacyOriginHarvestStore';
 import {LOCAL_APP_REWRITTEN_FILE_MAX_BYTES, type LocalAppIndexContext} from '@electron/main/LocalAppFileRequestHandler';
 import {DesktopLocalAppFiles, LocalAppFileResolution} from '@electron/main/LocalAppFileResolver';
-import {readDeclaredBootStateFormat} from '@electron/main/LocalAppIndexHTML';
+import {readDeclaredBootStateFormat, readDeclaredMeta} from '@electron/main/LocalAppIndexHTML';
 import {getDesktopLocalAppAuthorization} from '@electron/main/LocalAppProtocolAuthorization';
 import {DesktopLocalAppProxyClient, LocalAppProxyTraffic} from '@electron/main/LocalAppProxyClient';
 import {DesktopLocalAppRequestHandler} from '@electron/main/LocalAppRequestHandler';
@@ -18,13 +18,45 @@ import {
 	DesktopLocalAppRuntimePlans,
 	type LocalAppRuntimePlan,
 	runtimePlanTrustedHTTPOrigins,
+	SINGLE_RUNTIME_SCOPE,
 } from '@electron/main/LocalAppRuntimePlans';
 import {observeCommittedModuleFiles} from '@electron/main/ModuleBootHandoff';
-import {app, protocol} from 'electron';
+import {isTabsModeActive, tabsBindingFor} from '@electron/main/TabsViewLookup';
+import {
+	DESKTOP_TABS_PAYLOAD_META_NAME,
+	DESKTOP_TABS_PAYLOAD_META_VALUE,
+	DESKTOP_TABS_RAIL_DOCUMENT,
+} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
+import {app, protocol, webContents} from 'electron';
 
 const log = createChildLogger('LocalAppProtocol');
 
 const THEME_STORAGE_KEY = 'theme';
+
+function isViewAttachmentWindow(scope: LocalAppViewScope, webContentsId: number): boolean {
+	const contents = webContents.fromId(webContentsId);
+	return contents !== undefined && tabsBindingFor(contents)?.viewId === scope.runtimeScope;
+}
+
+export interface LocalAppViewScope {
+	readonly runtimeScope: string;
+	readonly allowedInstanceKey: () => string | null;
+	readonly signedIn: () => boolean;
+}
+
+const RAIL_DOCUMENT_PATH = `/${DESKTOP_TABS_RAIL_DOCUMENT}`;
+const RAIL_ASSET_PATH_PREFIX = '/assets/';
+const RAIL_CONTENT_SECURITY_POLICY = [
+	"default-src 'none'",
+	"script-src 'self'",
+	"style-src 'self' 'unsafe-inline'",
+	"img-src 'self' data:",
+	"font-src 'self'",
+	"connect-src 'none'",
+	"base-uri 'none'",
+	"form-action 'none'",
+	"frame-ancestors 'none'",
+].join('; ');
 
 interface LocalAppStartup {
 	readonly rendererReadiness: Promise<boolean | null>;
@@ -71,6 +103,7 @@ export class DesktopLocalAppProtocol {
 	private readonly planRestorations = new Map<string, Promise<LocalAppRuntimePlan | null>>();
 	private readonly files = new DesktopLocalAppFiles();
 	private readonly requestHandler: DesktopLocalAppRequestHandler;
+	private readonly viewSessions = new Set<Electron.Session>();
 	private readonly stopObservingCommittedModuleFiles: () => void;
 	private startup: LocalAppStartup | null = null;
 	private initialBootSessionUsed = false;
@@ -86,13 +119,16 @@ export class DesktopLocalAppProtocol {
 			apiProxyClient: new DesktopLocalAppProxyClient({
 				outboundHTTP: getDesktopOutboundHTTP(),
 				traffic: LocalAppProxyTraffic.API,
+				progressScope: SINGLE_RUNTIME_SCOPE,
 			}),
 			resourceProxyClient: new DesktopLocalAppProxyClient({
 				outboundHTTP: getDesktopOutboundHTTP(),
 				traffic: LocalAppProxyTraffic.REMOTE_RESOURCE,
+				progressScope: SINGLE_RUNTIME_SCOPE,
 			}),
 			runtimePlans: {planForRoute: (runtimeKey) => this.planForRoute(runtimeKey)},
 			shutdownSignal: this.shutdownController.signal,
+			acceptsAttachmentWindow: () => !isTabsModeActive(),
 		});
 	}
 
@@ -142,6 +178,155 @@ export class DesktopLocalAppProtocol {
 		log.info('Registered the local app protocol handler');
 	}
 
+	public registerViewSession(session: Electron.Session, scope: LocalAppViewScope): void {
+		this.requireAdmission();
+		if (this.viewSessions.has(session)) {
+			return;
+		}
+		const handler = new DesktopLocalAppRequestHandler({
+			authorization: getDesktopLocalAppAuthorization(),
+			files: this.files,
+			indexContext: () => ({
+				...this.getIndexContext(),
+				...this.viewIndexContext(scope),
+				bootStateExpectedFor: () => false,
+				bootStatePrewarmed: () => Promise.resolve(),
+				bootSession: () => Promise.resolve(scope.signedIn()),
+			}),
+			apiProxyClient: new DesktopLocalAppProxyClient({
+				outboundHTTP: getDesktopOutboundHTTP(),
+				traffic: LocalAppProxyTraffic.API,
+				progressScope: scope.runtimeScope,
+			}),
+			resourceProxyClient: new DesktopLocalAppProxyClient({
+				outboundHTTP: getDesktopOutboundHTTP(),
+				traffic: LocalAppProxyTraffic.REMOTE_RESOURCE,
+				progressScope: scope.runtimeScope,
+			}),
+			runtimePlans: {planForRoute: (runtimeKey) => this.planForViewRoute(scope, runtimeKey)},
+			shutdownSignal: this.shutdownController.signal,
+			acceptsAttachmentWindow: (webContentsId) => isViewAttachmentWindow(scope, webContentsId),
+		});
+		session.protocol.handle(DESKTOP_APP_SCHEME, (request) =>
+			this.trackOperation(async () => {
+				await this.waitForRenderer(request.signal);
+				this.requireAdmission();
+				const allowed = scope.allowedInstanceKey();
+				if (allowed !== null) await this.planForRoute(allowed);
+				return handler.handle(request);
+			}),
+		);
+		this.viewSessions.add(session);
+	}
+
+	public registerRailSession(session: Electron.Session): void {
+		this.requireAdmission();
+		if (this.viewSessions.has(session)) {
+			return;
+		}
+		session.protocol.handle(DESKTOP_APP_SCHEME, (request) =>
+			this.trackOperation(async () => {
+				this.requireAdmission();
+				return await this.serveRailFile(request);
+			}),
+		);
+		this.viewSessions.add(session);
+	}
+
+	public unregisterViewSession(session: Electron.Session): void {
+		if (!this.viewSessions.delete(session)) {
+			return;
+		}
+		try {
+			session.protocol.unhandle(DESKTOP_APP_SCHEME);
+		} catch (error) {
+			log.warn('Failed to unhandle the local app protocol for a view session', {error});
+		}
+	}
+
+	public async readServedPayloadSupportsTabs(): Promise<boolean> {
+		this.requireAdmission();
+		const rail = await this.files.resolve(`${DESKTOP_APP_URL}${DESKTOP_TABS_RAIL_DOCUMENT}`);
+		if (rail.type !== LocalAppFileResolution.FILE || this.files.isIndexFile(rail.filePath)) {
+			return false;
+		}
+		const index = await this.files.resolve(DESKTOP_APP_URL);
+		if (index.type !== LocalAppFileResolution.FILE || !this.files.isIndexFile(index.filePath)) {
+			return false;
+		}
+		const file = await this.files.readForResponse(
+			index.filePath,
+			LOCAL_APP_REWRITTEN_FILE_MAX_BYTES,
+			this.shutdownController.signal,
+		);
+		try {
+			return (
+				readDeclaredMeta(file.contents.toString('utf8'), DESKTOP_TABS_PAYLOAD_META_NAME) ===
+				DESKTOP_TABS_PAYLOAD_META_VALUE
+			);
+		} finally {
+			file.release();
+		}
+	}
+
+	private async serveRailFile(request: Request): Promise<Response> {
+		let pathname: string;
+		try {
+			pathname = new URL(request.url).pathname;
+		} catch {
+			return new Response(null, {status: 404});
+		}
+		if (request.method !== 'GET' || (pathname !== RAIL_DOCUMENT_PATH && !pathname.startsWith(RAIL_ASSET_PATH_PREFIX))) {
+			return new Response(null, {status: 404});
+		}
+		const resolved = await this.files.resolve(request.url);
+		if (resolved.type !== LocalAppFileResolution.FILE || this.files.isIndexFile(resolved.filePath)) {
+			return new Response(null, {status: 404});
+		}
+		const file = await this.files.readForResponse(
+			resolved.filePath,
+			LOCAL_APP_REWRITTEN_FILE_MAX_BYTES,
+			AbortSignal.any([request.signal, this.shutdownController.signal]),
+		);
+		try {
+			return new Response(new Uint8Array(file.contents), {
+				status: 200,
+				headers: {
+					'Content-Type': resolved.contentType,
+					'Cache-Control': 'no-store',
+					'Content-Security-Policy': RAIL_CONTENT_SECURITY_POLICY,
+					'X-Content-Type-Options': 'nosniff',
+				},
+			});
+		} finally {
+			file.release();
+		}
+	}
+
+	private viewIndexContext(scope: LocalAppViewScope): Pick<LocalAppIndexContext, 'productName' | 'instanceOrigins'> {
+		const allowed = scope.allowedInstanceKey();
+		const plan = allowed === null ? null : this.runtimePlans.findPlanForRoute(allowed);
+		if (plan === null) return {productName: getInstanceProductName(allowed), instanceOrigins: []};
+		const registered = new Set(getDesktopOutboundHTTP().registeredInstanceOrigins());
+		return {
+			productName: getInstanceProductName(allowed),
+			instanceOrigins: runtimePlanTrustedHTTPOrigins(plan)
+				.map(requireDesktopHTTPOrigin)
+				.filter((origin) => registered.has(origin)),
+		};
+	}
+
+	private planForViewRoute(scope: LocalAppViewScope, runtimeKey: string): Promise<LocalAppRuntimePlan | null> {
+		const allowed = scope.allowedInstanceKey();
+		if (allowed === null || allowed !== runtimeKey) {
+			log.warn('Refused a local app route for an instance this view is not bound to', {
+				runtimeScope: scope.runtimeScope,
+			});
+			return Promise.resolve(null);
+		}
+		return this.planForRoute(runtimeKey);
+	}
+
 	public whenReadyToServe(): Promise<boolean | null> {
 		if (this.startup === null) throw new Error('The renderer readiness gate is not registered');
 		return this.startup.rendererReadiness;
@@ -174,12 +359,20 @@ export class DesktopLocalAppProtocol {
 		return this.shutdownController.signal;
 	}
 
-	public getActivePlan(): LocalAppRuntimePlan | null {
-		return this.runtimePlans.getActivePlan();
+	public getActivePlan(runtimeScope: string = SINGLE_RUNTIME_SCOPE): LocalAppRuntimePlan | null {
+		return this.runtimePlans.getActivePlan(runtimeScope);
+	}
+
+	public forgetRuntimeScope(runtimeScope: string): void {
+		this.runtimePlans.deactivate(runtimeScope);
 	}
 
 	public findPlanForRoute(runtimeKey: string): LocalAppRuntimePlan | null {
 		return this.runtimePlans.findPlanForRoute(runtimeKey);
+	}
+
+	public resolvePlanForRoute(runtimeKey: string): Promise<LocalAppRuntimePlan | null> {
+		return this.planForRoute(runtimeKey);
 	}
 
 	private planForRoute(runtimeKey: string): Promise<LocalAppRuntimePlan | null> {
@@ -223,17 +416,17 @@ export class DesktopLocalAppProtocol {
 		recordGatewayOriginAnchor(plan.endpoints.apiEndpoint, plan.endpoints.gatewayEndpoint);
 	}
 
-	public activateRuntimePlan(plan: LocalAppRuntimePlan): void {
+	public activateRuntimePlan(plan: LocalAppRuntimePlan, runtimeScope: string): void {
 		this.requireAdmission();
 		this.requireRuntimeOriginsRegistered(plan);
-		this.runtimePlans.activate(plan);
+		this.runtimePlans.activate(plan, runtimeScope);
 		recordGatewayOriginAnchor(plan.endpoints.apiEndpoint, plan.endpoints.gatewayEndpoint);
 		log.info('Activated a local app runtime plan', {instanceKey: plan.instanceKey});
 	}
 
-	public deactivateRuntimePlan(): void {
+	public deactivateRuntimePlan(runtimeScope: string): void {
 		this.requireAdmission();
-		this.runtimePlans.deactivate();
+		this.runtimePlans.deactivate(runtimeScope);
 		log.info('Deactivated the local app runtime plan');
 	}
 
@@ -303,6 +496,9 @@ export class DesktopLocalAppProtocol {
 		this.acceptingRequests = false;
 		this.stopObservingCommittedModuleFiles();
 		this.shutdownController.abort(new LocalAppProtocolShutdownAdmissionError());
+		for (const session of [...this.viewSessions]) {
+			this.unregisterViewSession(session);
+		}
 		if (this.ownsProtocolHandler) {
 			this.ownsProtocolHandler = false;
 			try {

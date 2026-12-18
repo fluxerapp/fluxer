@@ -935,6 +935,7 @@ async function buildPreload() {
 	await Promise.all([
 		esbuild.build(preloadBuildOptions('index.ts', 'index.cjs')),
 		esbuild.build(preloadBuildOptions('LegacyHarvestPreload.ts', 'legacy-harvest.cjs')),
+		esbuild.build(preloadBuildOptions('rail.ts', 'rail.cjs')),
 	]);
 	console.log('Preload script build complete.');
 }

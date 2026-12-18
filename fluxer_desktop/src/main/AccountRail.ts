@@ -1,0 +1,218 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import {isolateBidiText} from '@electron/common/BidiIsolation';
+import {createChildLogger} from '@electron/common/Logger';
+import {RAIL_WIDTH, TITLEBAR_HEIGHT} from '@electron/main/AccountViewFrame';
+import {getNativeLocale, t} from '@electron/main/MainI18n';
+import {
+	DESKTOP_RAIL_CHANNELS,
+	DESKTOP_RAIL_OVERLAY_MAX_WIDTH,
+	type DesktopRailEntry,
+	type DesktopRailState,
+} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
+import {ipcMain, Menu} from 'electron';
+
+const log = createChildLogger('AccountRail');
+
+const RTL_LANGUAGES: ReadonlySet<string> = new Set(['ar', 'fa', 'he', 'ur']);
+
+export interface AccountRailActions {
+	readonly entries: () => ReadonlyArray<DesktopRailEntry>;
+	readonly focus: (railId: string) => void;
+	readonly add: () => void;
+	readonly unload: (railId: string) => void;
+	readonly signOut: (railId: string) => void;
+	readonly move: (railId: string, toIndex: number) => void;
+	readonly canUnload: (railId: string) => boolean;
+	readonly setOverlayWidth: (width: number) => void;
+	readonly theme: () => string;
+	readonly hostWindow: () => Electron.BrowserWindow | null;
+}
+
+const RAIL_THEMES: ReadonlySet<string> = new Set(['dark', 'light', 'coal', 'dark_legacy']);
+
+function railTheme(theme: string): string {
+	return RAIL_THEMES.has(theme) ? theme : 'dark';
+}
+
+function railDirection(): 'ltr' | 'rtl' {
+	const language = getNativeLocale().split('-')[0]?.toLowerCase() ?? '';
+	return RTL_LANGUAGES.has(language) ? 'rtl' : 'ltr';
+}
+
+export class AccountRail {
+	private railContents: Electron.WebContents | null = null;
+	private readonly onFocus = (event: Electron.IpcMainEvent, railId: unknown): void => {
+		if (!this.isRailSender(event) || typeof railId !== 'string') return;
+		this.actions.focus(railId);
+	};
+	private readonly onAdd = (event: Electron.IpcMainEvent): void => {
+		if (!this.isRailSender(event)) return;
+		this.actions.add();
+	};
+	private readonly onMenu = (event: Electron.IpcMainEvent, railId: unknown, anchorY: unknown): void => {
+		if (!this.isRailSender(event) || typeof railId !== 'string') return;
+		this.showMenu(railId, typeof anchorY === 'number' && Number.isFinite(anchorY) ? anchorY : null);
+	};
+	private readonly onReorder = (event: Electron.IpcMainEvent, railId: unknown, toIndex: unknown): void => {
+		if (!this.isRailSender(event) || typeof railId !== 'string') return;
+		if (typeof toIndex !== 'number' || !Number.isSafeInteger(toIndex)) return;
+		this.actions.move(railId, toIndex);
+	};
+	private readonly onOverlay = (event: Electron.IpcMainEvent, width: unknown): void => {
+		if (!this.isRailSender(event) || typeof width !== 'number' || !Number.isFinite(width)) return;
+		this.actions.setOverlayWidth(Math.max(0, Math.min(DESKTOP_RAIL_OVERLAY_MAX_WIDTH, Math.ceil(width))));
+	};
+	private readonly onReady = (event: Electron.IpcMainEvent): void => {
+		if (!this.isRailSender(event)) return;
+		this.publish();
+	};
+
+	public constructor(private readonly actions: AccountRailActions) {
+		ipcMain.on(DESKTOP_RAIL_CHANNELS.focus, this.onFocus);
+		ipcMain.on(DESKTOP_RAIL_CHANNELS.add, this.onAdd);
+		ipcMain.on(DESKTOP_RAIL_CHANNELS.menu, this.onMenu);
+		ipcMain.on(DESKTOP_RAIL_CHANNELS.reorder, this.onReorder);
+		ipcMain.on(DESKTOP_RAIL_CHANNELS.ready, this.onReady);
+		ipcMain.on(DESKTOP_RAIL_CHANNELS.overlay, this.onOverlay);
+	}
+
+	public attach(contents: Electron.WebContents): void {
+		this.railContents = contents;
+		this.publish();
+	}
+
+	public publish(): void {
+		const contents = this.railContents;
+		if (contents === null || contents.isDestroyed()) return;
+		const state: DesktopRailState = {
+			entries: this.actions.entries(),
+			theme: railTheme(this.actions.theme()),
+			direction: railDirection(),
+			labels: {
+				addAccount: t('desktop.tabs.addAccount'),
+				signIn: t('desktop.tabs.signIn'),
+				notLoaded: t('desktop.tabs.notLoaded'),
+				inCallFor: t('desktop.tabs.inCallFor'),
+				accessibleName: t('desktop.tabs.accessibleName'),
+				usernameOnHost: t('desktop.tabs.usernameOnHost'),
+				accounts: t('desktop.tabs.accounts'),
+				mentions: t('desktop.tabs.mentions'),
+				unread: t('desktop.tabs.unread'),
+				inCall: t('desktop.tabs.inCall'),
+				crashed: t('desktop.tabs.crashed'),
+			},
+		};
+		contents.send(DESKTOP_RAIL_CHANNELS.state, state);
+	}
+
+	public focusFromKeyboard(): void {
+		const contents = this.railContents;
+		if (contents === null || contents.isDestroyed()) return;
+		contents.send(DESKTOP_RAIL_CHANNELS.keyboardFocus);
+	}
+
+	public dispose(): void {
+		ipcMain.removeListener(DESKTOP_RAIL_CHANNELS.focus, this.onFocus);
+		ipcMain.removeListener(DESKTOP_RAIL_CHANNELS.add, this.onAdd);
+		ipcMain.removeListener(DESKTOP_RAIL_CHANNELS.menu, this.onMenu);
+		ipcMain.removeListener(DESKTOP_RAIL_CHANNELS.reorder, this.onReorder);
+		ipcMain.removeListener(DESKTOP_RAIL_CHANNELS.ready, this.onReady);
+		ipcMain.removeListener(DESKTOP_RAIL_CHANNELS.overlay, this.onOverlay);
+		this.railContents = null;
+	}
+
+	private isRailSender(event: Electron.IpcMainEvent): boolean {
+		const contents = this.railContents;
+		return (
+			contents !== null && !contents.isDestroyed() && event.sender === contents && event.senderFrame?.parent == null
+		);
+	}
+
+	private popup(menu: Electron.Menu, anchorY: number | null): void {
+		const window = this.actions.hostWindow();
+		if (window === null || window.isDestroyed()) {
+			menu.popup();
+			return;
+		}
+		if (anchorY === null) {
+			menu.popup({window});
+			return;
+		}
+		const height = window.getContentBounds().height;
+		menu.popup({window, x: RAIL_WIDTH, y: Math.round(Math.max(0, Math.min(height, anchorY)))});
+	}
+
+	public showAccountsMenu(): void {
+		const entries = this.actions.entries();
+		const severalHosts =
+			new Set(entries.filter((entry) => entry.state !== 'pending').map((entry) => entry.host)).size > 1;
+		const template: Array<Electron.MenuItemConstructorOptions> = [
+			...entries
+				.filter((entry) => entry.state !== 'pending')
+				.map(
+					(entry): Electron.MenuItemConstructorOptions => ({
+						label: severalHosts
+							? t('desktop.tray.accountWithHost', {
+									name: isolateBidiText(entry.displayName),
+									host: isolateBidiText(entry.host),
+								})
+							: isolateBidiText(entry.displayName),
+						sublabel: t('desktop.tabs.usernameOnHost', {
+							username: isolateBidiText(entry.username),
+							host: isolateBidiText(entry.host),
+						}),
+						type: 'radio',
+						checked: entry.selected,
+						click: () => this.actions.focus(entry.railId),
+					}),
+				),
+			{type: 'separator'},
+			{label: t('desktop.tabs.addAccount'), click: () => this.actions.add()},
+		];
+		try {
+			this.popup(Menu.buildFromTemplate(template), TITLEBAR_HEIGHT);
+		} catch (error) {
+			log.warn('Failed to show the accounts menu', {error});
+		}
+	}
+
+	private showMenu(railId: string, anchorY: number | null): void {
+		const entries = this.actions.entries();
+		const index = entries.findIndex((entry) => entry.railId === railId);
+		const entry = entries[index];
+		if (entry === undefined) return;
+		const template: Array<Electron.MenuItemConstructorOptions> =
+			entry.state === 'pending'
+				? [
+						{label: t('desktop.tabs.menu.open'), click: () => this.actions.focus(railId)},
+						{label: t('desktop.tabs.cancelSignIn'), click: () => this.actions.signOut(railId)},
+					]
+				: [
+						{label: t('desktop.tabs.menu.open'), click: () => this.actions.focus(railId)},
+						{type: 'separator'},
+						{
+							label: t('desktop.tabs.menu.moveUp'),
+							enabled: entries[index - 1]?.groupKey === entry.groupKey,
+							click: () => this.actions.move(railId, index - 1),
+						},
+						{
+							label: t('desktop.tabs.menu.moveDown'),
+							enabled: entries[index + 1]?.groupKey === entry.groupKey,
+							click: () => this.actions.move(railId, index + 1),
+						},
+						{type: 'separator'},
+						{
+							label: t('desktop.tabs.menu.unload'),
+							enabled: this.actions.canUnload(railId),
+							click: () => this.actions.unload(railId),
+						},
+						{label: t('desktop.tabs.menu.signOut'), click: () => this.actions.signOut(railId)},
+					];
+		try {
+			this.popup(Menu.buildFromTemplate(template), anchorY);
+		} catch (error) {
+			log.warn('Failed to show the account rail menu', {error});
+		}
+	}
+}

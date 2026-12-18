@@ -111,6 +111,20 @@ const KEYBIND_COMMAND_VALUES = [
 	'system_switch_account_slot_7',
 	'system_switch_account_slot_8',
 	'system_switch_account_slot_9',
+	'tabs_new',
+	'tabs_close',
+	'tabs_next',
+	'tabs_prev',
+	'tabs_toggle_pin',
+	'tabs_go_to_1',
+	'tabs_go_to_2',
+	'tabs_go_to_3',
+	'tabs_go_to_4',
+	'tabs_go_to_5',
+	'tabs_go_to_6',
+	'tabs_go_to_7',
+	'tabs_go_to_8',
+	'tabs_go_to_9',
 ] as const;
 
 export type KeybindCommand = (typeof KEYBIND_COMMAND_VALUES)[number];
@@ -125,6 +139,18 @@ export const ACCOUNT_SWITCHER_SLOT_ACTIONS: ReadonlyArray<KeybindCommand> = Obje
 	'system_switch_account_slot_7',
 	'system_switch_account_slot_8',
 	'system_switch_account_slot_9',
+]);
+
+export const TAB_SLOT_ACTIONS: ReadonlyArray<KeybindCommand> = Object.freeze([
+	'tabs_go_to_1',
+	'tabs_go_to_2',
+	'tabs_go_to_3',
+	'tabs_go_to_4',
+	'tabs_go_to_5',
+	'tabs_go_to_6',
+	'tabs_go_to_7',
+	'tabs_go_to_8',
+	'tabs_go_to_9',
 ]);
 
 const ACCOUNT_KEYBIND_ACTIONS: ReadonlyArray<KeybindCommand> = Object.freeze([

@@ -2,6 +2,8 @@
 
 import {setDesktopTroubleshootingSettings} from '@electron/common/DesktopConfig';
 import {createChildLogger} from '@electron/common/Logger';
+import {deletePartitionDirectories, findOrphanPartitions} from '@electron/main/AccountBinding';
+import {getAccountViewRegistry} from '@electron/main/AccountViewRegistry';
 import {wipeAllBootState} from '@electron/main/BootState';
 import {getLaunchDesktopTroubleshootingSettings} from '@electron/main/DesktopDebugInfo';
 import {destroyDesktopTray} from '@electron/main/DesktopTray';
@@ -26,6 +28,21 @@ export function relaunchAndExit(): void {
 	app.exit(0);
 }
 
+async function prepareTabsForRestart(): Promise<boolean> {
+	const registry = getAccountViewRegistry();
+	if (registry === null) return true;
+	if (!(await registry.confirmRestartEndingCall('restart'))) {
+		logger.info('Restart cancelled to keep the call');
+		return false;
+	}
+	await registry.prepareRestart();
+	return true;
+}
+
+export async function restartApp(): Promise<void> {
+	if (await prepareTabsForRestart()) relaunchAndExit();
+}
+
 export function setHardwareAccelerationDisabled(disable: boolean): void {
 	if (process.platform === 'darwin') {
 		setDesktopTroubleshootingSettings({disableHardwareAcceleration: false});
@@ -36,19 +53,24 @@ export function setHardwareAccelerationDisabled(disable: boolean): void {
 	logger.info('Hardware acceleration setting persisted', {disable});
 }
 
-export function setHardwareAccelerationDisabledAndRestart(disable: boolean): void {
-	setHardwareAccelerationDisabled(disable);
-	if (process.platform === 'darwin') {
-		return;
-	}
-	logger.info('Restarting to apply hardware acceleration change', {disable});
+async function applyAndRestart(apply: () => void): Promise<void> {
+	if (!(await prepareTabsForRestart())) return;
+	apply();
 	relaunchAndExit();
 }
 
+export function setHardwareAccelerationDisabledAndRestart(disable: boolean): void {
+	if (process.platform === 'darwin') {
+		setHardwareAccelerationDisabled(disable);
+		return;
+	}
+	logger.info('Restarting to apply hardware acceleration change', {disable});
+	void applyAndRestart(() => setHardwareAccelerationDisabled(disable));
+}
+
 export function setModuleUpdatesDisabledAndRestart(disable: boolean): void {
-	setDesktopTroubleshootingSettings({disableModuleUpdates: disable});
 	logger.info('Restarting to apply module updates change', {disable});
-	relaunchAndExit();
+	void applyAndRestart(() => setDesktopTroubleshootingSettings({disableModuleUpdates: disable}));
 }
 
 function reloadMainWindow(): void {
@@ -58,26 +80,15 @@ function reloadMainWindow(): void {
 		return;
 	}
 	logger.info('Reloading main window (ignoring cache)');
+	const registry = getAccountViewRegistry();
+	if (registry !== null) {
+		registry.reloadActive(true);
+		return;
+	}
 	mainWindow.webContents.reloadIgnoringCache();
 }
 
-async function resetAppDataAndRestart(): Promise<void> {
-	const mainWindow = getMainWindow();
-	const choice = await dialog.showMessageBox(mainWindow ?? new BrowserWindow({show: false}), {
-		type: 'warning',
-		buttons: [t('desktop.troubleshooting.resetConfirm'), t('desktop.troubleshooting.resetCancel')],
-		defaultId: 1,
-		cancelId: 1,
-		title: t('desktop.troubleshooting.resetTitle'),
-		message: t('desktop.troubleshooting.resetMessage'),
-		detail: t('desktop.troubleshooting.resetDetail'),
-		noLink: true,
-	});
-	if (choice.response !== 0) {
-		logger.info('App data reset cancelled by user');
-		return;
-	}
-	const partition = mainWindow?.webContents.session ?? session.defaultSession;
+async function clearSessionData(partition: Electron.Session): Promise<void> {
 	try {
 		await partition.clearStorageData();
 		logger.info('Cleared session storage data');
@@ -101,6 +112,34 @@ async function resetAppDataAndRestart(): Promise<void> {
 		logger.info('Cleared HTTP auth cache');
 	} catch (error) {
 		logger.warn('Failed to clear HTTP auth cache', {error});
+	}
+}
+
+async function resetAppDataAndRestart(): Promise<void> {
+	const mainWindow = getMainWindow();
+	const choice = await dialog.showMessageBox(mainWindow ?? new BrowserWindow({show: false}), {
+		type: 'warning',
+		buttons: [t('desktop.troubleshooting.resetConfirm'), t('desktop.troubleshooting.resetCancel')],
+		defaultId: 1,
+		cancelId: 1,
+		title: t('desktop.troubleshooting.resetTitle'),
+		message: t('desktop.troubleshooting.resetMessage'),
+		detail: t('desktop.troubleshooting.resetDetail'),
+		noLink: true,
+	});
+	if (choice.response !== 0) {
+		logger.info('App data reset cancelled by user');
+		return;
+	}
+	if (!(await prepareTabsForRestart())) return;
+	const registry = getAccountViewRegistry();
+	for (const partition of [session.defaultSession, ...(registry?.accountSessions() ?? [])]) {
+		await clearSessionData(partition);
+	}
+	if (registry === null) {
+		const userDataPath = app.getPath('userData');
+		const deleted = deletePartitionDirectories(userDataPath, findOrphanPartitions(userDataPath, new Set()));
+		logger.info('Deleted the account partitions of tabs', {count: deleted.length});
 	}
 	await wipeAllBootState(app.getPath('userData'));
 	logger.info('Cleared boot state');

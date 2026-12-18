@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {Routes} from '@app/app/Routes';
 import Accessibility, {ChannelTypingIndicatorMode} from '@app/features/accessibility/state/Accessibility';
 import {ChannelSettingsModal} from '@app/features/app/components/dialogs/LoadableSettingsModals';
 import styles from '@app/features/app/components/layout/ChannelItem.module.css';
@@ -35,6 +36,8 @@ import {ChannelCreateModal} from '@app/features/channel/components/modals/Channe
 import {getTypingText, usePresentableTypingUsers} from '@app/features/channel/components/TypingUsers';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
+import {openRouteInLocationTab} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
+import {isDesktopTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {hasForumUnread} from '@app/features/forum/state/ForumReadState';
 import type {Guild} from '@app/features/guild/models/Guild';
 import {
@@ -830,6 +833,11 @@ export const ChannelItem = observer(
 				aria-expanded={channelIsCategory ? !isCollapsed : undefined}
 				className={channelItemClassName}
 				onClick={handleSelect}
+				onOpenInBackground={
+					isDesktopTabsActive() && !channelIsCategory && !channelIsVoice
+						? () => openRouteInLocationTab(Routes.guildChannel(guild.id, channel.id), {background: true})
+						: undefined
+				}
 				onDoubleClick={handleDoubleClick}
 				onContextMenu={handleContextMenu}
 				onKeyDown={handleKeyDown}

@@ -94,12 +94,21 @@ export class DesktopUpdateRun {
 				await this.options.openDownloadsPage();
 				return;
 			}
+			if (!(await this.confirmEndingCall())) return;
 			await this.applyShell(check, startedAt);
 			return;
 		}
 		if (check.modulesReady) {
+			if (!(await this.confirmEndingCall())) return;
 			await this.applyModulesInPlace(check, startedAt);
 		}
+	}
+
+	private async confirmEndingCall(): Promise<boolean> {
+		const {getAccountViewRegistry} = await import('@electron/main/AccountViewRegistry');
+		const confirmed = (await getAccountViewRegistry()?.confirmRestartEndingCall('update')) ?? true;
+		if (!confirmed) this.options.logger.info('Kept the update staged until the call ends');
+		return confirmed;
 	}
 
 	private async stageShell(probe: DesktopUpdateProbe): Promise<boolean> {
@@ -163,11 +172,18 @@ export class DesktopUpdateRun {
 	}
 
 	private async flushBootState(): Promise<void> {
-		const [{requestBootStateFlush}, {getMainWindow}] = await Promise.all([
+		const [{requestBootStateFlush}, {getAppContents}, {getAccountViewRegistry}] = await Promise.all([
 			import('@electron/main/BootState'),
 			import('@electron/main/Window'),
+			import('@electron/main/AccountViewRegistry'),
 		]);
-		const result = await requestBootStateFlush(getMainWindow()?.webContents ?? null, BOOT_STATE_FLUSH_TIMEOUT_MS);
+		const registry = getAccountViewRegistry();
+		if (registry !== null) {
+			await registry.flushBootStateAll(BOOT_STATE_FLUSH_TIMEOUT_MS);
+			this.options.logger.info('Flushed the boot state of every loaded account view before applying the update');
+			return;
+		}
+		const result = await requestBootStateFlush(getAppContents(), BOOT_STATE_FLUSH_TIMEOUT_MS);
 		this.options.logger.info('Flushed the boot state before applying the update', {result});
 	}
 

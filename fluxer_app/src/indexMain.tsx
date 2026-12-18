@@ -9,6 +9,7 @@ import {
 import {installRuntimeConfigEffects} from '@app/features/app/state/RuntimeConfigEffects';
 import {captureAccountHandoffFromLocation} from '@app/features/auth/state/AccountHandoffCapture';
 import {whenBootFrameSettled} from '@app/features/boot_state/BootFrameGate';
+import {installDesktopTabsStorageBridge} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {installImageRetention} from '@app/features/messaging/utils/ImageRetention';
 import {startAppStorage} from '@app/features/platform/state/AppStorageBootstrap';
 import {installBrowserStorageAccessProtection} from '@app/features/platform/state/ProtectedWebStorage';
@@ -37,6 +38,7 @@ async function bootstrap(): Promise<void> {
 	configure({disableErrorBoundaries: true, enforceActions: 'observed'});
 
 	installRuntimeConfigEffects();
+	installDesktopTabsStorageBridge();
 	installImageRetention(document);
 	const passkeyBridgeSide =
 		window.location.pathname === PASSKEY_BRIDGE_PATH ? await loadDocumentDomainMigrationSide() : null;

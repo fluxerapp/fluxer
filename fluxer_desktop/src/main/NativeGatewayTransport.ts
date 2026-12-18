@@ -10,6 +10,7 @@ import {
 	type GatewaySocketBoundary,
 	warmGatewaySocketTransport,
 } from '@electron/main/GatewaySocketNativeBoundary';
+import {getDesktopLocalAppProtocol} from '@electron/main/LocalAppProtocol';
 import {
 	requireNativeGatewayCloseRequest,
 	requireNativeGatewayConnectionId,
@@ -25,6 +26,7 @@ import {
 	type RendererDocumentOwner,
 	type RendererDocumentOwnerWatcher,
 } from '@electron/main/RendererDocumentOwnership';
+import {isTabsModeActive, tabsBindingFor} from '@electron/main/TabsViewLookup';
 import {websocketHTTPOrigin} from '@electron/main/WebSocketOrigin';
 import {
 	NATIVE_GATEWAY_TRANSPORT_CHANNELS,
@@ -55,6 +57,14 @@ interface DesktopNativeGatewayTransportDependencies {
 	readonly requireCleartextGatewayAddress: (httpOrigin: string) => Promise<string>;
 	readonly resolveProxy: (event: RendererDocumentIpcEvent, url: string) => Promise<string>;
 	readonly hasTrustedInstanceCertificate: (httpOrigin: string) => boolean;
+	readonly gatewayAllowedForSender: (sender: Electron.WebContents, url: string) => boolean;
+}
+
+class NativeGatewayTransportBindingError extends Error {
+	public constructor() {
+		super('The gateway does not belong to the instance this view is bound to');
+		this.name = 'NativeGatewayTransportBindingError';
+	}
 }
 
 class NativeGatewayTransportUnavailableError extends Error {
@@ -243,6 +253,9 @@ export class DesktopNativeGatewayTransport {
 		}
 		const owner = this.dependencies.rendererDocumentOwners.capture(event, RENDERER_CONTEXT);
 		const {connectionId, url} = requireNativeGatewayCreateRequest(request);
+		if (!this.dependencies.gatewayAllowedForSender(event.sender, url)) {
+			throw new NativeGatewayTransportBindingError();
+		}
 		if (this.connections.has(connectionId) || this.reservedConnections.has(connectionId)) {
 			throw new DuplicateNativeGatewayTransportConnectionError(connectionId);
 		}
@@ -434,5 +447,22 @@ export function createDesktopNativeGatewayTransport(
 			getDesktopOutboundHTTP().requireCleartextTransportAddress(httpOrigin),
 		resolveProxy: (event, url) => event.sender.session.resolveProxy(url),
 		hasTrustedInstanceCertificate: (httpOrigin) => getDesktopInstanceCertificates().trustedFor(httpOrigin) !== null,
+		gatewayAllowedForSender,
 	});
+}
+
+function gatewayAllowedForSender(sender: Electron.WebContents, url: string): boolean {
+	if (!isTabsModeActive()) {
+		return true;
+	}
+	const instanceKey = tabsBindingFor(sender)?.instanceKey;
+	if (instanceKey == null) {
+		return false;
+	}
+	const gatewayEndpoint = getDesktopLocalAppProtocol().findPlanForRoute(instanceKey)?.endpoints.gatewayEndpoint;
+	if (gatewayEndpoint == null) {
+		return false;
+	}
+	const allowed = websocketHTTPOrigin(gatewayEndpoint);
+	return allowed !== null && allowed === websocketHTTPOrigin(url);
 }

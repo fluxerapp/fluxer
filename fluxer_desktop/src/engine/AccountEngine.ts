@@ -140,6 +140,7 @@ export class AccountEngine {
 	private hintTimer: EngineTimer | null = null;
 	private reattachTimer: EngineTimer | null = null;
 	private readonly orphans = new Set<string>();
+	private shellHolds = new Set<string>();
 	private healthTimer: EngineTimer | null = null;
 	private shuttingDown = false;
 	private records = new Map<string, EngineAccountRecord>();
@@ -181,6 +182,9 @@ export class AccountEngine {
 				return;
 			case 'power':
 				this.handlePower(message.event);
+				return;
+			case 'shellHolds':
+				this.setShellHolds(message.accountKeys);
 				return;
 			case 'shutdown':
 				this.shutdown();
@@ -355,7 +359,7 @@ export class AccountEngine {
 				if (this.sessions.get(session.accountKey) !== session) {
 					continue;
 				}
-				session.start({held: session.accountKey === this.foregroundHint});
+				session.start({held: session.accountKey === this.foregroundHint || this.shellHolds.has(session.accountKey)});
 				this.publisher.update(session.summary());
 			}
 			if (index < sessions.length) {
@@ -476,7 +480,7 @@ export class AccountEngine {
 		this.orphans.clear();
 		for (const accountKey of orphans) {
 			const session = this.sessions.get(accountKey);
-			if (session !== undefined && accountKey !== this.foregroundHint) {
+			if (session !== undefined && accountKey !== this.foregroundHint && !this.shellHolds.has(accountKey)) {
 				void session.serialize(() => session.releaseHold());
 			}
 		}
@@ -497,8 +501,22 @@ export class AccountEngine {
 		}
 		const hint = this.foregroundHint;
 		this.foregroundHint = null;
-		if (hint !== null) {
+		if (hint !== null && !this.shellHolds.has(hint)) {
 			this.sessions.get(hint)?.releaseHold();
+		}
+	}
+
+	private setShellHolds(accountKeys: ReadonlyArray<string>): void {
+		const previous = this.shellHolds;
+		this.shellHolds = new Set(accountKeys.filter((accountKey) => typeof accountKey === 'string'));
+		for (const accountKey of this.shellHolds) {
+			const session = this.sessions.get(accountKey);
+			if (session !== undefined && !previous.has(accountKey)) void session.serialize(() => session.claimForeground());
+		}
+		for (const accountKey of previous) {
+			const session = this.sessions.get(accountKey);
+			if (session === undefined || this.shellHolds.has(accountKey) || accountKey === this.foregroundHint) continue;
+			void session.serialize(() => session.releaseHold());
 		}
 	}
 

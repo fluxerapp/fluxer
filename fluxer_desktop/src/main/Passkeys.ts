@@ -6,6 +6,7 @@ import {getDesktopLocalAppProtocol} from '@electron/main/LocalAppProtocol';
 import {httpOriginSource} from '@electron/main/LocalAppRuntimePlans';
 import {isLocalAppURL} from '@electron/main/LocalAppURL';
 import {webAuthnErrorName} from '@electron/main/PasskeyNativeErrors';
+import {isTabsModeActive, tabsBindingFor} from '@electron/main/TabsViewLookup';
 import {isOfficialInstanceHost} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 import type {
 	create as nativeCreateFn,
@@ -284,6 +285,27 @@ const sharesInstanceSite = (webAppOrigin: string, apiOrigin: string): boolean =>
 	return isOfficialInstanceHost(webAppOrigin) && isOfficialInstanceHost(apiOrigin);
 };
 
+class PasskeyInstanceBindingError extends Error {
+	public constructor() {
+		super('Passkey ceremonies are only allowed for the instance this view is bound to');
+		this.name = 'PasskeyInstanceBindingError';
+	}
+}
+
+const ceremonyInstanceKey = (event: IpcMainInvokeEvent, requested: string | null): string | null => {
+	if (!isTabsModeActive()) {
+		return requested;
+	}
+	const binding = tabsBindingFor(event.sender);
+	if (binding === null || binding.instanceKey === null) {
+		throw new PasskeyInstanceBindingError();
+	}
+	if (requested !== null && requested !== binding.instanceKey) {
+		throw new PasskeyInstanceBindingError();
+	}
+	return binding.instanceKey;
+};
+
 const instanceWebAppOrigin = (instanceKey: string | null): string | null => {
 	const protocol = getDesktopLocalAppProtocol();
 	const plan = instanceKey == null ? protocol.getActivePlan() : protocol.findPlanForRoute(instanceKey);
@@ -304,7 +326,9 @@ const instanceWebAppOrigin = (instanceKey: string | null): string | null => {
 
 const eventOrigin = (event: IpcMainInvokeEvent, instanceKey: string | null): string | undefined => {
 	const frameUrl = event.senderFrame?.url || event.sender.getURL();
-	const origin = isLocalAppURL(frameUrl) ? instanceWebAppOrigin(instanceKey) : httpOriginSource(frameUrl);
+	const origin = isLocalAppURL(frameUrl)
+		? instanceWebAppOrigin(ceremonyInstanceKey(event, instanceKey))
+		: httpOriginSource(frameUrl);
 	return origin ?? undefined;
 };
 

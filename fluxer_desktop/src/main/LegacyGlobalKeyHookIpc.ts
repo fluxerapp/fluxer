@@ -10,6 +10,7 @@ import type {
 	HookEvent,
 } from '@electron/main/GlobalShortcutsEngine';
 import {requirePrivilegedRendererDocumentSender} from '@electron/main/PrivilegedRendererDocuments';
+import {isActiveTabContents, isForegroundTabContents} from '@electron/main/TabsViewLookup';
 import {ipcMain} from 'electron';
 
 const MAX_LEGACY_ID_LENGTH = 512;
@@ -158,6 +159,33 @@ export class LegacyGlobalKeyHookAdapter implements GlobalShortcutsConsumer {
 	}
 }
 
+function readKeybindTransition(payload: unknown): {readonly id: string; readonly type: 'keydown' | 'keyup'} | null {
+	if (typeof payload !== 'object' || payload === null) return null;
+	const {id, type} = payload as {readonly id?: unknown; readonly type?: unknown};
+	if (typeof id !== 'string' || (type !== 'keydown' && type !== 'keyup')) return null;
+	return {id, type};
+}
+
+function createTabRoutedSender(sender: Electron.WebContents): (channel: string, payload: unknown) => void {
+	const deliveredPresses = new Set<string>();
+	return (channel, payload) => {
+		if (sender.isDestroyed()) return;
+		if (channel !== 'global-keybind-triggered') {
+			if (isActiveTabContents(sender)) sender.send(channel, payload);
+			return;
+		}
+		const transition = readKeybindTransition(payload);
+		if (transition === null) return;
+		if (transition.type === 'keydown') {
+			if (!isForegroundTabContents(sender)) return;
+			deliveredPresses.add(transition.id);
+		} else if (!deliveredPresses.delete(transition.id)) {
+			return;
+		}
+		sender.send(channel, payload);
+	};
+}
+
 export function registerLegacyGlobalKeyHookHandlers(
 	engine: GlobalShortcutsEngine,
 	adapter: LegacyGlobalKeyHookAdapter,
@@ -165,10 +193,7 @@ export function registerLegacyGlobalKeyHookHandlers(
 ): void {
 	const ensureClient = (sender: Electron.WebContents): void => {
 		const senderId = sender.id;
-		const send = (channel: string, payload: unknown): void => {
-			if (!sender.isDestroyed()) sender.send(channel, payload);
-		};
-		if (!adapter.attach(senderId, send)) return;
+		if (!adapter.attach(senderId, createTabRoutedSender(sender))) return;
 		host.watchSender(sender, () => {
 			adapter.detach(senderId);
 			void engine.refreshHooks();

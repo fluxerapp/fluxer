@@ -42,6 +42,7 @@ interface DesktopLocalAppRequestHandlerDependencies {
 	readonly resourceProxyClient: DesktopLocalAppProxyClient;
 	readonly runtimePlans: LocalAppRequestRuntimePlans;
 	readonly shutdownSignal: AbortSignal;
+	readonly acceptsAttachmentWindow: (webContentsId: number) => boolean;
 }
 
 function isBlockedProxyDocumentDestination(destination: string): boolean {
@@ -76,6 +77,7 @@ export class DesktopLocalAppRequestHandler {
 			proxyClient: dependencies.resourceProxyClient,
 			runtimePlans: dependencies.runtimePlans,
 			attachmentAuthorization: getApiAttachmentAuthorization(),
+			acceptsAttachmentWindow: dependencies.acceptsAttachmentWindow,
 		});
 		this.fileRequestHandler = new DesktopLocalAppFileRequestHandler({
 			files: dependencies.files,

@@ -3,6 +3,7 @@
 import {DESKTOP_APP_ORIGIN} from '@electron/common/Constants';
 import {createChildLogger} from '@electron/common/Logger';
 import {RendererDocumentOwnerFactory} from '@electron/main/RendererDocumentOwner';
+import {isTabsModeActive, tabsBindingFor} from '@electron/main/TabsViewLookup';
 import {isAppDocumentWindowContents, isTrustedOrigin} from '@electron/main/Window';
 import type {IpcMainInvokeEvent} from 'electron';
 
@@ -15,9 +16,12 @@ class UntrustedRendererDocumentSenderError extends Error {
 	}
 }
 
-export function isPrivilegedRendererDocumentSender(event: Pick<IpcMainInvokeEvent, 'senderFrame'>): boolean {
+export function isPrivilegedRendererDocumentSender(event: Pick<IpcMainInvokeEvent, 'senderFrame' | 'sender'>): boolean {
 	const frame = event.senderFrame;
 	if (frame == null) {
+		return false;
+	}
+	if (isTabsModeActive() && tabsBindingFor(event.sender) === null) {
 		return false;
 	}
 	try {

@@ -1879,6 +1879,11 @@ msgstr "{displayedUnreadDmCount, plural, one {# mesazh direkt i palexuar} other 
 msgid "{displayName} is now your friend!"
 msgstr "{displayName} tani është miku yt!"
 
+#. Desktop tabs. Accessible name of an account on the rail. {host} is the instance host such as fluxer.com.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "{displayName} on {host}"
+msgstr ""
+
 #. Toast title announcing an incoming friend request.
 #: src/features/ui/state/Notification.ts
 msgid "{displayName} sent you a friend request"
@@ -2195,6 +2200,21 @@ msgstr "Skedari i {label} është shumë i madh. Zgjidh një skedar më të vog�
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/hooks/useGuildImageAssetField.tsx
 msgid "{label} images cannot be animated. Use a static image."
 msgstr "Imazhet e {label} nuk mund të jenë të animuara. Përdor një imazh statik."
+
+#. Desktop tabs. Accessible name of a tab with unread mentions. {label} is the tab name such as a channel name.
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+msgid "{label}, {count, plural, one {# mention} other {# mentions}}"
+msgstr ""
+
+#. Desktop tabs. Accessible name of a tab whose channel has your ongoing call. {label} is the tab name, possibly followed by its unread state.
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+msgid "{label}, in a call"
+msgstr ""
+
+#. Desktop tabs. Accessible name of a tab with unread messages. {label} is the tab name.
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+msgid "{label}, unread messages"
+msgstr ""
 
 #: src/features/user/components/modals/tabs/LanguageTab.tsx
 msgid "{languageName} flag"
@@ -3049,11 +3069,26 @@ msgstr "{username} ndoqi {name} në këtë kanal. Mesazhet e publikuara atje do 
 msgid "{username} has left the group."
 msgstr "{username} u largua nga grupi."
 
+#. Desktop tabs. Body of the leave call dialog. {channel} is the channel name.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "{username} is in a call in {channel}."
+msgstr ""
+
+#. Desktop tabs. Body of the leave call dialog when the call has no channel name. {username} is the account.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "{username} is in a call."
+msgstr ""
+
 #. Plain text of the system message posted when someone goes on stage in a stage channel.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 #: src/features/voice/components/stage/StageSystemMessage.tsx
 msgid "{username} is now on stage."
 msgstr "{username} tani është në skenë."
+
+#. Desktop tabs. Second tooltip line on the account rail. {host} is the instance host such as fluxer.com.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "{username} on {host}"
+msgstr ""
 
 #. Option under "Theme to edit" for the current account's own theme. {username} is the account's username and {instanceName} is the instance it is on, like fluxer.app.
 #: src/features/theme_settings/components/ThisAccountSection.tsx
@@ -3943,6 +3978,7 @@ msgstr "Llogaria u pezullua"
 msgid "Account too new"
 msgstr "Llogari shumë e re"
 
+#. Desktop tabs. Accessible name of the account rail on the left edge of the window.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Short heading in the keyboard shortcuts cheatsheet for shortcuts that switch between signed-in accounts.
@@ -4245,9 +4281,12 @@ msgid "Add action."
 msgstr "Shto veprim."
 
 #. Button on the startup screen shown when the current account's instance is offline or not responding. Restarts the app signed out so the person can sign in to an account on any instance. The current account stays saved.
+#. Desktop tabs. Button and tooltip at the bottom of the account rail that starts signing in to another account.
 #. Last tile in the account switcher grid, and the title of the step it opens, where another saved account is added by signing in or registering.
 #: src/features/app/components/BootstrapErrorScreen.tsx
+#: src/features/app/components/floating/UserAreaPopout.tsx
 #: src/features/auth/components/accounts/account_switcher_modal/AccountSwitcherAuthFlow.tsx
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Add an account"
 msgstr "Shto një llogari"
 
@@ -7009,8 +7048,10 @@ msgstr "Larg"
 
 #. Accessible label of the back button on the Plutonium page in the mobile layout.
 #. Button in the Operator Pass checkout dialog that goes back to the previous step.
+#. Desktop tabs. Button that goes back in the history of the current tab.
 #: src/features/auth/flow/IpAuthorizationScreen.tsx
 #: src/features/connection/components/modals/AddConnectionModal.tsx
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/guild/components/modals/add_guild_modal/GuildCreateForm.tsx
 #: src/features/guild/components/modals/add_guild_modal/GuildJoinForm.tsx
 #: src/features/guild/components/modals/add_guild_modal/TemplateImportForm.tsx
@@ -7583,10 +7624,12 @@ msgstr "Shto mesazhe te faqerojtësit për t'i ruajtur për më vonë."
 msgid "Bookmarked."
 msgstr "U shtua te faqerojtësit."
 
+#. Desktop tabs. Label of a tab showing saved messages.
 #. Short label in the bookmarks bottom sheet. Keep it concise.
 #. Short label in the saved messages page. Keep it concise.
 #. Tab label in the inbox popout listing the user bookmarks.
 #: src/features/channel/components/modals/BookmarksBottomSheet.tsx
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/messaging/components/pages/SavedMessagesPage.tsx
 #: src/features/messaging/components/popouts/InboxPopout.tsx
 msgid "Bookmarks"
@@ -8218,6 +8261,7 @@ msgstr "Skedarët nuk mund të ngarkohen këtu"
 #. Button that closes the device logout confirmation without changes.
 #. Button that closes the regenerate backup codes confirmation without changes.
 #. Button that closes the reset app data confirmation without changing anything.
+#. Desktop tabs. Button that closes a dialog without doing anything.
 #. Generic secondary-button label that dismisses a modal/sheet/form without saving.
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/auth/components/modals/AccountDeleteModal.tsx
@@ -8253,6 +8297,7 @@ msgstr "Skedarët nuk mund të ngarkohen këtu"
 #: src/features/moderation/components/modals/RemoveTimeoutModal.tsx
 #: src/features/moderation/components/modals/TimeoutMemberModal.tsx
 #: src/features/platform/crash_reports/ResetAppDataDialog.tsx
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/theme/components/modals/ThemeAcceptModal.tsx
 #: src/features/user/components/modals/BouncedEmailChangeModal.tsx
 #: src/features/user/components/modals/EmailChangeModal.tsx
@@ -8306,6 +8351,13 @@ msgstr "Anulo kërkesën"
 #: src/features/app/components/dialogs/components/plutonium/SubscriptionActions.tsx
 msgid "Cancel scheduled switch"
 msgstr "Anulo ndërrimin e planifikuar"
+
+#. Desktop tabs. Button in the window title bar while adding another account. Closes the sign-in screen and goes back to the account that was open before.
+#. Desktop tabs. Menu item on the account being signed in that stops the sign-in and removes it from the rail.
+#: src/features/desktop_tabs/components/PendingSignInCancel.tsx
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Cancel sign-in"
+msgstr ""
 
 #. Billing button that starts subscription cancellation.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -10124,6 +10176,27 @@ msgstr "Mbyll shikuesin e medias"
 msgid "Close modal"
 msgstr "Mbyll dritaren"
 
+#. Desktop tabs. Tab menu item that closes every other tab except pinned tabs.
+#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+msgid "Close other tabs"
+msgstr ""
+
+#. Desktop tabs. Button on a tab that closes it.
+#. Desktop tabs. Tab menu item that closes the tab.
+#. Keyboard shortcut label for desktop tabs. Closes the current tab.
+#. macOS File menu item in desktop tabs mode. Closes the current tab.
+#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/input/state/InputKeybind.ts
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Close tab"
+msgstr ""
+
+#. Desktop tabs. Tab menu item that closes the tabs after this one except pinned tabs.
+#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+msgid "Close tabs to the right"
+msgstr ""
+
 #. Body of the close confirmation alert for a group DM. Reassures that the DM can be reopened.
 #: src/features/channel/components/direct_message/useDMListItemHandlers.tsx
 msgid "Close this group DM? You can reopen it anytime."
@@ -10145,8 +10218,11 @@ msgid "Close to tray"
 msgstr "Mbyll në hapësirën e sistemit"
 
 #. Button label in a popped-out voice window titlebar that closes the popped-out window.
+#. Desktop tabs. Window button above an account that crashed.
 #. Short label in the app layout native titlebar.
+#. macOS File menu item in desktop tabs mode. Closes the window.
 #: src/features/app/components/layout/NativeWindowControls.tsx
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/ui/popout_window/PopoutTitlebar.tsx
 msgid "Close window"
 msgstr "Mbyll dritaren"
@@ -12394,6 +12470,11 @@ msgstr "Formulari i raportimit nuk u ngarkua dot."
 #: src/features/guild/components/modals/add_guild_modal/TemplateImportForm.tsx
 msgid "Couldn't load the template automatically. Open the link below in your browser, then copy the entire JSON response and paste it into the box."
 msgstr "Shablloni nuk u ngarkua dot automatikisht. Hap lidhjen më poshtë në shfletues, pastaj kopjo të gjithë përgjigjen JSON dhe ngjite në kuti."
+
+#. Shown in the inbox under another signed-in account when its recent mentions could not be loaded.
+#: src/features/messaging/components/popouts/inbox/OtherAccountsInboxSection.tsx
+msgid "Couldn't load this account's mentions."
+msgstr "Përmendjet e kësaj llogarie nuk u ngarkuan dot."
 
 #: src/features/user/components/modals/tabs/applications_tab/ApplicationDetail.tsx
 msgid "Couldn't load this application"
@@ -17464,11 +17545,13 @@ msgstr "Shpjego problemin për të dërguar raportimin."
 msgid "Explicit content filter setting"
 msgstr "Cilësimi i filtrit të përmbajtjes eksplicite"
 
+#. Desktop tabs. Label of a tab showing the Explore page where people find communities.
 #. Join source label on the community members page. Shown when the member found the community in Explore.
 #. Name of the Explore page, shown in an inline chat link that opens it.
 #. Short label in the Explore page header.
 #: src/features/app/components/layout/DiscoveryGuildHeader.tsx
 #: src/features/channel/components/guild_members_page/MemberTableRow.tsx
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/navigation/utils/AppPageLinks.ts
 msgid "Explore"
 msgstr "Eksploro"
@@ -17982,8 +18065,10 @@ msgstr "GIF-et e preferuara"
 msgid "Favorite group DM"
 msgstr "Shto bisedën e grupit te të preferuarat"
 
+#. Desktop tabs. Label of a tab showing favorites.
 #. Name of Favorites, the collection of images, GIFs, videos, stickers and links someone keeps. Used as a tab, a heading and a settings tab.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Favorites"
@@ -18414,6 +18499,30 @@ msgstr "Fluxer nuk ka leje të shkruajë në këtë dosje. Zgjidh një dosje tje
 msgid "Fluxer Labs"
 msgstr "Fluxer Labs"
 
+#. Body of the restart dialog when turning desktop tabs off.
+#. Desktop tabs. Body of the dialog shown before turning tabs off.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Fluxer needs to restart to turn tabs off."
+msgstr ""
+
+#. Body of the restart dialog when turning desktop tabs off while a call is active.
+#. Desktop tabs. Body of the dialog shown before turning tabs off while a call is active.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Fluxer needs to restart to turn tabs off. Your call will end."
+msgstr ""
+
+#. Body of the restart dialog when turning desktop tabs on.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Fluxer needs to restart to turn tabs on."
+msgstr ""
+
+#. Body of the restart dialog when turning desktop tabs on while a call is active.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Fluxer needs to restart to turn tabs on. Your call will end."
+msgstr ""
+
 #. Description of the switch that keeps copies of favorites on this computer.
 #: src/features/favorites/components/FavoritesSettings.tsx
 msgid "Fluxer saves every favorite as a file in a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
@@ -18818,10 +18927,12 @@ msgstr "Formularët"
 msgid "Forum"
 msgstr "Forum"
 
+#. Desktop tabs. Button that goes forward in the history of the current tab.
 #. Message context menu item that opens the forward-to-channel picker.
 #. Tooltip on the forward button in the inline message hover action bar.
 #: src/features/channel/components/MessageActionBar.tsx
 #: src/features/channel/components/MessageActionMenu.tsx
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 msgid "Forward"
 msgstr "Përcill"
 
@@ -18983,12 +19094,14 @@ msgstr "Emri i përdoruesit i mikut"
 msgid "Friendly bot"
 msgstr "Bot miqësor"
 
+#. Desktop tabs. Label of a tab showing the friends list.
 #. Quick switcher tab label that lists friends.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Sidebar home button tooltip when the instance turns direct messages off but keeps friends.
 #: src/features/app/components/layout/sidebar_nav/FluxerButton.tsx
 #: src/features/channel/components/direct_message/DirectMessageList.tsx
 #: src/features/connection/components/modals/EditConnectionModal.tsx
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/search/utils/QuickSwitcherModalUtils.tsx
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Friends"
@@ -19826,6 +19939,11 @@ msgstr "Shko te hyrja"
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Go to sixth community"
 msgstr "Shko te komuniteti i gjashtë"
+
+#. Keyboard shortcut label for desktop tabs. {number} is the tab position from 1 to 9.
+#: src/features/input/state/InputKeybind.ts
+msgid "Go to tab {number}"
+msgstr ""
 
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
@@ -21240,9 +21358,16 @@ msgstr "Në modalitetin „Sistemi operativ“, fjalorët e listuar më sipër j
 msgid "In a browser, push-to-talk only works while the {PRODUCT_NAME} tab is focused. Install the desktop app for system-wide push-to-talk."
 msgstr "Në shfletues, shtyp-për-të-folur funksionon vetëm kur skeda e {PRODUCT_NAME} është në fokus. Instalo aplikacionin për desktop për shtyp-për-të-folur në gjithë sistemin."
 
+#. Desktop tabs. Part of the accessible name of an account on the rail that is in a call.
 #: src/features/app/components/floating/UserAreaPopout.tsx
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "In a call"
 msgstr "Në një thirrje"
+
+#. Desktop tabs. Third tooltip line on the account rail. {duration} is a timer such as 4:05 or 1:02:30.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "In a call for {duration}"
+msgstr ""
 
 #. Tooltip on the anonymous poll icon in a small group, when the vote counts are shown while the poll is open. Others could work out how you voted from which count went up.
 #: src/features/messaging/components/poll/PollPrivacyLine.tsx
@@ -22739,6 +22864,7 @@ msgstr "Grafiku i vonesës"
 
 #. Button label that dismisses the update modal without taking action.
 #. Button that closes the restart prompt without restarting.
+#. Desktop tabs. Button that postpones the update so the call continues.
 #. Native desktop dialog button that closes an update dialog without updating.
 #. Short label in the desktop settings tab. Keep it concise.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -22834,7 +22960,9 @@ msgstr "Të largohesh nga {threadName}? Është private, prandaj mund të kthehe
 msgid "Leave blank for a random username"
 msgstr "Lëre bosh për një emër përdoruesi të rastësishëm"
 
+#. Desktop tabs. Confirm button that ends the call and continues.
 #. Destructive button in the mobile direct-call lobby bottom sheet. Disconnects from the call.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Leave call"
 msgstr "Largohu nga thirrja"
@@ -22863,6 +22991,11 @@ msgstr "Largohu nga fija private"
 #: src/features/guild/hooks/useLeaveGroup.tsx
 msgid "Leave silently"
 msgstr "Largohu në heshtje"
+
+#. Desktop tabs. Title of the dialog shown before unloading or signing out of the account that is in a call.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Leave the call?"
+msgstr ""
 
 #. Button for a stage speaker that moves them back to the audience and turns off their camera and screen share. They stay connected and keep listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -24100,8 +24233,10 @@ msgstr "Madhësia maksimale: {BACKGROUND_MEDIA_MAX_SIZE_LABEL}."
 msgid "Max visible count"
 msgstr "Numri maksimal i dukshëm"
 
+#. Desktop tabs. Window button above an account that crashed.
 #. Short label in the app layout native titlebar.
 #: src/features/app/components/layout/NativeWindowControls.tsx
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Maximize window"
 msgstr "Maksimizo dritaren"
 
@@ -24524,8 +24659,10 @@ msgid "Mention this role?"
 msgstr "Të përmendet ky rol?"
 
 #. Column header in the notification overrides table. Short label for the Only mentions option. Standalone word.
+#. Desktop tabs. Label of a tab showing recent mentions.
 #. Generic section / tab label for the mentions inbox.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/guild/components/modals/GuildNotificationSettingsModal.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -24553,6 +24690,11 @@ msgstr "Përmendjet e tua shfaqen këtu për {retentionDays} ditë."
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogSharedMessages.ts
 msgid "Mentions only"
 msgstr "Vetëm përmendjet"
+
+#. Desktop tabs. Part of the accessible name of an account on the rail, read after the account name. {count} is a number. Plural forms are not available here, so keep the number after a colon.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Mentions: {count}"
+msgstr ""
 
 #: src/features/input/utils/KeybindUtils.ts
 msgctxt "keyboard-key-name"
@@ -24992,8 +25134,10 @@ msgstr "Minimizo në shiritin e menysë"
 msgid "Minimize to tray"
 msgstr "Minimizo në hapësirën e sistemit"
 
+#. Desktop tabs. Window button above an account that crashed.
 #. Short label in the app layout native titlebar.
 #: src/features/app/components/layout/NativeWindowControls.tsx
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Minimize window"
 msgstr "Minimizo dritaren"
 
@@ -25338,7 +25482,9 @@ msgstr "Kalo mes redaktorit dhe aplikacionit"
 msgid "Move device to…"
 msgstr "Zhvendos pajisjen te…"
 
+#. Desktop tabs. Account rail menu item that moves the account one place down.
 #. Menu item on a turned-on theme in Settings > Themes. Moves the theme down in the list so it applies later and wins over themes above it.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/theme_settings/components/YourThemesSection.tsx
 msgid "Move down"
 msgstr "Zhvendos poshtë"
@@ -25415,7 +25561,9 @@ msgstr "Kalo te dëgjuesit"
 msgid "Move to…"
 msgstr "Zhvendos te…"
 
+#. Desktop tabs. Account rail menu item that moves the account one place up.
 #. Menu item on a turned-on theme in Settings > Themes. Moves the theme up in the list so it applies earlier, and themes below it win when they change the same thing.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/theme_settings/components/YourThemesSection.tsx
 msgid "Move up"
 msgstr "Zhvendos lart"
@@ -25479,6 +25627,11 @@ msgstr "Me shumë faktorë"
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
 msgid "Multi-line"
 msgstr "Me shumë rreshta"
+
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Multiple accounts"
+msgstr ""
 
 #. Community category in Explore tabs, search filters and community settings.
 #: src/features/discovery/utils/DiscoveryCategoryLabels.ts
@@ -26185,6 +26338,11 @@ msgstr "Cilësime të reja"
 msgid "New settings stay here for 30 days."
 msgstr "Cilësimet e reja qëndrojnë këtu për 30 ditë."
 
+#. Desktop tabs. Button after the last tab that opens a new tab.
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+msgid "New tab"
+msgstr ""
+
 #. Title of the pane used to start a new thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "New thread"
@@ -26226,6 +26384,11 @@ msgstr "Tjetër"
 #: src/features/messaging/components/modals/media_modal/shared.ts
 msgid "Next attachment"
 msgstr "Bashkëngjitja tjetër"
+
+#. Keyboard shortcut label for desktop tabs. Moves to the next tab.
+#: src/features/input/state/InputKeybind.ts
+msgid "Next tab"
+msgstr ""
 
 #. Security settings: second paragraph of the confirmation modal for turning on passkey-based two-factor authentication. The button below it opens the passkey prompt of the browser or device.
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
@@ -26642,8 +26805,10 @@ msgstr "Nuk u gjet asnjë komunitet i përbashkët."
 msgid "No mutual friends found."
 msgstr "Nuk u gjet asnjë mik i përbashkët."
 
+#. Desktop tabs. Toast shown when the jump to mention shortcut finds no unread mention on another account.
 #. Toast shown when the jump to mention shortcut finds no unread mention on any other signed-in account.
 #: src/features/app/keybindings/keybind_manager/handlers/accountHandlers.ts
+#: src/features/desktop_tabs/state/DesktopTabsCommands.ts
 msgid "No new mentions on your other accounts."
 msgstr "Nuk ka përmendje të reja në llogaritë e tua të tjera."
 
@@ -27134,9 +27299,16 @@ msgstr "Nuk u gjet"
 msgid "Not listed."
 msgstr "Nuk shfaqesh në listë."
 
+#. Desktop tabs. Third tooltip line for an account that is signed in but not loaded to save memory.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Not loaded"
+msgstr ""
+
 #. Button in the bar above the message box that hides the send gift question. The gift stays ready to send.
 #. Button that cancels a subscription billing change.
+#. Button that closes the restart dialog without changing the tabs setting.
 #. Button that dismisses the optional passkey offer.
+#. Desktop tabs. Button that closes the restart dialog without turning tabs off.
 #. Quiet secondary button that skips one macOS permission for now.
 #. Secondary button on the voice-session-restore nagbar. Dismisses the reconnect prompt.
 #. Secondary button that closes the one-time Linux app menu prompt without creating the entry.
@@ -27155,7 +27327,9 @@ msgstr "Nuk shfaqesh në listë."
 #: src/features/gift/components/ChatGiftSendBar.tsx
 #: src/features/permissions/system/components/MacPermissionPrompt.tsx
 #: src/features/platform/components/LinuxAppMenuEntryPromptGate.tsx
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/modals/tabs/account_security_tab/RecoveryKitSettings.tsx
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/RecoveryKitReminderGate.tsx
 msgid "Not now"
 msgstr "Jo tani"
@@ -27300,8 +27474,10 @@ msgstr "Tingulli i njoftimeve"
 msgid "Notification volume"
 msgstr "Volumi i njoftimeve"
 
+#. Desktop tabs. Label of a tab showing notifications.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/app/components/layout/MobileBottomNav.tsx
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/notification/components/pages/NotificationsPage.tsx
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Notifications"
@@ -27847,6 +28023,7 @@ msgstr "Patejdukshmëria"
 #. Action button on a Linux desktop notification. Imperative verb: opens the message the notification is about.
 #. Action in the Added to Favorites toast that opens the Favorites tab of the picker.
 #. Button label that opens the source settings section for an advanced setting.
+#. Desktop tabs. Account rail menu item that shows this account.
 #: src/features/favorites/commands/FavoriteItemCommands.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedSettingRow.tsx
@@ -28028,6 +28205,11 @@ msgstr "Hap pamjen e thirrjes"
 #: src/features/channel/components/channel_header/shared.ts
 msgid "Open channel details for {channelName}"
 msgstr "Hap detajet e kanalit për {channelName}"
+
+#. Settings entry description for desktop tabs. "other instances" means self-hosted Fluxer instances.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Open channels and DMs in tabs, and keep several accounts signed in at once, on Fluxer and on other instances. Fluxer restarts to turn this on or off."
+msgstr ""
 
 #. Context-menu action that opens a voice channel's embedded chat view without connecting to voice.
 #. Tooltip and accessible label for the chat icon shown beside a voice channel in the channel list.
@@ -28241,6 +28423,11 @@ msgstr "Hap menynë"
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Open menu icon"
 msgstr "Ikona e hapjes së menysë"
+
+#. Keyboard shortcut label for desktop tabs. Opens a new tab with the quick switcher.
+#: src/features/input/state/InputKeybind.ts
+msgid "Open new tab"
+msgstr ""
 
 #. Button in the invite accept modal that switches to the signed-in account on another instance and opens the invite there, used when the account name is unknown. instanceName is a server or instance domain.
 #: src/features/invite/components/modals/InviteAcceptModal.tsx
@@ -28514,7 +28701,9 @@ msgstr "Sistemi operativ"
 msgid "Operator certificate"
 msgstr "Certifikata Operator"
 
+#. Desktop tabs. Label of a tab showing the Operator Pass page. Operator Pass is a product name.
 #. Product name of the Operator Pass, shown as a link on the Plutonium page that opens the Operator Pass page on the website.
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Operator Pass"
 msgstr "Operator Pass"
@@ -29714,10 +29903,20 @@ msgstr "Fikso ose hiq fiksimin e çdo mesazhi në këtë kanal."
 msgid "Pin or unpin any message."
 msgstr "Fikso ose hiq fiksimin e çdo mesazhi."
 
+#. Keyboard shortcut label for desktop tabs. Pins or unpins the current tab.
+#: src/features/input/state/InputKeybind.ts
+msgid "Pin or unpin tab"
+msgstr ""
+
 #. Post menu action that pins a forum post to the top of the forum.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "Pin post"
 msgstr "Fikso postimin"
+
+#. Desktop tabs. Tab menu item that pins the tab so navigating away opens a new tab instead.
+#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+msgid "Pin tab"
+msgstr ""
 
 #. Body of the confirmation alert shown when pinning a message.
 #: src/features/channel/components/MessageActionUtils.tsx
@@ -30384,6 +30583,11 @@ msgstr "Kanalet e mëparshme"
 msgid "Previous hour"
 msgstr "Ora e fundit"
 
+#. Keyboard shortcut label for desktop tabs. Moves to the previous tab.
+#: src/features/input/state/InputKeybind.ts
+msgid "Previous tab"
+msgstr ""
+
 #. Label for the SHA-256 fingerprint of the instance certificate the person trusted before it changed.
 #: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
 msgid "Previously trusted fingerprint"
@@ -30506,7 +30710,9 @@ msgstr "Vazhdo"
 msgid "Processing"
 msgstr "Po përpunohet"
 
+#. Desktop tabs. Label of a tab opening the profile of someone whose name is not loaded yet.
 #. User settings tab for editing the current user profile.
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/user/components/settings_utils/SettingsConstants.tsx
 msgid "Profile"
 msgstr "Profili"
@@ -31620,6 +31826,7 @@ msgstr "Vonesa e lëshimit"
 
 #. Button on the crash screen that reloads the app.
 #. Button on the crash screen that reloads the app.
+#. Desktop tabs. Button that reloads an account after it crashed.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Troubleshooting menu item. Reloads the renderer process. Keep short.
 #: src/features/app/components/ErrorFallback.tsx
@@ -32983,6 +33190,13 @@ msgstr "Rezolucioni"
 msgid "Resolved previews and rich embeds, not uploads"
 msgstr "Pamje paraprake dhe përmbajtje të pasuruara të ngulitura, jo ngarkime"
 
+#. Button that restarts the desktop app to apply the tabs setting.
+#. Desktop tabs. Button that applies the update now and ends the call.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Restart"
+msgstr ""
+
 #. Tray menu item that restarts the desktop app process.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Restart {appName}"
@@ -33005,6 +33219,13 @@ msgstr "Rinis {productName} që ky ndryshim të hyjë në fuqi, sepse desktopët
 msgid "Restart {productName}?"
 msgstr "Të riniset {productName}?"
 
+#. Desktop tabs. Title of the dialog shown before turning tabs off.
+#. Title of the dialog shown before turning desktop tabs on or off.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Restart Fluxer?"
+msgstr ""
+
 #. Button in the instance selector that restarts the desktop app after trusting a replacement certificate.
 #. Confirm button that restarts the desktop app.
 #. Short label in the desktop settings tab. Keep it concise.
@@ -33018,6 +33239,11 @@ msgstr "Rinis tani"
 #: src/features/channel/components/channel_header_components/UpdaterIcon.tsx
 msgid "Restart to update"
 msgstr "Rinis për ta përditësuar"
+
+#. Desktop tabs. Title of the dialog shown before applying an update while a call is active.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Restart to update?"
+msgstr ""
 
 #. Status line in the desktop update window right before the desktop app restarts to apply an update.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -36498,9 +36724,11 @@ msgid "Sidebar"
 msgstr "Shiriti anësor"
 
 #. Button in the browser that approves signing in to the desktop or mobile app that asked for it.
+#. Desktop tabs. Tooltip of the rail entry for an account that is still signing in.
 #. Generic authentication action label. Use for buttons, links, page titles, and accessible labels.
 #: src/features/auth/flow/HandoffApprovalFlow.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Sign in"
 msgstr "Hyr"
 
@@ -36603,6 +36831,7 @@ msgstr "Hyr me aplikacionin tënd të vjetër {productName}"
 msgid "Sign in with your organization's single sign-on provider."
 msgstr "Hyr me ofruesin e hyrjes së vetme të organizatës tënde."
 
+#. Desktop tabs. Account rail menu item and confirm button that signs out of the account.
 #. Generic action label that signs the current user out of the app.
 #. Quiet text button on the date of birth step that signs out instead.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -36610,6 +36839,7 @@ msgstr "Hyr me ofruesin e hyrjes së vetme të organizatës tënde."
 #: src/features/app/components/dialogs/components/LogoutModal.tsx
 #: src/features/auth/components/date_of_birth/DateOfBirthGate.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/settings_utils/search_index/DevicesIndex.ts
 msgid "Sign out"
 msgstr "Dil"
@@ -36641,6 +36871,11 @@ msgstr "Dil nga {displayName}"
 #: src/features/auth/components/accounts/account_switcher_modal/AccountPickerShared.ts
 msgid "Sign out of {displayName}?"
 msgstr "Të dalësh nga {displayName}?"
+
+#. Desktop tabs. Sign out confirmation title. {host} is the instance host such as fluxer.com.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Sign out of {username} on {host}?"
+msgstr ""
 
 #. Button under the saved account list, and in the account switcher while managing accounts, that signs out every saved account whose session has expired, except the account in use. Only shown when two or more of those sessions have expired.
 #: src/features/auth/components/accounts/account_switcher_modal/AccountPickerShared.ts
@@ -38351,6 +38586,11 @@ msgstr "Etiketa nuk kërkohet më në postimet e reja"
 msgid "Stopped the member from hearing others in this community"
 msgstr "Anëtarit iu çaktivizua dëgjimi në këtë komunitet"
 
+#. Desktop tabs. Part of the accessible name of an account on the rail whose window part crashed.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Stopped working"
+msgstr ""
+
 #. Description for the echo cancellation toggle in the custom voice processing settings.
 #: src/features/voice/components/voice_connection_status/AudioProcessingModal.tsx
 msgid "Stops your speakers from looping back into your mic."
@@ -38667,6 +38907,16 @@ msgstr "Kalo mes komuniteteve"
 #: src/features/user/components/settings_utils/search_index/MyProfileIndex.ts
 msgid "Switch between your global profile and per-community profiles"
 msgstr "Kalo mes profilit global dhe profileve për çdo komunitet"
+
+#. Desktop tabs. Confirm button that leaves the other account call and joins this one.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Switch call"
+msgstr ""
+
+#. Desktop tabs. Title of the dialog shown when joining a call while another signed-in account is already in a call.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Switch calls?"
+msgstr ""
 
 #. Short label in the authentication new device monitoring. Keep the tone plain and specific.
 #: src/features/auth/state/NewDeviceMonitoring.tsx
@@ -39010,6 +39260,11 @@ msgstr "Tab"
 msgid "Tab indents the line. To leave the editor with the keyboard, press Escape and then Tab."
 msgstr "Tab e dhëmbëzon rreshtin. Për të dalë nga redaktuesi me tastierë, shtyp Escape dhe pastaj Tab."
 
+#. Desktop tabs. Button on a pinned tab that opens its menu with pin and close actions.
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+msgid "Tab options"
+msgstr ""
+
 #. Setting in "Editor settings" of the quick CSS editor. How many spaces wide one level of indentation is.
 #: src/features/theme_settings/components/QuickCssEditorSettings.tsx
 msgid "Tab size"
@@ -39019,6 +39274,20 @@ msgstr "Madhësia e Tab-it"
 #: src/features/theme_settings/utils/TokenGroups.ts
 msgid "Tables"
 msgstr "Tabelat"
+
+#. Desktop tabs. Accessible name of the tab strip in the window title bar.
+#. Settings entry label for the experimental desktop tabs and multiple signed-in accounts.
+#. Short label for the experimental desktop tabs setting.
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Tabs"
+msgstr ""
+
+#. Note under the desktop tabs setting when the setting is on but the app started as a single window.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Tabs could not start this time. Fluxer will try again the next time it opens."
+msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -40177,6 +40446,11 @@ msgstr "Ky shabllon i {theOtherPlatform} nuk u lexua dot. Mund të përdorë nj�
 msgid "This account"
 msgstr "Kjo llogari"
 
+#. Desktop tabs. Shown when signing in again inside an account with credentials for a different account. {displayName} is the name of the account this tab belongs to.
+#: src/features/desktop_tabs/state/DesktopTabsCommands.ts
+msgid "This account belongs to {displayName}. Sign in with that account, or use Add an account for a different one."
+msgstr ""
+
 #. Body of the block-user error modal when the target is a system account that cannot be blocked.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
 msgid "This account can't be blocked."
@@ -40226,6 +40500,16 @@ msgstr "Kjo llogari nuk është marrë në zotërim. Vendos një fjalëkalim pë
 #: src/features/premium/components/operator_pass/OpenOperatorsButton.tsx
 msgid "This account or the network you're on is banned from {labsName}, so you can't join it."
 msgstr "Kjo llogari ose rrjeti ku je është dëbuar nga {labsName}, prandaj nuk mund të bashkohesh."
+
+#. Desktop tabs. Title shown in place of an account whose window part crashed.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "This account stopped working"
+msgstr ""
+
+#. Shown in the inbox under another signed-in account when that account filters out @everyone, role or community mentions that this inbox would show.
+#: src/features/messaging/components/popouts/inbox/OtherAccountsInboxSection.tsx
+msgid "This account's own mention filters hide some mentions here."
+msgstr "Filtrat e përmendjeve të kësaj llogarie fshehin disa përmendje këtu."
 
 #: src/features/user/components/modals/tabs/applications_tab/ApplicationDetail.tsx
 msgid "This action cannot be undone. All associated data, including the bot user, will be permanently deleted."
@@ -43127,6 +43411,11 @@ msgstr "rol-i-panjohur"
 msgid "Unlink"
 msgstr "Shkëput"
 
+#. Desktop tabs. Account rail menu item that frees memory by closing the account until it is opened again.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Unload"
+msgstr ""
+
 #: src/features/channel/components/EmojiPicker.tsx
 #: src/features/channel/components/MobileEmojiPicker.tsx
 msgid "Unlock {lockedEmojiCount, plural, one {# custom emoji} other {# custom emojis}} from {communityCount, plural, one {# community} other {# communities}} with {PREMIUM_PRODUCT_NAME}."
@@ -43331,6 +43620,11 @@ msgstr "Hiq fiksimin e mesazhit"
 msgid "Unpin post"
 msgstr "Hiq fiksimin e postimit"
 
+#. Desktop tabs. Tab menu item that unpins a pinned tab.
+#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+msgid "Unpin tab"
+msgstr ""
+
 #. Body of the confirmation alert shown when unpinning a message.
 #: src/features/channel/components/MessageActionUtils.tsx
 msgid "Unpin this message?"
@@ -43427,6 +43721,7 @@ msgstr "Numëruesi i mesazheve të palexuara"
 #. Accessibility description of the Windows taskbar overlay badge, read by screen readers, when there are unread messages but no exact count to show.
 #. Accessible label suffix on a quick switcher row for another account that has unread messages but no mentions.
 #. Accessible label suffix on an inbox row for another account with unread messages and no mentions.
+#. Desktop tabs. Part of the accessible name of an account on the rail that has unread messages.
 #. Screen reader status for a saved account that has unread messages but no mentions, in the account switcher.
 #: src/features/auth/components/accounts/account_switcher/AccountSwitcherMessages.ts
 #: src/features/messaging/components/popouts/inbox/OtherAccountsInboxSection.tsx
@@ -46690,9 +46985,11 @@ msgstr "Po, me një numër pas tij"
 msgid "Yesterday at {timeString}"
 msgstr "Dje në {timeString}"
 
+#. Desktop tabs. Label of a tab showing the You page with your own profile and status.
 #. First-person prefix used in DM list row preview when the current user is the message author.
 #: src/features/app/components/layout/MobileBottomNav.tsx
 #: src/features/channel/components/direct_message/DMListItem.tsx
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 msgid "You"
 msgstr "Ti"
 
@@ -46849,6 +47146,16 @@ msgstr "Mund t'i marrësh mbrapsht të gjitha {amount} deri më {date}."
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "You can get the full {amount} back until {date}. This also ends your subscription right away."
 msgstr "Mund t'i marrësh mbrapsht të gjitha {amount} deri më {date}. Kjo e përfundon edhe abonimin tënd menjëherë."
+
+#. Desktop tabs. Tooltip on the disabled new tab button when 9 tabs are open.
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+msgid "You can have up to 9 tabs open"
+msgstr ""
+
+#. Desktop tabs. Toast shown when opening a tab while 9 tabs are already open.
+#: src/features/desktop_tabs/state/DesktopTabsCommands.ts
+msgid "You can have up to 9 tabs open. Close one to open another."
+msgstr ""
 
 #. Shown to listeners on a stage that has not started yet, above the Join button.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -47568,6 +47875,11 @@ msgstr "I ke parë të gjitha."
 msgid "You're already friends with this user."
 msgstr "Je tashmë mik me këtë përdorues."
 
+#. Desktop tabs. Toast shown in the existing account when someone signs in to it again with Add an account.
+#: src/features/desktop_tabs/state/DesktopTabsCommands.ts
+msgid "You're already signed in to this account."
+msgstr ""
+
 #. Modal title shown when a lifetime Visionary tier user tries to start a recurring Plutonium subscription.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx
 msgid "You're already Visionary"
@@ -47646,6 +47958,16 @@ msgstr "Po shkon shumë shpejt. Prit pak dhe provo përsëri."
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "You're here, {username}! Good to have you with us."
 msgstr "Ja ku je, {username}! Mirë që je me ne."
+
+#. Desktop tabs. Body of the switch calls dialog when the current call has no channel name. {username} is the other account, {host} is its instance host such as fluxer.com.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "You're in a call as {username} on {host}. Joining this one will leave that call."
+msgstr ""
+
+#. Desktop tabs. Body of the switch calls dialog. {channel} is the channel name of the current call, {username} is the other account, {host} is its instance host such as fluxer.com.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "You're in a call in {channel} as {username} on {host}. Joining this one will leave that call."
+msgstr ""
 
 #: src/features/invite/components/modals/InvitePagePreviewModal.tsx
 msgid "You're in preview mode"
@@ -47965,6 +48287,11 @@ msgstr "Shfletuesi yt të lejon të zgjedhësh nëse do të përfshish audion ku
 #: src/features/voice/components/modals/AudioPlaybackPermissionModal.tsx
 msgid "Your browser requires user interaction before audio can be played. Click the button below to enable voice chat."
 msgstr "Shfletuesi yt kërkon një ndërveprim nga ti para se të luhet audio. Kliko butonin më poshtë për të aktivizuar bisedën zanore."
+
+#. Desktop tabs. Body of the update dialog shown while a call is active.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Your call will end."
+msgstr ""
 
 #. Line in the dialog where you pick who gets one of your Operator Passes. The certificate is the Operator certificate PDF with the name chosen at checkout, and passing the pass on does not change it.
 #: src/features/premium/components/operator_pass/OperatorPassPassItOnModal.tsx
@@ -48288,6 +48615,11 @@ msgstr "Vendi yt në murin e Operatorëve mbetet i njëjtë."
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
 msgid "Your options"
 msgstr "Mundësitë e tua"
+
+#. Desktop tabs. Body shown in place of an account whose window part crashed.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Your other accounts are fine."
+msgstr ""
 
 #. Error after trying to pass on an Operator Pass when all your other passes are already offered to someone. A confirmation for passing on your last pass opens next.
 #: src/features/premium/components/operator_pass/OperatorPassPassItOnModal.tsx

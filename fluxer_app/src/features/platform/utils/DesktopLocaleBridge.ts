@@ -15,6 +15,184 @@ import {VOICE_DEAFEN_DESCRIPTOR, VOICE_UNDEAFEN_DESCRIPTOR} from '@app/features/
 import {i18n, type MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 
+const CLOSE_TAB_MENU_DESCRIPTOR = msg({
+	message: 'Close tab',
+	comment: 'macOS File menu item in desktop tabs mode. Closes the current tab.',
+});
+const CLOSE_WINDOW_MENU_DESCRIPTOR = msg({
+	message: 'Close window',
+	comment: 'macOS File menu item in desktop tabs mode. Closes the window.',
+});
+const TABS_ACCOUNTS_DESCRIPTOR = msg({
+	message: 'Accounts',
+	comment: 'Desktop tabs. Accessible name of the account rail on the left edge of the window.',
+});
+const TABS_ADD_ACCOUNT_DESCRIPTOR = msg({
+	message: 'Add an account',
+	comment:
+		'Desktop tabs. Button and tooltip at the bottom of the account rail that starts signing in to another account.',
+});
+const TABS_SIGN_IN_DESCRIPTOR = msg({
+	message: 'Sign in',
+	comment: 'Desktop tabs. Tooltip of the rail entry for an account that is still signing in.',
+});
+const TABS_NOT_LOADED_DESCRIPTOR = msg({
+	message: 'Not loaded',
+	comment: 'Desktop tabs. Third tooltip line for an account that is signed in but not loaded to save memory.',
+});
+const TABS_IN_CALL_FOR_DESCRIPTOR = msg({
+	message: 'In a call for {duration}',
+	comment: 'Desktop tabs. Third tooltip line on the account rail. {duration} is a timer such as 4:05 or 1:02:30.',
+});
+const TABS_USERNAME_ON_HOST_DESCRIPTOR = msg({
+	message: '{username} on {host}',
+	comment: 'Desktop tabs. Second tooltip line on the account rail. {host} is the instance host such as fluxer.com.',
+});
+const TABS_ACCESSIBLE_NAME_DESCRIPTOR = msg({
+	message: '{displayName} on {host}',
+	comment: 'Desktop tabs. Accessible name of an account on the rail. {host} is the instance host such as fluxer.com.',
+});
+const TABS_MENU_OPEN_DESCRIPTOR = msg({
+	message: 'Open',
+	comment: 'Desktop tabs. Account rail menu item that shows this account.',
+});
+const TABS_MENU_MOVE_UP_DESCRIPTOR = msg({
+	message: 'Move up',
+	comment: 'Desktop tabs. Account rail menu item that moves the account one place up.',
+});
+const TABS_MENU_MOVE_DOWN_DESCRIPTOR = msg({
+	message: 'Move down',
+	comment: 'Desktop tabs. Account rail menu item that moves the account one place down.',
+});
+const TABS_MENU_UNLOAD_DESCRIPTOR = msg({
+	message: 'Unload',
+	comment: 'Desktop tabs. Account rail menu item that frees memory by closing the account until it is opened again.',
+});
+const TABS_MENU_SIGN_OUT_DESCRIPTOR = msg({
+	message: 'Sign out',
+	comment: 'Desktop tabs. Account rail menu item and confirm button that signs out of the account.',
+});
+const TABS_CANCEL_DESCRIPTOR = msg({
+	message: 'Cancel',
+	comment: 'Desktop tabs. Button that closes a dialog without doing anything.',
+});
+const TABS_NOT_NOW_DESCRIPTOR = msg({
+	message: 'Not now',
+	comment: 'Desktop tabs. Button that closes the restart dialog without turning tabs off.',
+});
+const TABS_CANCEL_SIGN_IN_DESCRIPTOR = msg({
+	message: 'Cancel sign-in',
+	comment:
+		'Desktop tabs. Menu item on the account being signed in that stops the sign-in and removes it from the rail.',
+});
+const TABS_SIGN_OUT_TITLE_DESCRIPTOR = msg({
+	message: 'Sign out of {username} on {host}?',
+	comment: 'Desktop tabs. Sign out confirmation title. {host} is the instance host such as fluxer.com.',
+});
+const TABS_LEAVE_CALL_TITLE_DESCRIPTOR = msg({
+	message: 'Leave the call?',
+	comment: 'Desktop tabs. Title of the dialog shown before unloading or signing out of the account that is in a call.',
+});
+const TABS_LEAVE_CALL_BODY_DESCRIPTOR = msg({
+	message: '{username} is in a call in {channel}.',
+	comment: 'Desktop tabs. Body of the leave call dialog. {channel} is the channel name.',
+});
+const TABS_LEAVE_CALL_BODY_NO_CHANNEL_DESCRIPTOR = msg({
+	message: '{username} is in a call.',
+	comment: 'Desktop tabs. Body of the leave call dialog when the call has no channel name. {username} is the account.',
+});
+const TABS_MENTIONS_DESCRIPTOR = msg({
+	message: 'Mentions: {count}',
+	comment:
+		'Desktop tabs. Part of the accessible name of an account on the rail, read after the account name. {count} is a number. Plural forms are not available here, so keep the number after a colon.',
+});
+const TABS_UNREAD_DESCRIPTOR = msg({
+	message: 'Unread messages',
+	comment: 'Desktop tabs. Part of the accessible name of an account on the rail that has unread messages.',
+});
+const TABS_IN_CALL_DESCRIPTOR = msg({
+	message: 'In a call',
+	comment: 'Desktop tabs. Part of the accessible name of an account on the rail that is in a call.',
+});
+const TABS_CRASHED_DESCRIPTOR = msg({
+	message: 'Stopped working',
+	comment: 'Desktop tabs. Part of the accessible name of an account on the rail whose window part crashed.',
+});
+const TABS_LEAVE_CALL_DESCRIPTOR = msg({
+	message: 'Leave call',
+	comment: 'Desktop tabs. Confirm button that ends the call and continues.',
+});
+const TABS_SWITCH_CALLS_TITLE_DESCRIPTOR = msg({
+	message: 'Switch calls?',
+	comment:
+		'Desktop tabs. Title of the dialog shown when joining a call while another signed-in account is already in a call.',
+});
+const TABS_SWITCH_CALLS_BODY_DESCRIPTOR = msg({
+	message: "You're in a call in {channel} as {username} on {host}. Joining this one will leave that call.",
+	comment:
+		'Desktop tabs. Body of the switch calls dialog. {channel} is the channel name of the current call, {username} is the other account, {host} is its instance host such as fluxer.com.',
+});
+const TABS_SWITCH_CALLS_BODY_NO_CHANNEL_DESCRIPTOR = msg({
+	message: "You're in a call as {username} on {host}. Joining this one will leave that call.",
+	comment:
+		'Desktop tabs. Body of the switch calls dialog when the current call has no channel name. {username} is the other account, {host} is its instance host such as fluxer.com.',
+});
+const TABS_SWITCH_CALL_DESCRIPTOR = msg({
+	message: 'Switch call',
+	comment: 'Desktop tabs. Confirm button that leaves the other account call and joins this one.',
+});
+const TABS_WINDOW_MINIMIZE_DESCRIPTOR = msg({
+	message: 'Minimize window',
+	comment: 'Desktop tabs. Window button above an account that crashed.',
+});
+const TABS_WINDOW_MAXIMIZE_DESCRIPTOR = msg({
+	message: 'Maximize window',
+	comment: 'Desktop tabs. Window button above an account that crashed.',
+});
+const TABS_WINDOW_CLOSE_DESCRIPTOR = msg({
+	message: 'Close window',
+	comment: 'Desktop tabs. Window button above an account that crashed.',
+});
+const TABS_CRASH_TITLE_DESCRIPTOR = msg({
+	message: 'This account stopped working',
+	comment: 'Desktop tabs. Title shown in place of an account whose window part crashed.',
+});
+const TABS_CRASH_BODY_DESCRIPTOR = msg({
+	message: 'Your other accounts are fine.',
+	comment: 'Desktop tabs. Body shown in place of an account whose window part crashed.',
+});
+const TABS_CRASH_RELOAD_DESCRIPTOR = msg({
+	message: 'Reload',
+	comment: 'Desktop tabs. Button that reloads an account after it crashed.',
+});
+const TABS_UPDATE_WITH_CALL_TITLE_DESCRIPTOR = msg({
+	message: 'Restart to update?',
+	comment: 'Desktop tabs. Title of the dialog shown before applying an update while a call is active.',
+});
+const TABS_UPDATE_WITH_CALL_BODY_DESCRIPTOR = msg({
+	message: 'Your call will end.',
+	comment: 'Desktop tabs. Body of the update dialog shown while a call is active.',
+});
+const TABS_RESTART_TITLE_DESCRIPTOR = msg({
+	message: 'Restart Fluxer?',
+	comment: 'Desktop tabs. Title of the dialog shown before turning tabs off.',
+});
+const TABS_TURN_OFF_BODY_DESCRIPTOR = msg({
+	message: 'Fluxer needs to restart to turn tabs off.',
+	comment: 'Desktop tabs. Body of the dialog shown before turning tabs off.',
+});
+const TABS_TURN_OFF_BODY_WITH_CALL_DESCRIPTOR = msg({
+	message: 'Fluxer needs to restart to turn tabs off. Your call will end.',
+	comment: 'Desktop tabs. Body of the dialog shown before turning tabs off while a call is active.',
+});
+const TABS_UPDATE_RESTART_DESCRIPTOR = msg({
+	message: 'Restart',
+	comment: 'Desktop tabs. Button that applies the update now and ends the call.',
+});
+const TABS_UPDATE_LATER_DESCRIPTOR = msg({
+	message: 'Later',
+	comment: 'Desktop tabs. Button that postpones the update so the call continues.',
+});
 const ABOUT_DESCRIPTOR = msg({
 	message: 'About {appName}',
 	comment: 'Desktop app menu item. Opens the About panel. {appName} is the desktop app name (typically Fluxer).',
@@ -709,6 +887,49 @@ const NATIVE_MESSAGES: Record<string, NativeMessage> = {
 	'desktop.appMenu.minimize': MINIMIZE_DESCRIPTOR,
 	'desktop.appMenu.zoomWindow': ZOOM_WINDOW_DESCRIPTOR,
 	'desktop.appMenu.close': CLOSE_DESCRIPTOR,
+	'desktop.appMenu.closeTab': CLOSE_TAB_MENU_DESCRIPTOR,
+	'desktop.appMenu.closeWindow': CLOSE_WINDOW_MENU_DESCRIPTOR,
+	'desktop.tabs.accounts': TABS_ACCOUNTS_DESCRIPTOR,
+	'desktop.tabs.addAccount': TABS_ADD_ACCOUNT_DESCRIPTOR,
+	'desktop.tabs.signIn': TABS_SIGN_IN_DESCRIPTOR,
+	'desktop.tabs.notLoaded': TABS_NOT_LOADED_DESCRIPTOR,
+	'desktop.tabs.inCallFor': TABS_IN_CALL_FOR_DESCRIPTOR,
+	'desktop.tabs.usernameOnHost': TABS_USERNAME_ON_HOST_DESCRIPTOR,
+	'desktop.tabs.accessibleName': TABS_ACCESSIBLE_NAME_DESCRIPTOR,
+	'desktop.tabs.mentions': TABS_MENTIONS_DESCRIPTOR,
+	'desktop.tabs.unread': TABS_UNREAD_DESCRIPTOR,
+	'desktop.tabs.inCall': TABS_IN_CALL_DESCRIPTOR,
+	'desktop.tabs.crashed': TABS_CRASHED_DESCRIPTOR,
+	'desktop.tabs.menu.open': TABS_MENU_OPEN_DESCRIPTOR,
+	'desktop.tabs.menu.moveUp': TABS_MENU_MOVE_UP_DESCRIPTOR,
+	'desktop.tabs.menu.moveDown': TABS_MENU_MOVE_DOWN_DESCRIPTOR,
+	'desktop.tabs.menu.unload': TABS_MENU_UNLOAD_DESCRIPTOR,
+	'desktop.tabs.menu.signOut': TABS_MENU_SIGN_OUT_DESCRIPTOR,
+	'desktop.tabs.cancel': TABS_CANCEL_DESCRIPTOR,
+	'desktop.tabs.notNow': TABS_NOT_NOW_DESCRIPTOR,
+	'desktop.tabs.cancelSignIn': TABS_CANCEL_SIGN_IN_DESCRIPTOR,
+	'desktop.tabs.signOutTitle': TABS_SIGN_OUT_TITLE_DESCRIPTOR,
+	'desktop.tabs.leaveCallTitle': TABS_LEAVE_CALL_TITLE_DESCRIPTOR,
+	'desktop.tabs.leaveCallBody': TABS_LEAVE_CALL_BODY_DESCRIPTOR,
+	'desktop.tabs.leaveCallBodyNoChannel': TABS_LEAVE_CALL_BODY_NO_CHANNEL_DESCRIPTOR,
+	'desktop.tabs.leaveCall': TABS_LEAVE_CALL_DESCRIPTOR,
+	'desktop.tabs.switchCallsTitle': TABS_SWITCH_CALLS_TITLE_DESCRIPTOR,
+	'desktop.tabs.switchCallsBody': TABS_SWITCH_CALLS_BODY_DESCRIPTOR,
+	'desktop.tabs.switchCallsBodyNoChannel': TABS_SWITCH_CALLS_BODY_NO_CHANNEL_DESCRIPTOR,
+	'desktop.tabs.switchCall': TABS_SWITCH_CALL_DESCRIPTOR,
+	'desktop.tabs.windowMinimize': TABS_WINDOW_MINIMIZE_DESCRIPTOR,
+	'desktop.tabs.windowMaximize': TABS_WINDOW_MAXIMIZE_DESCRIPTOR,
+	'desktop.tabs.windowClose': TABS_WINDOW_CLOSE_DESCRIPTOR,
+	'desktop.tabs.crashTitle': TABS_CRASH_TITLE_DESCRIPTOR,
+	'desktop.tabs.crashBody': TABS_CRASH_BODY_DESCRIPTOR,
+	'desktop.tabs.crashReload': TABS_CRASH_RELOAD_DESCRIPTOR,
+	'desktop.tabs.updateWithCallTitle': TABS_UPDATE_WITH_CALL_TITLE_DESCRIPTOR,
+	'desktop.tabs.updateWithCallBody': TABS_UPDATE_WITH_CALL_BODY_DESCRIPTOR,
+	'desktop.tabs.updateRestart': TABS_UPDATE_RESTART_DESCRIPTOR,
+	'desktop.tabs.updateLater': TABS_UPDATE_LATER_DESCRIPTOR,
+	'desktop.tabs.restartTitle': TABS_RESTART_TITLE_DESCRIPTOR,
+	'desktop.tabs.turnOffBody': TABS_TURN_OFF_BODY_DESCRIPTOR,
+	'desktop.tabs.turnOffBodyWithCall': TABS_TURN_OFF_BODY_WITH_CALL_DESCRIPTOR,
 	'desktop.appMenu.bringAllToFront': BRING_ALL_TO_FRONT_DESCRIPTOR,
 	'desktop.appMenu.help': HELP_DESCRIPTOR,
 	'desktop.appMenu.website': WEBSITE_DESCRIPTOR,

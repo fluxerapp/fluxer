@@ -15,6 +15,7 @@ import {
 	isPrivilegedRendererDocumentSender,
 	requirePrivilegedRendererDocumentSender,
 } from '@electron/main/PrivilegedRendererDocuments';
+import {isTabsModeActive} from '@electron/main/TabsViewLookup';
 import type {
 	DesktopLegacyHarvestRecord,
 	DesktopLegacyHarvestStore,
@@ -118,18 +119,21 @@ export function registerLegacyHarvestHandlers(): void {
 	handlersRegistered = true;
 	ipcMain.handle(DESKTOP_LEGACY_HARVEST_CHANNELS.read, (event) => {
 		requirePrivilegedRendererDocumentSender(event, DESKTOP_LEGACY_HARVEST_CHANNELS.read);
-		return readHarvestForRenderer();
+		return isTabsModeActive() ? null : readHarvestForRenderer();
 	});
 	ipcMain.handle(DESKTOP_LEGACY_HARVEST_CHANNELS.markReplanted, (event) => {
 		requirePrivilegedRendererDocumentSender(event, DESKTOP_LEGACY_HARVEST_CHANNELS.markReplanted);
+		if (isTabsModeActive()) return;
 		return markHarvestReplanted();
 	});
 	ipcMain.handle(DESKTOP_LEGACY_HARVEST_CHANNELS.discard, (event) => {
 		requirePrivilegedRendererDocumentSender(event, DESKTOP_LEGACY_HARVEST_CHANNELS.discard);
+		if (isTabsModeActive()) return;
 		return discardHarvestWhenComplete();
 	});
 	ipcMain.on(DESKTOP_LEGACY_HARVEST_CHANNELS.readRawSync, (event) => {
-		event.returnValue = isPrivilegedRendererDocumentSender(event) ? readPrebootLocalStorage() : null;
+		event.returnValue =
+			!isTabsModeActive() && isPrivilegedRendererDocumentSender(event) ? readPrebootLocalStorage() : null;
 	});
 }
 

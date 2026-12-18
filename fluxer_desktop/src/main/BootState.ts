@@ -1210,6 +1210,17 @@ export async function retainBootStateForAccounts(accountKeys: Iterable<string>):
 	}
 }
 
+export async function clearBootStateForAccount(accountKey: string): Promise<void> {
+	if (store === null) {
+		return;
+	}
+	try {
+		await store.clear(accountKey);
+	} catch (error) {
+		log.warn('Failed to clear the boot state of a signed-out account', {error});
+	}
+}
+
 export function whenBootStatePrewarmed(budgetMs: number | null = INDEX_PREWARM_WAIT_BUDGET_MS): Promise<void> {
 	return store?.whenPrewarmSettled(budgetMs) ?? Promise.resolve();
 }
