@@ -10,7 +10,7 @@ import {getUserCacheService, getUserRepository} from '@app/api/middleware/Servic
 import type {User} from '@app/api/models/User';
 import {PremiumSources} from '@app/api/Tables';
 import {shiftGiftExtensionEnd} from '@app/api/user/GiftExtensionShift';
-import {clearPerksSanitizedFlag} from '@app/api/user/UserHelpers';
+import {clearPerksSanitizedFlag, PREMIUM_GRACE_PERIOD_MS} from '@app/api/user/UserHelpers';
 import {dispatchUserUpdate} from '@app/api/user/UserMappers';
 import {UserFlags, UserPremiumTypes} from '@fluxer/constants/src/UserConstants';
 
@@ -38,13 +38,18 @@ interface WriteHints {
 
 const NO_HINTS: WriteHints = {since: null, endedAt: null};
 
-export function isStripeSubscriptionActive(user: User, now: Date): boolean {
+function isStripeRenewalPending(user: User, premiumUntil: Date, now: Date): boolean {
 	return (
-		Boolean(user.stripeSubscriptionId) &&
-		user.premiumBillingCycle !== null &&
-		user.premiumUntil !== null &&
-		user.premiumUntil > now
+		user.premiumType === UserPremiumTypes.SUBSCRIPTION &&
+		!user.premiumWillCancel &&
+		user.premiumGraceEndsAt === null &&
+		now.getTime() < premiumUntil.getTime() + PREMIUM_GRACE_PERIOD_MS
 	);
+}
+
+export function isStripeSubscriptionActive(user: User, now: Date): boolean {
+	if (!user.stripeSubscriptionId || user.premiumBillingCycle === null || user.premiumUntil === null) return false;
+	return user.premiumUntil > now || isStripeRenewalPending(user, user.premiumUntil, now);
 }
 
 export async function listPremiumSources(userId: UserID): Promise<Array<PremiumSourceRow>> {
