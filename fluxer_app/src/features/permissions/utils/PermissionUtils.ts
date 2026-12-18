@@ -509,37 +509,15 @@ function generateForumPermissionSpec(i18n: I18n): PermissionSpec {
 	};
 }
 
-const POLL_PERMISSIONS: ReadonlySet<bigint> = new Set([
-	Permissions.SEND_POLLS,
-	Permissions.SEE_VOTES_ON_ANONYMOUS_POLLS,
-]);
-
-function withPollPermissions(specs: Array<PermissionSpec>, polls: boolean): Array<PermissionSpec> {
-	if (polls) return specs;
-	return specs.map((spec) => ({
-		...spec,
-		permissions: spec.permissions.filter((entry) => !POLL_PERMISSIONS.has(entry.flag)),
-	}));
-}
-
 interface PermissionSpecOptions {
 	threads?: boolean;
 	stages?: boolean;
-	polls?: boolean;
 }
 
 export function generateChannelPermissionSpecs(
 	i18n: I18n,
 	channelType: number,
-	{threads = false, stages = false, polls = false}: PermissionSpecOptions = {},
-): Array<PermissionSpec> {
-	return withPollPermissions(buildChannelPermissionSpecs(i18n, channelType, {threads, stages}), polls);
-}
-
-function buildChannelPermissionSpecs(
-	i18n: I18n,
-	channelType: number,
-	{threads, stages}: {threads: boolean; stages: boolean},
+	{threads = false, stages = false}: PermissionSpecOptions = {},
 ): Array<PermissionSpec> {
 	const specs = [generateChannelAccessPermissionSpec(i18n), generateChannelGeneralPermissionSpec(i18n)];
 	if (channelType === ChannelTypes.GUILD_STAGE_VOICE) {
@@ -565,7 +543,7 @@ function buildChannelPermissionSpecs(
 
 export function generatePermissionSpec(
 	i18n: I18n,
-	{threads = false, stages = false, polls = false}: PermissionSpecOptions = {},
+	{threads = false, stages = false}: PermissionSpecOptions = {},
 ): Array<PermissionSpec> {
 	const specs = [
 		generateGuildGeneralPermissionSpec(i18n),
@@ -579,7 +557,7 @@ export function generatePermissionSpec(
 	if (stages) {
 		specs.push(generateStageRequestPermissionSpec(i18n, 'guild'));
 	}
-	return withPollPermissions(specs, polls);
+	return specs;
 }
 
 type PermissionKey = keyof typeof Permissions | keyof typeof ThreadPermissionFlags;
@@ -604,11 +582,8 @@ function findPermissionKey(flag: bigint): PermissionKey {
 	return key as PermissionKey;
 }
 
-export function getAllBotPermissions(
-	i18n: I18n,
-	options: {threads?: boolean; stages?: boolean} = {},
-): Array<BotPermissionOption> {
-	return generatePermissionSpec(i18n, {...options, polls: true}).flatMap((spec) =>
+export function getAllBotPermissions(i18n: I18n, options: PermissionSpecOptions = {}): Array<BotPermissionOption> {
+	return generatePermissionSpec(i18n, options).flatMap((spec) =>
 		spec.permissions.map((perm) => ({
 			id: findPermissionKey(perm.flag),
 			label: perm.title,
