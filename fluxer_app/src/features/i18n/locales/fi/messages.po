@@ -28051,6 +28051,11 @@ msgstr "Avaa värivalitsin"
 msgid "Open community"
 msgstr "Avaa yhteisö"
 
+#. Action for instance admins that opens the selected ID as a community in the admin panel.
+#: src/features/ui/action_menu/items/AdminPanelMenuItems.tsx
+msgid "Open community in admin panel"
+msgstr ""
+
 #. Short label in the app layout guild header. Preserve {guildName}; it is inserted by code.
 #: src/features/app/components/layout/GuildHeader.tsx
 msgid "Open community menu for {guildName}"
@@ -28186,7 +28191,7 @@ msgstr "Avaa {productName}-työpöytäsovelluksessa"
 msgid "Open in a new window"
 msgstr "Avaa uudessa ikkunassa"
 
-#. Action for instance admins that opens the selected user in the admin panel.
+#. Action for instance admins that opens the selected user or community in the admin panel.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Open in admin panel"
 msgstr "Avaa hallintapaneelissa"
@@ -28418,6 +28423,11 @@ msgstr "Avaa ketju uudelleen"
 #: src/features/premium/components/operator_pass/OperatorPassWithdrawModal.tsx
 msgid "Open until {date}."
 msgstr "Peruminen mahdollista {date} asti."
+
+#. Action for instance admins that opens the selected ID as a user in the admin panel.
+#: src/features/ui/action_menu/items/AdminPanelMenuItems.tsx
+msgid "Open user in admin panel"
+msgstr ""
 
 #. Short label in the app layout user area. Preserve {displayName}; it is inserted by code.
 #: src/features/app/components/layout/UserArea.tsx

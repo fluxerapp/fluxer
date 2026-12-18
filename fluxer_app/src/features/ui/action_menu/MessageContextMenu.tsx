@@ -10,6 +10,7 @@ import {
 	useReactionMenuImagePreload,
 } from '@app/features/channel/components/QuickReactionsRow';
 import type {Channel} from '@app/features/channel/models/Channel';
+import {messageDebugRecordJson} from '@app/features/devtools/components/debug/MessageDebugModal';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import {FavoriteToggleMenuItem} from '@app/features/favorites/components/FavoriteItemMenu';
 import {autoFavoriteName} from '@app/features/favorites/utils/FavoriteAutofill';
@@ -38,6 +39,7 @@ import {isApplePlatform as isMacPlatform} from '@app/features/platform/utils/Pla
 import {SubMenu as MenuItemSubmenu, useContextMenuClose} from '@app/features/ui/action_menu/ContextMenu';
 import contextMenuStyles from '@app/features/ui/action_menu/ContextMenu.module.css';
 import {CopyIdIcon, CopyLinkIcon, CopyTextIcon, OpenLinkIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
+import {SelectedIdAdminPanelMenuItems} from '@app/features/ui/action_menu/items/AdminPanelMenuItems';
 import type {MediaMenuHandlers} from '@app/features/ui/action_menu/items/MediaMenuData';
 import {TranslateMenuItems} from '@app/features/ui/action_menu/items/TranslateMenuItems';
 import {WebSearchMenuItems} from '@app/features/ui/action_menu/items/WebSearchMenuItems';
@@ -701,7 +703,28 @@ export const MessageContextMenu: React.FC<MessageContextMenuProps> = observer(
 							{copyMessageIdItem.label}
 						</MenuItem>
 					)}
-					{debugMessageItem && renderDataMenuItem(debugMessageItem, 'debug-message')}
+					{debugMessageItem && (
+						<MenuItem
+							key="debug-message"
+							icon={debugMessageItem.icon}
+							danger={debugMessageItem.danger}
+							disabled={debugMessageItem.disabled}
+							hint={debugMessageItem.hint}
+							shortcut={debugMessageItem.shortcut}
+							closeOnSelect={debugMessageItem.closeOnSelect}
+							onClick={(event) => {
+								if (event.shiftKey) {
+									void TextCopyCommands.copy(i18n, messageDebugRecordJson(message));
+									onClose();
+									return;
+								}
+								debugMessageItem.onClick?.(event);
+							}}
+							data-flx="ui.action-menu.message-context-menu.render-id-group.menu-item.debug-message"
+						>
+							{debugMessageItem.label}
+						</MenuItem>
+					)}
 				</MenuGroup>
 			);
 		};
@@ -886,6 +909,13 @@ export const MessageContextMenu: React.FC<MessageContextMenuProps> = observer(
 						selectionText={selectionText}
 						onClose={onClose}
 						data-flx="ui.action-menu.message-context-menu.web-search-menu-items"
+					/>
+				)}
+				{hasSelectionGroup && (
+					<SelectedIdAdminPanelMenuItems
+						selectionText={selectionText}
+						onClose={onClose}
+						data-flx="ui.action-menu.message-context-menu.selected-id-admin-panel-menu-items"
 					/>
 				)}
 				{translateText && (
