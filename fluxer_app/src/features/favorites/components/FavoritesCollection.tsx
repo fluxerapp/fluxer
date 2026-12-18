@@ -555,7 +555,7 @@ const PickerEmptyState = ({
 	</div>
 );
 
-const LoadFailed = () => {
+const LoadFailed = ({onRetry}: {onRetry: () => Promise<void>}) => {
 	const {i18n} = useLingui();
 	const [retrying, setRetrying] = useState(false);
 	return (
@@ -576,7 +576,7 @@ const LoadFailed = () => {
 					submitting={retrying}
 					onClick={() => {
 						setRetrying(true);
-						void FavoriteItemCommands.retryLoad().finally(() => setRetrying(false));
+						void onRetry().finally(() => setRetrying(false));
 					}}
 					data-flx="favorites.favorites-collection.load-failed.retry"
 				>
@@ -825,7 +825,16 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 	const tagItem = tagEditor ? (itemByKey.get(tagEditor.key) ?? null) : null;
 	const failed = FavoriteItems.loadFailed && FavoriteItems.status !== 'loaded';
 	const loading = !failed && (FavoriteItems.status !== 'loaded' || FavoriteItems.state?.ready === false);
-	const providerGifsHidden = !showProviderGifs && allItems.length === 0 && FavoriteItems.items.length > 0;
+	const needsMorePages = !loading && !failed && items.length === 0 && !remote.exhausted;
+	useEffect(() => {
+		if (needsMorePages && !remote.failed) remote.loadMore();
+	}, [needsMorePages, remote.failed, remote.loadMore]);
+	const providerGifsHidden =
+		!showProviderGifs &&
+		allItems.length === 0 &&
+		items.length === 0 &&
+		remote.exhausted &&
+		FavoriteItems.items.length > 0;
 	const totalEmpty = !loading && FavoriteItems.items.length === 0 && remote.items.length === 0 && query.length === 0;
 	const showRail = !touch;
 
@@ -884,7 +893,12 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 	);
 	let body: React.ReactNode;
 	if (failed) {
-		body = <LoadFailed data-flx="favorites.favorites-collection.load-failed-state" />;
+		body = (
+			<LoadFailed
+				onRetry={FavoriteItemCommands.retryLoad}
+				data-flx="favorites.favorites-collection.load-failed-state"
+			/>
+		);
 	} else if (loading) {
 		body = skeleton;
 	} else if (totalEmpty) {
@@ -939,7 +953,14 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 				data-flx="favorites.favorites-collection.provider-gifs-hidden"
 			/>
 		);
-	} else if (items.length === 0 && remote.pending) {
+	} else if (needsMorePages && remote.failed) {
+		body = (
+			<LoadFailed
+				onRetry={async () => remote.loadMore()}
+				data-flx="favorites.favorites-collection.load-more-failed-state"
+			/>
+		);
+	} else if (needsMorePages || (items.length === 0 && remote.pending)) {
 		body = skeleton;
 	} else if (items.length === 0) {
 		body = (

@@ -16,6 +16,7 @@ interface FavoritesRemoteResults {
 	scanned: number;
 	pending: boolean;
 	exhausted: boolean;
+	failed: boolean;
 	loadMore: () => void;
 }
 
@@ -26,9 +27,23 @@ interface RemoteState {
 	pending: boolean;
 	cursor: string | null;
 	exhausted: boolean;
+	failed: boolean;
 }
 
-const EMPTY: RemoteState = {items: [], partial: false, scanned: 0, pending: false, cursor: null, exhausted: true};
+const EMPTY: RemoteState = {
+	items: [],
+	partial: false,
+	scanned: 0,
+	pending: false,
+	cursor: null,
+	exhausted: true,
+	failed: false,
+};
+
+function startState(paging: boolean, searching: boolean): RemoteState {
+	if (paging) return {...EMPTY, cursor: FavoriteItems.oldestHeldId, exhausted: false};
+	return {...EMPTY, pending: searching};
+}
 
 function isAbort(error: unknown): boolean {
 	return error instanceof DOMException && error.name === 'AbortError';
@@ -48,22 +63,23 @@ export function useFavoritesRemote({
 	const trimmed = query.trim();
 	const searching = enabled && trimmed.length >= MIN_QUERY_LENGTH;
 	const paging = enabled && trimmed.length === 0;
-	const [state, setState] = useState<RemoteState>(EMPTY);
+	const configKey = `${searching}|${paging}|${kind}|${searchLimit}|${trimmed}`;
+	const [state, setState] = useState<RemoteState>(() => startState(paging, searching));
+	const [stateKey, setStateKey] = useState(configKey);
+	if (stateKey !== configKey) {
+		setStateKey(configKey);
+		setState(startState(paging, searching));
+	}
 	const controllerRef = useRef<AbortController | null>(null);
 	const loadingRef = useRef(false);
 
-	useEffect(() => () => controllerRef.current?.abort(), []);
-
 	useEffect(() => {
-		controllerRef.current?.abort();
-		controllerRef.current = null;
-		loadingRef.current = false;
-		if (paging) {
-			setState({...EMPTY, cursor: FavoriteItems.oldestHeldId, exhausted: false});
-			return;
-		}
-		setState({...EMPTY, pending: searching});
-		if (!searching) return;
+		const reset = () => {
+			controllerRef.current?.abort();
+			controllerRef.current = null;
+			loadingRef.current = false;
+		};
+		if (!searching) return reset;
 		const controller = new AbortController();
 		controllerRef.current = controller;
 		const timer = setTimeout(() => {
@@ -77,6 +93,7 @@ export function useFavoritesRemote({
 						pending: false,
 						cursor: null,
 						exhausted: true,
+						failed: false,
 					});
 				})
 				.catch((error: unknown) => {
@@ -87,7 +104,7 @@ export function useFavoritesRemote({
 		}, SEARCH_DEBOUNCE_MS);
 		return () => {
 			clearTimeout(timer);
-			controller.abort();
+			reset();
 		};
 	}, [searching, paging, trimmed, kind, searchLimit]);
 
@@ -96,6 +113,7 @@ export function useFavoritesRemote({
 		const controller = new AbortController();
 		controllerRef.current = controller;
 		loadingRef.current = true;
+		setState((previous) => (previous.failed ? {...previous, failed: false} : previous));
 		FavoriteItemCommands.fetchPage({kind, cursor: state.cursor, signal: controller.signal})
 			.then((page) => {
 				if (controller.signal.aborted) return;
@@ -107,7 +125,9 @@ export function useFavoritesRemote({
 				}));
 			})
 			.catch((error: unknown) => {
-				if (!isAbort(error)) logger.warn('Favorites paging failed:', error);
+				if (isAbort(error) || controller.signal.aborted) return;
+				logger.warn('Favorites paging failed:', error);
+				setState((previous) => ({...previous, failed: true}));
 			})
 			.finally(() => {
 				if (controllerRef.current === controller) loadingRef.current = false;
@@ -120,6 +140,7 @@ export function useFavoritesRemote({
 		scanned: state.scanned,
 		pending: state.pending,
 		exhausted: state.exhausted,
+		failed: state.failed,
 		loadMore,
 	};
 }
