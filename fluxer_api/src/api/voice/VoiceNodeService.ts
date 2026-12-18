@@ -8,6 +8,7 @@ import {Config} from '@app/api/Config';
 import type {VoiceJoinTokenRow} from '@app/api/database/types/VoiceTypes';
 import {Logger} from '@app/api/Logger';
 import {calculateDistance} from '@app/api/utils/GeoUtils';
+import {parseUntrustedJson} from '@app/api/utils/LosslessJsonParser';
 import type {VoiceJoinTokenRepository} from '@app/api/voice/VoiceJoinTokenRepository';
 import type {VoiceRegionRecord, VoiceServerRecord} from '@app/api/voice/VoiceModel';
 import type {VoiceRepository, VoiceServerNodeFields} from '@app/api/voice/VoiceRepository';
@@ -98,7 +99,7 @@ function bodyHash(body: string): string {
 
 function decodeSegment(segment: string): Record<string, unknown> | null {
 	try {
-		const value: unknown = JSON.parse(Buffer.from(segment, 'base64url').toString('utf8'));
+		const value: unknown = parseUntrustedJson(Buffer.from(segment, 'base64url').toString('utf8'));
 		return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 	} catch {
 		return null;

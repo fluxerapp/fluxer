@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Logger} from '@app/api/Logger';
+import {parseUntrustedJson} from '@app/api/utils/LosslessJsonParser';
 import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 import Bowser from 'bowser';
 
@@ -91,7 +92,7 @@ function decodeClientProperties(headerValue: string | null): Record<string, unkn
 	if (!trimmed || trimmed.length > CLIENT_PROPERTIES_HEADER_MAX_LENGTH) return null;
 	try {
 		const decoded = Buffer.from(trimmed, 'base64').toString('utf8');
-		const value: unknown = JSON.parse(decoded);
+		const value: unknown = parseUntrustedJson(decoded);
 		return isRecord(value) ? value : null;
 	} catch (error) {
 		if (!(error instanceof SyntaxError)) {

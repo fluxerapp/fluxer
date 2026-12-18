@@ -20,6 +20,7 @@ import {getSavedMessages} from '@app/api/saved_messages/SavedMessageModule';
 import {searchSavedMessages} from '@app/api/saved_messages/SavedMessageSearch';
 import {SavedMessageStore} from '@app/api/saved_messages/SavedMessageStore';
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
+import {readRequestJsonBody} from '@app/api/utils/RequestJsonBody';
 import {Validator} from '@app/api/Validator';
 import {Headers as HttpHeaders} from '@fluxer/constants/src/Headers';
 import {FileSizeTooLargeError} from '@fluxer/errors/src/domains/core/FileSizeTooLargeError';
@@ -65,7 +66,7 @@ function mediaKinds(kinds: ReadonlyArray<string> | undefined): Array<FavoriteKin
 }
 
 async function isMessageSave(ctx: Context<HonoEnv>): Promise<boolean> {
-	const body = (await ctx.req.json().catch(() => null)) as {source?: {type?: unknown}} | null;
+	const body = (await readRequestJsonBody(ctx.req)).value as {source?: {type?: unknown}} | null;
 	return body?.source?.type === SAVED_MESSAGE_KIND;
 }
 
@@ -354,7 +355,7 @@ export function FavoritesController(app: HonoApp) {
 			const favorites = favoritesFor(ctx);
 			const message = await SavedMessageStore.getItem(user.id, createSavedMessageItemID(id));
 			if (message) {
-				const raw = (await ctx.req.json().catch(() => ({}))) as Record<string, unknown>;
+				const raw = (await readRequestJsonBody(ctx.req)).value as Record<string, unknown>;
 				const updated = await bookmarksFor(ctx).update(user, viewerFromCtx(ctx), message.item_id, {
 					...('name' in raw && {name: body.name ?? null}),
 					...(body.tags != null && {tags: body.tags}),

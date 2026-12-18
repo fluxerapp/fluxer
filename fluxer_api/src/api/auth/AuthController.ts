@@ -34,6 +34,7 @@ import {scheduleAbandonedOnLastLogout} from '@app/api/user/AccountCleanup';
 import {tierContextFrom} from '@app/api/user/AccountTier';
 import {isJsonRecord} from '@app/api/utils/JsonBoundaryUtils';
 import {requireRequestClientIp} from '@app/api/utils/RequestClientIp';
+import {requireRequestJsonBody} from '@app/api/utils/RequestJsonBody';
 import {Validator} from '@app/api/Validator';
 import {
 	AuthLoginResponse,
@@ -89,7 +90,7 @@ function optionalString(value: unknown): string | null {
 }
 
 async function registrationCaptchaSteps(ctx: Context<HonoEnv>): Promise<number> {
-	const body: unknown = await ctx.req.json();
+	const body = await requireRequestJsonBody(ctx.req);
 	const fields = isJsonRecord(body) ? body : {};
 	const data = {email: optionalString(fields.email), password: optionalString(fields.password)};
 	const clientIp = requireRequestClientIp(ctx);
