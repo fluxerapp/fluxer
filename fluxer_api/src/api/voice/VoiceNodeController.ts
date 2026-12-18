@@ -5,6 +5,7 @@ import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
 import {getVoiceServerHealth} from '@app/api/middleware/ServiceRegistry';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
+import {parseUntrustedJson} from '@app/api/utils/LosslessJsonParser';
 import {getRequestClientIp} from '@app/api/utils/RequestClientIp';
 import {Validator} from '@app/api/Validator';
 import {VOICE_CONFIGURATION_CHANNEL} from '@app/api/voice/VoiceConstants';
@@ -36,7 +37,7 @@ function nodeService(ctx: Context<HonoEnv>): VoiceNodeService {
 function parseNodeBody(text: string): UpdateVoiceNodeRequest {
 	let value: unknown;
 	try {
-		value = text === '' ? {} : JSON.parse(text);
+		value = text === '' ? {} : parseUntrustedJson(text);
 	} catch {
 		throw InputValidationError.create('body', 'The body is not JSON');
 	}
