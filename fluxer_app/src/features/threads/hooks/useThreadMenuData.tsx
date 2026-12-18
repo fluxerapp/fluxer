@@ -68,16 +68,18 @@ function run(i18n: I18n, action: () => Promise<void>): void {
 	void action().catch((error) => reportThreadActionError(i18n, error));
 }
 
-function openThreadSettings(thread: Channel): void {
-	ModalCommands.push(
+function openThreadSettings(thread: Channel, onClose: () => void): void {
+	ModalCommands.pushAfterBottomSheetClose(
+		onClose,
 		modal(() => (
 			<ThreadSettingsModal threadId={thread.id} data-flx="threads.use-thread-menu-data.thread-settings-modal" />
 		)),
 	);
 }
 
-function confirmDeleteThread(i18n: I18n, thread: Channel): void {
-	ModalCommands.push(
+function confirmDeleteThread(i18n: I18n, thread: Channel, onClose: () => void): void {
+	ModalCommands.pushAfterBottomSheetClose(
+		onClose,
 		modal(() => (
 			<ConfirmModal
 				title={i18n._(D.DELETE_THREAD_DESCRIPTOR)}
@@ -98,8 +100,9 @@ function confirmDeleteThread(i18n: I18n, thread: Channel): void {
 	);
 }
 
-function confirmLeavePrivateThread(i18n: I18n, thread: Channel): void {
-	ModalCommands.push(
+function confirmLeavePrivateThread(i18n: I18n, thread: Channel, onClose: () => void): void {
+	ModalCommands.pushAfterBottomSheetClose(
+		onClose,
 		modal(() => (
 			<ConfirmModal
 				title={i18n._(D.LEAVE_PRIVATE_THREAD_TITLE_DESCRIPTOR)}
@@ -196,10 +199,7 @@ export function useThreadMenuData(thread: Channel, {onClose}: {onClose: () => vo
 		manageItems.push({
 			icon: <EditIcon size={20} data-flx="threads.use-thread-menu-data.edit-icon" />,
 			label: i18n._(D.EDIT_THREAD_DESCRIPTOR),
-			onClick: () => {
-				openThreadSettings(thread);
-				onClose();
-			},
+			onClick: () => openThreadSettings(thread, onClose),
 		});
 	}
 	if (archived ? canUnarchiveThread(thread) : canPatchThread(thread, {archived: true})) {
@@ -244,11 +244,11 @@ export function useThreadMenuData(thread: Channel, {onClose}: {onClose: () => vo
 			label: i18n._(D.LEAVE_THREAD_DESCRIPTOR),
 			danger: thread.isPrivateThread(),
 			onClick: () => {
-				onClose();
 				if (thread.isPrivateThread()) {
-					confirmLeavePrivateThread(i18n, thread);
+					confirmLeavePrivateThread(i18n, thread, onClose);
 					return;
 				}
+				onClose();
 				run(i18n, () => ThreadCommands.leaveThread(thread));
 			},
 		});
@@ -258,10 +258,7 @@ export function useThreadMenuData(thread: Channel, {onClose}: {onClose: () => vo
 			icon: <DeleteIcon size={20} data-flx="threads.use-thread-menu-data.delete-icon" />,
 			label: i18n._(D.DELETE_THREAD_DESCRIPTOR),
 			danger: true,
-			onClick: () => {
-				onClose();
-				confirmDeleteThread(i18n, thread);
-			},
+			onClick: () => confirmDeleteThread(i18n, thread, onClose),
 		});
 	}
 	manageItems.push({
