@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "Globālais vārds nedrīkst būt „everyone“ vai „here“.",
 	"usernames_and_tags.no_user_with_this_tag": "Nav neviena lietotāja ar šādu lietotājvārdu un birku.",
 	"usernames_and_tags.tag_already_taken": "Šī birka jau ir aizņemta.",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "Birkas ir pieejamas tikai tad, ja lietotāji pierakstās ar e-pastu.",
 	"usernames_and_tags.too_many_users_with_this_username": "Ar šo lietotājvārdu ir pārāk daudz lietotāju.",
 	"usernames_and_tags.too_many_users_with_username_try_different": "Ar šo lietotājvārdu ir pārāk daudz lietotāju. Izmēģini citu lietotājvārdu.",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {Pirms maini profilu, pievieno kontam e-pasta adresi.} confirm_email {Pirms maini profilu, apstiprini savu e-pasta adresi.} password {Pirms maini profilu, iestati paroli, lai paturētu šo kontu.} other {Pirms maini profilu, pabeidz konta izveidi.}}",

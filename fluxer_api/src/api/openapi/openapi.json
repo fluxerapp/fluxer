@@ -37539,7 +37539,7 @@
 						"$ref": "#/components/schemas/AccountIdentityModeSchema"
 					},
 					"tag_style": {
-						"description": "How usernames are tagged. Defaults to none. Username sign-in accepts only none",
+						"description": "How usernames are tagged. Defaults to none",
 						"$ref": "#/components/schemas/TagStyleSchema"
 					},
 					"setup_token": {

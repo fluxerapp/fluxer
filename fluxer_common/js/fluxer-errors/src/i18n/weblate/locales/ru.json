@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "Глобальное имя не может быть «everyone» или «here».",
 	"usernames_and_tags.no_user_with_this_tag": "Нет пользователя с таким именем и тегом.",
 	"usernames_and_tags.tag_already_taken": "Этот тег уже занят.",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "Теги доступны, только когда пользователи входят по электронной почте.",
 	"usernames_and_tags.too_many_users_with_this_username": "Слишком много пользователей с таким именем.",
 	"usernames_and_tags.too_many_users_with_username_try_different": "Слишком много пользователей с таким именем. Выберите другое имя пользователя.",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {Добавьте эл. почту в свой аккаунт, прежде чем менять профиль.} confirm_email {Подтвердите эл. почту, прежде чем менять профиль.} password {Установите пароль, чтобы сохранить этот аккаунт, прежде чем менять профиль.} other {Подтвердите аккаунт, прежде чем менять профиль.}}",

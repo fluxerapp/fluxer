@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "Det globala namnet får inte vara \"everyone\" eller \"here\".",
 	"usernames_and_tags.no_user_with_this_tag": "Det finns ingen användare med det användarnamnet och den taggen.",
 	"usernames_and_tags.tag_already_taken": "Den här taggen är redan upptagen.",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "Taggar är bara tillgängliga när man loggar in med e-post.",
 	"usernames_and_tags.too_many_users_with_this_username": "För många användare har det här användarnamnet.",
 	"usernames_and_tags.too_many_users_with_username_try_different": "För många användare har det här användarnamnet. Prova ett annat användarnamn.",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {Lägg till en e-postadress i ditt konto innan du ändrar din profil.} confirm_email {Bekräfta din e-postadress innan du ändrar din profil.} password {Ange ett lösenord för att behålla det här kontot innan du ändrar din profil.} other {Säkra ditt konto innan du ändrar din profil.}}",

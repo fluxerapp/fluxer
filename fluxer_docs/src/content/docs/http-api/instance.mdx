@@ -643,7 +643,7 @@ Sets how people sign in on a new self-hosted instance and, for `email`, whether 
 | Field | Type | Description |
 | --- | --- | --- |
 | mode | string | The [account identity mode](#account-identity-modes) |
-| tag_style? | string | One of the [tag styles](#tag-styles), `none` by default and always `none` for `username` |
+| tag_style? | string | One of the [tag styles](#tag-styles), `none` by default |
 | setup_token? | ?string | The setup token (1-256 characters) |
 
 ### Response
@@ -651,7 +651,7 @@ Sets how people sign in on a new self-hosted instance and, for `email`, whether 
 | Status | Body | Condition |
 | --- | --- | --- |
 | 200 | [account identity](#account-identity-object) object | The sign-in method was saved |
-| 400 | [error response](/http-api/#error-response) | `TAG_STYLE_REQUIRES_EMAIL_SIGN_IN` for `random` with `username`, or the setup token is missing or wrong |
+| 400 | [error response](/http-api/#error-response) | The setup token is missing or wrong |
 | 409 | [error response](/http-api/#error-response) | `ACCOUNT_IDENTITY_LOCKED` when the sign-in method can no longer change |
 | 423 | [error response](/http-api/#error-response) | `GENERAL_ERROR` when another registration or setup call held the setup lock for 15 seconds. Retry after `Retry-After` |
 | 429 | [rate limit response](/topics/rate-limits/#rate-limit-response-object) | Too many requests, or too many wrong tokens from your IP address |

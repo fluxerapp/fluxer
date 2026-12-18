@@ -23,16 +23,30 @@ function memberKey(guildId: GuildID, userId: UserID): string {
 }
 
 export class GuildMemberSearchIndexService {
-	async updateUserMembers(user: User, guildIds: Array<GuildID>, guildRepository: GuildRepository): Promise<void> {
-		if (guildIds.length === 0) return;
+	private async findIndexedMembers(
+		user: User,
+		guildIds: Array<GuildID>,
+		guildRepository: GuildRepository,
+	): Promise<Array<GuildMember>> {
+		if (guildIds.length === 0) return [];
 		const guilds = await guildRepository.listGuilds(guildIds);
 		const indexedGuilds = guilds.filter((guild) => guild.membersIndexedAt != null);
-		if (indexedGuilds.length === 0) return;
+		if (indexedGuilds.length === 0) return [];
 		const members = await Promise.all(indexedGuilds.map((guild) => guildRepository.getMember(guild.id, user.id)));
-		for (const member of members) {
-			if (member) {
-				this.updateMember(member, user);
-			}
+		return members.filter((member): member is GuildMember => member !== null);
+	}
+
+	async updateUserMembers(user: User, guildIds: Array<GuildID>, guildRepository: GuildRepository): Promise<void> {
+		for (const member of await this.findIndexedMembers(user, guildIds, guildRepository)) {
+			this.updateMember(member, user);
+		}
+	}
+
+	async updateUserMembersNow(user: User, guildIds: Array<GuildID>, guildRepository: GuildRepository): Promise<void> {
+		const searchService = getGuildMemberIndexService();
+		if (!searchService) return;
+		for (const member of await this.findIndexedMembers(user, guildIds, guildRepository)) {
+			await searchService.updateMember(member, user);
 		}
 	}
 

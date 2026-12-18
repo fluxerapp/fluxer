@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "全局名称不能是“everyone”或“here”。",
 	"usernames_and_tags.no_user_with_this_tag": "没有用户使用此用户名和标签。",
 	"usernames_and_tags.tag_already_taken": "此标签已被占用。",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "仅当用户使用邮箱登录时才可使用标签。",
 	"usernames_and_tags.too_many_users_with_this_username": "使用此用户名的用户过多。",
 	"usernames_and_tags.too_many_users_with_username_try_different": "使用此用户名的用户过多，请尝试其他用户名。",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {修改个人资料前，请先为你的账号添加邮箱地址。} confirm_email {修改个人资料前，请先确认你的邮箱地址。} password {修改个人资料前，请先设置密码以保留此账号。} other {修改个人资料前，请先认领你的账号。}}",

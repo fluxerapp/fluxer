@@ -1086,6 +1086,14 @@ const InstanceIntegrationsResponse = z.object({
 		.describe('Profile connection providers. Always empty outside self-hosted instances'),
 });
 
+const TagStyleMigrationResponse = z.object({
+	job_id: SnowflakeStringType.nullable().describe(
+		'The job that moves accounts to the new tag style, or null before it is queued',
+	),
+	to: TagStyleSchema.describe('The tag style accounts are moving to'),
+	started_at: z.string().describe('When the change started'),
+});
+
 const InstanceAccountIdentityConfigResponse = z.object({
 	mode: AccountIdentityModeSchema.describe('Sign-in method in effect on this instance'),
 	locked: z.boolean().describe('Whether the sign-in method can no longer change'),
@@ -1093,6 +1101,21 @@ const InstanceAccountIdentityConfigResponse = z.object({
 	lock_reason: AccountIdentityLockReasonSchema.nullable().describe(
 		'Why the sign-in method can no longer change, or null while it still can',
 	),
+	tag_style_migration: TagStyleMigrationResponse.nullable().describe(
+		'The tag style change that has not finished, or null when there is none',
+	),
+});
+
+export const TagStyleChangeRequest = z.object({
+	tag_style: TagStyleSchema.describe('The tag style to move every account to'),
+	dry_run: z.boolean().describe('Whether to only count and sample the accounts that would change'),
+	preview_job_id: SnowflakeStringType.optional().describe(
+		'A finished preview for the same tag style, used as the progress total of the change',
+	),
+});
+
+export const TagStyleChangeResponse = z.object({
+	job_id: SnowflakeStringType.describe('The job that previews or applies the change'),
 });
 
 export const InstanceConfigResponse = z.object({

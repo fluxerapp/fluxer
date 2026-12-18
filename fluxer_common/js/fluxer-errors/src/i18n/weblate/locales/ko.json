@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "글로벌 이름은 \"everyone\" 또는 \"here\"로 설정할 수 없습니다.",
 	"usernames_and_tags.no_user_with_this_tag": "해당 사용자 이름과 태그를 가진 사용자가 없습니다.",
 	"usernames_and_tags.tag_already_taken": "이 태그는 이미 사용 중입니다.",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "태그는 이메일로 로그인할 때만 사용할 수 있습니다.",
 	"usernames_and_tags.too_many_users_with_this_username": "이 사용자 이름을 사용하는 사용자가 너무 많습니다.",
 	"usernames_and_tags.too_many_users_with_username_try_different": "이 사용자 이름을 사용하는 사용자가 너무 많습니다. 다른 사용자 이름을 사용해 보세요.",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {프로필을 변경하기 전에 계정에 이메일을 추가하세요.} confirm_email {프로필을 변경하기 전에 이메일을 인증하세요.} password {프로필을 변경하기 전에 이 계정을 유지할 비밀번호를 설정하세요.} other {프로필을 변경하기 전에 계정을 등록하세요.}}",

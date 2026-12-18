@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "ชื่อที่แสดงห้ามเป็น \"everyone\" หรือ \"here\"",
 	"usernames_and_tags.no_user_with_this_tag": "ไม่มีผู้ใช้ที่มีชื่อผู้ใช้และแท็กนี้",
 	"usernames_and_tags.tag_already_taken": "แท็กนี้ถูกใช้ไปแล้ว",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "แท็กใช้ได้เฉพาะเมื่อผู้ใช้ลงชื่อเข้าใช้ด้วยอีเมลเท่านั้น",
 	"usernames_and_tags.too_many_users_with_this_username": "มีผู้ใช้ชื่อนี้มากเกินไป",
 	"usernames_and_tags.too_many_users_with_username_try_different": "มีผู้ใช้ชื่อนี้มากเกินไป ลองใช้ชื่อผู้ใช้อื่น",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {เพิ่มอีเมลในบัญชีของคุณก่อนเปลี่ยนโปรไฟล์} confirm_email {ยืนยันอีเมลของคุณก่อนเปลี่ยนโปรไฟล์} password {ตั้งรหัสผ่านเพื่อเก็บบัญชีนี้ไว้ก่อนเปลี่ยนโปรไฟล์} other {ยืนยันบัญชีของคุณก่อนเปลี่ยนโปรไฟล์}}",

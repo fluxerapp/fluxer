@@ -43,6 +43,7 @@ import {EntranceSoundRepository} from '@app/api/user/entrance_sound/EntranceSoun
 import {entranceSoundStorageKey} from '@app/api/user/entrance_sound/EntranceSoundService';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {isPendingDeletionBlocked} from '@app/api/user/services/PendingDeletionCoordinator';
+import {lockUserTag} from '@app/api/user/UniqueUsernames';
 import {
 	deletedUserIdentity,
 	isEnforcementDeletion,
@@ -535,13 +536,19 @@ export async function processUserDeletion(
 		userRepository.deleteAllAuthorizedIps(userId),
 		userRepository.deletePinnedDmsByUserId(userId),
 	]);
-	await userRepository.deleteUserSecondaryIndices(userId);
-	const userForAnonymization = await userRepository.findUniqueAssert(userId);
-	Logger.debug({userId}, 'Anonymizing user record');
-	const anonymisedUser = await userRepository.anonymizeForDeletion(userForAnonymization, {
-		...deletedUserIdentity(),
-		...personalFieldsToClear(userForAnonymization.toRow()),
-	});
+	const unlockUserTag = await lockUserTag(deps.cacheService, userId);
+	let anonymisedUser: User;
+	try {
+		await userRepository.deleteUserSecondaryIndices(userId);
+		const userForAnonymization = await userRepository.findUniqueAssert(userId);
+		Logger.debug({userId}, 'Anonymizing user record');
+		anonymisedUser = await userRepository.anonymizeForDeletion(userForAnonymization, {
+			...deletedUserIdentity(),
+			...personalFieldsToClear(userForAnonymization.toRow()),
+		});
+	} finally {
+		await unlockUserTag();
+	}
 
 	await userCacheService.setUserPartialResponseFromUser(anonymisedUser);
 	await userRepository.completeDeletion(anonymisedUser);

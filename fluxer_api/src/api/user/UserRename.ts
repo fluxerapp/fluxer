@@ -5,6 +5,7 @@ import type {UserID} from '@app/api/BrandedTypes';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {GuildMemberSearchIndexService} from '@app/api/guild/services/member/GuildMemberSearchIndexService';
 import type {DiscriminatorService} from '@app/api/infrastructure/DiscriminatorService';
+import {isTagStyleMigrating} from '@app/api/instance/AccountIdentityModeCache';
 import {Logger} from '@app/api/Logger';
 import {getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
@@ -15,6 +16,8 @@ import {
 import type {ContactChangeReason} from '@app/api/user/services/UserContactChangeLogService';
 import {reserveUsername} from '@app/api/user/UniqueUsernames';
 import {USERNAME_MODE_DISCRIMINATOR} from '@app/api/user/UserTag';
+import {runAllInOrder} from '@app/api/utils/ConcurrencyUtils';
+import {FeatureTemporarilyDisabledError} from '@fluxer/errors/src/domains/core/FeatureTemporarilyDisabledError';
 import {TagAlreadyTakenError} from '@fluxer/errors/src/domains/user/TagAlreadyTakenError';
 
 export interface UserRenameDeps {
@@ -24,10 +27,12 @@ export interface UserRenameDeps {
 	guildRepository: GuildRepository;
 }
 
-async function reindexGuildMembers(deps: UserRenameDeps, user: User): Promise<void> {
+async function reindexGuildMembers(deps: UserRenameDeps, user: User, waitForSearch: boolean): Promise<void> {
 	try {
 		const guildIds = await deps.apiContext.services.users.getUserGuildIds(user.id);
-		await new GuildMemberSearchIndexService().updateUserMembers(user, guildIds, deps.guildRepository);
+		const searchIndex = new GuildMemberSearchIndexService();
+		if (waitForSearch) await searchIndex.updateUserMembersNow(user, guildIds, deps.guildRepository);
+		else await searchIndex.updateUserMembers(user, guildIds, deps.guildRepository);
 	} catch (error) {
 		Logger.error({userId: user.id.toString(), error}, 'Failed to reindex guild members after a rename');
 	}
@@ -57,24 +62,72 @@ async function chooseDiscriminator(
 	return result.discriminator;
 }
 
+interface UserTagChange {
+	reason: ContactChangeReason;
+	actorUserId: UserID | null;
+}
+
+export async function writeUserTag(
+	deps: UserRenameDeps,
+	user: User,
+	tag: {username: string; discriminator: number},
+): Promise<User> {
+	return deps.apiContext.services.users.patchUpsert(user.id, tag, user.toRow());
+}
+
+async function announceUserTag(
+	deps: UserRenameDeps,
+	user: User,
+	updatedUser: User,
+	{reason, actorUserId}: UserTagChange,
+): Promise<void> {
+	await runAllInOrder(
+		[
+			() => propagateUserUpdate(deps.userUpdateDeps, user, updatedUser, {continueAfterDispatchFailure: true}),
+			() =>
+				deps.apiContext.services.contactChangeLog.recordDiff({
+					oldUser: user,
+					newUser: updatedUser,
+					reason,
+					actorUserId,
+				}),
+		],
+		'Failed to announce a username change',
+	);
+}
+
+export async function announceAppliedUserTag(
+	deps: UserRenameDeps,
+	user: User,
+	updatedUser: User,
+	change: UserTagChange,
+): Promise<void> {
+	try {
+		await announceUserTag(deps, user, updatedUser, change);
+	} catch (error) {
+		Logger.warn({userId: user.id.toString(), error}, 'Failed to announce a username change');
+	}
+	await reindexGuildMembers(deps, updatedUser, true);
+}
+
 export async function renameUser(
 	deps: UserRenameDeps,
 	user: User,
 	tag: {username: string; discriminator?: number},
-	{reason, actorUserId}: {reason: ContactChangeReason; actorUserId: UserID | null},
+	change: UserTagChange,
 ): Promise<User> {
-	const {users, cache, contactChangeLog} = deps.apiContext.services;
+	if (!user.isBot && isTagStyleMigrating()) throw new FeatureTemporarilyDisabledError();
+	const {users, cache} = deps.apiContext.services;
 	const uniqueUsernames = !user.isBot && (await getInstanceConfigRepository().usesUniqueUsernames());
 	const reservation = uniqueUsernames ? await reserveUsername({users, cache}, tag.username, user.id) : null;
 	let updatedUser: User;
 	try {
-		const discriminator = await chooseDiscriminator(deps, user, uniqueUsernames, tag, reason === 'admin_action');
-		updatedUser = await users.patchUpsert(user.id, {username: tag.username, discriminator}, user.toRow());
+		const discriminator = await chooseDiscriminator(deps, user, uniqueUsernames, tag, change.reason === 'admin_action');
+		updatedUser = await writeUserTag(deps, user, {username: tag.username, discriminator});
 	} finally {
 		await reservation?.release();
 	}
-	await propagateUserUpdate(deps.userUpdateDeps, user, updatedUser);
-	await contactChangeLog.recordDiff({oldUser: user, newUser: updatedUser, reason, actorUserId});
-	void reindexGuildMembers(deps, updatedUser);
+	void reindexGuildMembers(deps, updatedUser, false);
+	await announceUserTag(deps, user, updatedUser, change);
 	return updatedUser;
 }

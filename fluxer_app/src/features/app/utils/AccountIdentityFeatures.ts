@@ -19,7 +19,6 @@ export function usesUsernameSignIn(features: AccountIdentityFeatures): boolean {
 }
 
 export function tagStyleOf(features: AccountIdentityFeatures): TagStyle {
-	if (usesUsernameSignIn(features)) return TagStyles.NONE;
 	return features.tag_style ?? TagStyles.RANDOM;
 }
 

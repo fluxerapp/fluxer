@@ -9,6 +9,7 @@ interface FormFieldProps extends Omit<React.InputHTMLAttributes<HTMLInputElement
 	value: string;
 	error?: string;
 	placeholder?: string;
+	footer?: React.ReactNode;
 	onChange: (value: string) => void;
 	inputRef?: React.Ref<HTMLInputElement>;
 }

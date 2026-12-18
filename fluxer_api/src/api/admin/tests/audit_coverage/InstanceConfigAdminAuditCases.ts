@@ -7,12 +7,15 @@ import {
 	registerUser,
 	type TestAccount,
 } from '@app/api/auth/tests/AuthTestUtils';
+import {Config} from '@app/api/Config';
 import {getPngDataUrl} from '@app/api/emoji/tests/EmojiTestUtils';
 import {getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons';
 import type {ApiTestHarness} from '@app/api/test/ApiTestHarness';
 import {HTTP_STATUS, TEST_IDS} from '@app/api/test/TestConstants';
 import {createBuilder} from '@app/api/test/TestRequestBuilder';
+import {AccountIdentityModes, TagStyles} from '@fluxer/constants/src/AccountIdentityConstants';
 import type {CreateRegistrationUrlResponse} from '@fluxer/schema/src/domains/admin/AdminSchemas';
+import {expect, onTestFinished} from 'vitest';
 
 async function createRegistrationUrl(harness: ApiTestHarness, admin: TestAccount): Promise<string> {
 	const created = await createBuilder<CreateRegistrationUrlResponse>(harness, admin.token)
@@ -91,6 +94,31 @@ export const InstanceConfigAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase
 					targetType: 'instance_config',
 					targetId: '0',
 					metadata: {port: '1', tls_mode: 'none', ok: 'false', sent_message: 'false'},
+				},
+			};
+		},
+	},
+	{
+		method: 'POST',
+		route: '/admin/instance/tag-style',
+		async prepare() {
+			const originalSelfHosted = Config.instance.selfHosted;
+			onTestFinished(() => {
+				Config.instance.selfHosted = originalSelfHosted;
+			});
+			Config.instance.selfHosted = true;
+			await getInstanceConfigRepository().setAccountIdentityMode(
+				AccountIdentityModes.USERNAME,
+				'setup',
+				TagStyles.RANDOM,
+			);
+			return {
+				request: {path: '/admin/instance/tag-style', body: {tag_style: TagStyles.NONE, dry_run: true}},
+				expected: {
+					action: 'preview_tag_style_change',
+					targetType: 'instance_config',
+					targetId: '0',
+					metadata: {from: TagStyles.RANDOM, to: TagStyles.NONE, job_id: expect.any(String)},
 				},
 			};
 		},

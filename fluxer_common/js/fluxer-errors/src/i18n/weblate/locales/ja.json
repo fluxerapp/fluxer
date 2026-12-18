@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "グローバル名を「everyone」または「here」にすることはできません。",
 	"usernames_and_tags.no_user_with_this_tag": "このユーザー名とタグのユーザーはいません。",
 	"usernames_and_tags.tag_already_taken": "このタグはすでに使われています。",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "タグはメールアドレスでサインインする場合にのみ利用できます。",
 	"usernames_and_tags.too_many_users_with_this_username": "このユーザー名を持つユーザーが多すぎます。",
 	"usernames_and_tags.too_many_users_with_username_try_different": "このユーザー名を持つユーザーが多すぎます。別のユーザー名をお試しください。",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {プロフィールを変更する前に、アカウントにメールアドレスを追加してください。} confirm_email {プロフィールを変更する前に、メールアドレスを確認してください。} password {プロフィールを変更する前に、このアカウントを残すためのパスワードを設定してください。} other {プロフィールを変更する前に、アカウントを登録してください。}}",

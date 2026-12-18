@@ -39,7 +39,8 @@ import {
 	normalizeSsoButtonLabel,
 	normalizeTrustedDomains,
 } from '@app/api/instance/SsoConfigValidation';
-import {requireAdminACL} from '@app/api/middleware/AdminMiddleware';
+import {startTagStyleChange} from '@app/api/instance/TagStyleChange';
+import {requireAdminACL, requireGrantedAdminACLs} from '@app/api/middleware/AdminMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
 import {getKVClient, getWorkerService} from '@app/api/middleware/ServiceRegistry';
@@ -88,6 +89,8 @@ import {
 	PendingRegistrationActionRequest,
 	PendingRegistrationListResponse,
 	RegistrationUrlIdParam,
+	TagStyleChangeRequest,
+	TagStyleChangeResponse,
 	UpdateRegistrationUrlRequest,
 } from '@fluxer/schema/src/domains/admin/AdminSchemas';
 import {
@@ -271,6 +274,7 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		billing,
 		accountIdentity,
 		accountIdentityLockReason,
+		tagStyleState,
 		instantAccountAvailability,
 		notice,
 		distributionPricing,
@@ -284,6 +288,7 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		instanceConfigRepository.getInstanceBillingAdminConfig(),
 		instanceConfigRepository.getAccountIdentity(),
 		instanceConfigRepository.getAccountIdentityLockReason(),
+		instanceConfigRepository.getTagStyleState(),
 		instanceConfigRepository.getInstantAccountAvailability(),
 		instanceConfigRepository.getInstanceNotice(),
 		instanceConfigRepository.getDistributionPricingConfig(),
@@ -332,6 +337,11 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 			locked: accountIdentityLockReason !== null,
 			tag_style: accountIdentity.tagStyle,
 			lock_reason: accountIdentityLockReason,
+			tag_style_migration: tagStyleState.migration && {
+				job_id: tagStyleState.migration.job_id,
+				to: tagStyleState.migration.to,
+				started_at: tagStyleState.migration.started_at,
+			},
 		},
 		app_public: appPublic,
 		policy: {
@@ -1125,6 +1135,49 @@ export function InstanceConfigAdminController(app: HonoApp) {
 				metadata: {kind, cleared: prepared.newCdnUrl === null},
 			});
 			return ctx.json(await buildInstanceConfigResponse());
+		},
+	);
+	app.post(
+		'/admin/instance/tag-style',
+		RateLimitMiddleware(RateLimitConfigs.ADMIN_USER_MODIFY),
+		requireAdminACL(AdminACLs.INSTANCE_CONFIG_UPDATE),
+		Validator('json', TagStyleChangeRequest),
+		OpenAPI({
+			operationId: 'change_admin_instance_tag_style',
+			summary: 'Change the tag style',
+			description:
+				'Previews or starts moving every account to a tag style. Requires the INSTANCE_CONFIG_UPDATE and USER_UPDATE_USERNAME permissions.',
+			responseSchema: TagStyleChangeResponse,
+			statusCode: 200,
+			security: 'adminApiKey',
+			tags: 'Admin',
+		}),
+		async (ctx) => {
+			requireGrantedAdminACLs(ctx.get('adminUserAcls'), [AdminACLs.USER_UPDATE_USERNAME]);
+			const data = ctx.req.valid('json');
+			const jobId = await startTagStyleChange(
+				{
+					repository: instanceConfigRepository,
+					worker: getWorkerService(),
+					getJob: async (id) => (await ctx.get('adminService').jobAdminService.getJob(id))?.job ?? null,
+					recordAudit: async ({from, migrationId, jobId}) => {
+						await recordAdminWrite(ctx, {
+							targetType: 'instance_config',
+							targetId: 0n,
+							action: data.dry_run ? 'preview_tag_style_change' : 'change_tag_style',
+							metadata: {from, to: data.tag_style, migration_id: migrationId, job_id: jobId},
+						});
+					},
+				},
+				{
+					to: data.tag_style,
+					dryRun: data.dry_run,
+					previewJobId: data.preview_job_id,
+					adminUserId: ctx.get('adminUserId'),
+					auditLogReason: ctx.get('auditLogReason'),
+				},
+			);
+			return ctx.json({job_id: jobId.toString()});
 		},
 	);
 	app.post(

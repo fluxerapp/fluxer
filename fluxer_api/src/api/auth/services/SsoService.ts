@@ -36,6 +36,7 @@ import type {GuildMemberService} from '@app/api/guild/services/GuildMemberServic
 import type {DiscriminatorService} from '@app/api/infrastructure/DiscriminatorService';
 import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {KVActivityTracker} from '@app/api/infrastructure/KVActivityTracker';
+import {isTagStyleMigrating} from '@app/api/instance/AccountIdentityModeCache';
 import {parseInviteCodeList} from '@app/api/instance/AutoJoinInviteCodes';
 import {instanceCollectsDateOfBirth} from '@app/api/instance/DateOfBirthCollectionCache';
 import {
@@ -864,7 +865,7 @@ export class SsoService {
 			getLogger().info({user_id: userId}, 'SSO provider sent no usable username; keeping the current username');
 			return;
 		}
-		if (username === user.username) {
+		if (username === user.username || isTagStyleMigrating()) {
 			return;
 		}
 		if (

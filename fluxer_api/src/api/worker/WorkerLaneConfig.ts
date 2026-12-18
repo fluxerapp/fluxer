@@ -43,6 +43,7 @@ const LANE_CONFIG = {
 			'closePaymentDisputeAccounts',
 			'deleteExtensionUserData',
 			'sendSystemDm',
+			'migrateTagStyle',
 			'notifyRegistrationApprovers',
 			'userProcessPendingDeletion',
 			'userProcessPendingDeletions',

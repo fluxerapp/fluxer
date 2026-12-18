@@ -37,13 +37,11 @@ import {
 import {
 	type AccountIdentity,
 	AccountIdentityDecisionSources,
-	AccountIdentityModes,
 	TagStyles,
 } from '@fluxer/constants/src/AccountIdentityConstants';
 import {resolveEffectiveVerificationBasis, resolveIdentifierFirst} from '@fluxer/constants/src/AccountTierRules';
 import {API_CODE_VERSION} from '@fluxer/constants/src/AppConstants';
 import {BUILT_IN_GUILD_BADGE_KINDS, type HideableBuiltInBadgeKind} from '@fluxer/constants/src/BadgeConstants';
-import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {AccountIdentityLockedError} from '@fluxer/errors/src/domains/auth/AccountIdentityLockedError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import {resolveFluxerVersion} from '@fluxer/hono/src/middleware/VersionHeader';
@@ -488,9 +486,6 @@ export function InstanceController(app: Hono<HonoEnv>) {
 				presented: setup_token,
 				clientIp: requireConfiguredClientIp(ctx.req.raw, config.proxy),
 			});
-			if (mode === AccountIdentityModes.USERNAME && tag_style === TagStyles.RANDOM) {
-				throw InputValidationError.fromCode('tag_style', ValidationErrorCodes.TAG_STYLE_REQUIRES_EMAIL_SIGN_IN);
-			}
 			const identity = await withAccountIdentitySetupLock(cache, async () => {
 				if (await instanceConfigRepository.isAccountIdentityLocked()) {
 					throw new AccountIdentityLockedError();

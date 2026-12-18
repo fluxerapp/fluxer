@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "全域名稱不能是「everyone」或「here」。",
 	"usernames_and_tags.no_user_with_this_tag": "沒有使用者使用此使用者名稱和標籤。",
 	"usernames_and_tags.tag_already_taken": "此標籤已被使用。",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "僅在使用者以電子郵件登入時才能使用標籤。",
 	"usernames_and_tags.too_many_users_with_this_username": "使用此使用者名稱的人數過多。",
 	"usernames_and_tags.too_many_users_with_username_try_different": "使用此使用者名稱的人數過多。請嘗試其他使用者名稱。",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {變更個人檔案前，請先為您的帳號新增電子郵件地址。} confirm_email {變更個人檔案前，請先確認您的電子郵件地址。} password {變更個人檔案前，請先設定密碼以保留此帳號。} other {變更個人檔案前，請先認領您的帳號。}}",

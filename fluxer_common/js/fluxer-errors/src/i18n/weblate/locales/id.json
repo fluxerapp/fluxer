@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "Nama global tidak boleh \"everyone\" atau \"here\".",
 	"usernames_and_tags.no_user_with_this_tag": "Tidak ada pengguna dengan nama pengguna dan tag itu.",
 	"usernames_and_tags.tag_already_taken": "Tag ini sudah digunakan.",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "Tag hanya tersedia jika orang masuk dengan email.",
 	"usernames_and_tags.too_many_users_with_this_username": "Terlalu banyak pengguna dengan nama pengguna ini.",
 	"usernames_and_tags.too_many_users_with_username_try_different": "Terlalu banyak pengguna dengan nama pengguna ini. Coba nama pengguna yang berbeda.",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {Tambahkan email ke akunmu sebelum mengubah profil.} confirm_email {Konfirmasi emailmu sebelum mengubah profil.} password {Atur kata sandi untuk mempertahankan akun ini sebelum mengubah profil.} other {Klaim akunmu sebelum mengubah profil.}}",

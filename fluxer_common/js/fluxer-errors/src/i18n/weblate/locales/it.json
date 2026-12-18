@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "Il nome globale non può essere \"everyone\" o \"here\".",
 	"usernames_and_tags.no_user_with_this_tag": "Nessun utente ha questo nome utente e questo tag.",
 	"usernames_and_tags.tag_already_taken": "Questo tag è già in uso.",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "I tag sono disponibili solo quando le persone accedono con l'email.",
 	"usernames_and_tags.too_many_users_with_this_username": "Troppi utenti hanno questo nome utente.",
 	"usernames_and_tags.too_many_users_with_username_try_different": "Troppi utenti con questo nome utente. Prova un nome utente diverso.",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {Aggiungi un'email al tuo account prima di modificare il tuo profilo.} confirm_email {Conferma la tua email prima di modificare il tuo profilo.} password {Imposta una password per tenere questo account prima di modificare il tuo profilo.} other {Completa la registrazione del tuo account prima di modificare il tuo profilo.}}",

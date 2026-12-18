@@ -24,7 +24,11 @@ import {
 	setFavoritesBackfillEpoch,
 } from '@app/api/favorites/FavoritesConfig';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
-import {resolveAccountIdentity, setCachedAccountIdentity} from '@app/api/instance/AccountIdentityModeCache';
+import {
+	resolveAccountIdentity,
+	setCachedAccountIdentity,
+	setCachedTagStyleMigrating,
+} from '@app/api/instance/AccountIdentityModeCache';
 import {
 	type AccountsConfigDefaults,
 	abandonedAccountCleanupDefaults,
@@ -109,7 +113,6 @@ import {
 	AccountIdentityLockReasons,
 	type AccountIdentityMode,
 	AccountIdentityModes,
-	normalizeAccountIdentity,
 	type TagStyle,
 	TagStyles,
 } from '@fluxer/constants/src/AccountIdentityConstants';
@@ -774,10 +777,21 @@ function checkStoredConfig(section: StoredConfigSection, decode: () => unknown):
 
 const LEGACY_ZERO_FIRST_TAG_STYLE = 'zero_first';
 
+const StoredTagStyleMigrationSchema = z.object({
+	id: z.string(),
+	job_id: z.string().nullable(),
+	to: z.enum([TagStyles.NONE, TagStyles.RANDOM]),
+	started_at: z.string(),
+	admin_user_id: z.string(),
+});
+
+export type TagStyleMigration = z.infer<typeof StoredTagStyleMigrationSchema>;
+
 const StoredAccountIdentityConfigSchema = z.object({
 	mode: z.enum([AccountIdentityModes.EMAIL, AccountIdentityModes.USERNAME]),
 	tag_style: z.enum([TagStyles.NONE, LEGACY_ZERO_FIRST_TAG_STYLE, TagStyles.RANDOM]).optional(),
 	unique_usernames: z.boolean().optional(),
+	migration: StoredTagStyleMigrationSchema.optional(),
 	decided_at: z.string(),
 	source: z.enum([
 		AccountIdentityDecisionSources.NEW_INSTANCE,
@@ -802,7 +816,7 @@ function readStoredAccountIdentity(raw: string | null): AccountIdentity | null {
 		'account identity',
 		() => {
 			const stored = parseStoredAccountIdentityConfig(raw);
-			return stored ? normalizeAccountIdentity(stored.mode, readStoredTagStyle(stored)) : null;
+			return stored ? {mode: stored.mode, tagStyle: readStoredTagStyle(stored)} : null;
 		},
 		() => null,
 	);
@@ -812,6 +826,14 @@ function readStoredAccountIdentitySource(raw: string | null): AccountIdentityDec
 	return readStoredConfigOrDefault(
 		'account identity',
 		() => parseStoredAccountIdentityConfig(raw)?.source ?? null,
+		() => null,
+	);
+}
+
+function readStoredTagStyleMigration(raw: string | null): TagStyleMigration | null {
+	return readStoredConfigOrDefault(
+		'account identity',
+		() => parseStoredAccountIdentityConfig(raw)?.migration ?? null,
 		() => null,
 	);
 }
@@ -2026,6 +2048,7 @@ export class InstanceConfigRepository {
 		setCachedProductName(appPublic.branding.product_name);
 		const storedIdentity = readStoredAccountIdentity(snapshot.get(ACCOUNT_IDENTITY_CONFIG_KEY) ?? null);
 		setCachedAccountIdentity(storedIdentity);
+		setCachedTagStyleMigrating(readStoredTagStyleMigration(snapshot.get(ACCOUNT_IDENTITY_CONFIG_KEY) ?? null) !== null);
 		setCachedEmailDeliveryState(EmailDeliveryStates.OFF_DISABLED);
 		checkStoredConfig('integrations', () =>
 			setCachedEmailDeliveryState(
@@ -2055,6 +2078,7 @@ export class InstanceConfigRepository {
 		setCachedProductName(null);
 		setCachedProxyAttachmentsThroughApi(null);
 		setCachedAccountIdentity(null);
+		setCachedTagStyleMigrating(false);
 		setCachedAccountsConfig(null);
 		setCachedEmailDeliveryState(null);
 		setCachedGuildVisitsConfig(null);
@@ -2166,9 +2190,60 @@ export class InstanceConfigRepository {
 
 	async getAccountIdentity(): Promise<AccountIdentity> {
 		if (!Config.instance.selfHosted) return resolveAccountIdentity(null);
-		const stored = readStoredAccountIdentity(await this.getConfig(ACCOUNT_IDENTITY_CONFIG_KEY));
+		const raw = await this.getConfig(ACCOUNT_IDENTITY_CONFIG_KEY);
+		const stored = readStoredAccountIdentity(raw);
 		setCachedAccountIdentity(stored);
+		setCachedTagStyleMigrating(readStoredTagStyleMigration(raw) !== null);
 		return resolveAccountIdentity(stored);
+	}
+
+	async getTagStyleState(): Promise<{tagStyle: TagStyle; migration: TagStyleMigration | null}> {
+		if (!Config.instance.selfHosted) return {tagStyle: resolveAccountIdentity(null).tagStyle, migration: null};
+		const raw = await this.fetchConfigFromDatabase(ACCOUNT_IDENTITY_CONFIG_KEY);
+		return {
+			tagStyle: resolveAccountIdentity(readStoredAccountIdentity(raw)).tagStyle,
+			migration: readStoredTagStyleMigration(raw),
+		};
+	}
+
+	async startTagStyleChange(migration: TagStyleMigration, expectedMigrationId: string | null): Promise<boolean> {
+		return this.updateTagStyleMigration((stored) => {
+			if ((stored.migration?.id ?? null) !== expectedMigrationId) return null;
+			return {...stored, tag_style: migration.to, migration};
+		});
+	}
+
+	async setTagStyleMigrationJob(migrationId: string, jobId: string): Promise<boolean> {
+		return this.updateTagStyleMigration((stored) =>
+			stored.migration?.id === migrationId ? {...stored, migration: {...stored.migration, job_id: jobId}} : null,
+		);
+	}
+
+	async clearTagStyleMigration(migrationId: string): Promise<boolean> {
+		return this.updateTagStyleMigration((stored) => {
+			if (stored.migration?.id !== migrationId) return null;
+			const {migration: _migration, ...rest} = stored;
+			return rest;
+		});
+	}
+
+	private async updateTagStyleMigration(
+		next: (stored: StoredAccountIdentityConfig) => StoredAccountIdentityConfig | null,
+	): Promise<boolean> {
+		if (!Config.instance.selfHosted) {
+			throw new Error('The tag style is fixed on the hosted service');
+		}
+		const cache = this.configCache;
+		const {result: stored} = await this.compareAndSetStoredValue(cache, ACCOUNT_IDENTITY_CONFIG_KEY, (raw) => {
+			const current = parseStoredAccountIdentityConfig(raw);
+			const updated = current ? next(current) : null;
+			return {value: updated ? JSON.stringify(updated) : null, result: updated};
+		});
+		if (!stored) return false;
+		setCachedAccountIdentity({mode: stored.mode, tagStyle: readStoredTagStyle(stored)});
+		setCachedTagStyleMigrating(stored.migration !== undefined);
+		await this.publishRefresh(cache.sourceId);
+		return true;
 	}
 
 	async getAccountIdentityMode(): Promise<AccountIdentityMode> {
@@ -2211,7 +2286,7 @@ export class InstanceConfigRepository {
 		if (!Config.instance.selfHosted) {
 			throw new Error('The account identity mode is fixed on the hosted service');
 		}
-		const identity = normalizeAccountIdentity(mode, tagStyle);
+		const identity = {mode, tagStyle};
 		const value = serialiseAccountIdentity(identity, source);
 		const cache = this.configCache;
 		await this.compareAndSetStoredValue(cache, ACCOUNT_IDENTITY_CONFIG_KEY, () => ({value, result: undefined}));
@@ -2240,13 +2315,7 @@ export class InstanceConfigRepository {
 				? AccountIdentityModes.EMAIL
 				: AccountIdentityModes.USERNAME;
 			const mode = existing ? AccountIdentityModes.EMAIL : (Config.instance.accountIdentity ?? defaultMode);
-			if (!existing && mode === AccountIdentityModes.USERNAME && Config.instance.tagStyle === TagStyles.RANDOM) {
-				Logger.warn('FLUXER_TAG_STYLE=random only applies to email sign-in, username sign-in always uses no tags');
-			}
-			identity = normalizeAccountIdentity(
-				mode,
-				existing ? TagStyles.RANDOM : (Config.instance.tagStyle ?? TagStyles.NONE),
-			);
+			identity = {mode, tagStyle: existing ? TagStyles.RANDOM : (Config.instance.tagStyle ?? TagStyles.NONE)};
 			source = existing
 				? AccountIdentityDecisionSources.EXISTING_INSTANCE
 				: AccountIdentityDecisionSources.NEW_INSTANCE;
@@ -3621,6 +3690,17 @@ export class InstanceConfigRepository {
 			),
 		);
 		await enqueueRegistrationApprovalNotice(pendingRegistration.user_id);
+	}
+
+	async updatePendingRegistrationTags(
+		tags: ReadonlyMap<string, {username: string; discriminator: number}>,
+	): Promise<void> {
+		await this.updateStoredConfig(REGISTRATION_PENDING_APPROVALS_KEY, (raw) =>
+			parseStoredCollection(StoredPendingRegistrationSchema, raw, 'pending registrations').map((entry) => ({
+				...entry,
+				...tags.get(entry.user_id),
+			})),
+		);
 	}
 
 	async removePendingRegistration(userId: string): Promise<void> {

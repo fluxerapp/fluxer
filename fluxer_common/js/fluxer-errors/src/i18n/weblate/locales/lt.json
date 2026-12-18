@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "Globalus vardas negali būti „everyone“ arba „here“.",
 	"usernames_and_tags.no_user_with_this_tag": "Naudotojo su šiuo naudotojo vardu ir žyma nėra.",
 	"usernames_and_tags.tag_already_taken": "Ši žyma jau užimta.",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "Žymos galimos tik tada, kai žmonės prisijungia el. paštu.",
 	"usernames_and_tags.too_many_users_with_this_username": "Per daug naudotojų su šiuo vardu.",
 	"usernames_and_tags.too_many_users_with_username_try_different": "Per daug naudotojų su šiuo vardu. Pabandykite kitą naudotojo vardą.",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {Prieš keisdami profilį, pridėkite el. pašto adresą prie paskyros.} confirm_email {Prieš keisdami profilį, patvirtinkite el. pašto adresą.} password {Prieš keisdami profilį, nustatykite slaptažodį, kad išsaugotumėte šią paskyrą.} other {Prieš keisdami profilį, užregistruokite paskyrą.}}",

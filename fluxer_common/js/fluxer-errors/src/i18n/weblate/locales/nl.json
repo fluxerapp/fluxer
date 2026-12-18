@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "De globale naam mag niet \"everyone\" of \"here\" zijn.",
 	"usernames_and_tags.no_user_with_this_tag": "Er is geen gebruiker met die gebruikersnaam en tag.",
 	"usernames_and_tags.tag_already_taken": "Deze tag is al in gebruik.",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "Tags zijn alleen beschikbaar als mensen inloggen met een e-mailadres.",
 	"usernames_and_tags.too_many_users_with_this_username": "Er zijn te veel gebruikers met deze gebruikersnaam.",
 	"usernames_and_tags.too_many_users_with_username_try_different": "Er zijn te veel gebruikers met deze gebruikersnaam. Probeer een andere gebruikersnaam.",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {Voeg een e-mailadres toe aan je account voordat je je profiel wijzigt.} confirm_email {Bevestig je e-mailadres voordat je je profiel wijzigt.} password {Stel een wachtwoord in om dit account te houden voordat je je profiel wijzigt.} other {Voltooi de registratie van je account voordat je je profiel wijzigt.}}",

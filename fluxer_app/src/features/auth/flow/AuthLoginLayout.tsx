@@ -573,6 +573,7 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 	const {
 		form,
 		identifierField,
+		identifierHasTag,
 		isLoading,
 		fieldErrors,
 		handlePasskeyLogin,
@@ -1118,6 +1119,7 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 				submitLabel={i18n._(SIGN_IN_DESCRIPTOR)}
 				forgotPasswordLink={forgotPasswordLink}
 				identifierField={identifierField}
+				identifierHasTag={identifierHasTag}
 				disableSubmit={isPasskeyLoading || isPasskeyBridgeRedeeming}
 				footerStart={renderCredentialFooterStart()}
 				statusMessage={connectingMessage}

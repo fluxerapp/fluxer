@@ -129,7 +129,7 @@ impl TagStyle {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 pub struct AccountIdentityConfigResponse {
     #[serde(default)]
     pub mode: AccountIdentityMode,
@@ -139,6 +139,28 @@ pub struct AccountIdentityConfigResponse {
     pub tag_style: TagStyle,
     #[serde(default)]
     pub lock_reason: Option<AccountIdentityLockReason>,
+    #[serde(default)]
+    pub tag_style_migration: Option<TagStyleMigrationResponse>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct TagStyleMigrationResponse {
+    pub job_id: Option<String>,
+    pub to: TagStyle,
+    pub started_at: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct TagStyleChangeRequest {
+    pub tag_style: TagStyle,
+    pub dry_run: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub preview_job_id: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct TagStyleChangeResponse {
+    pub job_id: String,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

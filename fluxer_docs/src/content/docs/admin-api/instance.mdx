@@ -44,7 +44,7 @@ The full runtime configuration. A setting that was never saved uses the default 
 
 ## Account identity configuration object
 
-How people sign in. It is read-only here, and the setup wizard sets it through [set the setup sign-in method](/http-api/instance/#set-the-setup-sign-in-method). It can't change once the first account exists.
+How people sign in. The setup wizard sets the sign-in method through [set the setup sign-in method](/http-api/instance/#set-the-setup-sign-in-method), and it can't change once the first account exists. The tag style changes through [change the tag style](#change-the-tag-style).
 
 ### Structure
 
@@ -54,6 +54,19 @@ How people sign in. It is read-only here, and the setup wizard sets it through [
 | locked | boolean | Whether the mode is fixed, with the reason in `lock_reason` |
 | tag_style | string | One of the [tag styles](/http-api/instance/#tag-styles) |
 | lock_reason | ?string | One of the [account identity lock reasons](/http-api/instance/#account-identity-lock-reasons), or null |
+| tag_style_migration | ?[tag style change](#tag-style-change-object) object | The tag style change that has not finished, or null |
+
+## Tag style change object
+
+A tag style change that hasn't finished. While it exists, people can't change their username.
+
+### Structure
+
+| Field | Type | Description |
+| --- | --- | --- |
+| job_id | ?snowflake | The `migrateTagStyle` [job](/admin-api/jobs/) that moves accounts, or null before it is queued |
+| to | string | The [tag style](/http-api/instance/#tag-styles) accounts move to |
+| started_at | ISO8601 timestamp | When the change started |
 
 ## SSO configuration object
 
@@ -922,6 +935,38 @@ Uploads an image to a branding slot and returns the [instance configuration](#in
 | --- | --- | --- |
 | 200 | [instance configuration](#instance-configuration-object) object | The slot was written or cleared |
 | 400 | [error response](/admin-api/#error-response) | `IMAGE_SIZE_EXCEEDS_LIMIT`, `IMAGE_DIMENSIONS_OUT_OF_RANGE`, `INVALID_IMAGE_FORMAT` or `FAILED_TO_UPLOAD_IMAGE` for a bad image |
+
+The rate limit is 100 requests per minute, on the `admin:user:modify` bucket.
+
+## Change the tag style
+
+<RouteHeader method="POST" path="/v1/admin/instance/tag-style" auditReason />
+
+Queues a `migrateTagStyle` [job](/admin-api/jobs/) that previews or applies a new tag style on a self-hosted instance. You need `instance:config:update` and `user:update:username`.
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| tag_style | string | The [tag style](/http-api/instance/#tag-styles) to move to |
+| dry_run | boolean | Whether to only count the accounts that would change |
+| preview_job_id? | snowflake | A finished preview for the same tag style, used for the job's progress total |
+
+When `dry_run` is false, the tag style changes at once and the job moves every account that isn't a bot. With `none`, the account that already has a name without a tag keeps it, or else the oldest account that uses the name, and the others get their old tag added to the name, like `alex0042`, and a system DM. Nobody keeps a name that a bot or a deleted account holds without a tag. Nobody keeps a reserved name, such as the product name, even when no one else uses it. Deleted accounts that aren't purged yet also get a name without a tag, with no DM, so a restored account doesn't share a name. With `random`, every account that isn't a bot gets a random tag, including deleted accounts that aren't purged yet, and no name changes. On an instance with username sign-in, the bare name keeps signing in the person who held it before tags were turned on. Older app versions keep showing names without a tag on such an instance until they are updated. Bots keep their tags. A dry run changes nothing and stores the counts and up to 20 examples as the job result.
+
+### Response body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| job_id | snowflake | The ID of the queued job |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | response body | The job was queued |
+| 400 | [error response](/admin-api/#error-response) | The instance isn't self-hosted, or the tag style is already this value and no change is unfinished |
+| 409 | [error response](/admin-api/#error-response) | `CONFLICT` while another tag style change is running |
 
 The rate limit is 100 requests per minute, on the `admin:user:modify` bucket.
 

@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "Tên chung không được là \"everyone\" hoặc \"here\".",
 	"usernames_and_tags.no_user_with_this_tag": "Không có người dùng nào có tên người dùng và thẻ đó.",
 	"usernames_and_tags.tag_already_taken": "Thẻ này đã có người sử dụng.",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "Thẻ chỉ khả dụng khi mọi người đăng nhập bằng email.",
 	"usernames_and_tags.too_many_users_with_this_username": "Có quá nhiều người dùng đang dùng tên người dùng này.",
 	"usernames_and_tags.too_many_users_with_username_try_different": "Có quá nhiều người dùng đang dùng tên người dùng này. Hãy thử một tên người dùng khác.",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {Thêm email vào tài khoản của bạn trước khi thay đổi hồ sơ.} confirm_email {Xác nhận email của bạn trước khi thay đổi hồ sơ.} password {Đặt mật khẩu để giữ tài khoản này trước khi thay đổi hồ sơ.} other {Xác nhận tài khoản của bạn trước khi thay đổi hồ sơ.}}",

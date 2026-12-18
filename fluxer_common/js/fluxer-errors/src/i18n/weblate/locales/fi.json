@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "Globaali nimi ei voi olla ”everyone” tai ”here”.",
 	"usernames_and_tags.no_user_with_this_tag": "Käyttäjää, jolla on tämä käyttäjänimi ja tunniste, ei ole.",
 	"usernames_and_tags.tag_already_taken": "Tämä tunniste on jo käytössä.",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "Tunnisteet ovat käytettävissä vain, kun ihmiset kirjautuvat sähköpostilla.",
 	"usernames_and_tags.too_many_users_with_this_username": "Tällä käyttäjänimellä on liian monta käyttäjää.",
 	"usernames_and_tags.too_many_users_with_username_try_different": "Tällä käyttäjänimellä on liian monta käyttäjää. Kokeile toista käyttäjänimeä.",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {Lisää tilillesi sähköpostiosoite, ennen kuin muutat profiiliasi.} confirm_email {Vahvista sähköpostiosoitteesi, ennen kuin muutat profiiliasi.} password {Aseta salasana, jotta voit pitää tämän tilin, ennen kuin muutat profiiliasi.} other {Viimeistele tilisi rekisteröinti, ennen kuin muutat profiiliasi.}}",
