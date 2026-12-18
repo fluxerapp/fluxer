@@ -1408,11 +1408,7 @@ fn resume_reply(state: State, reply: Result(SessionRef, ResumeError)) -> State {
 }
 
 fn log_resume_failure(state: State, reason: String) -> Nil {
-  resume_log.failed(
-    reason,
-    option.then(state.resume_token, token_owners.owner),
-    state.config.peer_ip,
-  )
+  resume_log.failed(reason, option.then(state.resume_token, token_owners.owner))
 }
 
 fn down_message(state: State, down: process.Down) -> State {

@@ -291,7 +291,7 @@ fn fetch_seed(
       fields,
       clock.deadline_in(fetch_timeout_ms()),
     )
-  log_fetch(reply, clock.monotonic_ms() - started, peer)
+  log_fetch(reply, clock.monotonic_ms() - started)
   case reply {
     Error(api.ApiHttp(401)) -> Error(StartAuthFailed)
     Error(api.ApiHttp(429)) | Error(api.ApiRejected(403, _)) ->
@@ -328,11 +328,7 @@ fn add_flag(
   }
 }
 
-fn log_fetch(
-  reply: Result(a, api.ApiError),
-  latency_ms: Int,
-  peer: Peer,
-) -> Nil {
+fn log_fetch(reply: Result(a, api.ApiError), latency_ms: Int) -> Nil {
   case reply {
     Ok(_) -> Nil
     Error(reason) ->
@@ -341,9 +337,7 @@ fn log_fetch(
         "Session RPC failed: reason="
           <> api.describe(reason)
           <> " latency_ms="
-          <> int.to_string(latency_ms)
-          <> " peer_ip="
-          <> peer.ip,
+          <> int.to_string(latency_ms),
       )
   }
 }
