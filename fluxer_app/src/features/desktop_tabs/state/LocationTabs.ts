@@ -589,10 +589,18 @@ class LocationTabs {
 		const items = this.stripItems;
 		const position = items.findIndex((item) => item.kind === 'tab' && item.tab.id === id);
 		const others = items.filter((_, index) => index !== position);
+		const split = this.split;
 		const slots: Array<StripSlot> = [];
 		for (let index = 0; index <= others.length; index++) {
 			const previous = others[index - 1];
 			const next = others[index];
+			const insidePair =
+				split !== null &&
+				previous?.kind === 'tab' &&
+				previous.tab.id === split.leftId &&
+				next?.kind === 'tab' &&
+				next.tab.id === split.rightId;
+			if (insidePair) continue;
 			if (previous?.kind === 'group' && !previous.group.collapsed) {
 				slots.push({index, groupId: previous.group.id});
 				continue;
@@ -621,19 +629,10 @@ class LocationTabs {
 			this.shiftTab(split.leftId, -1);
 			return;
 		}
-		const pairGap =
-			split !== null &&
-			previous?.kind === 'tab' &&
-			previous.tab.id === split.leftId &&
-			next?.kind === 'tab' &&
-			next.tab.id === split.rightId;
-		const fromRight = pairGap && this.tabs.indexOf(tab) > this.tabs.indexOf(next.tab);
 		this.tabs.splice(this.tabs.indexOf(tab), 1);
 		tab.groupId = slot.groupId;
 		let before: LocationTab | undefined;
-		if (pairGap) {
-			before = fromRight ? previous.tab : this.tabs[this.tabs.indexOf(next.tab) + 1];
-		} else if (previous?.kind === 'group' && previous.group.collapsed && slot.groupId === previous.group.id) {
+		if (previous?.kind === 'group' && previous.group.collapsed && slot.groupId === previous.group.id) {
 			before = this.tabAfterGroup(previous.group.id);
 		} else if (next?.kind === 'tab') {
 			before = next.tab;
