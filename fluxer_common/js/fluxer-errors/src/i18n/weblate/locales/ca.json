@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "No pots canviar l'ordre del rol @everyone.",
 	"roles.cannot_set_everyone_hoist": "No pots definir la posició destacada del rol @everyone.",
 	"roles.cannot_set_everyone_icon": "El rol @everyone no pot tenir icona.",
-	"roles.duplicate_self_assignable_role": "Cada rol només pot estar en una secció de rols autoassignables.",
+	"roles.duplicate_self_assignable_role": "{role} ja és en una altra secció. Un rol només pot estar en una secció.",
 	"roles.icon_and_emoji_exclusive": "Un rol pot tenir una icona d'imatge o un emoji, però no totes dues coses.",
 	"roles.icon_source_and_icon_exclusive": "Defineix una icona de rol o copia'n una d'un altre rol, però no totes dues coses.",
 	"roles.invalid_role_id": "L'ID del rol no és vàlid: {roleId}.",

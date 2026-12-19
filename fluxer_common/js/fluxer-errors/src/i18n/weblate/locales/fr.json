@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "Vous ne pouvez pas modifier la position du rôle @everyone.",
 	"roles.cannot_set_everyone_hoist": "Vous ne pouvez pas définir de position d’affichage séparé pour le rôle @everyone.",
 	"roles.cannot_set_everyone_icon": "Le rôle @everyone ne peut pas avoir d’icône.",
-	"roles.duplicate_self_assignable_role": "Chaque rôle ne peut être que dans une seule section de rôles auto-attribuables.",
+	"roles.duplicate_self_assignable_role": "{role} est déjà dans une autre section. Un rôle ne peut être que dans une seule section.",
 	"roles.icon_and_emoji_exclusive": "Un rôle peut avoir une icône image ou un emoji, mais pas les deux.",
 	"roles.icon_source_and_icon_exclusive": "Définissez une icône de rôle ou copiez celle d’un autre rôle, mais pas les deux.",
 	"roles.invalid_role_id": "ID de rôle invalide : {roleId}.",

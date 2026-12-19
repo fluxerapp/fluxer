@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "คุณไม่สามารถจัดลำดับบทบาท @everyone ใหม่ได้",
 	"roles.cannot_set_everyone_hoist": "คุณไม่สามารถตั้งค่าตำแหน่ง hoist สำหรับบทบาท @everyone ได้",
 	"roles.cannot_set_everyone_icon": "บทบาท @everyone ไม่สามารถมีไอคอนได้",
-	"roles.duplicate_self_assignable_role": "แต่ละบทบาทอยู่ได้ในส่วนของบทบาทที่เลือกเองได้เพียงส่วนเดียว",
+	"roles.duplicate_self_assignable_role": "{role} อยู่ในส่วนอื่นแล้ว บทบาทหนึ่งอยู่ได้เพียงส่วนเดียว",
 	"roles.icon_and_emoji_exclusive": "บทบาทหนึ่งมีไอคอนรูปภาพหรืออิโมจิได้อย่างใดอย่างหนึ่งเท่านั้น",
 	"roles.icon_source_and_icon_exclusive": "ตั้งไอคอนบทบาทหรือคัดลอกจากบทบาทอื่นได้อย่างใดอย่างหนึ่งเท่านั้น",
 	"roles.invalid_role_id": "ID บทบาทไม่ถูกต้อง: {roleId}",

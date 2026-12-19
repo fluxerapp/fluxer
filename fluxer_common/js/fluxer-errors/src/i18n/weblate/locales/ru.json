@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "Нельзя переместить роль @everyone.",
 	"roles.cannot_set_everyone_hoist": "Нельзя изменить позицию отображения для роли @everyone.",
 	"roles.cannot_set_everyone_icon": "У роли @everyone не может быть значка.",
-	"roles.duplicate_self_assignable_role": "Каждая роль может быть только в одном разделе самоназначаемых ролей.",
+	"roles.duplicate_self_assignable_role": "{role} уже есть в другом разделе. Роль может быть только в одном разделе.",
 	"roles.icon_and_emoji_exclusive": "У роли может быть значок-изображение или эмодзи, но не оба сразу.",
 	"roles.icon_source_and_icon_exclusive": "Задайте значок роли или скопируйте его из другой роли, но не то и другое сразу.",
 	"roles.invalid_role_id": "Неверный ID роли: {roleId}.",

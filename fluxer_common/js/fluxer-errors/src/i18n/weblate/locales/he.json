@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "לא ניתן לסדר מחדש את תפקיד @everyone.",
 	"roles.cannot_set_everyone_hoist": "לא ניתן להגדיר את מיקום ההצגה עבור תפקיד @everyone.",
 	"roles.cannot_set_everyone_icon": "לתפקיד @everyone לא יכול להיות סמל.",
-	"roles.duplicate_self_assignable_role": "כל תפקיד יכול להיות רק במקטע אחד של תפקידים לבחירה עצמית.",
+	"roles.duplicate_self_assignable_role": "{role} כבר נמצא במקטע אחר. תפקיד יכול להיות רק במקטע אחד.",
 	"roles.icon_and_emoji_exclusive": "לתפקיד יכול להיות סמל תמונה או אימוג'י, לא שניהם.",
 	"roles.icon_source_and_icon_exclusive": "אפשר להגדיר סמל לתפקיד או להעתיק סמל מתפקיד אחר, לא את שניהם.",
 	"roles.invalid_role_id": "מזהה תפקיד שגוי: {roleId}.",
