@@ -20,6 +20,7 @@ import {getDesktopStorageAPI} from '@app/features/platform/state/DesktopPersiste
 import {
 	buildLegacyAppStorageMigrationPlan,
 	completedLegacyAppStorageMigrationMarker,
+	isStorableAppStorageKey,
 	type LegacyContentCarry,
 	resolveLegacyContentCarry,
 } from '@app/features/platform/state/LegacyAppStorageMigration';
@@ -364,8 +365,16 @@ async function buildDesktopEntryImportPlan(
 			updatedAt: LEGACY_CORPUS_STAMP,
 		});
 	}
+	let unstorableKeys = plan.unstorableKeys;
 	for (const [identity, entry] of await loadWebEntries(request.webBackend, scopes)) {
-		staged.set(identity, entry);
+		if (isStorableAppStorageKey(entry.key)) {
+			staged.set(identity, entry);
+		} else {
+			unstorableKeys += 1;
+		}
+	}
+	if (unstorableKeys > 0) {
+		logger.warn(`Skipping ${unstorableKeys} legacy storage entries whose key the desktop store cannot hold`);
 	}
 	const marker = completedLegacyAppStorageMigrationMarker({...carry, contentScope: plan.contentScope});
 	const markerIdentity = entryIdentity(marker.scope, marker.key);

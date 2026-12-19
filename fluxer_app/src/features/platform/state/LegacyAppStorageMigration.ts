@@ -42,6 +42,8 @@ const logger = new Logger('LegacyAppStorageMigration');
 
 const TEXT_ENCODER = new TextEncoder();
 
+const APP_STORAGE_KEY_MAX_BYTES = 1024;
+
 const LEGACY_APP_STORAGE_MIGRATION_VERSION = 1;
 
 export {LEGACY_APP_STORAGE_MIGRATION_MARKER_KEY};
@@ -93,6 +95,7 @@ export interface LegacyAppStorageMigrationPlan {
 	readonly contentScope: string | null;
 	readonly writes: ReadonlyArray<AppStorageWrite>;
 	readonly unclassifiedKeys: ReadonlyArray<string>;
+	readonly unstorableKeys: number;
 	readonly totalBytes: number;
 }
 
@@ -150,6 +153,10 @@ function byteLength(value: string): number {
 	return TEXT_ENCODER.encode(value).length;
 }
 
+export function isStorableAppStorageKey(key: string): boolean {
+	return key.length > 0 && !key.includes('\0') && byteLength(key) <= APP_STORAGE_KEY_MAX_BYTES;
+}
+
 function writeIdentity(scope: string, key: string): string {
 	return JSON.stringify([scope, key]);
 }
@@ -198,22 +205,33 @@ function isCarriedLegacyKey(legacyKey: string): boolean {
 	return !isMigrationOwnedKey(legacyKey) && !isNotMigratedLegacyKey(legacyKey);
 }
 
-function readLegacyKeys(storage: Storage): Array<string> {
+function readLegacyKeys(storage: Storage): {readonly keys: Array<string>; readonly unstorable: number} {
 	const keys: Array<string> = [];
+	let unstorable = 0;
 	for (let index = 0; index < storage.length; index += 1) {
 		const key = storage.key(index);
-		if (key != null && isCarriedLegacyKey(key)) {
+		if (key == null || !isCarriedLegacyKey(key)) {
+			continue;
+		}
+		if (isStorableAppStorageKey(key)) {
 			keys.push(key);
+		} else {
+			unstorable += 1;
 		}
 	}
-	return keys.sort();
+	return {keys: keys.sort(), unstorable};
 }
 
-function stageOwnedSnapshot(staged: Map<string, AppStorageWrite>, account: KeyedStoredAccount): void {
+function stageOwnedSnapshot(staged: Map<string, AppStorageWrite>, account: KeyedStoredAccount): number {
 	const snapshot = account.managedStorageData ?? account.localStorageData;
+	let unstorable = 0;
 	for (const legacyKey of Object.keys(snapshot).sort()) {
 		const value = snapshot[legacyKey];
 		if (typeof value !== 'string' || !isCarriedLegacyKey(legacyKey)) {
+			continue;
+		}
+		if (!isStorableAppStorageKey(legacyKey)) {
+			unstorable += 1;
 			continue;
 		}
 		const match = resolveLegacyAppStorageKey(legacyKey);
@@ -228,6 +246,7 @@ function stageOwnedSnapshot(staged: Map<string, AppStorageWrite>, account: Keyed
 		}
 		stageWrite(staged, account.storageKey, legacyKey, value);
 	}
+	return unstorable;
 }
 
 export function buildLegacyAppStorageMigrationPlan(
@@ -256,7 +275,9 @@ export function buildLegacyAppStorageMigrationPlan(
 	const perAccount = new Map<string, AppStorageWrite>();
 	const unclassifiedKeys: Array<string> = [];
 
-	for (const legacyKey of readLegacyKeys(input.storage)) {
+	const legacyKeys = readLegacyKeys(input.storage);
+	let unstorableKeys = legacyKeys.unstorable;
+	for (const legacyKey of legacyKeys.keys) {
 		const value = input.storage.getItem(legacyKey);
 		if (value == null) {
 			continue;
@@ -293,7 +314,7 @@ export function buildLegacyAppStorageMigrationPlan(
 
 	for (const account of input.accounts) {
 		if (account.storageKey !== contentScope) {
-			stageOwnedSnapshot(perAccount, account);
+			unstorableKeys += stageOwnedSnapshot(perAccount, account);
 		}
 	}
 
@@ -316,7 +337,7 @@ export function buildLegacyAppStorageMigrationPlan(
 	}
 	const writes = [...merged.values()].sort(compareWrites);
 	const totalBytes = writes.reduce((total, write) => total + byteLength(write.key) + byteLength(write.value), 0);
-	return {scopes, contentScope, writes, unclassifiedKeys, totalBytes};
+	return {scopes, contentScope, writes, unclassifiedKeys, unstorableKeys, totalBytes};
 }
 
 function carryFor(
