@@ -6,6 +6,7 @@ import guildStyles from '@app/features/app/components/layout/GuildsLayout.module
 import styles from '@app/features/app/components/layout/sidebar_nav/DiscoveryButton.module.css';
 import {useHover} from '@app/features/app/hooks/useHover';
 import {useMergeRefs} from '@app/features/app/hooks/useMergeRefs';
+import {locationTabLinkProps} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
 import Navigation from '@app/features/navigation/state/Navigation';
 import {useLocation} from '@app/features/platform/components/router/RouterReact';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
@@ -52,6 +53,7 @@ export const DiscoveryButton = observer(() => {
 						aria-current={isSelected ? 'page' : undefined}
 						data-guild-list-focus-item="true"
 						onClick={handleClick}
+						{...locationTabLinkProps(Routes.DISCOVER)}
 						className={styles.button}
 						ref={mergedRef}
 						data-flx="app.sidebar-nav.discovery-button.button.click"

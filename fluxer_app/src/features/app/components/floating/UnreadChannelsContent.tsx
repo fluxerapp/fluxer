@@ -14,6 +14,7 @@ import {ChannelNotificationSettingsDropdown} from '@app/features/channel/compone
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
+import {locationTabLinkProps} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
 import GuildMatureContentAgree from '@app/features/guild/state/GuildMatureContentAgree';
 import Guilds from '@app/features/guild/state/Guilds';
 import {
@@ -33,7 +34,7 @@ import {ChannelMessages} from '@app/features/messaging/state/ChannelMessages';
 import MessageReferences from '@app/features/messaging/state/MessageReferences';
 import SavedMessageState from '@app/features/messaging/state/SavedMessageState';
 import {createChannelStream, getCollapsedGroupVersion} from '@app/features/messaging/utils/MessageGroupingUtils';
-import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
+import {goToMessage, messageRoute} from '@app/features/messaging/utils/MessageNavigator';
 import UnreadChannels from '@app/features/notification/state/UnreadChannels';
 import {AccountScopedWork} from '@app/features/platform/state/AccountScopedWork';
 import {http} from '@app/features/platform/transport/RestTransport';
@@ -477,13 +478,14 @@ const UnreadChannelCard = observer(function UnreadChannelCard({
 					type="button"
 					className={clsx(previewStyles.actionButton, styles.jumpButton)}
 					onClick={() => handleJumpToMessage(message.id)}
+					{...locationTabLinkProps(messageRoute(channel.id, message.id))}
 					data-flx="app.floating.unread-channels-content.render-message-actions.jump-button.jump-to-message"
 				>
 					{i18n._(JUMP_DESCRIPTOR)}
 				</button>
 			</FocusRing>
 		),
-		[handleJumpToMessage, i18n.locale],
+		[channel.id, handleJumpToMessage, i18n.locale],
 	);
 	const getMessageHeadingActivate = useCallback(
 		(message: Message) => () => handleJumpToMessage(message.id),

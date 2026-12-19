@@ -203,17 +203,9 @@ export class AccountViewFrame {
 		void railContents.loadURL(`${DESKTOP_APP_URL}${DESKTOP_TABS_RAIL_DOCUMENT}`).catch((error: unknown) => {
 			log.error('Failed to load the account rail', {error});
 		});
-		window.on('resize', () => this.layout());
-		window.on('maximize', () => {
-			this.layout();
-			this.refreshCrashPanel();
-		});
-		window.on('unmaximize', () => {
-			this.layout();
-			this.refreshCrashPanel();
-		});
-		window.on('enter-full-screen', () => this.layout());
-		window.on('leave-full-screen', () => this.layout());
+		window.contentView.on('bounds-changed', () => this.layout());
+		window.on('maximize', () => this.refreshCrashPanel());
+		window.on('unmaximize', () => this.refreshCrashPanel());
 		window.on('focus', () => {
 			if (this.activeView !== null && !this.activeView.webContents.isDestroyed()) {
 				this.activeView.webContents.focus();
@@ -354,7 +346,7 @@ export class AccountViewFrame {
 
 	private layout(): void {
 		if (this.window.isDestroyed()) return;
-		const {width, height} = this.window.getContentBounds();
+		const {width, height} = this.window.contentView.getBounds();
 		const left = this.railVisible ? RAIL_WIDTH : 0;
 		if (this.railVisible) {
 			this.railView.setBounds({x: 0, y: 0, width: Math.min(width, RAIL_WIDTH + this.railOverlayWidth), height});
@@ -369,7 +361,7 @@ export class AccountViewFrame {
 
 	public fitBackgroundView(view: WebContentsView): void {
 		if (this.window.isDestroyed() || view === this.activeView) return;
-		const {width, height} = this.window.getContentBounds();
+		const {width, height} = this.window.contentView.getBounds();
 		const left = this.railVisible ? RAIL_WIDTH : 0;
 		view.setBounds({x: left, y: 0, width: Math.max(0, width - left), height});
 	}

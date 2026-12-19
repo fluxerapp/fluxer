@@ -2315,20 +2315,24 @@ msgstr "Tệp {label} quá lớn. Vui lòng chọn tệp nhỏ hơn {maxSizeLabe
 msgid "{label} images cannot be animated. Use a static image."
 msgstr "Không thể sử dụng ảnh động cho {label}. Vui lòng sử dụng ảnh tĩnh."
 
+#. Desktop tabs. Accessible name of a collapsed tab group whose hidden tabs have unread mentions. {label} is the group name and tab count.
 #. Desktop tabs. Accessible name of a tab with unread mentions. {label} is the tab name such as a channel name.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabGroupChip.tsx
 msgid "{label}, {count, plural, one {# mention} other {# mentions}}"
-msgstr ""
+msgstr "{label}, {count, plural, other {# lượt nhắc đến}}"
 
 #. Desktop tabs. Accessible name of a tab whose channel has your ongoing call. {label} is the tab name, possibly followed by its unread state.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
 msgid "{label}, in a call"
 msgstr ""
 
+#. Desktop tabs. Accessible name of a collapsed tab group whose hidden tabs have unread messages. {label} is the group name and tab count.
 #. Desktop tabs. Accessible name of a tab with unread messages. {label} is the tab name.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabGroupChip.tsx
 msgid "{label}, unread messages"
-msgstr ""
+msgstr "{label}, tin nhắn chưa đọc"
 
 #: src/features/user/components/modals/tabs/LanguageTab.tsx
 msgid "{languageName} flag"
@@ -2530,6 +2534,11 @@ msgstr "{name} quá lớn để khôi phục. Giới hạn là {limit}."
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{name} is waiting"
 msgstr "{name} đang chờ"
+
+#. Desktop tabs. Accessible name of a tab group in the tab strip. {name} is the group name, or "Unnamed group". {count} is how many tabs the group holds.
+#: src/features/desktop_tabs/components/TabGroupChip.tsx
+msgid "{name}, {count, plural, one {# tab} other {# tabs}}"
+msgstr "{name}, {count, plural, other {# thẻ}}"
 
 #. Accessible label of a listener in a stage whom a moderator asked to come on stage and who has not answered. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -5067,10 +5076,17 @@ msgstr "Thêm vào mục yêu thích"
 msgid "Add to Favorites"
 msgstr "Thêm vào Mục yêu thích"
 
+#. Desktop tabs. Tab menu item that opens a list of existing tab groups to move the tab into.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
 msgid "Add to group"
 msgstr "Thêm vào nhóm"
+
+#. Desktop tabs. Tab menu item that puts the tab in a new tab group.
+#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+msgid "Add to new group"
+msgstr "Thêm vào nhóm mới"
 
 #. Button or menu action label in the add custom search engine modal. Keep it concise.
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
@@ -7369,6 +7385,11 @@ msgstr "Vắng mặt"
 msgid "Back"
 msgstr "Quay lại"
 
+#. Settings entry label for the experimental desktop setting that shows back and forward buttons in the title bar.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Back and forward buttons"
+msgstr "Nút quay lại và tiến tới"
+
 #. Button on the expired passkey page that returns to the app. productName is the app name.
 #: src/features/auth/passkey_migration/PasskeyBridgePage.tsx
 msgid "Back to {productName}"
@@ -7881,6 +7902,11 @@ msgstr "Người dùng bị chặn"
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
 msgid "Blockquotes"
 msgstr "Trích dẫn"
+
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Blue"
+msgstr "Xanh dương"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/LinkedAccountsIndex.ts
@@ -10006,6 +10032,11 @@ msgstr "Chọn những gì xảy ra với ảnh và video bị gắn cờ là nh
 msgid "Choose what members must have before they can post or DM community members. Members with roles can bypass these checks. For public spaces, we recommend enabling verification."
 msgstr "Chọn những gì thành viên phải có trước khi họ có thể đăng bài hoặc gửi tin nhắn trực tiếp cho các thành viên cộng đồng. Thành viên có vai trò có thể bỏ qua các kiểm tra này. Đối với các không gian công khai, chúng tôi khuyên bạn nên bật xác minh."
 
+#. Settings entry description for choosing what a new desktop tab shows when it opens.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Choose what the new tab button and its shortcut open."
+msgstr "Chọn nội dung mà nút thẻ mới và phím tắt của nút mở ra."
+
 #. Scope option (radio) that lets the user pick conversation kinds and exclude specific communities.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/data_request_modal/DataRequestModal.tsx
 msgid "Choose what to include"
@@ -10502,6 +10533,11 @@ msgstr "Đóng tin nhắn trực tiếp với {displayName}"
 msgid "Close DM"
 msgstr "Đóng tin nhắn trực tiếp"
 
+#. Desktop tabs. Tab group menu item that closes every tab in the group.
+#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+msgid "Close group"
+msgstr "Đóng nhóm"
+
 #. Accessible label for the dedicated close button at the top of the media viewer modal.
 #: src/features/messaging/components/modals/media_modal/shared.ts
 msgid "Close media viewer"
@@ -10718,6 +10754,11 @@ msgstr "Thu gọn chủ đề kênh"
 msgid "Collapse devices"
 msgstr "Thu gọn thiết bị"
 
+#. Desktop tabs. Tab group menu item that folds the group so only its name shows.
+#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+msgid "Collapse group"
+msgstr "Thu gọn nhóm"
+
 #. Setting label that collapses the inline DM list.
 #: src/features/ui/action_menu/FluxerButtonContextMenu.tsx
 msgid "Collapse inline DM list"
@@ -10750,8 +10791,10 @@ msgstr "Tự động hoàn tất dấu hai chấm"
 msgid "color"
 msgstr "màu"
 
+#. Desktop tabs. Label of the colour choices in the tab group dialog.
 #. Label of the role color choice.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/desktop_tabs/components/TabGroupEditModal.tsx
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleMessages.ts
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Color"
@@ -12262,6 +12305,11 @@ msgstr "Sao chép ID tin nhắn"
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Copy message link"
 msgstr "Sao chép liên kết tin nhắn"
+
+#. Option for what a new desktop tab opens: the same place as the current tab, with its history.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Copy of the current tab"
+msgstr "Bản sao của thẻ hiện tại"
 
 #. Tooltip for disabled invite copy buttons while streaming privacy is active.
 #: src/features/invite/components/InviteListItem.tsx
@@ -16516,7 +16564,11 @@ msgid "Edit global settings like name, description, and icon."
 msgstr "Chỉnh sửa cài đặt chung như tên, mô tả và biểu tượng."
 
 #. Action label for editing a group DM (name, icon, members).
+#. Desktop tabs. Tab group menu item that opens the dialog to rename the group and change its colour.
+#. Desktop tabs. Title of the dialog that names a tab group and picks its colour.
 #: src/features/channel/components/direct_message/GroupDMWelcomeSection.tsx
+#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+#: src/features/desktop_tabs/components/TabGroupEditModal.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Edit group"
 msgstr "Chỉnh sửa nhóm"
@@ -17977,6 +18029,11 @@ msgstr "Mở rộng danh mục"
 msgid "Expand channel topic"
 msgstr "Mở rộng chủ đề kênh"
 
+#. Desktop tabs. Tab group menu item that unfolds a collapsed group to show its tabs.
+#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+msgid "Expand group"
+msgstr "Mở rộng nhóm"
+
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Expand or collapse compact call view"
@@ -19054,29 +19111,19 @@ msgstr "Fluxer không có quyền ghi vào thư mục này. Hãy chọn thư m�
 msgid "Fluxer Labs"
 msgstr "Fluxer Labs"
 
-#. Body of the restart dialog when turning desktop tabs off.
-#. Desktop tabs. Body of the dialog shown before turning tabs off.
+#. Body of the restart dialog shown before turning multiple accounts on or off on desktop.
+#. Desktop. Body of the dialog shown before turning multiple accounts off.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Fluxer needs to restart to turn tabs off."
-msgstr ""
+msgid "Fluxer needs to restart to apply this change."
+msgstr "Fluxer cần khởi động lại để áp dụng thay đổi này."
 
-#. Body of the restart dialog when turning desktop tabs off while a call is active.
-#. Desktop tabs. Body of the dialog shown before turning tabs off while a call is active.
+#. Body of the restart dialog shown before turning multiple accounts on or off on desktop while a call is active.
+#. Desktop. Body of the dialog shown before turning multiple accounts off while a call is active.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Fluxer needs to restart to turn tabs off. Your call will end."
-msgstr ""
-
-#. Body of the restart dialog when turning desktop tabs on.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Fluxer needs to restart to turn tabs on."
-msgstr ""
-
-#. Body of the restart dialog when turning desktop tabs on while a call is active.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Fluxer needs to restart to turn tabs on. Your call will end."
-msgstr ""
+msgid "Fluxer needs to restart to apply this change. Your call will end."
+msgstr "Fluxer cần khởi động lại để áp dụng thay đổi này. Cuộc gọi của bạn sẽ kết thúc."
 
 #. Description of the switch that keeps copies of favorites on this computer.
 #: src/features/favorites/components/FavoritesSettings.tsx
@@ -19650,6 +19697,7 @@ msgid "Friendly bot"
 msgstr "Bot thân thiện"
 
 #. Desktop tabs. Label of a tab showing the friends list.
+#. Option for what a new desktop tab opens: the friends list.
 #. Quick switcher tab label that lists friends.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Sidebar home button tooltip when the instance turns direct messages off but keeps friends.
@@ -19658,6 +19706,7 @@ msgstr "Bot thân thiện"
 #: src/features/connection/components/modals/EditConnectionModal.tsx
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/search/utils/QuickSwitcherModalUtils.tsx
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Friends"
 msgstr "Bạn bè"
@@ -20553,6 +20602,11 @@ msgstr "Chọn chi tiết"
 msgid "Graphics"
 msgstr "Đồ họa"
 
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Gray"
+msgstr "Xám"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Gray text"
@@ -20579,7 +20633,9 @@ msgid "Greek"
 msgstr "Tiếng Hy Lạp"
 
 #. Color name. Names a suggested theme color in the setup wizard branding step and is read out by screen readers.
+#. Desktop tabs. Name of a tab group colour.
 #: src/features/app/components/setup/SetupBrandingFields.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Green"
 msgstr "Xanh lá"
 
@@ -20663,8 +20719,10 @@ msgstr "Lời mời nhóm"
 msgid "Group message"
 msgstr "Tin nhắn nhóm"
 
+#. Desktop tabs. Label of the name field in the tab group dialog.
 #. Short label in the edit group modal. Keep it concise.
 #: src/features/channel/components/modals/EditGroupModal.tsx
+#: src/features/desktop_tabs/components/TabGroupEditModal.tsx
 msgid "Group name"
 msgstr "Tên nhóm"
 
@@ -20963,6 +21021,11 @@ msgstr "Ẩn ngày mua {premiumProductName}"
 #: src/features/channel/components/direct_message/DirectMessageList.tsx
 msgid "Hide {productName} button"
 msgstr "Ẩn nút {productName}"
+
+#. Desktop tabs. Menu item that hides the bar of signed-in accounts on the left edge of the window.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Hide account bar"
+msgstr "Ẩn thanh tài khoản"
 
 #. Accessible label for the button that collapses the other accounts section in the inbox.
 #: src/features/messaging/components/popouts/inbox/OtherAccountsInboxSection.tsx
@@ -23241,6 +23304,11 @@ msgstr "Giữ nguyên giao dịch mua"
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
 msgid "Keep running"
 msgstr "Tiếp tục chạy"
+
+#. Settings entry description for the multiple accounts setting on desktop. "other instances" means self-hosted Fluxer instances.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Keep several accounts signed in at once, on Fluxer and on other instances, with an account bar, an account switcher and one inbox for all of them. Fluxer restarts to turn this on or off."
+msgstr "Giữ đăng nhập nhiều tài khoản cùng lúc, trên Fluxer và trên các máy chủ khác, với thanh tài khoản, trình chuyển tài khoản và một hộp thư đến chung cho tất cả. Fluxer sẽ khởi động lại để bật hoặc tắt tính năng này."
 
 #: src/features/user/components/modals/tabs/SubscriptionsTab.tsx
 msgid "Keep subscription"
@@ -26295,6 +26363,16 @@ msgstr "Di chuyển thành viên"
 msgid "Move right"
 msgstr "Di chuyển sang phải"
 
+#. Keyboard shortcut label for desktop tabs. Moves the current tab one place to the left in the tab strip.
+#: src/features/input/state/InputKeybind.ts
+msgid "Move tab left"
+msgstr "Di chuyển thẻ sang trái"
+
+#. Keyboard shortcut label for desktop tabs. Moves the current tab one place to the right in the tab strip.
+#: src/features/input/state/InputKeybind.ts
+msgid "Move tab right"
+msgstr "Di chuyển thẻ sang phải"
+
 #. Accessible label of the drag handle in the header of the floating quick CSS editor.
 #: src/features/theme_settings/components/QuickCssWorkspace.tsx
 msgid "Move the editor. Use the arrow keys to move it."
@@ -26393,10 +26471,37 @@ msgstr "Xác thực đa yếu tố"
 msgid "Multi-line"
 msgstr "Nhiều dòng"
 
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#. Settings entry label for the experimental desktop setting that keeps several accounts signed in at once.
+#. Short label for the experimental desktop setting that keeps several accounts signed in at once.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
 msgid "Multiple accounts"
-msgstr ""
+msgstr "Nhiều tài khoản"
+
+#. Note under the multiple accounts setting when it did not start because the local app storage could not be opened.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start because Fluxer could not open its storage on this device."
+msgstr "Không thể khởi động Nhiều tài khoản vì Fluxer không mở được bộ nhớ của mình trên thiết bị này."
+
+#. Note under the multiple accounts setting when it did not start because data from an older app version is still being restored.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start because settings from an older version of Fluxer are still waiting to be restored."
+msgstr "Không thể khởi động Nhiều tài khoản vì cài đặt từ phiên bản Fluxer cũ hơn vẫn đang chờ được khôi phục."
+
+#. Note under the multiple accounts setting when it did not start because the installed app version does not support it.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start because this version of Fluxer does not support them yet. Update Fluxer and try again."
+msgstr "Không thể khởi động Nhiều tài khoản vì phiên bản Fluxer này chưa hỗ trợ. Hãy cập nhật Fluxer rồi thử lại."
+
+#. Note under the multiple accounts setting when it did not start because the accounts are not yet in the local app storage.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start because your accounts have not finished moving into Fluxer's storage on this device."
+msgstr "Không thể khởi động Nhiều tài khoản vì các tài khoản của bạn chưa chuyển xong vào bộ nhớ của Fluxer trên thiết bị này."
+
+#. Note under the multiple accounts setting when the setting is on but the app started with a single account.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start this time. Fluxer will try again the next time it opens."
+msgstr "Lần này không thể khởi động Nhiều tài khoản. Fluxer sẽ thử lại vào lần mở tiếp theo."
 
 #. Community category in Explore tabs, search filters and community settings.
 #: src/features/discovery/utils/DiscoveryCategoryLabels.ts
@@ -27115,6 +27220,13 @@ msgstr "Các cài đặt mới sẽ được giữ lại trong 30 ngày."
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
 msgid "New tab"
 msgstr ""
+
+#. Accessible name of the menu that chooses what a new desktop tab shows when it opens.
+#. Settings entry label for choosing what a new desktop tab shows when it opens.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "New tabs open"
+msgstr "Thẻ mới sẽ mở"
 
 #. Title of the pane used to start a new thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -29078,10 +29190,10 @@ msgstr "Mở màn hình cuộc gọi"
 msgid "Open channel details for {channelName}"
 msgstr "Mở chi tiết kênh {channelName}"
 
-#. Settings entry description for desktop tabs. "other instances" means self-hosted Fluxer instances.
+#. Settings entry description for the desktop tabs setting.
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
-msgid "Open channels and DMs in tabs, and keep several accounts signed in at once, on Fluxer and on other instances. Fluxer restarts to turn this on or off."
-msgstr ""
+msgid "Open channels and DMs in tabs in the title bar."
+msgstr "Mở kênh và tin nhắn trực tiếp trong các thẻ trên thanh tiêu đề."
 
 #. Context-menu action that opens a voice channel's embedded chat view without connecting to voice.
 #. Tooltip and accessible label for the chat icon shown beside a voice channel in the channel list.
@@ -29696,7 +29808,9 @@ msgid "or send the gift link to a friend:"
 msgstr "hoặc gửi liên kết quà tặng cho bạn bè:"
 
 #. Color name. Names a suggested theme color in the setup wizard branding step and is read out by screen readers.
+#. Desktop tabs. Name of a tab group colour.
 #: src/features/app/components/setup/SetupBrandingFields.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Orange"
 msgstr "Cam"
 
@@ -30855,6 +30969,11 @@ msgstr "Nhắc đến khi trả lời"
 msgid "Ping: {currentLatency}ms"
 msgstr "Độ trễ: {currentLatency}ms"
 
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Pink"
+msgstr "Hồng"
+
 #. Screen reader fragment for a pinned message. Lowercase because it appears inside a longer sentence.
 #. Screen-reader fragment announcing that the DM list row is pinned. Lowercase fragment.
 #: src/features/channel/components/direct_message/DMListItem.tsx
@@ -31948,6 +32067,11 @@ msgstr "Xóa nhãn dán này khỏi bộ nhớ và CDN"
 msgid "Purged {deletedCount, plural, one {# message} other {# messages}} from personal notes"
 msgstr "Đã xóa {deletedCount, plural, other {# tin nhắn}} khỏi ghi chú cá nhân"
 
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Purple"
+msgstr "Tím"
+
 #. Settings search entry label. Names the settings search entry in the settings UI.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Push notification inactive timeout"
@@ -32120,9 +32244,11 @@ msgid "Quick reply"
 msgstr "Trả lời nhanh"
 
 #. Accessible label for the desktop quick switcher modal.
+#. Option for what a new desktop tab opens: the quick switcher to search for a place.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/channel/components/direct_message/DirectMessageList.tsx
 #: src/features/search/components/quick_switcher/QuickSwitcherModal.tsx
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
 msgid "Quick switcher"
 msgstr "Bộ chuyển đổi nhanh"
@@ -32499,6 +32625,11 @@ msgstr "Khóa khôi phục"
 #: src/features/user/components/settings_utils/search_index/AccountSecurityIndex.ts
 msgid "Recovery kit"
 msgstr "Bộ khôi phục"
+
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Red"
+msgstr "Đỏ"
 
 #. Confirm button that redeems a gift on your own account.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -33005,8 +33136,10 @@ msgstr "Xóa khỏi mục yêu thích"
 msgid "Remove from Favorites"
 msgstr "Xóa khỏi Mục yêu thích"
 
+#. Desktop tabs. Tab menu item that takes the tab out of its tab group.
 #. Group DM action that removes the selected member from the group.
 #. Group DM action that removes the selected member from the group.
+#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
 #: src/features/ui/action_menu/GroupDMContextMenu.tsx
 #: src/features/ui/action_menu/UserContextMenu.tsx
 msgid "Remove from group"
@@ -37253,6 +37386,11 @@ msgstr "Hiển thị huy hiệu đỏ trên biểu tượng ứng dụng khi có
 msgid "Show accent color only, ignoring your global profile"
 msgstr "Chỉ hiển thị màu nhấn, bỏ qua hồ sơ chung của bạn"
 
+#. Desktop tabs. Menu item that shows the bar of signed-in accounts on the left edge of the window again.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Show account bar"
+msgstr "Hiện thanh tài khoản"
+
 #: src/features/user/components/modals/tabs/appearance_tab/ActiveNowTab.tsx
 msgid "Show active now on the home screen"
 msgstr "Hiển thị mục Đang hoạt động trên màn hình chính"
@@ -37291,6 +37429,11 @@ msgstr "Hiện tất cả huy hiệu"
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
 msgid "Show attachment expiration indicator"
 msgstr "Hiển thị chỉ báo hết hạn tệp đính kèm"
+
+#. Settings entry description for the desktop back and forward buttons setting.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Show back and forward buttons in the title bar to move through the places you have visited."
+msgstr "Hiện nút quay lại và tiến tới trên thanh tiêu đề để di chuyển giữa các nơi bạn đã ghé."
 
 #. Developer voice status menu option for displaying participant avatars.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusInner.tsx
@@ -37644,6 +37787,11 @@ msgstr "Hiển thị tin nhắn cũ nhất trước"
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
 msgid "Show only the more button"
 msgstr "Chỉ hiển thị nút thêm"
+
+#. Keyboard shortcut label for desktop tabs. Shows or hides the bar of signed-in accounts on the left edge of the window.
+#: src/features/input/state/InputKeybind.ts
+msgid "Show or hide account bar"
+msgstr "Hiện hoặc ẩn thanh tài khoản"
 
 #. Tooltip / aria label on the participants-panel toggle in the voice call view (currently hidden).
 #: src/features/voice/components/VoiceCallLayoutContent.tsx
@@ -40472,38 +40620,11 @@ msgid "Tables"
 msgstr "Bảng"
 
 #. Desktop tabs. Accessible name of the tab strip in the window title bar.
-#. Settings entry label for the experimental desktop tabs and multiple signed-in accounts.
-#. Short label for the experimental desktop tabs setting.
+#. Settings entry label for the experimental desktop setting that shows tabs in the window title bar.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
 msgid "Tabs"
-msgstr ""
-
-#. Note under the desktop tabs setting when tabs did not start because the local app storage could not be opened.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start because Fluxer could not open its storage on this device."
-msgstr "Không thể khởi động thẻ vì Fluxer không mở được bộ nhớ của nó trên thiết bị này."
-
-#. Note under the desktop tabs setting when tabs did not start because the accounts are not yet in the local app storage.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start because your accounts have not finished moving into Fluxer's storage on this device."
-msgstr "Không thể khởi động thẻ vì tài khoản của bạn chưa được chuyển xong vào bộ nhớ của Fluxer trên thiết bị này."
-
-#. Note under the desktop tabs setting when tabs did not start because data from an older app version is still being restored.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start because settings from an older version of Fluxer are still waiting to be restored."
-msgstr "Không thể khởi động thẻ vì cài đặt từ phiên bản Fluxer cũ hơn vẫn đang chờ được khôi phục."
-
-#. Note under the desktop tabs setting when tabs did not start because the installed app version has no tabs support.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start because this version of Fluxer does not support them yet. Update Fluxer and try again."
-msgstr "Không thể khởi động thẻ vì phiên bản Fluxer này chưa hỗ trợ. Hãy cập nhật Fluxer rồi thử lại."
-
-#. Note under the desktop tabs setting when the setting is on but the app started as a single window.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start this time. Fluxer will try again the next time it opens."
-msgstr ""
+msgstr "Thẻ"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -40592,7 +40713,9 @@ msgid "Taskbar badge"
 msgstr "Huy hiệu thanh tác vụ"
 
 #. Color name. Names a suggested theme color in the setup wizard branding step and is read out by screen readers.
+#. Desktop tabs. Name of a tab group colour.
 #: src/features/app/components/setup/SetupBrandingFields.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Teal"
 msgstr "Xanh mòng két"
 
@@ -44606,6 +44729,11 @@ msgstr "Hiện bản xem trước"
 msgid "Unfurl debugger"
 msgstr "Trình gỡ lỗi bản xem trước"
 
+#. Desktop tabs. Tab group menu item that removes the group and keeps its tabs open.
+#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+msgid "Ungroup"
+msgstr "Bỏ nhóm"
+
 #. Short label in the markdown tab. Keep it concise.
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
 msgid "Unicode emojis"
@@ -44911,12 +45039,14 @@ msgstr "Chưa đặt tên"
 msgid "Unnamed channel"
 msgstr "Kênh chưa đặt tên"
 
+#. Desktop tabs. Name shown for a tab group that has no name yet.
 #. Fallback display name for a group DM with no name set.
 #. Fallback title in an invite embed for a group DM with no name set.
 #. Short label in the channel display name state. Keep it concise.
 #: src/features/channel/components/InviteEmbed.tsx
 #: src/features/channel/state/ChannelDisplayName.ts
 #: src/features/channel/utils/ChannelUtils.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Unnamed group"
 msgstr "Nhóm chưa đặt tên"
 
@@ -48331,6 +48461,11 @@ msgstr "Nâng cấp gói năm đã được lên lịch vào <0>{pendingChangeDa
 msgid "Yearly upgrade scheduled for <0>{pendingChangeDate}</0>. First yearly charge: {pendingInitialPriceLabel}. Future yearly renewals: {pendingRecurringPriceLabel}/year."
 msgstr "Nâng cấp gói năm đã được lên lịch vào <0>{pendingChangeDate}</0>. Phí năm đầu tiên: {pendingInitialPriceLabel}. Gia hạn hàng năm trong tương lai: {pendingRecurringPriceLabel}/năm."
 
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Yellow"
+msgstr "Vàng"
+
 #. Answer to a yes or no question in the setup wizard.
 #: src/features/app/components/setup/SetupPolicySteps.tsx
 msgid "Yes"
@@ -48497,6 +48632,11 @@ msgstr "Bạn có thể hủy quá trình xóa trong vòng 14 ngày"
 #: src/features/user/components/modals/PrivacySetupModal.tsx
 msgid "You can change this anytime in your privacy settings, including for each community."
 msgstr "Bạn có thể thay đổi điều này bất kỳ lúc nào trong cài đặt quyền riêng tư của mình, bao gồm cả cho từng cộng đồng."
+
+#. Note under the setup wizard choice of whether usernames are unique. An admin can change it later.
+#: src/features/app/components/setup/SetupIdentitySteps.tsx
+msgid "You can change this later in the admin panel."
+msgstr ""
 
 #. Line after a successful Operator Pass purchase. The linked text opens the Operator Pass tab in the user settings, where the person can change how they show on the Operators' wall and the welcome in #operators. The Operators' wall is the list of Operators on the homepage. Keep #operators as is, it is a channel name. {OPERATOR_PASS_NAME} is a product name and stays untranslated.
 #: src/features/premium/components/operator_pass/checkout/CheckoutDoneStage.tsx
@@ -50365,6 +50505,11 @@ msgstr "Chủ đề của bạn"
 msgid "Your username comes from your sign-in provider."
 msgstr "Tên người dùng của bạn đến từ nhà cung cấp đăng nhập của bạn."
 
+#. Hint under the username field on the sign-in form of an instance where usernames have tags.
+#: src/features/auth/flow/auth_login_core/AuthLoginEmailPasswordForm.tsx
+msgid "Your username, with the tag if it has one, like alex#4821"
+msgstr ""
+
 #. Success toast after removing a community vanity invite URL.
 #: src/features/guild/components/modals/guild_tabs/GuildVanityURLTab.tsx
 msgid "Your vanity URL has been removed."
@@ -50449,18 +50594,3 @@ msgstr "Phóng to"
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
 msgid "Zoom out"
 msgstr "Thu nhỏ"
-
-#. Desktop tabs. Menu item that hides the bar of signed-in accounts on the left edge of the window.
-#: src/features/platform/utils/DesktopLocaleBridge.ts
-msgid "Hide account bar"
-msgstr "Ẩn thanh tài khoản"
-
-#. Desktop tabs. Menu item that shows the bar of signed-in accounts on the left edge of the window again.
-#: src/features/platform/utils/DesktopLocaleBridge.ts
-msgid "Show account bar"
-msgstr "Hiện thanh tài khoản"
-
-#. Keyboard shortcut label for desktop tabs. Shows or hides the bar of signed-in accounts on the left edge of the window.
-#: src/features/input/state/InputKeybind.ts
-msgid "Show or hide account bar"
-msgstr "Hiện hoặc ẩn thanh tài khoản"

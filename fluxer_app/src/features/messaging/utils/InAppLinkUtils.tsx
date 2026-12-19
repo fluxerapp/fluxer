@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {Routes} from '@app/app/Routes';
 import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {
@@ -11,10 +12,11 @@ import * as LinkChannelCommands from '@app/features/channel/commands/LinkChannel
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import DeveloperMode from '@app/features/devtools/state/DeveloperMode';
+import GuildMatureContentAgree, {MatureContentGateReason} from '@app/features/guild/state/GuildMatureContentAgree';
 import * as InviteCommands from '@app/features/invite/commands/InviteCommands';
 import * as InviteUtils from '@app/features/invite/utils/InviteUtils';
 import {openExternalUrlWithWarning} from '@app/features/messaging/utils/ExternalLinkUtils';
-import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
+import {goToMessage, messageRoute} from '@app/features/messaging/utils/MessageNavigator';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
 import {navigateToAppPage, parseAppPageLink} from '@app/features/navigation/utils/AppPageLinks';
 import {
@@ -29,12 +31,14 @@ import {
 import {currentInstanceTarget} from '@app/features/platform/transport/InstanceHTTP';
 import * as ThemeCommands from '@app/features/theme/commands/ThemeCommands';
 import * as ThemeUtils from '@app/features/theme/utils/ThemeUtils';
+import {threadRoute} from '@app/features/threads/commands/ThreadNavigation';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import {APP_PROTOCOL_PREFIX, APP_PROTOCOL_SCHEME, isAppProtocolUrl} from '@app/features/ui/utils/AppProtocol';
 import {openExternalUrl} from '@app/features/ui/utils/NativeUtils';
 import * as UserProfileCommands from '@app/features/user/commands/UserProfileCommands';
 import {ME} from '@fluxer/constants/src/AppConstants';
+import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 
@@ -88,6 +92,26 @@ export function promptForJumpGate(channel: Channel, scope: string | null | undef
 		guildId: getJumpGateGuildId(channel, scope),
 		onConfirm,
 	});
+}
+
+export function channelTabRoute(channel: Channel, scope?: string | null): string | null {
+	if (channel.type === ChannelTypes.GUILD_LINK) return null;
+	const guildId = getJumpGateGuildId(channel, scope);
+	if (GuildMatureContentAgree.getGateReason({channelId: channel.id, guildId}) !== MatureContentGateReason.NONE) {
+		return null;
+	}
+	if (channel.isThread()) return threadRoute(channel);
+	return channel.guildId ? Routes.guildChannel(channel.guildId, channel.id) : Routes.dmChannel(channel.id);
+}
+
+export function getInAppLinkRoute(url: string): string | null {
+	const messageJumpTarget = parseMessageJumpLink(url);
+	const jumpTarget = messageJumpTarget ?? parseChannelJumpLink(url);
+	const channel = jumpTarget ? Channels.getChannel(jumpTarget.channelId) : undefined;
+	if (!jumpTarget || !channel) return null;
+	const route = channelTabRoute(channel, jumpTarget.scope);
+	if (route === null || !messageJumpTarget) return route;
+	return messageRoute(channel.id, messageJumpTarget.messageId);
 }
 
 export interface InAppLinkContext {

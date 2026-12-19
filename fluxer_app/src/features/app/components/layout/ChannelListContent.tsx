@@ -195,9 +195,17 @@ interface GuildPageRowProps {
 	readonly selectedLabel: string;
 	readonly selected: boolean;
 	readonly onActivate: () => void;
+	readonly tabRoute: string;
 }
 
-const GuildPageRow: React.FC<GuildPageRowProps> = ({icon: RowIcon, name, selectedLabel, selected, onActivate}) => {
+const GuildPageRow: React.FC<GuildPageRowProps> = ({
+	icon: RowIcon,
+	name,
+	selectedLabel,
+	selected,
+	onActivate,
+	tabRoute,
+}) => {
 	const handleKeyDown = useCallback(
 		(event: React.KeyboardEvent) => {
 			if (!isKeyboardActivationKey(event.key)) return;
@@ -220,6 +228,7 @@ const GuildPageRow: React.FC<GuildPageRowProps> = ({icon: RowIcon, name, selecte
 				aria-label={selected ? selectedLabel : name}
 				aria-current={selected ? 'page' : undefined}
 				onClick={onActivate}
+				tabRoute={tabRoute}
 				onKeyDown={handleKeyDown}
 				data-flx="app.channel-list-content.guild-page-row.generic-channel-item.activate"
 			>
@@ -655,6 +664,7 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 									selectedLabel={i18n._(MEMBERS_SELECTED_DESCRIPTOR)}
 									selected={isMembersSelected}
 									onActivate={handleMembersClick}
+									tabRoute={Routes.guildMembers(guild.id)}
 									data-flx="app.channel-list-content.guild-page-row"
 								/>
 							)}
@@ -665,6 +675,7 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 									selectedLabel={i18n._(ROLES_SELECTED_DESCRIPTOR)}
 									selected={isRolesSelected}
 									onActivate={handleRolesClick}
+									tabRoute={Routes.guildRoles(guild.id)}
 									data-flx="app.channel-list-content.guild-page-row--2"
 								/>
 							)}

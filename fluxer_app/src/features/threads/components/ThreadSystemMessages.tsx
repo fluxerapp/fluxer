@@ -7,13 +7,14 @@ import {SearchResultMessageList} from '@app/features/channel/components/SearchRe
 import {SystemMessage} from '@app/features/channel/components/SystemMessage';
 import {SystemMessageUsername} from '@app/features/channel/components/SystemMessageUsername';
 import Channels from '@app/features/channel/state/Channels';
+import {locationTabLinkProps} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
 import {useSystemMessageData} from '@app/features/messaging/hooks/useSystemMessageData';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import MessageReferences, {MessageReferenceState} from '@app/features/messaging/state/MessageReferences';
 import {getCollapsedGroupVersion} from '@app/features/messaging/utils/MessageGroupingUtils';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import messageStyles from '@app/features/theme/styles/Message.module.css';
-import {openThreadFromEvent, preventShiftSelection} from '@app/features/threads/commands/ThreadNavigation';
+import {openThreadFromEvent, preventShiftSelection, threadRoute} from '@app/features/threads/commands/ThreadNavigation';
 import styles from '@app/features/threads/components/ThreadSystemMessages.module.css';
 import ChannelThreads from '@app/features/threads/state/ChannelThreads';
 import * as D from '@app/features/threads/utils/ThreadMessageDescriptors';
@@ -49,6 +50,7 @@ export const ThreadCreatedMessage = observer(({message}: {message: Message}) => 
 					className={messageStyles.systemMessageLink}
 					onMouseDown={preventShiftSelection}
 					onClick={(event) => openThreadFromEvent(thread, event)}
+					{...locationTabLinkProps(threadRoute(thread))}
 					data-flx="threads.thread-created-message.system-message-link.open"
 				>
 					{threadName}

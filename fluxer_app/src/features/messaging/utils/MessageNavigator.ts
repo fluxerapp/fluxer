@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {Routes} from '@app/app/Routes';
 import Channels from '@app/features/channel/state/Channels';
 import * as MessageCommands from '@app/features/messaging/commands/MessageCommands';
 import Messages from '@app/features/messaging/state/MessagingMessages';
@@ -22,6 +23,21 @@ function resolveGuildId(channelId: string, viewContext: MessageJumpOptions['view
 	if (viewContext === 'favorites') return FAVORITES_GUILD_ID;
 	const guildId = Channels.getChannel(channelId)?.guildId;
 	return guildId && guildId !== ME ? guildId : ME;
+}
+
+export function messageRoute(
+	channelId: string,
+	messageId: string,
+	viewContext?: MessageJumpOptions['viewContext'],
+): string {
+	const guildId = resolveGuildId(channelId, viewContext);
+	if (guildId === FAVORITES_GUILD_ID) return Routes.favoritesChannelMessage(channelId, messageId);
+	if (guildId === ME) return Routes.dmChannelMessage(channelId, messageId);
+	const channel = Channels.getChannel(channelId);
+	if (channel?.isThread() && channel.parentId) {
+		return Routes.threadPanel(guildId, channel.parentId, channelId, messageId);
+	}
+	return Routes.channelMessage(guildId, channelId, messageId);
 }
 
 function resolveReturnGuildId(

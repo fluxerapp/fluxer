@@ -25,7 +25,7 @@ import {
 	tooltipSnapshotsAreEquivalent,
 	transitionTooltipSnapshot,
 } from '@app/features/ui/tooltip/TooltipStateMachine';
-import {appZoomCssPx, appZoomLayoutPx} from '@app/features/ui/utils/AppZoomUtils';
+import {appZoomCssPx, appZoomLayoutPx, getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import {toDocumentPlacement} from '@app/features/ui/utils/DocumentPlacement';
 import {getReducedMotionProps, TOOLTIP_MOTION} from '@app/features/ui/utils/ReducedMotionAnimation';
 import {
@@ -424,7 +424,7 @@ export const Tooltip = observer(
 				const boundaryOptions = overflowBoundary ? {boundary: overflowBoundary} : undefined;
 				const titlebarInset = overflowBoundary ? 0 : getTitlebarInset(target);
 				const middleware = [
-					offset(padding + nudge),
+					offset(padding * getAppRemScale(target.ownerDocument) + nudge),
 					flip({...boundaryOptions, padding: {top: titlebarInset}}),
 					shift({...boundaryOptions, padding: {top: titlebarInset + 8, right: 8, bottom: 8, left: 8}}),
 					...(arrowRef.current ? [arrow({element: arrowRef.current})] : []),

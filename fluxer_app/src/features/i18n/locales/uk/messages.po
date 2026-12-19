@@ -2315,20 +2315,24 @@ msgstr "Файл {label} завеликий. Виберіть файл, менш
 msgid "{label} images cannot be animated. Use a static image."
 msgstr "Зображення {label} не можуть бути анімованими. Використовуйте статичне зображення."
 
+#. Desktop tabs. Accessible name of a collapsed tab group whose hidden tabs have unread mentions. {label} is the group name and tab count.
 #. Desktop tabs. Accessible name of a tab with unread mentions. {label} is the tab name such as a channel name.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabGroupChip.tsx
 msgid "{label}, {count, plural, one {# mention} other {# mentions}}"
-msgstr ""
+msgstr "{label}, {count, plural, one {# згадка} few {# згадки} many {# згадок} other {# згадки}}"
 
 #. Desktop tabs. Accessible name of a tab whose channel has your ongoing call. {label} is the tab name, possibly followed by its unread state.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
 msgid "{label}, in a call"
 msgstr ""
 
+#. Desktop tabs. Accessible name of a collapsed tab group whose hidden tabs have unread messages. {label} is the group name and tab count.
 #. Desktop tabs. Accessible name of a tab with unread messages. {label} is the tab name.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabGroupChip.tsx
 msgid "{label}, unread messages"
-msgstr ""
+msgstr "{label}, непрочитані повідомлення"
 
 #: src/features/user/components/modals/tabs/LanguageTab.tsx
 msgid "{languageName} flag"
@@ -2530,6 +2534,11 @@ msgstr "{name} завеликий для відновлення. Обмежен�
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{name} is waiting"
 msgstr "{name} чекає"
+
+#. Desktop tabs. Accessible name of a tab group in the tab strip. {name} is the group name, or "Unnamed group". {count} is how many tabs the group holds.
+#: src/features/desktop_tabs/components/TabGroupChip.tsx
+msgid "{name}, {count, plural, one {# tab} other {# tabs}}"
+msgstr "{name}, {count, plural, one {# вкладка} few {# вкладки} many {# вкладок} other {# вкладки}}"
 
 #. Accessible label of a listener in a stage whom a moderator asked to come on stage and who has not answered. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -5067,10 +5076,17 @@ msgstr "Додати до вибраного"
 msgid "Add to Favorites"
 msgstr "Додати до вибраного"
 
+#. Desktop tabs. Tab menu item that opens a list of existing tab groups to move the tab into.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
 msgid "Add to group"
 msgstr "Додати до групи"
+
+#. Desktop tabs. Tab menu item that puts the tab in a new tab group.
+#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+msgid "Add to new group"
+msgstr "Додати до нової групи"
 
 #. Button or menu action label in the add custom search engine modal. Keep it concise.
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
@@ -7369,6 +7385,11 @@ msgstr "Немає на місці"
 msgid "Back"
 msgstr "Назад"
 
+#. Settings entry label for the experimental desktop setting that shows back and forward buttons in the title bar.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Back and forward buttons"
+msgstr "Кнопки «Назад» і «Вперед»"
+
 #. Button on the expired passkey page that returns to the app. productName is the app name.
 #: src/features/auth/passkey_migration/PasskeyBridgePage.tsx
 msgid "Back to {productName}"
@@ -7881,6 +7902,11 @@ msgstr "Заблоковані користувачі"
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
 msgid "Blockquotes"
 msgstr "Цитати"
+
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Blue"
+msgstr "Синій"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/LinkedAccountsIndex.ts
@@ -10006,6 +10032,11 @@ msgstr "Виберіть, що робити із зображеннями та �
 msgid "Choose what members must have before they can post or DM community members. Members with roles can bypass these checks. For public spaces, we recommend enabling verification."
 msgstr "Виберіть, що учасники повинні мати, перш ніж зможуть писати в спільноті або надсилати особисті повідомлення її учасникам. Учасники з ролями можуть обходити ці перевірки. Для відкритих спільнот рекомендуємо ввімкнути перевірку."
 
+#. Settings entry description for choosing what a new desktop tab shows when it opens.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Choose what the new tab button and its shortcut open."
+msgstr "Виберіть, що відкривають кнопка нової вкладки та її комбінація клавіш."
+
 #. Scope option (radio) that lets the user pick conversation kinds and exclude specific communities.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/data_request_modal/DataRequestModal.tsx
 msgid "Choose what to include"
@@ -10502,6 +10533,11 @@ msgstr "Закрити приватний чат із {displayName}"
 msgid "Close DM"
 msgstr "Закрити приватний чат"
 
+#. Desktop tabs. Tab group menu item that closes every tab in the group.
+#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+msgid "Close group"
+msgstr "Закрити групу"
+
 #. Accessible label for the dedicated close button at the top of the media viewer modal.
 #: src/features/messaging/components/modals/media_modal/shared.ts
 msgid "Close media viewer"
@@ -10718,6 +10754,11 @@ msgstr "Згорнути тему каналу"
 msgid "Collapse devices"
 msgstr "Згорнути пристрої"
 
+#. Desktop tabs. Tab group menu item that folds the group so only its name shows.
+#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+msgid "Collapse group"
+msgstr "Згорнути групу"
+
 #. Setting label that collapses the inline DM list.
 #: src/features/ui/action_menu/FluxerButtonContextMenu.tsx
 msgid "Collapse inline DM list"
@@ -10750,8 +10791,10 @@ msgstr "Автозаповнення після двокрапки"
 msgid "color"
 msgstr "колір"
 
+#. Desktop tabs. Label of the colour choices in the tab group dialog.
 #. Label of the role color choice.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/desktop_tabs/components/TabGroupEditModal.tsx
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleMessages.ts
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Color"
@@ -12262,6 +12305,11 @@ msgstr "Копіювати ID повідомлення"
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Copy message link"
 msgstr "Копіювати посилання на повідомлення"
+
+#. Option for what a new desktop tab opens: the same place as the current tab, with its history.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Copy of the current tab"
+msgstr "Копія поточної вкладки"
 
 #. Tooltip for disabled invite copy buttons while streaming privacy is active.
 #: src/features/invite/components/InviteListItem.tsx
@@ -16516,7 +16564,11 @@ msgid "Edit global settings like name, description, and icon."
 msgstr "Редагуйте глобальні налаштування, як-от назву, опис та іконку."
 
 #. Action label for editing a group DM (name, icon, members).
+#. Desktop tabs. Tab group menu item that opens the dialog to rename the group and change its colour.
+#. Desktop tabs. Title of the dialog that names a tab group and picks its colour.
 #: src/features/channel/components/direct_message/GroupDMWelcomeSection.tsx
+#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+#: src/features/desktop_tabs/components/TabGroupEditModal.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Edit group"
 msgstr "Редагувати групу"
@@ -17977,6 +18029,11 @@ msgstr "Розгорнути категорію"
 msgid "Expand channel topic"
 msgstr "Розгорнути тему каналу"
 
+#. Desktop tabs. Tab group menu item that unfolds a collapsed group to show its tabs.
+#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+msgid "Expand group"
+msgstr "Розгорнути групу"
+
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Expand or collapse compact call view"
@@ -19054,29 +19111,19 @@ msgstr "Fluxer не має дозволу записувати в цю теку.
 msgid "Fluxer Labs"
 msgstr "Fluxer Labs"
 
-#. Body of the restart dialog when turning desktop tabs off.
-#. Desktop tabs. Body of the dialog shown before turning tabs off.
+#. Body of the restart dialog shown before turning multiple accounts on or off on desktop.
+#. Desktop. Body of the dialog shown before turning multiple accounts off.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Fluxer needs to restart to turn tabs off."
-msgstr ""
+msgid "Fluxer needs to restart to apply this change."
+msgstr "Fluxer потрібно перезапустити, щоб застосувати цю зміну."
 
-#. Body of the restart dialog when turning desktop tabs off while a call is active.
-#. Desktop tabs. Body of the dialog shown before turning tabs off while a call is active.
+#. Body of the restart dialog shown before turning multiple accounts on or off on desktop while a call is active.
+#. Desktop. Body of the dialog shown before turning multiple accounts off while a call is active.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Fluxer needs to restart to turn tabs off. Your call will end."
-msgstr ""
-
-#. Body of the restart dialog when turning desktop tabs on.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Fluxer needs to restart to turn tabs on."
-msgstr ""
-
-#. Body of the restart dialog when turning desktop tabs on while a call is active.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Fluxer needs to restart to turn tabs on. Your call will end."
-msgstr ""
+msgid "Fluxer needs to restart to apply this change. Your call will end."
+msgstr "Fluxer потрібно перезапустити, щоб застосувати цю зміну. Ваш дзвінок завершиться."
 
 #. Description of the switch that keeps copies of favorites on this computer.
 #: src/features/favorites/components/FavoritesSettings.tsx
@@ -19650,6 +19697,7 @@ msgid "Friendly bot"
 msgstr "Дружній бот"
 
 #. Desktop tabs. Label of a tab showing the friends list.
+#. Option for what a new desktop tab opens: the friends list.
 #. Quick switcher tab label that lists friends.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Sidebar home button tooltip when the instance turns direct messages off but keeps friends.
@@ -19658,6 +19706,7 @@ msgstr "Дружній бот"
 #: src/features/connection/components/modals/EditConnectionModal.tsx
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/search/utils/QuickSwitcherModalUtils.tsx
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Friends"
 msgstr "Друзі"
@@ -20553,6 +20602,11 @@ msgstr "Детальний вибір"
 msgid "Graphics"
 msgstr "Графіка"
 
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Gray"
+msgstr "Сірий"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Gray text"
@@ -20579,7 +20633,9 @@ msgid "Greek"
 msgstr "Грецька"
 
 #. Color name. Names a suggested theme color in the setup wizard branding step and is read out by screen readers.
+#. Desktop tabs. Name of a tab group colour.
 #: src/features/app/components/setup/SetupBrandingFields.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Green"
 msgstr "Зелений"
 
@@ -20663,8 +20719,10 @@ msgstr "Запрошення в групу"
 msgid "Group message"
 msgstr "Групове повідомлення"
 
+#. Desktop tabs. Label of the name field in the tab group dialog.
 #. Short label in the edit group modal. Keep it concise.
 #: src/features/channel/components/modals/EditGroupModal.tsx
+#: src/features/desktop_tabs/components/TabGroupEditModal.tsx
 msgid "Group name"
 msgstr "Назва групи"
 
@@ -20963,6 +21021,11 @@ msgstr "Приховати дату придбання {premiumProductName}"
 #: src/features/channel/components/direct_message/DirectMessageList.tsx
 msgid "Hide {productName} button"
 msgstr "Сховати кнопку {productName}"
+
+#. Desktop tabs. Menu item that hides the bar of signed-in accounts on the left edge of the window.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Hide account bar"
+msgstr "Сховати панель облікових записів"
 
 #. Accessible label for the button that collapses the other accounts section in the inbox.
 #: src/features/messaging/components/popouts/inbox/OtherAccountsInboxSection.tsx
@@ -23241,6 +23304,11 @@ msgstr "Зберегти покупку"
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
 msgid "Keep running"
 msgstr "Працювати у фоні"
+
+#. Settings entry description for the multiple accounts setting on desktop. "other instances" means self-hosted Fluxer instances.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Keep several accounts signed in at once, on Fluxer and on other instances, with an account bar, an account switcher and one inbox for all of them. Fluxer restarts to turn this on or off."
+msgstr "Залишайтеся в кількох облікових записах одночасно, у Fluxer та на інших інстансах, з панеллю облікових записів, перемикачем облікових записів і спільними вхідними для всіх. Fluxer перезапуститься, щоб увімкнути або вимкнути це."
 
 #: src/features/user/components/modals/tabs/SubscriptionsTab.tsx
 msgid "Keep subscription"
@@ -26295,6 +26363,16 @@ msgstr "Переміщувати учасників"
 msgid "Move right"
 msgstr "Перемістити праворуч"
 
+#. Keyboard shortcut label for desktop tabs. Moves the current tab one place to the left in the tab strip.
+#: src/features/input/state/InputKeybind.ts
+msgid "Move tab left"
+msgstr "Перемістити вкладку ліворуч"
+
+#. Keyboard shortcut label for desktop tabs. Moves the current tab one place to the right in the tab strip.
+#: src/features/input/state/InputKeybind.ts
+msgid "Move tab right"
+msgstr "Перемістити вкладку праворуч"
+
 #. Accessible label of the drag handle in the header of the floating quick CSS editor.
 #: src/features/theme_settings/components/QuickCssWorkspace.tsx
 msgid "Move the editor. Use the arrow keys to move it."
@@ -26393,10 +26471,37 @@ msgstr "Багатофакторна автентифікація"
 msgid "Multi-line"
 msgstr "Кілька рядків"
 
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#. Settings entry label for the experimental desktop setting that keeps several accounts signed in at once.
+#. Short label for the experimental desktop setting that keeps several accounts signed in at once.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
 msgid "Multiple accounts"
-msgstr ""
+msgstr "Кілька облікових записів"
+
+#. Note under the multiple accounts setting when it did not start because the local app storage could not be opened.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start because Fluxer could not open its storage on this device."
+msgstr "Кілька облікових записів не вдалося запустити, бо Fluxer не зміг відкрити своє сховище на цьому пристрої."
+
+#. Note under the multiple accounts setting when it did not start because data from an older app version is still being restored.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start because settings from an older version of Fluxer are still waiting to be restored."
+msgstr "Кілька облікових записів не вдалося запустити, бо налаштування зі старішої версії Fluxer досі чекають на відновлення."
+
+#. Note under the multiple accounts setting when it did not start because the installed app version does not support it.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start because this version of Fluxer does not support them yet. Update Fluxer and try again."
+msgstr "Кілька облікових записів не вдалося запустити, бо ця версія Fluxer їх поки не підтримує. Оновіть Fluxer і спробуйте знову."
+
+#. Note under the multiple accounts setting when it did not start because the accounts are not yet in the local app storage.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start because your accounts have not finished moving into Fluxer's storage on this device."
+msgstr "Кілька облікових записів не вдалося запустити, бо ваші облікові записи ще не повністю перенесено до сховища Fluxer на цьому пристрої."
+
+#. Note under the multiple accounts setting when the setting is on but the app started with a single account.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start this time. Fluxer will try again the next time it opens."
+msgstr "Кілька облікових записів не вдалося запустити цього разу. Fluxer спробує знову під час наступного відкриття."
 
 #. Community category in Explore tabs, search filters and community settings.
 #: src/features/discovery/utils/DiscoveryCategoryLabels.ts
@@ -27115,6 +27220,13 @@ msgstr "Нові налаштування залишаються тут прот
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
 msgid "New tab"
 msgstr ""
+
+#. Accessible name of the menu that chooses what a new desktop tab shows when it opens.
+#. Settings entry label for choosing what a new desktop tab shows when it opens.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "New tabs open"
+msgstr "Нові вкладки відкривають"
 
 #. Title of the pane used to start a new thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -29078,10 +29190,10 @@ msgstr "Відкрити вікно дзвінка"
 msgid "Open channel details for {channelName}"
 msgstr "Відкрити деталі каналу «{channelName}»"
 
-#. Settings entry description for desktop tabs. "other instances" means self-hosted Fluxer instances.
+#. Settings entry description for the desktop tabs setting.
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
-msgid "Open channels and DMs in tabs, and keep several accounts signed in at once, on Fluxer and on other instances. Fluxer restarts to turn this on or off."
-msgstr ""
+msgid "Open channels and DMs in tabs in the title bar."
+msgstr "Відкривайте канали й особисті повідомлення у вкладках у заголовку вікна."
 
 #. Context-menu action that opens a voice channel's embedded chat view without connecting to voice.
 #. Tooltip and accessible label for the chat icon shown beside a voice channel in the channel list.
@@ -29696,7 +29808,9 @@ msgid "or send the gift link to a friend:"
 msgstr "або надішліть посилання на подарунок другові:"
 
 #. Color name. Names a suggested theme color in the setup wizard branding step and is read out by screen readers.
+#. Desktop tabs. Name of a tab group colour.
 #: src/features/app/components/setup/SetupBrandingFields.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Orange"
 msgstr "Помаранчевий"
 
@@ -30855,6 +30969,11 @@ msgstr "Сповіщати про відповідь"
 msgid "Ping: {currentLatency}ms"
 msgstr "Пінг: {currentLatency} мс"
 
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Pink"
+msgstr "Рожевий"
+
 #. Screen reader fragment for a pinned message. Lowercase because it appears inside a longer sentence.
 #. Screen-reader fragment announcing that the DM list row is pinned. Lowercase fragment.
 #: src/features/channel/components/direct_message/DMListItem.tsx
@@ -31948,6 +32067,11 @@ msgstr "Видалити цей стікер зі сховища та CDN"
 msgid "Purged {deletedCount, plural, one {# message} other {# messages}} from personal notes"
 msgstr "Видалено {deletedCount, plural, one {# повідомлення} few {# повідомлення} many {# повідомлень} other {# повідомлення}} з особистих нотаток"
 
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Purple"
+msgstr "Фіолетовий"
+
 #. Settings search entry label. Names the settings search entry in the settings UI.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Push notification inactive timeout"
@@ -32120,9 +32244,11 @@ msgid "Quick reply"
 msgstr "Швидка відповідь"
 
 #. Accessible label for the desktop quick switcher modal.
+#. Option for what a new desktop tab opens: the quick switcher to search for a place.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/channel/components/direct_message/DirectMessageList.tsx
 #: src/features/search/components/quick_switcher/QuickSwitcherModal.tsx
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
 msgid "Quick switcher"
 msgstr "Швидкий перемикач"
@@ -32499,6 +32625,11 @@ msgstr "Ключ відновлення"
 #: src/features/user/components/settings_utils/search_index/AccountSecurityIndex.ts
 msgid "Recovery kit"
 msgstr "Набір для відновлення"
+
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Red"
+msgstr "Червоний"
 
 #. Confirm button that redeems a gift on your own account.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -33005,8 +33136,10 @@ msgstr "Видалити з вибраного"
 msgid "Remove from Favorites"
 msgstr "Видалити з вибраного"
 
+#. Desktop tabs. Tab menu item that takes the tab out of its tab group.
 #. Group DM action that removes the selected member from the group.
 #. Group DM action that removes the selected member from the group.
+#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
 #: src/features/ui/action_menu/GroupDMContextMenu.tsx
 #: src/features/ui/action_menu/UserContextMenu.tsx
 msgid "Remove from group"
@@ -37253,6 +37386,11 @@ msgstr "Показувати червоний значок на іконці з�
 msgid "Show accent color only, ignoring your global profile"
 msgstr "Показувати лише акцентний колір, ігноруючи ваш глобальний профіль"
 
+#. Desktop tabs. Menu item that shows the bar of signed-in accounts on the left edge of the window again.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Show account bar"
+msgstr "Показати панель облікових записів"
+
 #: src/features/user/components/modals/tabs/appearance_tab/ActiveNowTab.tsx
 msgid "Show active now on the home screen"
 msgstr "Показувати «Зараз активні» на головному екрані"
@@ -37291,6 +37429,11 @@ msgstr "Показати всі значки"
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
 msgid "Show attachment expiration indicator"
 msgstr "Показувати індикатор закінчення терміну дії вкладення"
+
+#. Settings entry description for the desktop back and forward buttons setting.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Show back and forward buttons in the title bar to move through the places you have visited."
+msgstr "Показувати кнопки «Назад» і «Вперед» у заголовку вікна, щоб переходити між місцями, де ви вже були."
 
 #. Developer voice status menu option for displaying participant avatars.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusInner.tsx
@@ -37644,6 +37787,11 @@ msgstr "Спочатку показувати найстаріші повідо�
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
 msgid "Show only the more button"
 msgstr "Показувати лише кнопку «Більше»"
+
+#. Keyboard shortcut label for desktop tabs. Shows or hides the bar of signed-in accounts on the left edge of the window.
+#: src/features/input/state/InputKeybind.ts
+msgid "Show or hide account bar"
+msgstr "Показати або сховати панель облікових записів"
 
 #. Tooltip / aria label on the participants-panel toggle in the voice call view (currently hidden).
 #: src/features/voice/components/VoiceCallLayoutContent.tsx
@@ -40472,38 +40620,11 @@ msgid "Tables"
 msgstr "Таблиці"
 
 #. Desktop tabs. Accessible name of the tab strip in the window title bar.
-#. Settings entry label for the experimental desktop tabs and multiple signed-in accounts.
-#. Short label for the experimental desktop tabs setting.
+#. Settings entry label for the experimental desktop setting that shows tabs in the window title bar.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
 msgid "Tabs"
-msgstr ""
-
-#. Note under the desktop tabs setting when tabs did not start because the local app storage could not be opened.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start because Fluxer could not open its storage on this device."
-msgstr "Вкладки не запустилися, бо Fluxer не зміг відкрити своє сховище на цьому пристрої."
-
-#. Note under the desktop tabs setting when tabs did not start because the accounts are not yet in the local app storage.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start because your accounts have not finished moving into Fluxer's storage on this device."
-msgstr "Вкладки не запустилися, бо перенесення ваших облікових записів у сховище Fluxer на цьому пристрої ще не завершено."
-
-#. Note under the desktop tabs setting when tabs did not start because data from an older app version is still being restored.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start because settings from an older version of Fluxer are still waiting to be restored."
-msgstr "Вкладки не запустилися, бо налаштування зі старішої версії Fluxer досі чекають на відновлення."
-
-#. Note under the desktop tabs setting when tabs did not start because the installed app version has no tabs support.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start because this version of Fluxer does not support them yet. Update Fluxer and try again."
-msgstr "Вкладки не запустилися, бо ця версія Fluxer їх ще не підтримує. Оновіть Fluxer і спробуйте ще раз."
-
-#. Note under the desktop tabs setting when the setting is on but the app started as a single window.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start this time. Fluxer will try again the next time it opens."
-msgstr ""
+msgstr "Вкладки"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -40592,7 +40713,9 @@ msgid "Taskbar badge"
 msgstr "Значок на панелі завдань"
 
 #. Color name. Names a suggested theme color in the setup wizard branding step and is read out by screen readers.
+#. Desktop tabs. Name of a tab group colour.
 #: src/features/app/components/setup/SetupBrandingFields.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Teal"
 msgstr "Бірюзовий"
 
@@ -44606,6 +44729,11 @@ msgstr "Розгорнути посилання"
 msgid "Unfurl debugger"
 msgstr "Налагоджувач розгортання посилань"
 
+#. Desktop tabs. Tab group menu item that removes the group and keeps its tabs open.
+#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+msgid "Ungroup"
+msgstr "Розгрупувати"
+
 #. Short label in the markdown tab. Keep it concise.
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
 msgid "Unicode emojis"
@@ -44911,12 +45039,14 @@ msgstr "Без назви"
 msgid "Unnamed channel"
 msgstr "Канал без назви"
 
+#. Desktop tabs. Name shown for a tab group that has no name yet.
 #. Fallback display name for a group DM with no name set.
 #. Fallback title in an invite embed for a group DM with no name set.
 #. Short label in the channel display name state. Keep it concise.
 #: src/features/channel/components/InviteEmbed.tsx
 #: src/features/channel/state/ChannelDisplayName.ts
 #: src/features/channel/utils/ChannelUtils.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Unnamed group"
 msgstr "Група без назви"
 
@@ -48331,6 +48461,11 @@ msgstr "Перехід на річну підписку заплановано �
 msgid "Yearly upgrade scheduled for <0>{pendingChangeDate}</0>. First yearly charge: {pendingInitialPriceLabel}. Future yearly renewals: {pendingRecurringPriceLabel}/year."
 msgstr "Перехід на річну підписку заплановано на <0>{pendingChangeDate}</0>. Перша річна оплата: {pendingInitialPriceLabel}. Наступні річні поновлення: {pendingRecurringPriceLabel}/рік."
 
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Yellow"
+msgstr "Жовтий"
+
 #. Answer to a yes or no question in the setup wizard.
 #: src/features/app/components/setup/SetupPolicySteps.tsx
 msgid "Yes"
@@ -48497,6 +48632,11 @@ msgstr "Ви можете скасувати видалення протягом
 #: src/features/user/components/modals/PrivacySetupModal.tsx
 msgid "You can change this anytime in your privacy settings, including for each community."
 msgstr "Ви можете змінити це будь-коли в налаштуваннях конфіденційності, зокрема для кожної спільноти."
+
+#. Note under the setup wizard choice of whether usernames are unique. An admin can change it later.
+#: src/features/app/components/setup/SetupIdentitySteps.tsx
+msgid "You can change this later in the admin panel."
+msgstr ""
 
 #. Line after a successful Operator Pass purchase. The linked text opens the Operator Pass tab in the user settings, where the person can change how they show on the Operators' wall and the welcome in #operators. The Operators' wall is the list of Operators on the homepage. Keep #operators as is, it is a channel name. {OPERATOR_PASS_NAME} is a product name and stays untranslated.
 #: src/features/premium/components/operator_pass/checkout/CheckoutDoneStage.tsx
@@ -50365,6 +50505,11 @@ msgstr "Ваші теми"
 msgid "Your username comes from your sign-in provider."
 msgstr "Ваше ім'я користувача надходить від вашого постачальника входу."
 
+#. Hint under the username field on the sign-in form of an instance where usernames have tags.
+#: src/features/auth/flow/auth_login_core/AuthLoginEmailPasswordForm.tsx
+msgid "Your username, with the tag if it has one, like alex#4821"
+msgstr ""
+
 #. Success toast after removing a community vanity invite URL.
 #: src/features/guild/components/modals/guild_tabs/GuildVanityURLTab.tsx
 msgid "Your vanity URL has been removed."
@@ -50449,18 +50594,3 @@ msgstr "Збільшити масштаб"
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
 msgid "Zoom out"
 msgstr "Зменшити масштаб"
-
-#. Desktop tabs. Menu item that hides the bar of signed-in accounts on the left edge of the window.
-#: src/features/platform/utils/DesktopLocaleBridge.ts
-msgid "Hide account bar"
-msgstr "Сховати панель облікових записів"
-
-#. Desktop tabs. Menu item that shows the bar of signed-in accounts on the left edge of the window again.
-#: src/features/platform/utils/DesktopLocaleBridge.ts
-msgid "Show account bar"
-msgstr "Показати панель облікових записів"
-
-#. Keyboard shortcut label for desktop tabs. Shows or hides the bar of signed-in accounts on the left edge of the window.
-#: src/features/input/state/InputKeybind.ts
-msgid "Show or hide account bar"
-msgstr "Показати або сховати панель облікових записів"

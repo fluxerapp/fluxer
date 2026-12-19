@@ -5,6 +5,7 @@ import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {PreloadableUserPopout} from '@app/features/channel/components/PreloadableUserPopout';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
+import {locationTabLinkProps} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
 import {openSelfAssignableRolesPage} from '@app/features/guild/commands/SelfAssignableRoleCommands';
 import Guilds from '@app/features/guild/state/Guilds';
 import {shouldShowSelfAssignableRolesEntry} from '@app/features/guild/utils/SelfAssignableRoles';
@@ -12,6 +13,7 @@ import {ROLES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptor
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import {MentionLabel} from '@app/features/messaging/components/markdown/renderers/MentionLabel';
 import type {RendererProps} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
+import {channelTabRoute} from '@app/features/messaging/utils/InAppLinkUtils';
 import {MentionKind} from '@app/features/messaging/utils/markdown/parser/Enums';
 import type {MentionNode} from '@app/features/messaging/utils/markdown/parser/Nodes';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
@@ -71,6 +73,7 @@ interface InteractiveMentionProps {
 	readonly menuOpen?: boolean;
 	readonly onMouseDown?: React.MouseEventHandler<HTMLElement>;
 	readonly onContextMenu?: React.MouseEventHandler<HTMLElement>;
+	readonly tabRoute?: string | null;
 	readonly children: React.ReactNode;
 }
 
@@ -80,6 +83,7 @@ function InteractiveMention({
 	menuOpen,
 	onMouseDown,
 	onContextMenu,
+	tabRoute,
 	children,
 }: InteractiveMentionProps): React.ReactElement {
 	return (
@@ -92,6 +96,7 @@ function InteractiveMention({
 				aria-expanded={menuOpen}
 				aria-roledescription={roleDescription}
 				onMouseDown={onMouseDown}
+				{...locationTabLinkProps(tabRoute)}
 				onClick={(event) => {
 					event.stopPropagation();
 					onActivate(event);
@@ -136,6 +141,7 @@ function InteractiveChannelMention({channel, roleDescription}: InteractiveChanne
 		<InteractiveMention
 			roleDescription={roleDescription}
 			onActivate={activate}
+			tabRoute={channelTabRoute(channel)}
 			menuOpen={isOpen}
 			onMouseDown={channel.isThread() ? preventShiftSelection : undefined}
 			onContextMenu={(event) => {

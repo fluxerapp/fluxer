@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Routes} from '@app/app/Routes';
-import {isDesktopTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {isLocationTabsActive, isTitlebarStripActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import Navigation from '@app/features/navigation/state/Navigation';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import {Logger} from '@app/features/platform/utils/AppLogger';
@@ -15,15 +15,46 @@ const HISTORY_LIMIT = 20;
 const CHANNEL_ROUTE_PREFIX = '/channels/';
 const THREAD_SEGMENT = 'threads';
 
+export const TAB_GROUP_COLORS = ['grey', 'blue', 'teal', 'green', 'yellow', 'orange', 'red', 'pink', 'purple'] as const;
+export type TabGroupColor = (typeof TAB_GROUP_COLORS)[number];
+
+export const NEW_TAB_TARGETS = ['quick_switcher', 'home', 'duplicate'] as const;
+export type NewTabTarget = (typeof NEW_TAB_TARGETS)[number];
+
 export interface LocationTab {
 	readonly id: string;
 	route: string;
 	back: Array<string>;
 	forward: Array<string>;
 	pinned: boolean;
+	groupId: string | null;
+}
+
+export interface TabGroup {
+	readonly id: string;
+	name: string;
+	color: TabGroupColor;
+	collapsed: boolean;
+}
+
+export type StripItem =
+	| {readonly kind: 'group'; readonly group: TabGroup}
+	| {readonly kind: 'tab'; readonly tab: LocationTab};
+
+export interface StripSlot {
+	readonly index: number;
+	readonly groupId: string | null;
 }
 
 type OpenTabOutcome = 'opened' | 'cap_reached';
+
+function isTabGroupColor(value: unknown): value is TabGroupColor {
+	return TAB_GROUP_COLORS.includes(value as TabGroupColor);
+}
+
+function stripItemGroupId(item: StripItem): string | null {
+	return item.kind === 'group' ? item.group.id : item.tab.groupId;
+}
 
 function newTabId(): string {
 	return crypto.randomUUID();
@@ -45,6 +76,14 @@ function locationTabPlace(route: string): string {
 	return `${CHANNEL_ROUTE_PREFIX}${place.join('/')}`;
 }
 
+export function locationTabChannelId(route: string): string | null {
+	const path = route.split(/[?#]/u)[0] ?? route;
+	if (!path.startsWith(CHANNEL_ROUTE_PREFIX)) return null;
+	const [, channelId, third, threadId] = path.slice(CHANNEL_ROUTE_PREFIX.length).split('/');
+	if (third === THREAD_SEGMENT && threadId !== undefined) return threadId;
+	return channelId ?? null;
+}
+
 function isRestorableRoute(route: unknown): route is string {
 	return typeof route === 'string' && route.startsWith('/') && !route.startsWith('//');
 }
@@ -62,13 +101,33 @@ function readStoredTabs(value: unknown): Array<LocationTab> {
 			back: Array.isArray(record.back) ? record.back.filter(isRestorableRoute).slice(-HISTORY_LIMIT) : [],
 			forward: Array.isArray(record.forward) ? record.forward.filter(isRestorableRoute).slice(-HISTORY_LIMIT) : [],
 			pinned: record.pinned === true,
+			groupId: typeof record.groupId === 'string' ? record.groupId : null,
 		});
 	}
 	return tabs;
 }
 
+function readStoredGroups(value: unknown): Array<TabGroup> {
+	if (!Array.isArray(value)) return [];
+	const groups: Array<TabGroup> = [];
+	for (const entry of value) {
+		if (typeof entry !== 'object' || entry === null) continue;
+		const record = entry as Record<string, unknown>;
+		if (typeof record.id !== 'string') continue;
+		groups.push({
+			id: record.id,
+			name: typeof record.name === 'string' ? record.name : '',
+			color: isTabGroupColor(record.color) ? record.color : TAB_GROUP_COLORS[0],
+			collapsed: record.collapsed === true,
+		});
+	}
+	return groups;
+}
+
 class LocationTabs {
 	tabs: Array<LocationTab> = [];
+	groups: Array<TabGroup> = [];
+	newTabTarget: NewTabTarget = 'quick_switcher';
 	activeId: string | null = null;
 	capRefusals = 0;
 	private expectedRoute: string | null = null;
@@ -87,15 +146,39 @@ class LocationTabs {
 		return this.tabs.find((tab) => tab.id === this.activeId) ?? null;
 	}
 
+	get stripItems(): Array<StripItem> {
+		const items: Array<StripItem> = [];
+		let previousGroupId: string | null = null;
+		for (const tab of this.tabs) {
+			const group = tab.groupId === null ? undefined : this.group(tab.groupId);
+			if (group !== undefined && group.id !== previousGroupId) items.push({kind: 'group', group});
+			previousGroupId = tab.groupId;
+			if (group === undefined || !group.collapsed || tab.id === this.activeId) items.push({kind: 'tab', tab});
+		}
+		return items;
+	}
+
+	get visibleTabs(): Array<LocationTab> {
+		return this.stripItems.flatMap((item) => (item.kind === 'tab' ? [item.tab] : []));
+	}
+
+	group(id: string): TabGroup | undefined {
+		return this.groups.find((group) => group.id === id);
+	}
+
+	groupTabs(id: string): Array<LocationTab> {
+		return this.tabs.filter((tab) => tab.groupId === id);
+	}
+
 	get atCap(): boolean {
 		return this.tabs.length >= DESKTOP_TABS_MAX_LOCATION_TABS;
 	}
 
 	async start(): Promise<void> {
-		if (this.started || !isDesktopTabsActive()) return;
+		if (this.started || !isTitlebarStripActive()) return;
 		this.started = true;
 		const bootPath = RouterUtils.getCurrentPath();
-		await makePersistent(this, 'DesktopLocationTabs', ['tabs', 'activeId'], {
+		await makePersistent(this, 'DesktopLocationTabs', ['tabs', 'groups', 'activeId', 'newTabTarget'], {
 			onRehydrated: () => this.adoptHydratedState(),
 		});
 		this.adoptHydratedState();
@@ -121,12 +204,19 @@ class LocationTabs {
 		const tabs = readStoredTabs(this.tabs);
 		if (tabs.length === 0) {
 			const route = RouterUtils.getCurrentPath() || Routes.ME;
-			const tab: LocationTab = {id: newTabId(), route, back: [], forward: [], pinned: false};
+			const tab: LocationTab = {id: newTabId(), route, back: [], forward: [], pinned: false, groupId: null};
 			this.tabs = [tab];
+			this.groups = [];
 			this.activeId = tab.id;
 			return;
 		}
+		const groups = readStoredGroups(this.groups);
+		for (const tab of tabs) {
+			if (tab.groupId !== null && !groups.some((group) => group.id === tab.groupId)) tab.groupId = null;
+		}
 		this.tabs = tabs;
+		this.groups = groups;
+		this.normalizeGroups();
 		if (!tabs.some((tab) => tab.id === this.activeId)) {
 			logger.info('The stored active tab is gone, activating the first tab');
 			this.activeId = tabs[0].id;
@@ -164,13 +254,35 @@ class LocationTabs {
 			tab.route = path;
 			return;
 		}
-		if (tab.pinned && locationTabPlace(path) !== locationTabPlace(tab.route)) {
+		if (isLocationTabsActive()) {
+			const pinnedHolder = this.pinnedTabAt(path, tab.id);
+			if (pinnedHolder !== undefined) {
+				this.focusPinned(pinnedHolder, path);
+				return;
+			}
+		}
+		if (tab.pinned && isLocationTabsActive() && locationTabPlace(path) !== locationTabPlace(tab.route)) {
 			this.redirectFromPinned(tab, path);
 			return;
 		}
 		pushBounded(tab.back, tab.route);
 		tab.forward = [];
 		tab.route = path;
+	}
+
+	private pinnedTabAt(path: string, exceptId: string): LocationTab | undefined {
+		const place = locationTabPlace(path);
+		return this.tabs.find((tab) => tab.pinned && tab.id !== exceptId && locationTabPlace(tab.route) === place);
+	}
+
+	private focusPinned(pinned: LocationTab, path: string): void {
+		if (pinned.route !== path) {
+			pushBounded(pinned.back, pinned.route);
+			pinned.forward = [];
+			pinned.route = path;
+		}
+		this.activeId = pinned.id;
+		this.navigateActiveTo(path);
 	}
 
 	private redirectFromPinned(pinned: LocationTab, path: string): void {
@@ -190,6 +302,7 @@ class LocationTabs {
 			back: [...pinned.back, pinned.route],
 			forward: [],
 			pinned: false,
+			groupId: pinned.groupId,
 		};
 		this.tabs.splice(this.tabs.indexOf(pinned) + 1, 0, tab);
 		this.activeId = tab.id;
@@ -217,6 +330,10 @@ class LocationTabs {
 			if (!background) this.activate(existing.id);
 			return 'opened';
 		}
+		return this.openNewTab(route, {background});
+	}
+
+	openNewTab(route: string, {background}: {readonly background: boolean}): OpenTabOutcome {
 		if (this.atCap) return 'cap_reached';
 		const source = this.activeTab;
 		const tab: LocationTab = {
@@ -225,6 +342,7 @@ class LocationTabs {
 			back: source === null ? [] : [...source.back, source.route].slice(-HISTORY_LIMIT),
 			forward: [],
 			pinned: false,
+			groupId: source?.groupId ?? null,
 		};
 		const index = source === null ? this.tabs.length : this.tabs.indexOf(source) + 1;
 		this.tabs.splice(index, 0, tab);
@@ -233,6 +351,27 @@ class LocationTabs {
 			this.navigateActiveTo(route);
 		}
 		return 'opened';
+	}
+
+	duplicateActiveTab(): OpenTabOutcome {
+		const source = this.activeTab;
+		if (source === null) return 'opened';
+		if (this.atCap) return 'cap_reached';
+		const tab: LocationTab = {
+			id: newTabId(),
+			route: source.route,
+			back: [...source.back],
+			forward: [...source.forward],
+			pinned: false,
+			groupId: source.groupId,
+		};
+		this.tabs.splice(this.tabs.indexOf(source) + 1, 0, tab);
+		this.activeId = tab.id;
+		return 'opened';
+	}
+
+	setNewTabTarget(target: NewTabTarget): void {
+		this.newTabTarget = target;
 	}
 
 	canClose(id: string, {evenIfPinned}: {readonly evenIfPinned: boolean}): boolean {
@@ -245,6 +384,7 @@ class LocationTabs {
 		const index = this.tabs.findIndex((tab) => tab.id === id);
 		const wasActive = this.tabs[index].id === this.activeId;
 		this.tabs.splice(index, 1);
+		this.normalizeGroups();
 		if (wasActive) {
 			const next = this.tabs[index] ?? this.tabs[index - 1];
 			this.activeId = next.id;
@@ -256,6 +396,7 @@ class LocationTabs {
 		const keep = this.tabs.filter((tab) => tab.id === id || tab.pinned);
 		if (keep.length === this.tabs.length) return;
 		this.tabs = keep;
+		this.normalizeGroups();
 		if (!keep.some((tab) => tab.id === this.activeId)) this.activate(id);
 	}
 
@@ -265,6 +406,7 @@ class LocationTabs {
 		const keep = this.tabs.filter((tab, tabIndex) => tabIndex <= index || tab.pinned);
 		if (keep.length === this.tabs.length) return;
 		this.tabs = keep;
+		this.normalizeGroups();
 		if (!keep.some((tab) => tab.id === this.activeId)) this.activate(id);
 	}
 
@@ -273,15 +415,153 @@ class LocationTabs {
 		if (tab !== undefined) tab.pinned = !tab.pinned;
 	}
 
+	slotsFor(id: string): {readonly slots: Array<StripSlot>; readonly current: number} {
+		const tab = this.tabs.find((candidate) => candidate.id === id);
+		const items = this.stripItems;
+		const position = items.findIndex((item) => item.kind === 'tab' && item.tab.id === id);
+		const others = items.filter((_, index) => index !== position);
+		const slots: Array<StripSlot> = [];
+		for (let index = 0; index <= others.length; index++) {
+			const previous = others[index - 1];
+			const next = others[index];
+			if (previous?.kind === 'group' && !previous.group.collapsed) {
+				slots.push({index, groupId: previous.group.id});
+				continue;
+			}
+			const previousGroupId = previous === undefined ? null : stripItemGroupId(previous);
+			const nextGroupId = next?.kind === 'tab' ? next.tab.groupId : null;
+			if (previousGroupId !== null) slots.push({index, groupId: previousGroupId});
+			if (previousGroupId === null || previousGroupId !== nextGroupId) slots.push({index, groupId: null});
+		}
+		const current = slots.findIndex((slot) => slot.index === position && slot.groupId === (tab?.groupId ?? null));
+		return {slots, current};
+	}
+
+	placeTab(id: string, slot: StripSlot): void {
+		const tab = this.tabs.find((candidate) => candidate.id === id);
+		if (tab === undefined) return;
+		const items = this.stripItems.filter((item) => item.kind !== 'tab' || item.tab.id !== id);
+		const previous = items[slot.index - 1];
+		const next = items[slot.index];
+		this.tabs.splice(this.tabs.indexOf(tab), 1);
+		tab.groupId = slot.groupId;
+		let before: LocationTab | undefined;
+		if (previous?.kind === 'group' && previous.group.collapsed && slot.groupId === previous.group.id) {
+			before = this.tabAfterGroup(previous.group.id);
+		} else if (next?.kind === 'tab') {
+			before = next.tab;
+		} else if (next?.kind === 'group') {
+			before = this.groupTabs(next.group.id)[0];
+		}
+		this.tabs.splice(before === undefined ? this.tabs.length : this.tabs.indexOf(before), 0, tab);
+		this.normalizeGroups();
+	}
+
+	shiftTab(id: string, step: 1 | -1): void {
+		const {slots, current} = this.slotsFor(id);
+		const slot = slots[current + step];
+		if (current !== -1 && slot !== undefined) this.placeTab(id, slot);
+	}
+
+	createGroup(tabId: string): string | null {
+		const tab = this.tabs.find((candidate) => candidate.id === tabId);
+		if (tab === undefined) return null;
+		const used = new Set(this.groups.map((group) => group.color));
+		const color = TAB_GROUP_COLORS.find((candidate) => !used.has(candidate)) ?? TAB_GROUP_COLORS[0];
+		const group: TabGroup = {id: newTabId(), name: '', color, collapsed: false};
+		this.groups.push(group);
+		tab.groupId = group.id;
+		this.normalizeGroups();
+		return group.id;
+	}
+
+	addToGroup(tabId: string, groupId: string): void {
+		const tab = this.tabs.find((candidate) => candidate.id === tabId);
+		if (tab === undefined || this.group(groupId) === undefined || tab.groupId === groupId) return;
+		this.tabs.splice(this.tabs.indexOf(tab), 1);
+		const before = this.tabAfterGroup(groupId);
+		tab.groupId = groupId;
+		this.tabs.splice(before === undefined ? this.tabs.length : this.tabs.indexOf(before), 0, tab);
+		this.normalizeGroups();
+	}
+
+	removeFromGroup(tabId: string): void {
+		const tab = this.tabs.find((candidate) => candidate.id === tabId);
+		if (tab === undefined || tab.groupId === null) return;
+		const groupId = tab.groupId;
+		this.tabs.splice(this.tabs.indexOf(tab), 1);
+		const before = this.tabAfterGroup(groupId);
+		tab.groupId = null;
+		this.tabs.splice(before === undefined ? this.tabs.length : this.tabs.indexOf(before), 0, tab);
+		this.normalizeGroups();
+	}
+
+	editGroup(id: string, {name, color}: {readonly name: string; readonly color: TabGroupColor}): void {
+		const group = this.group(id);
+		if (group === undefined) return;
+		group.name = name.trim();
+		group.color = color;
+	}
+
+	toggleGroupCollapsed(id: string): void {
+		const group = this.group(id);
+		if (group !== undefined) group.collapsed = !group.collapsed;
+	}
+
+	ungroup(id: string): void {
+		for (const tab of this.groupTabs(id)) tab.groupId = null;
+		this.normalizeGroups();
+	}
+
+	canCloseGroup(id: string): boolean {
+		return this.tabs.some((tab) => tab.groupId !== id);
+	}
+
+	closeGroup(id: string): void {
+		if (!this.canCloseGroup(id)) return;
+		const index = this.tabs.findIndex((tab) => tab.groupId === id);
+		const wasActive = this.activeTab?.groupId === id;
+		this.tabs = this.tabs.filter((tab) => tab.groupId !== id);
+		this.normalizeGroups();
+		if (wasActive) {
+			const next = this.tabs[index] ?? this.tabs[index - 1];
+			this.activeId = next.id;
+			this.navigateActiveTo(next.route);
+		}
+	}
+
+	private tabAfterGroup(groupId: string): LocationTab | undefined {
+		const last = this.groupTabs(groupId).at(-1);
+		return last === undefined ? undefined : this.tabs[this.tabs.indexOf(last) + 1];
+	}
+
+	private normalizeGroups(): void {
+		const order: Array<LocationTab> = [];
+		const placed = new Set<string>();
+		for (const tab of this.tabs) {
+			if (tab.groupId === null) {
+				order.push(tab);
+			} else if (!placed.has(tab.groupId)) {
+				placed.add(tab.groupId);
+				order.push(...this.groupTabs(tab.groupId));
+			}
+		}
+		if (order.some((tab, index) => tab !== this.tabs[index])) this.tabs = order;
+		if (this.groups.some((group) => !placed.has(group.id))) {
+			this.groups = this.groups.filter((group) => placed.has(group.id));
+		}
+	}
+
 	cycle(step: 1 | -1): void {
-		if (this.tabs.length < 2) return;
-		const index = this.tabs.findIndex((tab) => tab.id === this.activeId);
-		const next = this.tabs[(index + step + this.tabs.length) % this.tabs.length];
+		const tabs = this.visibleTabs;
+		if (tabs.length < 2) return;
+		const index = tabs.findIndex((tab) => tab.id === this.activeId);
+		const next = tabs[(index + step + tabs.length) % tabs.length];
 		this.activate(next.id);
 	}
 
 	goTo(position: number): void {
-		const tab = this.tabs[position - 1];
+		const tab = this.visibleTabs[position - 1];
 		if (tab !== undefined) this.activate(tab.id);
 	}
 

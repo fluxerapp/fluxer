@@ -5,6 +5,8 @@ import {
 	type DesktopTabsAnswerRequest,
 	type DesktopTabsAPI,
 	type DesktopTabsChannelAck,
+	type DesktopTabsFeature,
+	type DesktopTabsFeatures,
 	type DesktopTabsFocusTarget,
 	type DesktopTabsLayout,
 	type DesktopTabsMode,
@@ -17,6 +19,7 @@ import {
 	type DesktopTabsVoiceAcquireResult,
 	isDesktopTabsNotice,
 	isDesktopTabsRefusal,
+	readDesktopTabsFeatures,
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {TABS_LIVE_SHARED_GLOBAL_STORAGE_KEYS} from '@fluxer/desktop_ipc/src/StorageContract';
 import type {IpcRenderer, IpcRendererEvent} from 'electron';
@@ -109,6 +112,16 @@ export function createDesktopTabsPreloadAPI(renderer: IpcRenderer): {tabs: Deskt
 			getEnabledSetting: (): boolean => renderer.sendSync(DESKTOP_TABS_CHANNELS.getEnabledSetting) === true,
 			setEnabled: async (enabled: boolean): Promise<boolean> =>
 				(await renderer.invoke(DESKTOP_TABS_CHANNELS.setEnabled, enabled)) === true,
+			getFeatures: (): DesktopTabsFeatures =>
+				readDesktopTabsFeatures(renderer.sendSync(DESKTOP_TABS_CHANNELS.getFeatures)) ?? {
+					locationTabs: false,
+					navigationBar: false,
+				},
+			setFeature: async (feature: DesktopTabsFeature, enabled: boolean): Promise<void> => {
+				await renderer.invoke(DESKTOP_TABS_CHANNELS.setFeature, feature, enabled);
+			},
+			onFeatures: (callback: (features: DesktopTabsFeatures) => void): (() => void) =>
+				subscribe(renderer, DESKTOP_TABS_CHANNELS.features, readDesktopTabsFeatures, callback),
 			focusAccount: (target: DesktopTabsFocusTarget): void => {
 				renderer.send(DESKTOP_TABS_CHANNELS.focusAccount, target);
 			},

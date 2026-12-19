@@ -6,6 +6,9 @@ export const DESKTOP_TABS_CHANNELS = Object.freeze({
 	getMode: 'desktop-tabs:get-mode',
 	getEnabledSetting: 'desktop-tabs:get-enabled-setting',
 	setEnabled: 'desktop-tabs:set-enabled',
+	getFeatures: 'desktop-tabs:get-features',
+	setFeature: 'desktop-tabs:set-feature',
+	features: 'desktop-tabs:features',
 	focusAccount: 'desktop-tabs:focus-account',
 	addAccount: 'desktop-tabs:add-account',
 	showAccountsMenu: 'desktop-tabs:show-accounts-menu',
@@ -116,6 +119,23 @@ export type DesktopTabsFocusTarget =
 	| {readonly mention: 'next'}
 	| {readonly rail: true};
 
+export interface DesktopTabsFeatures {
+	readonly locationTabs: boolean;
+	readonly navigationBar: boolean;
+}
+
+export type DesktopTabsFeature = keyof DesktopTabsFeatures;
+
+export function isDesktopTabsFeature(value: unknown): value is DesktopTabsFeature {
+	return value === 'locationTabs' || value === 'navigationBar';
+}
+
+export function readDesktopTabsFeatures(value: unknown): DesktopTabsFeatures | null {
+	if (typeof value !== 'object' || value === null) return null;
+	const record = value as Record<string, unknown>;
+	return {locationTabs: record.locationTabs === true, navigationBar: record.navigationBar === true};
+}
+
 export interface DesktopTabsLayout {
 	readonly railVisible: boolean;
 	readonly railHidden: boolean;
@@ -193,6 +213,9 @@ export interface DesktopTabsAPI {
 	getMode: () => DesktopTabsMode;
 	getEnabledSetting: () => boolean;
 	setEnabled: (enabled: boolean) => Promise<boolean>;
+	getFeatures?: () => DesktopTabsFeatures;
+	setFeature?: (feature: DesktopTabsFeature, enabled: boolean) => Promise<void>;
+	onFeatures?: (callback: (features: DesktopTabsFeatures) => void) => () => void;
 	focusAccount: (target: DesktopTabsFocusTarget) => void;
 	addAccount: () => void;
 	showAccountsMenu: () => void;

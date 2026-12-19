@@ -2,12 +2,20 @@
 
 import type {HandlerHost} from '@app/features/app/keybindings/keybind_manager/handlers/types';
 import {closeActiveLocationTab, openNewLocationTab} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
-import {getDesktopTabsBridge, isDesktopTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {getDesktopTabsBridge, isLocationTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
 import {type KeybindCommand, TAB_SLOT_ACTIONS} from '@app/features/input/state/input_keybind/KeybindCommands';
 
+function moveTabVisually(direction: 'left' | 'right'): void {
+	const focused = document.activeElement?.closest<HTMLElement>('[data-location-tab-id]');
+	const id = focused?.dataset.locationTabId ?? LocationTabs.activeId;
+	if (id === null || id === undefined) return;
+	const towardsEnd = (direction === 'right') === (document.documentElement.dir !== 'rtl');
+	LocationTabs.shiftTab(id, towardsEnd ? 1 : -1);
+}
+
 export function registerDesktopTabsKeybindHandlers(host: HandlerHost): void {
-	if (!isDesktopTabsActive()) return;
+	if (getDesktopTabsBridge() === null) return;
 	const bindings: Array<[KeybindCommand, () => void]> = [
 		['tabs_new', openNewLocationTab],
 		['tabs_close', closeActiveLocationTab],
@@ -20,6 +28,8 @@ export function registerDesktopTabsKeybindHandlers(host: HandlerHost): void {
 				if (active !== null) LocationTabs.togglePin(active.id);
 			},
 		],
+		['tabs_move_left', () => moveTabVisually('left')],
+		['tabs_move_right', () => moveTabVisually('right')],
 		['tabs_toggle_account_bar', () => getDesktopTabsBridge()?.toggleRail()],
 		...TAB_SLOT_ACTIONS.map((action, index): [KeybindCommand, () => void] => [
 			action,
@@ -28,7 +38,7 @@ export function registerDesktopTabsKeybindHandlers(host: HandlerHost): void {
 	];
 	for (const [action, run] of bindings) {
 		host.register(action, ({type}) => {
-			if (type === 'press') run();
+			if (type === 'press' && (action === 'tabs_toggle_account_bar' || isLocationTabsActive())) run();
 		});
 	}
 }

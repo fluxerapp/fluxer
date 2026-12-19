@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {Routes} from '@app/app/Routes';
 import {LongPressable} from '@app/features/app/components/LongPressable';
 import previewStyles from '@app/features/app/components/shared/MessagePreview.module.css';
 import {SavedMessageMissingCard} from '@app/features/app/components/shared/SavedMessageMissingCard';
 import {Message as MessageComponent} from '@app/features/channel/components/ChannelMessage';
 import type {ChannelSourceGuild} from '@app/features/channel/components/ChannelSourcePreview';
 import {Channel} from '@app/features/channel/models/Channel';
+import {locationTabLinkProps} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
 import * as BookmarkCommands from '@app/features/favorites/commands/BookmarkCommands';
 import {
 	ADD_A_LABEL_DESCRIPTOR,
@@ -363,6 +365,12 @@ interface BookmarkCardProps {
 	onEditLabel: (itemId: string | null) => void;
 }
 
+function bookmarkRoute({source}: BookmarkItem): string {
+	return source.guild_id
+		? Routes.channelMessage(source.guild_id, source.channel_id, source.message_id)
+		: Routes.dmChannelMessage(source.channel_id, source.message_id);
+}
+
 export const BookmarkCard = observer(
 	({item, mobile, page, onJump, onOpenMenu, editingLabel, onEditLabel}: BookmarkCardProps) => {
 		const {i18n} = useLingui();
@@ -455,6 +463,7 @@ export const BookmarkCard = observer(
 									type="button"
 									className={previewStyles.actionButton}
 									onClick={() => onJump(item)}
+									{...locationTabLinkProps(bookmarkRoute(item))}
 									data-flx="favorites.bookmark-card.button.jump"
 								>
 									{i18n._(JUMP_DESCRIPTOR)}

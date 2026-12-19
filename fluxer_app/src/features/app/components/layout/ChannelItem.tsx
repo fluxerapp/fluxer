@@ -36,8 +36,6 @@ import {ChannelCreateModal} from '@app/features/channel/components/modals/Channe
 import {getTypingText, usePresentableTypingUsers} from '@app/features/channel/components/TypingUsers';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
-import {openRouteInLocationTab} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
-import {isDesktopTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {hasForumUnread} from '@app/features/forum/state/ForumReadState';
 import type {Guild} from '@app/features/guild/models/Guild';
 import {
@@ -833,11 +831,7 @@ export const ChannelItem = observer(
 				aria-expanded={channelIsCategory ? !isCollapsed : undefined}
 				className={channelItemClassName}
 				onClick={handleSelect}
-				onOpenInBackground={
-					isDesktopTabsActive() && !channelIsCategory && !channelIsVoice
-						? () => openRouteInLocationTab(Routes.guildChannel(guild.id, channel.id), {background: true})
-						: undefined
-				}
+				tabRoute={channelIsCategory || channelIsVoice ? null : Routes.guildChannel(guild.id, channel.id)}
 				onDoubleClick={handleDoubleClick}
 				onContextMenu={handleContextMenu}
 				onKeyDown={handleKeyDown}

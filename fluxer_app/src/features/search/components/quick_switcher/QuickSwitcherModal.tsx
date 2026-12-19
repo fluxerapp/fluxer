@@ -148,7 +148,7 @@ const ResultRow = observer(
 		index: number;
 		isKeyboardSelected: boolean;
 		onHover: (index: number) => void;
-		onConfirm: (result: QuickSwitcherExecutableResult) => void;
+		onConfirm: (result: QuickSwitcherExecutableResult, inNewTab: boolean) => void;
 		optionId: string;
 		positionInSet: number;
 		setSize: number;
@@ -181,14 +181,19 @@ const ResultRow = observer(
 		const handleMouseEnter = () => onHover(index);
 		const handleClick = (event: React.MouseEvent) => {
 			event.preventDefault();
-			onConfirm(executableResult);
+			onConfirm(executableResult, event.metaKey || event.ctrlKey);
+		};
+		const handleAuxClick = (event: React.MouseEvent) => {
+			if (event.button !== 1) return;
+			event.preventDefault();
+			onConfirm(executableResult, true);
 		};
 		const handleOptionKeyDown = (event: React.KeyboardEvent) => {
 			if (!isKeyboardActivationKey(event.key)) {
 				return;
 			}
 			event.preventDefault();
-			onConfirm(executableResult);
+			onConfirm(executableResult, event.metaKey || event.ctrlKey);
 		};
 		const iconRendered = renderIcon(
 			executableResult,
@@ -223,9 +228,10 @@ const ResultRow = observer(
 					className={clsx(quickStyles.option, isActive && quickStyles.optionActive)}
 					onMouseEnter={handleMouseEnter}
 					onMouseDown={(event) => {
-						if (event.button === 0) event.preventDefault();
+						if (event.button === 0 || event.button === 1) event.preventDefault();
 					}}
 					onClick={handleClick}
+					onAuxClick={handleAuxClick}
 					onKeyDown={handleOptionKeyDown}
 					onContextMenu={(event) => handleContextMenu(event, executableResult)}
 					key={key}
@@ -340,7 +346,8 @@ const QuickSwitcherModalComponent: React.FC = observer(() => {
 				break;
 			case 'Enter':
 				event.preventDefault();
-				await QuickSwitcherCommands.confirmSelection();
+				if (event.metaKey || event.ctrlKey) await QuickSwitcherCommands.confirmSelectionInNewTab();
+				else await QuickSwitcherCommands.confirmSelection();
 				break;
 			default:
 				break;
@@ -364,8 +371,8 @@ const QuickSwitcherModalComponent: React.FC = observer(() => {
 		},
 		[isKeyboardNavigating],
 	);
-	const handleConfirm = useCallback((result: QuickSwitcherExecutableResult) => {
-		void QuickSwitcherCommands.switchTo(result);
+	const handleConfirm = useCallback((result: QuickSwitcherExecutableResult, inNewTab: boolean) => {
+		void (inNewTab ? QuickSwitcherCommands.switchToInNewTab(result) : QuickSwitcherCommands.switchTo(result));
 	}, []);
 	useEffect(() => {
 		const scroller = scrollerRef.current;

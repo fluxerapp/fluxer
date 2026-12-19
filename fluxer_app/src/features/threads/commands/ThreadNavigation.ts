@@ -12,15 +12,20 @@ export interface ThreadOpenEvent {
 	readonly shiftKey: boolean;
 }
 
+export function threadRoute(thread: Channel, messageId?: string): string | null {
+	if (!thread.guildId || !thread.parentId) return null;
+	return Routes.threadPanel(thread.guildId, thread.parentId, thread.id, messageId);
+}
+
 export function openThread(thread: Channel, messageId?: string): void {
 	const guildId = thread.guildId;
-	if (!guildId || !thread.parentId) return;
+	const path = threadRoute(thread, messageId);
+	if (!guildId || path === null) return;
 	ThreadPanel.closeCreate();
 	if (MobileLayout.enabled) {
 		NavigationCommands.selectChannel(guildId, thread.id, messageId);
 		return;
 	}
-	const path = Routes.threadPanel(guildId, thread.parentId, thread.id, messageId);
 	if (Navigation.threadId != null && Navigation.channelId === thread.parentId) {
 		RouterUtils.replaceWith(path);
 	} else {

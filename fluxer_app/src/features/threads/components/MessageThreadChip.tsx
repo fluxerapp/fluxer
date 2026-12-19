@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {locationTabLinkProps} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
 import {MESSAGE_COUNT_DESCRIPTOR as D_MESSAGE_COUNT_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import Messages from '@app/features/messaging/state/MessagingMessages';
 import {buildMessageNotificationBody} from '@app/features/notification/utils/MessageNotificationPreview';
-import {openThreadFromEvent, preventShiftSelection} from '@app/features/threads/commands/ThreadNavigation';
+import {openThreadFromEvent, preventShiftSelection, threadRoute} from '@app/features/threads/commands/ThreadNavigation';
 import styles from '@app/features/threads/components/MessageThreadChip.module.css';
 import {ThreadContextMenu} from '@app/features/threads/components/ThreadContextMenu';
 import ChannelThreads from '@app/features/threads/state/ChannelThreads';
@@ -36,6 +37,7 @@ export const MessageThreadChip = observer(({message}: {message: Message}) => {
 				className={styles.chip}
 				onMouseDown={preventShiftSelection}
 				onClick={(event) => openThreadFromEvent(thread, event)}
+				{...locationTabLinkProps(threadRoute(thread))}
 				onContextMenu={(event) =>
 					ContextMenuCommands.openFromEvent(event, ({onClose}) => (
 						<ThreadContextMenu

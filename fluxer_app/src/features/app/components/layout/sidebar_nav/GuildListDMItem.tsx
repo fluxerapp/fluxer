@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {Routes} from '@app/app/Routes';
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {LongPressable} from '@app/features/app/components/LongPressable';
 import guildStyles from '@app/features/app/components/layout/GuildsLayout.module.css';
@@ -18,6 +19,7 @@ import {DMBottomSheet} from '@app/features/channel/components/bottomsheets/DMBot
 import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import type {Channel} from '@app/features/channel/models/Channel';
 import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
+import {locationTabLinkProps} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
 import {MENTION_COUNT_ARIA_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
 import ReadStates from '@app/features/read_state/state/ReadStates';
@@ -358,6 +360,7 @@ const ResolvedDMListItem = observer(function ResolvedDMListItem({
 							aria-current={isSelected ? 'page' : undefined}
 							data-guild-list-focus-item="true"
 							onClick={handleSelect}
+							{...locationTabLinkProps(Routes.dmChannel(channel.id))}
 							onContextMenu={handleContextMenu}
 							onMouseEnter={handleHoverStart}
 							onMouseLeave={handleHoverEnd}

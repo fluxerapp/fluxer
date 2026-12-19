@@ -8,6 +8,7 @@ import {
 } from '@app/features/channel/components/embeds/attachments/AttachmentGridItem';
 import {isMediaAttachment} from '@app/features/channel/components/MessageAttachmentUtils';
 import type {Channel} from '@app/features/channel/models/Channel';
+import {locationTabLinkProps} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
 import Emoji from '@app/features/emoji/state/Emoji';
 import styles from '@app/features/forum/components/Forum.module.css';
 import {ForumPostMenuSheet, openForumPostContextMenu} from '@app/features/forum/components/ForumPostContextMenu';
@@ -43,6 +44,7 @@ import {
 	openThreadFromEvent,
 	preventShiftSelection,
 	type ThreadOpenEvent,
+	threadRoute,
 } from '@app/features/threads/commands/ThreadNavigation';
 import {lastActivityId} from '@app/features/threads/state/ChannelThreads';
 import ThreadMemberships from '@app/features/threads/state/ThreadMemberships';
@@ -293,6 +295,7 @@ export const ForumPostCard = observer(({forum, post, grid}: ForumPostCardProps) 
 						aria-current={open ? 'true' : undefined}
 						onMouseDown={preventShiftSelection}
 						onClick={handleOpen}
+						{...locationTabLinkProps(threadRoute(post))}
 						onKeyDown={(event) => {
 							if (event.key === 'Enter' || event.key === ' ') {
 								event.preventDefault();
