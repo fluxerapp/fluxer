@@ -2,6 +2,7 @@
 
 import assert from 'node:assert/strict';
 import {allocateOperation, appendDiagnostic, queueCommand} from '@fluxer/voice_engine_v2/src/core/reducers/_helpers';
+import {transitionGatewayRetryTimerFired} from '@fluxer/voice_engine_v2/src/core/reducers/gateway';
 import type {VoiceEngineV2Snapshot, VoiceEngineV2Transition} from '@fluxer/voice_engine_v2/src/core/state';
 import type {VoiceEngineV2Event} from '@fluxer/voice_engine_v2/src/protocol/events';
 
@@ -36,7 +37,7 @@ export function transitionUtilityPorts(
 			});
 		}
 		case 'timer.fired':
-			return {snapshot, commands: []};
+			return transitionGatewayRetryTimerFired(snapshot, event.timerId);
 		case 'diagnostics.logRequested': {
 			const allocated = allocateOperation(snapshot);
 			return queueCommand(

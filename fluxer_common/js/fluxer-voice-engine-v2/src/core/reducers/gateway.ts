@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {
 	allocateOperation,
+	appendTransition,
 	isConnected,
 	markOperation,
 	queueCommand,
@@ -22,6 +23,10 @@ import type {
 } from '@fluxer/voice_engine_v2/src/protocol/types';
 
 type VoiceEngineV2GatewayEvent = Extract<VoiceEngineV2Event, {type: `gateway.${string}`}>;
+
+const GATEWAY_VOICE_STATE_RETRY_TIMER_PREFIX = 'gateway.voiceState.retry.';
+const GATEWAY_VOICE_STATE_RETRY_BASE_MS = 1000;
+const GATEWAY_VOICE_STATE_RETRY_MAX_MS = 10000;
 
 export function transitionGateway(
 	snapshot: VoiceEngineV2Snapshot,
@@ -68,6 +73,7 @@ function onWriteRequested(
 				desiredVoiceStateWrite: options,
 				operationId: allocated.operationId,
 				failure: null,
+				retryTimerId: null,
 			},
 		},
 		{
@@ -85,10 +91,12 @@ function onWriteSucceeded(
 	assert.ok(snapshot != null, 'onWriteSucceeded snapshot must not be null');
 	assert.ok(Number.isInteger(operationId), 'onWriteSucceeded operationId must be an integer');
 	if (snapshot.gateway.operationId !== operationId) return {snapshot, commands: []};
-	return planPendingConnectionTeardown({
+	const settled = planPendingConnectionTeardown({
 		...markOperation(snapshot, operationId, 'succeeded'),
 		gateway: {...snapshot.gateway, operationId: null, failure: null},
 	});
+	if (settled.snapshot.gateway.desiredVoiceStateWrite == null) return settled;
+	return appendTransition(settled, scheduleWriteRetry(settled.snapshot, operationId));
 }
 
 function onWriteFailed(
@@ -100,14 +108,53 @@ function onWriteFailed(
 	assert.ok(Number.isInteger(operationId), 'onWriteFailed operationId must be an integer');
 	assert.ok(error != null, 'onWriteFailed error must not be null');
 	if (snapshot.gateway.operationId !== operationId) return {snapshot, commands: []};
-	return {
-		snapshot: {
+	return scheduleWriteRetry(
+		{
 			...markOperation(snapshot, operationId, 'failed', error),
 			gateway: {...snapshot.gateway, desiredVoiceStateWrite: null, operationId: null, failure: error},
 			lastFailure: error,
 		},
-		commands: [],
-	};
+		operationId,
+	);
+}
+
+function scheduleWriteRetry(
+	snapshot: VoiceEngineV2Snapshot,
+	operationId: VoiceEngineV2OperationId,
+): VoiceEngineV2Transition {
+	assert.ok(snapshot != null, 'scheduleWriteRetry snapshot must not be null');
+	assert.ok(Number.isInteger(operationId), 'scheduleWriteRetry operationId must be an integer');
+	assert.equal(snapshot.gateway.operationId, null, 'scheduleWriteRetry requires no write in flight');
+	if (!isConnected(snapshot)) return {snapshot, commands: []};
+	const desired = deriveVoiceEngineV2DesiredGatewayVoiceState(snapshot);
+	if (desired == null) return {snapshot, commands: []};
+	if (snapshot.gateway.selfVoiceState?.channelId !== desired.channelId) return {snapshot, commands: []};
+	const timerId = `${GATEWAY_VOICE_STATE_RETRY_TIMER_PREFIX}${operationId}`;
+	const delayMs = Math.min(
+		GATEWAY_VOICE_STATE_RETRY_BASE_MS * 2 ** snapshot.gateway.retryAttempts,
+		GATEWAY_VOICE_STATE_RETRY_MAX_MS,
+	);
+	const allocated = allocateOperation(snapshot);
+	return queueCommand(
+		{...allocated.snapshot, gateway: {...allocated.snapshot.gateway, retryTimerId: timerId}},
+		{type: 'timer.schedule', operationId: allocated.operationId, options: {timerId, delayMs}},
+	);
+}
+
+export function transitionGatewayRetryTimerFired(
+	snapshot: VoiceEngineV2Snapshot,
+	timerId: string,
+): VoiceEngineV2Transition {
+	assert.ok(snapshot != null, 'transitionGatewayRetryTimerFired snapshot must not be null');
+	assert.equal(typeof timerId, 'string', 'transitionGatewayRetryTimerFired timerId must be a string');
+	if (snapshot.gateway.retryTimerId !== timerId) return {snapshot, commands: []};
+	assert.equal(snapshot.gateway.operationId, null, 'a gateway retry timer must not outlive the write it guards');
+	const fired: VoiceEngineV2Snapshot = {...snapshot, gateway: {...snapshot.gateway, retryTimerId: null}};
+	if (!isConnected(fired)) return {snapshot: fired, commands: []};
+	return reconcileGatewayVoiceState({
+		...fired,
+		gateway: {...fired.gateway, desiredVoiceStateWrite: null, retryAttempts: fired.gateway.retryAttempts + 1},
+	});
 }
 
 function onClearSucceeded(
@@ -160,6 +207,9 @@ function onVoiceStateUpdated(
 	if (converged) {
 		assert.ok(pending != null, 'onVoiceStateUpdated converged requires a pending write');
 	}
+	const desired = deriveVoiceEngineV2DesiredGatewayVoiceState(snapshot);
+	const retrySettled =
+		converged || (voiceState != null && desired != null && gatewayVoiceStateWriteMatchesReported(desired, voiceState));
 	return {
 		snapshot: {
 			...snapshot,
@@ -167,6 +217,8 @@ function onVoiceStateUpdated(
 				...snapshot.gateway,
 				selfVoiceState: voiceState,
 				desiredVoiceStateWrite: converged ? null : pending,
+				retryTimerId: retrySettled ? null : snapshot.gateway.retryTimerId,
+				retryAttempts: retrySettled ? 0 : snapshot.gateway.retryAttempts,
 			},
 		},
 		commands: [],

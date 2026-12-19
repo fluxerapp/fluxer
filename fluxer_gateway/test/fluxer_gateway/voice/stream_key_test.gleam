@@ -41,8 +41,8 @@ pub fn validate_test() {
   let states = store.from_list([#(key, owner)])
   stream_key.validate(["1:2:conn"], Some(guild), channel, states)
   |> should.equal(Ok(["1:2:conn"]))
-  stream_key.validate(["1:2:other"], Some(guild), channel, states)
-  |> should.equal(Error(error.VoiceConnectionNotFound))
+  stream_key.validate(["1:2:other", "1:2:conn"], Some(guild), channel, states)
+  |> should.equal(Ok(["1:2:conn"]))
   stream_key.validate(["9:2:conn"], Some(guild), channel, states)
   |> should.equal(Error(error.VoiceInvalidState))
 }

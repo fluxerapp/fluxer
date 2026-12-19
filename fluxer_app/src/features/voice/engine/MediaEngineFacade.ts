@@ -396,12 +396,13 @@ class MediaEngineFacade extends Store {
 							sendVoiceStateDisconnect(options.guildId, connectionId);
 							return;
 						}
-						syncVoiceStateToServer(options.guildId, options.channelId, connectionId, {
+						const sent = syncVoiceStateToServer(options.guildId, options.channelId, connectionId, {
 							self_mute: options.selfMute,
 							self_deaf: options.selfDeaf,
 							self_video: options.selfVideo,
 							self_stream: options.selfStream,
 						});
+						if (!sent) throw new Error('Gateway socket is not open, the voice state update was not sent');
 					},
 					async clearVoiceState(guildId): Promise<void> {
 						const connectionId = voiceEngineV2AppConnectionHostAdapter.connectionId;

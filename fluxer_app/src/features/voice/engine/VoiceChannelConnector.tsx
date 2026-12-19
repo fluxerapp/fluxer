@@ -221,15 +221,15 @@ export function syncVoiceStateToServer(
 	connectionId: string,
 	partial?: VoiceStateSyncPartial,
 	p2p?: false,
-): void {
+): boolean {
 	const socket = GatewaySessions.foregroundConnection.socket;
-	if (!socket) return;
+	if (!socket) return false;
 	const snapshot = getVoiceEngineV2SnapshotFromMediaEngine();
 	const effectiveSelfMute = snapshot
 		? selectVoiceEngineV2AppSyncSelfMuteForVoiceStatePayload(snapshot)
 		: LocalVoiceState.getSelfMute();
 	const selfMute = applyVoiceSpeakPermissionToSelfMute(guildId, channelId, partial?.self_mute ?? effectiveSelfMute);
-	socket.updateVoiceStateExplicit({
+	return socket.updateVoiceStateExplicit({
 		guild_id: guildId,
 		channel_id: channelId,
 		self_mute: selfMute,
