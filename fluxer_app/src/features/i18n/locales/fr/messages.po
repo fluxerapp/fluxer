@@ -2315,20 +2315,24 @@ msgstr "Le fichier {label} est trop volumineux. Choisissez un fichier de taille 
 msgid "{label} images cannot be animated. Use a static image."
 msgstr "Les images {label} ne peuvent pas être animées. Utilisez une image statique."
 
+#. Desktop tabs. Accessible name of a collapsed tab group whose hidden tabs have unread mentions. {label} is the group name and tab count.
 #. Desktop tabs. Accessible name of a tab with unread mentions. {label} is the tab name such as a channel name.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabGroupChip.tsx
 msgid "{label}, {count, plural, one {# mention} other {# mentions}}"
-msgstr ""
+msgstr "{label}, {count, plural, one {# mention} many {# mentions} other {# mentions}}"
 
 #. Desktop tabs. Accessible name of a tab whose channel has your ongoing call. {label} is the tab name, possibly followed by its unread state.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
 msgid "{label}, in a call"
 msgstr ""
 
+#. Desktop tabs. Accessible name of a collapsed tab group whose hidden tabs have unread messages. {label} is the group name and tab count.
 #. Desktop tabs. Accessible name of a tab with unread messages. {label} is the tab name.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabGroupChip.tsx
 msgid "{label}, unread messages"
-msgstr ""
+msgstr "{label}, messages non lus"
 
 #: src/features/user/components/modals/tabs/LanguageTab.tsx
 msgid "{languageName} flag"
@@ -2530,6 +2534,11 @@ msgstr "{name} est trop volumineux pour être restauré. La limite est de {limit
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{name} is waiting"
 msgstr "{name} attend"
+
+#. Desktop tabs. Accessible name of a tab group in the tab strip. {name} is the group name, or "Unnamed group". {count} is how many tabs the group holds.
+#: src/features/desktop_tabs/components/TabGroupChip.tsx
+msgid "{name}, {count, plural, one {# tab} other {# tabs}}"
+msgstr "{name}, {count, plural, one {# onglet} many {# onglets} other {# onglets}}"
 
 #. Accessible label of a listener in a stage whom a moderator asked to come on stage and who has not answered. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -5067,10 +5076,17 @@ msgstr "Ajouter aux favoris"
 msgid "Add to Favorites"
 msgstr "Ajouter aux favoris"
 
+#. Desktop tabs. Tab menu item that opens a list of existing tab groups to move the tab into.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
 msgid "Add to group"
 msgstr "Ajouter au groupe"
+
+#. Desktop tabs. Tab menu item that puts the tab in a new tab group.
+#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+msgid "Add to new group"
+msgstr "Ajouter à un nouveau groupe"
 
 #. Button or menu action label in the add custom search engine modal. Keep it concise.
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
@@ -7882,6 +7898,11 @@ msgstr "Utilisateurs bloqués"
 msgid "Blockquotes"
 msgstr "Citations"
 
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Blue"
+msgstr "Bleu"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/LinkedAccountsIndex.ts
 msgid "Bluesky"
@@ -10502,6 +10523,11 @@ msgstr "Fermer la conversation privée avec {displayName}"
 msgid "Close DM"
 msgstr "Fermer le MP"
 
+#. Desktop tabs. Tab group menu item that closes every tab in the group.
+#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+msgid "Close group"
+msgstr "Fermer le groupe"
+
 #. Accessible label for the dedicated close button at the top of the media viewer modal.
 #: src/features/messaging/components/modals/media_modal/shared.ts
 msgid "Close media viewer"
@@ -10718,6 +10744,11 @@ msgstr "Réduire le sujet du salon"
 msgid "Collapse devices"
 msgstr "Réduire les appareils"
 
+#. Desktop tabs. Tab group menu item that folds the group so only its name shows.
+#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+msgid "Collapse group"
+msgstr "Réduire le groupe"
+
 #. Setting label that collapses the inline DM list.
 #: src/features/ui/action_menu/FluxerButtonContextMenu.tsx
 msgid "Collapse inline DM list"
@@ -10750,8 +10781,10 @@ msgstr "Autocomplétion des deux-points"
 msgid "color"
 msgstr "couleur"
 
+#. Desktop tabs. Label of the colour choices in the tab group dialog.
 #. Label of the role color choice.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/desktop_tabs/components/TabGroupEditModal.tsx
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleMessages.ts
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Color"
@@ -16516,7 +16549,11 @@ msgid "Edit global settings like name, description, and icon."
 msgstr "Modifier les paramètres généraux comme le nom, la description et l’icône."
 
 #. Action label for editing a group DM (name, icon, members).
+#. Desktop tabs. Tab group menu item that opens the dialog to rename the group and change its colour.
+#. Desktop tabs. Title of the dialog that names a tab group and picks its colour.
 #: src/features/channel/components/direct_message/GroupDMWelcomeSection.tsx
+#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+#: src/features/desktop_tabs/components/TabGroupEditModal.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Edit group"
 msgstr "Modifier le groupe"
@@ -17976,6 +18013,11 @@ msgstr "Développer la catégorie"
 #: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelDetailsBottomSheetShared.ts
 msgid "Expand channel topic"
 msgstr "Développer le sujet du salon"
+
+#. Desktop tabs. Tab group menu item that unfolds a collapsed group to show its tabs.
+#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+msgid "Expand group"
+msgstr "Développer le groupe"
 
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
@@ -20553,6 +20595,11 @@ msgstr "Sélection granulaire"
 msgid "Graphics"
 msgstr "Graphiques"
 
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Gray"
+msgstr "Gris"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Gray text"
@@ -20579,7 +20626,9 @@ msgid "Greek"
 msgstr "Grec"
 
 #. Color name. Names a suggested theme color in the setup wizard branding step and is read out by screen readers.
+#. Desktop tabs. Name of a tab group colour.
 #: src/features/app/components/setup/SetupBrandingFields.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Green"
 msgstr "Vert"
 
@@ -20663,8 +20712,10 @@ msgstr "Invitations de groupe"
 msgid "Group message"
 msgstr "Conversation de groupe"
 
+#. Desktop tabs. Label of the name field in the tab group dialog.
 #. Short label in the edit group modal. Keep it concise.
 #: src/features/channel/components/modals/EditGroupModal.tsx
+#: src/features/desktop_tabs/components/TabGroupEditModal.tsx
 msgid "Group name"
 msgstr "Nom du groupe"
 
@@ -29711,7 +29762,9 @@ msgid "or send the gift link to a friend:"
 msgstr "ou envoyer le lien cadeau à un ami :"
 
 #. Color name. Names a suggested theme color in the setup wizard branding step and is read out by screen readers.
+#. Desktop tabs. Name of a tab group colour.
 #: src/features/app/components/setup/SetupBrandingFields.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Orange"
 msgstr "Orange"
 
@@ -30870,6 +30923,11 @@ msgstr "Notifier en cas de réponse"
 msgid "Ping: {currentLatency}ms"
 msgstr "Ping : {currentLatency} ms"
 
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Pink"
+msgstr "Rose"
+
 #. Screen reader fragment for a pinned message. Lowercase because it appears inside a longer sentence.
 #. Screen-reader fragment announcing that the DM list row is pinned. Lowercase fragment.
 #: src/features/channel/components/direct_message/DMListItem.tsx
@@ -31963,6 +32021,11 @@ msgstr "Purger ce sticker du stockage et du CDN"
 msgid "Purged {deletedCount, plural, one {# message} other {# messages}} from personal notes"
 msgstr "{deletedCount, plural, one {# message supprimé} many {# messages supprimés} other {# messages supprimés}} des notes personnelles"
 
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Purple"
+msgstr "Violet"
+
 #. Settings search entry label. Names the settings search entry in the settings UI.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Push notification inactive timeout"
@@ -32515,6 +32578,11 @@ msgstr "Clé de récupération"
 msgid "Recovery kit"
 msgstr "Kit de récupération"
 
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Red"
+msgstr "Rouge"
+
 #. Confirm button that redeems a gift on your own account.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
@@ -33020,8 +33088,10 @@ msgstr "Retirer des favoris"
 msgid "Remove from Favorites"
 msgstr "Retirer des favoris"
 
+#. Desktop tabs. Tab menu item that takes the tab out of its tab group.
 #. Group DM action that removes the selected member from the group.
 #. Group DM action that removes the selected member from the group.
+#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
 #: src/features/ui/action_menu/GroupDMContextMenu.tsx
 #: src/features/ui/action_menu/UserContextMenu.tsx
 msgid "Remove from group"
@@ -40617,7 +40687,9 @@ msgid "Taskbar badge"
 msgstr "Badge de la barre des tâches"
 
 #. Color name. Names a suggested theme color in the setup wizard branding step and is read out by screen readers.
+#. Desktop tabs. Name of a tab group colour.
 #: src/features/app/components/setup/SetupBrandingFields.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Teal"
 msgstr "Turquoise"
 
@@ -44631,6 +44703,11 @@ msgstr "Générer l’aperçu"
 msgid "Unfurl debugger"
 msgstr "Débogueur d’aperçus de liens"
 
+#. Desktop tabs. Tab group menu item that removes the group and keeps its tabs open.
+#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+msgid "Ungroup"
+msgstr "Dissocier"
+
 #. Short label in the markdown tab. Keep it concise.
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
 msgid "Unicode emojis"
@@ -44936,12 +45013,14 @@ msgstr "Sans nom"
 msgid "Unnamed channel"
 msgstr "Salon sans nom"
 
+#. Desktop tabs. Name shown for a tab group that has no name yet.
 #. Fallback display name for a group DM with no name set.
 #. Fallback title in an invite embed for a group DM with no name set.
 #. Short label in the channel display name state. Keep it concise.
 #: src/features/channel/components/InviteEmbed.tsx
 #: src/features/channel/state/ChannelDisplayName.ts
 #: src/features/channel/utils/ChannelUtils.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Unnamed group"
 msgstr "Groupe sans nom"
 
@@ -48355,6 +48434,11 @@ msgstr "Passage à l’abonnement annuel prévu le <0>{pendingChangeDate}</0>. P
 #: src/features/app/components/dialogs/components/plutonium/ScheduledSubscriptionChangeDescription.tsx
 msgid "Yearly upgrade scheduled for <0>{pendingChangeDate}</0>. First yearly charge: {pendingInitialPriceLabel}. Future yearly renewals: {pendingRecurringPriceLabel}/year."
 msgstr "Passage à l’abonnement annuel prévu le <0>{pendingChangeDate}</0>. Premier paiement annuel : {pendingInitialPriceLabel}. Renouvellements suivants : {pendingRecurringPriceLabel}/an."
+
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Yellow"
+msgstr "Jaune"
 
 #. Answer to a yes or no question in the setup wizard.
 #: src/features/app/components/setup/SetupPolicySteps.tsx

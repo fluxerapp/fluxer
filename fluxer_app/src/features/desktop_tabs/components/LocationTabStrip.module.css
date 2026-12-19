@@ -93,31 +93,109 @@
 	height: 28px;
 	padding: 0 8px;
 	border-radius: 6px;
-	background: transparent;
+	background-color: color-mix(in srgb, var(--tab-group-color, transparent) 12%, transparent);
 	color: var(--text-secondary);
 	cursor: pointer;
 	user-select: none;
 	touch-action: pan-y;
-	transition: transform 180ms ease;
+	transition:
+		transform 180ms ease,
+		opacity 180ms ease;
 }
 
 .tab[data-dragging] {
 	z-index: 1;
 	transition: none;
-	background: var(--background-modifier-selected);
+	background-color: var(--background-secondary);
+	background-image:
+		linear-gradient(var(--background-modifier-selected), var(--background-modifier-selected)),
+		linear-gradient(
+			color-mix(in srgb, var(--tab-group-color, transparent) 12%, transparent),
+			color-mix(in srgb, var(--tab-group-color, transparent) 12%, transparent)
+		);
 	color: var(--text-primary);
 	cursor: grabbing;
 }
 
 .tab:hover {
-	background: var(--background-modifier-hover);
+	background-image: linear-gradient(var(--background-modifier-hover), var(--background-modifier-hover));
 	color: var(--text-primary);
 }
 
 .tabActive,
 .tabActive:hover {
-	background: var(--background-modifier-selected);
+	background-image: linear-gradient(var(--background-modifier-selected), var(--background-modifier-selected));
 	color: var(--text-primary);
+}
+
+.groupChip {
+	-webkit-app-region: no-drag;
+	appearance: none;
+	box-sizing: border-box;
+	flex: 0 0 auto;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	max-width: 136px;
+	height: 22px;
+	padding: 0 6px 0 8px;
+	border: 0;
+	border-radius: 6px;
+	background: color-mix(in srgb, var(--tab-group-color) 22%, transparent);
+	color: color-mix(in srgb, var(--tab-group-color) 50%, var(--text-primary));
+	font: inherit;
+	cursor: pointer;
+	transition:
+		transform 180ms ease,
+		opacity 180ms ease;
+}
+
+.groupChip:hover,
+.groupChip[data-drop-target] {
+	background: color-mix(in srgb, var(--tab-group-color) 32%, transparent);
+}
+
+.groupChipUnnamed {
+	padding-inline-start: 6px;
+}
+
+.groupName {
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 16px;
+}
+
+.groupDot {
+	flex: 0 0 10px;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--tab-group-color) 85%, var(--text-primary));
+}
+
+.groupCaret {
+	flex: 0 0 10px;
+	transition: transform 150ms ease;
+}
+
+.groupCaretCollapsed {
+	transform: rotate(-90deg);
+}
+
+.groupCaretCollapsed:dir(rtl) {
+	transform: rotate(90deg);
+}
+
+.menuGroupDot {
+	display: block;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: var(--tab-group-color);
 }
 
 .tab.tabActive {

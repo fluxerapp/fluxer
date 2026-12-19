@@ -2315,20 +2315,24 @@ msgstr "{label} 檔案過大。請選擇小於 {maxSizeLabel} 的檔案。"
 msgid "{label} images cannot be animated. Use a static image."
 msgstr "{label} 圖片不支援動畫。請使用靜態圖片。"
 
+#. Desktop tabs. Accessible name of a collapsed tab group whose hidden tabs have unread mentions. {label} is the group name and tab count.
 #. Desktop tabs. Accessible name of a tab with unread mentions. {label} is the tab name such as a channel name.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabGroupChip.tsx
 msgid "{label}, {count, plural, one {# mention} other {# mentions}}"
-msgstr ""
+msgstr "{label}，{count, plural, one {# 則提及} other {# 則提及}}"
 
 #. Desktop tabs. Accessible name of a tab whose channel has your ongoing call. {label} is the tab name, possibly followed by its unread state.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
 msgid "{label}, in a call"
 msgstr ""
 
+#. Desktop tabs. Accessible name of a collapsed tab group whose hidden tabs have unread messages. {label} is the group name and tab count.
 #. Desktop tabs. Accessible name of a tab with unread messages. {label} is the tab name.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabGroupChip.tsx
 msgid "{label}, unread messages"
-msgstr ""
+msgstr "{label}，有未讀訊息"
 
 #: src/features/user/components/modals/tabs/LanguageTab.tsx
 msgid "{languageName} flag"
@@ -2530,6 +2534,11 @@ msgstr "{name} 太大，無法還原。上限為 {limit}。"
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{name} is waiting"
 msgstr "{name} 正在等待"
+
+#. Desktop tabs. Accessible name of a tab group in the tab strip. {name} is the group name, or "Unnamed group". {count} is how many tabs the group holds.
+#: src/features/desktop_tabs/components/TabGroupChip.tsx
+msgid "{name}, {count, plural, one {# tab} other {# tabs}}"
+msgstr "{name}，{count, plural, other {# 個分頁}}"
 
 #. Accessible label of a listener in a stage whom a moderator asked to come on stage and who has not answered. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -5067,10 +5076,17 @@ msgstr "加入我的最愛"
 msgid "Add to Favorites"
 msgstr "加入我的最愛"
 
+#. Desktop tabs. Tab menu item that opens a list of existing tab groups to move the tab into.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
 msgid "Add to group"
 msgstr "新增到群組"
+
+#. Desktop tabs. Tab menu item that puts the tab in a new tab group.
+#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+msgid "Add to new group"
+msgstr "加入新群組"
 
 #. Button or menu action label in the add custom search engine modal. Keep it concise.
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
@@ -7882,6 +7898,11 @@ msgstr "已封鎖的使用者"
 msgid "Blockquotes"
 msgstr "引言"
 
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Blue"
+msgstr "藍色"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/LinkedAccountsIndex.ts
 msgid "Bluesky"
@@ -10502,6 +10523,11 @@ msgstr "關閉與 {displayName} 的私訊"
 msgid "Close DM"
 msgstr "關閉私訊"
 
+#. Desktop tabs. Tab group menu item that closes every tab in the group.
+#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+msgid "Close group"
+msgstr "關閉群組"
+
 #. Accessible label for the dedicated close button at the top of the media viewer modal.
 #: src/features/messaging/components/modals/media_modal/shared.ts
 msgid "Close media viewer"
@@ -10718,6 +10744,11 @@ msgstr "收合頻道主題"
 msgid "Collapse devices"
 msgstr "收合裝置"
 
+#. Desktop tabs. Tab group menu item that folds the group so only its name shows.
+#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+msgid "Collapse group"
+msgstr "收合群組"
+
 #. Setting label that collapses the inline DM list.
 #: src/features/ui/action_menu/FluxerButtonContextMenu.tsx
 msgid "Collapse inline DM list"
@@ -10750,8 +10781,10 @@ msgstr "冒號自動完成"
 msgid "color"
 msgstr "顏色"
 
+#. Desktop tabs. Label of the colour choices in the tab group dialog.
 #. Label of the role color choice.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/desktop_tabs/components/TabGroupEditModal.tsx
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleMessages.ts
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Color"
@@ -16516,7 +16549,11 @@ msgid "Edit global settings like name, description, and icon."
 msgstr "編輯全域設定，例如名稱、說明和圖示。"
 
 #. Action label for editing a group DM (name, icon, members).
+#. Desktop tabs. Tab group menu item that opens the dialog to rename the group and change its colour.
+#. Desktop tabs. Title of the dialog that names a tab group and picks its colour.
 #: src/features/channel/components/direct_message/GroupDMWelcomeSection.tsx
+#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+#: src/features/desktop_tabs/components/TabGroupEditModal.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Edit group"
 msgstr "編輯群組"
@@ -17976,6 +18013,11 @@ msgstr "展開類別"
 #: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelDetailsBottomSheetShared.ts
 msgid "Expand channel topic"
 msgstr "展開頻道主題"
+
+#. Desktop tabs. Tab group menu item that unfolds a collapsed group to show its tabs.
+#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+msgid "Expand group"
+msgstr "展開群組"
 
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
@@ -20553,6 +20595,11 @@ msgstr "精細選取"
 msgid "Graphics"
 msgstr "顯示卡"
 
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Gray"
+msgstr "灰色"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Gray text"
@@ -20579,7 +20626,9 @@ msgid "Greek"
 msgstr "希臘文"
 
 #. Color name. Names a suggested theme color in the setup wizard branding step and is read out by screen readers.
+#. Desktop tabs. Name of a tab group colour.
 #: src/features/app/components/setup/SetupBrandingFields.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Green"
 msgstr "綠色"
 
@@ -20663,8 +20712,10 @@ msgstr "群組邀請"
 msgid "Group message"
 msgstr "群組訊息"
 
+#. Desktop tabs. Label of the name field in the tab group dialog.
 #. Short label in the edit group modal. Keep it concise.
 #: src/features/channel/components/modals/EditGroupModal.tsx
+#: src/features/desktop_tabs/components/TabGroupEditModal.tsx
 msgid "Group name"
 msgstr "群組名稱"
 
@@ -29711,7 +29762,9 @@ msgid "or send the gift link to a friend:"
 msgstr "或傳送禮物連結給好友："
 
 #. Color name. Names a suggested theme color in the setup wizard branding step and is read out by screen readers.
+#. Desktop tabs. Name of a tab group colour.
 #: src/features/app/components/setup/SetupBrandingFields.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Orange"
 msgstr "橘色"
 
@@ -30870,6 +30923,11 @@ msgstr "回覆時提及"
 msgid "Ping: {currentLatency}ms"
 msgstr "延遲：{currentLatency} 毫秒"
 
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Pink"
+msgstr "粉紅色"
+
 #. Screen reader fragment for a pinned message. Lowercase because it appears inside a longer sentence.
 #. Screen-reader fragment announcing that the DM list row is pinned. Lowercase fragment.
 #: src/features/channel/components/direct_message/DMListItem.tsx
@@ -31963,6 +32021,11 @@ msgstr "從儲存空間和 CDN 清除此貼圖"
 msgid "Purged {deletedCount, plural, one {# message} other {# messages}} from personal notes"
 msgstr "已從個人筆記中清除 {deletedCount, plural, other {# 則訊息}}"
 
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Purple"
+msgstr "紫色"
+
 #. Settings search entry label. Names the settings search entry in the settings UI.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Push notification inactive timeout"
@@ -32515,6 +32578,11 @@ msgstr "復原金鑰"
 msgid "Recovery kit"
 msgstr "復原套件"
 
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Red"
+msgstr "紅色"
+
 #. Confirm button that redeems a gift on your own account.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
@@ -33020,8 +33088,10 @@ msgstr "從我的最愛移除"
 msgid "Remove from Favorites"
 msgstr "從我的最愛移除"
 
+#. Desktop tabs. Tab menu item that takes the tab out of its tab group.
 #. Group DM action that removes the selected member from the group.
 #. Group DM action that removes the selected member from the group.
+#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
 #: src/features/ui/action_menu/GroupDMContextMenu.tsx
 #: src/features/ui/action_menu/UserContextMenu.tsx
 msgid "Remove from group"
@@ -40617,7 +40687,9 @@ msgid "Taskbar badge"
 msgstr "工作列標記"
 
 #. Color name. Names a suggested theme color in the setup wizard branding step and is read out by screen readers.
+#. Desktop tabs. Name of a tab group colour.
 #: src/features/app/components/setup/SetupBrandingFields.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Teal"
 msgstr "青綠色"
 
@@ -44631,6 +44703,11 @@ msgstr "展開連結"
 msgid "Unfurl debugger"
 msgstr "連結展開偵錯工具"
 
+#. Desktop tabs. Tab group menu item that removes the group and keeps its tabs open.
+#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+msgid "Ungroup"
+msgstr "取消群組"
+
 #. Short label in the markdown tab. Keep it concise.
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
 msgid "Unicode emojis"
@@ -44936,12 +45013,14 @@ msgstr "未命名"
 msgid "Unnamed channel"
 msgstr "未命名頻道"
 
+#. Desktop tabs. Name shown for a tab group that has no name yet.
 #. Fallback display name for a group DM with no name set.
 #. Fallback title in an invite embed for a group DM with no name set.
 #. Short label in the channel display name state. Keep it concise.
 #: src/features/channel/components/InviteEmbed.tsx
 #: src/features/channel/state/ChannelDisplayName.ts
 #: src/features/channel/utils/ChannelUtils.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Unnamed group"
 msgstr "未命名群組"
 
@@ -48355,6 +48434,11 @@ msgstr "預計於 <0>{pendingChangeDate}</0> 升級為年繳方案。首次年�
 #: src/features/app/components/dialogs/components/plutonium/ScheduledSubscriptionChangeDescription.tsx
 msgid "Yearly upgrade scheduled for <0>{pendingChangeDate}</0>. First yearly charge: {pendingInitialPriceLabel}. Future yearly renewals: {pendingRecurringPriceLabel}/year."
 msgstr "預計於 <0>{pendingChangeDate}</0> 升級為年繳方案。首次年繳費用：{pendingInitialPriceLabel}。後續每年續訂費用：{pendingRecurringPriceLabel}/年。"
+
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Yellow"
+msgstr "黃色"
 
 #. Answer to a yes or no question in the setup wizard.
 #: src/features/app/components/setup/SetupPolicySteps.tsx
