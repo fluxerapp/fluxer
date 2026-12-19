@@ -399,8 +399,8 @@ impl RuntimeState<'_> {
                 }
                 for line in &self.lines[index..index + blank_count] {
                     removed.extend(line.offset..line.offset + line.text.len());
-                    segments.push((base_offset + text.len(), line.offset + line.text.len()));
                     text.push('\n');
+                    segments.push((base_offset + text.len(), line.offset + line.text.len()));
                 }
                 consumed += blank_count;
                 continue;
