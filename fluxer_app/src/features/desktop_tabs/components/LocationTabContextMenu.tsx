@@ -77,8 +77,8 @@ export const LocationTabContextMenu = observer(function LocationTabContextMenu({
 	const hasRight = LocationTabs.tabs.some((candidate, candidateIndex) => candidateIndex > index && !candidate.pinned);
 	const otherGroups = LocationTabs.groups.filter((group) => group.id !== tab.groupId);
 	const activeId = LocationTabs.activeId;
-	const inSplit =
-		LocationTabs.split !== null && [LocationTabs.split.leftId, LocationTabs.split.rightId].includes(tab.id);
+	const split = LocationTabs.pairedSplit;
+	const inSplit = split !== null && [split.leftId, split.rightId].includes(tab.id);
 	const canOpenInSplit =
 		activeId !== null &&
 		tab.id !== activeId &&

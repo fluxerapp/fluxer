@@ -191,10 +191,14 @@ class LocationTabs {
 		return this.tabs.find((tab) => tab.id === this.activeId) ?? null;
 	}
 
-	get shownSplit(): LocationSplit | null {
+	get pairedSplit(): LocationSplit | null {
 		const split = this.split;
-		if (split === null || split.leftId !== this.activeId || !isLocationTabsActive()) return null;
-		return this.isSplitEligible(split.rightId) ? split : null;
+		return split !== null && this.isSplitEligible(split.rightId) ? split : null;
+	}
+
+	get shownSplit(): LocationSplit | null {
+		const split = this.pairedSplit;
+		return split !== null && split.leftId === this.activeId && isLocationTabsActive() ? split : null;
 	}
 
 	get focusedTabId(): string | null {
@@ -347,14 +351,7 @@ class LocationTabs {
 			pinned.forward = [];
 			pinned.route = path;
 		}
-		if (pinned.id === this.split?.rightId && this.isSplitEligible(pinned.id)) {
-			this.activeId = this.split.leftId;
-			this.splitFocus = 'right';
-			this.navigateActiveTo(this.activeTab?.route ?? path);
-			return;
-		}
-		this.activeId = pinned.id;
-		this.navigateActiveTo(path);
+		this.activate(pinned.id);
 	}
 
 	private redirectFromPinned(pinned: LocationTab, path: string): void {
@@ -391,14 +388,12 @@ class LocationTabs {
 	}
 
 	activate(id: string): void {
-		const split = this.split;
-		if (split !== null && split.rightId === id && this.isSplitEligible(id)) {
-			this.activate(split.leftId);
-			this.splitFocus = 'right';
-			return;
-		}
-		const tab = this.tabs.find((candidate) => candidate.id === id);
-		if (tab === undefined || tab.id === this.activeId) return;
+		const split = this.pairedSplit;
+		const toSplit = split !== null && split.rightId === id;
+		const tab = this.tabs.find((candidate) => candidate.id === (toSplit ? split.leftId : id));
+		if (tab === undefined) return;
+		if (toSplit) this.splitFocus = 'right';
+		else if (tab.id === this.activeId) return;
 		this.activeId = tab.id;
 		this.navigateActiveTo(tab.route);
 	}
@@ -599,6 +594,15 @@ class LocationTabs {
 		const items = this.stripItems.filter((item) => item.kind !== 'tab' || item.tab.id !== id);
 		const previous = items[slot.index - 1];
 		const next = items[slot.index];
+		const split = this.split;
+		if (split?.leftId === id && previous?.kind === 'tab' && previous.tab.id === split.rightId) {
+			this.shiftTab(split.rightId, 1);
+			return;
+		}
+		if (split?.rightId === id && next?.kind === 'tab' && next.tab.id === split.leftId) {
+			this.shiftTab(split.leftId, -1);
+			return;
+		}
 		this.tabs.splice(this.tabs.indexOf(tab), 1);
 		tab.groupId = slot.groupId;
 		let before: LocationTab | undefined;
@@ -726,14 +730,15 @@ class LocationTabs {
 	}
 
 	private get stops(): Array<LocationTab> {
-		const rightId = this.split?.rightId;
+		const rightId = this.pairedSplit?.rightId;
 		return this.visibleTabs.filter((tab) => tab.id !== rightId);
 	}
 
 	cycle(step: 1 | -1): void {
 		const tabs = this.stops;
 		if (tabs.length < 2) return;
-		const current = this.activeId === this.split?.rightId ? this.split.leftId : this.activeId;
+		const split = this.pairedSplit;
+		const current = this.activeId === split?.rightId ? split.leftId : this.activeId;
 		const index = tabs.findIndex((tab) => tab.id === current);
 		const next = tabs[(index + step + tabs.length) % tabs.length];
 		this.activate(next.id);

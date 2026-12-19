@@ -704,7 +704,7 @@ export const LocationTabStrip = observer(function LocationTabStrip() {
 	const items = LocationTabs.stripItems;
 	const tabs = LocationTabs.visibleTabs;
 	const activeId = LocationTabs.focusedTabId;
-	const split = LocationTabs.split;
+	const split = LocationTabs.pairedSplit;
 	const splitShown = LocationTabs.shownSplit !== null;
 	const orderKey = stripKey(items);
 	const showTabs = isLocationTabsActive();
