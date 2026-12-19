@@ -113,6 +113,11 @@ const TAB_WITH_MENTIONS_DESCRIPTOR = msg({
 	comment:
 		'Desktop tabs. Accessible name of a tab with unread mentions. {label} is the tab name such as a channel name.',
 });
+const TAB_IN_SPLIT_VIEW_DESCRIPTOR = msg({
+	message: '{name}, in split view',
+	comment:
+		'Desktop tabs. Accessible name of a tab that is one half of split view. {name} is the tab name, possibly followed by its unread or call state.',
+});
 const TAB_WITH_UNREAD_DESCRIPTOR = msg({
 	message: '{label}, unread messages',
 	comment: 'Desktop tabs. Accessible name of a tab with unread messages. {label} is the tab name.',
@@ -488,10 +493,12 @@ const LocationTabItem = observer(function LocationTabItem({
 	let stateName: string | null = null;
 	if (mentions > 0) stateName = i18n._(TAB_WITH_MENTIONS_DESCRIPTOR, {label: isolatedLabel, count: mentions});
 	else if (unread) stateName = i18n._(TAB_WITH_UNREAD_DESCRIPTOR, {label: isolatedLabel});
-	const accessibleName =
+	const baseName =
 		elapsed !== null
 			? i18n._(TAB_IN_CALL_DESCRIPTOR, {label: stateName ?? isolatedLabel})
 			: (stateName ?? description.label);
+	const accessibleName =
+		splitHalf === null ? baseName : i18n._(TAB_IN_SPLIT_VIEW_DESCRIPTOR, {name: isolateBidi(baseName)});
 	const closable = LocationTabs.canClose(tab.id, {evenIfPinned: false});
 	const mentionLabel = mentions > MAX_MENTION_COUNT ? `${MAX_MENTION_COUNT}+` : mentions;
 	const cornerMentionLabel = mentions > MAX_CORNER_MENTION_COUNT ? `${MAX_CORNER_MENTION_COUNT}+` : mentions;

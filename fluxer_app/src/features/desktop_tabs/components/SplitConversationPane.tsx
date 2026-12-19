@@ -34,7 +34,7 @@ const EXIT_SPLIT_VIEW_DESCRIPTOR = msg({
 	comment: 'Desktop tabs. Button in the header of the right-hand split view pane that ends split view.',
 });
 
-function channelTitle(channel: Channel): string {
+export function channelTitle(channel: Channel): string {
 	return channel.isPrivate() ? getDMDisplayName(channel) : (channel.name ?? '');
 }
 
@@ -98,6 +98,7 @@ export const SplitConversationPane = observer(function SplitConversationPane({
 						icon={XIcon}
 						iconWeight="bold"
 						label={i18n._(EXIT_SPLIT_VIEW_DESCRIPTOR)}
+						keybindAction="tabs_toggle_split"
 						onClick={LocationTabs.exitSplit}
 						data-flx="desktop-tabs.split-conversation-pane.exit"
 					/>

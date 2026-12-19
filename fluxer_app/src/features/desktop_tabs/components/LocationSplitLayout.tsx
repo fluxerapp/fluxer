@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import styles from '@app/features/desktop_tabs/components/LocationSplitLayout.module.css';
-import {SplitConversationPane} from '@app/features/desktop_tabs/components/SplitConversationPane';
+import {channelTitle, SplitConversationPane} from '@app/features/desktop_tabs/components/SplitConversationPane';
 import LocationTabs, {type SplitSide, splitConversationChannel} from '@app/features/desktop_tabs/state/LocationTabs';
+import {isolateBidi} from '@app/features/i18n/utils/BidiIsolate';
 import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
@@ -21,6 +22,19 @@ import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 
 const PANE_MIN_PX = 360;
 
+const MAIN_VIEW_DESCRIPTOR = msg({
+	message: 'Main view',
+	comment: 'Desktop tabs. Accessible name of the left-hand pane of split view, which shows the current page.',
+});
+const SPLIT_PANE_DESCRIPTOR = msg({
+	message: '{name}, in split view',
+	comment:
+		'Desktop tabs. Accessible name of the right-hand pane of split view. {name} is the name of the conversation shown in it.',
+});
+const RESIZE_SPLIT_VIEW_DESCRIPTOR = msg({
+	message: 'Resize split view',
+	comment: 'Desktop tabs. Accessible name of the divider between the two panes of split view. The arrow keys move it.',
+});
 const DROP_TO_SPLIT_DESCRIPTOR = msg({
 	message: 'Open in split view',
 	comment:
@@ -115,6 +129,7 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 					showing && narrow && focus === 'right' && styles.paneHidden,
 					showing && !narrow && focus === 'left' && styles.focused,
 				)}
+				{...(showing ? {role: 'region', 'aria-label': i18n._(MAIN_VIEW_DESCRIPTOR)} : {})}
 				onFocusCapture={focusSide('left')}
 				onPointerDownCapture={focusSide('left')}
 				data-flx="desktop-tabs.location-split-layout.left"
@@ -129,6 +144,8 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 						narrow && focus === 'left' && styles.paneHidden,
 						!narrow && focus === 'right' && styles.focused,
 					)}
+					role="region"
+					aria-label={i18n._(SPLIT_PANE_DESCRIPTOR, {name: isolateBidi(channelTitle(channel))})}
 					onFocusCapture={focusSide('right')}
 					onPointerDownCapture={focusSide('right')}
 					data-flx="desktop-tabs.location-split-layout.right"
@@ -137,6 +154,10 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 						<SidePanelResizeHandle
 							width={rightWidthPx(split.ratio, bounds) / scale}
 							onResize={resize}
+							keyboard={{
+								label: i18n._(RESIZE_SPLIT_VIEW_DESCRIPTOR),
+								valueNow: Math.round((rightWidthPx(split.ratio, bounds) / bounds.available) * 100),
+							}}
 							data-flx="desktop-tabs.location-split-layout.divider"
 						/>
 					)}

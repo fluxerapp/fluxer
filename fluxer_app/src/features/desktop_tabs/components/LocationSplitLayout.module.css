@@ -34,6 +34,10 @@
 
 .narrow .right {
 	width: 100%;
+	padding-block-end: calc(
+		var(--layout-user-area-overlay-height, var(--layout-user-area-reserved-height, 0px)) +
+		var(--spacing-2)
+	);
 	border-inline-start: 0;
 }
 
