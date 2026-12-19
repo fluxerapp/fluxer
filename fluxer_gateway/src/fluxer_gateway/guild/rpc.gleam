@@ -54,6 +54,7 @@ pub fn handle_local(method: String, params: Params) -> Result(Json, RpcError) {
     | "guild.list_members"
     | "guild.list_members_cursor"
     | "guild.get_members_with_role"
+    | "guild.get_role_member_counts"
     | "guild.check_target_member"
     | "guild.evict_visitors" -> members.handle(method, params)
     "guild.get_user_permissions"

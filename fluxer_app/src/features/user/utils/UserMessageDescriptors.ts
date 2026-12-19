@@ -392,11 +392,6 @@ export const AUTOMATICALLY_SEND_GIFS_WHEN_SELECTED_DESCRIPTOR = msg({
 	comment: 'Settings search entry label. Names the settings search entry in the settings UI.',
 });
 
-export const SAVE_GIF_FAVORITES_AS_SAVED_MEDIA_DESCRIPTOR = msg({
-	message: 'Save GIF favorites as saved media',
-	comment: 'Settings search entry label. Names the settings search entry in the settings UI.',
-});
-
 export const UPLOAD_ATTACHMENTS_BEFORE_SENDING_DESCRIPTOR = msg({
 	message: 'Upload attachments before sending',
 	comment: 'Settings search entry label. Names the settings search entry in the settings UI.',

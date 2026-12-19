@@ -6,7 +6,7 @@ import {
 	ownAttachmentLocation,
 	parseApiAttachmentUrl,
 } from '@app/api/attachment/AttachmentPublicUrl';
-import {type MessageID, userIdToChannelId} from '@app/api/BrandedTypes';
+import {channelIdToUserId, type MessageID, userIdToChannelId} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import {
@@ -17,16 +17,17 @@ import {
 import type {MessageRequestService} from '@app/api/channel/services/message/MessageRequestService';
 import {type ThreadViewer, viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
 import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
-import {favoritesIsTruth, favoritesIsWritten} from '@app/api/favorites/FavoritesConfig';
+import {isGifvItem} from '@app/api/favorites/FavoriteItem';
 import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import {isBackfilled} from '@app/api/favorites/FavoritesStateStore';
 import {isApiProxiedAttachments} from '@app/api/instance/AttachmentAccessMode';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
-import {getFavoriteMemeRepository} from '@app/api/middleware/ServiceSingletons';
+import {getChannelRepository, getFavoriteMemeRepository} from '@app/api/middleware/ServiceSingletons';
 import type {Embed} from '@app/api/models/Embed';
 import type {Message} from '@app/api/models/Message';
 import type {User} from '@app/api/models/User';
 import type {HonoEnv} from '@app/api/types/HonoEnv';
+import {MessageAttachmentFlags} from '@fluxer/constants/src/ChannelConstants';
 import {FluxerError} from '@fluxer/errors/src/FluxerError';
 import type {MessageEmbedChildResponse} from '@fluxer/schema/src/domains/message/EmbedSchemas';
 import type {
@@ -201,12 +202,10 @@ async function resolveFavoriteMeme(
 	{user, location}: AttachmentMediaAccessRequest,
 ): Promise<string | null> {
 	const ownKey = makeAttachmentCdnKey(userIdToChannelId(user.id), location.attachmentId, location.filename);
-	if (favoritesIsWritten()) {
-		const favorites = getFavorites().service;
-		const file = await favorites.repository.getFile(user.id, location.attachmentId);
-		if (file) return file.filename === location.filename ? ownKey : null;
-		if (favoritesIsTruth() && isBackfilled(await favorites.stateStore.read(user.id))) return null;
-	}
+	const favorites = getFavorites().service;
+	const file = await favorites.repository.getFile(user.id, location.attachmentId);
+	if (file) return file.filename === location.filename ? ownKey : null;
+	if (isBackfilled(await favorites.stateStore.read(user.id))) return null;
 	const memes = await deps.favoriteMemeRepository.findByUserId(user.id);
 	const owned = memes.some(
 		(meme) => meme.attachmentId === location.attachmentId && meme.filename === location.filename,
@@ -287,4 +286,42 @@ export async function mediaUrlForRequester(ctx: Context<HonoEnv>, url: string): 
 	const storageKey = await resolveAttachmentForRequester(ctx, location);
 	if (storageKey === null) return null;
 	return `${Config.endpoints.media.replace(/\/+$/u, '')}/${encodeStorageKey(storageKey)}`;
+}
+
+interface OwnMediaFacts {
+	animated: boolean;
+	description: string | null;
+}
+
+async function favoriteCopyFacts(location: ApiAttachmentLocation): Promise<OwnMediaFacts | null> {
+	const userId = channelIdToUserId(location.channelId);
+	const favorites = getFavorites().service;
+	const file = await favorites.repository.getFile(userId, location.attachmentId);
+	if (!file || file.filename !== location.filename) return null;
+	const item = await favorites.repository.getItem(userId, file.item_id);
+	if (item?.stored_attachment_id !== location.attachmentId) return null;
+	return {animated: isGifvItem(item), description: item.alt_text || null};
+}
+
+async function messageAttachmentFacts(location: ApiAttachmentLocation): Promise<OwnMediaFacts | null> {
+	const messages = getChannelRepository().messages;
+	const messageId =
+		location.messageId ??
+		(await messages.lookupAttachmentByChannelAndFilename(location.channelId, location.attachmentId, location.filename));
+	if (messageId === null) return null;
+	const message = await messages.getMessage(location.channelId, messageId);
+	const attachment = message?.attachments.find(
+		(item) => item.id === location.attachmentId && item.filename === location.filename,
+	);
+	if (attachment === undefined) return null;
+	return {
+		animated: (attachment.flags & MessageAttachmentFlags.IS_ANIMATED) !== 0,
+		description: attachment.description || null,
+	};
+}
+
+export async function ownMediaFacts(url: string): Promise<OwnMediaFacts | null> {
+	const location = ownAttachmentLocation(url);
+	if (location === null) return null;
+	return (await favoriteCopyFacts(location)) ?? (await messageAttachmentFacts(location));
 }

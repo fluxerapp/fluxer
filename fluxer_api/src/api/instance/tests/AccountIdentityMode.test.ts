@@ -215,24 +215,6 @@ describe('Account identity mode', () => {
 			});
 		});
 
-		it('refuses random tags with username sign-in', async () => {
-			useFreshSelfHostedInstance();
-			await repository.ensureAccountIdentityMode();
-			const {json} = await createBuilderWithoutAuth<{errors: Array<{path: string; code: string}>}>(harness)
-				.put('/instance/setup/account-identity')
-				.body({mode: AccountIdentityModes.USERNAME, tag_style: 'random'})
-				.expect(400, 'INVALID_FORM_BODY')
-				.executeWithResponse();
-			expect(json.errors.map(({path, code}) => ({path, code}))).toEqual([
-				{path: 'tag_style', code: ValidationErrorCodes.TAG_STYLE_REQUIRES_EMAIL_SIGN_IN},
-			]);
-			expect(await readStoredRow()).toMatchObject({mode: AccountIdentityModes.USERNAME, tag_style: 'none'});
-			expect(await putMode(AccountIdentityModes.USERNAME, 200, 'none')).toEqual({
-				mode: AccountIdentityModes.USERNAME,
-				tag_style: 'none',
-			});
-		});
-
 		it('refuses the retired zero_first style', async () => {
 			useFreshSelfHostedInstance();
 			await repository.ensureAccountIdentityMode();
@@ -502,6 +484,7 @@ describe('Account identity mode', () => {
 				locked: true,
 				tag_style: 'random',
 				lock_reason: 'setup_configured',
+				tag_style_migration: null,
 			});
 		});
 
@@ -517,6 +500,7 @@ describe('Account identity mode', () => {
 				locked: true,
 				tag_style: 'none',
 				lock_reason: 'admin_exists',
+				tag_style_migration: null,
 			});
 		});
 	});

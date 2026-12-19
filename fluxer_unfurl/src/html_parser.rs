@@ -482,27 +482,48 @@ fn apple_touch_icon(doc: &Html, base_url: &url::Url) -> Option<String> {
 }
 
 fn extract_image_urls(meta: &MetaTags) -> Vec<String> {
-    let properties = [
-        "og:image",
-        "og:image:secure_url",
-        "twitter:image",
-        "twitter:image:src",
-        "image",
-    ];
+    let open_graph = open_graph_image_urls(meta);
+    let candidates: Vec<&str> = if open_graph.is_empty() {
+        ["twitter:image", "twitter:image:src", "image"]
+            .into_iter()
+            .flat_map(|prop| meta.all(prop))
+            .collect()
+    } else {
+        open_graph
+    };
     let mut seen = std::collections::HashSet::new();
     let mut values = Vec::new();
-
-    for prop in properties {
-        for val in meta.all(prop) {
-            let Some(normalized) = normalize_image_reference_key(val) else {
-                continue;
-            };
-            if seen.insert(normalized) {
-                values.push(val.trim().to_owned());
-            }
+    for val in candidates {
+        let Some(normalized) = normalize_image_reference_key(val) else {
+            continue;
+        };
+        if seen.insert(normalized) {
+            values.push(val.trim().to_owned());
         }
     }
     values
+}
+
+fn open_graph_image_urls(meta: &MetaTags) -> Vec<&str> {
+    let mut groups: Vec<(Option<&str>, Option<&str>)> = Vec::new();
+    for (key, value) in &meta.entries {
+        match key.as_str() {
+            "og:image" | "og:image:url" => groups.push((Some(value), None)),
+            "og:image:secure_url" => match groups.last_mut() {
+                Some((_, secure @ None)) => *secure = Some(value),
+                _ => groups.push((None, Some(value))),
+            },
+            _ => {}
+        }
+    }
+    groups
+        .into_iter()
+        .filter_map(|(url, secure)| {
+            secure
+                .filter(|secure| normalize_image_reference_key(secure).is_some())
+                .or(url)
+        })
+        .collect()
 }
 
 fn normalize_image_reference_key(value: &str) -> Option<String> {

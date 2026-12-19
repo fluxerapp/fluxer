@@ -82,6 +82,8 @@ export interface VoiceEngineV2GatewayState {
 	selfVoiceState: VoiceEngineV2GatewayVoiceState | null;
 	operationId: VoiceEngineV2OperationId | null;
 	failure: VoiceEngineV2Error | null;
+	retryTimerId: string | null;
+	retryAttempts: number;
 }
 
 interface VoiceEngineV2LiveKitState extends VoiceEngineV2LiveKitRoomState {
@@ -247,6 +249,8 @@ export function createVoiceEngineV2InitialSnapshot(
 			selfVoiceState: null,
 			operationId: null,
 			failure: null,
+			retryTimerId: null,
+			retryAttempts: 0,
 		},
 		liveKit: {
 			connectionState: 'disconnected',

@@ -48,6 +48,7 @@ import {
 	EDIT_GROUP_DESCRIPTOR,
 	INVITES_DESCRIPTOR,
 	MARK_AS_READ_DESCRIPTOR,
+	OPEN_IN_ADMIN_PANEL_DESCRIPTOR,
 	PINNED_DM_DESCRIPTOR,
 	REMOVED_FROM_FAVORITES_TOAST_DESCRIPTOR,
 	SOMETHING_WENT_WRONG_DESCRIPTOR,
@@ -90,6 +91,7 @@ import {
 	LeaveIcon,
 	MarkAsReadIcon,
 	MuteIcon,
+	OpenLinkIcon,
 	PinIcon,
 	RemoveFriendIcon,
 	SendFriendRequestIcon,
@@ -97,6 +99,7 @@ import {
 	ViewProfileIcon,
 	VoiceCallIcon,
 } from '@app/features/ui/action_menu/ContextMenuIcons';
+import {canOpenUsersInAdminPanel, openUserInAdminPanel} from '@app/features/ui/action_menu/items/AdminPanelMenuItems';
 import {
 	CHANNEL_ID_COPIED_DESCRIPTOR,
 	FAILED_TO_PIN_DM_DESCRIPTOR,
@@ -440,6 +443,11 @@ export function useDMMenuData(
 		});
 		onClose();
 	}, [recipient, i18n, onClose]);
+	const handleOpenUserInAdminPanel = useCallback(() => {
+		if (!recipient) return;
+		onClose();
+		openUserInAdminPanel(recipient.id);
+	}, [recipient, onClose]);
 	const handleDebugUser = useCallback(() => {
 		if (!recipient) return;
 		ModalCommands.pushAfterBottomSheetClose(
@@ -484,13 +492,7 @@ export function useDMMenuData(
 			menuGroups.push({
 				items: [
 					{
-						icon: (
-							<FavoriteIcon
-								size={20}
-								filled={isFavorited}
-								data-flx="ui.action-menu.items.dm-menu-data.groups.favorite-icon"
-							/>
-						),
+						icon: <FavoriteIcon size={20} data-flx="ui.action-menu.items.dm-menu-data.groups.favorite-icon" />,
 						label: isFavorited
 							? i18n._(removeFromFavoriteChannelsDescriptor())
 							: i18n._(addToFavoriteChannelsDescriptor()),
@@ -696,6 +698,13 @@ export function useDMMenuData(
 				label: i18n._(COPY_USER_ID_DESCRIPTOR),
 				onClick: handleCopyUserId,
 			});
+			if (canOpenUsersInAdminPanel()) {
+				copyItems.push({
+					icon: <OpenLinkIcon size={20} data-flx="ui.action-menu.items.dm-menu-data.groups.open-link-icon" />,
+					label: i18n._(OPEN_IN_ADMIN_PANEL_DESCRIPTOR),
+					onClick: handleOpenUserInAdminPanel,
+				});
+			}
 		}
 		copyItems.push({
 			icon: <CopyIdIcon size={20} data-flx="ui.action-menu.items.dm-menu-data.groups.copy-id-icon--2" />,
@@ -745,6 +754,7 @@ export function useDMMenuData(
 		handleDebugUser,
 		handleDebugChannel,
 		handleCopyUserId,
+		handleOpenUserInAdminPanel,
 		handleCopyChannelId,
 	]);
 	return {

@@ -26,8 +26,8 @@ import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import RuntimeCrash from '@app/features/app/state/RuntimeCrash';
 import {afterBootReveal} from '@app/features/boot_state/BootReveal';
 import BootStateRestore from '@app/features/boot_state/BootStateRestore';
+import {isDesktopTabsView} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {showMyselfTypingHelper} from '@app/features/devtools/utils/ShowMyselfTypingHelper';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool';
 import {AppI18nProvider} from '@app/features/i18n/components/AppI18nProvider';
 import MemberSidebar from '@app/features/member/state/MemberSidebar';
@@ -52,6 +52,7 @@ import {SVGMasks} from '@app/features/ui/components/SVGMasks';
 import FocusRingScope from '@app/features/ui/focus_ring/FocusRingScope';
 import {useTextInputContextMenu} from '@app/features/ui/hooks/useTextInputContextMenu';
 import {getActivePortalHost, setActivePortalHost} from '@app/features/ui/overlay/PortalHostContext';
+import MediaViewer from '@app/features/ui/state/MediaViewer';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import Modal from '@app/features/ui/state/Modal';
 import Popout from '@app/features/ui/state/Popout';
@@ -124,7 +125,7 @@ export const AppWrapper = observer(({children}: AppWrapperProps) => {
 	}, []);
 	const ringsContainerRef = useRef<HTMLDivElement>(null);
 	useTextInputContextMenu();
-	useInertBackground(ringsContainerRef, hasBlockingModal || topPopoutRequiresBackdrop);
+	useInertBackground(ringsContainerRef, hasBlockingModal || topPopoutRequiresBackdrop || MediaViewer.isOpen);
 	useEffect(() => {
 		showMyselfTypingHelper.start();
 		return () => showMyselfTypingHelper.stop();
@@ -200,7 +201,6 @@ export const AppWrapper = observer(({children}: AppWrapperProps) => {
 	useDocumentClassToggle('mobile-layout', MobileLayout.platformMobileDetected || MobileLayout.enabled);
 	useDocumentClassToggle(UNFOCUSED_FULLY_INTERACTIVE_CLASS, stayInteractiveWhenUnfocused);
 	useDocumentClassToggle('system-font', AppFont.usesSystemFont);
-	useDocumentClassToggle('favorites-enabled', FavoritesRollout.enabled);
 	useDesktopAllowTransparency(isNative);
 	useWindowEventListeners();
 	useRemScaleTracking();
@@ -242,7 +242,7 @@ export const AppWrapper = observer(({children}: AppWrapperProps) => {
 		<LayoutVariantProvider value={layoutVariantContextValue} data-flx="app.app.app-wrapper.layout-variant-provider">
 			<SVGMasks data-flx="app.app.app-wrapper.svg-masks" />
 			<VoiceLiveKitRoot data-flx="app.app.app-wrapper.voice-live-kit-root">
-				{isNative && !useSystemTitleBar && !isRootDocumentFullscreen && (
+				{isNative && (!useSystemTitleBar || isDesktopTabsView()) && !isRootDocumentFullscreen && (
 					<NativeTitlebar platform={platform} data-flx="app.app.app-wrapper.native-titlebar" />
 				)}
 				<div ref={ringsContainerRef} className={styles.appContainer} data-flx="app.app.app-wrapper.app-container">

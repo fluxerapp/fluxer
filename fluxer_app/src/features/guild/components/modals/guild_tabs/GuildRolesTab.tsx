@@ -9,6 +9,10 @@ import {MobileRoleList} from '@app/features/guild/components/modals/guild_tabs/g
 import {RoleEditor} from '@app/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleEditor';
 import {RoleSidebar} from '@app/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleSidebar';
 import {
+	getRoleSelfAssignableBlock,
+	getSelfAssignableRoleContext,
+} from '@app/features/guild/components/modals/guild_tabs/guild_roles_tab/SelfAssignableRoleBlock';
+import {
 	applyRoleUpdate,
 	GUILD_ROLES_TAB_ID,
 	type RoleUpdate,
@@ -20,14 +24,9 @@ import {
 import type {GuildRole} from '@app/features/guild/models/GuildRole';
 import Guilds from '@app/features/guild/state/Guilds';
 import {createSubmittableRoleOrderIds} from '@app/features/guild/utils/GuildRoleOrderUtils';
-import {
-	getRoleSelfAssignableBlock,
-	getSelfAssignableRoleContext,
-	isRoleSelfAssignable,
-} from '@app/features/guild/utils/SelfAssignableRoles';
+import {isRoleSelfAssignable} from '@app/features/guild/utils/SelfAssignableRoles';
 import {CANCEL_DESCRIPTOR, TRY_AGAIN_IN_A_MOMENT_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import GuildMembers from '@app/features/member/state/GuildMembers';
-import PollsRollout from '@app/features/messaging/state/PollsRollout';
 import Permission from '@app/features/permissions/state/Permission';
 import PermissionLayout from '@app/features/permissions/state/PermissionLayout';
 import * as PermissionUtils from '@app/features/permissions/utils/PermissionUtils';
@@ -251,11 +250,9 @@ const GuildRolesTab: React.FC<{guildId: string}> = observer(({guildId}) => {
 	}, [selectedRole, roleUpdates]);
 	const threadsActive = ThreadGuilds.isActive(guildId);
 	const stagesActive = StageChannels.isGuildEnabled(guildId);
-	const pollsActive = PollsRollout.isActiveIn(guildId);
 	const permissionSpecs = useMemo(
-		() =>
-			PermissionUtils.generatePermissionSpec(i18n, {threads: threadsActive, stages: stagesActive, polls: pollsActive}),
-		[i18n.locale, threadsActive, stagesActive, pollsActive],
+		() => PermissionUtils.generatePermissionSpec(i18n, {threads: threadsActive, stages: stagesActive}),
+		[i18n.locale, threadsActive, stagesActive],
 	);
 	const filteredPermissionSpecs = useMemo(() => {
 		if (!permissionSearchQuery) return permissionSpecs;

@@ -538,13 +538,10 @@ export const ERROR_I18N_MESSAGES = {
 	'media_and_memes.favorite_meme_not_found': "Saved media wasn't found.",
 	'media_and_memes.max_favorite_meme_tags_exceeded':
 		'You can only add up to {limit, plural, one {# tag} other {# tags}} per saved media item.',
-	'media_and_memes.max_favorite_memes_reached':
-		"You can't have more than {count, plural, one {# saved media item} other {# saved media items}}.",
 	'media_and_memes.media_already_in_favorites': 'This media is already in your saved media.',
 	'media_and_memes.media_metadata_error': 'Media metadata error.',
 	'media_and_memes.unknown_favorite_meme': 'Unknown saved media.',
 	'favorites.item_unavailable': 'The original of this favorite is no longer available.',
-	'favorites.unavailable': "Favorites isn't available yet.",
 	'favorites.unknown_item': "That favorite wasn't found.",
 	'favorites.file_mismatch': "That file isn't the one this favorite had.",
 	'messages.cannot_delete_more_than_100':
@@ -595,8 +592,6 @@ export const ERROR_I18N_MESSAGES = {
 	'misc_limits.max_applications_reached':
 		"You can't have more than {limit, plural, one {# application} other {# applications}}.",
 	'misc_limits.max_badges_reached': 'The limit is {count, plural, one {# badge} other {# badges}}.',
-	'misc_limits.max_bookmarks_reached':
-		"You can't have more than {count, plural, one {# bookmark} other {# bookmarks}}.",
 	'misc_limits.max_category_channels_reached':
 		"You can't have more than {count, plural, one {# category channel} other {# category channels}}.",
 	'misc_limits.max_friends_reached': "You can't have more than {count, plural, one {# friend} other {# friends}}.",
@@ -695,19 +690,21 @@ export const ERROR_I18N_MESSAGES = {
 	'roles.cannot_reorder_everyone_role': "You can't reorder the @everyone role.",
 	'roles.cannot_set_everyone_hoist': "You can't set hoist position for the @everyone role.",
 	'roles.cannot_set_everyone_icon': "The @everyone role can't have an icon.",
-	'roles.duplicate_self_assignable_role': 'Each role can only be in one self-assignable role section.',
+	'roles.duplicate_self_assignable_role': '{role} is already in another section. A role can be in one section.',
 	'roles.icon_and_emoji_exclusive': 'A role can have an image icon or an emoji, not both.',
 	'roles.icon_source_and_icon_exclusive': 'Set a role icon or copy one from another role, not both.',
 	'roles.invalid_role_id': 'Invalid role ID: {roleId}.',
+	'roles.managed_role_cannot_be_assigned':
+		"This role belongs to a bot. It can't be added to or removed from members by hand.",
+	'roles.managed_role_cannot_be_deleted': 'This role belongs to a bot. Remove the bot from the community to delete it.',
 	'roles.max_self_assigned_roles_reached':
 		"You can't have more than {count, plural, one {# role} other {# roles}} from this section.",
 	'roles.parse_and_users_or_roles_cannot_be_used_together':
 		"You can't use `parse` together with `allowed_mentions.users` or `allowed_mentions.roles`.",
-	'roles.self_assignable_role_above_moderator_roles':
-		'Self-assignable roles must be below every role with moderation permissions.',
-	'roles.self_assignable_role_has_elevated_permissions':
-		"Roles with moderation or admin permissions can't be self-assignable.",
-	'roles.self_assignable_roles_unavailable': "Self-assignable roles aren't available in this community.",
+	'roles.self_assignable_role_above_editor':
+		"You can't add {role} or show its section to more members. It's at or above your highest role.",
+	'roles.self_assignable_role_managed': "{role} belongs to a bot, so it can't be on the Roles page.",
+	'roles.self_assignable_roles_unavailable': "The Roles page isn't available in this community.",
 	'stages.cannot_be_peer_to_peer': 'Stages always connect through a voice server.',
 	'stages.cannot_change_channel_type': "Voice channels and stages can't be converted into each other.",
 	'stages.channel_must_be_stage': "This channel isn't a stage.",
@@ -797,7 +794,6 @@ export const ERROR_I18N_MESSAGES = {
 	'urls.url_must_use_https': 'URL must start with https://.',
 	'urls.url_not_publicly_routable': 'URL must resolve to a publicly routable address.',
 	'usernames_and_tags.discriminator_invalid_format': 'Discriminator must be {min} to {max} digits.',
-	'usernames_and_tags.tag_style_requires_email_sign_in': 'Tags are only available when people sign in with email.',
 	'usernames_and_tags.discriminator_not_supported_on_instance':
 		"This instance doesn't use tags. Your username is unique on its own.",
 	'usernames_and_tags.discriminator_out_of_range': 'Discriminator must be between {min} and {max}.',

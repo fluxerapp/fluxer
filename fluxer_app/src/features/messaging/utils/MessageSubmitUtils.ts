@@ -27,7 +27,6 @@ interface MessageSubmitData {
 	referencedMessage?: Message | null;
 	replyMentioning?: boolean;
 	stickers?: Array<MessageStickerItem>;
-	favoriteMemeId?: string;
 	poll?: MessageCreatePoll;
 }
 

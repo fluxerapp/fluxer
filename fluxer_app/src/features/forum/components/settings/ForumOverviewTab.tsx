@@ -31,7 +31,6 @@ import {
 } from '@app/features/forum/utils/ForumChannelUtils';
 import * as D from '@app/features/forum/utils/ForumMessageDescriptors';
 import Guilds from '@app/features/guild/state/Guilds';
-import PollsRollout from '@app/features/messaging/state/PollsRollout';
 import Permission from '@app/features/permissions/state/Permission';
 import {ThreadDefaultsSection} from '@app/features/threads/components/ThreadDefaultsSection';
 import ThreadGuilds from '@app/features/threads/state/ThreadGuilds';
@@ -377,17 +376,15 @@ const ForumOverviewForm = observer(({forum}: {forum: Channel}) => {
 						data-flx="forum.settings.forum-overview-tab.forum-overview-form.thread-defaults-section"
 					/>
 				</div>
-				{PollsRollout.isActiveIn(forum.guildId) && (
-					<div
-						className={overviewStyles.settingsGroup}
-						data-flx="forum.settings.forum-overview-tab.forum-overview-form.div--anonymous-votes"
-					>
-						<AnonymousVotesSwitch
-							form={sharedForm}
-							data-flx="forum.settings.forum-overview-tab.forum-overview-form.anonymous-votes-switch"
-						/>
-					</div>
-				)}
+				<div
+					className={overviewStyles.settingsGroup}
+					data-flx="forum.settings.forum-overview-tab.forum-overview-form.div--anonymous-votes"
+				>
+					<AnonymousVotesSwitch
+						form={sharedForm}
+						data-flx="forum.settings.forum-overview-tab.forum-overview-form.anonymous-votes-switch"
+					/>
+				</div>
 				<div
 					className={overviewStyles.settingsGroup}
 					data-flx="forum.settings.forum-overview-tab.forum-overview-form.div--6"

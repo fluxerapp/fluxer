@@ -9,13 +9,9 @@ import type {GifPickerState} from '@app/features/channel/components/pickers/gif/
 import type {GifPickerGridItemData} from '@app/features/channel/components/pickers/gif/GifPickerTypes';
 import {computeMasonryColumns} from '@app/features/channel/components/pickers/shared/ComputeColumns';
 import {MasonryVirtualGrid} from '@app/features/channel/components/pickers/shared/MasonryVirtualGrid';
-import ExpressionPicker from '@app/features/emoji/state/ExpressionPicker';
 import type {Gif} from '@app/features/expressions/commands/GifCommands';
-import type {FavoriteMeme} from '@app/features/expressions/models/FavoriteMeme';
-import FavoriteGif from '@app/features/expressions/state/FavoriteGif';
-import FavoriteMemes from '@app/features/expressions/state/FavoriteMemes';
 import FavoriteItems from '@app/features/favorites/state/FavoriteItems';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
+import FavoritesPickerSettings from '@app/features/favorites/state/FavoritesPickerSettings';
 import {favoritesGifEntries} from '@app/features/favorites/utils/FavoriteTargets';
 import {FAVORITES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import AttachmentUrlRefresher from '@app/features/messaging/state/AttachmentUrlRefresher';
@@ -26,8 +22,6 @@ import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 import {useCallback, useMemo} from 'react';
-
-const NO_MEMES: ReadonlyArray<FavoriteMeme> = [];
 
 const TRENDING_GIFS_DESCRIPTOR = msg({
 	message: 'Trending GIFs',
@@ -56,14 +50,13 @@ export const GifPickerGrid = observer(
 	}) => {
 		const {i18n} = useLingui();
 		const columns = computeMasonryColumns(viewportWidth, {minColumns: 2});
-		const favoritesEnabled = FavoritesRollout.enabled;
-		const heldItems = favoritesEnabled ? FavoriteItems.items : null;
-		const favoritesGifs = useMemo(() => (heldItems ? favoritesGifEntries(heldItems) : null), [heldItems]);
-		const favoriteMemes = favoritesEnabled ? NO_MEMES : FavoriteMemes.memes;
-		const favoriteMemesVersion = favoriteMemes.length;
-		const favoriteGifs = favoritesGifs ?? FavoriteGif.favoriteGifs;
+		const heldItems = FavoriteItems.items;
+		const providerOnly = FavoritesPickerSettings.gifsProviderOnly;
+		const favoriteGifs = useMemo(
+			() => favoritesGifEntries(FavoritesPickerSettings.gifPickerItems(heldItems)),
+			[heldItems, providerOnly],
+		);
 		const favoriteGifsVersion = favoriteGifs.length;
-		const useSavedMediaForGifFavorites = !favoritesEnabled && FavoriteGif.saveGifFavoritesAsSavedMedia;
 		const attachmentUrlRevision = AttachmentUrlRefresher.revision;
 		const data: Array<GifPickerGridItemData> = useMemo(() => {
 			let surface: 'favorites' | 'featured' | 'results' = 'results';
@@ -80,8 +73,6 @@ export const GifPickerGrid = observer(
 				featured: store.featured,
 				gifs: store.gifsToRender,
 				favoriteGifs,
-				favoriteMemes,
-				useSavedMediaForGifFavorites,
 				includeFavoritesTile: selectGif == null,
 				featuredFavoritePreviewSeed: store.featuredFavoritePreviewSeed,
 				favoriteTitle: i18n._(FAVORITES_DESCRIPTOR),
@@ -94,11 +85,8 @@ export const GifPickerGrid = observer(
 			store.gifsToRender,
 			store.featured,
 			columns,
-			favoriteMemesVersion,
-			favoriteMemes,
 			favoriteGifsVersion,
 			favoriteGifs,
-			useSavedMediaForGifFavorites,
 			selectGif,
 			store.featuredFavoritePreviewSeed,
 			i18n.locale,
@@ -107,15 +95,7 @@ export const GifPickerGrid = observer(
 		const itemKeys = useMemo(() => data.filter((item) => item.type !== 'skeleton').map((item) => item.key), [data]);
 		const itemByKey = useMemo(() => new Map(data.map((item) => [item.key, item])), [data]);
 		const handleShowFavorites = useCallback(() => {
-			if (
-				!FavoritesRollout.enabled &&
-				FavoriteGif.saveGifFavoritesAsSavedMedia &&
-				FavoriteGif.favoriteGifs.length === 0
-			) {
-				ExpressionPicker.setTab('memes');
-			} else {
-				store.goToFavorites();
-			}
+			store.goToFavorites();
 		}, [store]);
 		const handleSelectByKey = useCallback(
 			(itemKey: string, shiftKey: boolean) => {

@@ -49,7 +49,7 @@
 		"expiry": "Tämä koodi vanhenee {minutes, plural, one {# minuutin} other {# minuutin}} kuluttua.",
 		"footer_reason": "Sait tämän sähköpostin, koska tämä osoite syötettiin digipalvelusäädöksen mukaiselle ilmoituslomakkeelle {product_name}-palvelussa.",
 		"intro": "Lähetä digipalvelusäädöksen mukainen ilmoituksesi {product_name}-palveluun tällä koodilla.",
-		"note": "Jos et pyytänyt tätä, voit jättää tämän sähköpostin huomiotta.",
+		"note": "Jos et pyytänyt tätä, voit jättää tämän sähköpostin huomiotta.\nTähän sähköpostiin ei tarvitse vastata.",
 		"signoff": "{product_name}-turvallisuustiimi",
 		"subject": "{product_name}-koodisi digipalvelusäädöksen mukaiseen ilmoitukseen"
 	},
@@ -57,7 +57,7 @@
 		"expiry": "Tämä koodi vanhenee {minutes, plural, one {# minuutin} other {# minuutin}} kuluttua.",
 		"footer_reason": "Sait tämän sähköpostin, koska tämä osoite syötettiin uudeksi sähköpostiosoitteeksi {product_name}-tilille.",
 		"intro": "Vahvista uusi sähköpostiosoitteesi syöttämällä tämä koodi sovellukseen.",
-		"note": "Jos et pyytänyt tätä, voit jättää tämän sähköpostin huomiotta.",
+		"note": "Jos et pyytänyt tätä, voit jättää tämän sähköpostin huomiotta.\nTähän sähköpostiin ei tarvitse vastata.",
 		"signoff": "{product_name}-tiimi",
 		"subject": "Vahvista uusi {product_name}-sähköpostiosoitteesi"
 	},
@@ -65,7 +65,7 @@
 		"expiry": "Tämä koodi vanhenee {minutes, plural, one {# minuutin} other {# minuutin}} kuluttua.",
 		"footer_reason": "Sait tämän sähköpostin, koska joku pyysi vaihtamaan sähköpostiosoitetta {product_name}-tililläsi.",
 		"intro": "Syötä tämä koodi sovellukseen, niin voit vaihtaa {product_name}-tilisi sähköpostiosoitteen.",
-		"note": "Jos et pyytänyt tätä, vaihda salasanasi heti.",
+		"note": "Jos et pyytänyt tätä, vaihda salasanasi heti.\nTähän sähköpostiin ei tarvitse vastata.",
 		"signoff": "{product_name}-tiimi",
 		"subject": "Vahvista sähköpostiosoitteen muutos {product_name}-tilillä"
 	},
@@ -73,9 +73,9 @@
 		"cta": "Peru muutos ja suojaa tili",
 		"footer_reason": "Sait tämän sähköpostin, koska se oli {product_name}-tilisi sähköpostiosoite ennen muutosta.",
 		"intro": "Sähköpostiosoitteesi {product_name}-tilillä on vaihdettu.",
-		"lead": "Jos et tehnyt tätä, peru muutos ja suojaa tilisi.",
+		"lead": "Jos et tehnyt tätä, peru muutos ja suojaa tilisi napsauttamalla alla olevaa painiketta.",
 		"new_email_label": "Uusi sähköpostiosoite",
-		"note": "Tämä palauttaa aiemman sähköpostiosoitteesi, kirjaa sinut ulos kaikkialta, poistaa kaksivaiheisen todennuksen käytöstä ja pyytää sinua asettamaan uuden salasanan.",
+		"note": "Tämä palauttaa aiemman sähköpostiosoitteesi, kirjaa sinut ulos kaikkialta, poistaa kaksivaiheisen todennuksen käytöstä ja pyytää sinua asettamaan uuden salasanan.\nJos teit muutoksen itse, sinun ei tarvitse tehdä mitään eikä vastata tähän sähköpostiin.",
 		"signoff": "{product_name}-turvallisuustiimi",
 		"subject": "{product_name}-tilisi sähköpostiosoite vaihdettiin"
 	},
@@ -83,8 +83,8 @@
 		"cta": "Vahvista sähköpostiosoite",
 		"expiry": "Tämä linkki vanhenee 24 tunnin kuluttua.",
 		"footer_reason": "Sait tämän sähköpostin, koska tätä osoitetta käytettiin {product_name}-tilille.",
-		"intro": "Viimeistele {product_name}-tilisi luominen vahvistamalla tämä sähköpostiosoite.",
-		"note": "Jos et luonut {product_name}-tiliä, voit jättää tämän sähköpostin huomiotta.",
+		"intro": "Vahvista sähköpostiosoitteesi ja viimeistele {product_name}-tilisi luominen napsauttamalla alla olevaa painiketta.",
+		"note": "Jos et luonut {product_name}-tiliä, voit jättää tämän sähköpostin huomiotta.\nTähän sähköpostiin ei tarvitse vastata.",
 		"signoff": "{product_name}-tiimi",
 		"subject": "Vahvista sähköpostiosoitteesi {product_name}-tilillä"
 	},
@@ -92,7 +92,7 @@
 		"expiry": "Tämä koodi vanhenee {minutes, plural, one {# minuutin} other {# minuutin}} kuluttua.",
 		"footer_reason": "Sait tämän sähköpostin, koska tämä osoite lisättiin {product_name}-tilille.",
 		"intro": "Vahvista sähköpostiosoitteesi syöttämällä tämä koodi sovellukseen.",
-		"note": "Älä jaa tätä koodia kenellekään. {product_name}-henkilöstö ei koskaan pyydä sitä. Jos et lisännyt tätä sähköpostiosoitetta tilille, voit jättää tämän sähköpostin huomiotta.",
+		"note": "Älä jaa tätä koodia kenellekään. {product_name}-henkilöstö ei koskaan pyydä sitä. Jos et lisännyt tätä sähköpostiosoitetta tilille, voit jättää tämän sähköpostin huomiotta.\nTähän sähköpostiin ei tarvitse vastata.",
 		"signoff": "{product_name}-tiimi",
 		"subject": "{product_name}-sähköpostiosoitteesi vahvistuskoodi"
 	},
@@ -157,9 +157,9 @@
 		"footer_reason": "Sait tämän sähköpostin, koska joku yritti kirjautua {product_name}-tilillesi uudesta IP-osoitteesta.",
 		"intro": "Joku yritti kirjautua {product_name}-tilillesi uudesta IP-osoitteesta.",
 		"ip_label": "IP-osoite",
-		"lead": "Jos se olit sinä, hyväksy tämä IP-osoite.",
+		"lead": "Jos se olit sinä, hyväksy tämä IP-osoite ja viimeistele kirjautuminen napsauttamalla alla olevaa painiketta.",
 		"location_label": "Sijainti",
-		"note": "Jos se et ollut sinä, vaihda salasanasi heti.",
+		"note": "Jos se et ollut sinä, vaihda salasanasi heti.\nTähän sähköpostiin ei tarvitse vastata.",
 		"signoff": "{product_name}-tiimi",
 		"subject": "Hyväksy {product_name}-kirjautuminen uudesta IP-osoitteesta"
 	},
@@ -167,7 +167,7 @@
 		"expiry": "Tämä koodi vanhenee {minutes, plural, one {# minuutin} other {# minuutin}} kuluttua.",
 		"footer_reason": "Sait tämän sähköpostin, koska joku pyysi nähdä {product_name}-tilisi varakoodit.",
 		"intro": "Syötä tämä koodi sovellukseen, niin näet {product_name}-varakoodisi.",
-		"note": "Jos et pyytänyt tätä, jollakulla voi olla pääsy tilillesi. Vaihda salasanasi heti.",
+		"note": "Jos et pyytänyt tätä, jollakulla voi olla pääsy tilillesi. Vaihda salasanasi heti.\nTähän sähköpostiin ei tarvitse vastata.",
 		"signoff": "{product_name}-tiimi",
 		"subject": "Vahvista pääsy {product_name}-tilisi varakoodeihin"
 	},
@@ -175,7 +175,7 @@
 		"expiry": "Tämä koodi vanhenee {minutes, plural, one {# minuutin} other {# minuutin}} kuluttua.",
 		"footer_reason": "Sait tämän sähköpostin, koska joku pyysi vaihtamaan {product_name}-tilisi salasanan.",
 		"intro": "Syötä tämä koodi sovellukseen, niin voit vaihtaa {product_name}-salasanasi.",
-		"note": "Jos et pyytänyt tätä, jollakulla voi olla pääsy tilillesi. Vaihda salasanasi heti ja ota kaksivaiheinen todennus käyttöön.",
+		"note": "Jos et pyytänyt tätä, jollakulla voi olla pääsy tilillesi. Vaihda salasanasi heti ja ota kaksivaiheinen todennus käyttöön.\nTähän sähköpostiin ei tarvitse vastata.",
 		"signoff": "{product_name}-tiimi",
 		"subject": "Vahvista salasanan muutos {product_name}-tilillä"
 	},
@@ -183,10 +183,10 @@
 		"cta": "Aseta uusi salasana",
 		"expiry": "Tämä linkki vanhenee tunnin kuluttua.",
 		"footer_reason": "Sait tämän sähköpostin, koska {product_name}-tilisi salasanan nollausta pyydettiin.",
-		"intro": "Pyysit {product_name}-salasanasi nollaamista.",
+		"intro": "Pyysit {product_name}-salasanasi nollaamista. Aseta uusi salasana napsauttamalla alla olevaa painiketta.",
 		"ip_label": "IP-osoite",
 		"location_label": "Sijainti",
-		"note": "Jos et pyytänyt tätä, voit jättää tämän sähköpostin huomiotta.",
+		"note": "Jos et pyytänyt tätä, voit jättää tämän sähköpostin huomiotta.\nTähän sähköpostiin ei tarvitse vastata.",
 		"signoff": "{product_name}-tiimi",
 		"subject": "Nollaa {product_name}-salasanasi"
 	},
@@ -360,7 +360,7 @@
 		"expiry": "Tämä koodi vanhenee {minutes, plural, one {# minuutin} other {# minuutin}} kuluttua.",
 		"footer_reason": "Sait tämän sähköpostin, koska {product_name}-tiliisi tehtävä muutos vaati vahvistuskoodin.",
 		"intro": "Syötä tämä koodi sovellukseen ja vahvista, että se olet sinä, ennen kuin teet muutoksia tiliisi.",
-		"note": "Älä jaa tätä koodia kenellekään. {product_name}-henkilöstö ei koskaan pyydä sitä. Jos et pyytänyt sitä, joku voi käyttää tiliäsi. Kirjaudu ulos kaikista istunnoista ja tarkista tilisi suojaus.",
+		"note": "Älä jaa tätä koodia kenellekään. {product_name}-henkilöstö ei koskaan pyydä sitä. Jos et pyytänyt sitä, joku voi käyttää tiliäsi. Kirjaudu ulos kaikista istunnoista ja tarkista tilisi suojaus.\nTähän sähköpostiin ei tarvitse vastata.",
 		"signoff": "{product_name}-tiimi",
 		"subject": "{product_name}-vahvistuskoodisi"
 	},
@@ -400,7 +400,7 @@
 	"self_deletion_scheduled": {
 		"footer_reason": "Sait tämän sähköpostin, koska pyysit {product_name}-tilisi poistamista.",
 		"intro": "Pyyntösi mukaisesti poistamme {product_name}-tilisi {deletionDate, date, long}.",
-		"note": "Jos et pyytänyt tätä, peru poisto kirjautumalla sisään ennen sitä ja vaihda salasanasi.",
+		"note": "Jos et pyytänyt tätä, peru poisto kirjautumalla sisään ennen sitä ja vaihda salasanasi.\nJos pyysit sitä, sinun ei tarvitse tehdä mitään eikä vastata tähän sähköpostiin.",
 		"signoff": "{product_name}-tiimi",
 		"subject": "{product_name}-tilisi poistetaan {deletionDate, date, long}"
 	},
@@ -410,7 +410,7 @@
 		"footer_reason": "Sait tämän sähköpostin, koska joku pyysi kirjautumista {product_name}-palveluun tällä osoitteella.",
 		"intro": "Kirjaudu {product_name}-palveluun tällä koodilla.",
 		"location_label": "Pyynnön sijainti",
-		"note": "Älä jaa tätä koodia kenellekään. {product_name}-henkilöstö ei koskaan pyydä sitä. Jos et yrittänyt kirjautua sisään, voit jättää tämän sähköpostin huomiotta.",
+		"note": "Älä jaa tätä koodia kenellekään. {product_name}-henkilöstö ei koskaan pyydä sitä. Jos et yrittänyt kirjautua sisään, voit jättää tämän sähköpostin huomiotta.\nTähän sähköpostiin ei tarvitse vastata.",
 		"signoff": "{product_name}-tiimi",
 		"subject": "{product_name}-kirjautumiskoodisi"
 	},
@@ -420,7 +420,7 @@
 		"footer_reason": "Sait tämän sähköpostin, koska joku pyysi luomaan {product_name}-tilin tällä osoitteella.",
 		"intro": "Viimeistele {product_name}-tilisi luominen tällä koodilla.",
 		"location_label": "Pyynnön sijainti",
-		"note": "Älä jaa tätä koodia kenellekään. {product_name}-henkilöstö ei koskaan pyydä sitä. Jos et yrittänyt luoda tiliä, voit jättää tämän sähköpostin huomiotta.",
+		"note": "Älä jaa tätä koodia kenellekään. {product_name}-henkilöstö ei koskaan pyydä sitä. Jos et yrittänyt luoda tiliä, voit jättää tämän sähköpostin huomiotta.\nTähän sähköpostiin ei tarvitse vastata.",
 		"signoff": "{product_name}-tiimi",
 		"subject": "{product_name}-rekisteröitymiskoodisi"
 	}

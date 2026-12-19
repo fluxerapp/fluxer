@@ -30,7 +30,9 @@ import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
+import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {formatRoundedPercentage} from '@app/features/ui/utils/PercentageFormatting';
+import {getFormattedDateTimeWithSeconds} from '@app/features/user/utils/DateFormatting';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {PollResultsVisibility, pollResultsVisible} from '@fluxer/constants/src/PollConstants';
@@ -64,6 +66,16 @@ const SELECT_ONE_OR_MORE_ANSWERS_DESCRIPTOR = msg({
 const POLL_CLOSED_DESCRIPTOR = msg({
 	message: 'Poll closed',
 	comment: 'Footer text on a poll that no longer takes votes.',
+});
+const POLL_CLOSES_AT_DESCRIPTOR = msg({
+	message: 'Closes {dateTime}',
+	comment:
+		'Tooltip on the time left of an open poll. {dateTime} is the full end date and time, for example Friday, 18 December 2026 17:53:00.',
+});
+const POLL_CLOSED_AT_DESCRIPTOR = msg({
+	message: 'Closed {dateTime}',
+	comment:
+		'Tooltip on the closed text of a poll. {dateTime} is the full date and time the poll closed, for example Friday, 18 December 2026 17:53:00.',
 });
 const VOTE_DESCRIPTOR = msg({
 	message: 'Vote',
@@ -134,6 +146,7 @@ function usePollStatus(messageId: string): PollStatus | undefined {
 
 interface PollClock {
 	closed: boolean;
+	endsAt: number | null;
 	remaining: number;
 	sync: () => void;
 }
@@ -148,7 +161,7 @@ function usePollClock(status: PollStatus | undefined): PollClock {
 		return () => window.clearTimeout(timer);
 	}, [closed, remaining]);
 	const sync = useCallback(() => setNow(Date.now()), []);
-	return {closed, remaining, sync};
+	return {closed, endsAt: status?.expiresAt ?? null, remaining, sync};
 }
 
 interface PollAnswerEmojiProps {
@@ -165,6 +178,44 @@ const PollAnswerEmoji = ({answer}: PollAnswerEmojiProps) =>
 		/>
 	) : null;
 
+interface PollEndTimeProps {
+	endsAt: number;
+	label: string;
+	description: string;
+	descriptionId: string;
+	focusable: boolean;
+}
+
+const PollEndTime = ({endsAt, label, description, descriptionId, focusable}: PollEndTimeProps) => {
+	const time = (
+		<time
+			dateTime={new Date(endsAt).toISOString()}
+			tabIndex={focusable ? 0 : undefined}
+			aria-describedby={descriptionId}
+			className={styles.status}
+			data-flx="channel.poll.status"
+		>
+			{label}
+		</time>
+	);
+	return (
+		<>
+			{focusable ? (
+				<FocusRing offset={-2} data-flx="channel.poll.status-focus-ring">
+					<Tooltip text={description} delay={750} maxWidth="none" ariaHidden data-flx="channel.poll.status-tooltip">
+						{time}
+					</Tooltip>
+				</FocusRing>
+			) : (
+				time
+			)}
+			<span id={descriptionId} className={styles.srOnly} data-flx="channel.poll.status-end-time">
+				{description}
+			</span>
+		</>
+	);
+};
+
 interface PollProps {
 	message: Message;
 	poll: MessagePoll;
@@ -173,8 +224,9 @@ interface PollProps {
 export const Poll = observer(({message, poll}: PollProps) => {
 	const {i18n} = useLingui();
 	const questionId = useId();
+	const endTimeId = useId();
 	const counts = useCountedSetItems(MessagePollVotes, message.id);
-	const {closed, remaining, sync: syncClock} = usePollClock(usePollStatus(message.id));
+	const {closed, endsAt, remaining, sync: syncClock} = usePollClock(usePollStatus(message.id));
 	const {answers, total, hasVoted} = useMemo(() => getPollState(poll, counts, closed), [poll, counts, closed]);
 	const myVotes = useMemo(() => answers.filter((answer) => answer.me).map((answer) => answer.answerId), [answers]);
 	const [selection, setSelection] = useState<ReadonlyArray<number>>(myVotes);
@@ -546,9 +598,20 @@ export const Poll = observer(({message, poll}: PollProps) => {
 						<span data-flx="channel.poll.total-votes">{i18n._(POLL_VOTE_COUNT_DESCRIPTOR, {count: total})}</span>
 					)}
 					<span className={styles.separator} aria-hidden={true} data-flx="channel.poll.separator" />
-					<span data-flx="channel.poll.status">
-						{closed ? i18n._(POLL_CLOSED_DESCRIPTOR) : formatPollTimeLeft(i18n, remaining)}
-					</span>
+					{endsAt === null ? (
+						<span data-flx="channel.poll.status">{i18n._(POLL_CLOSED_DESCRIPTOR)}</span>
+					) : (
+						<PollEndTime
+							endsAt={endsAt}
+							label={closed ? i18n._(POLL_CLOSED_DESCRIPTOR) : formatPollTimeLeft(i18n, remaining)}
+							description={i18n._(closed ? POLL_CLOSED_AT_DESCRIPTOR : POLL_CLOSES_AT_DESCRIPTOR, {
+								dateTime: getFormattedDateTimeWithSeconds(endsAt),
+							})}
+							descriptionId={endTimeId}
+							focusable={!isMobile}
+							data-flx="channel.poll.poll-end-time"
+						/>
+					)}
 				</div>
 				{canVote && (
 					<div className={styles.footerActions} data-flx="channel.poll.footer-actions">

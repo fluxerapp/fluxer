@@ -4,7 +4,11 @@ import {randomUUID} from 'node:crypto';
 import type {UserID} from '@app/api/BrandedTypes';
 import {Db, type DbOp} from '@app/api/database/CassandraTypes';
 import type {FavoritesStateRow} from '@app/api/database/types/FavoritesTypes';
-import {getFavoritesConfig} from '@app/api/favorites/FavoritesConfig';
+import {
+	FAVORITES_RAM_HYSTERESIS,
+	FAVORITES_RAM_LIMIT,
+	favoritesBackfillEpoch,
+} from '@app/api/favorites/FavoritesConfig';
 import type {FavoritesRepository} from '@app/api/favorites/FavoritesRepository';
 import type {FavoritesMode, FavoritesStateResponse} from '@fluxer/schema/src/domains/favorites/FavoritesSchemas';
 
@@ -63,9 +67,8 @@ function applyPatch(row: FavoritesStateRow, patch: StatePatch): FavoritesStateRo
 }
 
 export function nextMode(itemCount: bigint, current: string | null): FavoritesMode {
-	const {ram_limit: limit, ram_hysteresis: hysteresis} = getFavoritesConfig();
-	if (itemCount > BigInt(limit)) return 'server';
-	if (itemCount < BigInt(Math.max(0, limit - hysteresis))) return 'local';
+	if (itemCount > BigInt(FAVORITES_RAM_LIMIT)) return 'server';
+	if (itemCount < BigInt(Math.max(0, FAVORITES_RAM_LIMIT - FAVORITES_RAM_HYSTERESIS))) return 'local';
 	return current === 'server' ? 'server' : 'local';
 }
 
@@ -193,7 +196,7 @@ export class FavoritesStateStore {
 }
 
 export function currentBackfillVersion(): number {
-	return FAVORITES_BACKFILL_VERSION + getFavoritesConfig().backfill_epoch;
+	return FAVORITES_BACKFILL_VERSION + favoritesBackfillEpoch();
 }
 
 export function isBackfilled(state: FavoritesStateRow): boolean {
@@ -205,7 +208,7 @@ export function stateToResponse(state: FavoritesStateRow): FavoritesStateRespons
 		version: (state.collection_version ?? 0n).toString(),
 		mode: (state.mode === 'server' ? 'server' : 'local') as FavoritesMode,
 		total: Number(state.item_count ?? 0n),
-		ram_limit: getFavoritesConfig().ram_limit,
+		ram_limit: FAVORITES_RAM_LIMIT,
 		ready: isBackfilled(state),
 	};
 }

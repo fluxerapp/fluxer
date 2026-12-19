@@ -6031,6 +6031,63 @@
 				}
 			}
 		},
+		"/admin/instance/tag-style": {
+			"post": {
+				"operationId": "change_admin_instance_tag_style",
+				"tags": ["Admin"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/TagStyleChangeResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Change the tag style",
+				"description": "Previews or starts moving every account to a tag style. Requires the INSTANCE_CONFIG_UPDATE and USER_UPDATE_USERNAME permissions.",
+				"security": [{"adminApiKey": []}],
+				"requestBody": {
+					"required": true,
+					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/TagStyleChangeRequest"}}}
+				}
+			}
+		},
 		"/admin/invites/{invite_code}": {
 			"delete": {
 				"operationId": "delete_admin_invite",
@@ -9909,6 +9966,68 @@
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/AdminUserEmailUpdateRequest"}}}
 				}
+			}
+		},
+		"/admin/users/{user_id}/email-bounce": {
+			"delete": {
+				"operationId": "clear_admin_user_email_bounce",
+				"tags": ["Admin"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/UserMutationResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Clear user email bounce",
+				"description": "Clears the bounce recorded for the email address of a user without marking the address as verified. Requires the USER_UPDATE_EMAIL_BOUNCE permission and an audit log reason.",
+				"security": [{"adminApiKey": []}],
+				"parameters": [
+					{
+						"name": "user_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the user", "allOf": [{"$ref": "#/components/schemas/SnowflakeType"}]},
+						"description": "The ID of the user"
+					}
+				]
 			}
 		},
 		"/admin/users/{user_id}/email-verification": {
@@ -14614,7 +14733,7 @@
 				"type": "object",
 				"properties": {
 					"acls": {
-						"maxItems": 119,
+						"maxItems": 120,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/AdminAclType"},
 						"description": "List of access control permissions to assign"
@@ -14774,6 +14893,7 @@
 					"user:update:bot_status",
 					"user:update:dob",
 					"user:update:email",
+					"user:update:email_bounce",
 					"user:update:flags",
 					"user:update:mfa",
 					"user:update:profile",
@@ -16310,14 +16430,12 @@
 							"guild_visit_history_days_unverified",
 							"max_attachments_per_message",
 							"max_bio_length",
-							"max_bookmarks",
 							"max_bot_attachment_file_size",
 							"max_camera_resolution",
 							"max_channels_per_category",
 							"max_custom_backgrounds",
 							"max_embeds_per_message",
 							"max_favorite_meme_tags",
-							"max_favorite_memes",
 							"max_group_dm_recipients",
 							"max_group_dms_per_user",
 							"max_guild_channels",
@@ -16417,6 +16535,35 @@
 					}
 				},
 				"required": ["jobs", "next_cursor"],
+				"additionalProperties": false
+			},
+			"TagStyleChangeRequest": {
+				"type": "object",
+				"properties": {
+					"tag_style": {
+						"description": "The tag style to move every account to",
+						"allOf": [{"$ref": "#/components/schemas/TagStyleSchema"}]
+					},
+					"dry_run": {
+						"type": "boolean",
+						"description": "Whether to only count and sample the accounts that would change"
+					},
+					"preview_job_id": {
+						"description": "A finished preview for the same tag style, used as the progress total of the change",
+						"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
+					}
+				},
+				"required": ["tag_style", "dry_run"]
+			},
+			"TagStyleChangeResponse": {
+				"type": "object",
+				"properties": {
+					"job_id": {
+						"description": "The job that previews or applies the change",
+						"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
+					}
+				},
+				"required": ["job_id"],
 				"additionalProperties": false
 			},
 			"UpdateRegistrationUrlRequest": {
@@ -16545,13 +16692,14 @@
 					"guild_visits": {"$ref": "#/components/schemas/GuildVisitsConfigResponse"},
 					"self_assignable_roles": {"$ref": "#/components/schemas/SelfAssignableRolesConfigResponse"},
 					"stage_channels": {"$ref": "#/components/schemas/StageChannelsConfigResponse"},
-					"favorites": {"$ref": "#/components/schemas/FavoritesConfigResponse"},
+					"public_stats": {"$ref": "#/components/schemas/PublicStatsConfigResponse"},
 					"experiment_delivery": {"$ref": "#/components/schemas/ExperimentDeliveryConfigResponse"},
 					"registration": {
 						"type": "object",
 						"properties": {
 							"mode": {"allOf": [{"$ref": "#/components/schemas/InstanceRegistrationModeSchema"}]},
 							"admin_registration_urls_enabled": {"type": "boolean"},
+							"pending_approval_message": {"nullable": true, "type": "string"},
 							"allowed_email_domains": {
 								"maxItems": 1000,
 								"type": "array",
@@ -16621,7 +16769,13 @@
 								}
 							}
 						},
-						"required": ["mode", "admin_registration_urls_enabled", "allowed_email_domains", "urls"],
+						"required": [
+							"mode",
+							"admin_registration_urls_enabled",
+							"pending_approval_message",
+							"allowed_email_domains",
+							"urls"
+						],
 						"additionalProperties": false
 					},
 					"self_hosted": {"type": "boolean"},
@@ -16638,9 +16792,28 @@
 								"nullable": true,
 								"description": "Why the sign-in method can no longer change, or null while it still can",
 								"allOf": [{"$ref": "#/components/schemas/AccountIdentityLockReasonSchema"}]
+							},
+							"tag_style_migration": {
+								"nullable": true,
+								"description": "The tag style change that has not finished, or null when there is none",
+								"type": "object",
+								"properties": {
+									"job_id": {
+										"nullable": true,
+										"description": "The job that moves accounts to the new tag style, or null before it is queued",
+										"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
+									},
+									"to": {
+										"description": "The tag style accounts are moving to",
+										"allOf": [{"$ref": "#/components/schemas/TagStyleSchema"}]
+									},
+									"started_at": {"type": "string", "description": "When the change started"}
+								},
+								"required": ["job_id", "to", "started_at"],
+								"additionalProperties": false
 							}
 						},
-						"required": ["mode", "locked", "tag_style", "lock_reason"],
+						"required": ["mode", "locked", "tag_style", "lock_reason", "tag_style_migration"],
 						"additionalProperties": false
 					},
 					"app_public": {
@@ -17049,7 +17222,7 @@
 					"guild_visits",
 					"self_assignable_roles",
 					"stage_channels",
-					"favorites",
+					"public_stats",
 					"experiment_delivery",
 					"registration",
 					"self_hosted",
@@ -17283,7 +17456,10 @@
 						"nullable": true,
 						"allOf": [{"$ref": "#/components/schemas/StageChannelsConfigUpdateRequest"}]
 					},
-					"favorites": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/FavoritesConfigUpdateRequest"}]},
+					"public_stats": {
+						"nullable": true,
+						"allOf": [{"$ref": "#/components/schemas/PublicStatsConfigUpdateRequest"}]
+					},
 					"experiment_delivery": {
 						"nullable": true,
 						"allOf": [{"$ref": "#/components/schemas/ExperimentDeliveryConfigUpdateRequest"}]
@@ -17299,6 +17475,12 @@
 							"admin_registration_urls_enabled": {
 								"description": "Whether registration links that admins made still create accounts",
 								"type": "boolean"
+							},
+							"pending_approval_message": {
+								"description": "Plain text on one line, up to 500 characters, that people see when their new account waits for an admin to approve it, or empty for the default text",
+								"nullable": true,
+								"type": "string",
+								"maxLength": 500
 							},
 							"allowed_email_domains": {"maxItems": 1000, "type": "array", "items": {"type": "string"}}
 						}
@@ -18425,7 +18607,8 @@
 											"nullable": true,
 											"description": "The Unicode emoji used as the role icon, or null",
 											"type": "string"
-										}
+										},
+										"managed": {"type": "boolean", "description": "Whether this role belongs to a bot"}
 									},
 									"required": [
 										"id",
@@ -18436,7 +18619,8 @@
 										"hoist",
 										"mentionable",
 										"icon",
-										"unicode_emoji"
+										"unicode_emoji",
+										"managed"
 									],
 									"additionalProperties": false
 								}
@@ -20241,7 +20425,7 @@
 					},
 					"acls": {
 						"description": "Replacement list of access control permissions for the key",
-						"maxItems": 119,
+						"maxItems": 120,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/AdminAclType"}
 					}
@@ -20259,7 +20443,7 @@
 						"type": "string"
 					},
 					"acls": {
-						"maxItems": 119,
+						"maxItems": 120,
 						"type": "array",
 						"items": {"type": "string"},
 						"description": "List of access control permissions for the key"
@@ -20293,7 +20477,7 @@
 						"type": "boolean"
 					},
 					"acls": {
-						"maxItems": 119,
+						"maxItems": 120,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/AdminAclType"},
 						"description": "List of access control permissions for the key"
@@ -20314,7 +20498,7 @@
 						"type": "string"
 					},
 					"acls": {
-						"maxItems": 119,
+						"maxItems": 120,
 						"type": "array",
 						"items": {"type": "string"},
 						"description": "List of access control permissions for the key"
@@ -20327,7 +20511,7 @@
 				"type": "object",
 				"properties": {
 					"acls": {
-						"maxItems": 119,
+						"maxItems": 120,
 						"type": "array",
 						"items": {"type": "string", "minLength": 1, "maxLength": 64},
 						"description": "Every admin access control permission the admin API recognises"
@@ -22022,7 +22206,7 @@
 					},
 					"recipients": {
 						"description": "The recipients of the DM channel",
-						"maxItems": 49,
+						"maxItems": 99,
 						"type": "array",
 						"items": {"allOf": [{"$ref": "#/components/schemas/UserPartialResponse"}]}
 					},
@@ -23854,84 +24038,26 @@
 					}
 				}
 			},
-			"FavoritesConfigUpdateRequest": {
+			"PublicStatsConfigUpdateRequest": {
 				"type": "object",
 				"properties": {
-					"phase": {
-						"type": "string",
-						"enum": ["legacy", "shadow", "primary", "final"],
-						"description": "legacy: Saved Media and favourite GIFs as before. shadow: legacy is the truth and every change is copied into Favorites. primary: Favorites is the truth and backed up Saved Media is written back. final: Favorites only"
-					},
-					"ram_limit": {
-						"type": "integer",
-						"minimum": 100,
-						"maximum": 100000,
-						"description": "Items a client keeps in memory before server mode"
-					},
-					"ram_hysteresis": {
-						"type": "integer",
-						"minimum": 0,
-						"maximum": 10000,
-						"description": "How far below ram_limit a collection returns to local mode"
-					},
-					"legacy_view_limit": {
-						"type": "integer",
-						"minimum": 50,
-						"maximum": 100000,
-						"description": "Newest Saved Media items shown to clients that only know Saved Media"
-					},
-					"inline_backfill_limit": {
-						"type": "integer",
-						"minimum": 0,
-						"maximum": 5000,
-						"description": "Users with at most this many saved items are brought into Favorites during the request"
-					},
-					"backfill_users_per_second": {
-						"type": "integer",
-						"minimum": 1,
-						"maximum": 1000,
-						"description": "Rate of the background backfill sweep"
-					},
-					"search_scan_limit": {
-						"type": "integer",
-						"minimum": 100,
-						"maximum": 200000,
-						"description": "Items scanned when search is off or unavailable"
-					},
 					"enabled": {
 						"type": "boolean",
-						"description": "Whether anyone can use Favorites. While false, every client shows Saved Media and favourite GIFs and the Favorites routes refuse"
+						"description": "Whether the instance shares its user count and history at /.well-known/fluxer-stats. The current user count is always shared while this is on"
 					},
-					"user_basis_points": {
-						"type": "integer",
-						"minimum": 0,
-						"maximum": 10000,
-						"description": "Share of people who can use Favorites in primary or final, in basis points where 10000 is everyone"
+					"user_history": {
+						"type": "boolean",
+						"description": "Whether series rows include the user count at the end of each bucket and its change"
 					},
-					"user_salt": {
-						"type": "string",
-						"minLength": 1,
-						"maxLength": 64,
-						"pattern": "^[\\x20-\\x7e]+$",
-						"description": "Text mixed into the rollout pick, where a new value picks a different set of people"
+					"signups": {
+						"type": "boolean",
+						"description": "Whether series rows include how many accounts were created in each bucket and the running total"
 					},
-					"included_user_ids": {
-						"maxItems": 1000,
+					"granularities": {
+						"maxItems": 4,
 						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
-						"description": "People who can always use Favorites in primary or final"
-					},
-					"included_guild_ids": {
-						"maxItems": 1000,
-						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
-						"description": "Communities whose members can always use Favorites in primary or final"
-					},
-					"excluded_user_ids": {
-						"maxItems": 1000,
-						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
-						"description": "People who can never use Favorites, checked before the included lists"
+						"items": {"$ref": "#/components/schemas/PublicStatsGranularitySchema"},
+						"description": "Which series are shared, from minute, hour, day and month"
 					}
 				}
 			},
@@ -24521,6 +24647,7 @@
 				"enum": ["off", "ask", "require_new_accounts", "require_all"],
 				"type": "string"
 			},
+			"PublicStatsGranularitySchema": {"type": "string", "enum": ["minute", "hour", "day", "month"]},
 			"ConnectionProviderIdType": {
 				"type": "string",
 				"pattern": "^[a-z0-9][a-z0-9_-]{0,31}$",
@@ -24808,6 +24935,13 @@
 				"enum": ["on", "off_username_mode", "off_disabled", "off_incomplete"],
 				"type": "string"
 			},
+			"TagStyleSchema": {
+				"description": "How usernames are tagged",
+				"x-enumNames": ["NONE", "RANDOM"],
+				"x-enumDescriptions": ["Usernames are unique and shown without a tag", "Every account gets a random tag"],
+				"enum": ["none", "random"],
+				"type": "string"
+			},
 			"AccountIdentityLockReasonSchema": {
 				"description": "Why the sign-in method can no longer change",
 				"x-enumNames": ["SETUP_CONFIGURED", "EXISTING_INSTANCE", "ADMIN_EXISTS", "ACCOUNTS_EXIST"],
@@ -24818,13 +24952,6 @@
 					"The instance already has accounts"
 				],
 				"enum": ["setup_configured", "existing_instance", "admin_exists", "accounts_exist"],
-				"type": "string"
-			},
-			"TagStyleSchema": {
-				"description": "How usernames are tagged",
-				"x-enumNames": ["NONE", "RANDOM"],
-				"x-enumDescriptions": ["Usernames are unique and shown without a tag", "Every account gets a random tag"],
-				"enum": ["none", "random"],
 				"type": "string"
 			},
 			"AccountIdentityModeSchema": {
@@ -24858,128 +24985,37 @@
 				"required": ["poll_interval_seconds", "poll_jitter_percent"],
 				"additionalProperties": false
 			},
-			"FavoritesConfigResponse": {
+			"PublicStatsConfigResponse": {
 				"type": "object",
 				"properties": {
-					"phase": {
-						"default": "legacy",
-						"type": "string",
-						"enum": ["legacy", "shadow", "primary", "final"],
-						"description": "legacy: Saved Media and favourite GIFs as before. shadow: legacy is the truth and every change is copied into Favorites. primary: Favorites is the truth and backed up Saved Media is written back. final: Favorites only"
-					},
-					"ram_limit": {
-						"default": 5000,
-						"type": "integer",
-						"minimum": 100,
-						"maximum": 100000,
-						"description": "Items a client keeps in memory before server mode"
-					},
-					"ram_hysteresis": {
-						"default": 250,
-						"type": "integer",
-						"minimum": 0,
-						"maximum": 10000,
-						"description": "How far below ram_limit a collection returns to local mode"
-					},
-					"legacy_view_limit": {
-						"default": 1000,
-						"type": "integer",
-						"minimum": 50,
-						"maximum": 100000,
-						"description": "Newest Saved Media items shown to clients that only know Saved Media"
-					},
-					"inline_backfill_limit": {
-						"default": 300,
-						"type": "integer",
-						"minimum": 0,
-						"maximum": 5000,
-						"description": "Users with at most this many saved items are brought into Favorites during the request"
-					},
-					"backfill_users_per_second": {
-						"default": 20,
-						"type": "integer",
-						"minimum": 1,
-						"maximum": 1000,
-						"description": "Rate of the background backfill sweep"
-					},
-					"search_scan_limit": {
-						"default": 5000,
-						"type": "integer",
-						"minimum": 100,
-						"maximum": 200000,
-						"description": "Items scanned when search is off or unavailable"
-					},
 					"enabled": {
 						"default": false,
 						"type": "boolean",
-						"description": "Whether anyone can use Favorites. While false, every client shows Saved Media and favourite GIFs and the Favorites routes refuse"
+						"description": "Whether the instance shares its user count and history at /.well-known/fluxer-stats. The current user count is always shared while this is on"
 					},
-					"user_basis_points": {
-						"default": 0,
-						"type": "integer",
-						"minimum": 0,
-						"maximum": 10000,
-						"description": "Share of people who can use Favorites in primary or final, in basis points where 10000 is everyone"
+					"user_history": {
+						"default": true,
+						"type": "boolean",
+						"description": "Whether series rows include the user count at the end of each bucket and its change"
 					},
-					"user_salt": {
-						"default": "favorites-client-v1",
-						"type": "string",
-						"minLength": 1,
-						"maxLength": 64,
-						"pattern": "^[\\x20-\\x7e]+$",
-						"description": "Text mixed into the rollout pick, where a new value picks a different set of people"
-					},
-					"included_user_ids": {
-						"default": [],
-						"maxItems": 1000,
-						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
-						"description": "People who can always use Favorites in primary or final"
-					},
-					"included_guild_ids": {
-						"default": [],
-						"maxItems": 1000,
-						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
-						"description": "Communities whose members can always use Favorites in primary or final"
-					},
-					"excluded_user_ids": {
-						"default": [],
-						"maxItems": 1000,
-						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
-						"description": "People who can never use Favorites, checked before the included lists"
-					},
-					"backfill_epoch": {
-						"default": 0,
-						"description": "Raised each time the phase leaves legacy. Every collection is then brought in again from Saved Media",
-						"type": "integer",
-						"minimum": 0,
-						"maximum": 9007199254740991
-					},
-					"primary_reached": {
+					"signups": {
 						"default": false,
-						"description": "Whether the phase has been primary or final. The phase can then no longer go back to legacy",
-						"type": "boolean"
+						"type": "boolean",
+						"description": "Whether series rows include how many accounts were created in each bucket and the running total"
+					},
+					"granularities": {
+						"default": ["day", "month"],
+						"maxItems": 4,
+						"type": "array",
+						"items": {"$ref": "#/components/schemas/PublicStatsGranularitySchema"},
+						"description": "Which series are shared, from minute, hour, day and month"
+					},
+					"available": {
+						"type": "boolean",
+						"description": "Whether this instance can share statistics, which needs a self-hosted instance on the Postgres database"
 					}
 				},
-				"required": [
-					"phase",
-					"ram_limit",
-					"ram_hysteresis",
-					"legacy_view_limit",
-					"inline_backfill_limit",
-					"backfill_users_per_second",
-					"search_scan_limit",
-					"enabled",
-					"user_basis_points",
-					"user_salt",
-					"included_user_ids",
-					"included_guild_ids",
-					"excluded_user_ids",
-					"backfill_epoch",
-					"primary_reached"
-				],
+				"required": ["enabled", "user_history", "signups", "granularities", "available"],
 				"additionalProperties": false
 			},
 			"StageChannelsConfigResponse": {
@@ -25875,6 +25911,41 @@
 					"email": {"nullable": true, "type": "string"},
 					"email_verified": {"type": "boolean"},
 					"email_bounced": {"type": "boolean"},
+					"email_bounce": {
+						"nullable": true,
+						"description": "The last recorded bounce of the email address, null when none is recorded or without the email view permission",
+						"type": "object",
+						"properties": {
+							"bounced_at": {
+								"nullable": true,
+								"description": "ISO 8601 timestamp of the bounce, null for bounces recorded before the time was kept",
+								"type": "string"
+							},
+							"reason": {
+								"nullable": true,
+								"description": "How the bounce was classified: no_such_user, disabled_account, bad_domain or suppressed",
+								"type": "string"
+							},
+							"provider": {
+								"nullable": true,
+								"description": "The mail provider that reported the bounce",
+								"type": "string",
+								"enum": ["sweego", "sendgrid"]
+							},
+							"details": {
+								"nullable": true,
+								"description": "The rejection text from the provider, shortened and without email addresses",
+								"type": "string"
+							},
+							"delivered_after_bounce_at": {
+								"nullable": true,
+								"description": "ISO 8601 timestamp of a delivery to the address after the bounce, which cleared the bounce",
+								"type": "string"
+							}
+						},
+						"required": ["bounced_at", "reason", "provider", "details", "delivered_after_bounce_at"],
+						"additionalProperties": false
+					},
 					"date_of_birth": {"nullable": true, "type": "string"},
 					"locale": {"nullable": true, "type": "string"},
 					"premium_type": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/Int32Type"}]},
@@ -25916,7 +25987,7 @@
 						"description": "The enforcement decision behind the current suspension or closure, null when none owns it",
 						"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
 					},
-					"acls": {"maxItems": 119, "type": "array", "items": {"type": "string"}},
+					"acls": {"maxItems": 120, "type": "array", "items": {"type": "string"}},
 					"traits": {"maxItems": 100, "type": "array", "items": {"type": "string"}},
 					"badge_ids": {"allOf": [{"$ref": "#/components/schemas/CustomBadgeIdListResponse"}]},
 					"has_totp": {"type": "boolean"},
@@ -25950,6 +26021,7 @@
 					"email",
 					"email_verified",
 					"email_bounced",
+					"email_bounce",
 					"date_of_birth",
 					"locale",
 					"premium_type",
@@ -26770,11 +26842,9 @@
 					"IP_BAN_LINKED_TO_DECISION",
 					"MAX_APPLICATIONS",
 					"MAX_BADGES",
-					"MAX_BOOKMARKS",
 					"MAX_ACTIVE_THREADS",
 					"MAX_CATEGORY_CHANNELS",
 					"MAX_EMOJIS",
-					"MAX_FAVORITE_MEMES",
 					"MAX_FRIENDS",
 					"MAX_FORUM_TAGS",
 					"MAX_GROUP_DM_RECIPIENTS",
@@ -27003,12 +27073,13 @@
 					"CANNOT_CHANGE_CHANNEL_TYPE",
 					"STAGE_CHANNELS_UNAVAILABLE",
 					"SELF_ASSIGNABLE_ROLES_UNAVAILABLE",
+					"MANAGED_ROLE_CANNOT_BE_ASSIGNED",
+					"MANAGED_ROLE_CANNOT_BE_DELETED",
 					"STAGE_CLIENT_UNSUPPORTED",
 					"STAGE_UNAVAILABLE",
 					"UNKNOWN_FAVORITE_ITEM",
 					"FAVORITE_ITEM_UNAVAILABLE",
-					"FAVORITE_FILE_MISMATCH",
-					"FAVORITES_UNAVAILABLE"
+					"FAVORITE_FILE_MISMATCH"
 				],
 				"description": "Known error codes returned by API operations",
 				"x-enumDescriptions": [
@@ -27182,11 +27253,9 @@
 					"This network block belongs to an enforcement decision. End the decision to remove it.",
 					"You can't have more than {limit, plural, one {# application} other {# applications}}.",
 					"The limit is {count, plural, one {# badge} other {# badges}}.",
-					"You can't have more than {count, plural, one {# bookmark} other {# bookmarks}}.",
 					"This community is at its active thread limit of {count}.",
 					"You can't have more than {count, plural, one {# category channel} other {# category channels}}.",
 					"You can't have more than {count, plural, one {# emoji} other {# emojis}}.",
-					"You can't have more than {count, plural, one {# saved media item} other {# saved media items}}.",
 					"You can't have more than {count, plural, one {# friend} other {# friends}}.",
 					"This channel is at its tag limit of {count}.",
 					"You can't have more than {count, plural, one {# group DM recipient} other {# group DM recipients}}.",
@@ -27414,13 +27483,14 @@
 					"The request to speak time can't be more than 7 days ahead.",
 					"Voice channels and stages can't be converted into each other.",
 					"Stages aren't available in this community.",
-					"Self-assignable roles aren't available in this community.",
+					"The Roles page isn't available in this community.",
+					"This role belongs to a bot. It can't be added to or removed from members by hand.",
+					"This role belongs to a bot. Remove the bot from the community to delete it.",
 					"Update the app to join stages.",
 					"Stages aren't available right now. Try again in a moment.",
 					"That favorite wasn't found.",
 					"The original of this favorite is no longer available.",
-					"That file isn't the one this favorite had.",
-					"Favorites isn't available yet."
+					"That file isn't the one this favorite had."
 				]
 			}
 		},

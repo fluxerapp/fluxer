@@ -49,7 +49,7 @@
 		"expiry": "Denne kode udløber om {minutes, plural, one {# minut} other {# minutter}}.",
 		"footer_reason": "Du har modtaget denne e-mail, fordi denne adresse blev indtastet i en formular til en anmeldelse i henhold til Digital Services Act på {product_name}.",
 		"intro": "Brug denne kode til at sende din anmeldelse i henhold til Digital Services Act til {product_name}.",
-		"note": "Hvis du ikke har bedt om dette, kan du ignorere denne e-mail.",
+		"note": "Hvis du ikke har bedt om dette, kan du ignorere denne e-mail.\nDu behøver ikke at svare på denne e-mail.",
 		"signoff": "Sikkerhedsteamet hos {product_name}",
 		"subject": "Din {product_name}-kode til en DSA-anmeldelse"
 	},
@@ -57,7 +57,7 @@
 		"expiry": "Denne kode udløber om {minutes, plural, one {# minut} other {# minutter}}.",
 		"footer_reason": "Du modtog denne e-mail, fordi denne adresse blev indtastet som den nye e-mail til en {product_name}-konto.",
 		"intro": "Indtast denne kode i appen for at bekræfte din nye e-mailadresse.",
-		"note": "Hvis du ikke har bedt om dette, kan du ignorere denne e-mail.",
+		"note": "Hvis du ikke har bedt om dette, kan du ignorere denne e-mail.\nDu behøver ikke at svare på denne e-mail.",
 		"signoff": "Teamet bag {product_name}",
 		"subject": "Bekræft din nye e-mailadresse til {product_name}"
 	},
@@ -65,7 +65,7 @@
 		"expiry": "Denne kode udløber om {minutes, plural, one {# minut} other {# minutter}}.",
 		"footer_reason": "Du har modtaget denne e-mail, fordi nogen har anmodet om at ændre e-mailadressen på din {product_name}-konto.",
 		"intro": "Indtast denne kode i appen for at ændre e-mailadressen på din {product_name}-konto.",
-		"note": "Hvis du ikke har bedt om dette, så skift din adgangskode nu.",
+		"note": "Hvis du ikke har bedt om dette, så skift din adgangskode nu.\nDu behøver ikke at svare på denne e-mail.",
 		"signoff": "Teamet bag {product_name}",
 		"subject": "Bekræft ændringen af din e-mailadresse til {product_name}"
 	},
@@ -73,9 +73,9 @@
 		"cta": "Fortryd og beskyt min konto",
 		"footer_reason": "Du modtog denne e-mail, fordi det var e-mailadressen på din {product_name}-konto før ændringen.",
 		"intro": "E-mailadressen på din {product_name}-konto blev ændret.",
-		"lead": "Hvis det ikke var dig, så fortryd ændringen og beskyt din konto.",
+		"lead": "Hvis det ikke var dig, så klik på knappen nedenfor for at fortryde ændringen og beskytte din konto.",
 		"new_email_label": "Ny e-mailadresse",
-		"note": "Det giver dig din tidligere e-mailadresse tilbage, logger dig ud overalt, slår tofaktorgodkendelse fra og beder dig vælge en ny adgangskode.",
+		"note": "Det giver dig din tidligere e-mailadresse tilbage, logger dig ud overalt, slår tofaktorgodkendelse fra og beder dig vælge en ny adgangskode.\nHvis du selv har foretaget ændringen, behøver du ikke at gøre noget eller svare på denne e-mail.",
 		"signoff": "Sikkerhedsteamet hos {product_name}",
 		"subject": "E-mailadressen på din {product_name}-konto er ændret"
 	},
@@ -83,8 +83,8 @@
 		"cta": "Bekræft e-mailadresse",
 		"expiry": "Dette link udløber om 24 timer.",
 		"footer_reason": "Du har modtaget denne e-mail, fordi denne adresse blev brugt til en {product_name}-konto.",
-		"intro": "Bekræft denne e-mailadresse for at gøre oprettelsen af din {product_name}-konto færdig.",
-		"note": "Hvis du ikke har oprettet en {product_name}-konto, kan du ignorere denne e-mail.",
+		"intro": "Klik på knappen nedenfor for at bekræfte din e-mailadresse og gøre oprettelsen af din {product_name}-konto færdig.",
+		"note": "Hvis du ikke har oprettet en {product_name}-konto, kan du ignorere denne e-mail.\nDu behøver ikke at svare på denne e-mail.",
 		"signoff": "Teamet bag {product_name}",
 		"subject": "Bekræft din e-mailadresse til {product_name}"
 	},
@@ -92,7 +92,7 @@
 		"expiry": "Denne kode udløber om {minutes, plural, one {# minut} other {# minutter}}.",
 		"footer_reason": "Du modtog denne e-mail, fordi denne adresse blev tilføjet til en {product_name}-konto.",
 		"intro": "Indtast denne kode i appen for at bekræfte din e-mailadresse.",
-		"note": "Del ikke denne kode med nogen. Medarbejdere hos {product_name} vil aldrig bede om den. Hvis du ikke har tilføjet denne e-mailadresse til en konto, kan du ignorere denne e-mail.",
+		"note": "Del ikke denne kode med nogen. Medarbejdere hos {product_name} vil aldrig bede om den. Hvis du ikke har tilføjet denne e-mailadresse til en konto, kan du ignorere denne e-mail.\nDu behøver ikke at svare på denne e-mail.",
 		"signoff": "Teamet bag {product_name}",
 		"subject": "Din kode til bekræftelse af e-mail på {product_name}"
 	},
@@ -157,9 +157,9 @@
 		"footer_reason": "Du har modtaget denne e-mail, fordi nogen forsøgte at logge ind på din {product_name}-konto fra en ny IP-adresse.",
 		"intro": "Nogen forsøgte at logge ind på din {product_name}-konto fra en ny IP-adresse.",
 		"ip_label": "IP-adresse",
-		"lead": "Hvis det var dig, så godkend denne IP-adresse.",
+		"lead": "Hvis det var dig, så klik på knappen nedenfor for at godkende denne IP-adresse og fuldføre login.",
 		"location_label": "Sted",
-		"note": "Hvis det ikke var dig, så skift din adgangskode nu.",
+		"note": "Hvis det ikke var dig, så skift din adgangskode nu.\nDu behøver ikke at svare på denne e-mail.",
 		"signoff": "Teamet bag {product_name}",
 		"subject": "Godkend et login på {product_name} fra en ny IP-adresse"
 	},
@@ -167,7 +167,7 @@
 		"expiry": "Denne kode udløber om {minutes, plural, one {# minut} other {# minutter}}.",
 		"footer_reason": "Du har modtaget denne e-mail, fordi nogen har anmodet om at se backupkoderne på din {product_name}-konto.",
 		"intro": "Indtast denne kode i appen for at se dine {product_name}-backupkoder.",
-		"note": "Hvis du ikke har bedt om dette, kan nogen have adgang til din konto. Skift din adgangskode nu.",
+		"note": "Hvis du ikke har bedt om dette, kan nogen have adgang til din konto. Skift din adgangskode nu.\nDu behøver ikke at svare på denne e-mail.",
 		"signoff": "Teamet bag {product_name}",
 		"subject": "Bekræft adgang til dine {product_name}-backupkoder"
 	},
@@ -175,7 +175,7 @@
 		"expiry": "Denne kode udløber om {minutes, plural, one {# minut} other {# minutter}}.",
 		"footer_reason": "Du har modtaget denne e-mail, fordi nogen har anmodet om at ændre adgangskoden på din {product_name}-konto.",
 		"intro": "Indtast denne kode i appen for at ændre din {product_name}-adgangskode.",
-		"note": "Hvis du ikke har bedt om dette, kan nogen have adgang til din konto. Skift din adgangskode nu, og slå tofaktorgodkendelse til.",
+		"note": "Hvis du ikke har bedt om dette, kan nogen have adgang til din konto. Skift din adgangskode nu, og slå tofaktorgodkendelse til.\nDu behøver ikke at svare på denne e-mail.",
 		"signoff": "Teamet bag {product_name}",
 		"subject": "Bekræft ændringen af din adgangskode til {product_name}"
 	},
@@ -183,10 +183,10 @@
 		"cta": "Vælg ny adgangskode",
 		"expiry": "Dette link udløber om 1 time.",
 		"footer_reason": "Du har modtaget denne e-mail, fordi der blev anmodet om nulstilling af adgangskode til din {product_name}-konto.",
-		"intro": "Du har bedt om at nulstille din {product_name}-adgangskode.",
+		"intro": "Du har bedt om at nulstille din {product_name}-adgangskode. Klik på knappen nedenfor for at vælge en ny.",
 		"ip_label": "IP-adresse",
 		"location_label": "Sted",
-		"note": "Hvis du ikke har bedt om dette, kan du ignorere denne e-mail.",
+		"note": "Hvis du ikke har bedt om dette, kan du ignorere denne e-mail.\nDu behøver ikke at svare på denne e-mail.",
 		"signoff": "Teamet bag {product_name}",
 		"subject": "Nulstil din {product_name}-adgangskode"
 	},
@@ -360,7 +360,7 @@
 		"expiry": "Denne kode udløber om {minutes, plural, one {# minut} other {# minutter}}.",
 		"footer_reason": "Du modtog denne e-mail, fordi en ændring af din {product_name}-konto krævede en bekræftelseskode.",
 		"intro": "Indtast denne kode i appen for at bekræfte, at det er dig, før du ændrer din konto.",
-		"note": "Del ikke denne kode med nogen. Medarbejdere hos {product_name} vil aldrig bede om den. Hvis du ikke har bedt om den, bruger nogen måske din konto. Log ud af alle sessioner, og tjek din kontos sikkerhed.",
+		"note": "Del ikke denne kode med nogen. Medarbejdere hos {product_name} vil aldrig bede om den. Hvis du ikke har bedt om den, bruger nogen måske din konto. Log ud af alle sessioner, og tjek din kontos sikkerhed.\nDu behøver ikke at svare på denne e-mail.",
 		"signoff": "Teamet bag {product_name}",
 		"subject": "Din bekræftelseskode til {product_name}"
 	},
@@ -400,7 +400,7 @@
 	"self_deletion_scheduled": {
 		"footer_reason": "Du modtog denne e-mail, fordi du anmodede om at slette din {product_name}-konto.",
 		"intro": "Som du bad om, sletter vi din {product_name}-konto den {deletionDate, date, long}.",
-		"note": "Hvis du ikke har bedt om dette, så log ind inden da for at annullere det, og skift din adgangskode.",
+		"note": "Hvis du ikke har bedt om dette, så log ind inden da for at annullere det, og skift din adgangskode.\nHvis du har bedt om det, behøver du ikke at gøre noget eller svare på denne e-mail.",
 		"signoff": "Teamet bag {product_name}",
 		"subject": "Din {product_name}-konto bliver slettet den {deletionDate, date, long}"
 	},
@@ -410,7 +410,7 @@
 		"footer_reason": "Du modtog denne e-mail, fordi nogen bad om at logge ind på {product_name} med denne adresse.",
 		"intro": "Brug denne kode til at logge ind på {product_name}.",
 		"location_label": "Anmodet fra",
-		"note": "Del ikke denne kode med nogen. Medarbejdere hos {product_name} vil aldrig bede om den. Hvis du ikke forsøgte at logge ind, kan du ignorere denne e-mail.",
+		"note": "Del ikke denne kode med nogen. Medarbejdere hos {product_name} vil aldrig bede om den. Hvis du ikke forsøgte at logge ind, kan du ignorere denne e-mail.\nDu behøver ikke at svare på denne e-mail.",
 		"signoff": "Teamet bag {product_name}",
 		"subject": "Din loginkode til {product_name}"
 	},
@@ -420,7 +420,7 @@
 		"footer_reason": "Du modtog denne e-mail, fordi nogen bad om at oprette en {product_name}-konto med denne adresse.",
 		"intro": "Brug denne kode til at gøre oprettelsen af din {product_name}-konto færdig.",
 		"location_label": "Anmodet fra",
-		"note": "Del ikke denne kode med nogen. Medarbejdere hos {product_name} vil aldrig bede om den. Hvis du ikke forsøgte at oprette en konto, kan du ignorere denne e-mail.",
+		"note": "Del ikke denne kode med nogen. Medarbejdere hos {product_name} vil aldrig bede om den. Hvis du ikke forsøgte at oprette en konto, kan du ignorere denne e-mail.\nDu behøver ikke at svare på denne e-mail.",
 		"signoff": "Teamet bag {product_name}",
 		"subject": "Din tilmeldingskode til {product_name}"
 	}

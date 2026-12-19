@@ -2,7 +2,6 @@
 
 import * as AccessibilityCommands from '@app/features/accessibility/commands/AccessibilityCommands';
 import Accessibility from '@app/features/accessibility/state/Accessibility';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {openChatGift} from '@app/features/gift/commands/ChatGiftEntry';
 import {
 	CANNOT_SEND_MESSAGES_IN_CHANNEL_DESCRIPTOR,
@@ -53,10 +52,6 @@ const SHOW_GIFS_BUTTON_DESCRIPTOR = msg({
 const SHOW_FAVORITES_BUTTON_DESCRIPTOR = msg({
 	message: 'Show Favorites button',
 	comment: 'Switch that shows the Favorites button next to the message box.',
-});
-const SHOW_MEDIA_BUTTON_DESCRIPTOR = msg({
-	message: 'Show media button',
-	comment: 'Plus menu submenu toggle that shows the saved media (memes) button next to the textarea.',
 });
 const SHOW_STICKERS_BUTTON_DESCRIPTOR = msg({
 	message: 'Show stickers button',
@@ -208,7 +203,7 @@ export const TextareaPlusMenu = observer(
 									closeOnChange={false}
 									data-flx="channel.textarea.textarea-plus-menu.checkbox-item--2"
 								>
-									{i18n._(FavoritesRollout.enabled ? SHOW_FAVORITES_BUTTON_DESCRIPTOR : SHOW_MEDIA_BUTTON_DESCRIPTOR)}
+									{i18n._(SHOW_FAVORITES_BUTTON_DESCRIPTOR)}
 								</CheckboxItem>
 								<CheckboxItem
 									checked={showStickersButton}

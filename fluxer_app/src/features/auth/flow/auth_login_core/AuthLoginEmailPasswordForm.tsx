@@ -9,11 +9,17 @@ import {
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {Button} from '@app/features/ui/button/Button';
 import {flxElementClassName} from '@app/lib/react';
+import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import type React from 'react';
 import {useId} from 'react';
 
 type FieldErrors = ReadonlyMap<string, string> | null | undefined;
+
+const USERNAME_WITH_TAG_HINT_DESCRIPTOR = msg({
+	message: 'Your username, with the tag if it has one, like alex#4821',
+	comment: 'Hint under the username field on the sign-in form of an instance where usernames have tags.',
+});
 
 export interface AuthFormControllerLike {
 	handleSubmit: (event: React.SubmitEvent<HTMLFormElement>) => void;
@@ -39,6 +45,7 @@ interface Props {
 	footerStart?: React.ReactNode;
 	statusMessage?: string | null;
 	identifierField?: 'email' | 'login';
+	identifierHasTag?: boolean;
 }
 
 export default function AuthLoginEmailPasswordForm({
@@ -53,6 +60,7 @@ export default function AuthLoginEmailPasswordForm({
 	footerStart,
 	statusMessage,
 	identifierField = 'email',
+	identifierHasTag = false,
 }: Props) {
 	const {i18n} = useLingui();
 	const emailId = useId();
@@ -79,6 +87,7 @@ export default function AuthLoginEmailPasswordForm({
 				data-step-focus="true"
 				required
 				label={i18n._(identifierField === 'email' ? EMAIL_DESCRIPTOR : USERNAME_DESCRIPTOR)}
+				footer={identifierHasTag ? i18n._(USERNAME_WITH_TAG_HINT_DESCRIPTOR) : undefined}
 				value={form.getValue(identifierField)}
 				onChange={(value) => form.setValue(identifierField, value)}
 				error={form.getError(identifierField) || fieldErrors?.get(identifierField)}

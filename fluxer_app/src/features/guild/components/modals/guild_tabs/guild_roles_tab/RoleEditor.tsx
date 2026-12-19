@@ -4,6 +4,7 @@ import {PermissionRoleCategory} from '@app/features/app/components/dialogs/share
 import {LayoutToggleButtons} from '@app/features/channel/components/modals/channel_tabs/channel_permissions_tab/LayoutToggleButtons';
 import styles from '@app/features/guild/components/modals/guild_tabs/GuildRolesTab.module.css';
 import {RoleIconField} from '@app/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleIconField';
+import {SelfAssignableRoleBlock} from '@app/features/guild/components/modals/guild_tabs/guild_roles_tab/SelfAssignableRoleBlock';
 import type {RoleUpdate} from '@app/features/guild/components/modals/guild_tabs/guild_roles_tab/shared';
 import type {GuildRole} from '@app/features/guild/models/GuildRole';
 import type * as PermissionUtils from '@app/features/permissions/utils/PermissionUtils';
@@ -14,7 +15,6 @@ import {Input} from '@app/features/ui/components/form/FormInput';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import {InfoAlert} from '@app/features/ui/info_alert/InfoAlert';
 import {WarningAlert} from '@app/features/ui/warning_alert/WarningAlert';
-import {SelfAssignableRoleBlock} from '@fluxer/constants/src/SelfAssignableRoleRules';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
 import {MagnifyingGlassIcon, TrashIcon} from '@phosphor-icons/react';

@@ -95,7 +95,6 @@ import MessageEdit from '@app/features/messaging/state/MessageEdit';
 import MessageEditMobile from '@app/features/messaging/state/MessageEditMobile';
 import MessageReply from '@app/features/messaging/state/MessageReply';
 import Messages from '@app/features/messaging/state/MessagingMessages';
-import PollsRollout from '@app/features/messaging/state/PollsRollout';
 import {CloudUpload} from '@app/features/messaging/upload/CloudUpload';
 import {canAttachFilesInChannel} from '@app/features/messaging/utils/AttachmentPermissionUtils';
 import {openFilePicker} from '@app/features/messaging/utils/FilePickerUtils';
@@ -433,17 +432,11 @@ export const LexicalChannelTextareaContent = observer(
 					sendOptimisticMessage(messageData, sendOptions);
 					return;
 				}
-				onSubmitOverride(
-					messageData.content,
-					sendOptions.hasAttachments,
-					messageData.stickers ?? [],
-					sendOptions.favoriteMemeId,
-				);
+				onSubmitOverride(messageData.content, sendOptions.hasAttachments, messageData.stickers ?? []);
 			},
 			[onSubmitOverride, sendOptimisticMessage],
 		);
 		const canCreatePolls =
-			PollsRollout.isActiveIn(channel.guildId) &&
 			onSubmitOverride == null &&
 			draftChannelId == null &&
 			POLL_CHANNEL_TYPES.has(channel.type) &&

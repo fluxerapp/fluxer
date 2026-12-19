@@ -38,11 +38,6 @@ export const POST_MEDIA_REQUIRED_DESCRIPTOR = msg({
 	message: 'Attach an image or a video to post in a media channel.',
 	comment: 'Error shown when the user sends a new media channel post without an image or video attachment.',
 });
-export const POST_FAVORITE_MEDIA_UNSUPPORTED_DESCRIPTOR = msg({
-	message: 'Saved media cannot start a post. Upload the file instead.',
-	comment:
-		'Error shown when the user picks a saved favourite media item while writing a new forum or media channel post.',
-});
 
 export const POST_TAG_REQUIRED_DESCRIPTOR = msg({
 	message: 'Pick at least one tag for this post.',

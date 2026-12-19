@@ -37,6 +37,7 @@ pub type Query {
   ListMembers(limit: Int, offset: Int)
   ListMembersCursor(limit: Int, after: Option(UserId))
   MembersWithRole(role: RoleId)
+  RoleMemberCounts
   CheckTargetMember(user: UserId, target: UserId)
   CanManageRoles(user: UserId, role: RoleId)
   CanManageRole(user: UserId, role: RoleId)

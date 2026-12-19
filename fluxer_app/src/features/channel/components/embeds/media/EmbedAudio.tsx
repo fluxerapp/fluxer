@@ -92,7 +92,6 @@ const EmbedAudio: FC<EmbedAudioProps> = observer(
 						sourceChannel={messageViewContext?.channel}
 						originalSrc={src}
 						type="audio"
-						contentHash={contentHash}
 						attachmentId={attachmentId}
 						embedIndex={embedIndex}
 						defaultName={defaultName}

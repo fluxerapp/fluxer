@@ -41,7 +41,6 @@ import {Scroller} from '@app/features/ui/components/Scroller';
 import {clamp} from '@app/features/ui/components/slider/SliderMath';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {CaretLeftIcon, CaretRightIcon} from '@app/features/ui/icons/DirectionalIcons';
-import LayerManager from '@app/features/ui/state/LayerManager';
 import MediaViewer from '@app/features/ui/state/MediaViewer';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import OverlayStack from '@app/features/ui/state/OverlayStack';
@@ -154,7 +153,6 @@ export const MediaModal: FC<MediaModalProps> = observer(
 		onMenuOpen,
 	}: MediaModalProps) => {
 		const {enabled: isMobile} = MobileLayout;
-		const modalKey = useRef(Math.random().toString(36).substring(7));
 		const prefersReducedMotion = Accessibility.useReducedMotion;
 		const [zoomState, setZoomState] = useState<ZoomState>('fit');
 		const [rotation, setRotation] = useState(0);
@@ -242,12 +240,6 @@ export const MediaModal: FC<MediaModalProps> = observer(
 				setRotation(0);
 			}
 		}, [currentIndex]);
-		useEffect(() => {
-			LayerManager.addLayer('modal', modalKey.current, handleClose);
-			return () => {
-				LayerManager.removeLayer('modal', modalKey.current);
-			};
-		}, [handleClose]);
 		useEffect(() => OverlayStack.enableAboveOverlayBase(), []);
 		useEffect(() => {
 			const originalOverflow = document.body.style.overflow;
@@ -565,7 +557,6 @@ export const MediaModal: FC<MediaModalProps> = observer(
 						context={context}
 						initialFocus={closeButtonRef}
 						returnFocus={returnFocusRef}
-						outsideElementsInert
 						getInsideElements={getFocusInsideElements}
 						data-flx="messaging.media-modal.floating-focus-manager"
 					>

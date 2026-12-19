@@ -1098,7 +1098,7 @@ export const ChannelHeader = observer(
 						/>
 					);
 				case 'favorites':
-					return <FavoriteIcon filled data-flx="channel.channel-header.overflow-item-icon.favorites" />;
+					return <FavoriteIcon data-flx="channel.channel-header.overflow-item-icon.favorites" />;
 			}
 		};
 		const handleOverflowMenu = (event: React.MouseEvent<HTMLButtonElement>) => {

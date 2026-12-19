@@ -139,6 +139,11 @@
 		import upstream {{.API}}
 	}
 
+	@publicStats path /.well-known/fluxer-stats /.well-known/fluxer-stats/*
+	handle @publicStats {
+		import upstream {{.API}}
+	}
+
 	handle /.well-known/webfinger {
 		import upstream {{.API}}
 	}

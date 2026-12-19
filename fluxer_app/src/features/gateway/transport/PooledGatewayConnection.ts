@@ -11,7 +11,6 @@ import AccountAccess from '@app/features/auth/state/AccountAccess';
 import Authentication from '@app/features/auth/state/Authentication';
 import {clearBootState} from '@app/features/boot_state/BootStateBridge';
 import Channels from '@app/features/channel/state/Channels';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import ForumPosts from '@app/features/forum/state/ForumPosts';
 import ForumReadState from '@app/features/forum/state/ForumReadState';
 import {scheduleAccountReadyWork} from '@app/features/gateway/events/AccountReadyWork';
@@ -482,10 +481,7 @@ export class PooledGatewayConnection {
 		identifyFlags |= GatewayIdentifyFlags.CHANNEL_THREADS;
 		identifyFlags |= GatewayIdentifyFlags.GUILD_VISITS;
 		identifyFlags |= GatewayIdentifyFlags.STAGE_CHANNELS;
-		const favoritesEnabled = FavoritesRollout.enabledFor(
-			accountKey === null ? null : (SessionManager.getAccount(accountKey)?.userId ?? null),
-		);
-		if (favoritesEnabled) identifyFlags |= GatewayIdentifyFlags.FAVORITES;
+		identifyFlags |= GatewayIdentifyFlags.FAVORITES;
 		const initialGuildId = SelectedGuild.selectedGuildId ?? null;
 		this.guildSubscriptions.recordInitialGuild(initialGuildId);
 		const socket = new GatewaySocket(gatewayUrl, {
@@ -502,7 +498,7 @@ export class PooledGatewayConnection {
 			}),
 			compression,
 			identifyFlags,
-			ignoredEvents: favoritesEnabled ? LEGACY_FAVORITES_EVENTS : [],
+			ignoredEvents: LEGACY_FAVORITES_EVENTS,
 			initialGuildId,
 			isMobileLayout: () => MobileLayout.isMobileLayout(),
 			geo: () => ({latitude: GeoIP.latitude, longitude: GeoIP.longitude}),

@@ -8,25 +8,31 @@ use crate::{
             HarvestStatus, HarvestStatusResponseSchema,
         },
         types::{
-            AccountIdentityMode, AdminUser, PasswordResetLinkResponse, UserSession,
-            WebAuthnCredential,
+            AccountIdentityMode, AdminEmailBounce, AdminUser, PasswordResetLinkResponse,
+            UserSession, WebAuthnCredential,
         },
     },
     config::AdminConfig,
     templates::components::{
         alert::{AlertVariant, alert},
         custom_status::{CUSTOM_STATUS_ID, CustomStatusForm, custom_status_body},
-        enforcement_fields::{BasisFields, DecisionFields, FIELD_HELP_CLASS, basis_fields},
+        enforcement_fields::{
+            BasisFields, DecisionFields, FIELD_HELP_CLASS, basis_fields, internal_note_field,
+        },
         form::{Checkbox, csrf_input, form_actions, submit_button},
-        page_container::card_with_header,
+        page_container::{card_with_header, detail_row},
     },
-    utils::{file_size::format_file_size, timestamps::format_admin_timestamp},
+    utils::{
+        file_size::format_file_size,
+        timestamps::{admin_timestamp_unix, format_admin_timestamp},
+    },
 };
 use maud::{Markup, html};
 
 const INPUT_CLS: &str = "block w-full rounded-md border border-neutral-300 px-3 py-2 \
                           text-sm shadow-sm focus:border-brand-primary focus:outline-none \
                           focus:ring-1 focus:ring-brand-primary";
+const RECENT_BOUNCE_SECONDS: i64 = 30 * 86_400;
 const BTN_CLS: &str = "w-full inline-flex items-center justify-center rounded-md \
                         bg-brand-primary px-4 py-2 text-sm font-medium text-white \
                         shadow-sm hover:bg-brand-primary-dark";
@@ -66,8 +72,14 @@ pub fn account_tab(
     let can_revoke_recovery_kit = identity.is_username()
         && !user.bot
         && acl::has_permission(options.admin_acls, acl::USER_DELETE_RECOVERY_KIT);
+    let email_bounce = user.email_bounce.as_ref().filter(|bounce| {
+        !identity.is_username() && (user.email_bounced || bounced_recently(bounce))
+    });
     html! {
         div class="space-y-6" {
+            @if let Some(bounce) = email_bounce {
+                (email_bounce_card(base, user, bounce, csrf_token, options.admin_acls))
+            }
             @if can_create_reset_link {
                 (password_reset_link_card(base, user, csrf_token, options.password_reset_link))
             }
@@ -89,6 +101,125 @@ pub fn account_tab(
             (security_actions_card(base, user, csrf_token))
             (webauthn_credentials_card(base, user, data.webauthn_credentials, csrf_token))
         }
+    }
+}
+
+fn bounced_recently(bounce: &AdminEmailBounce) -> bool {
+    let now = time::OffsetDateTime::now_utc().unix_timestamp();
+    bounce
+        .bounced_at
+        .as_deref()
+        .and_then(admin_timestamp_unix)
+        .is_some_and(|bounced_at| now - bounced_at < RECENT_BOUNCE_SECONDS)
+}
+
+fn bounce_provider_label(provider: &str) -> &str {
+    match provider {
+        "sweego" => "Sweego",
+        "sendgrid" => "SendGrid",
+        other => other,
+    }
+}
+
+fn bounce_reason_text(bounce: &AdminEmailBounce, email: Option<&str>) -> String {
+    let domain = email
+        .and_then(|email| email.rsplit_once('@'))
+        .map(|(_, domain)| domain);
+    let server = domain.unwrap_or("The mail server");
+    let provider = bounce
+        .provider
+        .as_deref()
+        .map_or("The mail provider", bounce_provider_label);
+    match bounce.reason.as_deref() {
+        Some("no_such_user") => format!("{server} said the address does not exist"),
+        Some("disabled_account") => format!("{server} said the account is disabled or inactive"),
+        Some("bad_domain") => format!(
+            "{} has no working mail server",
+            domain.unwrap_or("The domain")
+        ),
+        Some("suppressed") => {
+            format!("{provider} refused to send because the address bounced before")
+        }
+        Some(other) => other.to_owned(),
+        None => "Not recorded".to_owned(),
+    }
+}
+
+fn email_bounce_card(
+    base: &str,
+    user: &AdminUser,
+    bounce: &AdminEmailBounce,
+    csrf_token: &str,
+    admin_acls: &[String],
+) -> Markup {
+    let tracks_deliveries = bounce.provider.as_deref() == Some("sweego");
+    html! {
+        (card_with_header("Email bounce", html! {
+            div class="space-y-4" {
+                dl class="divide-y divide-neutral-100" {
+                    (detail_row("Status", html! {
+                        @if user.email_bounced {
+                            span class="text-orange-600" { "Bounced" }
+                            ". Fluxer sends no email to this address until the bounce is cleared."
+                        } @else {
+                            "Cleared. Fluxer sends email to this address again."
+                        }
+                    }))
+                    (detail_row("Bounced", html! {
+                        @if let Some(at) = bounce.bounced_at.as_deref() {
+                            (format_admin_timestamp(at))
+                        } @else {
+                            span class="text-neutral-400" { "Not recorded" }
+                        }
+                    }))
+                    (detail_row("Provider", html! {
+                        @if let Some(provider) = bounce.provider.as_deref() {
+                            (bounce_provider_label(provider))
+                        } @else {
+                            span class="text-neutral-400" { "Not recorded" }
+                        }
+                    }))
+                    (detail_row("Reason", html! {
+                        (bounce_reason_text(bounce, user.email.as_deref()))
+                    }))
+                    (detail_row("Rejection text", html! {
+                        @if let Some(details) = bounce.details.as_deref() {
+                            span class="break-words font-mono text-xs" { (details) }
+                        } @else {
+                            span class="text-neutral-400" { "Not recorded" }
+                        }
+                    }))
+                    (detail_row("Delivered after the bounce", html! {
+                        @if let Some(at) = bounce.delivered_after_bounce_at.as_deref() {
+                            "Yes, on " (format_admin_timestamp(at)) ". This cleared the bounce."
+                        } @else if tracks_deliveries {
+                            "No delivery recorded since the bounce"
+                        } @else {
+                            span class="text-neutral-400" { "Not tracked for this provider" }
+                        }
+                    }))
+                }
+                @if acl::has_permission(admin_acls, acl::USER_UPDATE_EMAIL_BOUNCE) {
+                    form method="post"
+                        action={(base) "/users/" (user.id) "?action=clear_email_bounce&tab=account"}
+                        data-admin-refresh-on-success="#user-tab-content" {
+                        (csrf_input(csrf_token))
+                        div class="space-y-3" {
+                            p class="text-sm text-neutral-600" {
+                                "Clear bounce removes the bounce so Fluxer sends email to this address again. \
+                                 The address stays unverified, so the user can ask for a new verification email."
+                            }
+                            (internal_note_field("clear-bounce", "Staff only. Saved in the audit log."))
+                            (form_actions(submit_button("Clear bounce")))
+                        }
+                    }
+                } @else {
+                    p class="text-sm text-neutral-500" {
+                        "Clearing the bounce needs the " (acl::USER_UPDATE_EMAIL_BOUNCE) " permission."
+                    }
+                }
+            }
+        }))
     }
 }
 

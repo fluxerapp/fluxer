@@ -503,7 +503,10 @@ async function loadDesktopSystemTrustAnchors(): Promise<DesktopTrustAnchors> {
 	return anchors;
 }
 
-export async function installDesktopCertificateVerifier(target: Session): Promise<void> {
+export async function installDesktopCertificateVerifier(
+	target: Session,
+	pinsApplyToHost: (hostname: string) => boolean = () => true,
+): Promise<() => void> {
 	const anchors = await loadDesktopSystemTrustAnchors();
 	const certificates = getDesktopInstanceCertificates();
 	let installed = false;
@@ -511,12 +514,16 @@ export async function installDesktopCertificateVerifier(target: Session): Promis
 		if (installed || (anchors.size === 0 && !certificates.hasTrusted())) return;
 		installed = true;
 		target.setCertificateVerifyProc((request, callback) => {
-			callback(
-				verifyAgainstTrustedInstanceCertificates(request, certificates) ??
-					verifyAgainstDesktopSystemTrust(request, () => anchors),
-			);
+			const pinned = pinsApplyToHost(request.hostname)
+				? verifyAgainstTrustedInstanceCertificates(request, certificates)
+				: null;
+			callback(pinned ?? verifyAgainstDesktopSystemTrust(request, () => anchors));
 		});
 	};
 	install();
-	certificates.onChange(install);
+	const stopListening = certificates.onChange(install);
+	return () => {
+		stopListening();
+		if (installed) target.setCertificateVerifyProc(null);
+	};
 }

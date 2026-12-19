@@ -108,7 +108,7 @@
 }
 
 .downloadButtonDisabled,
-:global(html.favorites-enabled) .downloadButton:disabled {
+.downloadButton:disabled {
 	opacity: 0.4;
 	pointer-events: none;
 }

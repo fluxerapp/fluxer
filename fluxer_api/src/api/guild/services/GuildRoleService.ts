@@ -38,6 +38,7 @@ import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPermissionsError';
 import {ResourceLockedError} from '@fluxer/errors/src/domains/core/ResourceLockedError';
+import {ManagedRoleDeleteError} from '@fluxer/errors/src/domains/guild/ManagedRoleDeleteError';
 import {MaxGuildRolesError} from '@fluxer/errors/src/domains/guild/MaxGuildRolesError';
 import {UnknownGuildRoleError} from '@fluxer/errors/src/domains/guild/UnknownGuildRoleError';
 import type {
@@ -50,6 +51,7 @@ import {compareSnowflakes} from '@fluxer/snowflake/src/SnowflakeComparison';
 import type {ICacheService} from '@pkgs/cache/src/ICacheService';
 
 const ROLE_REORDER_LOCK_TTL_SECONDS = 30;
+const ROLE_MEMBER_COUNTS_TTL_SECONDS = 30;
 
 type RoleUpdateData = Partial<{
 	name: string;
@@ -71,6 +73,8 @@ interface RoleIconChange {
 	unicodeEmoji: string | null;
 	prepared: PreparedAssetUpload | null;
 }
+
+export type ManagedBotRoleCleanup = Pick<GuildRoleService, 'deleteManagedRolesForBot'>;
 
 export class GuildRoleService {
 	private readonly helpers: GuildDataHelpers;
@@ -117,18 +121,25 @@ export class GuildRoleService {
 		this.helpers = new GuildDataHelpers(gatewayService, guildAuditLogService, userRepository);
 	}
 
-	async systemCreateRole(params: {
-		initiatorId: UserID;
-		guildId: GuildID;
-		data: GuildRoleCreateRequest;
-	}): Promise<GuildRoleResponse> {
-		const {initiatorId, guildId, data} = params;
+	async assertRoleCapacity(params: {guildId: GuildID; initiatorId: UserID}): Promise<GuildResponse> {
+		const {guildId, initiatorId} = params;
 		const guildData = await this.gatewayService.getGuildData({guildId, userId: initiatorId, skipMembershipCheck: true});
 		const currentRoleCount = await this.guildRepository.countRoles(guildId);
 		const roleLimit = this.resolveGuildLimit(guildData.features, 'max_guild_roles', MAX_GUILD_ROLES);
 		if (currentRoleCount >= roleLimit) {
 			throw new MaxGuildRolesError(roleLimit);
 		}
+		return guildData;
+	}
+
+	async systemCreateRole(params: {
+		initiatorId: UserID;
+		guildId: GuildID;
+		data: GuildRoleCreateRequest;
+		managedBotId?: UserID | null;
+	}): Promise<GuildRoleResponse> {
+		const {initiatorId, guildId, data} = params;
+		await this.assertRoleCapacity({guildId, initiatorId});
 		const permissionMask = THREAD_AWARE_ALL_PERMISSIONS;
 		const permissions = data.permissions !== undefined ? data.permissions & permissionMask : DEFAULT_PERMISSIONS;
 		const roleId = createRoleID(await this.snowflakeService.generate());
@@ -145,6 +156,7 @@ export class GuildRoleService {
 			unicode_emoji: null,
 			hoist: false,
 			mentionable: false,
+			managed_bot_id: params.managedBotId ?? null,
 			version: 1,
 		});
 		await this.dispatchGuildRoleCreate({guildId, role});
@@ -217,6 +229,7 @@ export class GuildRoleService {
 			unicode_emoji: iconChange.unicodeEmoji,
 			hoist: false,
 			mentionable: false,
+			managed_bot_id: null,
 			version: 1,
 		});
 		await this.dispatchGuildRoleCreate({guildId, role});
@@ -397,6 +410,40 @@ export class GuildRoleService {
 				throw new MissingPermissionsError();
 			}
 		}
+		if (role.managedBotId !== null && (await this.guildRepository.getMember(guildId, role.managedBotId))) {
+			throw new ManagedRoleDeleteError();
+		}
+		await this.removeRole({guildId, role, actorId: userId, auditLogReason: auditLogReason ?? null});
+	}
+
+	async deleteManagedRolesForBot(params: {
+		guildId: GuildID;
+		botUserId: UserID;
+		actorId: UserID;
+		auditLogReason?: string | null;
+	}): Promise<void> {
+		const {guildId, botUserId, actorId} = params;
+		try {
+			const roles = (await this.guildRepository.listRoles(guildId)).filter((role) => role.managedBotId === botUserId);
+			for (const role of roles) {
+				await this.removeRole({guildId, role, actorId, auditLogReason: params.auditLogReason ?? null});
+			}
+		} catch (error) {
+			Logger.error(
+				{error, guildId: guildId.toString(), botUserId: botUserId.toString()},
+				'Failed to delete the managed roles of a bot that left',
+			);
+		}
+	}
+
+	private async removeRole(params: {
+		guildId: GuildID;
+		role: GuildRole;
+		actorId: UserID;
+		auditLogReason: string | null;
+	}): Promise<void> {
+		const {guildId, role, actorId, auditLogReason} = params;
+		const roleId = role.id;
 		const previousSnapshot = this.serializeRoleForAudit(role);
 		const memberIds = await this.gatewayService.getMembersWithRole({guildId, roleId});
 		await Promise.all(
@@ -439,10 +486,11 @@ export class GuildRoleService {
 		await this.dispatchGuildRoleDelete({guildId, roleId: role.id});
 		await this.guildAuditLogService.record({
 			guildId,
-			userId,
+			userId: actorId,
 			action: AuditLogActionType.ROLE_DELETE,
 			targetId: roleId,
-			auditLogReason: auditLogReason ?? null,
+			auditLogReason,
+			...(role.managedBotId !== null ? {metadata: {managed_bot_id: role.managedBotId.toString()}} : {}),
 			changes: this.guildAuditLogService.computeChanges(previousSnapshot, null),
 		});
 	}
@@ -500,6 +548,26 @@ export class GuildRoleService {
 			...response,
 			permissions: stripThreadPermissionBits(role.permissions).toString(),
 		}));
+	}
+
+	async getRoleMemberCounts(params: {userId: UserID; guildId: GuildID}): Promise<Record<string, number>> {
+		const {userId, guildId} = params;
+		const {checkPermission} = await getGuildAuth(this.gatewayService, this.userRepository, {userId, guildId});
+		await checkPermission(Permissions.MANAGE_ROLES);
+		const [roles, counts] = await Promise.all([
+			this.guildRepository.listRoles(guildId),
+			this.cacheService.getOrSet<Record<string, number>>(
+				`guild:${guildId}:role-member-counts`,
+				() => this.gatewayService.getRoleMemberCounts(guildId),
+				ROLE_MEMBER_COUNTS_TTL_SECONDS,
+			),
+		]);
+		const everyoneRoleId = guildIdToRoleId(guildId);
+		return Object.fromEntries(
+			roles
+				.filter((role) => role.id !== everyoneRoleId)
+				.map((role) => [role.id.toString(), counts[role.id.toString()] ?? 0]),
+		);
 	}
 
 	async updateHoistPositions(
@@ -1053,6 +1121,7 @@ export class GuildRoleService {
 			unicode_emoji: role.unicodeEmoji ?? null,
 			hoist: role.isHoisted,
 			mentionable: role.isMentionable,
+			...(role.managedBotId !== null ? {managed_bot_id: role.managedBotId.toString()} : {}),
 		};
 	}
 

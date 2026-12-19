@@ -9,6 +9,7 @@ import {getKVClient} from '@app/api/middleware/ServiceRegistry';
 import type {User} from '@app/api/models/User';
 import type {HonoEnv} from '@app/api/types/HonoEnv';
 import {extractEmailDomain} from '@app/api/utils/EmailDomainUtils';
+import {readRequestJsonBody} from '@app/api/utils/RequestJsonBody';
 import {isFluxerNativeUserAgent, parseReportedClientApp} from '@app/api/utils/SessionClientIdentity';
 import {CaptchaProviders} from '@fluxer/constants/src/CaptchaConstants';
 import {Headers} from '@fluxer/constants/src/Headers';
@@ -122,7 +123,7 @@ function userHasCaptchaExemptFlag(user: User | null | undefined): boolean {
 async function requestUserHasCaptchaExemptFlag(ctx: Context<HonoEnv>): Promise<boolean> {
 	if (usesUsernameSignIn()) return false;
 	try {
-		const body = (await ctx.req.raw.clone().json()) as unknown;
+		const {value: body} = await readRequestJsonBody(ctx.req);
 		if (!body || typeof body !== 'object' || Array.isArray(body)) return false;
 		const email = (body as Record<string, unknown>).email;
 		if (typeof email !== 'string') return false;

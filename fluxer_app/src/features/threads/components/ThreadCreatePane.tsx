@@ -22,7 +22,7 @@ import ThreadPanel from '@app/features/threads/state/ThreadPanel';
 import {canCreateThreadIn} from '@app/features/threads/utils/ThreadActionRules';
 import * as D from '@app/features/threads/utils/ThreadMessageDescriptors';
 import {
-	resolveStarterArgs,
+	resolveStarterStickers,
 	sendThreadStarter,
 	useThreadCreateCooldownSeconds,
 } from '@app/features/threads/utils/ThreadStarterSend';
@@ -94,17 +94,13 @@ export const ThreadCreatePane = observer(({parent, messageId}: ThreadCreatePaneP
 	const privateSelected = canPrivate && (isPrivate || !canPublic);
 	const disabled = cooldownSeconds > 0 || (!canPublic && !canPrivate);
 	const handleSubmit: SendMessageFunction = useCallback(
-		(content, hasAttachments, stickersOrTts, favoriteMemeIdOrStickers, maybeFavoriteMemeId) => {
+		(content, hasAttachments, stickersOrTts, ttsStickers) => {
 			const threadName = (nameRef.current.trim() || suggestedName).slice(0, THREAD_NAME_MAX_LENGTH);
 			if (!threadName) {
 				setNameError(i18n._(D.THREAD_NAME_REQUIRED_DESCRIPTOR));
 				return false;
 			}
-			const {stickers, favoriteMemeId} = resolveStarterArgs(
-				stickersOrTts,
-				favoriteMemeIdOrStickers,
-				maybeFavoriteMemeId,
-			);
+			const stickers = resolveStarterStickers(stickersOrTts, ttsStickers);
 			const nonce = SnowflakeUtils.fromTimestamp(Date.now());
 			const attachments = MessageSubmitUtils.createUploadingAttachments(
 				MessageSubmitUtils.claimMessageAttachments(draftKey, nonce, content),
@@ -121,8 +117,8 @@ export const ThreadCreatePane = observer(({parent, messageId}: ThreadCreatePaneP
 					if (!thread) return;
 					ThreadPanel.startCreateCooldown(parent.id, parent.rateLimitPerUser);
 					setName('');
-					if (content.trim() || attachments.length > 0 || stickers.length > 0 || favoriteMemeId) {
-						sendThreadStarter(thread, {content, nonce, attachments, hasAttachments, stickers, favoriteMemeId});
+					if (content.trim() || attachments.length > 0 || stickers.length > 0) {
+						sendThreadStarter(thread, {content, nonce, attachments, hasAttachments, stickers});
 					}
 					openThread(thread);
 				})

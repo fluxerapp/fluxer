@@ -5,7 +5,6 @@ import ForumPosts from '@app/features/forum/state/ForumPosts';
 import type {GatewayHandlerContext} from '@app/features/gateway/events/EventRouter';
 import MessageReactions from '@app/features/messaging/state/MessageReactions';
 import Messages from '@app/features/messaging/state/MessagingMessages';
-import SavedMessages from '@app/features/messaging/state/SavedMessages';
 import type {ReactionEmoji} from '@app/features/messaging/utils/ReactionUtils';
 import MentionFeed from '@app/features/notification/state/MentionFeed';
 
@@ -25,7 +24,6 @@ export function handleMessageReactionRemoveEmoji(
 	_context: GatewayHandlerContext,
 ): void {
 	const emoji = data.emoji as ReactionEmoji;
-	SavedMessages.handleMessageReactionChange(data.message_id);
 	MessageReactions.handleReactionRemoveEmoji(data.message_id, emoji);
 	ChannelPins.handleMessageReactionRemoveEmoji(data.channel_id, data.message_id);
 	ForumPosts.handleReactionClear(data.channel_id, data.message_id, emoji);

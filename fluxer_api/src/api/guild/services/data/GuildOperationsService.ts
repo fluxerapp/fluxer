@@ -1057,6 +1057,7 @@ export class GuildOperationsService {
 				unicode_emoji: null,
 				hoist: false,
 				mentionable: false,
+				managed_bot_id: null,
 				version: 1,
 			}),
 		);
@@ -1151,6 +1152,7 @@ export class GuildOperationsService {
 				unicode_emoji: null,
 				hoist: false,
 				mentionable: false,
+				managed_bot_id: null,
 				version: 1,
 			}),
 		);
@@ -1174,6 +1176,7 @@ export class GuildOperationsService {
 						role.unicode_emoji != null && isValidSingleUnicodeEmoji(role.unicode_emoji) ? role.unicode_emoji : null,
 					hoist: role.hoist ?? false,
 					mentionable: role.mentionable ?? false,
+					managed_bot_id: null,
 					version: 1,
 				}),
 			);

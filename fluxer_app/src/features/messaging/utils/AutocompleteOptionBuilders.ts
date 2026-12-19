@@ -8,14 +8,12 @@ import Sticker from '@app/features/emoji/state/EmojiSticker';
 import MemesPicker from '@app/features/emoji/state/MemesPicker';
 import StickerPicker from '@app/features/emoji/state/StickerPicker';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
-import FavoriteMemes from '@app/features/expressions/state/FavoriteMemes';
 import {
 	filterEmojisForAutocomplete,
 	filterStickersForAutocomplete,
 } from '@app/features/expressions/utils/ExpressionPermissionUtils';
 import type {FavoriteItem} from '@app/features/favorites/models/FavoriteItem';
 import FavoriteItems, {filterFavoriteItems, mergeFavoritesResults} from '@app/features/favorites/state/FavoriteItems';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import type {GuildMember} from '@app/features/member/models/GuildMember';
 import type {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
@@ -399,7 +397,7 @@ export function buildEmojiAutocompleteOptions(ctx: EmojiAutocompleteContext): Ar
 		sticker,
 	}));
 	let memeOptions: Array<AutocompleteOption> = [];
-	if (showMemes && FavoritesRollout.enabled) {
+	if (showMemes) {
 		const favoriteItems = hasQuery
 			? mergeFavoritesResults(
 					filterFavoriteItems(FavoriteItems.items, {kind: 'all', query}),
@@ -409,15 +407,6 @@ export function buildEmojiAutocompleteOptions(ctx: EmojiAutocompleteContext): Ar
 		memeOptions = favoriteItems
 			.filter((item) => !item.isUnavailable)
 			.map((item) => ({type: 'meme' as const, meme: item}));
-	} else if (showMemes) {
-		const allMemes = FavoriteMemes.getAllMemes();
-		const memes = hasQuery
-			? matchSorter(allMemes, query, {
-					keys: ['name', 'altText', 'filename', 'tags'],
-					threshold: matchSorter.rankings.CONTAINS,
-				}).slice(0, MAX_MEME_RESULTS)
-			: MemesPicker.getFrecentMemes(allMemes, FRECENT_MEME_RESULTS);
-		memeOptions = memes.map((meme) => ({type: 'meme' as const, meme}));
 	}
 	const shownEmojiOptions = hasQuery
 		? emojiOptions.slice(

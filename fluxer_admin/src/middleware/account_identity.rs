@@ -20,6 +20,5 @@ pub async fn scope_account_identity(
     };
     let client = AdminApiClient::new(state.http_client(), state.config(), &auth.session);
     let settings = state.account_identity_settings(&client).await;
-    let unique_usernames = settings.mode.is_username() || settings.tag_style.is_none();
-    with_unique_usernames(unique_usernames, next.run(request)).await
+    with_unique_usernames(settings.tag_style.is_none(), next.run(request)).await
 }

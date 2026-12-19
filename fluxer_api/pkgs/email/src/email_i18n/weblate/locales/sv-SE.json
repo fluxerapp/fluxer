@@ -49,7 +49,7 @@
 		"expiry": "Koden går ut om {minutes, plural, one {# minut} other {# minuter}}.",
 		"footer_reason": "Du fick det här mejlet eftersom den här adressen angavs i ett formulär för en anmälan enligt förordningen om digitala tjänster på {product_name}.",
 		"intro": "Använd den här koden för att skicka din anmälan enligt förordningen om digitala tjänster till {product_name}.",
-		"note": "Om du inte bad om det här kan du ignorera det här mejlet.",
+		"note": "Om du inte bad om det här kan du ignorera det här mejlet.\nDu behöver inte svara på det här mejlet.",
 		"signoff": "Säkerhetsteamet på {product_name}",
 		"subject": "Din {product_name}-kod för en DSA-anmälan"
 	},
@@ -57,7 +57,7 @@
 		"expiry": "Koden går ut om {minutes, plural, one {# minut} other {# minuter}}.",
 		"footer_reason": "Du fick det här mejlet eftersom den här adressen angavs som den nya e-postadressen för ett {product_name}-konto.",
 		"intro": "Ange den här koden i appen för att bekräfta din nya e-postadress.",
-		"note": "Om du inte bad om det här kan du ignorera det här mejlet.",
+		"note": "Om du inte bad om det här kan du ignorera det här mejlet.\nDu behöver inte svara på det här mejlet.",
 		"signoff": "{product_name}-teamet",
 		"subject": "Bekräfta din nya e-postadress på {product_name}"
 	},
@@ -65,7 +65,7 @@
 		"expiry": "Koden går ut om {minutes, plural, one {# minut} other {# minuter}}.",
 		"footer_reason": "Du fick det här mejlet eftersom någon bad om att ändra e-postadressen för ditt {product_name}-konto.",
 		"intro": "Ange den här koden i appen för att ändra e-postadressen på ditt {product_name}-konto.",
-		"note": "Om du inte bad om det här, byt lösenord nu.",
+		"note": "Om du inte bad om det här, byt lösenord nu.\nDu behöver inte svara på det här mejlet.",
 		"signoff": "{product_name}-teamet",
 		"subject": "Bekräfta ändringen av din e-postadress på {product_name}"
 	},
@@ -73,9 +73,9 @@
 		"cta": "Ångra och skydda mitt konto",
 		"footer_reason": "Du fick det här mejlet eftersom det var e-postadressen för ditt {product_name}-konto före ändringen.",
 		"intro": "E-postadressen för ditt {product_name}-konto har ändrats.",
-		"lead": "Om det inte var du, ångra ändringen och skydda ditt konto.",
+		"lead": "Om det inte var du, klicka på knappen nedan för att ångra ändringen och skydda ditt konto.",
 		"new_email_label": "Ny e-postadress",
-		"note": "Det här återställer din tidigare e-postadress, loggar ut dig överallt, stänger av tvåfaktorsautentisering och ber dig välja ett nytt lösenord.",
+		"note": "Det här återställer din tidigare e-postadress, loggar ut dig överallt, stänger av tvåfaktorsautentisering och ber dig välja ett nytt lösenord.\nOm det var du som gjorde ändringen behöver du inte göra något eller svara på det här mejlet.",
 		"signoff": "Säkerhetsteamet på {product_name}",
 		"subject": "E-postadressen för ditt {product_name}-konto har ändrats"
 	},
@@ -83,8 +83,8 @@
 		"cta": "Bekräfta e-postadress",
 		"expiry": "Länken går ut om 24 timmar.",
 		"footer_reason": "Du fick det här mejlet eftersom den här adressen användes för ett {product_name}-konto.",
-		"intro": "Bekräfta den här e-postadressen för att göra klart ditt {product_name}-konto.",
-		"note": "Om du inte har skapat ett {product_name}-konto kan du ignorera det här mejlet.",
+		"intro": "Klicka på knappen nedan för att bekräfta din e-postadress och göra klart ditt {product_name}-konto.",
+		"note": "Om du inte har skapat ett {product_name}-konto kan du ignorera det här mejlet.\nDu behöver inte svara på det här mejlet.",
 		"signoff": "{product_name}-teamet",
 		"subject": "Bekräfta din e-postadress på {product_name}"
 	},
@@ -92,7 +92,7 @@
 		"expiry": "Koden går ut om {minutes, plural, one {# minut} other {# minuter}}.",
 		"footer_reason": "Du fick det här mejlet eftersom den här adressen lades till i ett {product_name}-konto.",
 		"intro": "Ange den här koden i appen för att bekräfta din e-postadress.",
-		"note": "Dela inte den här koden med någon. Personal på {product_name} kommer aldrig att be om den. Om du inte lade till den här e-postadressen till ett konto kan du ignorera det här mejlet.",
+		"note": "Dela inte den här koden med någon. Personal på {product_name} kommer aldrig att be om den. Om du inte lade till den här e-postadressen till ett konto kan du ignorera det här mejlet.\nDu behöver inte svara på det här mejlet.",
 		"signoff": "{product_name}-teamet",
 		"subject": "Din e-postbekräftelsekod för {product_name}"
 	},
@@ -157,9 +157,9 @@
 		"footer_reason": "Du fick det här mejlet eftersom någon försökte logga in på ditt {product_name}-konto från en ny IP-adress.",
 		"intro": "Någon försökte logga in på ditt {product_name}-konto från en ny IP-adress.",
 		"ip_label": "IP-adress",
-		"lead": "Om det var du, godkänn den här IP-adressen.",
+		"lead": "Om det var du, klicka på knappen nedan för att godkänna den här IP-adressen och slutföra inloggningen.",
 		"location_label": "Plats",
-		"note": "Om det inte var du, byt lösenord nu.",
+		"note": "Om det inte var du, byt lösenord nu.\nDu behöver inte svara på det här mejlet.",
 		"signoff": "{product_name}-teamet",
 		"subject": "Godkänn en inloggning på {product_name} från en ny IP-adress"
 	},
@@ -167,7 +167,7 @@
 		"expiry": "Koden går ut om {minutes, plural, one {# minut} other {# minuter}}.",
 		"footer_reason": "Du fick det här mejlet eftersom någon bad om att få se reservkoderna för ditt {product_name}-konto.",
 		"intro": "Ange den här koden i appen för att se dina reservkoder för {product_name}.",
-		"note": "Om du inte bad om det här kan någon ha tillgång till ditt konto. Byt lösenord nu.",
+		"note": "Om du inte bad om det här kan någon ha tillgång till ditt konto. Byt lösenord nu.\nDu behöver inte svara på det här mejlet.",
 		"signoff": "{product_name}-teamet",
 		"subject": "Bekräfta åtkomst till dina reservkoder på {product_name}"
 	},
@@ -175,7 +175,7 @@
 		"expiry": "Koden går ut om {minutes, plural, one {# minut} other {# minuter}}.",
 		"footer_reason": "Du fick det här mejlet eftersom någon begärde att få ändra lösenordet för ditt {product_name}-konto.",
 		"intro": "Ange den här koden i appen för att ändra ditt lösenord på {product_name}.",
-		"note": "Om du inte bad om det här kan någon ha tillgång till ditt konto. Byt lösenord nu och slå på tvåfaktorsautentisering.",
+		"note": "Om du inte bad om det här kan någon ha tillgång till ditt konto. Byt lösenord nu och slå på tvåfaktorsautentisering.\nDu behöver inte svara på det här mejlet.",
 		"signoff": "{product_name}-teamet",
 		"subject": "Bekräfta ändringen av ditt lösenord på {product_name}"
 	},
@@ -183,10 +183,10 @@
 		"cta": "Välj ett nytt lösenord",
 		"expiry": "Länken går ut om 1 timme.",
 		"footer_reason": "Du fick det här mejlet eftersom en begäran om återställning av lösenord gjordes för ditt {product_name}-konto.",
-		"intro": "Du har bett om att återställa ditt lösenord på {product_name}.",
+		"intro": "Du har bett om att återställa ditt lösenord på {product_name}. Klicka på knappen nedan för att välja ett nytt.",
 		"ip_label": "IP-adress",
 		"location_label": "Plats",
-		"note": "Om du inte bad om det här kan du ignorera det här mejlet.",
+		"note": "Om du inte bad om det här kan du ignorera det här mejlet.\nDu behöver inte svara på det här mejlet.",
 		"signoff": "{product_name}-teamet",
 		"subject": "Återställ ditt lösenord på {product_name}"
 	},
@@ -360,7 +360,7 @@
 		"expiry": "Koden går ut om {minutes, plural, one {# minut} other {# minuter}}.",
 		"footer_reason": "Du fick det här mejlet eftersom en ändring av ditt {product_name}-konto krävde en bekräftelsekod.",
 		"intro": "Ange den här koden i appen för att bekräfta att det är du innan du ändrar ditt konto.",
-		"note": "Dela inte den här koden med någon. Personal på {product_name} kommer aldrig att be om den. Om du inte bad om den kan någon använda ditt konto. Logga ut från alla sessioner och kontrollera säkerheten på ditt konto.",
+		"note": "Dela inte den här koden med någon. Personal på {product_name} kommer aldrig att be om den. Om du inte bad om den kan någon använda ditt konto. Logga ut från alla sessioner och kontrollera säkerheten på ditt konto.\nDu behöver inte svara på det här mejlet.",
 		"signoff": "{product_name}-teamet",
 		"subject": "Din bekräftelsekod för {product_name}"
 	},
@@ -400,7 +400,7 @@
 	"self_deletion_scheduled": {
 		"footer_reason": "Du fick det här mejlet eftersom du begärde att ditt {product_name}-konto skulle raderas.",
 		"intro": "Som du bad om raderar vi ditt {product_name}-konto den {deletionDate, date, long}.",
-		"note": "Om du inte bad om det här, logga in innan dess för att avbryta raderingen och byt lösenord.",
+		"note": "Om du inte bad om det här, logga in innan dess för att avbryta raderingen och byt lösenord.\nOm du bad om det behöver du inte göra något eller svara på det här mejlet.",
 		"signoff": "{product_name}-teamet",
 		"subject": "Ditt {product_name}-konto raderas den {deletionDate, date, long}"
 	},
@@ -410,7 +410,7 @@
 		"footer_reason": "Du fick det här mejlet eftersom någon bad om att logga in på {product_name} med den här adressen.",
 		"intro": "Använd den här koden för att logga in på {product_name}.",
 		"location_label": "Begärd från",
-		"note": "Dela inte den här koden med någon. Personal på {product_name} kommer aldrig att be om den. Om du inte försökte logga in kan du ignorera det här mejlet.",
+		"note": "Dela inte den här koden med någon. Personal på {product_name} kommer aldrig att be om den. Om du inte försökte logga in kan du ignorera det här mejlet.\nDu behöver inte svara på det här mejlet.",
 		"signoff": "{product_name}-teamet",
 		"subject": "Din inloggningskod för {product_name}"
 	},
@@ -420,7 +420,7 @@
 		"footer_reason": "Du fick det här mejlet eftersom någon bad om att skapa ett {product_name}-konto med den här adressen.",
 		"intro": "Använd den här koden för att skapa klart ditt {product_name}-konto.",
 		"location_label": "Begärd från",
-		"note": "Dela inte den här koden med någon. Personal på {product_name} kommer aldrig att be om den. Om du inte försökte skapa ett konto kan du ignorera det här mejlet.",
+		"note": "Dela inte den här koden med någon. Personal på {product_name} kommer aldrig att be om den. Om du inte försökte skapa ett konto kan du ignorera det här mejlet.\nDu behöver inte svara på det här mejlet.",
 		"signoff": "{product_name}-teamet",
 		"subject": "Din registreringskod för {product_name}"
 	}

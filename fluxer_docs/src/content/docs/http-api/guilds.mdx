@@ -519,7 +519,7 @@ Creates a guild that you own and returns the [guild object](#guild-object) witho
 | empty_features?<sup>2</sup> | boolean | Whether to create the guild with no features (default false) |
 | template? | [guild creation template object](#guild-creation-template-object) | Roles and channels to create |
 
-<sup>1</sup> Raw base64 or a data URL, up to the instance `avatar_max_size` limit. Animated AVIF isn't accepted
+<sup>1</sup> Raw base64 or a data URL, up to the instance `avatar_max_size` limit
 
 <sup>2</sup> When false, the guild starts with `ANIMATED_ICON`, `ANIMATED_BANNER`, `BANNER`, `INVITE_SPLASH` and `VISITS_ENABLED`
 
@@ -668,7 +668,7 @@ Replaces the guild's [self-assignable role sections](#self-assignable-role-secti
 
 <sup>1</sup> A section without an `id`, or with one that doesn't match an existing section, gets a new ID
 
-<sup>2</sup> A role can only be in one section, and @everyone can't be in any. Fails with the field code `INVALID_ROLE_ID` for @everyone or a role that isn't in the guild, `DUPLICATE_SELF_ASSIGNABLE_ROLE` for a role that is listed twice, and `SELF_ASSIGNABLE_ROLE_HAS_ELEVATED_PERMISSIONS` for a role with any of `ADMINISTRATOR`, `KICK_MEMBERS`, `BAN_MEMBERS`, `MODERATE_MEMBERS`, `MENTION_EVERYONE`, `VIEW_AUDIT_LOG`, `PIN_MESSAGES`, `BYPASS_SLOWMODE`, `MUTE_MEMBERS`, `DEAFEN_MEMBERS`, `MOVE_MEMBERS`, `MODERATE_STAGE`, `PRIORITY_SPEAKER`, `CREATE_EXPRESSIONS`, `UPDATE_RTC_REGION` or a `MANAGE_` permission, in the guild or in a channel. `SELF_ASSIGNABLE_ROLE_ABOVE_MODERATOR_ROLES` is for a role that isn't below every role with `ADMINISTRATOR`, `KICK_MEMBERS`, `BAN_MEMBERS`, `MODERATE_MEMBERS`, `MANAGE_NICKNAMES` or `MANAGE_ROLES`
+<sup>2</sup> A role can only be in one section, and @everyone can't be in any. Fails with the field code `INVALID_ROLE_ID` for @everyone or a role that isn't in the guild, `DUPLICATE_SELF_ASSIGNABLE_ROLE` for a role that is listed twice, `SELF_ASSIGNABLE_ROLE_MANAGED` for a role that belongs to a bot, and `SELF_ASSIGNABLE_ROLE_ABOVE_EDITOR` for a role at or above your highest role that the request adds or shows to more members
 
 <sup>3</sup> Fails with the field code `INVALID_ROLE_ID` for @everyone or a role that isn't in the guild, unless the same section already required that deleted role
 

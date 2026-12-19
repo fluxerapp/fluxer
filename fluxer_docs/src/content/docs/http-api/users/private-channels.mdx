@@ -80,7 +80,7 @@ A guild with the `MEMBER_DMS_DISABLED` [guild feature](/http-api/guilds/#guild-f
 
 A [limited](/http-api/users/#account-limitation) account gets 403 `ACCOUNT_LIMITED`.
 
-A group direct message has at most `max_group_dm_recipients` participants including you (default 50), or the request returns 400 `MAX_GROUP_DM_RECIPIENTS` with `max_recipients`. Each participant must be in fewer than `max_group_dms_per_user` group direct messages (default 150), or it returns 400 `MAX_GROUP_DMS` with `max_group_dms`.
+A group direct message has at most `max_group_dm_recipients` participants including you (default 100), or the request returns 400 `MAX_GROUP_DM_RECIPIENTS` with `max_recipients`. Each participant must be in fewer than `max_group_dms_per_user` group direct messages (default 150), or it returns 400 `MAX_GROUP_DMS` with `max_group_dms`.
 
 A repeated ID returns 400 `DUPLICATE_RECIPIENTS_NOT_ALLOWED` and your own ID returns 400 `CANNOT_ADD_YOURSELF_TO_GROUP_DM`, both as field errors on `recipients`. If any recipient can't be added, the request returns 400 `GROUP_DM_RECIPIENTS_NOT_ADDABLE` with [`unaddable_recipients`](#group-dm-unaddable-recipient-object) and the IDs that could be added in `addable_recipients`.
 
@@ -97,7 +97,7 @@ A repeated ID returns 400 `DUPLICATE_RECIPIENTS_NOT_ALLOWED` and your own ID ret
 | Field | Type | Description |
 | --- | --- | --- |
 | recipient_id?<sup>1</sup> | snowflake | The only recipient of a direct message |
-| recipients?<sup>1</sup> | array[snowflake] | The other participants of a group direct message, excluding the caller (max 49) |
+| recipients?<sup>1</sup> | array[snowflake] | The other participants of a group direct message, excluding the caller (max 99) |
 
 <sup>1</sup> Send exactly one of the two
 

@@ -26,6 +26,11 @@ import {
 	BOOT_STATE_FORMAT_META_NAME,
 	bootStatePayloadFormat,
 } from '../fluxer_common/js/fluxer-desktop-ipc/src/BootStateContract.ts';
+import {
+	DESKTOP_TABS_PAYLOAD_META_NAME,
+	DESKTOP_TABS_PAYLOAD_META_VALUE,
+	DESKTOP_TABS_RAIL_DOCUMENT,
+} from '../fluxer_common/js/fluxer-desktop-ipc/src/DesktopTabsContract.ts';
 import {getLinguiSwcPluginConfig} from './scripts/build/rspack/lingui.mjs';
 import {staticFilesPlugin} from './scripts/build/rspack/static-files.mjs';
 import {moduleMapPlugin} from './scripts/module-map/index.ts';
@@ -655,7 +660,7 @@ export default () => {
 	return {
 		mode,
 		entry: isDesktopRenderer
-			? {main: path.join(SRC_DIR, 'index.tsx')}
+			? {main: path.join(SRC_DIR, 'index.tsx'), rail: path.join(SRC_DIR, 'rail', 'index.tsx')}
 			: {
 					main: path.join(SRC_DIR, 'index.tsx'),
 					sw: {import: path.join(SRC_DIR, 'features', 'platform', 'service_worker', 'Worker.ts'), runtime: false},
@@ -725,7 +730,6 @@ export default () => {
 						'@app/features/channel/components/EmojiPicker$',
 						'@app/features/channel/components/StickersPicker$',
 						'@app/features/channel/components/pickers/gif/GifPicker$',
-						'@app/features/channel/components/pickers/memes/MemesPicker$',
 						'@app/features/expressions/components/modals/ExpressionPickerSheet$',
 						'@app/features/ui/action_menu/UserContextMenu$',
 						'@app/features/ui/action_menu/GuildMemberContextMenu$',
@@ -946,11 +950,29 @@ export default () => {
 				hash: isDevelopment,
 				inject: 'body',
 				scriptLoading: 'module',
-				excludeChunks: ['sw'],
+				excludeChunks: ['sw', 'rail'],
 				...(isDesktopRenderer
-					? {publicPath: '/', meta: {[BOOT_STATE_FORMAT_META_NAME]: bootStatePayloadFormat(SNAPSHOT_SCHEMA_EPOCH)}}
+					? {
+							publicPath: '/',
+							meta: {
+								[BOOT_STATE_FORMAT_META_NAME]: bootStatePayloadFormat(SNAPSHOT_SCHEMA_EPOCH),
+								[DESKTOP_TABS_PAYLOAD_META_NAME]: DESKTOP_TABS_PAYLOAD_META_VALUE,
+							},
+						}
 					: {meta: {[APP_SHELL_BUILD_META_NAME]: buildInfo.version}}),
 			}),
+			...(isDesktopRenderer
+				? [
+						new HtmlRspackPlugin({
+							template: path.join(ROOT_DIR, DESKTOP_TABS_RAIL_DOCUMENT),
+							filename: DESKTOP_TABS_RAIL_DOCUMENT,
+							inject: 'body',
+							scriptLoading: 'module',
+							chunks: ['rail'],
+							publicPath: '/',
+						}),
+					]
+				: []),
 			new CopyRspackPlugin({
 				patterns: [
 					{

@@ -39,7 +39,6 @@ import {
 	EXTENSION_WAIT_DELAYS_MS,
 	type ExtensionExportFile,
 } from '@app/api/extension/ExtensionLifecycle';
-import {favoritesIsWritten} from '@app/api/favorites/FavoritesConfig';
 import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
 import {Logger} from '@app/api/Logger';
@@ -75,7 +74,6 @@ import {snowflakeToDate} from '@fluxer/snowflake/src/Snowflake';
 import {ms} from 'itty-time';
 
 async function collectFavoriteItems(userId: UserID): Promise<Array<FavoriteItemRow>> {
-	if (!favoritesIsWritten()) return [];
 	const items: Array<FavoriteItemRow> = [];
 	for await (const rows of getFavorites().service.repository.walkItems(userId)) items.push(...rows);
 	return items;
@@ -383,9 +381,7 @@ async function createAndUploadArchive(params: ArchiveParams): Promise<ArchiveRes
 	const zipPath = path.join(tempDir.path, `user-data-${userId}.zip`);
 	await writeZipArchive(zipPath, async (archive) => {
 		await archive.append(userDataJsonBuffer, {name: 'user.json'});
-		if (favoritesIsWritten()) {
-			await archive.append(savedMessagesExport(userId, getSavedMessages()), {name: 'saved_messages.json'});
-		}
+		await archive.append(savedMessagesExport(userId, getSavedMessages()), {name: 'saved_messages.json'});
 		if (user.avatarHash) {
 			const avatarArchiveName = `assets/user/avatar.${getAnimatedAssetExtension(user.avatarHash)}`;
 			const avatarStorageKey = buildHashedAssetKey('avatars', userIdString, user.avatarHash);
@@ -584,7 +580,7 @@ const harvestUserData: ArchiveTaskHandler = async (payload, helpers, attempt) =>
 			userRepository.getUserNotes(userId),
 			userRepository.findSettings(userId),
 			userRepository.getUserGuildIds(userId),
-			favoritesIsWritten() ? savedMessageIndexRows(userId) : userRepository.listSavedMessages(userId, 1000),
+			savedMessageIndexRows(userId),
 			userRepository.listPrivateChannels(userId),
 			favoriteMemeRepository.findByUserId(userId),
 			collectFavoriteItems(userId),

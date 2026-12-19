@@ -143,6 +143,16 @@ export class GuildService {
 			limitConfigService,
 			workerService,
 		);
+		this.roles = new GuildRoleService(
+			guildRepository,
+			snowflakeService,
+			cacheService,
+			gatewayService,
+			guildAuditLogService,
+			limitConfigService,
+			userRepository,
+			entityAssetService,
+		);
 		this.members = new GuildMemberService(
 			guildRepository,
 			channelService,
@@ -154,20 +164,10 @@ export class GuildService {
 			guildAuditLogService,
 			limitConfigService,
 			cacheService,
-		);
-		this.roles = new GuildRoleService(
-			guildRepository,
-			snowflakeService,
-			cacheService,
-			gatewayService,
-			guildAuditLogService,
-			limitConfigService,
-			userRepository,
-			entityAssetService,
+			this.roles,
 		);
 		this.selfAssignableRoles = new GuildSelfAssignableRoleService(
 			guildRepository,
-			channelRepository,
 			gatewayService,
 			userRepository,
 			snowflakeService,
@@ -182,6 +182,7 @@ export class GuildService {
 			userCacheService,
 			workerService,
 			guildAuditLogService,
+			this.roles,
 		);
 		this.content = new GuildContentService(
 			guildRepository,

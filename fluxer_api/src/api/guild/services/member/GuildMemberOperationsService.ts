@@ -19,6 +19,7 @@ import {mapGuildMemberToResponse} from '@app/api/guild/GuildModel';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {assertNotBannedFromGuild} from '@app/api/guild/services/GuildBanChecks';
 import {getGuildAuth} from '@app/api/guild/services/GuildMfaEnforcement';
+import type {ManagedBotRoleCleanup} from '@app/api/guild/services/GuildRoleService';
 import type {GuildMemberEventService} from '@app/api/guild/services/member/GuildMemberEventService';
 import {
 	type GuildMemberRoleWriteLocks,
@@ -28,6 +29,7 @@ import type {GuildMemberSearchIndexService} from '@app/api/guild/services/member
 import type {GuildMemberValidationService} from '@app/api/guild/services/member/GuildMemberValidationService';
 import {endGuildVisit} from '@app/api/guild/visits/GuildVisitLifecycle';
 import {guildVisitRepository} from '@app/api/guild/visits/GuildVisitorAccess';
+import {userHasAnimatedAvatarEntitlement} from '@app/api/infrastructure/AssetEntitlementUtils';
 import {contentModerationService} from '@app/api/infrastructure/ContentModerationService';
 import type {EntityAssetService, PreparedAssetUpload} from '@app/api/infrastructure/EntityAssetService';
 import {emitGuildMemberRemoved} from '@app/api/infrastructure/events/DomainEvents';
@@ -48,7 +50,7 @@ import type {UserSettings} from '@app/api/models/UserSettings';
 import {assertGuildHasStageChannels} from '@app/api/stage/StageChannelsGate';
 import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
 import type {TierContext} from '@app/api/user/AccountTier';
-import {assertTierAllows, NO_TIER_CONTEXT} from '@app/api/user/AccountTier';
+import {assertTierAllows, canReachOthers, isInteractionTierEnforced, NO_TIER_CONTEXT} from '@app/api/user/AccountTier';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {dispatchUserGuildSettingsUpdate} from '@app/api/user/UserGuildSettingsThreadView';
 import {isProfileSubstringExempt} from '@app/api/user/UserHelpers';
@@ -66,6 +68,7 @@ import {
 	UserNotificationSettings,
 } from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
+import {ProfileEmailVerificationRequiredError} from '@fluxer/errors/src/domains/auth/EmailVerificationRequiredError';
 import {ContentBlockedError} from '@fluxer/errors/src/domains/content/ContentBlockedError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPermissionsError';
@@ -117,6 +120,7 @@ interface MemberUpdateData {
 	mute?: boolean;
 	deaf?: boolean;
 	communication_disabled_until?: Date | null;
+	is_premium_sanitized?: boolean;
 }
 
 interface PreparedMemberAssets {
@@ -179,6 +183,7 @@ export class GuildMemberOperationsService {
 		private readonly limitConfigService: LimitConfigService,
 		private readonly searchIndexService: GuildMemberSearchIndexService,
 		private readonly cacheService: GuildMemberRoleWriteLocks,
+		private readonly managedBotRoles: ManagedBotRoleCleanup,
 	) {}
 
 	async getMembers(params: {
@@ -464,6 +469,9 @@ export class GuildMemberOperationsService {
 		await this.guildRepository.deleteMember(guildId, targetId);
 		await this.guildRepository.syncMemberCount(guildId);
 		await this.gatewayService.leaveGuild({userId: targetId, guildId});
+		if ((await this.userRepository.findUnique(targetId))?.isBot) {
+			await this.managedBotRoles.deleteManagedRolesForBot({guildId, botUserId: targetId, actorId});
+		}
 		emitGuildMemberRemoved({guildId, userId: targetId, actorId, kind: 'kicked'});
 	}
 
@@ -695,6 +703,9 @@ export class GuildMemberOperationsService {
 			});
 		}
 		await this.gatewayService.leaveGuild({userId, guildId});
+		if (user?.isBot) {
+			await this.managedBotRoles.deleteManagedRolesForBot({guildId, botUserId: userId, actorId: userId});
+		}
 		emitGuildMemberRemoved({guildId, userId, actorId: null, kind: 'left'});
 	}
 
@@ -761,6 +772,7 @@ export class GuildMemberOperationsService {
 					? updateData.communication_disabled_until
 					: targetMember.communicationDisabledUntil,
 			temporary: shouldRemoveTemporaryStatus ? false : targetMember.isTemporary,
+			is_premium_sanitized: updateData.is_premium_sanitized ?? targetMember.isPremiumSanitized,
 		};
 	}
 
@@ -870,9 +882,6 @@ export class GuildMemberOperationsService {
 			0,
 		);
 		if (hasGuildProfileCustomization === 0) {
-			if (data.avatar) {
-				data.avatar = undefined;
-			}
 			if (data.banner) {
 				data.banner = undefined;
 			}
@@ -882,12 +891,17 @@ export class GuildMemberOperationsService {
 			if (data.accent_color != null) {
 				data.accent_color = undefined;
 			}
+		} else if (targetMember.isPremiumSanitized) {
+			updateData.is_premium_sanitized = false;
 		}
 		if (data.profile_flags !== undefined) {
 			updateData.profile_flags = data.profile_flags;
 		}
 		if (data.mention_flags !== undefined) {
 			updateData.mention_flags = data.mention_flags;
+		}
+		if (data.avatar && isInteractionTierEnforced() && !canReachOthers(targetUser)) {
+			throw new ProfileEmailVerificationRequiredError();
 		}
 		if (data.avatar !== undefined) {
 			const avatarRateLimit = await this.rateLimitService.checkLimit({
@@ -910,6 +924,9 @@ export class GuildMemberOperationsService {
 				uploader: targetUser,
 			});
 			preparedAssets.avatar = prepared;
+			if (prepared.isAnimated && !userHasAnimatedAvatarEntitlement(targetUser)) {
+				throw InputValidationError.fromCode('avatar', ValidationErrorCodes.ANIMATED_AVATARS_REQUIRE_PREMIUM);
+			}
 			if (prepared.newHash !== targetMember.avatarHash) {
 				updateData.avatar_hash = prepared.newHash;
 			}

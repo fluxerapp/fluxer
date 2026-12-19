@@ -165,8 +165,8 @@ The session's initial state, sent once after a successful [Identify](/gateway/co
 | user_guild_settings | array[[user guild settings](/http-api/users/settings/#user-guild-settings-object) object] | Per-guild notification settings |
 | notes | map[snowflake, string] | Private notes keyed by user ID |
 | pinned_dms | array[snowflake] | Pinned private channel IDs |
-| favorite_memes | array[[meme](/http-api/memes/#meme-object) object] | Saved memes, the newest 1000 once Favorites is on, and empty for sessions with the `FAVORITES` [session flag](/gateway/commands/#session-flags) |
-| favorites? | [favorites state](/http-api/favorites/#favorites-state-object) object | Only for sessions with the `FAVORITES` session flag once Favorites is on |
+| favorite_memes? | array[[meme](/http-api/memes/#meme-object) object] | Saved memes, the newest 1000, and empty for sessions with the `FAVORITES` [session flag](/gateway/commands/#session-flags). Missing when they could not be loaded |
+| favorites? | [favorites state](/http-api/favorites/#favorites-state-object) object | Only for sessions with the `FAVORITES` session flag. If it could not be loaded it is missing, and the client fetches it with [Get favorites state](/http-api/favorites/#get-favorites-state) |
 | webauthn_credentials | array[[WebAuthn credential object](#webauthn-credential-object)] | Registered WebAuthn credentials |
 | rtc_regions | array[[RTC region object](#rtc-region-object)] | Voice regions you can pick, starting with `automatic`, without [hidden regions](/admin-api/voice/#hidden-regions) |
 | country_code | string | Country of the connecting address, `US` when unknown |

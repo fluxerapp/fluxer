@@ -662,13 +662,14 @@ WHERE ${pk.map((k) => `${k} = :${k}`).join(' AND ')};
 		return prepared(cql, params, kvMeta as KvQueryMeta<Record<string, unknown>>);
 	}
 	function upsertAllAt(row: Row, writeTimestampMicros: bigint, ttlSeconds: number): PreparedQuery {
-		if (nonPkColumns.length === 0) {
-			throw new Error(`Table "${def.name}" has no columns to write at a set timestamp`);
-		}
-		const cql = `UPDATE ${def.name} USING TIMESTAMP :${WRITE_TIMESTAMP_PARAM_NAME} AND TTL :${DEFAULT_TTL_PARAM_NAME}
+		const using = `USING TIMESTAMP :${WRITE_TIMESTAMP_PARAM_NAME} AND TTL :${DEFAULT_TTL_PARAM_NAME}`;
+		const cql =
+			nonPkColumns.length > 0
+				? `UPDATE ${def.name} ${using}
 SET ${nonPkColumns.map((c) => `${c} = :${c}`).join(', ')}
 WHERE ${pk.map((k) => `${k} = :${k}`).join(' AND ')};
-`;
+`
+				: `${insertBaseCql} ${using};`;
 		const params = paramsFromRow(row);
 		params[WRITE_TIMESTAMP_PARAM_NAME] = writeTimestampMicros;
 		params[DEFAULT_TTL_PARAM_NAME] = validateTtlSeconds(ttlSeconds);

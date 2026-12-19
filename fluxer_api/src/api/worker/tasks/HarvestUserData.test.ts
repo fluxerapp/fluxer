@@ -153,6 +153,7 @@ describe('harvested messages', () => {
 			'account/security.json',
 			'integrations/oauth.json',
 			'payments/payment_history.json',
+			'saved_messages.json',
 			'user.json',
 		]);
 	});

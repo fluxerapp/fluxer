@@ -62,9 +62,10 @@ export const MobileEntitySettingsView = observer(function MobileEntitySettingsVi
 	const currentTabId = mobileNav.currentView?.tab;
 	const {showUnsavedBanner, flashBanner, tabData, checkUnsavedChanges} = useUnsavedChangesFlash(currentTabId);
 	const handleBack = useCallback(() => {
+		if (tabData.onBack?.()) return;
 		if (checkUnsavedChanges()) return;
 		onBack();
-	}, [checkUnsavedChanges, onBack]);
+	}, [tabData, checkUnsavedChanges, onBack]);
 	const handleTabSelect = useCallback(
 		(tabType: string, title: string) => {
 			if (checkUnsavedChanges()) return;

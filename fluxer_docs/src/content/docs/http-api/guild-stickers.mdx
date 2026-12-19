@@ -46,7 +46,7 @@ The body of [Create guild sticker](#create-guild-sticker) and each entry of [Bul
 | tags? | array[string] | The sticker tags (at most 10, 1-30 characters each) |
 | image | base64 string | The image data, up to the [`sticker_max_size`](/http-api/instance/#limit-keys) limit (524288 bytes by default) |
 
-Fluxer accepts PNG, JPEG, APNG, GIF, WebP, AVIF and SVG as base64 or a data URL, but not animated AVIF. A larger image returns `IMAGE_SIZE_EXCEEDS_LIMIT`, and an image in another format or one Fluxer can't decode returns `INVALID_IMAGE_FORMAT`.
+Fluxer accepts PNG, JPEG, APNG, GIF, WebP, AVIF and SVG, animated or static, as base64 or a data URL. A larger image returns `IMAGE_SIZE_EXCEEDS_LIMIT`, and an image in another format or one Fluxer can't decode returns `INVALID_IMAGE_FORMAT`.
 
 ## Sticker bulk create response object
 

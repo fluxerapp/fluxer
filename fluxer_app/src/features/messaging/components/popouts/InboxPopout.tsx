@@ -4,7 +4,6 @@ import {
 	getMarkableUnreadChannels,
 	UnreadChannelsContent,
 } from '@app/features/app/components/floating/UnreadChannelsContent';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {MENTIONS_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import * as InboxCommands from '@app/features/inbox/commands/InboxCommands';
 import Inbox, {type InboxTab} from '@app/features/inbox/state/Inbox';
@@ -135,7 +134,7 @@ export const InboxPopout = observer(({initialTab}: {initialTab?: InboxTab} = {})
 			label: i18n._(BOOKMARKS_DESCRIPTOR),
 			icon: (
 				<BookmarkSimpleIcon
-					weight={FavoritesRollout.enabled ? 'fill' : 'regular'}
+					weight="fill"
 					className={styles.iconSmall}
 					data-flx="messaging.inbox-popout.icon-small--2"
 				/>

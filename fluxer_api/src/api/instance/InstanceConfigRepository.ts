@@ -17,9 +17,18 @@ import type {InstanceConfigurationRow} from '@app/api/database/types/InstanceCon
 import {syncChannelThreadsConfig} from '@app/api/experiment/ChannelThreadsGate';
 import {setCachedGuildVisitsConfig} from '@app/api/experiment/GuildVisitsGate';
 import {setCachedSelfAssignableRolesConfig} from '@app/api/experiment/SelfAssignableRolesGate';
-import {setCachedFavoritesConfig} from '@app/api/favorites/FavoritesConfig';
+import {
+	finalFavoritesRow,
+	readStoredFavoritesState,
+	type StoredFavoritesState,
+	setFavoritesBackfillEpoch,
+} from '@app/api/favorites/FavoritesConfig';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
-import {resolveAccountIdentity, setCachedAccountIdentity} from '@app/api/instance/AccountIdentityModeCache';
+import {
+	resolveAccountIdentity,
+	setCachedAccountIdentity,
+	setCachedTagStyleMigrating,
+} from '@app/api/instance/AccountIdentityModeCache';
 import {
 	type AccountsConfigDefaults,
 	abandonedAccountCleanupDefaults,
@@ -63,6 +72,7 @@ import {enqueueRegistrationApprovalNotice} from '@app/api/instance/RegistrationA
 import {isSetupTokenEnforced} from '@app/api/instance/SetupToken';
 import {
 	normalizeAllowedEmailDomains,
+	normalizePendingApprovalMessage,
 	normalizeRegistrationAllowedEmailDomains,
 } from '@app/api/instance/SsoConfigValidation';
 import {Logger} from '@app/api/Logger';
@@ -103,7 +113,6 @@ import {
 	AccountIdentityLockReasons,
 	type AccountIdentityMode,
 	AccountIdentityModes,
-	normalizeAccountIdentity,
 	type TagStyle,
 	TagStyles,
 } from '@fluxer/constants/src/AccountIdentityConstants';
@@ -153,7 +162,6 @@ import {
 	type DomainMigrationConfig,
 	DomainMigrationConfigSchema,
 } from '@fluxer/schema/src/domains/admin/DomainMigrationSchemas';
-import {type FavoritesConfig, FavoritesConfigSchema} from '@fluxer/schema/src/domains/admin/FavoritesConfigSchemas';
 import {
 	type GatewayRolloutConfig,
 	GatewayRolloutConfigSchema,
@@ -171,6 +179,11 @@ import {
 	type DistributionPricingConfig,
 	DistributionPricingConfigSchema,
 } from '@fluxer/schema/src/domains/admin/InstanceDistributionPricingSchemas';
+import {
+	type PublicStatsConfig,
+	PublicStatsConfigSchema,
+	type PublicStatsConfigUpdateRequest,
+} from '@fluxer/schema/src/domains/admin/PublicStatsSchemas';
 import {
 	type LegacyPushServiceDeliveryWire,
 	type PushRelayConfig,
@@ -221,6 +234,7 @@ const SELF_ASSIGNABLE_ROLES_CONFIG_KEY = 'self_assignable_roles_config';
 const CHANNEL_THREADS_CONFIG_KEY = 'channel_threads_config';
 const FAVORITES_CONFIG_KEY = 'favorites_config';
 const STAGE_CHANNELS_CONFIG_KEY = 'stage_channels_config';
+const PUBLIC_STATS_CONFIG_KEY = 'public_stats_config';
 const EXPERIMENT_DELIVERY_CONFIG_KEY = 'experiment_delivery_config';
 const REGISTRATION_CONFIG_KEY = 'registration_config';
 const REGISTRATION_URLS_KEY = 'registration_urls';
@@ -517,6 +531,7 @@ export interface RegistrationUrlClaim {
 const DEFAULT_REGISTRATION_CONFIG: InstanceRegistrationConfig = {
 	mode: 'open',
 	admin_registration_urls_enabled: true,
+	pending_approval_message: null,
 	allowed_email_domains: [],
 };
 const FETCH_CONFIG_QUERY = InstanceConfiguration.selectCql({
@@ -633,7 +648,7 @@ type StoredConfigSection =
 	| 'guild visits'
 	| 'self-assignable roles'
 	| 'stage channels'
-	| 'favorites'
+	| 'public statistics'
 	| 'channel threads'
 	| 'experiment delivery'
 	| 'instance policy'
@@ -762,10 +777,21 @@ function checkStoredConfig(section: StoredConfigSection, decode: () => unknown):
 
 const LEGACY_ZERO_FIRST_TAG_STYLE = 'zero_first';
 
+const StoredTagStyleMigrationSchema = z.object({
+	id: z.string(),
+	job_id: z.string().nullable(),
+	to: z.enum([TagStyles.NONE, TagStyles.RANDOM]),
+	started_at: z.string(),
+	admin_user_id: z.string(),
+});
+
+export type TagStyleMigration = z.infer<typeof StoredTagStyleMigrationSchema>;
+
 const StoredAccountIdentityConfigSchema = z.object({
 	mode: z.enum([AccountIdentityModes.EMAIL, AccountIdentityModes.USERNAME]),
 	tag_style: z.enum([TagStyles.NONE, LEGACY_ZERO_FIRST_TAG_STYLE, TagStyles.RANDOM]).optional(),
 	unique_usernames: z.boolean().optional(),
+	migration: StoredTagStyleMigrationSchema.optional(),
 	decided_at: z.string(),
 	source: z.enum([
 		AccountIdentityDecisionSources.NEW_INSTANCE,
@@ -790,7 +816,7 @@ function readStoredAccountIdentity(raw: string | null): AccountIdentity | null {
 		'account identity',
 		() => {
 			const stored = parseStoredAccountIdentityConfig(raw);
-			return stored ? normalizeAccountIdentity(stored.mode, readStoredTagStyle(stored)) : null;
+			return stored ? {mode: stored.mode, tagStyle: readStoredTagStyle(stored)} : null;
 		},
 		() => null,
 	);
@@ -800,6 +826,14 @@ function readStoredAccountIdentitySource(raw: string | null): AccountIdentityDec
 	return readStoredConfigOrDefault(
 		'account identity',
 		() => parseStoredAccountIdentityConfig(raw)?.source ?? null,
+		() => null,
+	);
+}
+
+function readStoredTagStyleMigration(raw: string | null): TagStyleMigration | null {
+	return readStoredConfigOrDefault(
+		'account identity',
+		() => parseStoredAccountIdentityConfig(raw)?.migration ?? null,
 		() => null,
 	);
 }
@@ -1005,8 +1039,8 @@ function parseStoredStageChannelsConfig(raw: string | null): StageChannelsConfig
 	return parseStoredConfigOrDefault(StageChannelsConfigSchema, raw, 'stage channels');
 }
 
-function parseStoredFavoritesConfig(raw: string | null): FavoritesConfig {
-	return parseStoredConfigOrDefault(FavoritesConfigSchema, raw, 'favorites');
+function parseStoredPublicStatsConfig(raw: string | null): PublicStatsConfig {
+	return parseStoredConfigOrDefault(PublicStatsConfigSchema, raw, 'public statistics');
 }
 
 const StoredChannelThreadsVersionSchema = z.object({config_version: z.number().int().min(0)});
@@ -1492,6 +1526,9 @@ const StoredRegistrationConfigSchema = InstanceRegistrationSchema.extend({
 	admin_registration_urls_enabled: InstanceRegistrationSchema.shape.admin_registration_urls_enabled.default(
 		DEFAULT_REGISTRATION_CONFIG.admin_registration_urls_enabled,
 	),
+	pending_approval_message: InstanceRegistrationSchema.shape.pending_approval_message.default(
+		DEFAULT_REGISTRATION_CONFIG.pending_approval_message,
+	),
 	allowed_email_domains: z.array(z.string()).default(DEFAULT_REGISTRATION_CONFIG.allowed_email_domains),
 });
 
@@ -1967,7 +2004,7 @@ export class InstanceConfigRepository {
 			parseStoredSelfAssignableRolesConfig(snapshot.get(SELF_ASSIGNABLE_ROLES_CONFIG_KEY) ?? null),
 		);
 		setCachedStageChannelsConfig(parseStoredStageChannelsConfig(snapshot.get(STAGE_CHANNELS_CONFIG_KEY) ?? null));
-		setCachedFavoritesConfig(parseStoredFavoritesConfig(snapshot.get(FAVORITES_CONFIG_KEY) ?? null));
+		setFavoritesBackfillEpoch(snapshot.get(FAVORITES_CONFIG_KEY) ?? null);
 		syncChannelThreadsConfig(snapshot.get(CHANNEL_THREADS_CONFIG_KEY) ?? null, parseStoredChannelThreadsConfig);
 		parseStoredExperimentDeliveryConfig(snapshot.get(EXPERIMENT_DELIVERY_CONFIG_KEY) ?? null);
 		parseStoredInstancePolicyConfig(snapshot.get(INSTANCE_POLICY_CONFIG_KEY) ?? null);
@@ -2011,6 +2048,7 @@ export class InstanceConfigRepository {
 		setCachedProductName(appPublic.branding.product_name);
 		const storedIdentity = readStoredAccountIdentity(snapshot.get(ACCOUNT_IDENTITY_CONFIG_KEY) ?? null);
 		setCachedAccountIdentity(storedIdentity);
+		setCachedTagStyleMigrating(readStoredTagStyleMigration(snapshot.get(ACCOUNT_IDENTITY_CONFIG_KEY) ?? null) !== null);
 		setCachedEmailDeliveryState(EmailDeliveryStates.OFF_DISABLED);
 		checkStoredConfig('integrations', () =>
 			setCachedEmailDeliveryState(
@@ -2040,12 +2078,13 @@ export class InstanceConfigRepository {
 		setCachedProductName(null);
 		setCachedProxyAttachmentsThroughApi(null);
 		setCachedAccountIdentity(null);
+		setCachedTagStyleMigrating(false);
 		setCachedAccountsConfig(null);
 		setCachedEmailDeliveryState(null);
 		setCachedGuildVisitsConfig(null);
 		setCachedSelfAssignableRolesConfig(null);
 		setCachedStageChannelsConfig(null);
-		setCachedFavoritesConfig(null);
+		setFavoritesBackfillEpoch(null);
 		syncChannelThreadsConfig(null, parseStoredChannelThreadsConfig);
 		const shutdown = this.shutdown();
 		this.configCache = this.createConfigCache(shutdown);
@@ -2151,9 +2190,60 @@ export class InstanceConfigRepository {
 
 	async getAccountIdentity(): Promise<AccountIdentity> {
 		if (!Config.instance.selfHosted) return resolveAccountIdentity(null);
-		const stored = readStoredAccountIdentity(await this.getConfig(ACCOUNT_IDENTITY_CONFIG_KEY));
+		const raw = await this.getConfig(ACCOUNT_IDENTITY_CONFIG_KEY);
+		const stored = readStoredAccountIdentity(raw);
 		setCachedAccountIdentity(stored);
+		setCachedTagStyleMigrating(readStoredTagStyleMigration(raw) !== null);
 		return resolveAccountIdentity(stored);
+	}
+
+	async getTagStyleState(): Promise<{tagStyle: TagStyle; migration: TagStyleMigration | null}> {
+		if (!Config.instance.selfHosted) return {tagStyle: resolveAccountIdentity(null).tagStyle, migration: null};
+		const raw = await this.fetchConfigFromDatabase(ACCOUNT_IDENTITY_CONFIG_KEY);
+		return {
+			tagStyle: resolveAccountIdentity(readStoredAccountIdentity(raw)).tagStyle,
+			migration: readStoredTagStyleMigration(raw),
+		};
+	}
+
+	async startTagStyleChange(migration: TagStyleMigration, expectedMigrationId: string | null): Promise<boolean> {
+		return this.updateTagStyleMigration((stored) => {
+			if ((stored.migration?.id ?? null) !== expectedMigrationId) return null;
+			return {...stored, tag_style: migration.to, migration};
+		});
+	}
+
+	async setTagStyleMigrationJob(migrationId: string, jobId: string): Promise<boolean> {
+		return this.updateTagStyleMigration((stored) =>
+			stored.migration?.id === migrationId ? {...stored, migration: {...stored.migration, job_id: jobId}} : null,
+		);
+	}
+
+	async clearTagStyleMigration(migrationId: string): Promise<boolean> {
+		return this.updateTagStyleMigration((stored) => {
+			if (stored.migration?.id !== migrationId) return null;
+			const {migration: _migration, ...rest} = stored;
+			return rest;
+		});
+	}
+
+	private async updateTagStyleMigration(
+		next: (stored: StoredAccountIdentityConfig) => StoredAccountIdentityConfig | null,
+	): Promise<boolean> {
+		if (!Config.instance.selfHosted) {
+			throw new Error('The tag style is fixed on the hosted service');
+		}
+		const cache = this.configCache;
+		const {result: stored} = await this.compareAndSetStoredValue(cache, ACCOUNT_IDENTITY_CONFIG_KEY, (raw) => {
+			const current = parseStoredAccountIdentityConfig(raw);
+			const updated = current ? next(current) : null;
+			return {value: updated ? JSON.stringify(updated) : null, result: updated};
+		});
+		if (!stored) return false;
+		setCachedAccountIdentity({mode: stored.mode, tagStyle: readStoredTagStyle(stored)});
+		setCachedTagStyleMigrating(stored.migration !== undefined);
+		await this.publishRefresh(cache.sourceId);
+		return true;
 	}
 
 	async getAccountIdentityMode(): Promise<AccountIdentityMode> {
@@ -2196,7 +2286,7 @@ export class InstanceConfigRepository {
 		if (!Config.instance.selfHosted) {
 			throw new Error('The account identity mode is fixed on the hosted service');
 		}
-		const identity = normalizeAccountIdentity(mode, tagStyle);
+		const identity = {mode, tagStyle};
 		const value = serialiseAccountIdentity(identity, source);
 		const cache = this.configCache;
 		await this.compareAndSetStoredValue(cache, ACCOUNT_IDENTITY_CONFIG_KEY, () => ({value, result: undefined}));
@@ -2225,13 +2315,7 @@ export class InstanceConfigRepository {
 				? AccountIdentityModes.EMAIL
 				: AccountIdentityModes.USERNAME;
 			const mode = existing ? AccountIdentityModes.EMAIL : (Config.instance.accountIdentity ?? defaultMode);
-			if (!existing && mode === AccountIdentityModes.USERNAME && Config.instance.tagStyle === TagStyles.RANDOM) {
-				Logger.warn('FLUXER_TAG_STYLE=random only applies to email sign-in, username sign-in always uses no tags');
-			}
-			identity = normalizeAccountIdentity(
-				mode,
-				existing ? TagStyles.RANDOM : (Config.instance.tagStyle ?? TagStyles.NONE),
-			);
+			identity = {mode, tagStyle: existing ? TagStyles.RANDOM : (Config.instance.tagStyle ?? TagStyles.NONE)};
 			source = existing
 				? AccountIdentityDecisionSources.EXISTING_INSTANCE
 				: AccountIdentityDecisionSources.NEW_INSTANCE;
@@ -2629,28 +2713,29 @@ export class InstanceConfigRepository {
 		return config;
 	}
 
-	async getFavoritesConfig(): Promise<FavoritesConfig> {
-		const config = parseStoredFavoritesConfig(await this.getConfig(FAVORITES_CONFIG_KEY));
-		setCachedFavoritesConfig(config);
-		return config;
+	async getPublicStatsConfig(): Promise<PublicStatsConfig> {
+		return parseStoredPublicStatsConfig(await this.getConfig(PUBLIC_STATS_CONFIG_KEY));
 	}
 
-	async refreshFavoritesConfig(): Promise<FavoritesConfig> {
-		const config = parseStoredFavoritesConfig(await this.fetchConfigFromDatabase(FAVORITES_CONFIG_KEY));
-		setCachedFavoritesConfig(config);
-		return config;
-	}
-
-	async updateFavoritesConfig(patch: Partial<FavoritesConfig>): Promise<FavoritesConfig> {
-		const config = await this.updateStoredConfig(FAVORITES_CONFIG_KEY, (raw) =>
+	async updatePublicStatsConfig(patch: PublicStatsConfigUpdateRequest): Promise<PublicStatsConfig> {
+		return this.updateStoredConfig(PUBLIC_STATS_CONFIG_KEY, (raw) =>
 			validateStoredConfig(
-				FavoritesConfigSchema,
-				{...parseStoredFavoritesConfig(raw), ...omitUndefined(patch)},
-				'favorites',
+				PublicStatsConfigSchema,
+				{...parseStoredPublicStatsConfig(raw), ...omitUndefined(patch)},
+				'public statistics',
 			),
 		);
-		setCachedFavoritesConfig(config);
-		return config;
+	}
+
+	async readStoredFavoritesState(): Promise<StoredFavoritesState> {
+		return readStoredFavoritesState(await this.fetchConfigFromDatabase(FAVORITES_CONFIG_KEY));
+	}
+
+	async finalizeFavoritesState(): Promise<void> {
+		const row = await this.updateStoredConfig(FAVORITES_CONFIG_KEY, (raw) =>
+			finalFavoritesRow(readStoredFavoritesState(raw)),
+		);
+		setFavoritesBackfillEpoch(JSON.stringify(row));
 	}
 
 	async ensureAccountsDefaults(): Promise<void> {
@@ -3415,6 +3500,10 @@ export class InstanceConfigRepository {
 				mode: config.mode ?? current.mode,
 				admin_registration_urls_enabled:
 					config.admin_registration_urls_enabled ?? current.admin_registration_urls_enabled,
+				pending_approval_message:
+					config.pending_approval_message === undefined
+						? current.pending_approval_message
+						: normalizePendingApprovalMessage(config.pending_approval_message),
 				allowed_email_domains: config.allowed_email_domains
 					? normalizeRegistrationAllowedEmailDomains(config.allowed_email_domains, 'allowed_email_domains')
 					: current.allowed_email_domains,
@@ -3601,6 +3690,17 @@ export class InstanceConfigRepository {
 			),
 		);
 		await enqueueRegistrationApprovalNotice(pendingRegistration.user_id);
+	}
+
+	async updatePendingRegistrationTags(
+		tags: ReadonlyMap<string, {username: string; discriminator: number}>,
+	): Promise<void> {
+		await this.updateStoredConfig(REGISTRATION_PENDING_APPROVALS_KEY, (raw) =>
+			parseStoredCollection(StoredPendingRegistrationSchema, raw, 'pending registrations').map((entry) => ({
+				...entry,
+				...tags.get(entry.user_id),
+			})),
+		);
 	}
 
 	async removePendingRegistration(userId: string): Promise<void> {

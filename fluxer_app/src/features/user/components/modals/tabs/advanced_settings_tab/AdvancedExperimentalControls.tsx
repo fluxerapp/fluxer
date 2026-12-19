@@ -1,7 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
+import {
+	desktopTabsSetting,
+	didDesktopTabsFailToStart,
+	getDesktopTabsBridge,
+	getDesktopTabsMode,
+	getDesktopTabsRefusal,
+} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {Logger} from '@app/features/platform/utils/AppLogger';
+import {modal, push as pushModal} from '@app/features/ui/commands/ModalCommands';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
+import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
 import AdvancedSettings from '@app/features/user/state/AdvancedSettings';
+import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
+import {DesktopTabsRefusal} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
+import type {MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
@@ -56,6 +70,154 @@ export const HideBlockedMessagesControl = observer(() => {
 			onChange={AdvancedSettings.setHideBlockedMessages}
 			compact
 			data-flx="user.advanced-settings-tab.switch.hide-blocked-messages"
+		/>
+	);
+});
+
+const logger = new Logger('AdvancedExperimentalControls');
+
+const DESKTOP_TABS_LABEL_DESCRIPTOR = msg({
+	message: 'Tabs',
+	comment: 'Short label for the experimental desktop tabs setting.',
+});
+const RESTART_FLUXER_TITLE_DESCRIPTOR = msg({
+	message: 'Restart Fluxer?',
+	comment: 'Title of the dialog shown before turning desktop tabs on or off.',
+});
+const RESTART_TO_TURN_TABS_ON_DESCRIPTOR = msg({
+	message: 'Fluxer needs to restart to turn tabs on.',
+	comment: 'Body of the restart dialog when turning desktop tabs on.',
+});
+const RESTART_TO_TURN_TABS_OFF_DESCRIPTOR = msg({
+	message: 'Fluxer needs to restart to turn tabs off.',
+	comment: 'Body of the restart dialog when turning desktop tabs off.',
+});
+const RESTART_TO_TURN_TABS_ON_WITH_CALL_DESCRIPTOR = msg({
+	message: 'Fluxer needs to restart to turn tabs on. Your call will end.',
+	comment: 'Body of the restart dialog when turning desktop tabs on while a call is active.',
+});
+const RESTART_TO_TURN_TABS_OFF_WITH_CALL_DESCRIPTOR = msg({
+	message: 'Fluxer needs to restart to turn tabs off. Your call will end.',
+	comment: 'Body of the restart dialog when turning desktop tabs off while a call is active.',
+});
+const RESTART_DESCRIPTOR = msg({
+	message: 'Restart',
+	comment: 'Button that restarts the desktop app to apply the tabs setting.',
+});
+const NOT_NOW_DESCRIPTOR = msg({
+	message: 'Not now',
+	comment: 'Button that closes the restart dialog without changing the tabs setting.',
+});
+
+const TABS_DID_NOT_START_DESCRIPTOR = msg({
+	message: 'Tabs could not start this time. Fluxer will try again the next time it opens.',
+	comment: 'Note under the desktop tabs setting when the setting is on but the app started as a single window.',
+});
+const TABS_STORE_UNAVAILABLE_DESCRIPTOR = msg({
+	message: 'Tabs could not start because Fluxer could not open its storage on this device.',
+	comment:
+		'Note under the desktop tabs setting when tabs did not start because the local app storage could not be opened.',
+});
+const TABS_IMPORT_PENDING_DESCRIPTOR = msg({
+	message: "Tabs could not start because your accounts have not finished moving into Fluxer's storage on this device.",
+	comment:
+		'Note under the desktop tabs setting when tabs did not start because the accounts are not yet in the local app storage.',
+});
+const TABS_HARVEST_PENDING_DESCRIPTOR = msg({
+	message: 'Tabs could not start because settings from an older version of Fluxer are still waiting to be restored.',
+	comment:
+		'Note under the desktop tabs setting when tabs did not start because data from an older app version is still being restored.',
+});
+const TABS_RENDERER_UNSUPPORTED_DESCRIPTOR = msg({
+	message:
+		'Tabs could not start because this version of Fluxer does not support them yet. Update Fluxer and try again.',
+	comment:
+		'Note under the desktop tabs setting when tabs did not start because the installed app version has no tabs support.',
+});
+
+function tabsStartNoteFor(refusal: DesktopTabsRefusal | null): MessageDescriptor {
+	switch (refusal) {
+		case DesktopTabsRefusal.STORE_UNAVAILABLE:
+			return TABS_STORE_UNAVAILABLE_DESCRIPTOR;
+		case DesktopTabsRefusal.IMPORT_PENDING:
+			return TABS_IMPORT_PENDING_DESCRIPTOR;
+		case DesktopTabsRefusal.HARVEST_PENDING:
+			return TABS_HARVEST_PENDING_DESCRIPTOR;
+		case DesktopTabsRefusal.RENDERER_UNSUPPORTED:
+			return TABS_RENDERER_UNSUPPORTED_DESCRIPTOR;
+		default:
+			return TABS_DID_NOT_START_DESCRIPTOR;
+	}
+}
+
+export const DesktopTabsStartNote = observer(({className}: {className: string}) => {
+	const {i18n} = useLingui();
+	if (!didDesktopTabsFailToStart() || !desktopTabsSetting.enabled) return null;
+	return (
+		<p className={className} data-flx="user.advanced-settings-tab.desktop-tabs.start-note">
+			{i18n._(tabsStartNoteFor(getDesktopTabsRefusal()))}
+		</p>
+	);
+});
+
+async function storeDesktopTabs(enabled: boolean): Promise<boolean> {
+	const bridge = getDesktopTabsBridge();
+	if (bridge === null) return false;
+	try {
+		return await bridge.setEnabled(enabled);
+	} finally {
+		desktopTabsSetting.refresh();
+	}
+}
+
+async function applyDesktopTabs(enabled: boolean): Promise<void> {
+	if (!(await storeDesktopTabs(enabled))) return;
+	await getElectronAPI()?.desktopAppRelaunch?.();
+}
+
+function restartBodyFor(next: boolean): MessageDescriptor {
+	const inCall = VoiceRuntime.connected || VoiceRuntime.connecting || VoiceRuntime.channelId !== null;
+	if (next) return inCall ? RESTART_TO_TURN_TABS_ON_WITH_CALL_DESCRIPTOR : RESTART_TO_TURN_TABS_ON_DESCRIPTOR;
+	return inCall ? RESTART_TO_TURN_TABS_OFF_WITH_CALL_DESCRIPTOR : RESTART_TO_TURN_TABS_OFF_DESCRIPTOR;
+}
+
+function logTabsSettingFailure(error: unknown): void {
+	logger.error('Failed to change the tabs setting', error);
+}
+
+export const DesktopTabsControl = observer(() => {
+	const {i18n} = useLingui();
+	const enabled = desktopTabsSetting.enabled;
+	const handleChange = (next: boolean) => {
+		if (next === enabled) return;
+		if (getDesktopTabsMode().enabled) {
+			void applyDesktopTabs(next).catch(logTabsSettingFailure);
+			return;
+		}
+		if (!next && didDesktopTabsFailToStart()) {
+			void storeDesktopTabs(false).catch(logTabsSettingFailure);
+			return;
+		}
+		pushModal(
+			modal(() => (
+				<ConfirmModal
+					title={i18n._(RESTART_FLUXER_TITLE_DESCRIPTOR)}
+					description={i18n._(restartBodyFor(next))}
+					primaryText={i18n._(RESTART_DESCRIPTOR)}
+					secondaryText={i18n._(NOT_NOW_DESCRIPTOR)}
+					onPrimary={() => applyDesktopTabs(next).catch(logTabsSettingFailure)}
+					data-flx="user.advanced-settings-tab.desktop-tabs.restart-modal"
+				/>
+			)),
+		);
+	};
+	return (
+		<Switch
+			ariaLabel={i18n._(DESKTOP_TABS_LABEL_DESCRIPTOR)}
+			value={enabled}
+			onChange={handleChange}
+			compact
+			data-flx="user.advanced-settings-tab.switch.desktop-tabs"
 		/>
 	);
 });

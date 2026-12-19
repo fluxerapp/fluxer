@@ -116,8 +116,21 @@
 	border-radius: 0.25rem;
 }
 
-.caretButton:hover {
+.caretButton:not(:disabled):hover {
 	background: var(--background-modifier-hover);
+}
+
+.headerRow:has(.titleButton:disabled) {
+	cursor: not-allowed;
+	opacity: 0.5;
+}
+
+.headerRow:has(.titleButton:disabled) button {
+	cursor: not-allowed;
+}
+
+.headerRow:has(.titleButton:disabled) .headerClickTarget {
+	pointer-events: none;
 }
 
 .caret {

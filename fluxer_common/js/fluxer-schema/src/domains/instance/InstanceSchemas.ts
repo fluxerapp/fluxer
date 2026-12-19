@@ -367,6 +367,10 @@ export const InstanceRegistrationSchema = z
 	.object({
 		mode: InstanceRegistrationModeSchema.describe('Public registration mode for this instance'),
 		admin_registration_urls_enabled: z.boolean().describe('Whether admin-issued registration URLs are accepted'),
+		pending_approval_message: z
+			.string()
+			.nullable()
+			.describe('Plain text to show while a new account waits for admin approval, or null for the default notice'),
 	})
 	.describe('Registration policy for this instance');
 export type InstanceRegistration = z.infer<typeof InstanceRegistrationSchema>;
@@ -602,9 +606,7 @@ export type WellKnownFluxerResponse = z.infer<typeof WellKnownFluxerResponse>;
 
 export const InstanceAccountIdentityUpdateRequest = z.object({
 	mode: AccountIdentityModeSchema.describe('Sign-in method for the new instance'),
-	tag_style: TagStyleSchema.optional().describe(
-		'How usernames are tagged. Defaults to none. Username sign-in accepts only none',
-	),
+	tag_style: TagStyleSchema.optional().describe('How usernames are tagged. Defaults to none'),
 	setup_token: createStringType(1, 256)
 		.nullish()
 		.describe('Setup token of a new self-hosted instance. Required until the first admin account exists'),

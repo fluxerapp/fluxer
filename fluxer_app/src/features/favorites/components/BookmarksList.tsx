@@ -175,7 +175,7 @@ export const BookmarksList = observer(({mobile, page = false, onJump}: Bookmarks
 		setMenuItem(null);
 		if (!item) return;
 		if (action === 'jump') onJump(item);
-		else if (action === 'label') setEditingId(item.id);
+		else if (action === 'label') requestAnimationFrame(() => setEditingId(item.id));
 		else runBookmarkAction(i18n, item, action);
 	};
 	const pending = status === 'loading' || status === 'idle' || (searchActive && searching && items.length === 0);

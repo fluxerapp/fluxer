@@ -49,7 +49,7 @@
 		"expiry": "Este código expira em {minutes, plural, one {# minuto} other {# minutos}}.",
 		"footer_reason": "Você recebeu este e-mail porque este endereço foi inserido em um formulário de denúncia nos termos da Lei dos Serviços Digitais no {product_name}.",
 		"intro": "Use este código para enviar sua denúncia nos termos da Lei dos Serviços Digitais ao {product_name}.",
-		"note": "Se você não pediu isso, pode ignorar este e-mail.",
+		"note": "Se você não pediu isso, pode ignorar este e-mail.\nVocê não precisa responder a este e-mail.",
 		"signoff": "Equipe de segurança do {product_name}",
 		"subject": "Seu código do {product_name} para uma denúncia nos termos da DSA"
 	},
@@ -57,7 +57,7 @@
 		"expiry": "Este código expira em {minutes, plural, one {# minuto} other {# minutos}}.",
 		"footer_reason": "Você recebeu este e-mail porque este endereço foi inserido como o novo e-mail para uma conta do {product_name}.",
 		"intro": "Digite este código no app para confirmar seu novo endereço de e-mail.",
-		"note": "Se você não pediu isso, pode ignorar este e-mail.",
+		"note": "Se você não pediu isso, pode ignorar este e-mail.\nVocê não precisa responder a este e-mail.",
 		"signoff": "Equipe do {product_name}",
 		"subject": "Confirme seu novo endereço de e-mail do {product_name}"
 	},
@@ -65,7 +65,7 @@
 		"expiry": "Este código expira em {minutes, plural, one {# minuto} other {# minutos}}.",
 		"footer_reason": "Você recebeu este e-mail porque alguém solicitou a alteração do endereço de e-mail da sua conta do {product_name}.",
 		"intro": "Para alterar o endereço de e-mail da sua conta do {product_name}, digite este código no app.",
-		"note": "Se você não pediu isso, altere sua senha agora.",
+		"note": "Se você não pediu isso, altere sua senha agora.\nVocê não precisa responder a este e-mail.",
 		"signoff": "Equipe do {product_name}",
 		"subject": "Confirme a alteração do e-mail da sua conta do {product_name}"
 	},
@@ -73,9 +73,9 @@
 		"cta": "Desfazer e proteger minha conta",
 		"footer_reason": "Você recebeu este e-mail porque este era o endereço de e-mail da sua conta do {product_name} antes da alteração.",
 		"intro": "O endereço de e-mail da sua conta do {product_name} foi alterado.",
-		"lead": "Se não foi você, desfaça a alteração e proteja sua conta.",
+		"lead": "Se não foi você, clique no botão abaixo para desfazer a alteração e proteger sua conta.",
 		"new_email_label": "Novo endereço de e-mail",
-		"note": "Isso restaura seu endereço de e-mail anterior, desconecta você de todos os lugares, desativa a autenticação de dois fatores e pede que você defina uma nova senha.",
+		"note": "Isso restaura seu endereço de e-mail anterior, desconecta você de todos os lugares, desativa a autenticação de dois fatores e pede que você defina uma nova senha.\nSe foi você que fez essa alteração, não precisa fazer nada nem responder a este e-mail.",
 		"signoff": "Equipe de segurança do {product_name}",
 		"subject": "O endereço de e-mail da sua conta do {product_name} foi alterado"
 	},
@@ -83,8 +83,8 @@
 		"cta": "Confirmar e-mail",
 		"expiry": "Este link expira em 24 horas.",
 		"footer_reason": "Você recebeu este e-mail porque este endereço foi usado para uma conta do {product_name}.",
-		"intro": "Confirme este endereço de e-mail para terminar de configurar sua conta do {product_name}.",
-		"note": "Se você não criou uma conta do {product_name}, pode ignorar este e-mail.",
+		"intro": "Clique no botão abaixo para confirmar seu endereço de e-mail e terminar de configurar sua conta do {product_name}.",
+		"note": "Se você não criou uma conta do {product_name}, pode ignorar este e-mail.\nVocê não precisa responder a este e-mail.",
 		"signoff": "Equipe do {product_name}",
 		"subject": "Confirme o endereço de e-mail da sua conta do {product_name}"
 	},
@@ -92,7 +92,7 @@
 		"expiry": "Este código expira em {minutes, plural, one {# minuto} other {# minutos}}.",
 		"footer_reason": "Você recebeu este e-mail porque este endereço foi adicionado a uma conta do {product_name}.",
 		"intro": "Digite este código no app para confirmar seu endereço de e-mail.",
-		"note": "Não compartilhe este código com ninguém. A equipe do {product_name} nunca vai pedi-lo. Se você não adicionou este endereço de e-mail a uma conta, pode ignorar este e-mail.",
+		"note": "Não compartilhe este código com ninguém. A equipe do {product_name} nunca vai pedi-lo. Se você não adicionou este endereço de e-mail a uma conta, pode ignorar este e-mail.\nVocê não precisa responder a este e-mail.",
 		"signoff": "Equipe do {product_name}",
 		"subject": "Seu código de confirmação de e-mail do {product_name}"
 	},
@@ -157,9 +157,9 @@
 		"footer_reason": "Você recebeu este e-mail porque alguém tentou entrar na sua conta do {product_name} de um novo endereço IP.",
 		"intro": "Alguém tentou entrar na sua conta do {product_name} de um novo endereço IP.",
 		"ip_label": "Endereço IP",
-		"lead": "Se foi você, autorize este endereço IP.",
+		"lead": "Se foi você, clique no botão abaixo para autorizar este endereço IP e concluir o login.",
 		"location_label": "Localização",
-		"note": "Se não foi você, altere sua senha agora.",
+		"note": "Se não foi você, altere sua senha agora.\nVocê não precisa responder a este e-mail.",
 		"signoff": "Equipe do {product_name}",
 		"subject": "Autorize uma entrada no {product_name} de um novo endereço IP"
 	},
@@ -167,7 +167,7 @@
 		"expiry": "Este código expira em {minutes, plural, one {# minuto} other {# minutos}}.",
 		"footer_reason": "Você recebeu este e-mail porque alguém solicitou a visualização dos códigos de recuperação da sua conta do {product_name}.",
 		"intro": "Para ver seus códigos de recuperação do {product_name}, digite este código no app.",
-		"note": "Se você não pediu isso, alguém pode ter acesso à sua conta. Altere sua senha agora.",
+		"note": "Se você não pediu isso, alguém pode ter acesso à sua conta. Altere sua senha agora.\nVocê não precisa responder a este e-mail.",
 		"signoff": "Equipe do {product_name}",
 		"subject": "Confirme o acesso aos códigos de recuperação da sua conta do {product_name}"
 	},
@@ -175,7 +175,7 @@
 		"expiry": "Este código expira em {minutes, plural, one {# minuto} other {# minutos}}.",
 		"footer_reason": "Você recebeu este e-mail porque alguém solicitou a alteração da senha da sua conta do {product_name}.",
 		"intro": "Para alterar sua senha do {product_name}, digite este código no app.",
-		"note": "Se você não pediu isso, alguém pode ter acesso à sua conta. Altere sua senha agora e ative a autenticação de dois fatores.",
+		"note": "Se você não pediu isso, alguém pode ter acesso à sua conta. Altere sua senha agora e ative a autenticação de dois fatores.\nVocê não precisa responder a este e-mail.",
 		"signoff": "Equipe do {product_name}",
 		"subject": "Confirme a alteração da senha da sua conta do {product_name}"
 	},
@@ -183,10 +183,10 @@
 		"cta": "Definir nova senha",
 		"expiry": "Este link expira em 1 hora.",
 		"footer_reason": "Você recebeu este e-mail porque uma redefinição de senha foi solicitada para sua conta do {product_name}.",
-		"intro": "Você pediu para redefinir sua senha do {product_name}.",
+		"intro": "Você pediu para redefinir sua senha do {product_name}. Clique no botão abaixo para definir uma nova.",
 		"ip_label": "Endereço IP",
 		"location_label": "Localização",
-		"note": "Se você não pediu isso, pode ignorar este e-mail.",
+		"note": "Se você não pediu isso, pode ignorar este e-mail.\nVocê não precisa responder a este e-mail.",
 		"signoff": "Equipe do {product_name}",
 		"subject": "Redefina a senha da sua conta do {product_name}"
 	},
@@ -360,7 +360,7 @@
 		"expiry": "Este código expira em {minutes, plural, one {# minuto} other {# minutos}}.",
 		"footer_reason": "Você recebeu este e-mail porque uma alteração na sua conta do {product_name} solicitou um código de confirmação.",
 		"intro": "Digite este código no app para confirmar que é você antes de alterar sua conta.",
-		"note": "Não compartilhe este código com ninguém. A equipe do {product_name} nunca vai pedi-lo. Se você não pediu este código, alguém pode estar usando sua conta. Saia de todas as sessões e verifique a segurança da sua conta.",
+		"note": "Não compartilhe este código com ninguém. A equipe do {product_name} nunca vai pedi-lo. Se você não pediu este código, alguém pode estar usando sua conta. Saia de todas as sessões e verifique a segurança da sua conta.\nVocê não precisa responder a este e-mail.",
 		"signoff": "Equipe do {product_name}",
 		"subject": "Seu código de confirmação do {product_name}"
 	},
@@ -400,7 +400,7 @@
 	"self_deletion_scheduled": {
 		"footer_reason": "Você recebeu este e-mail porque solicitou a exclusão da sua conta do {product_name}.",
 		"intro": "Como você pediu, vamos excluir sua conta do {product_name} em {deletionDate, date, long}.",
-		"note": "Se você não pediu isso, entre na sua conta antes dessa data para cancelar a exclusão e altere sua senha.",
+		"note": "Se você não pediu isso, entre na sua conta antes dessa data para cancelar a exclusão e altere sua senha.\nSe você pediu, não precisa fazer nada nem responder a este e-mail.",
 		"signoff": "Equipe do {product_name}",
 		"subject": "Sua conta do {product_name} será excluída em {deletionDate, date, long}"
 	},
@@ -410,7 +410,7 @@
 		"footer_reason": "Você recebeu este e-mail porque alguém solicitou o login no {product_name} com este endereço.",
 		"intro": "Use este código para entrar no {product_name}.",
 		"location_label": "Solicitado de",
-		"note": "Não compartilhe este código com ninguém. A equipe do {product_name} nunca vai pedi-lo. Se você não tentou entrar, pode ignorar este e-mail.",
+		"note": "Não compartilhe este código com ninguém. A equipe do {product_name} nunca vai pedi-lo. Se você não tentou entrar, pode ignorar este e-mail.\nVocê não precisa responder a este e-mail.",
 		"signoff": "Equipe do {product_name}",
 		"subject": "Seu código de login do {product_name}"
 	},
@@ -420,7 +420,7 @@
 		"footer_reason": "Você recebeu este e-mail porque alguém solicitou a criação de uma conta do {product_name} com este endereço.",
 		"intro": "Use este código para terminar de criar sua conta do {product_name}.",
 		"location_label": "Solicitado de",
-		"note": "Não compartilhe este código com ninguém. A equipe do {product_name} nunca vai pedi-lo. Se você não tentou criar uma conta, pode ignorar este e-mail.",
+		"note": "Não compartilhe este código com ninguém. A equipe do {product_name} nunca vai pedi-lo. Se você não tentou criar uma conta, pode ignorar este e-mail.\nVocê não precisa responder a este e-mail.",
 		"signoff": "Equipe do {product_name}",
 		"subject": "Seu código de cadastro do {product_name}"
 	}

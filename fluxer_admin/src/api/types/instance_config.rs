@@ -57,9 +57,9 @@ pub struct InstanceConfigResponse {
     #[serde(default)]
     pub self_assignable_roles: SelfAssignableRolesConfigResponse,
     #[serde(default)]
-    pub favorites: FavoritesConfigResponse,
-    #[serde(default)]
     pub stage_channels: StageChannelsConfigResponse,
+    #[serde(default)]
+    pub public_stats: PublicStatsConfigResponse,
     #[serde(default)]
     pub notice: Option<InstanceNoticeResponse>,
     #[serde(default)]
@@ -129,7 +129,7 @@ impl TagStyle {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 pub struct AccountIdentityConfigResponse {
     #[serde(default)]
     pub mode: AccountIdentityMode,
@@ -139,6 +139,28 @@ pub struct AccountIdentityConfigResponse {
     pub tag_style: TagStyle,
     #[serde(default)]
     pub lock_reason: Option<AccountIdentityLockReason>,
+    #[serde(default)]
+    pub tag_style_migration: Option<TagStyleMigrationResponse>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct TagStyleMigrationResponse {
+    pub job_id: Option<String>,
+    pub to: TagStyle,
+    pub started_at: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct TagStyleChangeRequest {
+    pub tag_style: TagStyle,
+    pub dry_run: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub preview_job_id: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct TagStyleChangeResponse {
+    pub job_id: String,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -822,6 +844,8 @@ pub struct InstanceRegistrationResponse {
     #[serde(default = "default_registration_urls_enabled")]
     pub admin_registration_urls_enabled: bool,
     #[serde(default)]
+    pub pending_approval_message: Option<String>,
+    #[serde(default)]
     pub allowed_email_domains: Vec<String>,
     #[serde(default)]
     pub urls: Vec<RegistrationUrlResponse>,
@@ -832,6 +856,7 @@ impl Default for InstanceRegistrationResponse {
         Self {
             mode: RegistrationMode::Open,
             admin_registration_urls_enabled: true,
+            pending_approval_message: None,
             allowed_email_domains: Vec::new(),
             urls: Vec::new(),
         }
@@ -1066,9 +1091,9 @@ pub struct InstanceConfigUpdateRequest {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub self_assignable_roles: Option<SelfAssignableRolesConfigUpdateRequest>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub favorites: Option<FavoritesConfigUpdateRequest>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub stage_channels: Option<StageChannelsConfigUpdateRequest>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub public_stats: Option<PublicStatsConfigUpdateRequest>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub notice: Option<InstanceNoticeUpdateRequest>,
 }
@@ -1318,6 +1343,8 @@ pub struct InstanceRegistrationConfigUpdateRequest {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub admin_registration_urls_enabled: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub pending_approval_message: Option<Option<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub allowed_email_domains: Option<Vec<String>>,
 }
 
@@ -1461,6 +1488,47 @@ pub struct GuildVisitsConfigUpdateRequest {
     pub excluded_user_ids: Option<Vec<String>>,
 }
 
+pub const PUBLIC_STATS_GRANULARITIES: [(&str, &str); 4] = [
+    ("minute", "Minute"),
+    ("hour", "Hour"),
+    ("day", "Day"),
+    ("month", "Month"),
+];
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(default)]
+pub struct PublicStatsConfigResponse {
+    pub enabled: bool,
+    pub user_history: bool,
+    pub signups: bool,
+    pub granularities: Vec<String>,
+    pub available: bool,
+}
+
+impl Default for PublicStatsConfigResponse {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            user_history: true,
+            signups: false,
+            granularities: vec!["day".to_owned(), "month".to_owned()],
+            available: false,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct PublicStatsConfigUpdateRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user_history: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub signups: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub granularities: Option<Vec<String>>,
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(default)]
 pub struct SelfAssignableRolesConfigResponse {
@@ -1489,54 +1557,6 @@ impl Default for SelfAssignableRolesConfigResponse {
 
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct SelfAssignableRolesConfigUpdateRequest {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub enabled: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub user_basis_points: Option<u32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub user_salt: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub included_user_ids: Option<Vec<String>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub included_guild_ids: Option<Vec<String>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub excluded_user_ids: Option<Vec<String>>,
-}
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(default)]
-pub struct FavoritesConfigResponse {
-    pub phase: String,
-    pub enabled: bool,
-    pub user_basis_points: u32,
-    pub user_salt: String,
-    pub included_user_ids: Vec<String>,
-    pub included_guild_ids: Vec<String>,
-    pub excluded_user_ids: Vec<String>,
-}
-
-pub const FAVORITES_DEFAULT_SALT: &str = "favorites-client-v1";
-
-pub const FAVORITES_PHASES: [&str; 4] = ["legacy", "shadow", "primary", "final"];
-
-impl Default for FavoritesConfigResponse {
-    fn default() -> Self {
-        Self {
-            phase: FAVORITES_PHASES[0].to_owned(),
-            enabled: false,
-            user_basis_points: 0,
-            user_salt: FAVORITES_DEFAULT_SALT.to_owned(),
-            included_user_ids: Vec::new(),
-            included_guild_ids: Vec::new(),
-            excluded_user_ids: Vec::new(),
-        }
-    }
-}
-
-#[derive(Clone, Debug, Default, Serialize)]
-pub struct FavoritesConfigUpdateRequest {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub phase: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub enabled: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]

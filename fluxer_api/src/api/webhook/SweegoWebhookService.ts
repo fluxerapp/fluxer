@@ -11,6 +11,7 @@ import {dispatchUserUpdate} from '@app/api/user/UserMappers';
 import {extractEmailDomain} from '@app/api/utils/EmailDomainUtils';
 import {isJsonRecord, parseJsonWithGuard} from '@app/api/utils/JsonBoundaryUtils';
 import {
+	bounceDetailsForStorage,
 	classifyBounce,
 	type EmailBounceBucket,
 	isPermanentAddressError,
@@ -230,6 +231,9 @@ export class SweegoWebhookService {
 				email_verified: false,
 				email_bounced_reason: bucket,
 				email_bounced_at: eventTime(event),
+				email_bounced_provider: 'sweego',
+				email_bounced_details: bounceDetailsForStorage(details),
+				email_delivered_after_bounce_at: null,
 			},
 			user.toRow(),
 		);
@@ -248,7 +252,11 @@ export class SweegoWebhookService {
 			sweegoEventsTotal.inc('event="delivered",bucket="none",action="older_than_bounce"');
 			return;
 		}
-		const updatedUser = await this.userRepository.patchUpsert(user.id, {email_bounced: false}, user.toRow());
+		const updatedUser = await this.userRepository.patchUpsert(
+			user.id,
+			{email_bounced: false, email_delivered_after_bounce_at: deliveredAt},
+			user.toRow(),
+		);
 		sweegoEventsTotal.inc('event="delivered",bucket="none",action="cleared"');
 		Logger.info(
 			{userId: user.id, previousBucket: user.emailBouncedReason, eventId: event.event_id},

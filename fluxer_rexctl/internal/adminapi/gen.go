@@ -200,6 +200,7 @@ const (
 	UserUpdateBotStatus           AdminAclType = "user:update:bot_status"
 	UserUpdateDob                 AdminAclType = "user:update:dob"
 	UserUpdateEmail               AdminAclType = "user:update:email"
+	UserUpdateEmailBounce         AdminAclType = "user:update:email_bounce"
 	UserUpdateFlags               AdminAclType = "user:update:flags"
 	UserUpdateMfa                 AdminAclType = "user:update:mfa"
 	UserUpdateProfile             AdminAclType = "user:update:profile"
@@ -422,6 +423,8 @@ func (e AdminAclType) Valid() bool {
 	case UserUpdateDob:
 		return true
 	case UserUpdateEmail:
+		return true
+	case UserUpdateEmailBounce:
 		return true
 	case UserUpdateFlags:
 		return true
@@ -960,54 +963,6 @@ func (e EnforcementReasonCodeType) Valid() bool {
 	}
 }
 
-// Defines values for FavoritesConfigResponsePhase.
-const (
-	FavoritesConfigResponsePhaseFinal   FavoritesConfigResponsePhase = "final"
-	FavoritesConfigResponsePhaseLegacy  FavoritesConfigResponsePhase = "legacy"
-	FavoritesConfigResponsePhasePrimary FavoritesConfigResponsePhase = "primary"
-	FavoritesConfigResponsePhaseShadow  FavoritesConfigResponsePhase = "shadow"
-)
-
-// Valid indicates whether the value is a known member of the FavoritesConfigResponsePhase enum.
-func (e FavoritesConfigResponsePhase) Valid() bool {
-	switch e {
-	case FavoritesConfigResponsePhaseFinal:
-		return true
-	case FavoritesConfigResponsePhaseLegacy:
-		return true
-	case FavoritesConfigResponsePhasePrimary:
-		return true
-	case FavoritesConfigResponsePhaseShadow:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for FavoritesConfigUpdateRequestPhase.
-const (
-	FavoritesConfigUpdateRequestPhaseFinal   FavoritesConfigUpdateRequestPhase = "final"
-	FavoritesConfigUpdateRequestPhaseLegacy  FavoritesConfigUpdateRequestPhase = "legacy"
-	FavoritesConfigUpdateRequestPhasePrimary FavoritesConfigUpdateRequestPhase = "primary"
-	FavoritesConfigUpdateRequestPhaseShadow  FavoritesConfigUpdateRequestPhase = "shadow"
-)
-
-// Valid indicates whether the value is a known member of the FavoritesConfigUpdateRequestPhase enum.
-func (e FavoritesConfigUpdateRequestPhase) Valid() bool {
-	switch e {
-	case FavoritesConfigUpdateRequestPhaseFinal:
-		return true
-	case FavoritesConfigUpdateRequestPhaseLegacy:
-		return true
-	case FavoritesConfigUpdateRequestPhasePrimary:
-		return true
-	case FavoritesConfigUpdateRequestPhaseShadow:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for GatewayRolloutConfigResponseSessionRolloutMode.
 const (
 	GatewayRolloutConfigResponseSessionRolloutModeModulo GatewayRolloutConfigResponseSessionRolloutMode = "modulo"
@@ -1473,6 +1428,30 @@ func (e PendingRegistrationActionRequestStatus) Valid() bool {
 	}
 }
 
+// Defines values for PublicStatsGranularitySchema.
+const (
+	Day    PublicStatsGranularitySchema = "day"
+	Hour   PublicStatsGranularitySchema = "hour"
+	Minute PublicStatsGranularitySchema = "minute"
+	Month  PublicStatsGranularitySchema = "month"
+)
+
+// Valid indicates whether the value is a known member of the PublicStatsGranularitySchema enum.
+func (e PublicStatsGranularitySchema) Valid() bool {
+	switch e {
+	case Day:
+		return true
+	case Hour:
+		return true
+	case Minute:
+		return true
+	case Month:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SkippedNetworkBlockReason.
 const (
 	AlreadyBlocked SkippedNetworkBlockReason = "already_blocked"
@@ -1506,6 +1485,24 @@ func (e TagStyleSchema) Valid() bool {
 	case TagStyleSchemaNONE:
 		return true
 	case TagStyleSchemaRANDOM:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UserAdminResponseSchemaEmailBounceProvider.
+const (
+	Sendgrid UserAdminResponseSchemaEmailBounceProvider = "sendgrid"
+	Sweego   UserAdminResponseSchemaEmailBounceProvider = "sweego"
+)
+
+// Valid indicates whether the value is a known member of the UserAdminResponseSchemaEmailBounceProvider enum.
+func (e UserAdminResponseSchemaEmailBounceProvider) Valid() bool {
+	switch e {
+	case Sendgrid:
+		return true
+	case Sweego:
 		return true
 	default:
 		return false
@@ -2422,102 +2419,6 @@ type ExperimentDeliveryConfigUpdateRequest struct {
 // ExperimentRolloutCountryCodesSchema defines model for ExperimentRolloutCountryCodesSchema.
 type ExperimentRolloutCountryCodesSchema = []string
 
-// FavoritesConfigResponse defines model for FavoritesConfigResponse.
-type FavoritesConfigResponse struct {
-	// BackfillEpoch Raised each time the phase leaves legacy. Every collection is then brought in again from Saved Media
-	BackfillEpoch int `json:"backfill_epoch"`
-
-	// BackfillUsersPerSecond Rate of the background backfill sweep
-	BackfillUsersPerSecond int `json:"backfill_users_per_second"`
-
-	// Enabled Whether anyone can use Favorites. While false, every client shows Saved Media and favourite GIFs and the Favorites routes refuse
-	Enabled bool `json:"enabled"`
-
-	// ExcludedUserIds People who can never use Favorites, checked before the included lists
-	ExcludedUserIds []string `json:"excluded_user_ids"`
-
-	// IncludedGuildIds Communities whose members can always use Favorites in primary or final
-	IncludedGuildIds []string `json:"included_guild_ids"`
-
-	// IncludedUserIds People who can always use Favorites in primary or final
-	IncludedUserIds []string `json:"included_user_ids"`
-
-	// InlineBackfillLimit Users with at most this many saved items are brought into Favorites during the request
-	InlineBackfillLimit int `json:"inline_backfill_limit"`
-
-	// LegacyViewLimit Newest Saved Media items shown to clients that only know Saved Media
-	LegacyViewLimit int `json:"legacy_view_limit"`
-
-	// Phase legacy: Saved Media and favourite GIFs as before. shadow: legacy is the truth and every change is copied into Favorites. primary: Favorites is the truth and backed up Saved Media is written back. final: Favorites only
-	Phase FavoritesConfigResponsePhase `json:"phase"`
-
-	// PrimaryReached Whether the phase has been primary or final. The phase can then no longer go back to legacy
-	PrimaryReached bool `json:"primary_reached"`
-
-	// RamHysteresis How far below ram_limit a collection returns to local mode
-	RamHysteresis int `json:"ram_hysteresis"`
-
-	// RamLimit Items a client keeps in memory before server mode
-	RamLimit int `json:"ram_limit"`
-
-	// SearchScanLimit Items scanned when search is off or unavailable
-	SearchScanLimit int `json:"search_scan_limit"`
-
-	// UserBasisPoints Share of people who can use Favorites in primary or final, in basis points where 10000 is everyone
-	UserBasisPoints int `json:"user_basis_points"`
-
-	// UserSalt Text mixed into the rollout pick, where a new value picks a different set of people
-	UserSalt string `json:"user_salt"`
-}
-
-// FavoritesConfigResponsePhase legacy: Saved Media and favourite GIFs as before. shadow: legacy is the truth and every change is copied into Favorites. primary: Favorites is the truth and backed up Saved Media is written back. final: Favorites only
-type FavoritesConfigResponsePhase string
-
-// FavoritesConfigUpdateRequest defines model for FavoritesConfigUpdateRequest.
-type FavoritesConfigUpdateRequest struct {
-	// BackfillUsersPerSecond Rate of the background backfill sweep
-	BackfillUsersPerSecond *int `json:"backfill_users_per_second,omitempty"`
-
-	// Enabled Whether anyone can use Favorites. While false, every client shows Saved Media and favourite GIFs and the Favorites routes refuse
-	Enabled *bool `json:"enabled,omitempty"`
-
-	// ExcludedUserIds People who can never use Favorites, checked before the included lists
-	ExcludedUserIds *[]string `json:"excluded_user_ids,omitempty"`
-
-	// IncludedGuildIds Communities whose members can always use Favorites in primary or final
-	IncludedGuildIds *[]string `json:"included_guild_ids,omitempty"`
-
-	// IncludedUserIds People who can always use Favorites in primary or final
-	IncludedUserIds *[]string `json:"included_user_ids,omitempty"`
-
-	// InlineBackfillLimit Users with at most this many saved items are brought into Favorites during the request
-	InlineBackfillLimit *int `json:"inline_backfill_limit,omitempty"`
-
-	// LegacyViewLimit Newest Saved Media items shown to clients that only know Saved Media
-	LegacyViewLimit *int `json:"legacy_view_limit,omitempty"`
-
-	// Phase legacy: Saved Media and favourite GIFs as before. shadow: legacy is the truth and every change is copied into Favorites. primary: Favorites is the truth and backed up Saved Media is written back. final: Favorites only
-	Phase *FavoritesConfigUpdateRequestPhase `json:"phase,omitempty"`
-
-	// RamHysteresis How far below ram_limit a collection returns to local mode
-	RamHysteresis *int `json:"ram_hysteresis,omitempty"`
-
-	// RamLimit Items a client keeps in memory before server mode
-	RamLimit *int `json:"ram_limit,omitempty"`
-
-	// SearchScanLimit Items scanned when search is off or unavailable
-	SearchScanLimit *int `json:"search_scan_limit,omitempty"`
-
-	// UserBasisPoints Share of people who can use Favorites in primary or final, in basis points where 10000 is everyone
-	UserBasisPoints *int `json:"user_basis_points,omitempty"`
-
-	// UserSalt Text mixed into the rollout pick, where a new value picks a different set of people
-	UserSalt *string `json:"user_salt,omitempty"`
-}
-
-// FavoritesConfigUpdateRequestPhase legacy: Saved Media and favourite GIFs as before. shadow: legacy is the truth and every change is copied into Favorites. primary: Favorites is the truth and backed up Saved Media is written back. final: Favorites only
-type FavoritesConfigUpdateRequestPhase string
-
 // GatewayRolloutConfigResponse defines model for GatewayRolloutConfigResponse.
 type GatewayRolloutConfigResponse struct {
 	// GatewayDispatchRelayMaxQueue Most events one dispatch relay worker queues before senders wait, where 0 uses the gateway's own limit
@@ -2737,6 +2638,18 @@ type InstanceConfigResponse struct {
 		// Mode Sign-in method in effect on this instance
 		Mode     AccountIdentityModeSchema `json:"mode"`
 		TagStyle TagStyleSchema            `json:"tag_style"`
+
+		// TagStyleMigration The tag style change that has not finished, or null when there is none
+		TagStyleMigration *struct {
+			// JobId The job that moves accounts to the new tag style, or null before it is queued
+			JobId *SnowflakeStringType `json:"job_id"`
+
+			// StartedAt When the change started
+			StartedAt string `json:"started_at"`
+
+			// To The tag style accounts are moving to
+			To TagStyleSchema `json:"to"`
+		} `json:"tag_style_migration"`
 	} `json:"account_identity"`
 	Accounts  AccountsConfigSchema `json:"accounts"`
 	AppPublic struct {
@@ -2794,7 +2707,6 @@ type InstanceConfigResponse struct {
 	DistributionPricing DistributionPricingConfigResponse `json:"distribution_pricing"`
 	DomainMigration     DomainMigrationConfigResponse     `json:"domain_migration"`
 	ExperimentDelivery  ExperimentDeliveryConfigResponse  `json:"experiment_delivery"`
-	Favorites           FavoritesConfigResponse           `json:"favorites"`
 	GatewayRollout      GatewayRolloutConfigResponse      `json:"gateway_rollout"`
 	GuildVisits         GuildVisitsConfigResponse         `json:"guild_visits"`
 	Integrations        struct {
@@ -2910,14 +2822,16 @@ type InstanceConfigResponse struct {
 		SingleCommunityEnabled bool    `json:"single_community_enabled"`
 		SingleCommunityGuildId *string `json:"single_community_guild_id"`
 	} `json:"policy"`
-	PushRelay    PushRelayConfigResponse `json:"push_relay"`
+	PublicStats  PublicStatsConfigResponse `json:"public_stats"`
+	PushRelay    PushRelayConfigResponse   `json:"push_relay"`
 	Registration struct {
 		AdminRegistrationUrlsEnabled bool `json:"admin_registration_urls_enabled"`
 
 		// AllowedEmailDomains Email domains that public sign-ups and email changes must use, where an empty list allows any domain
-		AllowedEmailDomains []string                       `json:"allowed_email_domains"`
-		Mode                InstanceRegistrationModeSchema `json:"mode"`
-		Urls                []struct {
+		AllowedEmailDomains    []string                       `json:"allowed_email_domains"`
+		Mode                   InstanceRegistrationModeSchema `json:"mode"`
+		PendingApprovalMessage *string                        `json:"pending_approval_message"`
+		Urls                   []struct {
 			ApprovalRequired bool                `json:"approval_required"`
 			CreatedAt        time.Time           `json:"created_at"`
 			CreatedByUserId  SnowflakeStringType `json:"created_by_user_id"`
@@ -3072,7 +2986,6 @@ type InstanceConfigUpdateRequest struct {
 	DistributionPricing *DistributionPricingUpdateRequest      `json:"distribution_pricing,omitempty"`
 	DomainMigration     *DomainMigrationConfigUpdateRequest    `json:"domain_migration,omitempty"`
 	ExperimentDelivery  *ExperimentDeliveryConfigUpdateRequest `json:"experiment_delivery,omitempty"`
-	Favorites           *FavoritesConfigUpdateRequest          `json:"favorites,omitempty"`
 	GatewayRollout      *GatewayRolloutConfigUpdateRequest     `json:"gateway_rollout,omitempty"`
 	GuildVisits         *GuildVisitsConfigUpdateRequest        `json:"guild_visits,omitempty"`
 	Integrations        *struct {
@@ -3240,7 +3153,8 @@ type InstanceConfigUpdateRequest struct {
 		// SingleCommunityName Name of the community created when this change turns on single_community_enabled, or the product name when left out
 		SingleCommunityName *string `json:"single_community_name,omitempty"`
 	} `json:"policy,omitempty"`
-	PushRelay    *PushRelayConfigUpdateRequest `json:"push_relay,omitempty"`
+	PublicStats  *PublicStatsConfigUpdateRequest `json:"public_stats,omitempty"`
+	PushRelay    *PushRelayConfigUpdateRequest   `json:"push_relay,omitempty"`
 	Registration *struct {
 		// AdminRegistrationUrlsEnabled Whether registration links that admins made still create accounts
 		AdminRegistrationUrlsEnabled *bool     `json:"admin_registration_urls_enabled,omitempty"`
@@ -3248,6 +3162,9 @@ type InstanceConfigUpdateRequest struct {
 
 		// Mode How people sign up, open for anyone, approval where an admin approves each new account, or closed where only registration links create accounts
 		Mode *InstanceRegistrationModeSchema `json:"mode,omitempty"`
+
+		// PendingApprovalMessage Plain text on one line, up to 500 characters, that people see when their new account waits for an admin to approve it, or empty for the default text
+		PendingApprovalMessage *string `json:"pending_approval_message,omitempty"`
 	} `json:"registration,omitempty"`
 	SelfAssignableRoles *SelfAssignableRolesConfigUpdateRequest `json:"self_assignable_roles,omitempty"`
 	Sso                 *struct {
@@ -3568,6 +3485,42 @@ type PremiumCurrency = string
 
 // PremiumFlags User premium-related flags (32-bit)
 type PremiumFlags = int32
+
+// PublicStatsConfigResponse defines model for PublicStatsConfigResponse.
+type PublicStatsConfigResponse struct {
+	// Available Whether this instance can share statistics, which needs a self-hosted instance on the Postgres database
+	Available bool `json:"available"`
+
+	// Enabled Whether the instance shares its user count and history at /.well-known/fluxer-stats. The current user count is always shared while this is on
+	Enabled bool `json:"enabled"`
+
+	// Granularities Which series are shared, from minute, hour, day and month
+	Granularities []PublicStatsGranularitySchema `json:"granularities"`
+
+	// Signups Whether series rows include how many accounts were created in each bucket and the running total
+	Signups bool `json:"signups"`
+
+	// UserHistory Whether series rows include the user count at the end of each bucket and its change
+	UserHistory bool `json:"user_history"`
+}
+
+// PublicStatsConfigUpdateRequest defines model for PublicStatsConfigUpdateRequest.
+type PublicStatsConfigUpdateRequest struct {
+	// Enabled Whether the instance shares its user count and history at /.well-known/fluxer-stats. The current user count is always shared while this is on
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// Granularities Which series are shared, from minute, hour, day and month
+	Granularities *[]PublicStatsGranularitySchema `json:"granularities,omitempty"`
+
+	// Signups Whether series rows include how many accounts were created in each bucket and the running total
+	Signups *bool `json:"signups,omitempty"`
+
+	// UserHistory Whether series rows include the user count at the end of each bucket and its change
+	UserHistory *bool `json:"user_history,omitempty"`
+}
+
+// PublicStatsGranularitySchema defines model for PublicStatsGranularitySchema.
+type PublicStatsGranularitySchema string
 
 // PushRelayConfigResponse defines model for PushRelayConfigResponse.
 type PushRelayConfigResponse struct {
@@ -3904,8 +3857,26 @@ type UserAdminResponseSchema struct {
 	DeletionScheduledBy *SnowflakeStringType `json:"deletion_scheduled_by"`
 	Discriminator       Int32Type            `json:"discriminator"`
 	Email               *string              `json:"email"`
-	EmailBounced        bool                 `json:"email_bounced"`
-	EmailVerified       bool                 `json:"email_verified"`
+
+	// EmailBounce The last recorded bounce of the email address, null when none is recorded or without the email view permission
+	EmailBounce *struct {
+		// BouncedAt ISO 8601 timestamp of the bounce, null for bounces recorded before the time was kept
+		BouncedAt *string `json:"bounced_at"`
+
+		// DeliveredAfterBounceAt ISO 8601 timestamp of a delivery to the address after the bounce, which cleared the bounce
+		DeliveredAfterBounceAt *string `json:"delivered_after_bounce_at"`
+
+		// Details The rejection text from the provider, shortened and without email addresses
+		Details *string `json:"details"`
+
+		// Provider The mail provider that reported the bounce
+		Provider *UserAdminResponseSchemaEmailBounceProvider `json:"provider"`
+
+		// Reason How the bounce was classified: no_such_user, disabled_account, bad_domain or suppressed
+		Reason *string `json:"reason"`
+	} `json:"email_bounce"`
+	EmailBounced  bool `json:"email_bounced"`
+	EmailVerified bool `json:"email_verified"`
 
 	// EnforcementDecisionId The enforcement decision behind the current suspension or closure, null when none owns it
 	EnforcementDecisionId *SnowflakeStringType `json:"enforcement_decision_id"`
@@ -3938,6 +3909,9 @@ type UserAdminResponseSchema struct {
 	Traits          []string                    `json:"traits"`
 	Username        string                      `json:"username"`
 }
+
+// UserAdminResponseSchemaEmailBounceProvider The mail provider that reported the bounce
+type UserAdminResponseSchemaEmailBounceProvider string
 
 // UserFlags User account flags (64-bit)
 type UserFlags = string

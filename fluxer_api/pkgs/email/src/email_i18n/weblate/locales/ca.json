@@ -49,7 +49,7 @@
 		"expiry": "Aquest codi caduca d'aquí a {minutes, plural, one {# minut} many {# minuts} other {# minuts}}.",
 		"footer_reason": "Has rebut aquest correu perquè algú ha introduït aquesta adreça en un formulari de denúncia de {product_name} en virtut del Reglament de serveis digitals.",
 		"intro": "Fes servir aquest codi per enviar a {product_name} la teva denúncia en virtut del Reglament de serveis digitals.",
-		"note": "Si no ho has demanat, pots ignorar aquest correu.",
+		"note": "Si no ho has demanat, pots ignorar aquest correu.\nNo cal que responguis a aquest correu.",
 		"signoff": "L'equip de seguretat de {product_name}",
 		"subject": "El teu codi de {product_name} per a una denúncia DSA"
 	},
@@ -57,15 +57,15 @@
 		"expiry": "Aquest codi caduca d'aquí a {minutes, plural, one {# minut} many {# minuts} other {# minuts}}.",
 		"footer_reason": "Has rebut aquest correu perquè algú ha introduït aquesta adreça com a nova adreça electrònica d'un compte de {product_name}.",
 		"intro": "Introdueix aquest codi a l'aplicació per confirmar la teva nova adreça electrònica.",
-		"note": "Si no ho has demanat, pots ignorar aquest correu.",
+		"note": "Si no ho has demanat, pots ignorar aquest correu.\nNo cal que responguis a aquest correu.",
 		"signoff": "L'equip de {product_name}",
 		"subject": "Confirma la teva nova adreça electrònica de {product_name}"
 	},
 	"email_change_original": {
 		"expiry": "Aquest codi caduca d'aquí a {minutes, plural, one {# minut} many {# minuts} other {# minuts}}.",
 		"footer_reason": "Has rebut aquest correu perquè algú ha demanat canviar l'adreça electrònica del teu compte de {product_name}.",
-		"intro": "Per canviar l'adreça electrònica del teu compte de {product_name}, introdueix aquest codi a l'aplicació.",
-		"note": "Si no ho has demanat, canvia la contrasenya ara mateix.",
+		"intro": "Introdueix aquest codi a l'aplicació per canviar l'adreça electrònica del teu compte de {product_name}.",
+		"note": "Si no ho has demanat, canvia la contrasenya ara mateix.\nNo cal que responguis a aquest correu.",
 		"signoff": "L'equip de {product_name}",
 		"subject": "Confirma el canvi d'adreça electrònica a {product_name}"
 	},
@@ -73,9 +73,9 @@
 		"cta": "Desfés el canvi i protegeix el meu compte",
 		"footer_reason": "Has rebut aquest correu perquè era l'adreça electrònica del teu compte de {product_name} abans del canvi.",
 		"intro": "S'ha canviat l'adreça electrònica del teu compte de {product_name}.",
-		"lead": "Si no has estat tu, desfés el canvi i protegeix el teu compte.",
+		"lead": "Si no has estat tu, fes clic al botó de sota per desfer el canvi i protegir el teu compte.",
 		"new_email_label": "Adreça electrònica nova",
-		"note": "Això recupera la teva adreça electrònica anterior, tanca la sessió a tots els dispositius, desactiva l'autenticació en dos passos i et demana que defineixis una contrasenya nova.",
+		"note": "Això recupera la teva adreça electrònica anterior, tanca la sessió a tots els dispositius, desactiva l'autenticació en dos passos i et demana que defineixis una contrasenya nova.\nSi has fet tu aquest canvi, no cal que facis res ni que responguis a aquest correu.",
 		"signoff": "L'equip de seguretat de {product_name}",
 		"subject": "S'ha canviat l'adreça electrònica del teu compte de {product_name}"
 	},
@@ -83,8 +83,8 @@
 		"cta": "Confirma l'adreça electrònica",
 		"expiry": "Aquest enllaç caduca d'aquí a 24 hores.",
 		"footer_reason": "Has rebut aquest correu perquè aquesta adreça s'ha fet servir per a un compte de {product_name}.",
-		"intro": "Confirma aquesta adreça electrònica per acabar de configurar el teu compte de {product_name}.",
-		"note": "Si no has creat cap compte de {product_name}, pots ignorar aquest correu.",
+		"intro": "Fes clic al botó de sota per confirmar la teva adreça electrònica i acabar de configurar el teu compte de {product_name}.",
+		"note": "Si no has creat cap compte de {product_name}, pots ignorar aquest correu.\nNo cal que responguis a aquest correu.",
 		"signoff": "L'equip de {product_name}",
 		"subject": "Confirma la teva adreça electrònica de {product_name}"
 	},
@@ -92,7 +92,7 @@
 		"expiry": "Aquest codi caduca d'aquí a {minutes, plural, one {# minut} many {# minuts} other {# minuts}}.",
 		"footer_reason": "Has rebut aquest correu perquè aquesta adreça s'ha afegit a un compte de {product_name}.",
 		"intro": "Introdueix aquest codi a l'aplicació per confirmar la teva adreça electrònica.",
-		"note": "No comparteixis aquest codi amb ningú. L'equip de {product_name} no te'l demanarà mai. Si no has afegit aquesta adreça electrònica a cap compte, pots ignorar aquest correu.",
+		"note": "No comparteixis aquest codi amb ningú. L'equip de {product_name} no te'l demanarà mai. Si no has afegit aquesta adreça electrònica a cap compte, pots ignorar aquest correu.\nNo cal que responguis a aquest correu.",
 		"signoff": "L'equip de {product_name}",
 		"subject": "El teu codi de confirmació de l'adreça electrònica de {product_name}"
 	},
@@ -157,25 +157,25 @@
 		"footer_reason": "Has rebut aquest correu perquè algú ha intentat iniciar la sessió al teu compte de {product_name} des d'una adreça IP nova.",
 		"intro": "Algú ha intentat iniciar la sessió al teu compte de {product_name} des d'una adreça IP nova.",
 		"ip_label": "Adreça IP",
-		"lead": "Si has estat tu, autoritza aquesta adreça IP.",
+		"lead": "Si has estat tu, fes clic al botó de sota per autoritzar aquesta adreça IP i acabar d'iniciar la sessió.",
 		"location_label": "Ubicació",
-		"note": "Si no has estat tu, canvia la contrasenya ara mateix.",
+		"note": "Si no has estat tu, canvia la contrasenya ara mateix.\nNo cal que responguis a aquest correu.",
 		"signoff": "L'equip de {product_name}",
 		"subject": "Autoritza un inici de sessió a {product_name} des d'una adreça IP nova"
 	},
 	"mfa_backup_codes_view": {
 		"expiry": "Aquest codi caduca d'aquí a {minutes, plural, one {# minut} many {# minuts} other {# minuts}}.",
 		"footer_reason": "Has rebut aquest correu perquè algú ha demanat veure els codis de seguretat del teu compte de {product_name}.",
-		"intro": "Per veure els teus codis de seguretat de {product_name}, introdueix aquest codi a l'aplicació.",
-		"note": "Si no ho has demanat tu, és possible que algú tingui accés al teu compte. Canvia la contrasenya ara mateix.",
+		"intro": "Introdueix aquest codi a l'aplicació per veure els teus codis de seguretat de {product_name}.",
+		"note": "Si no ho has demanat tu, és possible que algú tingui accés al teu compte. Canvia la contrasenya ara mateix.\nNo cal que responguis a aquest correu.",
 		"signoff": "L'equip de {product_name}",
 		"subject": "Confirma l'accés als teus codis de seguretat de {product_name}"
 	},
 	"password_change_verification": {
 		"expiry": "Aquest codi caduca d'aquí a {minutes, plural, one {# minut} many {# minuts} other {# minuts}}.",
 		"footer_reason": "Has rebut aquest correu perquè algú ha demanat canviar la contrasenya del teu compte de {product_name}.",
-		"intro": "Per canviar la contrasenya de {product_name}, introdueix aquest codi a l'aplicació.",
-		"note": "Si no ho has demanat tu, és possible que algú tingui accés al teu compte. Canvia la contrasenya ara mateix i activa l'autenticació en dos passos.",
+		"intro": "Introdueix aquest codi a l'aplicació per canviar la contrasenya de {product_name}.",
+		"note": "Si no ho has demanat tu, és possible que algú tingui accés al teu compte. Canvia la contrasenya ara mateix i activa l'autenticació en dos passos.\nNo cal que responguis a aquest correu.",
 		"signoff": "L'equip de {product_name}",
 		"subject": "Confirma el canvi de contrasenya a {product_name}"
 	},
@@ -183,10 +183,10 @@
 		"cta": "Defineix una contrasenya nova",
 		"expiry": "Aquest enllaç caduca d'aquí a 1 hora.",
 		"footer_reason": "Has rebut aquest correu perquè s'ha sol·licitat restablir la contrasenya del teu compte de {product_name}.",
-		"intro": "Has demanat restablir la contrasenya de {product_name}.",
+		"intro": "Has demanat restablir la contrasenya de {product_name}. Fes clic al botó de sota per definir-ne una de nova.",
 		"ip_label": "Adreça IP",
 		"location_label": "Ubicació",
-		"note": "Si no ho has demanat, pots ignorar aquest correu.",
+		"note": "Si no ho has demanat, pots ignorar aquest correu.\nNo cal que responguis a aquest correu.",
 		"signoff": "L'equip de {product_name}",
 		"subject": "Restableix la contrasenya de {product_name}"
 	},
@@ -360,7 +360,7 @@
 		"expiry": "Aquest codi caduca d'aquí a {minutes, plural, one {# minut} many {# minuts} other {# minuts}}.",
 		"footer_reason": "Has rebut aquest correu perquè un canvi al teu compte de {product_name} ha demanat un codi de confirmació.",
 		"intro": "Introdueix aquest codi a l'aplicació per confirmar que ets tu abans de canviar el teu compte.",
-		"note": "No comparteixis aquest codi amb ningú. L'equip de {product_name} no te'l demanarà mai. Si no l'has demanat tu, és possible que algú estigui fent servir el teu compte. Tanca totes les sessions i revisa la seguretat del teu compte.",
+		"note": "No comparteixis aquest codi amb ningú. L'equip de {product_name} no te'l demanarà mai. Si no l'has demanat tu, és possible que algú estigui fent servir el teu compte. Tanca totes les sessions i revisa la seguretat del teu compte.\nNo cal que responguis a aquest correu.",
 		"signoff": "L'equip de {product_name}",
 		"subject": "El teu codi de confirmació de {product_name}"
 	},
@@ -400,7 +400,7 @@
 	"self_deletion_scheduled": {
 		"footer_reason": "Has rebut aquest correu perquè has demanat suprimir el teu compte de {product_name}.",
 		"intro": "Tal com ens vas demanar, suprimirem el teu compte de {product_name} el {deletionDate, date, long}.",
-		"note": "Si no ho has demanat tu, inicia la sessió abans d'aquesta data per cancel·lar-ho i canvia la contrasenya.",
+		"note": "Si no ho has demanat tu, inicia la sessió abans d'aquesta data per cancel·lar-ho i canvia la contrasenya.\nSi ho has demanat tu, no cal que facis res ni que responguis a aquest correu.",
 		"signoff": "L'equip de {product_name}",
 		"subject": "El teu compte de {product_name} se suprimirà el {deletionDate, date, long}"
 	},
@@ -410,7 +410,7 @@
 		"footer_reason": "Has rebut aquest correu perquè algú ha demanat iniciar la sessió a {product_name} amb aquesta adreça.",
 		"intro": "Fes servir aquest codi per iniciar la sessió a {product_name}.",
 		"location_label": "Sol·licitat des de",
-		"note": "No comparteixis aquest codi amb ningú. L'equip de {product_name} no te'l demanarà mai. Si no has intentat iniciar la sessió, pots ignorar aquest correu.",
+		"note": "No comparteixis aquest codi amb ningú. L'equip de {product_name} no te'l demanarà mai. Si no has intentat iniciar la sessió, pots ignorar aquest correu.\nNo cal que responguis a aquest correu.",
 		"signoff": "L'equip de {product_name}",
 		"subject": "El teu codi d'inici de sessió de {product_name}"
 	},
@@ -420,7 +420,7 @@
 		"footer_reason": "Has rebut aquest correu perquè algú ha demanat crear un compte de {product_name} amb aquesta adreça.",
 		"intro": "Fes servir aquest codi per acabar de crear el teu compte de {product_name}.",
 		"location_label": "Sol·licitat des de",
-		"note": "No comparteixis aquest codi amb ningú. L'equip de {product_name} no te'l demanarà mai. Si no has intentat crear cap compte, pots ignorar aquest correu.",
+		"note": "No comparteixis aquest codi amb ningú. L'equip de {product_name} no te'l demanarà mai. Si no has intentat crear cap compte, pots ignorar aquest correu.\nNo cal que responguis a aquest correu.",
 		"signoff": "L'equip de {product_name}",
 		"subject": "El teu codi de registre de {product_name}"
 	}

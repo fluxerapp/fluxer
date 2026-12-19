@@ -12,6 +12,7 @@ import type {ReportedGuild} from '@app/features/moderation/components/report_flo
 import {REPORT_COMMUNITY_DESCRIPTOR} from '@app/features/moderation/utils/ModerationMessageDescriptors';
 import {openReportGuildModal} from '@app/features/moderation/utils/ReportActionUtils';
 import {CopyIdIcon, ReportMessageIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
+import {OpenGuildInAdminPanelMenuItem} from '@app/features/ui/action_menu/items/AdminPanelMenuItems';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
 import {MessageContextMenu} from '@app/features/ui/action_menu/MessageContextMenu';
@@ -90,6 +91,13 @@ export const InviteEmbedContextMenu: React.FC<InviteEmbedContextMenuProps> = obs
 							>
 								{i18n._(COPY_COMMUNITY_ID_DESCRIPTOR)}
 							</MenuItem>
+						)}
+						{guild != null && (
+							<OpenGuildInAdminPanelMenuItem
+								guildId={guild.id}
+								onClose={onClose}
+								data-flx="ui.action-menu.invite-embed-context-menu.open-guild-in-admin-panel-menu-item"
+							/>
 						)}
 						{channelId != null && (
 							<MenuItem

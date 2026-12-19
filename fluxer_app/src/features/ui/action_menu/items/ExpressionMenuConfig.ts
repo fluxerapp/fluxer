@@ -9,7 +9,6 @@ import * as GuildEmojiCommands from '@app/features/expressions/commands/GuildEmo
 import * as GuildStickerCommands from '@app/features/expressions/commands/GuildStickerCommands';
 import type {GuildSticker} from '@app/features/expressions/models/GuildSticker';
 import ExpressionMetadata from '@app/features/expressions/state/ExpressionMetadata';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import type {Guild} from '@app/features/guild/models/Guild';
 import Guilds from '@app/features/guild/state/Guilds';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
@@ -44,14 +43,6 @@ const STICKER_SLOTS_FULL_DESCRIPTOR = msg({
 	message: 'Sticker slots full',
 	comment: 'Status label shown when the target community has no available sticker slots.',
 });
-const UNFAVORITE_EMOJI_DESCRIPTOR = msg({
-	message: 'Unfavorite emoji',
-	comment: 'Emoji context menu action that removes the emoji from favorites.',
-});
-const FAVORITE_EMOJI_DESCRIPTOR = msg({
-	message: 'Favorite emoji',
-	comment: 'Emoji context menu action that adds the emoji to favorites.',
-});
 const UNPIN_EMOJI_FROM_TOP_DESCRIPTOR = msg({
 	message: 'Unpin from top',
 	comment: 'Emoji context menu action that stops keeping the emoji at the top of the emoji picker.',
@@ -83,14 +74,6 @@ const OPEN_IMAGE_LINK_DESCRIPTOR = msg({
 const MORE_EMOJI_ACTIONS_DESCRIPTOR = msg({
 	message: 'More emoji actions',
 	comment: 'Submenu label that contains additional emoji context menu actions.',
-});
-const UNFAVORITE_STICKER_DESCRIPTOR = msg({
-	message: 'Unfavorite sticker',
-	comment: 'Sticker context menu action that removes the sticker from favorites.',
-});
-const FAVORITE_STICKER_DESCRIPTOR = msg({
-	message: 'Favorite sticker',
-	comment: 'Sticker context menu action that adds the sticker to favorites.',
 });
 const UNPIN_STICKER_FROM_TOP_DESCRIPTOR = msg({
 	message: 'Unpin from top',
@@ -163,10 +146,10 @@ export const EMOJI_MENU_CONFIG: ExpressionMenuConfig<FlatEmoji> = {
 	getURL: (emoji) =>
 		emoji.id ? AvatarUtils.getEmojiURL({id: emoji.id, animated: emoji.animated}) : (emoji.url ?? null),
 	get favoriteLabel() {
-		return FavoritesRollout.enabled ? PIN_EMOJI_TO_TOP_DESCRIPTOR : FAVORITE_EMOJI_DESCRIPTOR;
+		return PIN_EMOJI_TO_TOP_DESCRIPTOR;
 	},
 	get unfavoriteLabel() {
-		return FavoritesRollout.enabled ? UNPIN_EMOJI_FROM_TOP_DESCRIPTOR : UNFAVORITE_EMOJI_DESCRIPTOR;
+		return UNPIN_EMOJI_FROM_TOP_DESCRIPTOR;
 	},
 	copyIdLabel: COPY_EMOJI_ID_DESCRIPTOR,
 	copyUrlLabel: COPY_EMOJI_URL_DESCRIPTOR,
@@ -190,10 +173,10 @@ export const STICKER_MENU_CONFIG: ExpressionMenuConfig<StickerContextMenuSticker
 	toggleFavorite: (sticker) => StickerPicker.toggleFavorite(sticker),
 	getURL: (sticker) => AvatarUtils.getStickerURL({id: sticker.id, animated: sticker.animated, size: 320}),
 	get favoriteLabel() {
-		return FavoritesRollout.enabled ? PIN_STICKER_TO_TOP_DESCRIPTOR : FAVORITE_STICKER_DESCRIPTOR;
+		return PIN_STICKER_TO_TOP_DESCRIPTOR;
 	},
 	get unfavoriteLabel() {
-		return FavoritesRollout.enabled ? UNPIN_STICKER_FROM_TOP_DESCRIPTOR : UNFAVORITE_STICKER_DESCRIPTOR;
+		return UNPIN_STICKER_FROM_TOP_DESCRIPTOR;
 	},
 	copyIdLabel: COPY_STICKER_ID_DESCRIPTOR,
 	copyUrlLabel: COPY_STICKER_URL_DESCRIPTOR,

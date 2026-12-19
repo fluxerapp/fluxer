@@ -1,0 +1,157 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "{base}/schema.json",
+	"title": "Fluxer public statistics",
+	"description": "Documents served under {base}. Field names are stable and changes only add fields. A breaking change gets a new schema URL and new paths under a version segment such as /v2, and the paths here keep their current form. Every time is UTC in RFC 3339 form. Every series has a CSV form at the same path with .csv in place of .json, as in RFC 4180, with a header row, the row fields in the same order, CRLF line ends, empty fields for null and true or false for complete. A CSV response has no as_of field, its Last-Modified header gives as_of instead.",
+	"$defs": {
+		"time": {
+			"type": "string",
+			"format": "date-time",
+			"pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+		},
+		"count": {
+			"type": "integer",
+			"minimum": 0
+		},
+		"index": {
+			"description": "The entry point at {base}. Lists every document and the limits of each series.",
+			"type": "object",
+			"required": [
+				"schema",
+				"as_of",
+				"refresh_seconds",
+				"recording_started_at",
+				"retained_signups_start",
+				"users_url",
+				"schema_url",
+				"series"
+			],
+			"properties": {
+				"schema": {"type": "string", "format": "uri"},
+				"as_of": {"$ref": "#/$defs/time", "description": "When the counter was last read."},
+				"refresh_seconds": {"type": "integer", "minimum": 1, "description": "How often the counter is read."},
+				"recording_started_at": {
+					"oneOf": [{"$ref": "#/$defs/time"}, {"type": "null"}],
+					"description": "The start of the first minute bucket with a recorded value. users is null in every bucket before it. It is null when the instance does not share the number of users over time."
+				},
+				"retained_signups_start": {
+					"$ref": "#/$defs/time",
+					"description": "The start of the first hour, day and month bucket, the day the first account was created. When the instance shares new accounts, every row of every series has retained_signups and retained_total, counted from the creation time in each account id, so they also exist for buckets before recording_started_at. Otherwise they are null in every row."
+				},
+				"users_url": {"type": "string", "format": "uri"},
+				"schema_url": {"type": "string", "format": "uri"},
+				"series": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"required": [
+							"metric",
+							"granularity",
+							"json",
+							"csv",
+							"first",
+							"retention",
+							"users_retention",
+							"default_limit",
+							"max_limit",
+							"columns"
+						],
+						"properties": {
+							"metric": {"const": "users"},
+							"granularity": {"enum": ["minute", "hour", "day", "month"]},
+							"json": {"type": "string", "format": "uri"},
+							"csv": {"type": "string", "format": "uri"},
+							"first": {
+								"oneOf": [{"$ref": "#/$defs/time"}, {"type": "null"}],
+								"description": "The start of the oldest bucket that can be requested."
+							},
+							"retention": {
+								"oneOf": [{"type": "string", "format": "duration"}, {"type": "null"}],
+								"description": "How far back the series goes, as an ISO 8601 duration, or null when it keeps every bucket."
+							},
+							"users_retention": {
+								"oneOf": [{"type": "string", "format": "duration"}, {"type": "null"}],
+								"description": "How long recorded users values are kept, as an ISO 8601 duration, or null when they are kept for every bucket. Older buckets of the series have null users and change."
+							},
+							"default_limit": {"type": "integer", "minimum": 1},
+							"max_limit": {"type": "integer", "minimum": 1},
+							"columns": {"type": "array", "items": {"type": "string"}}
+						}
+					}
+				}
+			}
+		},
+		"users": {
+			"description": "The current number of users at {base}/users.json.",
+			"type": "object",
+			"required": ["schema", "as_of", "users", "refresh_seconds"],
+			"properties": {
+				"schema": {"type": "string", "format": "uri"},
+				"as_of": {"$ref": "#/$defs/time", "description": "When the counter was read."},
+				"users": {
+					"$ref": "#/$defs/count",
+					"description": "The exact number of accounts at as_of, without bots, system accounts, deleted accounts, banned accounts and paused accounts. It goes down when accounts are deleted, banned or paused, and up when a paused account is unpaused."
+				},
+				"refresh_seconds": {"type": "integer", "minimum": 1}
+			}
+		},
+		"series": {
+			"description": "One page of a series at {base}/users/{granularity}.json. Query parameters are from (inclusive), to (exclusive) and limit. from and to take an RFC 3339 time, a date (YYYY-MM-DD) or Unix seconds, and from must be before to. from is rounded down to the start of its bucket and to is rounded up to the next bucket boundary, so the page holds every bucket that overlaps the range. With from, the page starts there and next leads forward until to or the newest bucket. Without from, the page ends at to, or after the newest bucket, has the newest limit rows and prev leads backward. Times outside the series are moved to its first or newest bucket.",
+			"type": "object",
+			"required": ["schema", "metric", "granularity", "as_of", "from", "to", "prev", "next", "rows"],
+			"properties": {
+				"schema": {"type": "string", "format": "uri"},
+				"metric": {"const": "users"},
+				"granularity": {"enum": ["minute", "hour", "day", "month"]},
+				"as_of": {"$ref": "#/$defs/time", "description": "When the counter was last read."},
+				"from": {"$ref": "#/$defs/time", "description": "The start of the first row of the page."},
+				"to": {
+					"$ref": "#/$defs/time",
+					"description": "The end of the page, the start of the bucket after the last row."
+				},
+				"prev": {
+					"oneOf": [{"type": "string", "format": "uri"}, {"type": "null"}],
+					"description": "The page before this one, or null at the first bucket. It is null on every page that was asked for with from, which walks forward."
+				},
+				"next": {
+					"oneOf": [{"type": "string", "format": "uri"}, {"type": "null"}],
+					"description": "The page after this one, or null once the page ends at to or after the newest bucket. It is null on every page that was asked for without from, which walks backward."
+				},
+				"rows": {"type": "array", "items": {"$ref": "#/$defs/row"}}
+			}
+		},
+		"row": {
+			"description": "One bucket with start, users, change, retained_signups, retained_total and complete.",
+			"type": "object",
+			"required": ["start", "users", "change", "retained_signups", "retained_total", "complete"],
+			"properties": {
+				"start": {"$ref": "#/$defs/time", "description": "The start of the bucket."},
+				"users": {
+					"oneOf": [{"$ref": "#/$defs/count"}, {"type": "null"}],
+					"description": "The counter at the end of the bucket. A minute takes the first sample read after the minute ended, normally within a few seconds of its end. An hour, day or month takes the value of its last recorded minute. For the bucket that is still open it is the current counter. It is null for buckets with no recorded minute, which includes every bucket before recording_started_at, and for buckets older than the users_retention of the series. It is null in every row when the instance does not share the number of users over time."
+				},
+				"change": {
+					"oneOf": [{"type": "integer"}, {"type": "null"}],
+					"description": "users minus users of the bucket before. It is negative when more accounts were deleted or banned than created. It is null when either value is null."
+				},
+				"retained_signups": {
+					"oneOf": [{"$ref": "#/$defs/count"}, {"type": "null"}],
+					"description": "The number of accounts created in this bucket that still count today. It falls over time as accounts are deleted or banned. Accounts also leave it while they are paused and return when they are unpaused. It is null in every row when the instance does not share new accounts."
+				},
+				"retained_total": {
+					"oneOf": [{"$ref": "#/$defs/count"}, {"type": "null"}],
+					"description": "How many of the accounts counted today had been created by the end of this bucket. It never decreases from one bucket to the next, and in the open bucket it equals the current counter. It is null in every row when the instance does not share new accounts."
+				},
+				"complete": {"type": "boolean", "description": "false only for the bucket that is still open."}
+			}
+		},
+		"error": {
+			"description": "The body of every 400, 404, 405 and 503 response. A 503 with Retry-After asks the client to try again after that many seconds.",
+			"type": "object",
+			"required": ["error"],
+			"properties": {
+				"error": {"type": "string"}
+			}
+		}
+	}
+}

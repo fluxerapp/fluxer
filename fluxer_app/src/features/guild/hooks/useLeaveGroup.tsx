@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Routes} from '@app/app/Routes';
-import {GenericErrorModal} from '@app/features/app/components/alerts/GenericErrorModal';
 import * as ChannelCommands from '@app/features/channel/commands/ChannelCommands';
 import {LEAVE_GROUP_DESCRIPTOR} from '@app/features/channel/utils/ChannelMessageDescriptors';
 import {LeaveConfirmModal} from '@app/features/guild/components/modals/LeaveConfirmModal';
-import {TRY_AGAIN_IN_A_MOMENT_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
@@ -58,13 +56,7 @@ const LeaveGroupModal = ({channelId}: {channelId: string}) => {
 					RouterUtils.transitionTo(Routes.ME);
 				}
 			}}
-			errorModal={() => (
-				<GenericErrorModal
-					title={i18n._(FAILED_TO_LEAVE_GROUP_DESCRIPTOR)}
-					message={i18n._(TRY_AGAIN_IN_A_MOMENT_DESCRIPTOR)}
-					data-flx="guild.group-leave-failed-modal.generic-error-modal"
-				/>
-			)}
+			errorTitle={i18n._(FAILED_TO_LEAVE_GROUP_DESCRIPTOR)}
 			toastText={i18n._(LEFT_GROUP_DESCRIPTOR)}
 			dataFlx="guild.use-leave-group.leave-group-modal.modal-root"
 			data-flx="guild.use-leave-group.leave-group-modal.leave-confirm-modal"

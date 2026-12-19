@@ -11,6 +11,7 @@ import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import type {RuntimeConfigSnapshot} from '@app/features/app/state/RuntimeConfigSnapshot';
 import {AuthBackdropScrim, AuthBackground} from '@app/features/auth/flow/AuthBackground';
 import {type AuthBrand, resolveAuthBrand} from '@app/features/auth/InstanceBranding';
+import {isDesktopTabsView} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
 import {hasUnavailableElectronNativeContext, isDesktop} from '@app/features/ui/utils/NativeUtils';
 import {useNativeTitleBar} from '@app/features/window/hooks/useNativeTitleBar';
@@ -67,6 +68,7 @@ export function AuthShell({
 	const {isNative, platform} = useNativePlatform();
 	const useSystemTitleBar = useNativeTitleBar();
 	const showCorruptedInstallationNagbar = hasUnavailableElectronNativeContext();
+	const showNativeTitlebar = !mobile && isNative && (!useSystemTitleBar || isDesktopTabsView());
 	useEffect(() => {
 		document.documentElement.classList.add('auth-page');
 		return () => {
@@ -75,7 +77,9 @@ export function AuthShell({
 	}, []);
 	const chrome = (
 		<>
-			<NativeDragRegion className={styles.topDragRegion} data-flx="app.auth-shell.top-drag-region" />
+			{!showNativeTitlebar && (
+				<NativeDragRegion className={styles.topDragRegion} data-flx="app.auth-shell.top-drag-region" />
+			)}
 			{showCorruptedInstallationNagbar && (
 				<flx-app-auth-layout-nagbar-host
 					className={flxElementClassName(styles.nagbarHost)}
@@ -135,9 +139,7 @@ export function AuthShell({
 					key="auth-layout-scroller"
 					data-flx="app.auth-shell.container"
 				>
-					{isNative && !useSystemTitleBar && (
-						<NativeTitlebar platform={platform} data-flx="app.auth-shell.native-titlebar" />
-					)}
+					{showNativeTitlebar && <NativeTitlebar platform={platform} data-flx="app.auth-shell.native-titlebar" />}
 					<flx-app-auth-layout-backdrop
 						className={flxElementClassName(styles.characterBackground)}
 						data-flx="app.auth-shell.character-background"

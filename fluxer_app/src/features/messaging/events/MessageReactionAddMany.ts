@@ -7,7 +7,6 @@ import type {GatewayHandlerContext} from '@app/features/gateway/events/EventRout
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import MessageReactions from '@app/features/messaging/state/MessageReactions';
 import Messages from '@app/features/messaging/state/MessagingMessages';
-import SavedMessages from '@app/features/messaging/state/SavedMessages';
 import type {ReactionEmoji} from '@app/features/messaging/utils/ReactionUtils';
 import MentionFeed from '@app/features/notification/state/MentionFeed';
 import type {GuildMemberData} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
@@ -40,7 +39,6 @@ export function handleMessageReactionAddMany(
 			if (data.guild_id && reaction.member) {
 				GuildMembers.hydrateIfMissing(data.guild_id, reaction.member);
 			}
-			SavedMessages.handleMessageReactionChange(data.message_id);
 			MessageReactions.handleReactionAdd(data.message_id, reaction.user_id, emoji);
 			ChannelPins.handleMessageReactionAdd(data.channel_id, data.message_id);
 			ForumPosts.handleReaction(

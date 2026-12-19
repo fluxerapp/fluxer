@@ -11,6 +11,14 @@ export function loginIdentifierField(runtimeSnapshot: RuntimeConfigSnapshot | nu
 	return runtimeSnapshot !== null && usesUsernameSignIn(runtimeSnapshot.features) ? 'login' : 'email';
 }
 
+export function loginHandleHasTag(runtimeSnapshot: RuntimeConfigSnapshot | null): boolean {
+	return (
+		runtimeSnapshot !== null &&
+		usesUsernameSignIn(runtimeSnapshot.features) &&
+		!usesUniqueUsernames(runtimeSnapshot.features)
+	);
+}
+
 export function accountLoginIdentifierField(account: Account): LoginIdentifierField {
 	return loginIdentifierField(account.instance ?? null);
 }

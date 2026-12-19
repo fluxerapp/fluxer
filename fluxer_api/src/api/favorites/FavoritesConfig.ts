@@ -1,44 +1,65 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {UserID} from '@app/api/BrandedTypes';
-import {resolveExperimentMemberGuildIds} from '@app/api/experiment/ExperimentTargeting';
-import {
-	DEFAULT_FAVORITES_CONFIG,
-	type FavoritesConfig,
-	favoritesUserActive,
-} from '@fluxer/schema/src/domains/admin/FavoritesConfigSchemas';
+import {z} from 'zod';
 
-let cachedConfig: FavoritesConfig = DEFAULT_FAVORITES_CONFIG;
+export const FAVORITES_RAM_LIMIT = 5000;
+export const FAVORITES_RAM_HYSTERESIS = 250;
+export const FAVORITES_LEGACY_VIEW_LIMIT = 1000;
+export const FAVORITES_INLINE_BACKFILL_LIMIT = 300;
+export const FAVORITES_BACKFILL_USERS_PER_SECOND = 20;
+export const FAVORITES_SEARCH_SCAN_LIMIT = 5000;
 
-export function setCachedFavoritesConfig(config: FavoritesConfig | null): void {
-	cachedConfig = config ?? DEFAULT_FAVORITES_CONFIG;
+const FAVORITES_TRUTH_PHASES: ReadonlySet<string> = new Set(['primary', 'final']);
+
+const StoredFavoritesRow = z.looseObject({
+	phase: z.string().optional(),
+	backfill_epoch: z.number().int().min(0).optional(),
+});
+
+function parseStoredRow(raw: string | null): Record<string, unknown> {
+	if (raw === null) return {};
+	let value: unknown;
+	try {
+		value = JSON.parse(raw);
+	} catch {
+		return {};
+	}
+	const parsed = StoredFavoritesRow.safeParse(value);
+	return parsed.success ? parsed.data : {};
 }
 
-export function getFavoritesConfig(): FavoritesConfig {
-	return cachedConfig;
+export interface StoredFavoritesState {
+	final: boolean;
+	legacyTruth: boolean;
+	backfillEpoch: number;
+	row: Record<string, unknown>;
 }
 
-export function favoritesIsTruth(): boolean {
-	return cachedConfig.phase === 'primary' || cachedConfig.phase === 'final';
+export function readStoredFavoritesState(raw: string | null): StoredFavoritesState {
+	const row = parseStoredRow(raw);
+	const phase = typeof row.phase === 'string' ? row.phase : 'legacy';
+	const epoch = typeof row.backfill_epoch === 'number' ? row.backfill_epoch : 0;
+	const legacyTruth = !FAVORITES_TRUTH_PHASES.has(phase);
+	return {final: phase === 'final', legacyTruth, backfillEpoch: legacyTruth ? epoch + 1 : epoch, row};
 }
 
-export function favoritesShadowsLegacy(): boolean {
-	return cachedConfig.phase === 'shadow';
+export function finalFavoritesRow(state: StoredFavoritesState): Record<string, unknown> {
+	return {
+		...state.row,
+		phase: 'final',
+		enabled: true,
+		user_basis_points: 10_000,
+		backfill_epoch: state.backfillEpoch,
+		primary_reached: true,
+	};
 }
 
-export function favoritesWritesThroughToLegacy(): boolean {
-	return cachedConfig.phase === 'primary';
+let backfillEpoch = readStoredFavoritesState(null).backfillEpoch;
+
+export function setFavoritesBackfillEpoch(raw: string | null): void {
+	backfillEpoch = readStoredFavoritesState(raw).backfillEpoch;
 }
 
-export function favoritesEverWritten(): boolean {
-	return cachedConfig.phase !== 'legacy' || cachedConfig.backfill_epoch > 0;
-}
-
-export function favoritesIsWritten(): boolean {
-	return cachedConfig.phase !== 'legacy';
-}
-
-export async function favoritesActiveForUser(userId: UserID): Promise<boolean> {
-	const memberGuildIds = await resolveExperimentMemberGuildIds(userId, [cachedConfig]);
-	return favoritesUserActive(cachedConfig, userId.toString(), {memberGuildIds, premium: false, countryCode: null});
+export function favoritesBackfillEpoch(): number {
+	return backfillEpoch;
 }

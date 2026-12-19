@@ -8,6 +8,7 @@ import type React from 'react';
 interface WarningAlertProps {
 	title?: React.ReactNode;
 	children: React.ReactNode;
+	details?: React.ReactNode;
 	link?: {
 		label: React.ReactNode;
 		onClick: () => void;
@@ -20,6 +21,7 @@ interface WarningAlertProps {
 export const WarningAlert: React.FC<WarningAlertProps> = ({
 	title,
 	children,
+	details,
 	link,
 	actions,
 	className,
@@ -37,6 +39,7 @@ export const WarningAlert: React.FC<WarningAlertProps> = ({
 				<p className={styles.text} data-flx="ui.warning-alert.warning-alert.text">
 					{children}
 				</p>
+				{details}
 				{link && (
 					<button
 						type="button"

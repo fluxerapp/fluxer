@@ -6,6 +6,11 @@ import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import Authentication from '@app/features/auth/state/Authentication';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
+import {
+	acquireDesktopVoiceLease,
+	type DesktopVoiceLease,
+	keepDesktopVoiceLeaseDuring,
+} from '@app/features/desktop_tabs/state/VoiceLeaseClient';
 import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool';
 import type {GatewayErrorData} from '@app/features/gateway/transport/GatewaySocket';
 import type {GuildReadyData} from '@app/features/gateway/types/GatewayGuildTypes';
@@ -391,12 +396,13 @@ class MediaEngineFacade extends Store {
 							sendVoiceStateDisconnect(options.guildId, connectionId);
 							return;
 						}
-						syncVoiceStateToServer(options.guildId, options.channelId, connectionId, {
+						const sent = syncVoiceStateToServer(options.guildId, options.channelId, connectionId, {
 							self_mute: options.selfMute,
 							self_deaf: options.selfDeaf,
 							self_video: options.selfVideo,
 							self_stream: options.selfStream,
 						});
+						if (!sent) throw new Error('Gateway socket is not open, the voice state update was not sent');
 					},
 					async clearVoiceState(guildId): Promise<void> {
 						const connectionId = voiceEngineV2AppConnectionHostAdapter.connectionId;
@@ -1288,10 +1294,28 @@ class MediaEngineFacade extends Store {
 		channelId: string,
 		options: ConnectDirectlyOptions = {},
 	): Promise<void> {
+		const lease = await acquireDesktopVoiceLease(Channels.getChannel(channelId)?.name ?? '');
+		if (lease === null) {
+			voiceEngineV2AppConnectionHostAdapter.clearInFlightConnect();
+			return;
+		}
+		await keepDesktopVoiceLeaseDuring(() => this.connectDirectlyHoldingLease(guildId, channelId, options, lease));
+	}
+
+	private async connectDirectlyHoldingLease(
+		guildId: string | null,
+		channelId: string,
+		options: ConnectDirectlyOptions,
+		lease: DesktopVoiceLease,
+	): Promise<void> {
 		VoiceCallLayout.reset();
 		if (this.disconnectPromise) {
 			logger.debug('Waiting for voice teardown before starting a new connection', {guildId, channelId});
 			await this.disconnectPromise;
+		}
+		if (!lease.held()) {
+			this.abandonConnectWithoutLease(guildId, channelId);
+			return;
 		}
 		const initialDecision = selectMediaEngineConnectRequestDecision(this.facadeSnapshot, {
 			guildId,
@@ -1331,6 +1355,10 @@ class MediaEngineFacade extends Store {
 			});
 			await this.disconnectForChannelMove('user');
 		}
+		if (!lease.held()) {
+			this.abandonConnectWithoutLease(guildId, channelId);
+			return;
+		}
 		if (!voiceEngineV2AppConnectionHostAdapter.startConnection(guildId, channelId)) return;
 		const initialViewerStreamKeys = replaceWatchedStreamKeys(options.initialViewerStreamKeys ?? [], {
 			sync: false,
@@ -1339,6 +1367,11 @@ class MediaEngineFacade extends Store {
 			this.navigateToVoiceChannel(guildId, channelId);
 		}
 		sendVoiceStateConnect(guildId, channelId, initialViewerStreamKeys);
+	}
+
+	private abandonConnectWithoutLease(guildId: string | null, channelId: string): void {
+		logger.info('Dropped a voice connect after another account took the call', {guildId, channelId});
+		voiceEngineV2AppConnectionHostAdapter.clearInFlightConnect();
 	}
 
 	async restoreVoiceSession(
@@ -1926,9 +1959,14 @@ class MediaEngineFacade extends Store {
 					voiceState.channel_id !== voiceEngineV2AppConnectionHostAdapter.channelId
 				) {
 					const updatedGuildId = guildId ?? voiceState.guild_id ?? null;
-					void this.disconnectForChannelMove('server').finally(() => {
-						voiceEngineV2AppConnectionHostAdapter.recoverConnectionExpectation(updatedGuildId, voiceState.channel_id!);
-					});
+					void keepDesktopVoiceLeaseDuring(() =>
+						this.disconnectForChannelMove('server').finally(() => {
+							voiceEngineV2AppConnectionHostAdapter.recoverConnectionExpectation(
+								updatedGuildId,
+								voiceState.channel_id!,
+							);
+						}),
+					);
 					return;
 				}
 				const shouldRecoverConnectionExpectation =

@@ -7,6 +7,25 @@
 	border-radius: 50%;
 }
 
+.roleIconOutlined {
+	box-shadow: inset 0 0 0 0.0625rem color-mix(in srgb, var(--text-primary) 32%, transparent);
+}
+
+.leadingSlot {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 1rem;
+	flex-shrink: 0;
+}
+
+.pickerWidth {
+	display: block;
+	width: min(18rem, calc(100vw - 1.5rem));
+	height: 0;
+	pointer-events: none;
+}
+
 .roleContainer {
 	display: flex;
 	align-items: center;
@@ -23,6 +42,11 @@
 	white-space: nowrap;
 	line-height: 1.2;
 	max-height: 1.2em;
+}
+
+.roleHint {
+	display: block;
+	padding-inline-start: 1.5rem;
 }
 
 .roleDisabled {

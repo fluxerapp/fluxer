@@ -12,7 +12,7 @@ import {UserSettings} from '@app/api/models/UserSettings';
 import {scheduleSystemDeletion} from '@app/api/user/AccountCleanup';
 import type {TierContext} from '@app/api/user/AccountTier';
 import {executeEntries, type GuildEntryDeps, takePendingEntries} from '@app/api/user/GuildEntry';
-import {reserveDerivedUsername, type UsernameReservation} from '@app/api/user/UniqueUsernames';
+import {lockUserTag, reserveDerivedUsername, type UsernameReservation} from '@app/api/user/UniqueUsernames';
 import {mapUserSettingsToResponse, mapUserToPrivateResponse} from '@app/api/user/UserMappers';
 import {USERNAME_MODE_DISCRIMINATOR} from '@app/api/user/UserTag';
 import {BELOW_MINIMUM_AGE_TRAIT, DOB_DEFERRED_TRAIT, DOB_SKIPPED_TRAIT} from '@app/api/user/UserTraits';
@@ -130,19 +130,25 @@ function emitDateOfBirthSet(userId: User['id'], result: AgeBand): void {
 }
 
 async function handleUnderage(ctx: ApiContext, user: User): Promise<never> {
-	const traits = user.traits;
-	traits.delete(DOB_DEFERRED_TRAIT);
-	traits.add(BELOW_MINIMUM_AGE_TRAIT);
-	const released = await releaseUsername(ctx, user);
+	const unlock = await lockUserTag(ctx.services.cache, user.id);
 	let updated: User;
 	try {
-		updated = await ctx.services.users.patchUpsert(
-			user.id,
-			{traits, date_of_birth: null, username: released.username, discriminator: released.discriminator},
-			user.toRow(),
-		);
+		const current = (await ctx.services.users.findUnique(user.id)) ?? user;
+		const traits = current.traits;
+		traits.delete(DOB_DEFERRED_TRAIT);
+		traits.add(BELOW_MINIMUM_AGE_TRAIT);
+		const released = await releaseUsername(ctx, current);
+		try {
+			updated = await ctx.services.users.patchUpsert(
+				current.id,
+				{traits, date_of_birth: null, username: released.username, discriminator: released.discriminator},
+				current.toRow(),
+			);
+		} finally {
+			await released.reservation?.release();
+		}
 	} finally {
-		await released.reservation?.release();
+		await unlock();
 	}
 	await scheduleSystemDeletion(
 		{users: ctx.services.users, gateway: ctx.services.gateway, deletionQueue: getKVAccountDeletionQueue()},

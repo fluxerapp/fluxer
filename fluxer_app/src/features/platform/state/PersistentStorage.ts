@@ -651,6 +651,13 @@ export async function flushAppStorageWrites(): Promise<void> {
 	await writeQueue.flush();
 }
 
+export function adoptSharedAppStorageChange(key: string): Promise<void> {
+	return runTransition(async () => {
+		await writeQueue.flush();
+		await applyRemoteCommit(GLOBAL_APP_STORAGE_SCOPE, key);
+	});
+}
+
 export function getAppStorageScope(): string {
 	return activeScope;
 }

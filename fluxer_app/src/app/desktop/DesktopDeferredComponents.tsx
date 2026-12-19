@@ -37,10 +37,6 @@ export const GifPicker = deferredComponent(
 	'GifPicker',
 	async () => (await import('../../features/channel/components/pickers/gif/GifPicker')).GifPicker,
 );
-export const MemesPicker = deferredComponent(
-	'MemesPicker',
-	async () => (await import('../../features/channel/components/pickers/memes/MemesPicker')).MemesPicker,
-);
 export const ExpressionPickerSheet = deferredComponent(
 	'ExpressionPickerSheet',
 	async () =>
@@ -218,7 +214,6 @@ export const openGuildFolderSettingsModal = deferredCommand<'openGuildFolderSett
 
 export type {RecoveryKitModalProps} from '../../features/auth/components/modals/RecoveryKitModal';
 export type {GifPickerProps} from '../../features/channel/components/pickers/gif/GifPicker';
-export type {MemesPickerProps} from '../../features/channel/components/pickers/memes/MemesPicker';
 export type {TextareaContextMenuEditFlags} from '../../features/channel/components/textarea/TextareaContextMenu';
 export type {AddGuildModalView} from '../../features/guild/components/modals/AddGuildModal';
 export type {ForwardModalSuccess} from '../../features/messaging/components/modals/ForwardModal';

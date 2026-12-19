@@ -103,13 +103,13 @@
 }
 
 :global(:where(html.window-focused, html.unfocused-fully-interactive):not(.window-focus-activation-guard))
-	button.jumpLinkButton.jumpLinkButton.jumpLinkButton:hover {
+	:is(a, button).jumpLinkButton.jumpLinkButton.jumpLinkButton:hover {
 	color: var(--text-link);
 	background-color: var(--markup-jump-link-hover-fill);
 	text-decoration: none;
 }
 
-button.jumpLinkButton.jumpLinkButton.jumpLinkButton[data-context-menu-open='true'] {
+:is(a, button).jumpLinkButton.jumpLinkButton.jumpLinkButton[data-context-menu-open='true'] {
 	color: var(--text-link);
 	background-color: var(--markup-jump-link-hover-fill);
 	text-decoration: none;

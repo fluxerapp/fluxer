@@ -745,6 +745,7 @@ class RuntimeConfig {
 			registration: {
 				mode: config.registration.mode,
 				admin_registration_urls_enabled: config.registration.admin_registration_urls_enabled,
+				pending_approval_message: config.registration.pending_approval_message,
 			},
 			community: {
 				single_community: config.policy.single_community_enabled,

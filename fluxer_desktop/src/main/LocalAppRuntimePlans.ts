@@ -151,31 +151,38 @@ export function runtimePlanTrustedHTTPOrigins(plan: LocalAppRuntimePlan): Array<
 	return [...origins].sort();
 }
 
+export const SINGLE_RUNTIME_SCOPE = 'main';
+
 export class DesktopLocalAppRuntimePlans {
-	private activePlan: LocalAppRuntimePlan | null = null;
+	private readonly activePlans = new Map<string, LocalAppRuntimePlan>();
 	private readonly cachedPlans = new Map<string, LocalAppRuntimePlan>();
 
-	public activate(plan: LocalAppRuntimePlan): void {
+	public activate(plan: LocalAppRuntimePlan, runtimeScope: string): void {
 		this.cache(plan);
-		this.activePlan = plan;
+		this.activePlans.set(runtimeScope, plan);
 	}
 
-	public deactivate(): void {
-		this.activePlan = null;
+	public deactivate(runtimeScope: string): void {
+		this.activePlans.delete(runtimeScope);
 	}
 
 	public cache(plan: LocalAppRuntimePlan): void {
 		this.setCachedPlan(routeCacheKey(plan.instanceKey), plan);
 	}
 
-	public getActivePlan(): LocalAppRuntimePlan | null {
-		return this.activePlan;
+	public getActivePlan(runtimeScope: string): LocalAppRuntimePlan | null {
+		return this.activePlans.get(runtimeScope) ?? null;
+	}
+
+	public activeScopeCount(): number {
+		return this.activePlans.size;
 	}
 
 	public findPlanForRoute(runtimeKey: string): LocalAppRuntimePlan | null {
-		const active = this.activePlan;
-		if (active != null && active.instanceKey === runtimeKey) {
-			return active;
+		for (const active of this.activePlans.values()) {
+			if (active.instanceKey === runtimeKey) {
+				return active;
+			}
 		}
 		const key = routeCacheKey(runtimeKey);
 		const plan = this.cachedPlans.get(key);

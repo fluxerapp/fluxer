@@ -2,12 +2,10 @@
 
 import {getWithdrawalPeriodEndsAt, getWithdrawalPeriodLastDay} from '@app/api/billing/WithdrawalPeriod';
 import {isEuEeaCountryCode} from '@fluxer/constants/src/EuropeanEconomicArea';
-import {ms} from 'itty-time';
 
 const BRAZIL_WITHDRAWAL_DAYS = 7;
 const UK_WITHDRAWAL_DAYS = 14;
 const UK_TIME_ZONE = 'Europe/London';
-const DAY_MS = ms('1 day');
 const COUNTRY_DEADLINE_UTC_OFFSET_MS = -5 * 60 * 60 * 1000;
 const COUNTRY_START_UTC_OFFSET_MS = -2 * 60 * 60 * 1000;
 
@@ -26,7 +24,7 @@ function countryWithdrawalEndsAt(paidAt: Date, days: number): Date {
 	return new Date(endsOn - COUNTRY_DEADLINE_UTC_OFFSET_MS);
 }
 
-export type PlutoniumWithdrawalRule = 'eu' | 'uk' | 'brazil';
+type PlutoniumWithdrawalRule = 'eu' | 'uk' | 'brazil';
 
 export interface PlutoniumWithdrawalPeriod {
 	endsAt: Date;
@@ -96,38 +94,4 @@ export function plutoniumWithdrawalPeriod(
 
 export function isProRataWithdrawal(metadata: Readonly<Record<string, string>> | null | undefined): boolean {
 	return metadata?.withdrawal_pro_rata === 'true';
-}
-
-export function opensPlutoniumWithdrawalPeriod(
-	rule: PlutoniumWithdrawalRule,
-	payment: {
-		billingReason: string | null;
-		priceId: string | null;
-		metadata: Readonly<Record<string, string>> | null;
-	},
-	previousPriceId: string | null,
-): boolean {
-	if (payment.billingReason === 'subscription_create' || payment.billingReason === 'subscription_update') {
-		return true;
-	}
-	if (payment.billingReason !== 'subscription_cycle') {
-		return false;
-	}
-	if (rule === 'eu' && !isProRataWithdrawal(payment.metadata)) {
-		return true;
-	}
-	return previousPriceId !== null && payment.priceId !== previousPriceId;
-}
-
-export function proRataWithdrawalRefundMinor(
-	amountMinor: number,
-	usage: {startedAt: Date; endsAt: Date} | null,
-	at: Date,
-): number {
-	if (!usage) {
-		return amountMinor;
-	}
-	const periodDays = Math.max(1, Math.round((usage.endsAt.getTime() - usage.startedAt.getTime()) / DAY_MS));
-	const usedDays = Math.min(periodDays, Math.max(0, Math.ceil((at.getTime() - usage.startedAt.getTime()) / DAY_MS)));
-	return amountMinor - Math.round((amountMinor * usedDays) / periodDays);
 }

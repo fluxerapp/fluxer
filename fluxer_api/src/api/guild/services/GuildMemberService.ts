@@ -5,6 +5,7 @@ import type {ChannelService} from '@app/api/channel/services/ChannelService';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import type {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
+import type {ManagedBotRoleCleanup} from '@app/api/guild/services/GuildRoleService';
 import {GuildMemberAuditService} from '@app/api/guild/services/member/GuildMemberAuditService';
 import {GuildMemberEventService} from '@app/api/guild/services/member/GuildMemberEventService';
 import {GuildMemberOperationsService} from '@app/api/guild/services/member/GuildMemberOperationsService';
@@ -99,6 +100,7 @@ export class GuildMemberService {
 		private readonly guildAuditLogService: GuildAuditLogService,
 		limitConfigService: LimitConfigService,
 		private readonly cacheService: GuildMemberRoleWriteLocks,
+		managedBotRoles: ManagedBotRoleCleanup,
 	) {
 		this.userRepository = userRepository;
 		this.validationService = new GuildMemberValidationService(guildRepository);
@@ -118,6 +120,7 @@ export class GuildMemberService {
 			limitConfigService,
 			this.searchIndexService,
 			cacheService,
+			managedBotRoles,
 		);
 		this.roleService = new GuildMemberRoleService(
 			guildRepository,
@@ -220,12 +223,13 @@ export class GuildMemberService {
 		roleId: RoleID;
 		initiatorId: UserID;
 		requestCache: RequestCache;
+		allowManaged?: boolean;
 	}): Promise<void> {
 		await this.applyRoleChange({
 			...params,
 			actorId: params.initiatorId,
 			auditLogReason: null,
-			mutate: () => this.roleService.systemAddMemberRole(params),
+			mutate: () => this.roleService.systemAddMemberRole(params, {allowManaged: params.allowManaged}),
 		});
 	}
 

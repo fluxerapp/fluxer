@@ -40,6 +40,26 @@ const DeletionReasonCodeType = createInt32EnumType(
 	'DeletionReasonCode',
 );
 
+const AdminEmailBounceResponse = z.object({
+	bounced_at: z
+		.string()
+		.nullable()
+		.describe('ISO 8601 timestamp of the bounce, null for bounces recorded before the time was kept'),
+	reason: z
+		.string()
+		.nullable()
+		.describe('How the bounce was classified: no_such_user, disabled_account, bad_domain or suppressed'),
+	provider: z.enum(['sweego', 'sendgrid']).nullable().describe('The mail provider that reported the bounce'),
+	details: z
+		.string()
+		.nullable()
+		.describe('The rejection text from the provider, shortened and without email addresses'),
+	delivered_after_bounce_at: z
+		.string()
+		.nullable()
+		.describe('ISO 8601 timestamp of a delivery to the address after the bounce, which cleared the bounce'),
+});
+
 export const UserAdminResponseSchema = z.object({
 	id: SnowflakeStringType,
 	username: z.string(),
@@ -62,6 +82,9 @@ export const UserAdminResponseSchema = z.object({
 	email: z.string().nullable(),
 	email_verified: z.boolean(),
 	email_bounced: z.boolean(),
+	email_bounce: AdminEmailBounceResponse.nullable().describe(
+		'The last recorded bounce of the email address, null when none is recorded or without the email view permission',
+	),
 	date_of_birth: z.string().nullable(),
 	locale: z.string().nullable(),
 	premium_type: Int32Type.nullable(),

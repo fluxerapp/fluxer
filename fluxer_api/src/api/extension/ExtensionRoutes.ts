@@ -14,6 +14,7 @@ import type {User} from '@app/api/models/User';
 import type {AuthTokenType, HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
 import {resolvePurchaseEligibility, tierContextFrom} from '@app/api/user/AccountTier';
 import {lookupGeoip} from '@app/api/utils/IpUtils';
+import {parseUntrustedJson} from '@app/api/utils/LosslessJsonParser';
 import {getRequestClientIp} from '@app/api/utils/RequestClientIp';
 import {stripApiPrefix} from '@app/api/utils/RequestPathUtils';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
@@ -66,7 +67,7 @@ async function readForwardedBody(
 	const text = new TextDecoder().decode(bytes);
 	if (text.trim() === '') return {body: null, rawBody: null};
 	try {
-		return {body: JSON.parse(text), rawBody: null};
+		return {body: parseUntrustedJson(text), rawBody: null};
 	} catch {
 		throw InputValidationError.fromCode('body', ValidationErrorCodes.INVALID_FORMAT);
 	}

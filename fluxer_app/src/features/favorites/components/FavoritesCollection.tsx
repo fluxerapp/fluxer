@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {useSearchInputAutofocus} from '@app/features/app/hooks/useSearchInputAutofocus';
+import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import sharedStyles from '@app/features/channel/components/ExpressionPickerShared.module.css';
 import {GifVideoPoolProvider} from '@app/features/channel/components/GifVideoPool';
 import {GifPickerLoadingSkeletonGrid} from '@app/features/channel/components/pickers/gif/GifPickerLoadingSkeletonGrid';
 import {PickerThumbnail} from '@app/features/channel/components/pickers/shared/PickerThumbnail';
 import {PickerSearchAddonButton, PickerSearchInput} from '@app/features/channel/components/shared/PickerSearchInput';
+import {usePickerGridKeyboard} from '@app/features/channel/components/shared/usePickerGridKeyboard';
 import {
 	ExpressionPickerHeaderPortal,
 	useExpressionPickerHeaderPortal,
@@ -32,6 +34,7 @@ import {
 import {copiesStatusIcon, copiesStatusText} from '@app/features/favorites/components/FavoritesCopiesStatus';
 import {
 	FavoritesGrid,
+	favoriteOptionId,
 	type PickerView,
 	type PopoverPlacement,
 	placeBelowTile,
@@ -45,6 +48,7 @@ import {
 	EDIT_TAGS_DESCRIPTOR,
 	EMPTY_HINT_DESKTOP_DESCRIPTOR,
 	EMPTY_HINT_TOUCH_DESCRIPTOR,
+	EVERY_FAVORITE_IS_PROVIDER_GIF_DESCRIPTOR,
 	EXPORT_FAVORITES_DESCRIPTOR,
 	FAVORITES_OPTIONS_DESCRIPTOR,
 	FAVORITES_SETTINGS_DESCRIPTOR,
@@ -53,9 +57,11 @@ import {
 	LOAD_FAILED_DESCRIPTOR,
 	NO_FAVORITES_YET_DESCRIPTOR,
 	NO_RESULTS_DESCRIPTOR,
+	PROVIDER_GIFS_HIDDEN_DESCRIPTOR,
 	RECENTLY_USED_DESCRIPTOR,
 	RESULTS_FOR_DESCRIPTOR,
 	SEARCH_FAVORITES_DESCRIPTOR,
+	SHOW_PROVIDER_GIFS_DESCRIPTOR,
 	SORT_BY_DESCRIPTOR,
 	SORT_LABELS,
 	TAGS_DESCRIPTOR,
@@ -80,6 +86,7 @@ import FavoriteItems, {
 } from '@app/features/favorites/state/FavoriteItems';
 import FavoritesCopies from '@app/features/favorites/state/FavoritesCopies';
 import FavoritesIntro from '@app/features/favorites/state/FavoritesIntro';
+import FavoritesPickerSettings from '@app/features/favorites/state/FavoritesPickerSettings';
 import {parseTags, sameTags} from '@app/features/favorites/utils/FavoriteTags';
 import {
 	DONE_DESCRIPTOR,
@@ -88,7 +95,7 @@ import {
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {AppStorageKey} from '@app/features/platform/state/AppStorageKeys';
 import AppStorage from '@app/features/platform/state/PersistentStorage';
-import {SubMenu} from '@app/features/ui/action_menu/ContextMenu';
+import {CheckboxItem, SubMenu} from '@app/features/ui/action_menu/ContextMenu';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
 import {MenuItemRadio} from '@app/features/ui/action_menu/MenuItemRadio';
@@ -105,6 +112,7 @@ import type {I18n} from '@lingui/core';
 import {useLingui} from '@lingui/react/macro';
 import {
 	ClockCounterClockwiseIcon,
+	EyeSlashIcon,
 	FileArrowUpIcon,
 	GearSixIcon,
 	type ImageIcon,
@@ -119,10 +127,19 @@ import {
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useId, useMemo, useRef, useState} from 'react';
 
 const TAG_EDITOR_PX = 148;
 const TAG_EDITOR_GAP_PX = 6;
+
+interface GridSelection {
+	key: string;
+	reveal: boolean;
+	scope: string;
+}
+
+const sameSizes = (a: ReadonlyArray<number>, b: ReadonlyArray<number>) =>
+	a.length === b.length && a.every((size, index) => size === b[index]);
 
 interface FavoritesCollectionProps {
 	onClose?: () => void;
@@ -277,6 +294,15 @@ const DesktopPickerMenu = observer(
 						)}
 						data-flx="favorites.favorites-collection.menu.sort"
 					/>
+					{RuntimeConfig.gifEnabled && (
+						<CheckboxItem
+							checked={FavoritesPickerSettings.showProviderGifs}
+							onCheckedChange={FavoritesPickerSettings.setShowProviderGifs}
+							data-flx="favorites.favorites-collection.menu.show-provider-gifs"
+						>
+							{i18n._(SHOW_PROVIDER_GIFS_DESCRIPTOR, {gifProviderName: RuntimeConfig.gifProviderDisplayName})}
+						</CheckboxItem>
+					)}
 				</MenuGroup>
 				<MenuGroup data-flx="favorites.favorites-collection.menu.add-group">
 					<MenuItem
@@ -400,6 +426,15 @@ function touchMenuGroups(
 						onSelect: () => onView(option),
 					})),
 				},
+				...(RuntimeConfig.gifEnabled
+					? [
+							{
+								label: i18n._(SHOW_PROVIDER_GIFS_DESCRIPTOR, {gifProviderName: RuntimeConfig.gifProviderDisplayName}),
+								checked: FavoritesPickerSettings.showProviderGifs,
+								onChange: FavoritesPickerSettings.setShowProviderGifs,
+							},
+						]
+					: []),
 			],
 		},
 		{
@@ -520,7 +555,7 @@ const PickerEmptyState = ({
 	</div>
 );
 
-const LoadFailed = () => {
+const LoadFailed = ({onRetry}: {onRetry: () => Promise<void>}) => {
 	const {i18n} = useLingui();
 	const [retrying, setRetrying] = useState(false);
 	return (
@@ -541,7 +576,7 @@ const LoadFailed = () => {
 					submitting={retrying}
 					onClick={() => {
 						setRetrying(true);
-						void FavoriteItemCommands.retryLoad().finally(() => setRetrying(false));
+						void onRetry().finally(() => setRetrying(false));
 					}}
 					data-flx="favorites.favorites-collection.load-failed.retry"
 				>
@@ -561,17 +596,26 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 	const [query, setQuery] = useState('');
 	const [chosenView, setChosenView] = useState<PickerView>('all');
 	const [sort, setSortState] = useState<FavoriteSort>(readSort);
-	const [activeKey, setActiveKey] = useState<string | null>(null);
+	const [selection, setSelection] = useState<GridSelection | null>(null);
+	const [navRowSizes, setNavRowSizes] = useState<ReadonlyArray<number>>([]);
+	const listId = useId();
 	const [renamingKey, setRenamingKey] = useState<string | null>(null);
 	const [tagEditor, setTagEditor] = useState<{key: string; placement: PopoverPlacement} | null>(null);
 	const [hintId, setHintId] = useState<string | null>(null);
 	const [sheet, setSheet] = useState<'menu' | {key: string} | null>(null);
 	const [editing, setEditing] = useState<{key: string; focus: EditorFocus} | null>(null);
 	const [menuOpen, setMenuOpen] = useState(false);
+	const showProviderGifs = FavoritesPickerSettings.showProviderGifs;
+	const allItems = useMemo(
+		() => FavoritesPickerSettings.collectionItems(FavoriteItems.items),
+		[FavoriteItems.items, showProviderGifs],
+	);
+	const hasUsed = useMemo(() => allItems.some((item) => item.lastUsedAt !== null), [allItems]);
+	const hasGifs = useMemo(() => allItems.some((item) => item.kind === 'gif'), [allItems]);
 	const views: Array<PickerView> = [
 		'all',
-		...(FavoriteItems.hasUsed ? (['recent'] as const) : []),
-		...FavoriteItems.presentKinds,
+		...(hasUsed ? (['recent'] as const) : []),
+		...FavoriteItems.presentKinds.filter((kind) => kind !== 'gif' || hasGifs),
 	];
 	const view: PickerView = views.includes(chosenView) ? chosenView : 'all';
 	const inputRef = useRef<HTMLInputElement>(null);
@@ -586,7 +630,6 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 		setSortState(next);
 		AppStorage.setItem(AppStorageKey.FAVORITES_PICKER_SORT, next);
 	}, []);
-	const allItems = FavoriteItems.items;
 	const kindFilter: FavoriteKindFilter = view === 'all' || view === 'recent' ? 'all' : view;
 	const searching = query.trim().length > 0;
 	const filterQuery = searching ? query : '';
@@ -595,12 +638,30 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 		const pool = view === 'recent' ? allItems.filter((item) => item.lastUsedAt !== null) : allItems;
 		const merged = mergeFavoritesResults(
 			filterFavoriteItems(pool, {kind: kindFilter, query: filterQuery}),
-			remote.items,
+			FavoritesPickerSettings.collectionItems(remote.items),
 		);
 		return filterQuery ? merged : sortFavoriteItems(merged, view === 'recent' ? 'used' : sort);
-	}, [allItems, view, kindFilter, filterQuery, sort, remote.items]);
+	}, [allItems, view, kindFilter, filterQuery, sort, remote.items, showProviderGifs]);
 	const itemByKey = useMemo(() => new Map(items.map((item) => [item.renderKey, item])), [items]);
-	const activeItem = (activeKey ? itemByKey.get(activeKey) : undefined) ?? items[0] ?? null;
+	const selectionScope = `${view}|${query}|${sort}`;
+	const activeSelection = selection?.scope === selectionScope ? selection : null;
+	const selectedItem = (activeSelection ? itemByKey.get(activeSelection.key) : undefined) ?? items[0] ?? null;
+	const gridRows = useMemo(() => {
+		const rows: Array<ReadonlyArray<FavoriteItem>> = [];
+		let start = 0;
+		for (const size of navRowSizes) {
+			rows.push(items.slice(start, start + size));
+			start += size;
+		}
+		return start === items.length ? rows : [];
+	}, [items, navRowSizes]);
+	const sections = useMemo(() => gridRows.map((row) => row.length), [gridRows]);
+	const selectedRow = selectedItem ? gridRows.findIndex((row) => row.includes(selectedItem)) : -1;
+	const selectedColumn = selectedRow >= 0 && selectedItem ? gridRows[selectedRow]!.indexOf(selectedItem) : -1;
+	const handleNavRowSizes = useCallback(
+		(next: ReadonlyArray<number>) => setNavRowSizes((current) => (sameSizes(current, next) ? current : next)),
+		[],
+	);
 
 	const intro = FavoritesIntro.pendingItemId;
 	useEffect(() => {
@@ -610,7 +671,6 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 		setQuery('');
 		setChosenView('all');
 		setSort('added');
-		setActiveKey(FavoriteItems.get(claimed)?.renderKey ?? claimed);
 		setHintId(claimed);
 	}, [intro, FavoriteItems.status, setSort]);
 	useEffect(() => {
@@ -680,7 +740,31 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 		},
 		[items, i18n, focusTile],
 	);
-	const handleHover = useCallback((item: FavoriteItem | null) => setActiveKey(item?.renderKey ?? null), []);
+	const handleHover = useCallback(
+		(item: FavoriteItem) => setSelection({key: item.renderKey, reveal: false, scope: selectionScope}),
+		[selectionScope],
+	);
+	const handleGridSelect = useCallback(
+		(row: number | null, column: number | null, event?: React.KeyboardEvent) => {
+			const item = row === null || column === null ? undefined : gridRows[row]?.[column];
+			if (item) activate(item, event?.shiftKey ?? false);
+		},
+		[gridRows, activate],
+	);
+	const handleGridSelectionChange = useCallback(
+		(row: number, column: number, reveal = false) => {
+			const item = gridRows[row]?.[column];
+			if (item) setSelection({key: item.renderKey, reveal, scope: selectionScope});
+		},
+		[gridRows, selectionScope],
+	);
+	const handleSearchKeyDown = usePickerGridKeyboard({
+		selectedRow,
+		selectedColumn,
+		sections,
+		onSelect: handleGridSelect,
+		onSelectionChange: handleGridSelectionChange,
+	});
 	const actionsFor = useCallback(
 		(item: FavoriteItem): FavoriteItemActions => ({
 			onSend: () => FavoritesCopies.sendItem(item, {shiftKey: false, autoSend: true, onClose}),
@@ -741,7 +825,17 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 	const tagItem = tagEditor ? (itemByKey.get(tagEditor.key) ?? null) : null;
 	const failed = FavoriteItems.loadFailed && FavoriteItems.status !== 'loaded';
 	const loading = !failed && (FavoriteItems.status !== 'loaded' || FavoriteItems.state?.ready === false);
-	const totalEmpty = !loading && allItems.length === 0 && remote.items.length === 0 && query.length === 0;
+	const needsMorePages = !loading && !failed && items.length === 0 && !remote.exhausted;
+	useEffect(() => {
+		if (needsMorePages && !remote.failed) remote.loadMore();
+	}, [needsMorePages, remote.failed, remote.loadMore]);
+	const providerGifsHidden =
+		!showProviderGifs &&
+		allItems.length === 0 &&
+		items.length === 0 &&
+		remote.exhausted &&
+		FavoriteItems.items.length > 0;
+	const totalEmpty = !loading && FavoriteItems.items.length === 0 && remote.items.length === 0 && query.length === 0;
 	const showRail = !touch;
 
 	const headerRow = (
@@ -751,6 +845,9 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 				onChange={setQuery}
 				placeholder={i18n._(SEARCH_FAVORITES_DESCRIPTOR)}
 				inputRef={inputRef}
+				onKeyDown={handleSearchKeyDown}
+				controlsId={listId}
+				activeDescendantId={selectedItem ? favoriteOptionId(listId, selectedItem) : undefined}
 				trailingAddon={
 					<PickerSearchAddonButton
 						icon={SlidersHorizontalIcon}
@@ -796,7 +893,12 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 	);
 	let body: React.ReactNode;
 	if (failed) {
-		body = <LoadFailed data-flx="favorites.favorites-collection.load-failed-state" />;
+		body = (
+			<LoadFailed
+				onRetry={FavoriteItemCommands.retryLoad}
+				data-flx="favorites.favorites-collection.load-failed-state"
+			/>
+		);
 	} else if (loading) {
 		body = skeleton;
 	} else if (totalEmpty) {
@@ -824,7 +926,41 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 				data-flx="favorites.favorites-collection.empty"
 			/>
 		);
-	} else if (items.length === 0 && remote.pending) {
+	} else if (providerGifsHidden && query.length === 0) {
+		body = (
+			<PickerEmptyState
+				icon={
+					<EyeSlashIcon
+						weight="fill"
+						className={sharedStyles.emptyStateIcon}
+						data-flx="favorites.favorites-collection.provider-gifs-hidden.icon"
+					/>
+				}
+				title={i18n._(PROVIDER_GIFS_HIDDEN_DESCRIPTOR, {gifProviderName: RuntimeConfig.gifProviderDisplayName})}
+				text={i18n._(EVERY_FAVORITE_IS_PROVIDER_GIF_DESCRIPTOR, {
+					gifProviderName: RuntimeConfig.gifProviderDisplayName,
+				})}
+				action={
+					<Button
+						variant="secondary"
+						small
+						onClick={() => FavoritesPickerSettings.setShowProviderGifs(true)}
+						data-flx="favorites.favorites-collection.provider-gifs-hidden.show-button"
+					>
+						{i18n._(SHOW_PROVIDER_GIFS_DESCRIPTOR, {gifProviderName: RuntimeConfig.gifProviderDisplayName})}
+					</Button>
+				}
+				data-flx="favorites.favorites-collection.provider-gifs-hidden"
+			/>
+		);
+	} else if (needsMorePages && remote.failed) {
+		body = (
+			<LoadFailed
+				onRetry={async () => remote.loadMore()}
+				data-flx="favorites.favorites-collection.load-more-failed-state"
+			/>
+		);
+	} else if (needsMorePages || (items.length === 0 && remote.pending)) {
 		body = skeleton;
 	} else if (items.length === 0) {
 		body = (
@@ -845,8 +981,13 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 		body = (
 			<FavoritesGrid
 				items={items}
+				listId={listId}
+				listLabel={i18n._(FAVORITES_DESCRIPTOR)}
+				selectedKey={selectedItem?.renderKey ?? null}
+				revealSelected={activeSelection?.reveal === true}
+				onNavRowSizesChange={handleNavRowSizes}
 				view={view}
-				resetKey={`${view}|${query}|${sort}`}
+				resetKey={selectionScope}
 				touch={touch}
 				hintId={hintId}
 				renamingKey={renamingKey}
@@ -930,7 +1071,7 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 					{sectionHead}
 					{body}
 					{!touch && !loading && !failed && items.length > 0 && (
-						<Inspector item={activeItem} data-flx="favorites.favorites-collection.inspector-row" />
+						<Inspector item={selectedItem} data-flx="favorites.favorites-collection.inspector-row" />
 					)}
 					{tagItem && tagEditor && (
 						<TagsEditor

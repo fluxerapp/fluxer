@@ -2,12 +2,11 @@
 import styles from '@app/features/channel/components/EmojiPicker.module.css';
 import {PICKER_CATEGORY_HEADER_HEIGHT} from '@app/features/channel/components/pickers/shared/PickerRowLayout';
 import type {PickerHeaderRow} from '@app/features/channel/components/pickers/shared/PickerRows';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {GuildIcon} from '@app/features/guild/components/popouts/GuildIcon';
 import Guilds from '@app/features/guild/state/Guilds';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {getCollapsedCaretAngle} from '@app/features/ui/icons/DirectionalIcons';
-import {CaretDownIcon, ClockIcon, PushPinIcon, StarIcon} from '@phosphor-icons/react';
+import {CaretDownIcon, ClockIcon, PushPinIcon} from '@phosphor-icons/react';
 import type React from 'react';
 export function PickerCategoryHeaderRow({
 	row,
@@ -22,9 +21,8 @@ export function PickerCategoryHeaderRow({
 }) {
 	let leadingIcon: React.ReactNode = null;
 	if (row.category === 'favorites') {
-		const FavoritesHeaderIcon = FavoritesRollout.enabled ? PushPinIcon : StarIcon;
 		leadingIcon = (
-			<FavoritesHeaderIcon
+			<PushPinIcon
 				weight="fill"
 				className={styles.headerIcon}
 				data-flx="channel.emoji-picker.virtual-row.virtual-row-renderer.header-icon"

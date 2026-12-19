@@ -49,7 +49,7 @@
 		"expiry": "Ce code expire dans {minutes, plural, one {# minute} other {# minutes}}.",
 		"footer_reason": "Vous avez reçu cet e-mail car cette adresse a été saisie dans un formulaire de signalement au titre du règlement sur les services numériques sur {product_name}.",
 		"intro": "Utilisez ce code pour envoyer à {product_name} votre signalement au titre du règlement sur les services numériques.",
-		"note": "Si vous n’avez rien demandé, vous pouvez ignorer cet e-mail.",
+		"note": "Si vous n’avez rien demandé, vous pouvez ignorer cet e-mail.\nVous n’avez pas besoin de répondre à cet e-mail.",
 		"signoff": "L’équipe de sécurité de {product_name}",
 		"subject": "Votre code {product_name} pour un signalement DSA"
 	},
@@ -57,15 +57,15 @@
 		"expiry": "Ce code expire dans {minutes, plural, one {# minute} other {# minutes}}.",
 		"footer_reason": "Vous avez reçu cet e-mail car cette adresse a été saisie comme nouvelle adresse e-mail pour un compte {product_name}.",
 		"intro": "Saisissez ce code dans l’application pour confirmer votre nouvelle adresse e-mail.",
-		"note": "Si vous n’avez rien demandé, vous pouvez ignorer cet e-mail.",
+		"note": "Si vous n’avez rien demandé, vous pouvez ignorer cet e-mail.\nVous n’avez pas besoin de répondre à cet e-mail.",
 		"signoff": "L’équipe {product_name}",
 		"subject": "Confirmez votre nouvelle adresse e-mail {product_name}"
 	},
 	"email_change_original": {
 		"expiry": "Ce code expire dans {minutes, plural, one {# minute} other {# minutes}}.",
 		"footer_reason": "Vous avez reçu cet e-mail car une demande de modification de l’adresse e-mail de votre compte {product_name} a été effectuée.",
-		"intro": "Pour changer l’adresse e-mail de votre compte {product_name}, saisissez ce code dans l’application.",
-		"note": "Si vous n’avez rien demandé, changez votre mot de passe dès maintenant.",
+		"intro": "Saisissez ce code dans l’application pour changer l’adresse e-mail de votre compte {product_name}.",
+		"note": "Si vous n’avez rien demandé, changez votre mot de passe dès maintenant.\nVous n’avez pas besoin de répondre à cet e-mail.",
 		"signoff": "L’équipe {product_name}",
 		"subject": "Confirmez votre changement d’adresse e-mail {product_name}"
 	},
@@ -73,9 +73,9 @@
 		"cta": "Annuler et sécuriser mon compte",
 		"footer_reason": "Vous avez reçu cet e-mail car c’était l’adresse e-mail de votre compte {product_name} avant le changement.",
 		"intro": "L’adresse e-mail de votre compte {product_name} a été modifiée.",
-		"lead": "Si vous n’êtes pas à l’origine de ce changement, annulez-le et sécurisez votre compte.",
+		"lead": "Si vous n’êtes pas à l’origine de ce changement, cliquez sur le bouton ci-dessous pour l’annuler et sécuriser votre compte.",
 		"new_email_label": "Nouvelle adresse e-mail",
-		"note": "Votre ancienne adresse e-mail sera rétablie, vous serez déconnecté partout, l’authentification à deux facteurs sera désactivée et vous devrez définir un nouveau mot de passe.",
+		"note": "Votre ancienne adresse e-mail sera rétablie, vous serez déconnecté partout, l’authentification à deux facteurs sera désactivée et vous devrez définir un nouveau mot de passe.\nSi vous êtes à l’origine de ce changement, vous n’avez rien à faire et n’avez pas besoin de répondre à cet e-mail.",
 		"signoff": "L’équipe de sécurité de {product_name}",
 		"subject": "L’adresse e-mail de votre compte {product_name} a été modifiée"
 	},
@@ -83,8 +83,8 @@
 		"cta": "Confirmer l’adresse e-mail",
 		"expiry": "Ce lien expire dans 24 heures.",
 		"footer_reason": "Vous avez reçu cet e-mail car cette adresse a été utilisée pour un compte {product_name}.",
-		"intro": "Confirmez cette adresse e-mail pour terminer la création de votre compte {product_name}.",
-		"note": "Si vous n’avez pas créé de compte {product_name}, vous pouvez ignorer cet e-mail.",
+		"intro": "Cliquez sur le bouton ci-dessous pour confirmer votre adresse e-mail et terminer la création de votre compte {product_name}.",
+		"note": "Si vous n’avez pas créé de compte {product_name}, vous pouvez ignorer cet e-mail.\nVous n’avez pas besoin de répondre à cet e-mail.",
 		"signoff": "L’équipe {product_name}",
 		"subject": "Confirmez votre adresse e-mail {product_name}"
 	},
@@ -92,7 +92,7 @@
 		"expiry": "Ce code expire dans {minutes, plural, one {# minute} other {# minutes}}.",
 		"footer_reason": "Vous avez reçu cet e-mail car cette adresse a été ajoutée à un compte {product_name}.",
 		"intro": "Saisissez ce code dans l’application pour confirmer votre adresse e-mail.",
-		"note": "Ne partagez ce code avec personne. Le personnel de {product_name} ne vous le demandera jamais. Si vous n’avez pas ajouté cette adresse e-mail à un compte, vous pouvez ignorer cet e-mail.",
+		"note": "Ne partagez ce code avec personne. Le personnel de {product_name} ne vous le demandera jamais. Si vous n’avez pas ajouté cette adresse e-mail à un compte, vous pouvez ignorer cet e-mail.\nVous n’avez pas besoin de répondre à cet e-mail.",
 		"signoff": "L’équipe {product_name}",
 		"subject": "Votre code de confirmation d’e-mail {product_name}"
 	},
@@ -157,25 +157,25 @@
 		"footer_reason": "Vous avez reçu cet e-mail car quelqu’un a essayé de se connecter à votre compte {product_name} depuis une nouvelle adresse IP.",
 		"intro": "Quelqu’un a essayé de se connecter à votre compte {product_name} depuis une nouvelle adresse IP.",
 		"ip_label": "Adresse IP",
-		"lead": "Si c’était vous, autorisez cette adresse IP.",
+		"lead": "Si c’était vous, cliquez sur le bouton ci-dessous pour autoriser cette adresse IP et terminer la connexion.",
 		"location_label": "Localisation",
-		"note": "Si ce n’était pas vous, changez votre mot de passe dès maintenant.",
+		"note": "Si ce n’était pas vous, changez votre mot de passe dès maintenant.\nVous n’avez pas besoin de répondre à cet e-mail.",
 		"signoff": "L’équipe {product_name}",
 		"subject": "Autorisez une connexion à {product_name} depuis une nouvelle adresse IP"
 	},
 	"mfa_backup_codes_view": {
 		"expiry": "Ce code expire dans {minutes, plural, one {# minute} other {# minutes}}.",
 		"footer_reason": "Vous avez reçu cet e-mail car quelqu’un a demandé à consulter les codes de secours de votre compte {product_name}.",
-		"intro": "Pour afficher vos codes de secours {product_name}, saisissez ce code dans l’application.",
-		"note": "Si vous n’avez rien demandé, quelqu’un a peut-être accès à votre compte. Changez votre mot de passe dès maintenant.",
+		"intro": "Saisissez ce code dans l’application pour afficher vos codes de secours {product_name}.",
+		"note": "Si vous n’avez rien demandé, quelqu’un a peut-être accès à votre compte. Changez votre mot de passe dès maintenant.\nVous n’avez pas besoin de répondre à cet e-mail.",
 		"signoff": "L’équipe {product_name}",
 		"subject": "Confirmez l’accès à vos codes de secours {product_name}"
 	},
 	"password_change_verification": {
 		"expiry": "Ce code expire dans {minutes, plural, one {# minute} other {# minutes}}.",
 		"footer_reason": "Vous avez reçu cet e-mail parce que quelqu’un a demandé à modifier le mot de passe de votre compte {product_name}.",
-		"intro": "Pour changer votre mot de passe {product_name}, saisissez ce code dans l’application.",
-		"note": "Si vous n’avez rien demandé, quelqu’un a peut-être accès à votre compte. Changez votre mot de passe dès maintenant et activez l’authentification à deux facteurs.",
+		"intro": "Saisissez ce code dans l’application pour changer votre mot de passe {product_name}.",
+		"note": "Si vous n’avez rien demandé, quelqu’un a peut-être accès à votre compte. Changez votre mot de passe dès maintenant et activez l’authentification à deux facteurs.\nVous n’avez pas besoin de répondre à cet e-mail.",
 		"signoff": "L’équipe {product_name}",
 		"subject": "Confirmez la modification de votre mot de passe {product_name}"
 	},
@@ -183,10 +183,10 @@
 		"cta": "Définir un nouveau mot de passe",
 		"expiry": "Ce lien expire dans 1 heure.",
 		"footer_reason": "Vous avez reçu cet e-mail car une réinitialisation de mot de passe a été demandée pour votre compte {product_name}.",
-		"intro": "Vous avez demandé à réinitialiser votre mot de passe {product_name}.",
+		"intro": "Vous avez demandé à réinitialiser votre mot de passe {product_name}. Cliquez sur le bouton ci-dessous pour en définir un nouveau.",
 		"ip_label": "Adresse IP",
 		"location_label": "Localisation",
-		"note": "Si vous n’avez rien demandé, vous pouvez ignorer cet e-mail.",
+		"note": "Si vous n’avez rien demandé, vous pouvez ignorer cet e-mail.\nVous n’avez pas besoin de répondre à cet e-mail.",
 		"signoff": "L’équipe {product_name}",
 		"subject": "Réinitialiser votre mot de passe {product_name}"
 	},
@@ -360,7 +360,7 @@
 		"expiry": "Ce code expire dans {minutes, plural, one {# minute} other {# minutes}}.",
 		"footer_reason": "Vous avez reçu cet e-mail car une modification de votre compte {product_name} a nécessité un code de confirmation.",
 		"intro": "Saisissez ce code dans l’application pour confirmer qu’il s’agit bien de vous avant de modifier votre compte.",
-		"note": "Ne partagez ce code avec personne. Le personnel de {product_name} ne vous le demandera jamais. Si vous ne l’avez pas demandé, quelqu’un utilise peut-être votre compte. Déconnectez toutes vos sessions et vérifiez la sécurité de votre compte.",
+		"note": "Ne partagez ce code avec personne. Le personnel de {product_name} ne vous le demandera jamais. Si vous ne l’avez pas demandé, quelqu’un utilise peut-être votre compte. Déconnectez toutes vos sessions et vérifiez la sécurité de votre compte.\nVous n’avez pas besoin de répondre à cet e-mail.",
 		"signoff": "L’équipe {product_name}",
 		"subject": "Votre code de confirmation {product_name}"
 	},
@@ -400,7 +400,7 @@
 	"self_deletion_scheduled": {
 		"footer_reason": "Vous avez reçu cet e-mail car vous avez demandé la suppression de votre compte {product_name}.",
 		"intro": "Comme vous l’avez demandé, nous supprimerons votre compte {product_name} le {deletionDate, date, long}.",
-		"note": "Si vous n’avez rien demandé, connectez-vous avant cette date pour annuler la suppression, puis changez votre mot de passe.",
+		"note": "Si vous n’avez rien demandé, connectez-vous avant cette date pour annuler la suppression, puis changez votre mot de passe.\nSi c’est bien vous qui l’avez demandée, vous n’avez rien à faire et n’avez pas besoin de répondre à cet e-mail.",
 		"signoff": "L’équipe {product_name}",
 		"subject": "Votre compte {product_name} sera supprimé le {deletionDate, date, long}"
 	},
@@ -410,7 +410,7 @@
 		"footer_reason": "Vous avez reçu cet e-mail car quelqu’un a demandé à se connecter à {product_name} avec cette adresse.",
 		"intro": "Utilisez ce code pour vous connecter à {product_name}.",
 		"location_label": "Demandé depuis",
-		"note": "Ne partagez ce code avec personne. Le personnel de {product_name} ne vous le demandera jamais. Si vous n’avez pas essayé de vous connecter, vous pouvez ignorer cet e-mail.",
+		"note": "Ne partagez ce code avec personne. Le personnel de {product_name} ne vous le demandera jamais. Si vous n’avez pas essayé de vous connecter, vous pouvez ignorer cet e-mail.\nVous n’avez pas besoin de répondre à cet e-mail.",
 		"signoff": "L’équipe {product_name}",
 		"subject": "Votre code de connexion {product_name}"
 	},
@@ -420,7 +420,7 @@
 		"footer_reason": "Vous avez reçu cet e-mail car quelqu’un a demandé à créer un compte {product_name} avec cette adresse.",
 		"intro": "Utilisez ce code pour terminer la création de votre compte {product_name}.",
 		"location_label": "Demandé depuis",
-		"note": "Ne partagez ce code avec personne. Le personnel de {product_name} ne vous le demandera jamais. Si vous n’avez pas essayé de créer un compte, vous pouvez ignorer cet e-mail.",
+		"note": "Ne partagez ce code avec personne. Le personnel de {product_name} ne vous le demandera jamais. Si vous n’avez pas essayé de créer un compte, vous pouvez ignorer cet e-mail.\nVous n’avez pas besoin de répondre à cet e-mail.",
 		"signoff": "L’équipe {product_name}",
 		"subject": "Votre code d’inscription {product_name}"
 	}

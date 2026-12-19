@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Routes} from '@app/app/Routes';
-import {GenericErrorModal} from '@app/features/app/components/alerts/GenericErrorModal';
 import * as GuildCommands from '@app/features/guild/commands/GuildCommands';
 import {LeaveConfirmModal} from '@app/features/guild/components/modals/LeaveConfirmModal';
 import {isStockCommunityGuild} from '@app/features/guild/utils/GuildCommunityUtils';
@@ -27,10 +26,6 @@ const FAILED_TO_LEAVE_COMMUNITY_DESCRIPTOR = msg({
 	message: 'Failed to leave community',
 	comment: 'Error modal title shown when leaving a community fails.',
 });
-const WE_COULDN_T_REMOVE_YOU_FROM_THE_COMMUNITY_DESCRIPTOR = msg({
-	message: "Couldn't leave right now. Try again in a moment.",
-	comment: 'Error modal body shown when leaving a community fails. Keep the tone plain and specific.',
-});
 
 const LeaveGuildModal = ({guildId}: {guildId: string}) => {
 	const {i18n} = useLingui();
@@ -45,13 +40,7 @@ const LeaveGuildModal = ({guildId}: {guildId: string}) => {
 					RouterUtils.transitionTo(Routes.ME);
 				}
 			}}
-			errorModal={() => (
-				<GenericErrorModal
-					title={i18n._(FAILED_TO_LEAVE_COMMUNITY_DESCRIPTOR)}
-					message={i18n._(WE_COULDN_T_REMOVE_YOU_FROM_THE_COMMUNITY_DESCRIPTOR)}
-					data-flx="guild.use-leave-guild.handle-confirm.generic-error-modal"
-				/>
-			)}
+			errorTitle={i18n._(FAILED_TO_LEAVE_COMMUNITY_DESCRIPTOR)}
 			toastText={i18n._(LEFT_COMMUNITY_DESCRIPTOR)}
 			dataFlx="guild.use-leave-guild.leave-guild-modal.modal-root"
 			data-flx="guild.use-leave-guild.leave-guild-modal.leave-confirm-modal"

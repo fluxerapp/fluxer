@@ -22,15 +22,11 @@ import {
 	type ThreadViewer,
 	userViewerActive,
 } from '@app/api/experiment/ChannelThreadsGate';
-import {favoritesIsTruth, favoritesIsWritten} from '@app/api/favorites/FavoritesConfig';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
 import type {KVBulkMessageDeletionQueueService} from '@app/api/infrastructure/KVBulkMessageDeletionQueueService';
 import {Logger} from '@app/api/Logger';
-import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
-import {resolveLimitSafe} from '@app/api/limits/LimitConfigUtils';
-import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder';
 import type {Channel} from '@app/api/models/Channel';
 import type {Message} from '@app/api/models/Message';
 import {PushSubscription} from '@app/api/models/PushSubscription';
@@ -56,14 +52,12 @@ import {UserHarvestRepository} from '@app/api/user/UserHarvestRepository';
 import {dispatchUserUpdate} from '@app/api/user/UserMappers';
 import {serializeSelfMessageFilter} from '@app/api/worker/utils/SelfMessageFilterPayload';
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
-import {MAX_BOOKMARKS_NON_PREMIUM, MAX_PUSH_SUBSCRIPTIONS_PER_USER} from '@fluxer/constants/src/LimitConstants';
+import {MAX_PUSH_SUBSCRIPTIONS_PER_USER} from '@fluxer/constants/src/LimitConstants';
 import {UserFlags} from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {UnknownChannelError} from '@fluxer/errors/src/domains/channel/UnknownChannelError';
-import {UnknownMessageError} from '@fluxer/errors/src/domains/channel/UnknownMessageError';
 import {AccessDeniedError} from '@fluxer/errors/src/domains/core/AccessDeniedError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
-import {MaxBookmarksError} from '@fluxer/errors/src/domains/core/MaxBookmarksError';
 import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPermissionsError';
 import {UnknownGuildError} from '@fluxer/errors/src/domains/guild/UnknownGuildError';
 import {HarvestExpiredError} from '@fluxer/errors/src/domains/moderation/HarvestExpiredError';
@@ -209,7 +203,6 @@ export class UserContentService {
 		private readonly channelService: ChannelService,
 		private readonly channelRepository: ChannelRepository,
 		private readonly bulkMessageDeletionQueue: KVBulkMessageDeletionQueueService,
-		private readonly limitConfigService: LimitConfigService,
 	) {
 		const {users, gateway, worker, snowflake, kv} = apiContext.services;
 		this.userRepository = users;
@@ -431,36 +424,12 @@ export class UserContentService {
 		messageId: MessageID;
 	}): Promise<void> {
 		const user = await this.userRepository.findUniqueAssert(userId);
-		if (!favoritesIsTruth()) {
-			const savedMessageCount = await this.userRepository.countSavedMessages(userId);
-			const ctx = createLimitMatchContext({user});
-			const maxBookmarks = resolveLimitSafe(
-				this.limitConfigService.getConfigSnapshot(),
-				ctx,
-				'max_bookmarks',
-				MAX_BOOKMARKS_NON_PREMIUM,
-			);
-			if (savedMessageCount >= maxBookmarks) {
-				throw new MaxBookmarksError({maxBookmarks});
-			}
-		}
-		if (favoritesIsWritten()) {
-			await getSavedMessages(this.channelService).save(user, viewer, channelId, messageId);
-			return;
-		}
-		const {channel} = await this.channelService.channelData.auth.getChannelAuthenticated({userId, channelId, viewer});
-		const message = await this.channelService.messages.retrieval.getMessage({userId, viewer, channelId, messageId});
-		if (!message) {
-			throw new UnknownMessageError();
-		}
-		await this.userRepository.createSavedMessage(userId, channelId, messageId);
-		await this.dispatchSavedMessageCreate({userId, message, channel});
+		await getSavedMessages(this.channelService).save(user, viewer, channelId, messageId);
 	}
 
 	async unsaveMessage({userId, messageId}: {userId: UserID; messageId: MessageID}): Promise<void> {
-		const written = favoritesIsWritten();
-		const removed = await getSavedMessages(this.channelService).unsave(userId, {messageId}, {dispatch: written});
-		if (!written || removed.messageIds.length === 0) await this.dispatchSavedMessageDelete({userId, messageId});
+		const removed = await getSavedMessages(this.channelService).unsave(userId, {messageId});
+		if (removed.messageIds.length === 0) await this.dispatchSavedMessageDelete({userId, messageId});
 	}
 
 	async registerPushSubscription(params: {
@@ -913,20 +882,6 @@ export class UserContentService {
 				);
 				return null;
 			});
-	}
-
-	private async dispatchSavedMessageCreate({
-		userId,
-		message,
-		channel,
-	}: {
-		userId: UserID;
-		message: Message;
-		channel: Channel;
-	}): Promise<void> {
-		const data = (await this.buildUnmaskedResponses(userId, [message], false)).responses[0];
-		if (!data) return;
-		await getSavedMessages(this.channelService).dispatchLegacyCreate(userId, channel, data);
 	}
 
 	async buildMessageResponsesForUser(

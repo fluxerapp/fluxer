@@ -470,7 +470,7 @@ export class SavedMessageService {
 			.catch((error) => Logger.warn({error, event, userId: userId.toString()}, 'Failed to dispatch a bookmark event'));
 	}
 
-	async dispatchLegacyCreate(userId: UserID, channel: Channel, data: MessageResponse): Promise<void> {
+	private async dispatchLegacyCreate(userId: UserID, channel: Channel, data: MessageResponse): Promise<void> {
 		for (const payload of legacyCreatePayloads(channel, data)) {
 			await this.dispatch(userId, 'SAVED_MESSAGE_CREATE', payload);
 		}

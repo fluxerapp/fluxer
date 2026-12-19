@@ -30,7 +30,7 @@ Every route here needs membership of the guild, and a target that isn't a member
 | mention_flags?<sup>5</sup> | integer | The [reply mention preference](/http-api/users/#reply-mention-preferences) for this guild, masked to `& 3` |
 | mention_reply_flags?<sup>5</sup> | integer | The full [reply mention preference](/http-api/users/#reply-mention-preferences) bitfield for this guild |
 
-<sup>1</sup> An animated hash starts with `a_`
+<sup>1</sup> An animated hash starts with `a_`. After the account's premium perks end, an animated `avatar` is returned without `a_` and `banner` is null
 
 <sup>2</sup> The everyone role is never listed
 
@@ -92,7 +92,7 @@ The request body for [Modify current guild member](#modify-current-guild-member)
 
 <sup>1</sup> A blank string clears the nickname
 
-<sup>2</sup> Roles missing from the array are removed, and unknown role IDs are dropped
+<sup>2</sup> Roles missing from the array are removed, and unknown role IDs are dropped. Roles that [belong to a bot](/http-api/permissions/#bot-roles) stay on the member when left out, and adding one fails with `MANAGED_ROLE_CANNOT_BE_ASSIGNED`
 
 <sup>3</sup> Base64 image data with an optional data URL prefix. The decoded size is limited by `avatar_max_size` in the [instance limits](/http-api/instance/#limit-keys)
 
@@ -166,7 +166,7 @@ Updates your own membership and returns the [guild member object](#guild-member-
 | deaf | [DEAFEN_MEMBERS](/http-api/permissions/), for the guild when the member is in a stage channel |
 | channel_id | [MOVE_MEMBERS](/http-api/permissions/), and [VIEW_CHANNEL](/http-api/permissions/) and [CONNECT](/http-api/permissions/) in the destination |
 
-When `interaction_tier` is `legacy`, an [unverified account](/http-api/users/#account-tiers) can't change `nick`, `avatar`, `banner`, `bio`, `pronouns`, `accent_color` or `profile_flags`. `avatar`, `banner`, `bio` and `accent_color` are ignored without the `feature_per_guild_profiles` [limit](/http-api/instance/#limit-keys). A timed-out member can't change `nick`, and you can't time yourself out.
+When `interaction_tier` is `legacy`, an [unverified account](/http-api/users/#account-tiers) can't change `nick`, `avatar`, `banner`, `bio`, `pronouns`, `accent_color` or `profile_flags`. When `interaction_tier` is `enforced`, an unverified account can't set a new `avatar` and gets 403 `PROFILE_EMAIL_VERIFICATION_REQUIRED`. Clearing it with null still works. `banner`, `bio` and `accent_color` are ignored without the `feature_per_guild_profiles` [limit](/http-api/instance/#limit-keys). An animated `avatar` without the `feature_animated_avatar` limit returns 400 `INVALID_FORM_BODY` with `ANIMATED_AVATARS_REQUIRE_PREMIUM`, and nothing is saved. A timed-out member can't change `nick`, and you can't time yourself out.
 
 You can change each of `avatar`, `banner`, `bio`, `pronouns` and `accent_color` 25 times per 30 minutes in each guild. Going over returns 400 `INVALID_FORM_BODY` with a field code such as `AVATAR_CHANGED_TOO_MANY_TIMES`, and nothing is saved.
 
@@ -292,7 +292,7 @@ Adds one role to a member. You need [MANAGE_ROLES](/http-api/permissions/), an [
 | --- | --- | --- |
 | 204 | empty | The member has the role |
 | 400 | [error response](/http-api/#error-response) | `INVALID_ROLE_ID` for the everyone role, or `TWO_FACTOR_REQUIRED` in an elevated-MFA guild |
-| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` without MANAGE_ROLES or a higher role than the role |
+| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` without MANAGE_ROLES or a higher role than the role, or `MANAGED_ROLE_CANNOT_BE_ASSIGNED` when the role [belongs to a bot](/http-api/permissions/#bot-roles) |
 | 404 | [error response](/http-api/#error-response) | `UNKNOWN_ROLE` when the role doesn't exist and you're the owner |
 
 Fluxer sends [Guild Member Update](/gateway/events/#guild-member-update), and a temporary member becomes permanent, even if they already have the role.
@@ -311,7 +311,7 @@ Removes one role from a member. The rules are the same as [Add guild member role
 | --- | --- | --- |
 | 204 | empty | The member doesn't have the role |
 | 400 | [error response](/http-api/#error-response) | `INVALID_ROLE_ID` for the everyone role, or `TWO_FACTOR_REQUIRED` in an elevated-MFA guild |
-| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` without MANAGE_ROLES or a higher role than the role |
+| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` without MANAGE_ROLES or a higher role than the role, or `MANAGED_ROLE_CANNOT_BE_ASSIGNED` when the role [belongs to a bot](/http-api/permissions/#bot-roles) |
 | 404 | [error response](/http-api/#error-response) | `UNKNOWN_ROLE` when the role doesn't exist and you're the owner |
 
 Fluxer sends [Guild Member Update](/gateway/events/#guild-member-update).

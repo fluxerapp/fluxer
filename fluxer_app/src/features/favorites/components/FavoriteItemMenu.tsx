@@ -105,7 +105,7 @@ function entriesFor(i18n: I18n, item: FavoriteItem, actions: FavoriteItemActions
 			group: 1,
 			label: i18n._(RENAME_DESCRIPTOR),
 			icon: <PencilSimpleIcon weight="fill" size={20} data-flx="favorites.favorite-item-menu.rename-icon" />,
-			onClick: actions.onRename,
+			onClick: () => requestAnimationFrame(actions.onRename),
 			shortcut: formatKeyHintText(i18n, {key: 'F2'}),
 		},
 		{
@@ -113,7 +113,7 @@ function entriesFor(i18n: I18n, item: FavoriteItem, actions: FavoriteItemActions
 			group: 1,
 			label: i18n._(EDIT_TAGS_DESCRIPTOR),
 			icon: <TagIcon weight="fill" size={20} data-flx="favorites.favorite-item-menu.tag-icon" />,
-			onClick: actions.onEditTags,
+			onClick: () => requestAnimationFrame(actions.onEditTags),
 		},
 	);
 	if (!item.isUnavailable) {

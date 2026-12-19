@@ -29,9 +29,19 @@ import {readKdePanelDark, readKdePanelDarkSync, watchKdePanelTheme} from '@elect
 import {relaunchStableLaunchPath} from '@electron/main/LinuxLaunchPath';
 import {getLinuxDesktop} from '@electron/main/LinuxSession';
 import {onLocaleChange, t} from '@electron/main/MainI18n';
+import {getTabsViewLookup} from '@electron/main/TabsViewLookup';
 import {renderTrayIcon, resolveTrayIconAppearance, trayIconFollowsSystemTheme} from '@electron/main/TrayIconImage';
 import {describeUnreadBadge} from '@electron/main/UnreadBadge';
-import {app, type BrowserWindow, clipboard, Menu, nativeImage, nativeTheme, Tray} from 'electron';
+import {
+	app,
+	type BrowserWindow,
+	clipboard,
+	webContents as electronWebContents,
+	Menu,
+	nativeImage,
+	nativeTheme,
+	Tray,
+} from 'electron';
 
 const logger = createChildLogger('DesktopTray');
 const ICON_DIR_NAMES: Record<BuildChannel, string> = {
@@ -64,9 +74,14 @@ let linuxTrayRecreateWarningLogged = false;
 let trayRestartRequested = false;
 let pendingTrayMenuRefresh: NodeJS.Timeout | null = null;
 let pendingTrayActionFlush: NodeJS.Timeout | null = null;
-let trayActionBridgeWebContentsId: number | null = null;
+const trayActionBridgeWebContentsIds = new Set<number>();
 let trayForcedExitTimer: NodeJS.Timeout | null = null;
-let pendingTrayActions: Array<TrayActionPayload> = [];
+interface PendingTrayAction {
+	readonly payload: TrayActionPayload;
+	readonly targetId: number | null;
+}
+
+let pendingTrayActions: Array<PendingTrayAction> = [];
 let trayUnreadBadge = 0;
 let trayBaseIcon: Electron.NativeImage | null = null;
 let appliedTrayIconKey: string | null = null;
@@ -98,8 +113,8 @@ export function onAccountMenuPrivacyChange(listener: () => void): () => void {
 }
 
 export function updateTrayRuntimeState(update: Partial<TrayRuntimeStatePayload>, webContentsId?: number): void {
-	if (webContentsId !== undefined) {
-		trayActionBridgeWebContentsId = webContentsId;
+	if (webContentsId !== undefined && !trayActionBridgeWebContentsIds.has(webContentsId)) {
+		trackTrayActionBridge(webContentsId);
 	}
 	if (typeof update.buildInfo === 'string' && update.buildInfo !== trayState.buildInfo) {
 		logger.info(`The renderer reported its build: ${update.buildInfo}`);
@@ -116,6 +131,13 @@ export function updateTrayRuntimeState(update: Partial<TrayRuntimeStatePayload>,
 		for (const listener of Array.from(privacyListeners)) listener();
 	}
 	schedulePendingTrayActionFlush();
+}
+
+function trackTrayActionBridge(webContentsId: number): void {
+	const contents = electronWebContents.fromId(webContentsId);
+	if (contents === undefined || contents.isDestroyed()) return;
+	trayActionBridgeWebContentsIds.add(webContentsId);
+	contents.once('destroyed', () => trayActionBridgeWebContentsIds.delete(webContentsId));
 }
 
 function schedulePendingTrayActionFlush(): void {
@@ -135,19 +157,36 @@ function getLiveMainWindow(): BrowserWindow | null {
 	return mainWindow;
 }
 
-function canSendTrayAction(mainWindow: BrowserWindow): boolean {
-	const {webContents} = mainWindow;
+const VOICE_TRAY_ACTIONS: ReadonlySet<TrayActionPayload['action']> = new Set([
+	'toggle-mute',
+	'toggle-deafen',
+	'disconnect-voice',
+]);
+
+export function isVoiceTrayStateKey(key: string): boolean {
+	return key === 'voiceConnected' || key === 'voiceChannelLabel' || key === 'selfMute' || key === 'selfDeaf';
+}
+
+function trayActionTarget(payload: TrayActionPayload): Electron.WebContents | null {
+	const lookup = getTabsViewLookup();
+	if (lookup !== null) {
+		return VOICE_TRAY_ACTIONS.has(payload.action) ? lookup.leaseHolderContents() : lookup.activeContents();
+	}
+	return getLiveMainWindow()?.webContents ?? null;
+}
+
+function canSendTrayAction(webContents: Electron.WebContents): boolean {
 	return (
 		!webContents.isDestroyed() &&
-		trayActionBridgeWebContentsId === webContents.id &&
+		trayActionBridgeWebContentsIds.has(webContents.id) &&
 		!webContents.isLoadingMainFrame() &&
 		Boolean(webContents.getURL())
 	);
 }
 
-function sendTrayAction(mainWindow: BrowserWindow, payload: TrayActionPayload): boolean {
+function sendTrayAction(webContents: Electron.WebContents, payload: TrayActionPayload): boolean {
 	try {
-		mainWindow.webContents.send('tray-action', payload);
+		webContents.send('tray-action', payload);
 		return true;
 	} catch (error) {
 		logger.warn('Failed to send tray action to renderer', {action: payload.action, error});
@@ -156,34 +195,47 @@ function sendTrayAction(mainWindow: BrowserWindow, payload: TrayActionPayload): 
 }
 
 function queueTrayAction(payload: TrayActionPayload): void {
-	if (payload.action === 'set-status') {
-		pendingTrayActions = pendingTrayActions.filter((action) => action.action !== 'set-status');
+	const target = trayActionTarget(payload);
+	const tabs = getTabsViewLookup() !== null;
+	if (target === null && tabs) {
+		logger.debug('Dropped a tray action because no account view is open', {action: payload.action});
+		return;
 	}
-	pendingTrayActions.push(payload);
+	const targetId = tabs && target !== null ? target.id : null;
+	if (payload.action === 'set-status') {
+		pendingTrayActions = pendingTrayActions.filter(
+			(action) => action.payload.action !== 'set-status' || action.targetId !== targetId,
+		);
+	}
+	pendingTrayActions.push({payload, targetId});
 	if (pendingTrayActions.length > MAX_PENDING_TRAY_ACTIONS) {
 		const dropped = pendingTrayActions.shift();
 		logger.warn('Dropped oldest pending tray action because the renderer bridge is not ready', {
-			action: dropped?.action,
+			action: dropped?.payload.action,
 			limit: MAX_PENDING_TRAY_ACTIONS,
 		});
 	}
-	const mainWindow = getLiveMainWindow();
-	if (!mainWindow) {
+	if (target === null) {
 		ensureMainWindowVisible();
 		return;
 	}
-	mainWindow.webContents.once('did-finish-load', schedulePendingTrayActionFlush);
+	target.once('did-finish-load', schedulePendingTrayActionFlush);
 }
 
 function flushPendingTrayActions(): void {
 	if (pendingTrayActions.length === 0) return;
-	const mainWindow = getLiveMainWindow();
-	if (!mainWindow || !canSendTrayAction(mainWindow)) return;
 	const actions = pendingTrayActions;
 	pendingTrayActions = [];
 	for (let index = 0; index < actions.length; index += 1) {
-		const action = actions[index];
-		if (!sendTrayAction(mainWindow, action)) {
+		const {payload: action, targetId} = actions[index];
+		const target = trayActionTarget(action);
+		if (targetId !== null && target?.id !== targetId) {
+			logger.debug('Dropped a queued tray action because its account is no longer the target', {
+				action: action.action,
+			});
+			continue;
+		}
+		if (target === null || !canSendTrayAction(target) || !sendTrayAction(target, action)) {
 			pendingTrayActions.unshift(...actions.slice(index));
 			return;
 		}
@@ -191,24 +243,38 @@ function flushPendingTrayActions(): void {
 }
 
 function dispatchTrayAction(payload: TrayActionPayload): void {
-	const mainWindow = getLiveMainWindow();
-	if (!mainWindow || !canSendTrayAction(mainWindow)) {
+	const target = trayActionTarget(payload);
+	if (target === null && VOICE_TRAY_ACTIONS.has(payload.action) && getTabsViewLookup() !== null) {
+		logger.debug('Dropped a voice tray action because no account holds the call', {action: payload.action});
+		return;
+	}
+	if (target === null || !canSendTrayAction(target)) {
 		logger.debug('Queueing tray action until the renderer bridge is ready', {action: payload.action});
 		queueTrayAction(payload);
 		return;
 	}
-	if (!sendTrayAction(mainWindow, payload)) {
+	if (!sendTrayAction(target, payload)) {
 		queueTrayAction(payload);
 	}
 }
 
 function requestAccountSwitch(accountKey: string): void {
 	ensureMainWindowVisible();
+	const lookup = getTabsViewLookup();
+	if (lookup !== null) {
+		lookup.focusAccountByKey(accountKey);
+		return;
+	}
 	dispatchTrayAction({action: 'switch-account', accountKey});
 }
 
 export function requestAccountSwitcher(): void {
 	ensureMainWindowVisible();
+	const lookup = getTabsViewLookup();
+	if (lookup !== null) {
+		lookup.focusRail();
+		return;
+	}
 	dispatchTrayAction({action: 'open-account-switcher'});
 }
 
@@ -370,6 +436,17 @@ export function setDesktopTrayUnreadBadge(badge: number): void {
 	syncTrayIcon(false);
 }
 
+function settingsContents(): Electron.WebContents | null {
+	const lookup = getTabsViewLookup();
+	if (lookup === null) {
+		const mainWindow = controller?.getMainWindow();
+		return mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null;
+	}
+	const contents = lookup.activeContents();
+	if (contents === null || contents.isDestroyed() || lookup.bindingFor(contents)?.state !== 'bound') return null;
+	return contents;
+}
+
 function ensureMainWindowVisible(): void {
 	if (!controller) return;
 	const mainWindow = controller.getMainWindow();
@@ -478,16 +555,13 @@ function buildTrayMenu(): Menu {
 			click: () => {
 				runTrayMenuAction(() => {
 					ensureMainWindowVisible();
-					const mainWindow = controller?.getMainWindow();
-					if (!mainWindow || mainWindow.isDestroyed()) return;
-					const {webContents} = mainWindow;
-					if (webContents.isLoading() || !webContents.getURL()) {
-						webContents.once('did-finish-load', () => {
-							if (!mainWindow.isDestroyed()) webContents.send('open-settings');
-						});
-					} else {
-						webContents.send('open-settings');
-					}
+					const contents = settingsContents();
+					if (contents === null) return;
+					const send = (): void => {
+						if (!contents.isDestroyed()) contents.send('open-settings');
+					};
+					if (contents.isLoading() || !contents.getURL()) contents.once('did-finish-load', send);
+					else send();
 				});
 			},
 		},
@@ -705,7 +779,7 @@ export function destroyDesktopTray(): void {
 	const existingTray = tray;
 	tray = null;
 	controller = null;
-	trayActionBridgeWebContentsId = null;
+	trayActionBridgeWebContentsIds.clear();
 	pendingTrayActions = [];
 	accountMenuRefresh.cancel();
 	if (pendingTrayMenuRefresh) {

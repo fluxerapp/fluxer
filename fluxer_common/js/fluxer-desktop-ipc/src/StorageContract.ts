@@ -22,6 +22,65 @@ export const GATEWAY_PREBOOT_SESSION_PRESENT = '1';
 export const SHELL_HINT_STORAGE_KEY = 'fluxer:ui:shell-hint';
 export const GLOBAL_STORAGE_SCOPE = 'global';
 export const ACTIVE_ACCOUNT_STORAGE_KEY = 'fluxer:auth:active-account-key';
+export const UNAUTHENTICATED_STORAGE_SCOPE = 'unauthenticated';
+export const SHELL_STORAGE_SCOPE_PREFIX = 'shell:';
+export const SHELL_TABS_STORAGE_SCOPE = 'shell:tabs';
+export const SSO_PENDING_CONTEXT_STORAGE_KEY_PREFIX = 'fluxer:sso:pending-context:';
+
+export const SHELL_TABS_PRIVATE_GLOBAL_SCOPE_PREFIX = 'shell:tabs-global:';
+
+export function shellTabsPrivateGlobalScope(accountKey: string): string {
+	return `${SHELL_TABS_PRIVATE_GLOBAL_SCOPE_PREFIX}${accountKey}`;
+}
+
+export const TABS_GLOBAL_STORAGE_DENIED_KEYS: ReadonlySet<string> = new Set([
+	ACTIVE_ACCOUNT_STORAGE_KEY,
+	'token',
+	'userId',
+	'runtimeConfig',
+	'AccountManager',
+	GATEWAY_PREBOOT_SESSION_STORAGE_KEY,
+]);
+
+export const TABS_LIVE_SHARED_GLOBAL_STORAGE_KEYS: ReadonlySet<string> = new Set([
+	'InstallationTheme',
+	'fluxer:theme-library:enabled-ids',
+	'fluxer:theme-library:themes',
+	'fluxer:theme-library:folders',
+	'fluxer:theme-library:local-files',
+	'fluxer:theme-library:migrated-to-app-storage',
+]);
+
+export const TABS_SHARED_GLOBAL_STORAGE_KEYS: ReadonlySet<string> = new Set([
+	...TABS_LIVE_SHARED_GLOBAL_STORAGE_KEYS,
+	'fluxer:i18n:chosen-locale',
+	'locale',
+	'Accessibility:zoomLevel',
+	'AppFont',
+	'WindowsFont',
+	'AudioVolume',
+	'VideoVolume',
+	'VoiceSettings',
+	'fluxer:media:volume',
+	'fluxer:media:muted',
+	'fluxer:media:playbackRate',
+	'fluxer:media_player:playback-rate',
+	'fluxer:media_caps:v2',
+	'MacPermissions',
+	'StreamerMode',
+	'MobileLayout',
+	'debugLoggingEnabled',
+	'pip_corner',
+	'pip_width',
+	'incoming_call_overlay_position',
+	'compact_voice_call_heights',
+	'fluxer:ui:incoming-call-anchor',
+	'fluxer:ui:incoming-call-position',
+	'fluxer:auth:desktop-client-intro:completed',
+	'fluxer:auth:desktop-client-intro:permissions-skipped',
+	'fluxer:auth:desktop-client-intro:preferences-seen',
+	'fluxer:auth:desktop-client-intro:welcome-seen',
+]);
 
 export const DESKTOP_LEGACY_IMPORT_MARKER_KEY = 'legacy_import.v1';
 export const DESKTOP_LEGACY_IMPORT_FAILURE_MARKER_KEY = 'legacy_import.failures';

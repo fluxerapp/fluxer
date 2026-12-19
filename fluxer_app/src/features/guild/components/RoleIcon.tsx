@@ -11,6 +11,7 @@ import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
+import type React from 'react';
 import {useState} from 'react';
 
 type RoleIconSize = 16 | 20 | 40;
@@ -28,6 +29,7 @@ interface RoleIconProps {
 	size: RoleIconSize;
 	decorative?: boolean;
 	className?: string;
+	fallback?: React.ReactNode;
 }
 
 function getImageSize(role: RoleIconProps['role'], size: RoleIconSize): number {
@@ -44,12 +46,18 @@ function resolveRoleIconSource(role: RoleIconProps['role'], size: RoleIconSize):
 	return null;
 }
 
-export const RoleIcon = observer(function RoleIcon({role, size, decorative = false, className}: RoleIconProps) {
+export const RoleIcon = observer(function RoleIcon({
+	role,
+	size,
+	decorative = false,
+	className,
+	fallback = null,
+}: RoleIconProps) {
 	const {i18n} = useLingui();
 	const src = resolveRoleIconSource(role, size);
 	const [failedSrc, setFailedSrc] = useState<string | null>(null);
 	if (!src || failedSrc === src) {
-		return null;
+		return fallback;
 	}
 	const imageSize = getImageSize(role, size);
 	const labelProps = decorative

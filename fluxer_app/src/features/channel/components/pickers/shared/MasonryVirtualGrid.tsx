@@ -55,6 +55,7 @@ export function MasonryVirtualGrid<T>({
 	tileKeyOf,
 	tileHeightOf,
 	onSelectItemKey,
+	onNavRowSizesChange,
 	checkSuspension,
 	renderItem,
 	onContentSizeChange,
@@ -69,7 +70,8 @@ export function MasonryVirtualGrid<T>({
 	tileKeyOf: (item: T, index: number) => string;
 	tileHeightOf: (item: T, index: number, laneWidth: number) => number;
 	onSelectItemKey?: (itemKey: string, shiftKey: boolean) => void;
-	checkSuspension: () => boolean;
+	onNavRowSizesChange?: (rowSizes: ReadonlyArray<number>) => void;
+	checkSuspension?: () => boolean;
 	renderItem: (args: {item: T; itemKey: string; coords: TileBox; isFocused: boolean; index: number}) => React.ReactNode;
 	onContentSizeChange?: (contentSize: number) => void;
 	extraSections?: ReadonlyArray<MasonryExtraSection>;
@@ -167,8 +169,31 @@ export function MasonryVirtualGrid<T>({
 		columns,
 		onSelect: onSelectItemKey,
 		containerRef: containerRef as React.RefObject<HTMLElement>,
+		isEnabled: onNavRowSizesChange === undefined,
 		checkSuspension,
 	});
+	const navRowSizes = useMemo(() => {
+		const sizes: Array<number> = [];
+		const cells = masonryState.navGrid?.tileCells;
+		if (!cells) return sizes;
+		let currentRow: number | null = null;
+		let size = 0;
+		for (const itemKey of itemKeys) {
+			const cell = cells[itemKey];
+			if (!cell) continue;
+			if (cell.row !== currentRow && size > 0) {
+				sizes.push(size);
+				size = 0;
+			}
+			currentRow = cell.row;
+			size++;
+		}
+		if (size > 0) sizes.push(size);
+		return sizes;
+	}, [masonryState.navGrid, itemKeys]);
+	useEffect(() => {
+		onNavRowSizesChange?.(navRowSizes);
+	}, [navRowSizes, onNavRowSizesChange]);
 	const contentSize = masonryState.contentHeight + paddingPx * 3;
 	useEffect(() => {
 		onContentSizeChange?.(contentSize);

@@ -73,6 +73,7 @@ import {installBootFrame} from '@electron/preload/BootFramePreload';
 import {createBootStatePreloadAPI} from '@electron/preload/BootStatePreload';
 import {createBrowserHandoffPreloadAPI} from '@electron/preload/BrowserHandoffPreload';
 import {createDesktopStoragePreloadAPI} from '@electron/preload/DesktopStoragePreload';
+import {createDesktopTabsPreloadAPI} from '@electron/preload/DesktopTabsPreload';
 import {createFirstContentPaintSignal} from '@electron/preload/FirstContentPaint';
 import {applyLegacyRawLocalStorage} from '@electron/preload/LegacyRawStorageSeed';
 import {createLocalAppPreloadAPI} from '@electron/preload/LocalAppPreload';
@@ -115,7 +116,12 @@ const CUSTOM_TITLEBAR_HEIGHT = '32px';
 const NATIVE_TITLEBAR_HEIGHT = '0px';
 const STARTUP_NATIVE_TITLEBAR_ID = 'fluxer-startup-native-titlebar';
 const SERVED_PRODUCT_NAME_SELECTOR = 'meta[name="apple-mobile-web-app-title"]:not([data-fluxer-branding])';
-const DESKTOP_CAPABILITY_MANIFEST_KEYS = Object.freeze(['appStore', 'gatewaySocket', 'youtubeNoCookie'] as const);
+const DESKTOP_CAPABILITY_MANIFEST_KEYS = Object.freeze([
+	'appStore',
+	'gatewaySocket',
+	'youtubeNoCookie',
+	'tabs',
+] as const);
 
 class DesktopCapabilityManifestContractError extends TypeError {
 	public constructor(reason: string, options?: ErrorOptions) {
@@ -141,6 +147,34 @@ const NATIVE_SCREEN_CAPTURE_LIFECYCLE_SOURCES: ReadonlySet<NativeScreenCaptureLi
 	'delegate',
 	'programmatic',
 ]);
+
+const PENDING_NOTIFICATION_CLICKS_MAX = 8;
+
+type NotificationClickListener = (id: string, url: string | null, accountKey: string | null) => void;
+
+interface PendingNotificationClick {
+	readonly id: string;
+	readonly url: string | null;
+	readonly accountKey: string | null;
+}
+
+const notificationClickListeners = new Set<NotificationClickListener>();
+const pendingNotificationClicks: Array<PendingNotificationClick> = [];
+
+ipcRenderer.on('notification-click', (_event, id: unknown, url: unknown, accountKey: unknown) => {
+	if (typeof id !== 'string') return;
+	const click: PendingNotificationClick = {
+		id,
+		url: typeof url === 'string' ? url : null,
+		accountKey: typeof accountKey === 'string' ? accountKey : null,
+	};
+	if (notificationClickListeners.size === 0) {
+		pendingNotificationClicks.push(click);
+		if (pendingNotificationClicks.length > PENDING_NOTIFICATION_CLICKS_MAX) pendingNotificationClicks.shift();
+		return;
+	}
+	for (const listener of notificationClickListeners) listener(click.id, click.url, click.accountKey);
+});
 
 const NATIVE_SCREEN_CAPTURE_LIFECYCLE_MAX_MESSAGE_LENGTH = 4096;
 const NATIVE_SCREEN_CAPTURE_LIFECYCLE_MAX_CAPTURE_ID_LENGTH = 256;
@@ -376,7 +410,7 @@ function readDesktopCapabilityManifest(): DesktopCapabilityManifest {
 	const manifest = readExactPlainRecord({value, expectedKeys: DESKTOP_CAPABILITY_MANIFEST_KEYS});
 	if (manifest === null) {
 		throw new DesktopCapabilityManifestContractError(
-			'the main process response must be a plain object with exactly appStore, gatewaySocket and youtubeNoCookie',
+			'the main process response must be a plain object with exactly appStore, gatewaySocket, youtubeNoCookie and tabs',
 		);
 	}
 	if (typeof manifest.appStore !== 'boolean') {
@@ -388,10 +422,14 @@ function readDesktopCapabilityManifest(): DesktopCapabilityManifest {
 	if (typeof manifest.youtubeNoCookie !== 'boolean') {
 		throw new DesktopCapabilityManifestContractError('youtubeNoCookie must be a boolean');
 	}
+	if (typeof manifest.tabs !== 'boolean') {
+		throw new DesktopCapabilityManifestContractError('tabs must be a boolean');
+	}
 	return {
 		appStore: manifest.appStore,
 		gatewaySocket: manifest.gatewaySocket,
 		youtubeNoCookie: manifest.youtubeNoCookie,
+		tabs: manifest.tabs,
 	};
 }
 
@@ -436,6 +474,7 @@ const api: ElectronAPI = {
 	...createAccountEnginePreloadAPI(ipcRenderer),
 	...createOtherPlatformTemplatePreloadAPI(ipcRenderer),
 	...createBootStatePreloadAPI(ipcRenderer),
+	...createDesktopTabsPreloadAPI(ipcRenderer),
 	reportLastRoute: (routePath: string): void => {
 		ipcRenderer.send(DESKTOP_LAST_ROUTE_CHANNEL, routePath);
 	},
@@ -679,16 +718,13 @@ const api: ElectronAPI = {
 	closeNotifications: (ids: Array<string>): void => {
 		ipcRenderer.send('close-notifications', ids);
 	},
-	onNotificationClick: (
-		callback: (id: string, url: string | null, accountKey: string | null) => void,
-	): (() => void) => {
-		const handler = (_event: Electron.IpcRendererEvent, id: unknown, url: unknown, accountKey: unknown): void => {
-			if (typeof id !== 'string') return;
-			callback(id, typeof url === 'string' ? url : null, typeof accountKey === 'string' ? accountKey : null);
-		};
-		ipcRenderer.on('notification-click', handler);
+	onNotificationClick: (callback: NotificationClickListener): (() => void) => {
+		notificationClickListeners.add(callback);
+		for (const click of pendingNotificationClicks.splice(0)) {
+			callback(click.id, click.url, click.accountKey);
+		}
 		return () => {
-			ipcRenderer.removeListener('notification-click', handler);
+			notificationClickListeners.delete(callback);
 		};
 	},
 	setBadgeCount: (count: number): void => {

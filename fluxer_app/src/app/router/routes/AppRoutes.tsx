@@ -21,7 +21,6 @@ import {ChannelIndexPage} from '@app/features/channel/components/ChannelIndexPag
 import {ChannelLayout} from '@app/features/channel/components/ChannelLayout';
 import {DMLayout} from '@app/features/channel/components/direct_message/DirectMessageLayout';
 import Channels from '@app/features/channel/state/Channels';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool';
 import * as InboxCommands from '@app/features/inbox/commands/InboxCommands';
 import type {InboxTab} from '@app/features/inbox/state/Inbox';
@@ -134,16 +133,8 @@ function useMobileLayoutOnlyRoute(desktopInboxTab?: InboxTab): boolean {
 	return isMobileLayout;
 }
 
-const FavoritesInboxTabRoute = observer(({tab}: {tab: InboxTab}) =>
-	useMobileLayoutOnlyRoute(tab) ? <DMLayout data-flx="app.router.app-routes.inbox-tab-route.dm-layout" /> : null,
-);
-
 const InboxTabRoute = observer(({tab}: {tab: InboxTab}) =>
-	FavoritesRollout.enabled ? (
-		<FavoritesInboxTabRoute tab={tab} data-flx="app.router.app-routes.inbox-tab-route.favorites" />
-	) : (
-		<DMLayout data-flx="app.router.app-routes.dm-layout" />
-	),
+	useMobileLayoutOnlyRoute(tab) ? <DMLayout data-flx="app.router.app-routes.inbox-tab-route.dm-layout" /> : null,
 );
 
 const ProtectedAppLayout = observer(({children}: {children: ReactNode}) => {

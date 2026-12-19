@@ -610,14 +610,6 @@ export class User {
 		return this.resolveRuntimeLimit('max_bio_length', DEFAULT_STOCK_LIMITS.max_bio_length);
 	}
 
-	get maxBookmarks(): number {
-		return this.resolveRuntimeLimit('max_bookmarks', DEFAULT_STOCK_LIMITS.max_bookmarks);
-	}
-
-	get maxFavoriteMemes(): number {
-		return this.resolveRuntimeLimit('max_favorite_memes', DEFAULT_STOCK_LIMITS.max_favorite_memes);
-	}
-
 	get maxFavoriteTags(): number {
 		return this.resolveRuntimeLimit('max_favorite_tags', DEFAULT_STOCK_LIMITS.max_favorite_tags);
 	}

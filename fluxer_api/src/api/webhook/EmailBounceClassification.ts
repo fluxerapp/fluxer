@@ -5,6 +5,7 @@ import {redactEmailAddresses} from '@pkgs/email/src/SmtpEmailProvider';
 export type EmailBounceBucket =
 	| 'no_such_user'
 	| 'disabled_account'
+	| 'inactive_account'
 	| 'bad_domain'
 	| 'suppressed'
 	| 'sender'
@@ -12,6 +13,8 @@ export type EmailBounceBucket =
 	| 'mailbox_full'
 	| 'temporary'
 	| 'other';
+
+const STORED_DETAILS_MAX_LENGTH = 300;
 
 const ADDRESS_ERROR_BUCKETS: ReadonlySet<EmailBounceBucket> = new Set([
 	'no_such_user',
@@ -22,8 +25,9 @@ const ADDRESS_ERROR_BUCKETS: ReadonlySet<EmailBounceBucket> = new Set([
 const SUPPRESSED = /DROP\[suppressed\]|\bsuppress(ed|ion)\b/i;
 const SENDER =
 	/unresolvable from header|invalid-from|from header domain|sender (address rejected: )?domain (not found|does not exist)|sender domain|tls (policy|connection)|failed to establish a tls|encryption needed/i;
+const INACTIVE_ACCOUNT = /disableduser|(account|mailbox) .{0,40}is inactive|inactive user/i;
 const DISABLED_ACCOUNT =
-	/account (has been |is )?disabled|mailbox (is )?disabled|disableduser|account (no longer exists|has been closed|deactivated)|account .{0,40}is inactive|inactive user/i;
+	/account (has been |is )?disabled|mailbox (is )?disabled|account (no longer exists|has been closed|deactivated)/i;
 const NO_SUCH_USER =
 	/does ?n[o']t exist|dosn.t exist|user unknown|unknown (user|recipient)|address unknown|no such (user|recipient|mailbox|person)|nosuchuser|mailbox not found|user not found|recipient not found|mailbox unavailable|invalid (mailbox|recipient)|recipient not available|no mailbox here|unrouteable/i;
 const BAD_DOMAIN =
@@ -54,13 +58,14 @@ export function classifyBounce(details: string, responseCode?: number | null): E
 	if (responseCode != null && responseCode >= 400 && responseCode < 500) return 'temporary';
 	if (status?.startsWith('4.')) return 'temporary';
 	if (BAD_DOMAIN.test(reason)) return 'bad_domain';
+	if (INACTIVE_ACCOUNT.test(reason)) return 'inactive_account';
 	if (DISABLED_ACCOUNT.test(reason)) return 'disabled_account';
 	if (NO_SUCH_USER.test(reason)) return 'no_such_user';
 	if (status === '5.2.2' || MAILBOX_FULL.test(reason)) return 'mailbox_full';
 	if (status === '5.6.0' && PROTON_RECIPIENT_POLICY.test(reason)) return 'disabled_account';
 	if (TEMPORARY.test(reason)) return 'temporary';
 	if (status?.startsWith('5.7.') || status === '5.6.0' || POLICY.test(reason)) return 'policy';
-	if (status === '5.2.1') return 'disabled_account';
+	if (status === '5.2.1') return 'inactive_account';
 	if (status === '5.1.1' || status === '5.1.0' || status === '5.1.10') return 'no_such_user';
 	if (status === '5.1.2' || status === '5.4.4') return 'bad_domain';
 	return 'other';
@@ -68,4 +73,9 @@ export function classifyBounce(details: string, responseCode?: number | null): E
 
 export function isPermanentAddressError(bucket: EmailBounceBucket): boolean {
 	return ADDRESS_ERROR_BUCKETS.has(bucket);
+}
+
+export function bounceDetailsForStorage(details: string): string | null {
+	const text = details.replace(/\s+/g, ' ').trim();
+	return text.length > 0 ? text.slice(0, STORED_DETAILS_MAX_LENGTH) : null;
 }

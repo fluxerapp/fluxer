@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {getApiAttachmentAuthorization} from '@electron/main/ApiAttachmentAuthorization';
+import {getDesktopLocalAppProtocol} from '@electron/main/LocalAppProtocol';
+import {httpOriginSource} from '@electron/main/LocalAppRuntimePlans';
 import {isPrivilegedRendererDocumentSender} from '@electron/main/PrivilegedRendererDocuments';
+import {isTabsModeActive, tabsBindingFor} from '@electron/main/TabsViewLookup';
 import {
 	DESKTOP_API_ATTACHMENT_AUTHORIZATION_CHANNEL,
 	readDesktopApiAttachmentAuthorization,
@@ -34,12 +37,36 @@ function watchSender(sender: WebContents): void {
 	});
 }
 
+function grantMatchesTabsBinding(sender: WebContents, apiEndpoint: string): boolean {
+	if (!isTabsModeActive()) {
+		return true;
+	}
+	const instanceKey = tabsBindingFor(sender)?.instanceKey;
+	if (instanceKey == null) {
+		return false;
+	}
+	const plan = getDesktopLocalAppProtocol().findPlanForRoute(instanceKey);
+	if (plan === null) {
+		return false;
+	}
+	const requested = httpOriginSource(apiEndpoint);
+	return (
+		requested !== null &&
+		(requested === httpOriginSource(plan.endpoints.apiEndpoint) ||
+			requested === httpOriginSource(plan.endpoints.apiTransportEndpoint))
+	);
+}
+
 export function registerApiAttachmentAuthorizationIpc(): void {
 	ipcMain.handle(DESKTOP_API_ATTACHMENT_AUTHORIZATION_CHANNEL, (event, value: unknown): boolean => {
 		if (!isPrivilegedRendererDocumentSender(event)) return false;
 		const request = readDesktopApiAttachmentAuthorization(value);
 		const authorization = getApiAttachmentAuthorization();
 		if (request === null || request.token === null) {
+			authorization.revoke(event.sender.id);
+			return false;
+		}
+		if (!grantMatchesTabsBinding(event.sender, request.apiEndpoint)) {
 			authorization.revoke(event.sender.id);
 			return false;
 		}

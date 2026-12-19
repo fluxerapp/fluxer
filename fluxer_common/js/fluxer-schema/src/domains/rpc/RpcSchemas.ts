@@ -7,7 +7,6 @@ import {
 } from '@fluxer/constants/src/LimitConstants';
 import {FORUM_UNREAD_COUNT_CAP, FORUM_UNREADS_MAX_THREADS} from '@fluxer/constants/src/ThreadConstants';
 import {AccountTierSchema} from '@fluxer/schema/src/domains/account/AccountTierSchemas';
-import {ChannelThreadsConfigResponse} from '@fluxer/schema/src/domains/admin/ChannelThreadsSchemas';
 import {GatewayRolloutConfigResponse} from '@fluxer/schema/src/domains/admin/GatewayRolloutSchemas';
 import {LegacyPushServiceDeliveryWire} from '@fluxer/schema/src/domains/admin/PushRelaySchemas';
 import {StageChannelsConfigResponse} from '@fluxer/schema/src/domains/admin/StageChannelsSchemas';
@@ -378,9 +377,6 @@ export const RpcRequest = z.discriminatedUnion('type', [
 			.describe('Request type for fetching push service delivery configuration'),
 	}),
 	z.object({
-		type: z.literal('get_channel_threads_config').describe('Request type for fetching channel threads configuration'),
-	}),
-	z.object({
 		type: z.literal('list_thread_members').describe('Request type for listing the members of a thread'),
 		guild_id: SnowflakeType.describe('ID of the guild'),
 		thread_ids: z
@@ -494,7 +490,7 @@ export const RpcResponseSessionData = z.object({
 	read_states: z.array(ReadStateResponse).describe('Read state for each channel'),
 	private_channels: z.array(ChannelResponse).describe('List of DM and group DM channels'),
 	relationships: z.array(RelationshipResponse).describe('User relationships (friends, blocked, etc.)'),
-	favorite_memes: z.array(FavoriteMemeResponse).describe('List of user favorite memes'),
+	favorite_memes: z.array(FavoriteMemeResponse).optional().describe('List of user favorite memes'),
 	favorites: FavoritesStateResponse.nullish().describe('Favorites state, sent to sessions that read Favorites'),
 	guilds: z.array(GuildReadyResponse).describe('Guilds the user is a member of'),
 	pinned_dms: z.array(SnowflakeStringType).describe('IDs of pinned DM channels'),
@@ -778,14 +774,6 @@ export const RpcResponse = z.discriminatedUnion('type', [
 				config: LegacyPushServiceDeliveryWire.describe('Push service delivery configuration'),
 			})
 			.describe('Push service delivery config result'),
-	}),
-	z.object({
-		type: z.literal('get_channel_threads_config').describe('Response type for channel threads configuration'),
-		data: z
-			.object({
-				config: ChannelThreadsConfigResponse.describe('Channel threads configuration'),
-			})
-			.describe('Channel threads config result'),
 	}),
 	z.object({
 		type: z.literal('list_thread_members').describe('Response type for a page of thread members'),

@@ -17,6 +17,7 @@ import fluxer_gateway/guild/members/roles
 import fluxer_gateway/guild/read_model.{type View}
 import fluxer_gateway/perms
 import fluxer_gateway/perms/query as perms_query
+import gleam/dict
 import gleam/int
 import gleam/json.{type Json}
 import gleam/list
@@ -88,6 +89,7 @@ fn reply(view: View, query: Query) -> QueryReply {
           ),
         ]),
       )
+    inbox.RoleMemberCounts -> Ok(role_member_counts(view))
     inbox.CheckTargetMember(user, target) ->
       Ok(
         can_manage(roles.check_target_member(
@@ -156,6 +158,26 @@ fn reply(view: View, query: Query) -> QueryReply {
       )
     inbox.EvictVisitors(_) -> Error(QueryFailed("guild_visitors_error"))
   }
+}
+
+fn role_member_counts(view: View) -> Json {
+  let counts =
+    members.fold(view.members, dict.new(), fn(acc, row) {
+      list.fold(member.roles(row), acc, fn(acc, role) {
+        dict.upsert(acc, id.role_id_to_int(role), fn(count) {
+          option.unwrap(count, 0) + 1
+        })
+      })
+    })
+  json.object([
+    #(
+      "counts",
+      json.object(
+        dict.to_list(counts)
+        |> list.map(fn(entry) { #(int.to_string(entry.0), json.int(entry.1)) }),
+      ),
+    ),
+  ])
 }
 
 fn can_manage(allowed: Bool) -> Json {

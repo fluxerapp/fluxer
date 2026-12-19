@@ -4781,6 +4781,10 @@
 					"type": "int"
 				},
 				{
+					"name": "managed_bot_id",
+					"type": "bigint"
+				},
+				{
 					"name": "version",
 					"type": "int"
 				}
@@ -8786,6 +8790,18 @@
 				},
 				{
 					"name": "email_bounced_at",
+					"type": "timestamp"
+				},
+				{
+					"name": "email_bounced_provider",
+					"type": "text"
+				},
+				{
+					"name": "email_bounced_details",
+					"type": "text"
+				},
+				{
+					"name": "email_delivered_after_bounce_at",
 					"type": "timestamp"
 				}
 			],

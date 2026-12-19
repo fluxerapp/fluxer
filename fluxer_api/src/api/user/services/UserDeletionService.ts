@@ -11,14 +11,15 @@ import {mapChannelToResponse} from '@app/api/channel/ChannelMappers';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import {UserMessageDeletionService} from '@app/api/channel/services/message/UserMessageDeletionService';
 import type {ConnectionRepository} from '@app/api/connection/ConnectionRepository';
+import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import {IP_BAN_REFRESH_CHANNEL} from '@app/api/constants/IpBan';
 import {EMPTY_USER_ROW} from '@app/api/database/types/UserTypes';
 import {deleteExtensionUserRows} from '@app/api/extension/ExtensionUserData';
 import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
-import {favoritesEverWritten} from '@app/api/favorites/FavoritesConfig';
 import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
+import type {ManagedBotRoleCleanup} from '@app/api/guild/services/GuildRoleService';
 import {GuildMemberSearchIndexService} from '@app/api/guild/services/member/GuildMemberSearchIndexService';
 import {guildVisitRepository} from '@app/api/guild/visits/GuildVisitorAccess';
 import type {IPurgeQueue} from '@app/api/infrastructure/CachePurgeQueue';
@@ -37,12 +38,12 @@ import type {ApplicationRepository} from '@app/api/oauth/repositories/Applicatio
 import type {OAuth2TokenRepository} from '@app/api/oauth/repositories/OAuth2TokenRepository';
 import {deletePremiumSources} from '@app/api/premium/PremiumSources';
 import {deleteSavedMessageAccountData} from '@app/api/saved_messages/SavedMessageAccount';
-import {SavedMessageStore} from '@app/api/saved_messages/SavedMessageStore';
 import {isMissingOrCancelledSubscriptionError} from '@app/api/stripe/StripeUtils';
 import {EntranceSoundRepository} from '@app/api/user/entrance_sound/EntranceSoundRepository';
 import {entranceSoundStorageKey} from '@app/api/user/entrance_sound/EntranceSoundService';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {isPendingDeletionBlocked} from '@app/api/user/services/PendingDeletionCoordinator';
+import {lockUserTag} from '@app/api/user/UniqueUsernames';
 import {
 	deletedUserIdentity,
 	isEnforcementDeletion,
@@ -83,6 +84,7 @@ interface UserDeletionDependencies {
 	adminRepository: AdminRepository;
 	cacheService: ICacheService;
 	emailService: IEmailService;
+	guildService: {readonly roles: ManagedBotRoleCleanup};
 }
 
 async function hasSubscriptionEnded(stripe: Stripe, subscriptionId: string): Promise<boolean> {
@@ -289,6 +291,9 @@ export async function processUserDeletion(
 					event: 'GUILD_MEMBER_REMOVE',
 					data: {user: {id: userId.toString()}},
 				});
+				if (user.isBot) {
+					await deps.guildService.roles.deleteManagedRolesForBot({guildId, botUserId: userId, actorId: SYSTEM_USER_ID});
+				}
 			}
 		} catch (error) {
 			Logger.error({error, userId, guildId}, 'Failed to remove user from guild membership');
@@ -474,12 +479,8 @@ export async function processUserDeletion(
 		}
 	}
 	await favoriteMemeRepository.deleteAllByUserId(userId);
-	if (favoritesEverWritten()) {
-		await getFavorites().service.deleteAccountData(userId);
-		await deleteSavedMessageAccountData(userId);
-	} else {
-		await SavedMessageStore.deleteAllIndex(userId);
-	}
+	await getFavorites().service.deleteAccountData(userId);
+	await deleteSavedMessageAccountData(userId);
 	const entranceSoundKeys = new Set(
 		(await entranceSoundRepository.listSounds(userId)).map((sound) =>
 			entranceSoundStorageKey(userId, sound.hash, sound.extension),
@@ -535,13 +536,19 @@ export async function processUserDeletion(
 		userRepository.deleteAllAuthorizedIps(userId),
 		userRepository.deletePinnedDmsByUserId(userId),
 	]);
-	await userRepository.deleteUserSecondaryIndices(userId);
-	const userForAnonymization = await userRepository.findUniqueAssert(userId);
-	Logger.debug({userId}, 'Anonymizing user record');
-	const anonymisedUser = await userRepository.anonymizeForDeletion(userForAnonymization, {
-		...deletedUserIdentity(),
-		...personalFieldsToClear(userForAnonymization.toRow()),
-	});
+	const unlockUserTag = await lockUserTag(deps.cacheService, userId);
+	let anonymisedUser: User;
+	try {
+		await userRepository.deleteUserSecondaryIndices(userId);
+		const userForAnonymization = await userRepository.findUniqueAssert(userId);
+		Logger.debug({userId}, 'Anonymizing user record');
+		anonymisedUser = await userRepository.anonymizeForDeletion(userForAnonymization, {
+			...deletedUserIdentity(),
+			...personalFieldsToClear(userForAnonymization.toRow()),
+		});
+	} finally {
+		await unlockUserTag();
+	}
 
 	await userCacheService.setUserPartialResponseFromUser(anonymisedUser);
 	await userRepository.completeDeletion(anonymisedUser);

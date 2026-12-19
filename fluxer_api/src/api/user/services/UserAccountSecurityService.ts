@@ -9,6 +9,7 @@ import type {SudoVerificationResult} from '@app/api/auth/services/SudoVerificati
 import {Config} from '@app/api/Config';
 import type {UserRow} from '@app/api/database/types/UserTypes';
 import type {DiscriminatorService} from '@app/api/infrastructure/DiscriminatorService';
+import {isTagStyleMigrating} from '@app/api/instance/AccountIdentityModeCache';
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import {resolveLimitSafe} from '@app/api/limits/LimitConfigUtils';
 import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder';
@@ -28,6 +29,7 @@ import {AccountTiers} from '@fluxer/constants/src/AccountTierConstants';
 import {PremiumFlags, UserPremiumTypes} from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {ContentBlockedError} from '@fluxer/errors/src/domains/content/ContentBlockedError';
+import {FeatureTemporarilyDisabledError} from '@fluxer/errors/src/domains/core/FeatureTemporarilyDisabledError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import type {UserUpdateRequest} from '@fluxer/schema/src/domains/user/UserRequestSchemas';
 import type {IRateLimitService} from '@pkgs/rate_limit/src/IRateLimitService';
@@ -87,9 +89,14 @@ export class UserAccountSecurityService {
 		if (uniqueUsernames) {
 			assertNoDiscriminatorChange(data.discriminator, user.discriminator);
 		}
-		const hasPasswordRequiredChanges =
+		const tagChanged =
 			(data.username !== undefined && data.username !== user.username) ||
-			(data.discriminator !== undefined && data.discriminator !== user.discriminator) ||
+			(data.discriminator !== undefined && data.discriminator !== user.discriminator);
+		if (tagChanged && !user.isBot && isTagStyleMigrating()) {
+			throw new FeatureTemporarilyDisabledError();
+		}
+		const hasPasswordRequiredChanges =
+			tagChanged ||
 			(data.email !== undefined && normalizedEmail !== user.email?.toLowerCase()) ||
 			data.new_password !== undefined;
 		const requiresVerification = hasPasswordRequiredChanges && !isUnclaimedAccount;

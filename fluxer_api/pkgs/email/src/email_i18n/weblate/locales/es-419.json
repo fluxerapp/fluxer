@@ -49,7 +49,7 @@
 		"expiry": "Este código vence en {minutes, plural, one {# minuto} many {# de minutos} other {# minutos}}.",
 		"footer_reason": "Recibiste este correo electrónico porque esta dirección se ingresó en un formulario de reporte conforme a la Ley de Servicios Digitales en {product_name}.",
 		"intro": "Usa este código para enviar a {product_name} tu reporte conforme a la Ley de Servicios Digitales.",
-		"note": "Si no lo pediste tú, puedes ignorar este correo.",
+		"note": "Si no lo pediste tú, puedes ignorar este correo.\nNo necesitas responder a este correo.",
 		"signoff": "El equipo de seguridad de {product_name}",
 		"subject": "Tu código de {product_name} para un reporte DSA"
 	},
@@ -57,15 +57,15 @@
 		"expiry": "Este código vence en {minutes, plural, one {# minuto} many {# de minutos} other {# minutos}}.",
 		"footer_reason": "Recibiste este correo electrónico porque esta dirección se ingresó como el nuevo correo electrónico para una cuenta de {product_name}.",
 		"intro": "Ingresa este código en la app para confirmar tu nueva dirección de correo.",
-		"note": "Si no lo pediste tú, puedes ignorar este correo.",
+		"note": "Si no lo pediste tú, puedes ignorar este correo.\nNo necesitas responder a este correo.",
 		"signoff": "El equipo de {product_name}",
 		"subject": "Confirma tu nueva dirección de correo de {product_name}"
 	},
 	"email_change_original": {
 		"expiry": "Este código vence en {minutes, plural, one {# minuto} many {# de minutos} other {# minutos}}.",
 		"footer_reason": "Recibiste este correo electrónico porque alguien solicitó cambiar la dirección de correo electrónico de tu cuenta de {product_name}.",
-		"intro": "Para cambiar la dirección de correo de tu cuenta de {product_name}, ingresa este código en la app.",
-		"note": "Si no lo pediste tú, cambia tu contraseña ahora.",
+		"intro": "Ingresa este código en la app para cambiar la dirección de correo de tu cuenta de {product_name}.",
+		"note": "Si no lo pediste tú, cambia tu contraseña ahora.\nNo necesitas responder a este correo.",
 		"signoff": "El equipo de {product_name}",
 		"subject": "Confirma tu cambio de correo electrónico en {product_name}"
 	},
@@ -73,9 +73,9 @@
 		"cta": "Deshacer y proteger mi cuenta",
 		"footer_reason": "Recibiste este correo electrónico porque era la dirección de correo electrónico de tu cuenta de {product_name} antes del cambio.",
 		"intro": "Se cambió la dirección de correo electrónico de tu cuenta de {product_name}.",
-		"lead": "Si no fuiste tú, deshaz el cambio y protege tu cuenta.",
+		"lead": "Si no fuiste tú, haz clic en el botón de abajo para deshacer el cambio y proteger tu cuenta.",
 		"new_email_label": "Nueva dirección de correo electrónico",
-		"note": "Esto restablece tu dirección de correo anterior, cierra tu sesión en todos lados, desactiva la autenticación de dos factores y te pide que crees una contraseña nueva.",
+		"note": "Esto restablece tu dirección de correo anterior, cierra tu sesión en todos lados, desactiva la autenticación de dos factores y te pide que crees una contraseña nueva.\nSi hiciste este cambio, no necesitas hacer nada ni responder a este correo.",
 		"signoff": "El equipo de seguridad de {product_name}",
 		"subject": "Se cambió la dirección de correo de tu cuenta de {product_name}"
 	},
@@ -83,8 +83,8 @@
 		"cta": "Confirmar dirección de correo electrónico",
 		"expiry": "Este enlace vence en 24 horas.",
 		"footer_reason": "Recibiste este correo electrónico porque esta dirección se usó para una cuenta de {product_name}.",
-		"intro": "Confirma esta dirección de correo para terminar de configurar tu cuenta de {product_name}.",
-		"note": "Si no creaste una cuenta de {product_name}, puedes ignorar este correo.",
+		"intro": "Haz clic en el botón de abajo para confirmar tu dirección de correo y terminar de configurar tu cuenta de {product_name}.",
+		"note": "Si no creaste una cuenta de {product_name}, puedes ignorar este correo.\nNo necesitas responder a este correo.",
 		"signoff": "El equipo de {product_name}",
 		"subject": "Confirma tu dirección de correo electrónico en {product_name}"
 	},
@@ -92,7 +92,7 @@
 		"expiry": "Este código vence en {minutes, plural, one {# minuto} many {# de minutos} other {# minutos}}.",
 		"footer_reason": "Recibiste este correo porque esta dirección se agregó a una cuenta de {product_name}.",
 		"intro": "Ingresa este código en la app para confirmar tu dirección de correo.",
-		"note": "No compartas este código con nadie. El personal de {product_name} nunca te lo pedirá. Si no agregaste esta dirección de correo electrónico a una cuenta, puedes ignorar este correo.",
+		"note": "No compartas este código con nadie. El personal de {product_name} nunca te lo pedirá. Si no agregaste esta dirección de correo electrónico a una cuenta, puedes ignorar este correo.\nNo necesitas responder a este correo.",
 		"signoff": "El equipo de {product_name}",
 		"subject": "Tu código de confirmación de correo electrónico de {product_name}"
 	},
@@ -157,25 +157,25 @@
 		"footer_reason": "Recibiste este correo porque alguien intentó iniciar sesión en tu cuenta de {product_name} desde una nueva dirección IP.",
 		"intro": "Alguien intentó iniciar sesión en tu cuenta de {product_name} desde una nueva dirección IP.",
 		"ip_label": "Dirección IP",
-		"lead": "Si fuiste tú, autoriza esta dirección IP.",
+		"lead": "Si fuiste tú, haz clic en el botón de abajo para autorizar esta dirección IP y terminar de iniciar sesión.",
 		"location_label": "Ubicación",
-		"note": "Si no fuiste tú, cambia tu contraseña ahora.",
+		"note": "Si no fuiste tú, cambia tu contraseña ahora.\nNo necesitas responder a este correo.",
 		"signoff": "El equipo de {product_name}",
 		"subject": "Autoriza un inicio de sesión en {product_name} desde una nueva dirección IP"
 	},
 	"mfa_backup_codes_view": {
 		"expiry": "Este código vence en {minutes, plural, one {# minuto} many {# de minutos} other {# minutos}}.",
 		"footer_reason": "Recibiste este correo electrónico porque alguien solicitó ver los códigos de respaldo de tu cuenta de {product_name}.",
-		"intro": "Para ver tus códigos de respaldo de {product_name}, ingresa este código en la app.",
-		"note": "Si no lo pediste tú, es posible que alguien tenga acceso a tu cuenta. Cambia tu contraseña ahora.",
+		"intro": "Ingresa este código en la app para ver tus códigos de respaldo de {product_name}.",
+		"note": "Si no lo pediste tú, es posible que alguien tenga acceso a tu cuenta. Cambia tu contraseña ahora.\nNo necesitas responder a este correo.",
 		"signoff": "El equipo de {product_name}",
 		"subject": "Confirma el acceso a tus códigos de respaldo de {product_name}"
 	},
 	"password_change_verification": {
 		"expiry": "Este código vence en {minutes, plural, one {# minuto} many {# de minutos} other {# minutos}}.",
 		"footer_reason": "Recibiste este correo electrónico porque alguien solicitó cambiar la contraseña de tu cuenta de {product_name}.",
-		"intro": "Para cambiar tu contraseña de {product_name}, ingresa este código en la app.",
-		"note": "Si no lo pediste tú, es posible que alguien tenga acceso a tu cuenta. Cambia tu contraseña ahora y activa la autenticación de dos factores.",
+		"intro": "Ingresa este código en la app para cambiar tu contraseña de {product_name}.",
+		"note": "Si no lo pediste tú, es posible que alguien tenga acceso a tu cuenta. Cambia tu contraseña ahora y activa la autenticación de dos factores.\nNo necesitas responder a este correo.",
 		"signoff": "El equipo de {product_name}",
 		"subject": "Confirma tu cambio de contraseña de {product_name}"
 	},
@@ -183,10 +183,10 @@
 		"cta": "Establecer nueva contraseña",
 		"expiry": "Este enlace vence en 1 hora.",
 		"footer_reason": "Recibiste este correo electrónico porque se solicitó un restablecimiento de contraseña para tu cuenta de {product_name}.",
-		"intro": "Pediste restablecer tu contraseña de {product_name}.",
+		"intro": "Pediste restablecer tu contraseña de {product_name}. Haz clic en el botón de abajo para establecer una nueva.",
 		"ip_label": "Dirección IP",
 		"location_label": "Ubicación",
-		"note": "Si no lo pediste tú, puedes ignorar este correo.",
+		"note": "Si no lo pediste tú, puedes ignorar este correo.\nNo necesitas responder a este correo.",
 		"signoff": "El equipo de {product_name}",
 		"subject": "Restablece tu contraseña de {product_name}"
 	},
@@ -360,7 +360,7 @@
 		"expiry": "Este código vence en {minutes, plural, one {# minuto} many {# de minutos} other {# minutos}}.",
 		"footer_reason": "Recibiste este correo porque un cambio en tu cuenta de {product_name} requirió un código de confirmación.",
 		"intro": "Ingresa este código en la app para confirmar que eres tú antes de cambiar tu cuenta.",
-		"note": "No compartas este código con nadie. El personal de {product_name} nunca te lo pedirá. Si no lo pediste tú, es posible que alguien esté usando tu cuenta. Cierra todas las sesiones y revisa la seguridad de tu cuenta.",
+		"note": "No compartas este código con nadie. El personal de {product_name} nunca te lo pedirá. Si no lo pediste tú, es posible que alguien esté usando tu cuenta. Cierra todas las sesiones y revisa la seguridad de tu cuenta.\nNo necesitas responder a este correo.",
 		"signoff": "El equipo de {product_name}",
 		"subject": "Tu código de confirmación de {product_name}"
 	},
@@ -400,7 +400,7 @@
 	"self_deletion_scheduled": {
 		"footer_reason": "Recibiste este correo electrónico porque solicitaste eliminar tu cuenta de {product_name}.",
 		"intro": "Como lo pediste, eliminaremos tu cuenta de {product_name} el {deletionDate, date, long}.",
-		"note": "Si no lo pediste tú, inicia sesión antes de esa fecha para cancelarlo y cambia tu contraseña.",
+		"note": "Si no lo pediste tú, inicia sesión antes de esa fecha para cancelarlo y cambia tu contraseña.\nSi lo pediste tú, no necesitas hacer nada ni responder a este correo.",
 		"signoff": "El equipo de {product_name}",
 		"subject": "Tu cuenta de {product_name} se eliminará el {deletionDate, date, long}"
 	},
@@ -410,7 +410,7 @@
 		"footer_reason": "Recibiste este correo porque alguien solicitó iniciar sesión en {product_name} con esta dirección.",
 		"intro": "Usa este código para iniciar sesión en {product_name}.",
 		"location_label": "Solicitado desde",
-		"note": "No compartas este código con nadie. El personal de {product_name} nunca te lo pedirá. Si no intentaste iniciar sesión, puedes ignorar este correo electrónico.",
+		"note": "No compartas este código con nadie. El personal de {product_name} nunca te lo pedirá. Si no intentaste iniciar sesión, puedes ignorar este correo electrónico.\nNo necesitas responder a este correo.",
 		"signoff": "El equipo de {product_name}",
 		"subject": "Tu código de inicio de sesión de {product_name}"
 	},
@@ -420,7 +420,7 @@
 		"footer_reason": "Recibiste este correo porque alguien solicitó crear una cuenta de {product_name} con esta dirección.",
 		"intro": "Usa este código para terminar de crear tu cuenta de {product_name}.",
 		"location_label": "Solicitado desde",
-		"note": "No compartas este código con nadie. El personal de {product_name} nunca te lo pedirá. Si no intentaste crear una cuenta, puedes ignorar este correo electrónico.",
+		"note": "No compartas este código con nadie. El personal de {product_name} nunca te lo pedirá. Si no intentaste crear una cuenta, puedes ignorar este correo electrónico.\nNo necesitas responder a este correo.",
 		"signoff": "El equipo de {product_name}",
 		"subject": "Tu código de registro de {product_name}"
 	}

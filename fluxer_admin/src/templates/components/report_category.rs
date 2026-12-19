@@ -81,6 +81,60 @@ pub fn report_queue_next_href(base: &str) -> String {
     format!("{base}/reports/queue/next")
 }
 
+pub fn report_queue_group_href(base: &str, target_key: &str) -> String {
+    format!(
+        "{base}/reports/group?target={}&queue=1",
+        urlencoding::encode(target_key)
+    )
+}
+
+pub fn report_queue_view_switch(
+    base: &str,
+    grouped: bool,
+    flat_report: Option<&str>,
+    target_key: &str,
+) -> Markup {
+    let flat_href = match flat_report {
+        Some(report_id) => format!("{base}/reports/queue/view?view=flat&report={report_id}"),
+        None => format!("{base}/reports/queue/view?view=flat"),
+    };
+    let grouped_href = format!(
+        "{base}/reports/queue/view?view=grouped&target={}",
+        urlencoding::encode(target_key)
+    );
+    let link = |current: bool, href: &str, label: &str| {
+        html! {
+            @if current {
+                span class="font-medium text-neutral-900 text-sm" aria-current="page" { (label) }
+            } @else {
+                a href=(href) hx-boost="false" class="text-blue-600 text-sm hover:underline" { (label) }
+            }
+        }
+    };
+    html! {
+        nav class="flex flex-col gap-1" aria-label="Queue view" data-report-queue-view=(if grouped { "grouped" } else { "flat" }) {
+            (link(!grouped, &flat_href, "One report at a time"))
+            (link(grouped, &grouped_href, "All reports for this user or community"))
+        }
+    }
+}
+
+pub fn report_target_key(report: &ReportEntry) -> String {
+    let present = |value: &Option<String>| value.clone().filter(|value| !value.is_empty());
+    if let Some(id) = present(&report.reported_user_id) {
+        format!("user:{id}")
+    } else if let Some(id) = present(&report.reported_webhook_id) {
+        format!("webhook:{id}")
+    } else if let Some(id) = present(&report.reported_guild_id).filter(|_| report.report_type == 2)
+    {
+        format!("guild:{id}")
+    } else if let Some(id) = present(&report.reported_message_id) {
+        format!("message:{id}")
+    } else {
+        format!("report:{}", report.report_id)
+    }
+}
+
 pub const DEFAULT_QUEUE_SKIP_TOPICS: &[&str] = &["child_safety", "violent_extremism"];
 
 impl QueueSkipTopic {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {installDesktopVoiceLease} from '@app/features/desktop_tabs/state/VoiceLeaseClient';
 import type {GatewayErrorData} from '@app/features/gateway/transport/GatewaySocket';
 import type {GuildReadyData} from '@app/features/gateway/types/GatewayGuildTypes';
 import type {VoiceState} from '@app/features/gateway/types/GatewayVoiceTypes';
@@ -224,6 +225,7 @@ class VoiceRuntime extends Store {
 				runInAction(() => {
 					this.loaded = loaded;
 				});
+				installDesktopVoiceLease(() => loaded.MediaEngine.disconnectFromVoiceChannel('user'));
 				this.emitChange();
 				return loaded;
 			},

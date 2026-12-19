@@ -8,6 +8,11 @@ import {errorMessage} from '@electron/common/ErrorMessage';
 import {configureUserDataPath} from '@electron/common/UserDataPath';
 import {isAccountEngineAvailable} from '@electron/main/AccountEngineHost';
 import {startAccountEngine, stopAccountEngine} from '@electron/main/AccountEngineIpc';
+import {
+	getAccountViewRegistry,
+	handBackStoredTabsWorkspace,
+	startAccountViewRegistry,
+} from '@electron/main/AccountViewRegistry';
 import {registerApiAttachmentAuthorizationIpc} from '@electron/main/ApiAttachmentAuthorizationIpc';
 import {
 	APP_STORE_ADDON_PACKAGE,
@@ -41,7 +46,7 @@ import {
 	openDesktopAppStorage,
 	recoverDesktopAppStorage,
 } from '@electron/main/DesktopAppStorage';
-import {retainBootStateForStoredAccounts} from '@electron/main/DesktopAppStorageIpc';
+import {retainStoredAccountData} from '@electron/main/DesktopAppStorageIpc';
 import {
 	DesktopAppStoreHealth,
 	desktopAppStoreStateFile,
@@ -62,6 +67,7 @@ import {recordDesktopLastRoute} from '@electron/main/DesktopLastRoute';
 import {cleanupDesktopOutboundHTTP} from '@electron/main/DesktopOutboundHTTP';
 import {registerDesktopRuntimeConfigHandlers} from '@electron/main/DesktopRuntimeConfigIpc';
 import {installDesktopCertificateVerifier} from '@electron/main/DesktopSystemTrustVerifier';
+import {registerDesktopTabsIpc} from '@electron/main/DesktopTabsIpc';
 import {destroyDesktopTray, hasActiveDesktopTray, initializeDesktopTray} from '@electron/main/DesktopTray';
 import {cleanupDesktopTrustedCertificates} from '@electron/main/DesktopTrustedCertificates';
 import {registerDisplayMediaHandlers} from '@electron/main/DisplayMedia';
@@ -69,6 +75,7 @@ import {initializeDockMenu} from '@electron/main/DockMenu';
 import {GATEWAY_SOCKET_ADDON_PACKAGE, loadGatewaySocketBinding} from '@electron/main/GatewaySocketNativeBoundary';
 import {cleanupGlobalShortcuts, initializeGlobalShortcuts} from '@electron/main/GlobalShortcutsIpc';
 import {
+	applyUnreadBadge,
 	cleanupGatewayTransportHandlers,
 	cleanupIpcHandlers,
 	registerDesktopAppStorageHandlers,
@@ -103,10 +110,12 @@ import {type NativeModulePreflightResult, runNativeModulePreflight} from '@elect
 import {isPrivilegedRendererDocumentSender} from '@electron/main/PrivilegedRendererDocuments';
 import {settleShutdownCleanups} from '@electron/main/ShutdownCleanup';
 import {cleanupLinuxChromiumSpellcheckDictionaries} from '@electron/main/Spellcheck';
+import {isTabsModeRequested, recordTabsStartFailure, resolveTabsMode} from '@electron/main/TabsMode';
 import {registerUpdater} from '@electron/main/Updater';
 import {
 	clearSavedWindowBounds,
 	createWindow,
+	getAppContents,
 	getMainWindow,
 	hideWindow,
 	isAppDocumentWindowContents,
@@ -122,7 +131,7 @@ import {
 	DESKTOP_CAPABILITY_MANIFEST_CHANNEL,
 	type DesktopCapabilityManifest,
 } from '@fluxer/desktop_ipc/src/CapabilityManifest';
-import {DESKTOP_LAST_ROUTE_CHANNEL} from '@fluxer/desktop_ipc/src/LastRouteContract';
+import {DESKTOP_LAST_ROUTE_CHANNEL, isRestorableDesktopRoutePath} from '@fluxer/desktop_ipc/src/LastRouteContract';
 import {
 	ACTIVE_ACCOUNT_STORAGE_KEY,
 	DESKTOP_LEGACY_IMPORT_FAILURE_MARKER_KEY,
@@ -376,6 +385,7 @@ const resolveDesktopCapabilityManifest = (): DesktopCapabilityManifest => {
 			appStore: loadAppStoreAddon(),
 			gatewaySocket: loadNativeAddon(GATEWAY_SOCKET_ADDON_PACKAGE, loadGatewaySocketBinding),
 			youtubeNoCookie: true,
+			tabs: true,
 		};
 		log.info('[Capabilities] Desktop capability manifest', desktopCapabilityManifest);
 	}
@@ -440,23 +450,29 @@ export function initializeMainWindowStartup(): void {
 			.then(() => {
 				if (event.sender.isDestroyed()) return;
 				event.returnValue = hasQuitStarted()
-					? {appStore: false, gatewaySocket: false, youtubeNoCookie: true}
+					? {appStore: false, gatewaySocket: false, youtubeNoCookie: true, tabs: false}
 					: resolveDesktopCapabilityManifest();
 			})
 			.catch((error: unknown) => {
 				log.error('[Capabilities] Failed to resolve the desktop capability manifest:', error);
-				event.returnValue = {appStore: false, gatewaySocket: false, youtubeNoCookie: true};
+				event.returnValue = {appStore: false, gatewaySocket: false, youtubeNoCookie: true, tabs: false};
 			});
 	});
 	ipcMain.on(ACCOUNT_ENGINE_CHANNELS.isAvailable, (event) => {
 		void syncAnswersReady.then(() => {
 			if (event.sender.isDestroyed()) return;
-			event.returnValue = !hasQuitStarted() && isAccountEngineAvailable();
+			event.returnValue = !hasQuitStarted() && isAccountEngineAvailable() && getAccountViewRegistry() === null;
 		});
 	});
-	ipcMain.on(DESKTOP_LAST_ROUTE_CHANNEL, (_event, routePath: unknown) => {
-		recordDesktopLastRoute(app.getPath('userData'), routePath);
+	ipcMain.on(DESKTOP_LAST_ROUTE_CHANNEL, (event, routePath: unknown) => {
+		const registry = getAccountViewRegistry();
+		if (registry === null) {
+			recordDesktopLastRoute(app.getPath('userData'), routePath);
+		} else if (isRestorableDesktopRoutePath(routePath)) {
+			registry.reportLastRoute(event.sender, routePath);
+		}
 	});
+	registerDesktopTabsIpc();
 	setMainWindowFactory(() => createWindow());
 	app.on('activate', () => {
 		if (hasQuitStarted()) return;
@@ -573,7 +589,12 @@ const deferQuitForBootStateFlush = (): boolean => {
 	if (isStartupWindowPending() || mainWindow === null || mainWindow.isDestroyed()) return false;
 	bootStateQuitFlush = 'flushing';
 	const startedAt = Date.now();
-	void requestBootStateFlush(mainWindow.webContents, BOOT_STATE_QUIT_FLUSH_TIMEOUT_MS)
+	const registry = getAccountViewRegistry();
+	const flushing: Promise<unknown> =
+		registry === null
+			? requestBootStateFlush(mainWindow.webContents, BOOT_STATE_QUIT_FLUSH_TIMEOUT_MS)
+			: Promise.all([registry.flushAll(), registry.flushBootStateAll(BOOT_STATE_QUIT_FLUSH_TIMEOUT_MS)]);
+	void flushing
 		.then((result) => {
 			log.info('[Shutdown] Boot state flush before quit settled', {result, elapsedMs: Date.now() - startedAt});
 		})
@@ -671,9 +692,35 @@ export async function prepareStartupBootFrame(
 	await prepareMainWindowBootFrame(admitted ? () => takeBootFrame(userDataConfig.base, activeAccountKey) : null);
 }
 
+let startupTabsMode: Promise<boolean> | null = null;
+
+export function decideStartupTabsMode(moduleReady: Promise<void>, storageReady: Promise<unknown>): Promise<boolean> {
+	startupTabsMode ??= (async () => {
+		if (!isTabsModeRequested()) return false;
+		try {
+			await storageReady;
+			await moduleReady;
+			const storage = getDesktopAppStorage();
+			if (storage === null) return false;
+			if (await runStartupPhaseAsync('tabs-mode', resolveTabsMode)) return true;
+			await handBackStoredTabsWorkspace(storage);
+		} catch (error) {
+			log.error('[Tabs] Failed to decide on tabs, starting a single window', error);
+			recordTabsStartFailure();
+		}
+		return false;
+	})();
+	return startupTabsMode;
+}
+
+export async function readStartupBootAccountKey(storageReady: Promise<string | null>): Promise<string | null> {
+	const pointer = await storageReady;
+	return isTabsModeRequested() ? readActiveAccountKey() : pointer;
+}
+
 export async function startMainApp(
 	moduleReady: Promise<void>,
-	storageReady: Promise<unknown>,
+	storageReady: Promise<string | null>,
 	frameAdmission: Promise<void>,
 ): Promise<boolean | null> {
 	stopStartupIfQuitting();
@@ -694,7 +741,19 @@ export async function startMainApp(
 	}
 	const recoveredStorage = getDesktopAppStorage();
 	if (recoveredStorage !== null) {
-		void retainBootStateForStoredAccounts(recoveredStorage);
+		void retainStoredAccountData(recoveredStorage);
+	}
+	stopStartupIfQuitting();
+	if (recoveredStorage !== null && (await decideStartupTabsMode(moduleReady, storageReady))) {
+		try {
+			await runStartupPhaseAsync('tabs-registry', () =>
+				startAccountViewRegistry(recoveredStorage, userDataConfig.base, applyUnreadBadge),
+			);
+		} catch (error) {
+			log.error('[Tabs] Failed to start tabs, starting a single window', error);
+			recordTabsStartFailure();
+			await handBackStoredTabsWorkspace(recoveredStorage);
+		}
 	}
 	stopStartupIfQuitting();
 	try {
@@ -803,13 +862,14 @@ export async function startMainApp(
 	setOpenUrlSink(handleOpenUrl);
 	const initialTask = consumeInitialJumpListTask();
 	if (initialTask) {
-		const mainWindow = getMainWindow();
-		mainWindow?.webContents.once('did-finish-load', () => {
-			if (initialTask === 'open-settings') {
-				mainWindow.webContents.send('open-settings');
-			} else {
-				mainWindow.webContents.send('jump-list-new-dm');
-			}
+		onMainWindowReady(() => {
+			const contents = getAppContents();
+			if (contents === null || contents.isDestroyed()) return;
+			const send = (): void => {
+				contents.send(initialTask === 'open-settings' ? 'open-settings' : 'jump-list-new-dm');
+			};
+			if (contents.isLoadingMainFrame() || contents.getURL() === '') contents.once('did-finish-load', send);
+			else send();
 		});
 	}
 	const bootSession = await readBootSession();

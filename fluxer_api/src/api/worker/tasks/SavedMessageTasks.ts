@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createUserID, type UserID} from '@app/api/BrandedTypes';
-import {favoritesIsWritten, getFavoritesConfig} from '@app/api/favorites/FavoritesConfig';
+import {FAVORITES_BACKFILL_USERS_PER_SECOND} from '@app/api/favorites/FavoritesConfig';
 import {Logger} from '@app/api/Logger';
 import {
 	type BackfillCounts,
@@ -40,13 +40,10 @@ export const savedMessageIndex: WorkerTaskHandler = async (payload) => {
 };
 
 export const savedMessagesBackfillSweep: WorkerTaskHandler = async (payload) => {
-	await getWorkerDependencies().instanceConfigRepository.refreshFavoritesConfig();
-	if (!favoritesIsWritten()) return;
 	const startedAt = Date.now();
 	const cursor = SweepPayload.parse(payload).cursor;
 	let after: UserID | null = cursor ? createUserID(BigInt(cursor)) : null;
 	const service = savedMessages();
-	const perSecond = getFavoritesConfig().backfill_users_per_second;
 	let counts: BackfillCounts | undefined;
 	while (Date.now() - startedAt < SWEEP_RUN_MS) {
 		const users = await SavedMessageStore.pageIndexUsers(after);
@@ -60,7 +57,7 @@ export const savedMessagesBackfillSweep: WorkerTaskHandler = async (payload) => 
 				Logger.warn({error, userId: userId.toString()}, 'Bookmark backfill sweep could not bring a user in');
 				return counts;
 			});
-			const wait = 1000 / perSecond - (Date.now() - slot);
+			const wait = 1000 / FAVORITES_BACKFILL_USERS_PER_SECOND - (Date.now() - slot);
 			if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
 		}
 		after = users.at(-1)!;

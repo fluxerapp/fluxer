@@ -326,7 +326,6 @@ describe('account config migrations', () => {
 			await repository.updateAuthConfig({identifier_first: IdentifierFirstModes.ON});
 			await repository.setInstanceIntegrationsConfig({email: {delivery: EmailDeliveryModes.SMTP}});
 			await repository.setAccountIdentityMode(AccountIdentityModes.USERNAME, 'setup', TagStyles.RANDOM);
-			expect((await repository.getAccountIdentity()).tagStyle).toBe(TagStyles.NONE);
 			expect((await repository.getInstanceIntegrationsConfig()).email.delivery).toBe(EmailDeliveryModes.OFF);
 			expect((await repository.getAuthConfig()).identifier_first).toBe(IdentifierFirstModes.OFF);
 			expect(await repository.getEmailDeliveryState()).toBe(EmailDeliveryStates.OFF_USERNAME_MODE);

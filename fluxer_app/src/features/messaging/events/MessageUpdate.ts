@@ -7,7 +7,6 @@ import GuildMembers from '@app/features/member/state/GuildMembers';
 import MessagePollVotes from '@app/features/messaging/state/MessagePollVotes';
 import MessageReferences from '@app/features/messaging/state/MessageReferences';
 import Messages from '@app/features/messaging/state/MessagingMessages';
-import SavedMessages from '@app/features/messaging/state/SavedMessages';
 import MentionFeed from '@app/features/notification/state/MentionFeed';
 import ChannelThreads from '@app/features/threads/state/ChannelThreads';
 import CallState from '@app/features/voice/state/CallState';
@@ -41,7 +40,6 @@ export function handleMessageUpdate(data: MessageUpdatePayload, _context: Gatewa
 		ChannelThreads.ingestMessageThreads([message]);
 	}
 	MessagePollVotes.handlePollMessage(message);
-	SavedMessages.handleMessageUpdate(message);
 	ForumPosts.handleMessageUpdate(message);
 	ChannelPins.handleMessageUpdate(message);
 	Messages.handleMessageUpdate({message});

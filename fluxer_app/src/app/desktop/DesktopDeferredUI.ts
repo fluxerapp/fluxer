@@ -13,7 +13,6 @@ export {CreateDMModal} from '../../features/channel/components/modals/CreateDMMo
 export {EditGroupModal} from '../../features/channel/components/modals/EditGroupModal';
 export {GroupInvitesModal} from '../../features/channel/components/modals/GroupInvitesModal';
 export {GifPicker} from '../../features/channel/components/pickers/gif/GifPicker';
-export {MemesPicker} from '../../features/channel/components/pickers/memes/MemesPicker';
 export {StickersPicker} from '../../features/channel/components/StickersPicker';
 export {TextareaContextMenu} from '../../features/channel/components/textarea/TextareaContextMenu';
 export {ExpressionPickerSheet} from '../../features/expressions/components/modals/ExpressionPickerSheet';

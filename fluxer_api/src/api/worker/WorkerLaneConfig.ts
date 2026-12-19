@@ -43,6 +43,7 @@ const LANE_CONFIG = {
 			'closePaymentDisputeAccounts',
 			'deleteExtensionUserData',
 			'sendSystemDm',
+			'migrateTagStyle',
 			'notifyRegistrationApprovers',
 			'userProcessPendingDeletion',
 			'userProcessPendingDeletions',
@@ -79,6 +80,7 @@ const LANE_CONFIG = {
 			'favoritesGifMirror',
 			'favoritesSourcesGone',
 			'savedMessageIndex',
+			'recordPublicStats',
 		] as const,
 		retiredTasks: [
 			'sendScheduledMessage',

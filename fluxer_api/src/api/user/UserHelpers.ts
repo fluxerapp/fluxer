@@ -44,6 +44,11 @@ export function isDeletionComplete(user: Pick<User, 'flags' | 'pendingDeletionAt
 const FIELDS_CLEARED_ON_DELETION = [
 	'email',
 	'email_bounced',
+	'email_bounced_reason',
+	'email_bounced_at',
+	'email_bounced_provider',
+	'email_bounced_details',
+	'email_delivered_after_bounce_at',
 	'password_hash',
 	'password_last_changed_at',
 	'totp_secret',

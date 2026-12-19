@@ -308,6 +308,47 @@ export class AdminUserProfileService {
 		};
 	}
 
+	async clearUserEmailBounce(params: {
+		userId: UserID;
+		adminUserId: UserID;
+		auditLogReason: string;
+		acls: ReadonlySet<string>;
+	}) {
+		const {users: userRepository, cache: cacheService} = this.deps.apiContext.services;
+		const {auditService, userUpdateDeps} = this.deps;
+		const user = await userRepository.findUniqueAssert(params.userId);
+		requireGrantedTargetACLs(params.acls, user.acls);
+		const updatedUser = await userRepository.patchUpsert(
+			params.userId,
+			{
+				email_bounced: false,
+				email_bounced_reason: null,
+				email_bounced_at: null,
+				email_bounced_provider: null,
+				email_bounced_details: null,
+				email_delivered_after_bounce_at: null,
+			},
+			user.toRow(),
+		);
+		await propagateUserUpdate(userUpdateDeps, user, updatedUser);
+		await auditService.createAuditLog({
+			adminUserId: params.adminUserId,
+			targetType: 'user',
+			targetId: BigInt(params.userId),
+			action: 'clear_email_bounce',
+			auditLogReason: params.auditLogReason,
+			metadata: new Map([
+				['email', user.email ?? 'null'],
+				['was_bounced', user.emailBounced.toString()],
+				['bounce_reason', user.emailBouncedReason ?? 'null'],
+				['bounced_at', user.emailBouncedAt?.toISOString() ?? 'null'],
+			]),
+		});
+		return {
+			user: await mapUserToAdminResponse(updatedUser, cacheService, params.acls),
+		};
+	}
+
 	async changeUsername(
 		data: ChangeUsernameRequest,
 		adminUserId: UserID,

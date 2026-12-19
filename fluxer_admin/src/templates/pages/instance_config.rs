@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::{
+    acl,
     api::types::{
         AccountIdentitySettings, AppPublicConfigResponse, CaptchaProvider, CleanupMode,
         DateOfBirthPolicy, EXPERIMENT_MAX_ROLLOUT_COUNTRY_CODES, EXPERIMENT_MAX_TARGETED_USERS,
@@ -9,7 +10,7 @@ use crate::{
         GuildVisitsConfigResponse, IdentifierFirstMode, InstanceConfigResponse,
         InstanceNoticeResponse, InteractionTierMode, LastSessionCleanupMode, LimitConfigResponse,
         PremiumMode, PushRelayConfigResponse, SELF_ASSIGNABLE_ROLES_DEFAULT_SALT,
-        SelfAssignableRolesConfigResponse, VerificationBasis,
+        SelfAssignableRolesConfigResponse, TagStyleJob, VerificationBasis,
     },
     config::AdminConfig,
     middleware::auth::AuthContext,
@@ -41,22 +42,25 @@ mod experiments;
 mod integrations;
 mod media;
 mod policy;
+mod public_stats;
 mod sso;
+mod tag_style;
 
 use self::{
     accounts::{AccountsSectionInput, account_identity_section, accounts_section},
     captcha::captcha_section,
     connections::connection_providers_section,
-    experiments::{
-        domain_migration_section, favorites_section, stage_channels_section, voice_p2p_section,
-    },
+    experiments::{domain_migration_section, stage_channels_section, voice_p2p_section},
     integrations::integrations_config_section,
     media::{HostingMode, media_access_section, media_config_section},
     policy::policy_config_section,
+    public_stats::public_stats_section,
     sso::sso_config_section,
+    tag_style::{TagStyleSectionInput, tag_style_section},
 };
 
 pub use self::connections::{CONNECTION_PROVIDER_COUNT_FIELD, connection_provider_field};
+pub use self::tag_style::TAG_STYLE_SECTION_ID;
 
 pub const LOADED_CONFIG_FIELD: &str = "loaded_config";
 
@@ -76,6 +80,8 @@ impl ConfigForm<'_> {
 }
 
 pub const REGISTRATION_ALLOWED_EMAIL_DOMAINS_FIELD: &str = "registration_allowed_email_domains";
+pub const REGISTRATION_PENDING_APPROVAL_MESSAGE_FIELD: &str =
+    "registration_pending_approval_message";
 pub const SSO_ALLOWED_DOMAINS_FIELD: &str = "sso_allowed_domains";
 
 fn inherit_select(name: &str, label: &str, override_value: Option<bool>) -> Markup {
@@ -131,12 +137,19 @@ fn experiment_rollout_country_codes_field(name: &str, country_codes: &[String]) 
     }
 }
 
+#[derive(Default)]
+pub struct TagStyleJobs {
+    pub preview: Option<TagStyleJob>,
+    pub migration: Option<TagStyleJob>,
+}
+
 pub fn instance_config_page(
     config: &AdminConfig,
     auth: &AuthContext,
     csrf_token: &str,
     instance_config: Option<&InstanceConfigResponse>,
     limit_config: Option<&LimitConfigResponse>,
+    tag_style_jobs: &TagStyleJobs,
 ) -> Markup {
     let base = &config.base_path;
     let loaded = instance_config
@@ -172,6 +185,17 @@ pub fn instance_config_page(
                     html! {
                         @if instance_config.self_hosted {
                             (account_identity_section(&instance_config.account_identity))
+                            (tag_style_section(&TagStyleSectionInput {
+                                base,
+                                csrf_token,
+                                identity: &instance_config.account_identity,
+                                preview_job: tag_style_jobs.preview.as_ref(),
+                                migration_job: tag_style_jobs.migration.as_ref(),
+                                can_change: acl::has_permission(auth.acls(), acl::INSTANCE_CONFIG_UPDATE)
+                                    && acl::has_permission(auth.acls(), acl::USER_UPDATE_USERNAME)
+                                    && acl::has_permission(auth.acls(), acl::JOBS_VIEW),
+                                can_view_jobs: acl::has_permission(auth.acls(), acl::JOBS_VIEW),
+                            }))
                         }
                         (registration_config_section(
                             config,
@@ -267,6 +291,13 @@ pub fn instance_config_page(
                             ),
                     ))
                 }
+                @if instance_config.self_hosted {
+                    (config_group(
+                        "Public statistics",
+                        "User counts this instance shares with anyone, in the same format as fluxer.com.",
+                        public_stats_section(base, config_form, &instance_config.public_stats),
+                    ))
+                }
                 (config_group(
                     "Push notifications",
                     "Consent for the relay that delivers official mobile app notifications.",
@@ -300,7 +331,6 @@ pub fn instance_config_page(
                         (voice_p2p_section(base, config_form, &instance_config.voice_p2p))
                         (stage_channels_section(base, config_form, &instance_config.stage_channels))
                         (self_assignable_roles_section(base, config_form, &instance_config.self_assignable_roles))
-                        (favorites_section(base, config_form, &instance_config.favorites))
                         (experiment_delivery_section(base, config_form, &instance_config.experiment_delivery))
                         @if let Some(limit_config) = limit_config {
                             (limit_config_section(base, limit_config))

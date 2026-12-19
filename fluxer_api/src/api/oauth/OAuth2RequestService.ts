@@ -13,6 +13,7 @@ import {
 } from '@app/api/BrandedTypes';
 import type {ChannelService} from '@app/api/channel/services/ChannelService';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
+import {selfAssignableRolesActive} from '@app/api/experiment/SelfAssignableRolesGate';
 import type {GuildService} from '@app/api/guild/services/GuildService';
 import {resolveProtectedBitActor, stripThreadPermissionBits} from '@app/api/guild/services/ThreadPermissionBits';
 import {Logger} from '@app/api/Logger';
@@ -301,6 +302,11 @@ export class OAuth2RequestService {
 							throw err;
 						}
 					}
+					const botRoleGuild =
+						requestedPermissions && requestedPermissions > 0n
+							? await this.guildService.roles.assertRoleCapacity({guildId, initiatorId: params.userId})
+							: null;
+					await this.guildService.roles.deleteManagedRolesForBot({guildId, botUserId, actorId: params.userId});
 					await this.liftBotBanForInviter({guildId, botUserId, inviterId: params.userId, userPermissions});
 					await this.guildService.members.addUserToGuild({
 						userId: botUserId,
@@ -312,15 +318,20 @@ export class OAuth2RequestService {
 						requestCache: params.requestCache,
 						initiatorId: params.userId,
 					});
-					if (requestedPermissions && requestedPermissions > 0n) {
+					if (botRoleGuild && requestedPermissions) {
+						const managed = await selfAssignableRolesActive(
+							await this.apiContext.services.users.findUniqueAssert(params.userId),
+							botRoleGuild.features,
+						);
 						const role = await this.guildService.roles.systemCreateRole({
 							initiatorId: params.userId,
 							guildId,
 							data: {
-								name: `${application.name}`,
+								name: application.name,
 								color: 0,
 								permissions: requestedPermissions,
 							},
+							managedBotId: managed ? botUserId : null,
 						});
 						await this.guildService.members.systemAddMemberRole({
 							targetId: botUserId,
@@ -328,6 +339,7 @@ export class OAuth2RequestService {
 							roleId: createRoleID(BigInt(role.id)),
 							initiatorId: params.userId,
 							requestCache: params.requestCache,
+							allowManaged: true,
 						});
 					}
 				} else if (channelId) {

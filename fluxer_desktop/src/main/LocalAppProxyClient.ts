@@ -43,6 +43,7 @@ class LocalAppProxyResponseHeadersDeadlineError extends Error {
 interface DesktopLocalAppProxyClientDependencies {
 	readonly outboundHTTP: DesktopOutboundHTTP;
 	readonly traffic: LocalAppProxyTraffic;
+	readonly progressScope: string;
 }
 
 interface LocalAppProxyFetchRequest {
@@ -94,13 +95,13 @@ class LocalAppProxyUnsupportedContentEncodingError extends Error {
 	}
 }
 
-const uploadProgressSubscribers = new Set<Electron.WebContents>();
+const uploadProgressSubscribers = new Map<Electron.WebContents, string>();
 
-export function addLocalAppUploadProgressSubscriber(subscriber: Electron.WebContents): void {
+export function addLocalAppUploadProgressSubscriber(subscriber: Electron.WebContents, progressScope: string): void {
 	if (subscriber.isDestroyed() || uploadProgressSubscribers.has(subscriber)) {
 		return;
 	}
-	uploadProgressSubscribers.add(subscriber);
+	uploadProgressSubscribers.set(subscriber, progressScope);
 	subscriber.once('destroyed', () => {
 		uploadProgressSubscribers.delete(subscriber);
 	});
@@ -110,17 +111,13 @@ export function clearLocalAppUploadProgressSubscribers(): void {
 	uploadProgressSubscribers.clear();
 }
 
-export function emitLocalAppUploadFailure(uploadId: string | null): void {
-	if (uploadId == null) {
-		return;
-	}
-	emitLocalAppUploadProgress({uploadId, loaded: 0, total: null, done: true, failed: true});
-}
-
-function emitLocalAppUploadProgress(progress: DesktopLocalAppUploadProgress): void {
-	for (const subscriber of [...uploadProgressSubscribers]) {
+function emitLocalAppUploadProgress(progressScope: string, progress: DesktopLocalAppUploadProgress): void {
+	for (const [subscriber, subscriberScope] of [...uploadProgressSubscribers]) {
 		if (subscriber.isDestroyed()) {
 			uploadProgressSubscribers.delete(subscriber);
+			continue;
+		}
+		if (subscriberScope !== progressScope) {
 			continue;
 		}
 		subscriber.send(LOCAL_APP_UPLOAD_PROGRESS_CHANNELS.progress, progress);
@@ -130,13 +127,22 @@ function emitLocalAppUploadProgress(progress: DesktopLocalAppUploadProgress): vo
 export class DesktopLocalAppProxyClient {
 	private readonly outboundHTTP: DesktopOutboundHTTP;
 	private readonly responseHeadersDeadlineMs: number | null;
+	private readonly progressScope: string;
 
 	public constructor(dependencies: DesktopLocalAppProxyClientDependencies) {
 		this.outboundHTTP = dependencies.outboundHTTP;
+		this.progressScope = dependencies.progressScope;
 		this.responseHeadersDeadlineMs =
 			dependencies.traffic === LocalAppProxyTraffic.REMOTE_RESOURCE
 				? LOCAL_APP_PROXY_RESOURCE_RESPONSE_HEADERS_DEADLINE_MS
 				: null;
+	}
+
+	public emitUploadFailure(uploadId: string | null): void {
+		if (uploadId == null) {
+			return;
+		}
+		emitLocalAppUploadProgress(this.progressScope, {uploadId, loaded: 0, total: null, done: true, failed: true});
 	}
 
 	public async fetch(request: LocalAppProxyFetchRequest): Promise<Response> {
@@ -161,7 +167,7 @@ export class DesktopLocalAppProxyClient {
 		const target = new URL(request.targetURL);
 		const body = requestHasBody(request.method) ? request.body : null;
 		const outboundRequest: DesktopOutboundHTTPRequest = {
-			body: body == null ? null : instrumentedRequestBody(body, request),
+			body: body == null ? null : instrumentedRequestBody(body, request, this.progressScope),
 			expectedOrigin: target.origin,
 			headers: outboundHeaders(request.headers, request.acceptEncoding, body == null ? null : request.uploadTotalBytes),
 			maximumRequestBodyBytes: LOCAL_APP_PROXY_REQUEST_BODY_MAX_BYTES,
@@ -230,6 +236,7 @@ function outboundHeaders(
 function instrumentedRequestBody(
 	body: ReadableStream<Uint8Array>,
 	request: LocalAppProxyFetchRequest,
+	progressScope: string,
 ): ReadableStream<Uint8Array> {
 	const uploadId = request.uploadId;
 	if (uploadId == null) {
@@ -248,12 +255,12 @@ function instrumentedRequestBody(
 				if (loaded - lastEmittedBytes >= UPLOAD_PROGRESS_MIN_BYTES || elapsed >= UPLOAD_PROGRESS_MIN_INTERVAL_MS) {
 					lastEmittedBytes = loaded;
 					lastEmittedAt = now;
-					emitLocalAppUploadProgress({uploadId, loaded, total, done: false, failed: false});
+					emitLocalAppUploadProgress(progressScope, {uploadId, loaded, total, done: false, failed: false});
 				}
 				controller.enqueue(chunk);
 			},
 			flush() {
-				emitLocalAppUploadProgress({uploadId, loaded, total, done: true, failed: false});
+				emitLocalAppUploadProgress(progressScope, {uploadId, loaded, total, done: true, failed: false});
 			},
 		}),
 	);

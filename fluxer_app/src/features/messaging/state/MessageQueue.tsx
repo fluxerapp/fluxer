@@ -131,7 +131,6 @@ interface SendMessagePayload extends BaseMessagePayload {
 	allowedMentions?: AllowedMentions;
 	messageReference?: MessageReference;
 	flags?: number;
-	favoriteMemeId?: string;
 	stickers?: Array<MessageStickerItem>;
 	poll?: MessageCreatePoll;
 	tts?: boolean;
@@ -736,12 +735,8 @@ class MessageQueue extends Queue<MessageQueuePayload, RestResponse<Message> | un
 		}
 	}
 
-	async prepareAttachmentsForSend(params: {
-		channelId: string;
-		nonce: string;
-		favoriteMemeId?: string;
-	}): Promise<PreparedSendAttachments | null> {
-		const {channelId, nonce, favoriteMemeId} = params;
+	async prepareAttachmentsForSend(params: {channelId: string; nonce: string}): Promise<PreparedSendAttachments | null> {
+		const {channelId, nonce} = params;
 		if (ThreadGuilds.purgedThreadIds.has(channelId)) {
 			this.discardPurgedThreadSend(nonce);
 			return null;
@@ -749,7 +744,7 @@ class MessageQueue extends Queue<MessageQueuePayload, RestResponse<Message> | un
 		const abortController = new AbortController();
 		this.abortControllers.set(nonce, abortController);
 		try {
-			const {attachments: rawAttachments, files} = await prepareAttachmentsForNonce(nonce, favoriteMemeId);
+			const {attachments: rawAttachments, files} = await prepareAttachmentsForNonce(nonce);
 			if (!files?.length || !rawAttachments?.length) {
 				return {attachments: rawAttachments, files};
 			}
@@ -905,7 +900,6 @@ class MessageQueue extends Queue<MessageQueuePayload, RestResponse<Message> | un
 			allowedMentions: payload.allowedMentions,
 			messageReference: payload.messageReference,
 			flags: payload.flags,
-			favoriteMemeId: payload.favoriteMemeId,
 			stickers: payload.stickers,
 			poll: payload.poll,
 			tts: payload.tts,

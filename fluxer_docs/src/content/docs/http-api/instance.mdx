@@ -227,6 +227,7 @@ Check `services.gif_enabled` before you show a GIF picker.
 | --- | --- | --- |
 | mode | string | The [registration mode](#registration-modes) |
 | admin_registration_urls_enabled | boolean | Whether [register an account](/http-api/authentication/#register-an-account) accepts an admin-issued `registration_url_code`, which works even while `mode` is `closed` |
+| pending_approval_message | ?string | Plain text to show while a new account waits for approval, or null for the default text |
 
 ### Registration modes
 
@@ -311,7 +312,7 @@ Use the resolved values to show limits in your UI. The API still checks every li
 | --- | --- | --- |
 | id | string | The rule ID |
 | filters? | [limit filters](#limit-filters-object) object | What selects the rule, omitted when it always matches |
-| overrides | map[string, integer] | Values keyed by [limit key](#limit-keys). Negative values are ignored |
+| overrides | map[string, integer] | Values keyed by [limit key](#limit-keys). Negative values are ignored. Every rule also has `max_bookmarks` and `max_favorite_memes` set to 1000000 for older clients. Neither is a limit any more |
 
 ### Example
 
@@ -345,7 +346,7 @@ A `feature_` key is `1` when the feature is available and `0` when it isn't. The
 | --- | --- |
 | avatar_max_size | Maximum avatar upload size in bytes, up to 104857600 (user) |
 | emoji_max_size | Maximum emoji upload size in bytes, up to 104857600 (guild) |
-| feature_animated_avatar | Animated avatar uploads (user) |
+| feature_animated_avatar | Animated avatar uploads, globally and per guild (user) |
 | feature_animated_banner | Animated banner uploads (user) |
 | feature_custom_discriminator | Choosing a custom discriminator, ignored with the `none` tag style (user) |
 | feature_custom_notification_sounds | Custom notification sounds (user) |
@@ -353,21 +354,19 @@ A `feature_` key is `1` when the feature is available and `0` when it isn't. The
 | feature_global_expressions | Using expressions in every guild (user) |
 | feature_guild_create | Creating communities while the instance restricts it (user) |
 | feature_higher_video_quality | Screen shares up to 2160p at 120 FPS and cameras up to 1080p, even when the `max_screen_share_resolution`, `max_screen_share_frame_rate` and `max_camera_resolution` limits are lower (user) |
-| feature_per_guild_profiles | A different profile in each guild (user) |
+| feature_per_guild_profiles | A different banner, bio and accent colour in each guild (user) |
 | feature_voice_entrance_sounds | A sound when joining voice (user) |
 | guild_visit_history_days_unverified | Days of history an unverified account sees while [visiting](/http-api/guilds/#visiting-guilds) a guild (user) |
 | max_attachment_file_size | Maximum size of each attachment in bytes (user and guild) |
 | max_attachments_per_message | Maximum attachments per message (user and guild) |
 | max_bio_length | Maximum characters in a bio, 320 by default and at most 1000 (user) |
-| max_bookmarks | Maximum bookmarked messages (user) |
 | max_bot_attachment_file_size | Maximum size of each attachment a bot uploads in bytes, 52428800 by default. A bot gets the lower of this and `max_attachment_file_size` (user and guild) |
 | max_camera_resolution | Tallest camera video in pixels, 720 or 1080 (user) |
 | max_channels_per_category | Maximum channels per category (guild) |
 | max_custom_backgrounds | Maximum custom profile backgrounds (user) |
 | max_embeds_per_message | Maximum embeds per message (user and guild) |
 | max_favorite_meme_tags | Maximum meme tags to track (user) |
-| max_favorite_memes | Maximum favourite memes (user) |
-| max_group_dm_recipients | Maximum members per group direct message (user) |
+| max_group_dm_recipients | Maximum members per group direct message, 100 by default (user) |
 | max_group_dms_per_user | Maximum group direct messages a user can own (user) |
 | max_guild_channels | Maximum channels per guild, counting forum and media channels but not threads (guild) |
 | max_guild_emojis | Maximum emojis per guild (guild) |
@@ -644,7 +643,7 @@ Sets how people sign in on a new self-hosted instance and, for `email`, whether 
 | Field | Type | Description |
 | --- | --- | --- |
 | mode | string | The [account identity mode](#account-identity-modes) |
-| tag_style? | string | One of the [tag styles](#tag-styles), `none` by default and always `none` for `username` |
+| tag_style? | string | One of the [tag styles](#tag-styles), `none` by default |
 | setup_token? | ?string | The setup token (1-256 characters) |
 
 ### Response
@@ -652,7 +651,7 @@ Sets how people sign in on a new self-hosted instance and, for `email`, whether 
 | Status | Body | Condition |
 | --- | --- | --- |
 | 200 | [account identity](#account-identity-object) object | The sign-in method was saved |
-| 400 | [error response](/http-api/#error-response) | `TAG_STYLE_REQUIRES_EMAIL_SIGN_IN` for `random` with `username`, or the setup token is missing or wrong |
+| 400 | [error response](/http-api/#error-response) | The setup token is missing or wrong |
 | 409 | [error response](/http-api/#error-response) | `ACCOUNT_IDENTITY_LOCKED` when the sign-in method can no longer change |
 | 423 | [error response](/http-api/#error-response) | `GENERAL_ERROR` when another registration or setup call held the setup lock for 15 seconds. Retry after `Retry-After` |
 | 429 | [rate limit response](/topics/rate-limits/#rate-limit-response-object) | Too many requests, or too many wrong tokens from your IP address |

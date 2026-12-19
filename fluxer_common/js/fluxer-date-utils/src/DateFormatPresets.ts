@@ -2,6 +2,7 @@
 
 import {type TimestampFormatType, TimestampFormatTypes} from '@fluxer/constants/src/UserConstants';
 import {getDateFormatter} from '@fluxer/date_utils/src/DateFormatterCache';
+import {getHourOption} from '@fluxer/date_utils/src/DateHourCycle';
 import {parseDate} from '@fluxer/date_utils/src/DateParsing';
 import type {DateInput} from '@fluxer/date_utils/src/DateTypes';
 
@@ -47,7 +48,7 @@ export function formatPresetTime(
 ): string {
 	const isIso = preset === TimestampFormatTypes.ISO_8601;
 	return getDateFormatter(locale, {
-		hour: isIso ? '2-digit' : 'numeric',
+		hour: isIso ? '2-digit' : getHourOption(hour12),
 		minute: '2-digit',
 		...(withSeconds ? {second: '2-digit'} : {}),
 		hour12,

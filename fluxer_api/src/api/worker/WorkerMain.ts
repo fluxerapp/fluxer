@@ -8,6 +8,7 @@ import {
 } from '@app/api/database/capture/CassandraWriteCaptureLifecycle';
 import {ensurePostgresKvSchema, PostgresKvQueryExecutor} from '@app/api/database/PostgresKvQueryExecutor';
 import {startEmailOutboxSampler} from '@app/api/email/EmailOutboxSampler';
+import {finalizeFavorites} from '@app/api/favorites/FavoritesFinalize';
 import {queueSendPollsBackfill} from '@app/api/guild/services/PollPermissionBackfill';
 import {
 	productEventSpoolEnabled,
@@ -35,6 +36,7 @@ import {
 	getInstanceConfigRepository,
 	getLimitConfigService,
 } from '@app/api/middleware/ServiceSingletons';
+import {publicStatsAvailable} from '@app/api/public_stats/PublicStatsStore';
 import {initializeSearch, shutdownSearch} from '@app/api/SearchFactory';
 import {getStripeClient} from '@app/api/stripe/StripeClient';
 import {awaitAll} from '@app/api/utils/ConcurrencyUtils';
@@ -104,6 +106,10 @@ function registerCronJobs(cron: CronScheduler, jobsStreamMaxAgeMs: number, kvCli
 		);
 	}
 	cron.upsert('prunePostgresKvTtl', 'prunePostgresKvTtl', {}, '0 */5 * * * *', {ledger: false});
+	cron.upsert('recordPublicStats', 'recordPublicStats', {}, '0 * * * * *', {
+		ledger: false,
+		enabled: async () => publicStatsAvailable() && (await getInstanceConfigRepository().getPublicStatsConfig()).enabled,
+	});
 	cron.upsert('sweepFilesystemStorage', 'sweepFilesystemStorage', {}, '15 */10 * * * *', {
 		ledger: false,
 		enabled: () => Config.storage.backend === 'filesystem',
@@ -238,6 +244,9 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 		} catch (error) {
 			Logger.warn({err: error}, 'Failed to normalise stored instance branding assets');
 		}
+		await finalizeFavorites(getInstanceConfigRepository()).catch((error: unknown) => {
+			Logger.warn({err: error}, 'Failed to move Favorites to its final state');
+		});
 		const emailLane = activeWorkerLanes.find((lane) => lane.name === 'email');
 		if (emailLane) {
 			stopEmailOutboxSampler = startEmailOutboxSampler(queue, emailLane.consumerName, dependencies.cacheService);

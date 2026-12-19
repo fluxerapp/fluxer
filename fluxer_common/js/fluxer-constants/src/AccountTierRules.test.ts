@@ -10,11 +10,7 @@ import {
 	RegistrationModes,
 	VerificationBases,
 } from '@fluxer/constants/src/AccountConfigConstants';
-import {
-	AccountIdentityModes,
-	normalizeAccountIdentity,
-	TagStyles,
-} from '@fluxer/constants/src/AccountIdentityConstants';
+import {AccountIdentityModes} from '@fluxer/constants/src/AccountIdentityConstants';
 import {
 	AccountTiers,
 	AccountVerificationNeeds,
@@ -689,21 +685,6 @@ describe('requiresLocalCredential', () => {
 		['username', 'off_incomplete', true, true],
 	] as const)('%s %s proven=%s needs credentials: %s', (identityMode, deliveryState, emailProven, expected) => {
 		expect(requiresLocalCredential({identityMode, deliveryState, emailProven})).toBe(expected);
-	});
-});
-
-describe('normalizeAccountIdentity', () => {
-	it('drops the tag on username instances and keeps it on email instances', () => {
-		for (const tagStyle of Object.values(TagStyles)) {
-			expect(normalizeAccountIdentity(AccountIdentityModes.USERNAME, tagStyle)).toEqual({
-				mode: AccountIdentityModes.USERNAME,
-				tagStyle: TagStyles.NONE,
-			});
-			expect(normalizeAccountIdentity(AccountIdentityModes.EMAIL, tagStyle)).toEqual({
-				mode: AccountIdentityModes.EMAIL,
-				tagStyle,
-			});
-		}
 	});
 });
 

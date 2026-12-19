@@ -192,9 +192,8 @@ export const ErrorCodeToI18nKey = {
 	[ValidationErrorCodes.PASSWORD_LENGTH_INVALID]: 'limits.string_length_invalid',
 	[ValidationErrorCodes.INVALID_ROLE_ID]: 'roles.invalid_role_id',
 	[ValidationErrorCodes.DUPLICATE_SELF_ASSIGNABLE_ROLE]: 'roles.duplicate_self_assignable_role',
-	[ValidationErrorCodes.SELF_ASSIGNABLE_ROLE_HAS_ELEVATED_PERMISSIONS]:
-		'roles.self_assignable_role_has_elevated_permissions',
-	[ValidationErrorCodes.SELF_ASSIGNABLE_ROLE_ABOVE_MODERATOR_ROLES]: 'roles.self_assignable_role_above_moderator_roles',
+	[ValidationErrorCodes.SELF_ASSIGNABLE_ROLE_ABOVE_EDITOR]: 'roles.self_assignable_role_above_editor',
+	[ValidationErrorCodes.SELF_ASSIGNABLE_ROLE_MANAGED]: 'roles.self_assignable_role_managed',
 	[ValidationErrorCodes.COLOR_VALUE_TOO_HIGH]: 'colors.color_value_too_high',
 	[ValidationErrorCodes.COLOR_VALUE_TOO_LOW]: 'colors.color_value_too_low',
 	[ValidationErrorCodes.GUILD_ID_REQUIRED_FOR_SEARCH_INDEX]: 'admin_and_system.guild_id_required_for_search_index',
@@ -231,10 +230,8 @@ export const ErrorCodeToI18nKey = {
 	[APIErrorCodes.IP_BAN_LINKED_TO_DECISION]: 'moderation_and_reports.ip_ban_linked_to_decision',
 	[APIErrorCodes.MAX_APPLICATIONS]: 'misc_limits.max_applications_reached',
 	[APIErrorCodes.MAX_BADGES]: 'misc_limits.max_badges_reached',
-	[APIErrorCodes.MAX_BOOKMARKS]: 'misc_limits.max_bookmarks_reached',
 	[APIErrorCodes.MAX_CATEGORY_CHANNELS]: 'misc_limits.max_category_channels_reached',
 	[APIErrorCodes.MAX_EMOJIS]: 'invites_and_packs.max_emojis_reached',
-	[APIErrorCodes.MAX_FAVORITE_MEMES]: 'media_and_memes.max_favorite_memes_reached',
 	[APIErrorCodes.MAX_FRIENDS]: 'misc_limits.max_friends_reached',
 	[APIErrorCodes.GROUP_DM_RECIPIENTS_NOT_ADDABLE]: 'channels_and_guilds.group_dm_recipients_not_addable',
 	[APIErrorCodes.GROUP_DM_MATURE_CONTENT_INELIGIBLE]: 'channels_and_guilds.group_dm_mature_content_ineligible',
@@ -245,6 +242,8 @@ export const ErrorCodeToI18nKey = {
 	[APIErrorCodes.MAX_GUILD_ROLES]: 'channels_and_guilds.max_guild_roles_reached',
 	[APIErrorCodes.MAX_SELF_ASSIGNED_ROLES]: 'roles.max_self_assigned_roles_reached',
 	[APIErrorCodes.SELF_ASSIGNABLE_ROLES_UNAVAILABLE]: 'roles.self_assignable_roles_unavailable',
+	[APIErrorCodes.MANAGED_ROLE_CANNOT_BE_ASSIGNED]: 'roles.managed_role_cannot_be_assigned',
+	[APIErrorCodes.MANAGED_ROLE_CANNOT_BE_DELETED]: 'roles.managed_role_cannot_be_deleted',
 	[APIErrorCodes.MAX_GUILDS]: 'channels_and_guilds.max_guilds_reached',
 	[APIErrorCodes.MAX_INVITES]: 'misc_limits.max_invites_reached',
 	[APIErrorCodes.MAX_REACTIONS]: 'stickers_and_emojis.max_reactions_reached',
@@ -522,7 +521,6 @@ export const ErrorCodeToI18nKey = {
 	[ValidationErrorCodes.DISCRIMINATOR_INVALID_FORMAT]: 'usernames_and_tags.discriminator_invalid_format',
 	[ValidationErrorCodes.DISCRIMINATOR_NOT_SUPPORTED_ON_INSTANCE]:
 		'usernames_and_tags.discriminator_not_supported_on_instance',
-	[ValidationErrorCodes.TAG_STYLE_REQUIRES_EMAIL_SIGN_IN]: 'usernames_and_tags.tag_style_requires_email_sign_in',
 	[ValidationErrorCodes.INSTANT_ACCOUNTS_REQUIRE_CAPTCHA]: 'admin_and_system.instant_accounts_require_captcha',
 	[ValidationErrorCodes.CAPTCHA_REQUIRED_BY_INSTANT_ACCOUNTS]: 'admin_and_system.captcha_required_by_instant_accounts',
 	[ValidationErrorCodes.IDENTIFIER_FIRST_REQUIRES_EMAIL_IDENTITY]:
@@ -756,5 +754,4 @@ export const ErrorCodeToI18nKey = {
 	[APIErrorCodes.UNKNOWN_FAVORITE_ITEM]: 'favorites.unknown_item',
 	[APIErrorCodes.FAVORITE_ITEM_UNAVAILABLE]: 'favorites.item_unavailable',
 	[APIErrorCodes.FAVORITE_FILE_MISMATCH]: 'favorites.file_mismatch',
-	[APIErrorCodes.FAVORITES_UNAVAILABLE]: 'favorites.unavailable',
 } as const satisfies Record<AllErrorCodes, ErrorI18nKey>;

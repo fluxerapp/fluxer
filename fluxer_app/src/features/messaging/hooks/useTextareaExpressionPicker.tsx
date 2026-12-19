@@ -4,7 +4,6 @@ import ExpressionPicker from '@app/features/emoji/state/ExpressionPicker';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import type {ExpressionPickerTabType} from '@app/features/expressions/components/popouts/ExpressionPickerPopout';
 import {ExpressionPickerPopout} from '@app/features/expressions/components/popouts/ExpressionPickerPopout';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {useLatestRef} from '@app/features/messaging/components/modals/media_modal/pan_zoom/useLatestRef';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import * as PopoutCommands from '@app/features/ui/commands/PopoutCommands';
@@ -40,7 +39,6 @@ export const useTextareaExpressionPicker = ({
 	const [sheetOpen, setSheetOpen] = useState(false);
 	const onEmojiSelectRef = useLatestRef(onEmojiSelect);
 	const mobileLayoutEnabled = MobileLayout.enabled;
-	const favoritesEnabled = FavoritesRollout.enabled;
 	const toggleExpressionPicker = useCallback(
 		(tab: ExpressionPickerTabType) => {
 			if (!enabled) return;
@@ -60,7 +58,6 @@ export const useTextareaExpressionPicker = ({
 			return;
 		}
 		if (mobileLayoutEnabled) {
-			if (!favoritesEnabled) return;
 			return reaction(() => ExpressionPicker.isOpenFor(channelId), setSheetOpen, {fireImmediately: true});
 		}
 		const popoutKey = `expression-picker-${channelId}`;
@@ -114,7 +111,6 @@ export const useTextareaExpressionPicker = ({
 		channelId,
 		enabled,
 		mobileLayoutEnabled,
-		favoritesEnabled,
 		onEmojiSelectRef,
 		expressionPickerTriggerRef,
 		invisibleExpressionPickerTriggerRef,
@@ -128,9 +124,9 @@ export const useTextareaExpressionPicker = ({
 		});
 	}, [channelId, toggleExpressionPicker]);
 	const closeExpressionPickerSheet = useCallback(() => {
-		if (favoritesEnabled) ExpressionPicker.closeFor(channelId);
+		ExpressionPicker.closeFor(channelId);
 		setSheetOpen(false);
-	}, [favoritesEnabled, channelId]);
+	}, [channelId]);
 	return {
 		expressionPickerOpen: mobileLayoutEnabled ? sheetOpen : ExpressionPicker.isOpenFor(channelId),
 		closeExpressionPicker: closeExpressionPickerSheet,

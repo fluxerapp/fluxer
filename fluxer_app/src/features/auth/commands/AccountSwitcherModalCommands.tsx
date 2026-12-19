@@ -4,6 +4,11 @@ import type {
 	AccountSwitcherInitialView,
 	AccountSwitcherModalProps,
 } from '@app/features/auth/components/accounts/AccountSwitcherModal';
+import {
+	desktopTabsLayout,
+	getDesktopTabsBridge,
+	isDesktopTabsActive,
+} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {loadLazyModule} from '@app/features/platform/utils/LazyModuleLoader';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
@@ -31,7 +36,16 @@ function resolveProps(options: AccountSwitcherOpenOptions): AccountSwitcherModal
 	};
 }
 
+function routeToDesktopTabs(options: AccountSwitcherOpenOptions): boolean {
+	const bridge = getDesktopTabsBridge();
+	if (bridge === null || !isDesktopTabsActive() || options.initialReloginAccount != null) return false;
+	if (desktopTabsLayout.hasAccountsMenu) bridge.showAccountsMenu();
+	else bridge.addAccount();
+	return true;
+}
+
 export function openAccountSwitcherModal(options: AccountSwitcherOpenOptions = {}, key: string | null = null): void {
+	if (routeToDesktopTabs(options)) return;
 	const props = resolveProps(options);
 	openSerial += 1;
 	const instanceKey = openSerial;

@@ -49,7 +49,7 @@
 		"expiry": "Ky kod skadon pas {minutes, plural, one {# minute} other {# minutash}}.",
 		"footer_reason": "E more këtë email sepse kjo adresë u vendos në një formular raportimi sipas Aktit për Shërbimet Digjitale në {product_name}.",
 		"intro": "Përdor këtë kod për t'ia dërguar {product_name} raportimin tënd sipas Aktit për Shërbimet Digjitale.",
-		"note": "Nëse nuk e kërkove ti këtë, mund ta shpërfillësh këtë email.",
+		"note": "Nëse nuk e kërkove ti këtë, mund ta shpërfillësh këtë email.\nNuk ke nevojë t'i përgjigjesh këtij emaili.",
 		"signoff": "Ekipi i sigurisë i {product_name}",
 		"subject": "Kodi yt në {product_name} për një raportim sipas DSA"
 	},
@@ -57,7 +57,7 @@
 		"expiry": "Ky kod skadon pas {minutes, plural, one {# minute} other {# minutash}}.",
 		"footer_reason": "E more këtë email sepse kjo adresë u vendos si emaili i ri i një llogarie në {product_name}.",
 		"intro": "Shkruaj këtë kod në aplikacion për të konfirmuar adresën tënde të re të emailit.",
-		"note": "Nëse nuk e kërkove ti këtë, mund ta shpërfillësh këtë email.",
+		"note": "Nëse nuk e kërkove ti këtë, mund ta shpërfillësh këtë email.\nNuk ke nevojë t'i përgjigjesh këtij emaili.",
 		"signoff": "Ekipi i {product_name}",
 		"subject": "Konfirmo adresën tënde të re të emailit në {product_name}"
 	},
@@ -65,7 +65,7 @@
 		"expiry": "Ky kod skadon pas {minutes, plural, one {# minute} other {# minutash}}.",
 		"footer_reason": "E more këtë email sepse dikush kërkoi të ndryshojë adresën e emailit të llogarisë sate në {product_name}.",
 		"intro": "Për të ndryshuar adresën e emailit të llogarisë sate në {product_name}, shkruaj këtë kod në aplikacion.",
-		"note": "Nëse nuk e kërkove ti këtë, ndrysho fjalëkalimin tani.",
+		"note": "Nëse nuk e kërkove ti këtë, ndrysho fjalëkalimin tani.\nNuk ke nevojë t'i përgjigjesh këtij emaili.",
 		"signoff": "Ekipi i {product_name}",
 		"subject": "Konfirmo ndryshimin e emailit në {product_name}"
 	},
@@ -73,9 +73,9 @@
 		"cta": "Anuloje dhe siguro llogarinë time",
 		"footer_reason": "E more këtë email sepse kjo ishte adresa e emailit e llogarisë sate në {product_name} para ndryshimit.",
 		"intro": "Adresa e emailit e llogarisë sate në {product_name} u ndryshua.",
-		"lead": "Nëse nuk e bëre ti këtë, anuloje ndryshimin dhe siguro llogarinë.",
+		"lead": "Nëse nuk e bëre ti këtë, kliko butonin më poshtë për të anuluar ndryshimin dhe për të siguruar llogarinë.",
 		"new_email_label": "Adresa e re e emailit",
-		"note": "Kjo rikthen adresën e mëparshme të emailit, të nxjerr nga llogaria kudo, çaktivizon vërtetimin me dy faktorë dhe të kërkon të vendosësh një fjalëkalim të ri.",
+		"note": "Kjo rikthen adresën e mëparshme të emailit, të nxjerr nga llogaria kudo, çaktivizon vërtetimin me dy faktorë dhe të kërkon të vendosësh një fjalëkalim të ri.\nNëse e bëre ti këtë ndryshim, nuk ke nevojë të bësh asgjë dhe as t'i përgjigjesh këtij emaili.",
 		"signoff": "Ekipi i sigurisë i {product_name}",
 		"subject": "Adresa e emailit në {product_name} u ndryshua"
 	},
@@ -83,8 +83,8 @@
 		"cta": "Konfirmo adresën e emailit",
 		"expiry": "Kjo lidhje skadon pas 24 orësh.",
 		"footer_reason": "E more këtë email sepse kjo adresë u përdor për një llogari në {product_name}.",
-		"intro": "Konfirmo këtë adresë emaili për të përfunduar konfigurimin e llogarisë sate në {product_name}.",
-		"note": "Nëse nuk krijove një llogari në {product_name}, mund ta shpërfillësh këtë email.",
+		"intro": "Kliko butonin më poshtë për të konfirmuar adresën e emailit dhe për të përfunduar konfigurimin e llogarisë sate në {product_name}.",
+		"note": "Nëse nuk krijove një llogari në {product_name}, mund ta shpërfillësh këtë email.\nNuk ke nevojë t'i përgjigjesh këtij emaili.",
 		"signoff": "Ekipi i {product_name}",
 		"subject": "Konfirmo adresën e emailit në {product_name}"
 	},
@@ -92,7 +92,7 @@
 		"expiry": "Ky kod skadon pas {minutes, plural, one {# minute} other {# minutash}}.",
 		"footer_reason": "E more këtë email sepse kjo adresë u shtua në një llogari në {product_name}.",
 		"intro": "Shkruaj këtë kod në aplikacion për të konfirmuar adresën e emailit.",
-		"note": "Mos ia jep këtë kod askujt. Stafi i {product_name} nuk do ta kërkojë kurrë. Nëse nuk e shtove këtë adresë emaili në një llogari, mund ta shpërfillësh këtë email.",
+		"note": "Mos ia jep këtë kod askujt. Stafi i {product_name} nuk do ta kërkojë kurrë. Nëse nuk e shtove këtë adresë emaili në një llogari, mund ta shpërfillësh këtë email.\nNuk ke nevojë t'i përgjigjesh këtij emaili.",
 		"signoff": "Ekipi i {product_name}",
 		"subject": "Kodi yt i konfirmimit të emailit në {product_name}"
 	},
@@ -157,9 +157,9 @@
 		"footer_reason": "E more këtë email sepse dikush u përpoq të hyjë në llogarinë tënde në {product_name} nga një adresë e re IP.",
 		"intro": "Dikush u përpoq të hyjë në llogarinë tënde në {product_name} nga një adresë e re IP.",
 		"ip_label": "Adresa IP",
-		"lead": "Nëse ishe ti, autorizoje këtë adresë IP.",
+		"lead": "Nëse ishe ti, kliko butonin më poshtë për të autorizuar këtë adresë IP dhe për të përfunduar hyrjen.",
 		"location_label": "Vendndodhja",
-		"note": "Nëse nuk ishe ti, ndrysho fjalëkalimin tani.",
+		"note": "Nëse nuk ishe ti, ndrysho fjalëkalimin tani.\nNuk ke nevojë t'i përgjigjesh këtij emaili.",
 		"signoff": "Ekipi i {product_name}",
 		"subject": "Autorizo një hyrje në {product_name} nga një adresë e re IP"
 	},
@@ -167,7 +167,7 @@
 		"expiry": "Ky kod skadon pas {minutes, plural, one {# minute} other {# minutash}}.",
 		"footer_reason": "E more këtë email sepse dikush kërkoi të shohë kodet rezervë të llogarisë sate në {product_name}.",
 		"intro": "Për të parë kodet rezervë në {product_name}, shkruaj këtë kod në aplikacion.",
-		"note": "Nëse nuk e kërkove ti këtë, dikush mund të ketë qasje në llogarinë tënde. Ndrysho fjalëkalimin tani.",
+		"note": "Nëse nuk e kërkove ti këtë, dikush mund të ketë qasje në llogarinë tënde. Ndrysho fjalëkalimin tani.\nNuk ke nevojë t'i përgjigjesh këtij emaili.",
 		"signoff": "Ekipi i {product_name}",
 		"subject": "Konfirmo qasjen te kodet rezervë në {product_name}"
 	},
@@ -175,7 +175,7 @@
 		"expiry": "Ky kod skadon pas {minutes, plural, one {# minute} other {# minutash}}.",
 		"footer_reason": "E more këtë email sepse dikush kërkoi të ndryshojë fjalëkalimin e llogarisë sate në {product_name}.",
 		"intro": "Për të ndryshuar fjalëkalimin në {product_name}, shkruaj këtë kod në aplikacion.",
-		"note": "Nëse nuk e kërkove ti këtë, dikush mund të ketë qasje në llogarinë tënde. Ndrysho fjalëkalimin tani dhe aktivizo vërtetimin me dy faktorë.",
+		"note": "Nëse nuk e kërkove ti këtë, dikush mund të ketë qasje në llogarinë tënde. Ndrysho fjalëkalimin tani dhe aktivizo vërtetimin me dy faktorë.\nNuk ke nevojë t'i përgjigjesh këtij emaili.",
 		"signoff": "Ekipi i {product_name}",
 		"subject": "Konfirmo ndryshimin e fjalëkalimit në {product_name}"
 	},
@@ -183,10 +183,10 @@
 		"cta": "Vendos një fjalëkalim të ri",
 		"expiry": "Kjo lidhje skadon pas 1 ore.",
 		"footer_reason": "E more këtë email sepse u kërkua rivendosja e fjalëkalimit për llogarinë tënde në {product_name}.",
-		"intro": "Kërkove të rivendosësh fjalëkalimin në {product_name}.",
+		"intro": "Kërkove të rivendosësh fjalëkalimin në {product_name}. Kliko butonin më poshtë për të vendosur një të ri.",
 		"ip_label": "Adresa IP",
 		"location_label": "Vendndodhja",
-		"note": "Nëse nuk e kërkove ti këtë, mund ta shpërfillësh këtë email.",
+		"note": "Nëse nuk e kërkove ti këtë, mund ta shpërfillësh këtë email.\nNuk ke nevojë t'i përgjigjesh këtij emaili.",
 		"signoff": "Ekipi i {product_name}",
 		"subject": "Rivendos fjalëkalimin në {product_name}"
 	},
@@ -360,7 +360,7 @@
 		"expiry": "Ky kod skadon pas {minutes, plural, one {# minute} other {# minutash}}.",
 		"footer_reason": "E more këtë email sepse një ndryshim në llogarinë tënde në {product_name} kërkoi një kod konfirmimi.",
 		"intro": "Shkruaj këtë kod në aplikacion për të konfirmuar që je ti para se të ndryshosh llogarinë.",
-		"note": "Mos ia jep këtë kod askujt. Stafi i {product_name} nuk do ta kërkojë kurrë. Nëse nuk e kërkove ti, dikush mund të jetë duke e përdorur llogarinë tënde. Dil nga çdo sesion dhe kontrollo sigurinë e llogarisë.",
+		"note": "Mos ia jep këtë kod askujt. Stafi i {product_name} nuk do ta kërkojë kurrë. Nëse nuk e kërkove ti, dikush mund të jetë duke e përdorur llogarinë tënde. Dil nga çdo sesion dhe kontrollo sigurinë e llogarisë.\nNuk ke nevojë t'i përgjigjesh këtij emaili.",
 		"signoff": "Ekipi i {product_name}",
 		"subject": "Kodi yt i konfirmimit në {product_name}"
 	},
@@ -400,7 +400,7 @@
 	"self_deletion_scheduled": {
 		"footer_reason": "E more këtë email sepse kërkove të fshish llogarinë tënde në {product_name}.",
 		"intro": "Siç kërkove, do ta fshijmë llogarinë tënde në {product_name} më {deletionDate, date, long}.",
-		"note": "Nëse nuk e kërkove ti këtë, hyr para kësaj date për ta anuluar dhe ndrysho fjalëkalimin.",
+		"note": "Nëse nuk e kërkove ti këtë, hyr para kësaj date për ta anuluar dhe ndrysho fjalëkalimin.\nNëse e kërkove ti, nuk ke nevojë të bësh asgjë dhe as t'i përgjigjesh këtij emaili.",
 		"signoff": "Ekipi i {product_name}",
 		"subject": "Llogaria jote në {product_name} do të fshihet më {deletionDate, date, long}"
 	},
@@ -410,7 +410,7 @@
 		"footer_reason": "E more këtë email sepse dikush kërkoi të hyjë në {product_name} me këtë adresë.",
 		"intro": "Përdor këtë kod për të hyrë në {product_name}.",
 		"location_label": "Kërkuar nga",
-		"note": "Mos ia jep këtë kod askujt. Stafi i {product_name} nuk do ta kërkojë kurrë. Nëse nuk u përpoqe të hysh, mund ta shpërfillësh këtë email.",
+		"note": "Mos ia jep këtë kod askujt. Stafi i {product_name} nuk do ta kërkojë kurrë. Nëse nuk u përpoqe të hysh, mund ta shpërfillësh këtë email.\nNuk ke nevojë t'i përgjigjesh këtij emaili.",
 		"signoff": "Ekipi i {product_name}",
 		"subject": "Kodi yt i hyrjes në {product_name}"
 	},
@@ -420,7 +420,7 @@
 		"footer_reason": "E more këtë email sepse dikush kërkoi të krijojë një llogari në {product_name} me këtë adresë.",
 		"intro": "Përdor këtë kod për të përfunduar krijimin e llogarisë sate në {product_name}.",
 		"location_label": "Kërkuar nga",
-		"note": "Mos ia jep këtë kod askujt. Stafi i {product_name} nuk do ta kërkojë kurrë. Nëse nuk u përpoqe të krijosh një llogari, mund ta shpërfillësh këtë email.",
+		"note": "Mos ia jep këtë kod askujt. Stafi i {product_name} nuk do ta kërkojë kurrë. Nëse nuk u përpoqe të krijosh një llogari, mund ta shpërfillësh këtë email.\nNuk ke nevojë t'i përgjigjesh këtij emaili.",
 		"signoff": "Ekipi i {product_name}",
 		"subject": "Kodi yt i regjistrimit në {product_name}"
 	}

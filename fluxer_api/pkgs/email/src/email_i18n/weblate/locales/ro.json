@@ -49,7 +49,7 @@
 		"expiry": "Acest cod expiră în {minutes, plural, one {# minut} few {# minute} other {# de minute}}.",
 		"footer_reason": "Ai primit acest e-mail deoarece această adresă a fost introdusă într-un formular de raportare conform Regulamentului privind serviciile digitale pe {product_name}.",
 		"intro": "Folosește acest cod ca să trimiți către {product_name} raportul tău conform Regulamentului privind serviciile digitale.",
-		"note": "Dacă nu ai cerut asta, poți ignora acest e-mail.",
+		"note": "Dacă nu ai cerut asta, poți ignora acest e-mail.\nNu trebuie să răspunzi la acest e-mail.",
 		"signoff": "Echipa de siguranță {product_name}",
 		"subject": "Codul tău {product_name} pentru un raport DSA"
 	},
@@ -57,7 +57,7 @@
 		"expiry": "Acest cod expiră în {minutes, plural, one {# minut} few {# minute} other {# de minute}}.",
 		"footer_reason": "Ai primit acest e-mail deoarece această adresă a fost introdusă ca noua adresă de e-mail pentru un cont {product_name}.",
 		"intro": "Introdu acest cod în aplicație ca să confirmi noua ta adresă de e-mail.",
-		"note": "Dacă nu ai cerut asta, poți ignora acest e-mail.",
+		"note": "Dacă nu ai cerut asta, poți ignora acest e-mail.\nNu trebuie să răspunzi la acest e-mail.",
 		"signoff": "Echipa {product_name}",
 		"subject": "Confirmă noua ta adresă de e-mail pentru {product_name}"
 	},
@@ -65,7 +65,7 @@
 		"expiry": "Acest cod expiră în {minutes, plural, one {# minut} few {# minute} other {# de minute}}.",
 		"footer_reason": "Ai primit acest e-mail deoarece cineva a solicitat schimbarea adresei de e-mail a contului tău {product_name}.",
 		"intro": "Ca să schimbi adresa de e-mail a contului tău {product_name}, introdu acest cod în aplicație.",
-		"note": "Dacă nu ai cerut asta, schimbă-ți parola acum.",
+		"note": "Dacă nu ai cerut asta, schimbă-ți parola acum.\nNu trebuie să răspunzi la acest e-mail.",
 		"signoff": "Echipa {product_name}",
 		"subject": "Confirmă schimbarea adresei de e-mail pentru {product_name}"
 	},
@@ -73,9 +73,9 @@
 		"cta": "Anulează și securizează contul",
 		"footer_reason": "Ai primit acest e-mail deoarece aceasta era adresa de e-mail a contului tău {product_name} înainte de modificare.",
 		"intro": "Adresa de e-mail a contului tău {product_name} a fost schimbată.",
-		"lead": "Dacă nu ai făcut tu asta, anulează schimbarea și securizează-ți contul.",
+		"lead": "Dacă nu ai făcut tu asta, apasă butonul de mai jos ca să anulezi schimbarea și să îți securizezi contul.",
 		"new_email_label": "Adresă de e-mail nouă",
-		"note": "Astfel revine adresa de e-mail anterioară, ești deconectat de peste tot, autentificarea în doi pași se dezactivează și ți se cere să setezi o parolă nouă.",
+		"note": "Astfel revine adresa de e-mail anterioară, ești deconectat de peste tot, autentificarea în doi pași se dezactivează și ți se cere să setezi o parolă nouă.\nDacă tu ai făcut această schimbare, nu trebuie să faci nimic și nici să răspunzi la acest e-mail.",
 		"signoff": "Echipa de siguranță {product_name}",
 		"subject": "Adresa de e-mail a contului tău {product_name} a fost schimbată"
 	},
@@ -83,8 +83,8 @@
 		"cta": "Confirmă adresa de e-mail",
 		"expiry": "Acest link expiră în 24 de ore.",
 		"footer_reason": "Ai primit acest e-mail deoarece această adresă a fost utilizată pentru un cont {product_name}.",
-		"intro": "Confirmă această adresă de e-mail ca să termini configurarea contului tău {product_name}.",
-		"note": "Dacă nu ai creat un cont {product_name}, poți ignora acest e-mail.",
+		"intro": "Apasă butonul de mai jos ca să confirmi adresa de e-mail și să termini configurarea contului tău {product_name}.",
+		"note": "Dacă nu ai creat un cont {product_name}, poți ignora acest e-mail.\nNu trebuie să răspunzi la acest e-mail.",
 		"signoff": "Echipa {product_name}",
 		"subject": "Confirmă-ți adresa de e-mail pentru {product_name}"
 	},
@@ -92,7 +92,7 @@
 		"expiry": "Acest cod expiră în {minutes, plural, one {# minut} few {# minute} other {# de minute}}.",
 		"footer_reason": "Ai primit acest e-mail deoarece această adresă a fost adăugată la un cont {product_name}.",
 		"intro": "Introdu acest cod în aplicație ca să îți confirmi adresa de e-mail.",
-		"note": "Nu împărtăși acest cod cu nimeni. Personalul {product_name} nu ți-l va cere niciodată. Dacă nu ai adăugat această adresă de e-mail la un cont, poți ignora acest e-mail.",
+		"note": "Nu împărtăși acest cod cu nimeni. Personalul {product_name} nu ți-l va cere niciodată. Dacă nu ai adăugat această adresă de e-mail la un cont, poți ignora acest e-mail.\nNu trebuie să răspunzi la acest e-mail.",
 		"signoff": "Echipa {product_name}",
 		"subject": "Codul tău de confirmare prin e-mail {product_name}"
 	},
@@ -157,9 +157,9 @@
 		"footer_reason": "Ai primit acest e-mail deoarece cineva a încercat să se conecteze la contul tău {product_name} de la o adresă IP nouă.",
 		"intro": "Cineva a încercat să se conecteze la contul tău {product_name} de la o adresă IP nouă.",
 		"ip_label": "Adresă IP",
-		"lead": "Dacă ai fost tu, autorizează această adresă IP.",
+		"lead": "Dacă ai fost tu, apasă butonul de mai jos ca să autorizezi această adresă IP și să finalizezi conectarea.",
 		"location_label": "Locație",
-		"note": "Dacă nu ai fost tu, schimbă-ți parola acum.",
+		"note": "Dacă nu ai fost tu, schimbă-ți parola acum.\nNu trebuie să răspunzi la acest e-mail.",
 		"signoff": "Echipa {product_name}",
 		"subject": "Autorizează o conectare la {product_name} de la o adresă IP nouă"
 	},
@@ -167,7 +167,7 @@
 		"expiry": "Acest cod expiră în {minutes, plural, one {# minut} few {# minute} other {# de minute}}.",
 		"footer_reason": "Ai primit acest e-mail deoarece cineva a solicitat vizualizarea codurilor de rezervă ale contului tău {product_name}.",
 		"intro": "Ca să vezi codurile de rezervă pentru {product_name}, introdu acest cod în aplicație.",
-		"note": "Dacă nu ai cerut asta, este posibil ca altcineva să aibă acces la contul tău. Schimbă-ți parola acum.",
+		"note": "Dacă nu ai cerut asta, este posibil ca altcineva să aibă acces la contul tău. Schimbă-ți parola acum.\nNu trebuie să răspunzi la acest e-mail.",
 		"signoff": "Echipa {product_name}",
 		"subject": "Confirmă accesul la codurile tale de rezervă pentru {product_name}"
 	},
@@ -175,7 +175,7 @@
 		"expiry": "Acest cod expiră în {minutes, plural, one {# minut} few {# minute} other {# de minute}}.",
 		"footer_reason": "Ai primit acest e-mail deoarece cineva a solicitat schimbarea parolei contului tău {product_name}.",
 		"intro": "Ca să îți schimbi parola {product_name}, introdu acest cod în aplicație.",
-		"note": "Dacă nu ai cerut asta, este posibil ca altcineva să aibă acces la contul tău. Schimbă-ți parola acum și activează autentificarea în doi pași.",
+		"note": "Dacă nu ai cerut asta, este posibil ca altcineva să aibă acces la contul tău. Schimbă-ți parola acum și activează autentificarea în doi pași.\nNu trebuie să răspunzi la acest e-mail.",
 		"signoff": "Echipa {product_name}",
 		"subject": "Confirmă schimbarea parolei pentru {product_name}"
 	},
@@ -183,10 +183,10 @@
 		"cta": "Setează o parolă nouă",
 		"expiry": "Acest link expiră într-o oră.",
 		"footer_reason": "Ai primit acest e-mail deoarece a fost solicitată o resetare a parolei pentru contul tău {product_name}.",
-		"intro": "Ai cerut resetarea parolei {product_name}.",
+		"intro": "Ai cerut resetarea parolei {product_name}. Apasă butonul de mai jos ca să setezi una nouă.",
 		"ip_label": "Adresă IP",
 		"location_label": "Locație",
-		"note": "Dacă nu ai cerut asta, poți ignora acest e-mail.",
+		"note": "Dacă nu ai cerut asta, poți ignora acest e-mail.\nNu trebuie să răspunzi la acest e-mail.",
 		"signoff": "Echipa {product_name}",
 		"subject": "Resetează-ți parola pentru {product_name}"
 	},
@@ -360,7 +360,7 @@
 		"expiry": "Acest cod expiră în {minutes, plural, one {# minut} few {# minute} other {# de minute}}.",
 		"footer_reason": "Ai primit acest e-mail deoarece o modificare a contului tău {product_name} a necesitat un cod de confirmare.",
 		"intro": "Introdu acest cod în aplicație ca să confirmi că ești tu înainte să modifici contul.",
-		"note": "Nu împărtăși acest cod cu nimeni. Personalul {product_name} nu ți-l va cere niciodată. Dacă nu l-ai cerut, este posibil ca altcineva să îți folosească contul. Deconectează-te din toate sesiunile și verifică securitatea contului.",
+		"note": "Nu împărtăși acest cod cu nimeni. Personalul {product_name} nu ți-l va cere niciodată. Dacă nu l-ai cerut, este posibil ca altcineva să îți folosească contul. Deconectează-te din toate sesiunile și verifică securitatea contului.\nNu trebuie să răspunzi la acest e-mail.",
 		"signoff": "Echipa {product_name}",
 		"subject": "Codul tău de confirmare {product_name}"
 	},
@@ -400,7 +400,7 @@
 	"self_deletion_scheduled": {
 		"footer_reason": "Ai primit acest e-mail deoarece ai solicitat ștergerea contului tău {product_name}.",
 		"intro": "Așa cum ai cerut, vom șterge contul tău {product_name} pe {deletionDate, date, long}.",
-		"note": "Dacă nu ai cerut asta, conectează-te înainte de această dată ca să anulezi ștergerea și schimbă-ți parola.",
+		"note": "Dacă nu ai cerut asta, conectează-te înainte de această dată ca să anulezi ștergerea și schimbă-ți parola.\nDacă tu ai cerut asta, nu trebuie să faci nimic și nici să răspunzi la acest e-mail.",
 		"signoff": "Echipa {product_name}",
 		"subject": "Contul tău {product_name} va fi șters pe {deletionDate, date, long}"
 	},
@@ -410,7 +410,7 @@
 		"footer_reason": "Ai primit acest e-mail deoarece cineva a solicitat conectarea la {product_name} folosind această adresă.",
 		"intro": "Folosește acest cod ca să te conectezi la {product_name}.",
 		"location_label": "Solicitat din",
-		"note": "Nu împărtăși acest cod cu nimeni. Personalul {product_name} nu ți-l va cere niciodată. Dacă nu ai încercat să te conectezi, poți ignora acest e-mail.",
+		"note": "Nu împărtăși acest cod cu nimeni. Personalul {product_name} nu ți-l va cere niciodată. Dacă nu ai încercat să te conectezi, poți ignora acest e-mail.\nNu trebuie să răspunzi la acest e-mail.",
 		"signoff": "Echipa {product_name}",
 		"subject": "Codul tău de conectare {product_name}"
 	},
@@ -420,7 +420,7 @@
 		"footer_reason": "Ai primit acest e-mail deoarece cineva a solicitat crearea unui cont {product_name} cu această adresă.",
 		"intro": "Folosește acest cod ca să termini crearea contului tău {product_name}.",
 		"location_label": "Solicitat din",
-		"note": "Nu împărtăși acest cod cu nimeni. Personalul {product_name} nu ți-l va cere niciodată. Dacă nu ai încercat să creezi un cont, poți ignora acest e-mail.",
+		"note": "Nu împărtăși acest cod cu nimeni. Personalul {product_name} nu ți-l va cere niciodată. Dacă nu ai încercat să creezi un cont, poți ignora acest e-mail.\nNu trebuie să răspunzi la acest e-mail.",
 		"signoff": "Echipa {product_name}",
 		"subject": "Codul tău de înregistrare {product_name}"
 	}

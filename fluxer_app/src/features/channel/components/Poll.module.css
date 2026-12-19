@@ -374,6 +374,10 @@
 	color: var(--text-primary);
 }
 
+.status {
+	border-radius: var(--radius-sm);
+}
+
 .separator {
 	flex: none;
 	inline-size: 0.25rem;
@@ -475,7 +479,8 @@
 
 .votesButton,
 .votesLabel,
-.footerMeta > span {
+.footerMeta > span,
+.footerMeta > time {
 	unicode-bidi: plaintext;
 }
 

@@ -13,7 +13,9 @@ import {
 	getFavoriteMemeRepository,
 	getGifService,
 	getLimitConfigService,
+	getPurgeQueue,
 	getStorageService,
+	getUnfurlerService,
 	getUserRepository,
 } from '@app/api/middleware/ServiceSingletons';
 import {mapUserSettingsToResponse} from '@app/api/user/UserMappers';
@@ -49,7 +51,9 @@ function build(): FavoritesModule {
 		snowflake,
 		gateway: getGatewayService(),
 		storage: getStorageService(),
+		purgeQueue: getPurgeQueue(),
 		media: getMediaService(),
+		unfurler: getUnfurlerService(),
 		gifService: getGifService(),
 		limitConfigService: getLimitConfigService(),
 		get channelService() {
@@ -57,7 +61,6 @@ function build(): FavoritesModule {
 		},
 		findUser,
 		ensureReady: (userId) => backfill!.ensureReady(userId),
-		afterLegacyViewChange: (row, change) => legacy.writeThrough(row, change),
 	});
 	const gifSync = new FavoritesGifSync(service, findUser, async (userId) => {
 		const settings = await getUserRepository().findSettings(userId);
@@ -84,4 +87,9 @@ export function getFavorites(channel?: ChannelService): FavoritesModule {
 	if (channel && channelServiceRef === null) channelServiceRef = channel;
 	cached ??= build();
 	return cached;
+}
+
+export function resetFavoritesForTesting(): void {
+	channelServiceRef = null;
+	cached = null;
 }

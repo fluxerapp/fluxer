@@ -9,7 +9,6 @@ import type {FavoriteItem, FavoriteItemWire} from '@app/features/favorites/model
 import FavoriteItems, {type FavoriteKindFilter} from '@app/features/favorites/state/FavoriteItems';
 import {readFavoritesCache, writeFavoritesCache} from '@app/features/favorites/state/FavoritesCache';
 import FavoritesIntro from '@app/features/favorites/state/FavoritesIntro';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {favoriteFileSize} from '@app/features/favorites/utils/FavoriteFileSize';
 import {linkTarget} from '@app/features/favorites/utils/FavoriteLinks';
 import {sameTags} from '@app/features/favorites/utils/FavoriteTags';
@@ -188,7 +187,7 @@ async function syncCollection(state: FavoritesStateResponse, force = false): Pro
 }
 
 export async function ensureLoaded(): Promise<void> {
-	if (!FavoritesRollout.enabled || FavoriteItems.state !== null) return;
+	if (FavoriteItems.state !== null) return;
 	const generation = syncGeneration;
 	try {
 		const response = await http.get<FavoritesStateResponse>(Endpoints.USER_FAVORITES_STATE(ME));
@@ -208,7 +207,7 @@ export async function retryLoad(): Promise<void> {
 
 export async function hydrateFromCache(): Promise<void> {
 	const userId = SessionManager.userId;
-	if (!FavoritesRollout.enabled || userId === null || collectionLoaded()) return;
+	if (userId === null || collectionLoaded()) return;
 	const generation = syncGeneration;
 	const cached = await readFavoritesCache(userId);
 	if (cached === null || generation !== syncGeneration || collectionLoaded()) return;
@@ -217,7 +216,7 @@ export async function hydrateFromCache(): Promise<void> {
 
 export function handleReadyState(state: FavoritesStateResponse | null | undefined): void {
 	if (state == null) {
-		if (FavoritesRollout.enabled) void ensureLoaded();
+		void ensureLoaded();
 		return;
 	}
 	void syncCollection(state);

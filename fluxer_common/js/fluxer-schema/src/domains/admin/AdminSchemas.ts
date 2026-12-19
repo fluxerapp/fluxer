@@ -37,10 +37,6 @@ import {
 	DomainMigrationConfigUpdateRequest,
 } from '@fluxer/schema/src/domains/admin/DomainMigrationSchemas';
 import {
-	FavoritesConfigResponse,
-	FavoritesConfigUpdateRequest,
-} from '@fluxer/schema/src/domains/admin/FavoritesConfigSchemas';
-import {
 	GatewayRolloutConfigResponse,
 	GatewayRolloutConfigUpdateRequest,
 } from '@fluxer/schema/src/domains/admin/GatewayRolloutSchemas';
@@ -56,6 +52,10 @@ import {
 	DistributionPricingConfigResponse,
 	DistributionPricingUpdateRequest,
 } from '@fluxer/schema/src/domains/admin/InstanceDistributionPricingSchemas';
+import {
+	PublicStatsConfigResponse,
+	PublicStatsConfigUpdateRequest,
+} from '@fluxer/schema/src/domains/admin/PublicStatsSchemas';
 import {PushRelayConfigResponse, PushRelayConfigUpdateRequest} from '@fluxer/schema/src/domains/admin/PushRelaySchemas';
 import {
 	SelfAssignableRolesConfigResponse,
@@ -655,6 +655,7 @@ const SsoConfigResponse = z.object({
 const InstanceRegistrationConfigResponse = z.object({
 	mode: InstanceRegistrationModeSchema,
 	admin_registration_urls_enabled: z.boolean(),
+	pending_approval_message: z.string().nullable(),
 	allowed_email_domains: RegistrationAllowedEmailDomainsSchema.describe(
 		'Email domains that public sign-ups and email changes must use, where an empty list allows any domain',
 	),
@@ -745,6 +746,8 @@ function isAbsoluteHttpUrl(value: string): boolean {
 }
 
 export const UPLOAD_LIMIT_MESSAGE_MAX_LENGTH = 500;
+
+const PENDING_APPROVAL_MESSAGE_MAX_LENGTH = 500;
 
 export const TRUSTED_DOMAINS_MAX = 50;
 
@@ -1083,6 +1086,14 @@ const InstanceIntegrationsResponse = z.object({
 		.describe('Profile connection providers. Always empty outside self-hosted instances'),
 });
 
+const TagStyleMigrationResponse = z.object({
+	job_id: SnowflakeStringType.nullable().describe(
+		'The job that moves accounts to the new tag style, or null before it is queued',
+	),
+	to: TagStyleSchema.describe('The tag style accounts are moving to'),
+	started_at: z.string().describe('When the change started'),
+});
+
 const InstanceAccountIdentityConfigResponse = z.object({
 	mode: AccountIdentityModeSchema.describe('Sign-in method in effect on this instance'),
 	locked: z.boolean().describe('Whether the sign-in method can no longer change'),
@@ -1090,6 +1101,21 @@ const InstanceAccountIdentityConfigResponse = z.object({
 	lock_reason: AccountIdentityLockReasonSchema.nullable().describe(
 		'Why the sign-in method can no longer change, or null while it still can',
 	),
+	tag_style_migration: TagStyleMigrationResponse.nullable().describe(
+		'The tag style change that has not finished, or null when there is none',
+	),
+});
+
+export const TagStyleChangeRequest = z.object({
+	tag_style: TagStyleSchema.describe('The tag style to move every account to'),
+	dry_run: z.boolean().describe('Whether to only count and sample the accounts that would change'),
+	preview_job_id: SnowflakeStringType.optional().describe(
+		'A finished preview for the same tag style, used as the progress total of the change',
+	),
+});
+
+export const TagStyleChangeResponse = z.object({
+	job_id: SnowflakeStringType.describe('The job that previews or applies the change'),
 });
 
 export const InstanceConfigResponse = z.object({
@@ -1108,7 +1134,7 @@ export const InstanceConfigResponse = z.object({
 	guild_visits: GuildVisitsConfigResponse,
 	self_assignable_roles: SelfAssignableRolesConfigResponse,
 	stage_channels: StageChannelsConfigResponse,
-	favorites: FavoritesConfigResponse,
+	public_stats: PublicStatsConfigResponse,
 	experiment_delivery: ExperimentDeliveryConfigResponse,
 	registration: InstanceRegistrationResponse,
 	self_hosted: z.boolean(),
@@ -1211,7 +1237,7 @@ export const InstanceConfigUpdateRequest = z.object({
 	guild_visits: GuildVisitsConfigUpdateRequest.nullish(),
 	self_assignable_roles: SelfAssignableRolesConfigUpdateRequest.nullish(),
 	stage_channels: StageChannelsConfigUpdateRequest.nullish(),
-	favorites: FavoritesConfigUpdateRequest.nullish(),
+	public_stats: PublicStatsConfigUpdateRequest.nullish(),
 	experiment_delivery: ExperimentDeliveryConfigUpdateRequest.nullish(),
 	registration: z
 		.object({
@@ -1222,8 +1248,17 @@ export const InstanceConfigUpdateRequest = z.object({
 				.boolean()
 				.optional()
 				.describe('Whether registration links that admins made still create accounts'),
+			pending_approval_message: z
+				.string()
+				.trim()
+				.max(PENDING_APPROVAL_MESSAGE_MAX_LENGTH)
+				.nullish()
+				.describe(
+					`Plain text on one line, up to ${PENDING_APPROVAL_MESSAGE_MAX_LENGTH} characters, that people see when their new account waits for an admin to approve it, or empty for the default text`,
+				),
 			allowed_email_domains: RegistrationAllowedEmailDomainsSchema.optional(),
 		})
+		.register(schemaMetadata, {preserveNullFields: true})
 		.nullish(),
 	sso: z
 		.object({
@@ -2045,6 +2080,7 @@ const AdminGuildRoleSummarySchema = z.object({
 	mentionable: z.boolean(),
 	icon: z.string().nullable().describe('The hash of the role icon image, or null'),
 	unicode_emoji: z.string().nullable().describe('The Unicode emoji used as the role icon, or null'),
+	managed: z.boolean().describe('Whether this role belongs to a bot'),
 });
 const AdminLookupGuildSchema = z.object({
 	id: SnowflakeStringType,

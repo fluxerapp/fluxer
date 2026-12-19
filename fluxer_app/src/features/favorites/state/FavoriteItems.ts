@@ -91,7 +91,6 @@ class FavoriteItems {
 				keyIndex: computed({keepAlive: true}),
 				kindCounts: computed({keepAlive: true}),
 				presentKinds: computed({keepAlive: true}),
-				hasUsed: computed({keepAlive: true}),
 				oldestHeldId: computed({keepAlive: true}),
 			},
 			{autoBind: true},
@@ -129,10 +128,6 @@ class FavoriteItems {
 	get presentKinds(): ReadonlyArray<FavoriteKind> {
 		const counts = this.kindCounts;
 		return FAVORITE_KIND_ORDER.filter((kind) => (counts.get(kind) ?? 0) > 0);
-	}
-
-	get hasUsed(): boolean {
-		return this.items.some((item) => item.lastUsedAt !== null);
 	}
 
 	get oldestHeldId(): string | null {

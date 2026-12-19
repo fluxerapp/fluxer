@@ -14,6 +14,7 @@ import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
 import {tierContextFrom} from '@app/api/user/AccountTier';
 import {isJsonRecord} from '@app/api/utils/JsonBoundaryUtils';
 import {requireRequestClientIp} from '@app/api/utils/RequestClientIp';
+import {requireRequestJsonBody} from '@app/api/utils/RequestJsonBody';
 import {Validator} from '@app/api/Validator';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
@@ -47,7 +48,7 @@ function requireTrustedClientIp(ctx: Context<HonoEnv>, bucket: string): string {
 
 async function handoffCaptchaSteps(ctx: Context<HonoEnv>): Promise<number> {
 	const clientIp = requireTrustedClientIp(ctx, RateLimitConfigs.AUTH_REGISTER_HANDOFF.bucket);
-	const body: unknown = await ctx.req.json();
+	const body = await requireRequestJsonBody(ctx.req);
 	const code = isJsonRecord(body) && typeof body.registration_url_code === 'string' ? body.registration_url_code : null;
 	return await ctx.get('authRequestService').instantAccountChallengeSteps(ctx.req.raw, clientIp, code);
 }

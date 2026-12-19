@@ -86,6 +86,8 @@ pub struct AdminUser {
     pub email_verified: bool,
     #[serde(default)]
     pub email_bounced: bool,
+    #[serde(default)]
+    pub email_bounce: Option<AdminEmailBounce>,
     pub global_name: Option<String>,
     pub bio: Option<String>,
     pub pronouns: Option<String>,
@@ -141,6 +143,15 @@ pub struct AdminUser {
     pub last_active_ip: Option<String>,
     pub last_active_ip_reverse: Option<String>,
     pub last_active_location: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct AdminEmailBounce {
+    pub bounced_at: Option<String>,
+    pub reason: Option<String>,
+    pub provider: Option<String>,
+    pub details: Option<String>,
+    pub delivered_after_bounce_at: Option<String>,
 }
 
 pub fn account_tier_label(tier: AccountTierSchema) -> &'static str {

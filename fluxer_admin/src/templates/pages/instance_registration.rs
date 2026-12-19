@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::instance_config::{
-    REGISTRATION_ALLOWED_EMAIL_DOMAINS_FIELD, allowed_domains_input,
-    format_optional_admin_timestamp,
+    REGISTRATION_ALLOWED_EMAIL_DOMAINS_FIELD, REGISTRATION_PENDING_APPROVAL_MESSAGE_FIELD,
+    allowed_domains_input, format_optional_admin_timestamp,
 };
 use crate::templates::pages::instance_config::ConfigForm;
 use crate::{
@@ -19,6 +19,8 @@ use crate::{
     utils::timestamps::format_admin_timestamp,
 };
 use maud::{Markup, html};
+
+const PENDING_APPROVAL_MESSAGE_MAX_CHARS: usize = 500;
 
 pub(super) fn registration_config_section(
     config: &AdminConfig,
@@ -68,6 +70,22 @@ fn registration_policy_form(
                             }.render())
                         }
                     }
+                    (form_field_group(
+                        "Pending approval message",
+                        REGISTRATION_PENDING_APPROVAL_MESSAGE_FIELD,
+                        false,
+                        None,
+                        Some("People see this after they sign up while their account waits for an admin to approve it. Plain text on one line, up to 500 characters. Leave it empty to keep the default sentence, which the app translates into each person's language."),
+                        html! {
+                            input type="text"
+                                id=(REGISTRATION_PENDING_APPROVAL_MESSAGE_FIELD)
+                                name=(REGISTRATION_PENDING_APPROVAL_MESSAGE_FIELD)
+                                value=(registration.pending_approval_message.as_deref().unwrap_or(""))
+                                placeholder="Your account request is pending approval. You can sign in after an admin approves it."
+                                maxlength=(PENDING_APPROVAL_MESSAGE_MAX_CHARS)
+                                class=(FORM_INPUT_CLASS);
+                        },
+                    ))
                     @if !account_identity.is_username() {
                         (allowed_domains_input(
                             REGISTRATION_ALLOWED_EMAIL_DOMAINS_FIELD,

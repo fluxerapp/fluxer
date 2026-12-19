@@ -12,6 +12,7 @@ import {resolveNotificationIcon} from '@electron/main/NotificationIcon';
 import {shouldPlayNotificationSound} from '@electron/main/NotificationState';
 import {NotificationTargets, readNotificationAccountKey, readNotificationUrl} from '@electron/main/NotificationTargets';
 import {requirePrivilegedRendererDocumentSender} from '@electron/main/PrivilegedRendererDocuments';
+import {getTabsViewLookup, isTabsModeActive, tabsBindingFor} from '@electron/main/TabsViewLookup';
 import {type BrowserWindow, ipcMain, Notification, nativeImage} from 'electron';
 
 const logger = createChildLogger('Notifications');
@@ -180,7 +181,25 @@ function sendNotificationClick(getMainWindow: () => BrowserWindow | null, id: st
 	if (mainWindow.isMinimized()) mainWindow.restore();
 	mainWindow.show();
 	mainWindow.focus();
+	const lookup = getTabsViewLookup();
+	if (lookup !== null) {
+		if (target?.accountKey == null) return;
+		lookup.deliverToAccount(target.accountKey, 'notification-click', target.rendererId, target.url, target.accountKey);
+		return;
+	}
 	mainWindow.webContents.send('notification-click', id, target?.url ?? null, target?.accountKey ?? null);
+}
+
+function notificationScope(sender: Electron.WebContents): string {
+	const binding = tabsBindingFor(sender);
+	return binding === null ? '' : `${binding.viewId}|`;
+}
+
+function notificationAccountKey(sender: Electron.WebContents, requested: unknown): string | null {
+	if (!isTabsModeActive()) {
+		return readNotificationAccountKey(requested);
+	}
+	return tabsBindingFor(sender)?.accountKey ?? null;
 }
 
 function getNotificationId(options: NotificationOptions): string {
@@ -351,14 +370,16 @@ export function registerNotificationIpcHandlers(getMainWindow: () => BrowserWind
 			id: string;
 		}> => {
 			requirePrivilegedRendererDocumentSender(event, 'show-notification');
-			const id = getNotificationId(options);
-			notificationTargets.remember(id, {
-				accountKey: readNotificationAccountKey(options.accountKey),
-				url: readNotificationUrl(options.url),
-			});
+			const rendererId = getNotificationId(options);
+			const id = `${notificationScope(event.sender)}${rendererId}`;
+			const accountKey = notificationAccountKey(event.sender, options.accountKey);
+			if (isTabsModeActive() && accountKey === null) {
+				return {id: rendererId};
+			}
+			notificationTargets.remember(id, {rendererId, accountKey, url: readNotificationUrl(options.url)});
 			if (process.platform === 'linux') {
 				await showLinuxNativeNotification(id, options, getMainWindow);
-				return {id};
+				return {id: rendererId};
 			}
 			const previousHandle = activeNotifications.get(id);
 			if (previousHandle) {
@@ -367,7 +388,7 @@ export function registerNotificationIpcHandlers(getMainWindow: () => BrowserWind
 			}
 			if (!Notification.isSupported()) {
 				notificationTargets.forget(id);
-				return {id};
+				return {id: rendererId};
 			}
 			const notificationOpts: Electron.NotificationConstructorOptions = {
 				title: options.title,
@@ -399,16 +420,22 @@ export function registerNotificationIpcHandlers(getMainWindow: () => BrowserWind
 				notificationTargets.forget(id);
 			});
 			notification.show();
-			return {id};
+			return {id: rendererId};
 		},
 	);
-	ipcMain.on('close-notification', (_event, id: string) => {
+	ipcMain.on('close-notification', (event, rendererId: unknown) => {
+		if (typeof rendererId !== 'string') return;
+		const id = `${notificationScope(event.sender)}${rendererId}`;
 		const handle = activeNotifications.get(id);
 		if (!handle) return;
 		closeNotificationHandle(id, handle);
 	});
-	ipcMain.on('close-notifications', (_event, ids: Array<string>) => {
-		for (const id of ids) {
+	ipcMain.on('close-notifications', (event, ids: unknown) => {
+		if (!Array.isArray(ids)) return;
+		const scope = notificationScope(event.sender);
+		for (const rendererId of ids) {
+			if (typeof rendererId !== 'string') continue;
+			const id = `${scope}${rendererId}`;
 			const handle = activeNotifications.get(id);
 			if (handle) closeNotificationHandle(id, handle);
 		}
@@ -428,4 +455,11 @@ function closeNotificationHandle(id: string, handle: ActiveNotificationHandle): 
 		});
 	}
 	cleanupLinuxNativeNotification(id, handle.nativeId);
+}
+
+export function closeNotificationsForScope(viewId: string): void {
+	const scope = `${viewId}|`;
+	for (const [id, handle] of [...activeNotifications]) {
+		if (id.startsWith(scope)) closeNotificationHandle(id, handle);
+	}
 }

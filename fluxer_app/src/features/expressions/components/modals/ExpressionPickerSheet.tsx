@@ -2,7 +2,6 @@
 
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {MobileEmojiPicker} from '@app/features/channel/components/MobileEmojiPicker';
-import {MobileMemesPicker} from '@app/features/channel/components/MobileMemesPicker';
 import {MobileStickersPicker} from '@app/features/channel/components/MobileStickersPicker';
 import {GifPicker} from '@app/features/channel/components/pickers/gif/GifPicker';
 import type {EmojiUsageHistory} from '@app/features/emoji/state/Emoji';
@@ -16,13 +15,11 @@ import {
 import type {GuildSticker} from '@app/features/expressions/models/GuildSticker';
 import * as StickerSendUtils from '@app/features/expressions/utils/StickerSendUtils';
 import {FavoritesCollection} from '@app/features/favorites/components/FavoritesCollection';
-import FavoritesRollout from '@app/features/favorites/state/FavoritesRollout';
 import {
 	EMOJIS_DESCRIPTOR,
 	EXPRESSION_PICKER_CATEGORIES_DESCRIPTOR,
 	FAVORITES_DESCRIPTOR,
 	GIFS_DESCRIPTOR,
-	MEDIA_DESCRIPTOR,
 	STICKERS_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
@@ -32,7 +29,7 @@ import type {MessageDescriptor} from '@lingui/core';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useCallback, useMemo, useState} from 'react';
 
 interface ExpressionPickerCategoryDescriptor {
 	type: ExpressionPickerTabType;
@@ -63,23 +60,16 @@ const EXPRESSION_PICKER_CATEGORY_DESCRIPTORS: Array<ExpressionPickerCategoryDesc
 	},
 	{
 		type: 'memes' as const,
-		label: MEDIA_DESCRIPTOR,
+		label: FAVORITES_DESCRIPTOR,
 		renderComponent: ({onClose}) => (
 			<div
 				className={styles.pickerContent}
 				data-flx="expressions.expression-picker-sheet.render-component.picker-content--2"
 			>
-				{FavoritesRollout.enabled ? (
-					<FavoritesCollection
-						onClose={onClose}
-						data-flx="expressions.expression-picker-sheet.render-component.favorites-collection"
-					/>
-				) : (
-					<MobileMemesPicker
-						onClose={onClose}
-						data-flx="expressions.expression-picker-sheet.render-component.mobile-memes-picker"
-					/>
-				)}
+				<FavoritesCollection
+					onClose={onClose}
+					data-flx="expressions.expression-picker-sheet.render-component.favorites-collection"
+				/>
 			</div>
 		),
 	},
@@ -155,17 +145,16 @@ export const ExpressionPickerSheet = observer(
 		zIndex,
 	}: ExpressionPickerSheetProps) => {
 		const {i18n} = useLingui();
-		const favoritesEnabled = FavoritesRollout.enabled;
 		const categories = useMemo(
 			() =>
 				EXPRESSION_PICKER_CATEGORY_DESCRIPTORS.filter(
 					(category) => visibleTabs.includes(category.type) && (category.type !== 'gifs' || RuntimeConfig.gifEnabled),
 				).map((category) => ({
 					type: category.type,
-					label: i18n._(category.type === 'memes' && favoritesEnabled ? FAVORITES_DESCRIPTOR : category.label),
+					label: i18n._(category.label),
 					renderComponent: category.renderComponent,
 				})),
-			[visibleTabs, i18n.locale, RuntimeConfig.gifEnabled, favoritesEnabled],
+			[visibleTabs, i18n.locale, RuntimeConfig.gifEnabled],
 		);
 
 		const [emojiSearchTerm, setEmojiSearchTerm] = useState('');
@@ -178,12 +167,6 @@ export const ExpressionPickerSheet = observer(
 			}
 		}, []);
 		const selectedCategory = categories.find((category) => category.type === selectedTab) || categories[0];
-		useEffect(() => {
-			if (!isOpen) return;
-			if (channelId && ExpressionPicker.channelId !== channelId) {
-				ExpressionPicker.open(channelId, selectedTab);
-			}
-		}, [isOpen, channelId, selectedTab]);
 		const handleEmojiSelect = useCallback(
 			(emoji: FlatEmoji, shiftKey?: boolean) => {
 				onEmojiSelect(emoji, shiftKey);

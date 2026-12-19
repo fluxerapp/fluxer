@@ -17,7 +17,11 @@ import {
 	GuildRolePositionsRequest,
 	GuildRoleUpdateRequest,
 } from '@fluxer/schema/src/domains/guild/GuildRequestSchemas';
-import {GuildRoleListResponse, GuildRoleResponse} from '@fluxer/schema/src/domains/guild/GuildRoleSchemas';
+import {
+	GuildRoleListResponse,
+	GuildRoleMemberCountsResponse,
+	GuildRoleResponse,
+} from '@fluxer/schema/src/domains/guild/GuildRoleSchemas';
 
 export function GuildRoleController(app: HonoApp) {
 	app.get(
@@ -39,6 +43,27 @@ export function GuildRoleController(app: HonoApp) {
 			const userId = ctx.get('user').id;
 			const guildId = createGuildID(ctx.req.valid('param').guild_id);
 			return ctx.json(await ctx.get('guildService').roles.listRoles({userId, guildId, viewer: viewerFromCtx(ctx)}));
+		},
+	);
+	app.get(
+		'/guilds/:guild_id/roles/member-counts',
+		RateLimitMiddleware(RateLimitConfigs.GUILD_ROLE_MEMBER_COUNTS),
+		LoginRequired,
+		Validator('param', GuildIdParam),
+		OpenAPI({
+			operationId: 'get_guild_role_member_counts',
+			summary: 'Get role member counts',
+			responseSchema: GuildRoleMemberCountsResponse,
+			statusCode: 200,
+			security: ['botToken', 'bearerToken', 'sessionToken'],
+			tags: ['Guilds'],
+			description:
+				'Returns how many members have each role, keyed by role ID. @everyone is left out. Counts can be up to 30 seconds old. Requires the MANAGE_ROLES permission.',
+		}),
+		async (ctx) => {
+			const userId = ctx.get('user').id;
+			const guildId = createGuildID(ctx.req.valid('param').guild_id);
+			return ctx.json(await ctx.get('guildService').roles.getRoleMemberCounts({userId, guildId}));
 		},
 	);
 	app.post(

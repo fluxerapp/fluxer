@@ -10,8 +10,13 @@ import {
 import {getAccountKey} from '@app/features/auth/state/AccountStorageKey';
 import {switcherAccounts} from '@app/features/auth/state/AccountSwitcherAccounts';
 import Accounts from '@app/features/auth/state/Accounts';
+import TabsOtherAccounts from '@app/features/desktop_tabs/state/TabsOtherAccounts';
 import type {Account} from '@app/features/platform/state/AuthSession';
-import type {OtherAccountInfo, OtherAccountsContext} from '@app/features/search/state/QuickSwitcherAccountResults';
+import type {
+	OtherAccountInfo,
+	OtherAccountMatches,
+	OtherAccountsContext,
+} from '@app/features/search/state/QuickSwitcherAccountResults';
 import {formatNameForStreamerMode, getDisplayName} from '@app/features/user/utils/NicknameUtils';
 import type {AccountEngineAccountActivity} from '@fluxer/desktop_ipc/src/AccountEngineContract';
 import type {I18n} from '@lingui/core';
@@ -67,6 +72,28 @@ export function buildOtherAccountsContext(
 			.filter((account) => getAccountKey(account) !== currentAccountKey)
 			.map((account) => toOtherAccountInfo(account, i18n)),
 		activity,
+		matches: null,
 		showHost: accountsSpanSeveralInstances(accounts),
+	};
+}
+
+export function buildTabsOtherAccountsContext(
+	activity: ReadonlyMap<string, AccountEngineAccountActivity>,
+	matches: OtherAccountMatches,
+): OtherAccountsContext {
+	return {
+		accounts: TabsOtherAccounts.accounts.map((account) => ({
+			accountKey: account.railId,
+			displayName: formatNameForStreamerMode(account.displayName),
+			username: formatNameForStreamerMode(account.username),
+			host: account.host,
+			isExpired: false,
+			mentionCount: account.mentions,
+			hasUnread: account.unread,
+			lastActivityAt: account.lastFocusedAt,
+		})),
+		activity,
+		matches,
+		showHost: TabsOtherAccounts.spanSeveralHosts,
 	};
 }

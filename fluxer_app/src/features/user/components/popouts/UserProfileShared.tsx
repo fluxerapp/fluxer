@@ -32,6 +32,7 @@ import {
 	THIS_CONNECTION_HAS_NOT_BEEN_VERIFIED_DESCRIPTOR,
 } from '@app/features/user/utils/UserMessageDescriptors';
 import {getDateFormatter} from '@fluxer/date_utils/src/DateFormatterCache';
+import {getHourOption} from '@fluxer/date_utils/src/DateHourCycle';
 import type {ConnectionResponse} from '@fluxer/schema/src/domains/connection/ConnectionSchemas';
 import type {UserProfile} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
 import type {I18n} from '@lingui/core';
@@ -223,10 +224,11 @@ export const UserProfileTimezoneInfo: React.FC<{profile: Profile}> = observer(({
 		return null;
 	}
 	const locale = getFormattingLocale();
+	const hour12 = DateUtils.shouldUse12HourFormat(locale);
 	const localTime = getDateFormatter(locale, {
-		hour: 'numeric',
+		hour: getHourOption(hour12),
 		minute: '2-digit',
-		hour12: DateUtils.shouldUse12HourFormat(locale),
+		hour12,
 		timeZone: 'UTC',
 	}).format(getDateAtOffset(now, timezoneOffset));
 	const offsetDifference = timezoneOffset - getViewerOffsetMinutes();

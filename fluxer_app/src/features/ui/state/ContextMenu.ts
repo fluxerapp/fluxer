@@ -3,8 +3,10 @@
 import {FOCUSABLE_SELECTOR} from '@app/features/accessibility/utils/FocusableElements';
 import {AccountScopedWork} from '@app/features/platform/state/AccountScopedWork';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import type {MenuSearchOptions} from '@app/features/ui/action_menu/MenuSearch';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import {shouldRestoreFocusToTarget} from '@app/features/ui/utils/PointerActivationFocus';
+import type {ContextMenu as BaseContextMenu} from '@base-ui/react/context-menu';
 import {makeAutoObservable, observableRef} from 'mobx';
 import type React from 'react';
 
@@ -56,6 +58,10 @@ export interface ContextMenuConfig {
 	returnFocusTarget?: ContextMenuTargetElement | null;
 	align?: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 	trackDynamicPosition?: boolean;
+	anchorToTarget?: boolean;
+	collisionAvoidance?: BaseContextMenu.Positioner.Props['collisionAvoidance'];
+	title?: string;
+	search?: MenuSearchOptions;
 }
 
 export interface ContextMenu {

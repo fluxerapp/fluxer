@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import Accounts from '@app/features/auth/state/Accounts';
+import {getDesktopTabsBridge, isDesktopTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
+import TabsOtherAccounts from '@app/features/desktop_tabs/state/TabsOtherAccounts';
+import {answerTabsSearch} from '@app/features/desktop_tabs/state/TabsSearchAnswer';
+import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
+import {Logger} from '@app/features/platform/utils/AppLogger';
+import * as ReadStateCommands from '@app/features/read_state/commands/ReadStateCommands';
+import ReadStates from '@app/features/read_state/state/ReadStates';
+import QuickSwitcher from '@app/features/search/state/QuickSwitcher';
+import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
+import Users from '@app/features/user/state/Users';
+import {type DesktopTabsChannelAck, DesktopTabsNotice} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
+import {compare as compareSnowflakes} from '@fluxer/snowflake/src/SnowflakeUtils';
+import {i18n} from '@lingui/core';
+import {msg} from '@lingui/core/macro';
+import {reaction} from 'mobx';
+
+const logger = new Logger('DesktopTabsCommands');
+
+const TAB_CAP_TOAST_DESCRIPTOR = msg({
+	message: 'You can have up to 9 tabs open. Close one to open another.',
+	comment: 'Desktop tabs. Toast shown when opening a tab while 9 tabs are already open.',
+});
+const ALREADY_SIGNED_IN_DESCRIPTOR = msg({
+	message: "You're already signed in to this account.",
+	comment: 'Desktop tabs. Toast shown in the existing account when someone signs in to it again with Add an account.',
+});
+const WRONG_ACCOUNT_DESCRIPTOR = msg({
+	message:
+		'This account belongs to {displayName}. Sign in with that account, or use Add an account for a different one.',
+	comment:
+		'Desktop tabs. Shown when signing in again inside an account with credentials for a different account. {displayName} is the name of the account this tab belongs to.',
+});
+const NO_MENTIONS_ON_OTHER_ACCOUNTS_DESCRIPTOR = msg({
+	message: 'No new mentions on your other accounts.',
+	comment: 'Desktop tabs. Toast shown when the jump to mention shortcut finds no unread mention on another account.',
+});
+
+let noticesInstalled = false;
+let newTabIntent = false;
+
+function toastCapReached(): void {
+	ToastCommands.createToast({type: 'info', children: i18n._(TAB_CAP_TOAST_DESCRIPTOR)});
+}
+
+export function openNewLocationTab(): void {
+	if (QuickSwitcher.getIsOpen()) {
+		QuickSwitcher.hide();
+		return;
+	}
+	if (LocationTabs.atCap) {
+		toastCapReached();
+		return;
+	}
+	newTabIntent = true;
+	QuickSwitcher.show();
+}
+
+export function takeNewLocationTabIntent(): boolean {
+	const intent = newTabIntent;
+	newTabIntent = false;
+	return intent;
+}
+
+export function openRouteInLocationTab(route: string, {background}: {readonly background: boolean}): void {
+	if (LocationTabs.openTab(route, {background}) === 'cap_reached') toastCapReached();
+}
+
+export function closeActiveLocationTab(): void {
+	const active = LocationTabs.activeTab;
+	if (active !== null) LocationTabs.close(active.id, {evenIfPinned: false});
+}
+
+function handleNotice(notice: DesktopTabsNotice): void {
+	switch (notice) {
+		case DesktopTabsNotice.ALREADY_SIGNED_IN:
+			ToastCommands.createToast({type: 'info', children: i18n._(ALREADY_SIGNED_IN_DESCRIPTOR)});
+			return;
+		case DesktopTabsNotice.WRONG_ACCOUNT:
+			ToastCommands.createToast({
+				type: 'info',
+				children: i18n._(WRONG_ACCOUNT_DESCRIPTOR, {displayName: Users.getCurrentUser()?.displayName ?? ''}),
+			});
+			return;
+		case DesktopTabsNotice.SIGN_OUT:
+			void Accounts.logout().catch((error: unknown) => logger.error('Failed to sign out from the account rail', error));
+			return;
+		case DesktopTabsNotice.CLOSE_TAB:
+			closeActiveLocationTab();
+			return;
+		case DesktopTabsNotice.MENTION_UNAVAILABLE:
+			ToastCommands.createToast({type: 'info', children: i18n._(NO_MENTIONS_ON_OTHER_ACCOUNTS_DESCRIPTOR)});
+			return;
+	}
+}
+
+function ackSeenChannel({channelId, messageId}: DesktopTabsChannelAck): boolean {
+	const latest = ReadStates.lastMessageId(channelId);
+	if (latest === null || compareSnowflakes(latest, messageId) !== 0) return false;
+	ReadStateCommands.ack(channelId, true);
+	return true;
+}
+
+function activeTabClosable(): boolean {
+	const active = LocationTabs.activeTab;
+	return active !== null && LocationTabs.canClose(active.id, {evenIfPinned: false});
+}
+
+export function startDesktopTabs(): void {
+	if (!isDesktopTabsActive()) return;
+	void LocationTabs.start().catch((error: unknown) => logger.error('Failed to start location tabs', error));
+	if (noticesInstalled) return;
+	noticesInstalled = true;
+	const bridge = getDesktopTabsBridge();
+	if (bridge === null) return;
+	bridge.onNotice(handleNotice);
+	bridge.onSearch(answerTabsSearch);
+	bridge.onRoute(({path}) => RouterUtils.transitionTo(path));
+	bridge.onAckChannel(ackSeenChannel);
+	bridge.onAccountsChanged(TabsOtherAccounts.noteAccountsChanged);
+	reaction(
+		() => QuickSwitcher.isOpen,
+		(open) => {
+			if (!open) newTabIntent = false;
+		},
+	);
+	reaction(activeTabClosable, (closable) => bridge.reportTabClosable(closable), {fireImmediately: true});
+	reaction(() => LocationTabs.capRefusals, toastCapReached);
+}
