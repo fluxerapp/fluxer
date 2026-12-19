@@ -49,7 +49,7 @@
 		"expiry": "Kode ini kedaluwarsa dalam {minutes, plural, other {# menit}}.",
 		"footer_reason": "Kamu menerima email ini karena alamat ini dimasukkan pada formulir laporan Digital Services Act di {product_name}.",
 		"intro": "Gunakan kode ini untuk mengirim laporan Digital Services Act kamu ke {product_name}.",
-		"note": "Jika kamu tidak memintanya, kamu bisa mengabaikan email ini.",
+		"note": "Jika kamu tidak memintanya, kamu bisa mengabaikan email ini.\nKamu tidak perlu membalas email ini.",
 		"signoff": "Tim keamanan {product_name}",
 		"subject": "Kode {product_name}-mu untuk laporan DSA"
 	},
@@ -57,15 +57,15 @@
 		"expiry": "Kode ini kedaluwarsa dalam {minutes, plural, other {# menit}}.",
 		"footer_reason": "Kamu menerima email ini karena alamat ini dimasukkan sebagai email baru untuk akun {product_name}.",
 		"intro": "Masukkan kode ini di aplikasi untuk mengonfirmasi alamat email barumu.",
-		"note": "Jika kamu tidak memintanya, kamu bisa mengabaikan email ini.",
+		"note": "Jika kamu tidak memintanya, kamu bisa mengabaikan email ini.\nKamu tidak perlu membalas email ini.",
 		"signoff": "Tim {product_name}",
 		"subject": "Konfirmasi alamat email {product_name}-mu yang baru"
 	},
 	"email_change_original": {
 		"expiry": "Kode ini kedaluwarsa dalam {minutes, plural, other {# menit}}.",
 		"footer_reason": "Kamu menerima email ini karena seseorang meminta untuk mengubah alamat email di akun {product_name}-mu.",
-		"intro": "Untuk mengubah alamat email di akun {product_name}-mu, masukkan kode ini di aplikasi.",
-		"note": "Jika kamu tidak memintanya, segera ubah kata sandimu.",
+		"intro": "Masukkan kode ini di aplikasi untuk mengubah alamat email di akun {product_name}-mu.",
+		"note": "Jika kamu tidak memintanya, segera ubah kata sandimu.\nKamu tidak perlu membalas email ini.",
 		"signoff": "Tim {product_name}",
 		"subject": "Konfirmasi perubahan email {product_name}-mu"
 	},
@@ -73,9 +73,9 @@
 		"cta": "Batalkan dan amankan akun saya",
 		"footer_reason": "Kamu menerima email ini karena ini adalah alamat email di akun {product_name}-mu sebelum perubahan.",
 		"intro": "Alamat email di akun {product_name}-mu telah diubah.",
-		"lead": "Jika kamu tidak melakukan ini, batalkan perubahan ini dan amankan akunmu.",
+		"lead": "Jika kamu tidak melakukan ini, klik tombol di bawah untuk membatalkan perubahan ini dan mengamankan akunmu.",
 		"new_email_label": "Alamat email baru",
-		"note": "Ini akan mengembalikan alamat email lamamu, mengeluarkanmu dari semua perangkat, menonaktifkan autentikasi dua faktor, dan memintamu membuat kata sandi baru.",
+		"note": "Ini akan mengembalikan alamat email lamamu, mengeluarkanmu dari semua perangkat, menonaktifkan autentikasi dua faktor, dan memintamu membuat kata sandi baru.\nJika kamu yang membuat perubahan ini, kamu tidak perlu melakukan apa pun atau membalas email ini.",
 		"signoff": "Tim keamanan {product_name}",
 		"subject": "Alamat email {product_name}-mu telah diubah"
 	},
@@ -83,8 +83,8 @@
 		"cta": "Konfirmasi alamat email",
 		"expiry": "Tautan ini kedaluwarsa dalam 24 jam.",
 		"footer_reason": "Kamu menerima email ini karena alamat ini digunakan untuk akun {product_name}.",
-		"intro": "Konfirmasi alamat email ini untuk menyelesaikan pembuatan akun {product_name}-mu.",
-		"note": "Jika kamu tidak membuat akun {product_name}, kamu bisa mengabaikan email ini.",
+		"intro": "Klik tombol di bawah untuk mengonfirmasi alamat emailmu dan menyelesaikan pembuatan akun {product_name}-mu.",
+		"note": "Jika kamu tidak membuat akun {product_name}, kamu bisa mengabaikan email ini.\nKamu tidak perlu membalas email ini.",
 		"signoff": "Tim {product_name}",
 		"subject": "Konfirmasi alamat email {product_name}-mu"
 	},
@@ -92,7 +92,7 @@
 		"expiry": "Kode ini akan kedaluwarsa dalam {minutes, plural, other {# menit}}.",
 		"footer_reason": "Kamu menerima email ini karena alamat ini ditambahkan ke akun {product_name}.",
 		"intro": "Masukkan kode ini di aplikasi untuk mengonfirmasi alamat emailmu.",
-		"note": "Jangan bagikan kode ini kepada siapa pun. Staf {product_name} tidak akan pernah memintanya. Jika kamu tidak menambahkan alamat email ini ke akun, kamu bisa mengabaikan email ini.",
+		"note": "Jangan bagikan kode ini kepada siapa pun. Staf {product_name} tidak akan pernah memintanya. Jika kamu tidak menambahkan alamat email ini ke akun, kamu bisa mengabaikan email ini.\nKamu tidak perlu membalas email ini.",
 		"signoff": "Tim {product_name}",
 		"subject": "Kode konfirmasi email {product_name}-mu"
 	},
@@ -157,25 +157,25 @@
 		"footer_reason": "Kamu menerima email ini karena seseorang mencoba masuk ke akun {product_name}-mu dari alamat IP baru.",
 		"intro": "Seseorang mencoba masuk ke akun {product_name}-mu dari alamat IP baru.",
 		"ip_label": "Alamat IP",
-		"lead": "Jika itu kamu, otorisasi alamat IP ini.",
+		"lead": "Jika itu kamu, klik tombol di bawah untuk mengotorisasi alamat IP ini dan menyelesaikan proses masuk.",
 		"location_label": "Lokasi",
-		"note": "Jika itu bukan kamu, segera ubah kata sandimu.",
+		"note": "Jika itu bukan kamu, segera ubah kata sandimu.\nKamu tidak perlu membalas email ini.",
 		"signoff": "Tim {product_name}",
 		"subject": "Otorisasi upaya masuk ke {product_name} dari alamat IP baru"
 	},
 	"mfa_backup_codes_view": {
 		"expiry": "Kode ini kedaluwarsa dalam {minutes, plural, other {# menit}}.",
 		"footer_reason": "Kamu menerima email ini karena seseorang meminta untuk melihat kode cadangan di akun {product_name}-mu.",
-		"intro": "Untuk melihat kode cadangan {product_name}-mu, masukkan kode ini di aplikasi.",
-		"note": "Jika kamu tidak memintanya, mungkin ada orang lain yang bisa mengakses akunmu. Segera ubah kata sandimu.",
+		"intro": "Masukkan kode ini di aplikasi untuk melihat kode cadangan {product_name}-mu.",
+		"note": "Jika kamu tidak memintanya, mungkin ada orang lain yang bisa mengakses akunmu. Segera ubah kata sandimu.\nKamu tidak perlu membalas email ini.",
 		"signoff": "Tim {product_name}",
 		"subject": "Konfirmasi akses ke kode cadangan {product_name}-mu"
 	},
 	"password_change_verification": {
 		"expiry": "Kode ini kedaluwarsa dalam {minutes, plural, other {# menit}}.",
 		"footer_reason": "Kamu menerima email ini karena seseorang meminta untuk mengubah kata sandi di akun {product_name}-mu.",
-		"intro": "Untuk mengubah kata sandi {product_name}-mu, masukkan kode ini di aplikasi.",
-		"note": "Jika kamu tidak memintanya, mungkin ada orang lain yang bisa mengakses akunmu. Segera ubah kata sandimu dan aktifkan autentikasi dua faktor.",
+		"intro": "Masukkan kode ini di aplikasi untuk mengubah kata sandi {product_name}-mu.",
+		"note": "Jika kamu tidak memintanya, mungkin ada orang lain yang bisa mengakses akunmu. Segera ubah kata sandimu dan aktifkan autentikasi dua faktor.\nKamu tidak perlu membalas email ini.",
 		"signoff": "Tim {product_name}",
 		"subject": "Konfirmasi perubahan kata sandi {product_name}-mu"
 	},
@@ -183,10 +183,10 @@
 		"cta": "Atur kata sandi baru",
 		"expiry": "Tautan ini kedaluwarsa dalam 1 jam.",
 		"footer_reason": "Kamu menerima email ini karena ada permintaan pengaturan ulang kata sandi untuk akun {product_name}-mu.",
-		"intro": "Kamu meminta untuk mengatur ulang kata sandi {product_name}-mu.",
+		"intro": "Kamu meminta untuk mengatur ulang kata sandi {product_name}-mu. Klik tombol di bawah untuk mengatur kata sandi baru.",
 		"ip_label": "Alamat IP",
 		"location_label": "Lokasi",
-		"note": "Jika kamu tidak memintanya, kamu bisa mengabaikan email ini.",
+		"note": "Jika kamu tidak memintanya, kamu bisa mengabaikan email ini.\nKamu tidak perlu membalas email ini.",
 		"signoff": "Tim {product_name}",
 		"subject": "Atur ulang kata sandi {product_name}-mu"
 	},
@@ -360,7 +360,7 @@
 		"expiry": "Kode ini akan kedaluwarsa dalam {minutes, plural, other {# menit}}.",
 		"footer_reason": "Kamu menerima email ini karena ada perubahan pada akun {product_name}-mu yang memerlukan kode konfirmasi.",
 		"intro": "Masukkan kode ini di aplikasi untuk memastikan bahwa ini memang kamu sebelum kamu mengubah akun.",
-		"note": "Jangan bagikan kode ini kepada siapa pun. Staf {product_name} tidak akan pernah memintanya. Jika kamu tidak memintanya, mungkin ada orang lain yang menggunakan akunmu. Keluar dari semua sesi dan periksa keamanan akunmu.",
+		"note": "Jangan bagikan kode ini kepada siapa pun. Staf {product_name} tidak akan pernah memintanya. Jika kamu tidak memintanya, mungkin ada orang lain yang menggunakan akunmu. Keluar dari semua sesi dan periksa keamanan akunmu.\nKamu tidak perlu membalas email ini.",
 		"signoff": "Tim {product_name}",
 		"subject": "Kode konfirmasi {product_name}-mu"
 	},
@@ -400,7 +400,7 @@
 	"self_deletion_scheduled": {
 		"footer_reason": "Kamu menerima email ini karena kamu meminta untuk menghapus akun {product_name}-mu.",
 		"intro": "Sesuai permintaanmu, kami akan menghapus akun {product_name}-mu pada {deletionDate, date, long}.",
-		"note": "Jika kamu tidak memintanya, masuk sebelum tanggal itu untuk membatalkannya, lalu ubah kata sandimu.",
+		"note": "Jika kamu tidak memintanya, masuk sebelum tanggal itu untuk membatalkannya, lalu ubah kata sandimu.\nJika kamu memang memintanya, kamu tidak perlu melakukan apa pun atau membalas email ini.",
 		"signoff": "Tim {product_name}",
 		"subject": "Akun {product_name}-mu akan dihapus pada {deletionDate, date, long}"
 	},
@@ -410,7 +410,7 @@
 		"footer_reason": "Kamu menerima email ini karena seseorang meminta untuk masuk ke {product_name} dengan alamat ini.",
 		"intro": "Gunakan kode ini untuk masuk ke {product_name}.",
 		"location_label": "Diminta dari",
-		"note": "Jangan bagikan kode ini kepada siapa pun. Staf {product_name} tidak akan pernah memintanya. Jika kamu tidak mencoba masuk, kamu bisa mengabaikan email ini.",
+		"note": "Jangan bagikan kode ini kepada siapa pun. Staf {product_name} tidak akan pernah memintanya. Jika kamu tidak mencoba masuk, kamu bisa mengabaikan email ini.\nKamu tidak perlu membalas email ini.",
 		"signoff": "Tim {product_name}",
 		"subject": "Kode masuk {product_name}-mu"
 	},
@@ -420,7 +420,7 @@
 		"footer_reason": "Kamu menerima email ini karena seseorang meminta untuk membuat akun {product_name} dengan alamat ini.",
 		"intro": "Gunakan kode ini untuk menyelesaikan pembuatan akun {product_name}-mu.",
 		"location_label": "Diminta dari",
-		"note": "Jangan bagikan kode ini kepada siapa pun. Staf {product_name} tidak akan pernah memintanya. Jika kamu tidak mencoba membuat akun, kamu bisa mengabaikan email ini.",
+		"note": "Jangan bagikan kode ini kepada siapa pun. Staf {product_name} tidak akan pernah memintanya. Jika kamu tidak mencoba membuat akun, kamu bisa mengabaikan email ini.\nKamu tidak perlu membalas email ini.",
 		"signoff": "Tim {product_name}",
 		"subject": "Kode pendaftaran {product_name}-mu"
 	}

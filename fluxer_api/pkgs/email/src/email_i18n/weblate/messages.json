@@ -49,7 +49,7 @@
 		"subject": "Your {product_name} code for a DSA report",
 		"intro": "Use this code to send your Digital Services Act report to {product_name}.",
 		"expiry": "This code expires in {minutes, plural, one {# minute} other {# minutes}}.",
-		"note": "If you didn't ask for this, you can ignore this email.",
+		"note": "If you didn't ask for this, you can ignore this email.\nYou don't need to reply to this email.",
 		"signoff": "The {product_name} safety team",
 		"footer_reason": "You received this email because this address was entered on a Digital Services Act report form on {product_name}."
 	},
@@ -57,15 +57,15 @@
 		"subject": "Confirm your new {product_name} email address",
 		"intro": "Enter this code in the app to confirm your new email address.",
 		"expiry": "This code expires in {minutes, plural, one {# minute} other {# minutes}}.",
-		"note": "If you didn't ask for this, you can ignore this email.",
+		"note": "If you didn't ask for this, you can ignore this email.\nYou don't need to reply to this email.",
 		"signoff": "The {product_name} team",
 		"footer_reason": "You received this email because this address was entered as the new email for a {product_name} account."
 	},
 	"email_change_original": {
 		"subject": "Confirm your {product_name} email change",
-		"intro": "To change the email address on your {product_name} account, enter this code in the app.",
+		"intro": "Enter this code in the app to change the email address on your {product_name} account.",
 		"expiry": "This code expires in {minutes, plural, one {# minute} other {# minutes}}.",
-		"note": "If you didn't ask for this, change your password now.",
+		"note": "If you didn't ask for this, change your password now.\nYou don't need to reply to this email.",
 		"signoff": "The {product_name} team",
 		"footer_reason": "You received this email because someone asked to change the email address on your {product_name} account."
 	},
@@ -73,18 +73,18 @@
 		"subject": "Your {product_name} email address was changed",
 		"intro": "The email address on your {product_name} account was changed.",
 		"new_email_label": "New email address",
-		"lead": "If you didn't do this, undo the change and secure your account.",
+		"lead": "If you didn't do this, click the button below to undo the change and secure your account.",
 		"cta": "Undo and secure my account",
-		"note": "This brings back your previous email address, signs you out everywhere, turns off two-factor authentication and asks you to set a new password.",
+		"note": "This brings back your previous email address, signs you out everywhere, turns off two-factor authentication and asks you to set a new password.\nIf you made this change, you don't need to do anything or reply to this email.",
 		"signoff": "The {product_name} safety team",
 		"footer_reason": "You received this email because it was the email address on your {product_name} account before the change."
 	},
 	"email_verification": {
 		"subject": "Confirm your {product_name} email address",
-		"intro": "Confirm this email address to finish setting up your {product_name} account.",
+		"intro": "Click the button below to confirm your email address and finish setting up your {product_name} account.",
 		"cta": "Confirm email address",
 		"expiry": "This link expires in 24 hours.",
-		"note": "If you didn't create a {product_name} account, you can ignore this email.",
+		"note": "If you didn't create a {product_name} account, you can ignore this email.\nYou don't need to reply to this email.",
 		"signoff": "The {product_name} team",
 		"footer_reason": "You received this email because this address was used for a {product_name} account."
 	},
@@ -92,7 +92,7 @@
 		"subject": "Your {product_name} email confirmation code",
 		"intro": "Enter this code in the app to confirm your email address.",
 		"expiry": "This code expires in {minutes, plural, one {# minute} other {# minutes}}.",
-		"note": "Don't share this code with anyone. {product_name} staff will never ask for it. If you didn't add this email address to an account, you can ignore this email.",
+		"note": "Don't share this code with anyone. {product_name} staff will never ask for it. If you didn't add this email address to an account, you can ignore this email.\nYou don't need to reply to this email.",
 		"signoff": "The {product_name} team",
 		"footer_reason": "You received this email because this address was added to a {product_name} account."
 	},
@@ -156,37 +156,37 @@
 		"intro": "Someone tried to sign in to your {product_name} account from a new IP address.",
 		"ip_label": "IP address",
 		"location_label": "Location",
-		"lead": "If it was you, authorize this IP address.",
+		"lead": "If it was you, click the button below to authorize this IP address and finish signing in.",
 		"cta": "Authorize this IP address",
 		"expiry": "This link expires in 30 minutes.",
-		"note": "If it wasn't you, change your password now.",
+		"note": "If it wasn't you, change your password now.\nYou don't need to reply to this email.",
 		"signoff": "The {product_name} team",
 		"footer_reason": "You received this email because someone tried to sign in to your {product_name} account from a new IP address."
 	},
 	"mfa_backup_codes_view": {
 		"subject": "Confirm access to your {product_name} backup codes",
-		"intro": "To view your {product_name} backup codes, enter this code in the app.",
+		"intro": "Enter this code in the app to view your {product_name} backup codes.",
 		"expiry": "This code expires in {minutes, plural, one {# minute} other {# minutes}}.",
-		"note": "If you didn't ask for this, someone may have access to your account. Change your password now.",
+		"note": "If you didn't ask for this, someone may have access to your account. Change your password now.\nYou don't need to reply to this email.",
 		"signoff": "The {product_name} team",
 		"footer_reason": "You received this email because someone asked to view the backup codes on your {product_name} account."
 	},
 	"password_change_verification": {
 		"subject": "Confirm your {product_name} password change",
-		"intro": "To change your {product_name} password, enter this code in the app.",
+		"intro": "Enter this code in the app to change your {product_name} password.",
 		"expiry": "This code expires in {minutes, plural, one {# minute} other {# minutes}}.",
-		"note": "If you didn't ask for this, someone may have access to your account. Change your password now and turn on two-factor authentication.",
+		"note": "If you didn't ask for this, someone may have access to your account. Change your password now and turn on two-factor authentication.\nYou don't need to reply to this email.",
 		"signoff": "The {product_name} team",
 		"footer_reason": "You received this email because someone asked to change the password on your {product_name} account."
 	},
 	"password_reset": {
 		"subject": "Reset your {product_name} password",
-		"intro": "You asked to reset your {product_name} password.",
+		"intro": "You asked to reset your {product_name} password. Click the button below to set a new one.",
 		"ip_label": "IP address",
 		"location_label": "Location",
 		"cta": "Set a new password",
 		"expiry": "This link expires in 1 hour.",
-		"note": "If you didn't ask for this, you can ignore this email.",
+		"note": "If you didn't ask for this, you can ignore this email.\nYou don't need to reply to this email.",
 		"signoff": "The {product_name} team",
 		"footer_reason": "You received this email because a password reset was requested for your {product_name} account."
 	},
@@ -360,7 +360,7 @@
 		"subject": "Your {product_name} confirmation code",
 		"intro": "Enter this code in the app to confirm it's you before you change your account.",
 		"expiry": "This code expires in {minutes, plural, one {# minute} other {# minutes}}.",
-		"note": "Don't share this code with anyone. {product_name} staff will never ask for it. If you didn't ask for it, someone may be using your account. Sign out of every session and check your account security.",
+		"note": "Don't share this code with anyone. {product_name} staff will never ask for it. If you didn't ask for it, someone may be using your account. Sign out of every session and check your account security.\nYou don't need to reply to this email.",
 		"signoff": "The {product_name} team",
 		"footer_reason": "You received this email because a change to your {product_name} account asked for a confirmation code."
 	},
@@ -400,7 +400,7 @@
 	"self_deletion_scheduled": {
 		"subject": "Your {product_name} account will be deleted on {deletionDate, date, long}",
 		"intro": "As you asked, we'll delete your {product_name} account on {deletionDate, date, long}.",
-		"note": "If you didn't ask for this, sign in before then to cancel it, and change your password.",
+		"note": "If you didn't ask for this, sign in before then to cancel it, and change your password.\nIf you did, you don't need to do anything or reply to this email.",
 		"signoff": "The {product_name} team",
 		"footer_reason": "You received this email because you asked to delete your {product_name} account."
 	},
@@ -410,7 +410,7 @@
 		"location_label": "Requested from",
 		"device_label": "Device",
 		"expiry": "This code expires in {minutes, plural, one {# minute} other {# minutes}}.",
-		"note": "Don't share this code with anyone. {product_name} staff will never ask for it. If you didn't try to sign in, you can ignore this email.",
+		"note": "Don't share this code with anyone. {product_name} staff will never ask for it. If you didn't try to sign in, you can ignore this email.\nYou don't need to reply to this email.",
 		"signoff": "The {product_name} team",
 		"footer_reason": "You received this email because someone asked to sign in to {product_name} with this address."
 	},
@@ -420,7 +420,7 @@
 		"location_label": "Requested from",
 		"device_label": "Device",
 		"expiry": "This code expires in {minutes, plural, one {# minute} other {# minutes}}.",
-		"note": "Don't share this code with anyone. {product_name} staff will never ask for it. If you didn't try to create an account, you can ignore this email.",
+		"note": "Don't share this code with anyone. {product_name} staff will never ask for it. If you didn't try to create an account, you can ignore this email.\nYou don't need to reply to this email.",
 		"signoff": "The {product_name} team",
 		"footer_reason": "You received this email because someone asked to create a {product_name} account with this address."
 	}

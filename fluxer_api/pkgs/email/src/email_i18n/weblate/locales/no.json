@@ -49,7 +49,7 @@
 		"expiry": "Denne koden utløper om {minutes, plural, one {# minutt} other {# minutter}}.",
 		"footer_reason": "Du mottok denne e-posten fordi denne adressen ble oppgitt i et skjema for rapportering i henhold til Digital Services Act på {product_name}.",
 		"intro": "Bruk denne koden til å sende rapporten din i henhold til Digital Services Act til {product_name}.",
-		"note": "Hvis du ikke ba om dette, kan du ignorere denne e-posten.",
+		"note": "Hvis du ikke ba om dette, kan du ignorere denne e-posten.\nDu trenger ikke å svare på denne e-posten.",
 		"signoff": "Sikkerhetsteamet hos {product_name}",
 		"subject": "{product_name}-koden din for en DSA-rapport"
 	},
@@ -57,7 +57,7 @@
 		"expiry": "Denne koden utløper om {minutes, plural, one {# minutt} other {# minutter}}.",
 		"footer_reason": "Du mottok denne e-posten fordi denne adressen ble oppgitt som den nye e-postadressen for en {product_name}-konto.",
 		"intro": "Skriv inn denne koden i appen for å bekrefte den nye e-postadressen din.",
-		"note": "Hvis du ikke ba om dette, kan du ignorere denne e-posten.",
+		"note": "Hvis du ikke ba om dette, kan du ignorere denne e-posten.\nDu trenger ikke å svare på denne e-posten.",
 		"signoff": "{product_name}-teamet",
 		"subject": "Bekreft den nye e-postadressen din for {product_name}"
 	},
@@ -65,7 +65,7 @@
 		"expiry": "Denne koden utløper om {minutes, plural, one {# minutt} other {# minutter}}.",
 		"footer_reason": "Du mottok denne e-posten fordi noen ba om å endre e-postadressen på {product_name}-kontoen din.",
 		"intro": "Skriv inn denne koden i appen for å endre e-postadressen på {product_name}-kontoen din.",
-		"note": "Hvis du ikke ba om dette, bytt passord nå.",
+		"note": "Hvis du ikke ba om dette, bytt passord nå.\nDu trenger ikke å svare på denne e-posten.",
 		"signoff": "{product_name}-teamet",
 		"subject": "Bekreft endringen av e-postadressen på {product_name}-kontoen din"
 	},
@@ -73,9 +73,9 @@
 		"cta": "Angre og sikre kontoen min",
 		"footer_reason": "Du mottok denne e-posten fordi dette var e-postadressen på {product_name}-kontoen din før endringen.",
 		"intro": "E-postadressen på {product_name}-kontoen din ble endret.",
-		"lead": "Hvis det ikke var deg, angre endringen og sikre kontoen din.",
+		"lead": "Hvis det ikke var deg, klikk på knappen nedenfor for å angre endringen og sikre kontoen din.",
 		"new_email_label": "Ny e-postadresse",
-		"note": "Da får du tilbake den forrige e-postadressen din, blir logget ut overalt, tofaktorautentisering blir slått av, og du må velge et nytt passord.",
+		"note": "Da får du tilbake den forrige e-postadressen din, blir logget ut overalt, tofaktorautentisering blir slått av, og du må velge et nytt passord.\nHvis det var du som gjorde endringen, trenger du ikke å gjøre noe eller svare på denne e-posten.",
 		"signoff": "Sikkerhetsteamet hos {product_name}",
 		"subject": "E-postadressen på {product_name}-kontoen din ble endret"
 	},
@@ -83,8 +83,8 @@
 		"cta": "Bekreft e-postadresse",
 		"expiry": "Denne lenken utløper om 24 timer.",
 		"footer_reason": "Du mottok denne e-posten fordi denne adressen ble brukt for en {product_name}-konto.",
-		"intro": "Bekreft denne e-postadressen for å fullføre oppsettet av {product_name}-kontoen din.",
-		"note": "Hvis du ikke opprettet en {product_name}-konto, kan du ignorere denne e-posten.",
+		"intro": "Klikk på knappen nedenfor for å bekrefte e-postadressen din og fullføre oppsettet av {product_name}-kontoen din.",
+		"note": "Hvis du ikke opprettet en {product_name}-konto, kan du ignorere denne e-posten.\nDu trenger ikke å svare på denne e-posten.",
 		"signoff": "{product_name}-teamet",
 		"subject": "Bekreft e-postadressen din for {product_name}"
 	},
@@ -92,7 +92,7 @@
 		"expiry": "Denne koden utløper om {minutes, plural, one {# minutt} other {# minutter}}.",
 		"footer_reason": "Du mottok denne e-posten fordi denne adressen ble lagt til en {product_name}-konto.",
 		"intro": "Skriv inn denne koden i appen for å bekrefte e-postadressen din.",
-		"note": "Ikke del denne koden med noen. Ansatte hos {product_name} vil aldri be om den. Hvis du ikke la til denne e-postadressen i en konto, kan du ignorere denne e-posten.",
+		"note": "Ikke del denne koden med noen. Ansatte hos {product_name} vil aldri be om den. Hvis du ikke la til denne e-postadressen i en konto, kan du ignorere denne e-posten.\nDu trenger ikke å svare på denne e-posten.",
 		"signoff": "{product_name}-teamet",
 		"subject": "Koden din for å bekrefte e-postadressen på {product_name}"
 	},
@@ -157,9 +157,9 @@
 		"footer_reason": "Du mottok denne e-posten fordi noen prøvde å logge inn på {product_name}-kontoen din fra en ny IP-adresse.",
 		"intro": "Noen prøvde å logge inn på {product_name}-kontoen din fra en ny IP-adresse.",
 		"ip_label": "IP-adresse",
-		"lead": "Hvis det var deg, godkjenn denne IP-adressen.",
+		"lead": "Hvis det var deg, klikk på knappen nedenfor for å godkjenne denne IP-adressen og fullføre innloggingen.",
 		"location_label": "Sted",
-		"note": "Hvis det ikke var deg, bytt passord nå.",
+		"note": "Hvis det ikke var deg, bytt passord nå.\nDu trenger ikke å svare på denne e-posten.",
 		"signoff": "{product_name}-teamet",
 		"subject": "Godkjenn en innlogging på {product_name} fra en ny IP-adresse"
 	},
@@ -167,7 +167,7 @@
 		"expiry": "Denne koden utløper om {minutes, plural, one {# minutt} other {# minutter}}.",
 		"footer_reason": "Du mottok denne e-posten fordi noen ba om å se reservekodene på {product_name}-kontoen din.",
 		"intro": "Skriv inn denne koden i appen for å se {product_name}-reservekodene dine.",
-		"note": "Hvis du ikke ba om dette, kan noen ha tilgang til kontoen din. Bytt passord nå.",
+		"note": "Hvis du ikke ba om dette, kan noen ha tilgang til kontoen din. Bytt passord nå.\nDu trenger ikke å svare på denne e-posten.",
 		"signoff": "{product_name}-teamet",
 		"subject": "Bekreft tilgang til {product_name}-reservekodene dine"
 	},
@@ -175,7 +175,7 @@
 		"expiry": "Denne koden utløper om {minutes, plural, one {# minutt} other {# minutter}}.",
 		"footer_reason": "Du mottok denne e-posten fordi noen ba om å endre passordet på {product_name}-kontoen din.",
 		"intro": "Skriv inn denne koden i appen for å endre {product_name}-passordet ditt.",
-		"note": "Hvis du ikke ba om dette, kan noen ha tilgang til kontoen din. Bytt passord nå og slå på tofaktorautentisering.",
+		"note": "Hvis du ikke ba om dette, kan noen ha tilgang til kontoen din. Bytt passord nå og slå på tofaktorautentisering.\nDu trenger ikke å svare på denne e-posten.",
 		"signoff": "{product_name}-teamet",
 		"subject": "Bekreft passordendringen for {product_name}"
 	},
@@ -183,10 +183,10 @@
 		"cta": "Angi nytt passord",
 		"expiry": "Denne lenken utløper om 1 time.",
 		"footer_reason": "Du mottok denne e-posten fordi det ble bedt om tilbakestilling av passordet på {product_name}-kontoen din.",
-		"intro": "Du ba om å tilbakestille {product_name}-passordet ditt.",
+		"intro": "Du ba om å tilbakestille {product_name}-passordet ditt. Klikk på knappen nedenfor for å angi et nytt.",
 		"ip_label": "IP-adresse",
 		"location_label": "Sted",
-		"note": "Hvis du ikke ba om dette, kan du ignorere denne e-posten.",
+		"note": "Hvis du ikke ba om dette, kan du ignorere denne e-posten.\nDu trenger ikke å svare på denne e-posten.",
 		"signoff": "{product_name}-teamet",
 		"subject": "Tilbakestill {product_name}-passordet ditt"
 	},
@@ -360,7 +360,7 @@
 		"expiry": "Denne koden utløper om {minutes, plural, one {# minutt} other {# minutter}}.",
 		"footer_reason": "Du mottok denne e-posten fordi en endring på {product_name}-kontoen din krevde en bekreftelseskode.",
 		"intro": "Skriv inn denne koden i appen for å bekrefte at det er deg før du endrer kontoen din.",
-		"note": "Ikke del denne koden med noen. Ansatte hos {product_name} vil aldri be om den. Hvis du ikke ba om den, kan noen bruke kontoen din. Logg ut av alle økter og sjekk sikkerheten på kontoen din.",
+		"note": "Ikke del denne koden med noen. Ansatte hos {product_name} vil aldri be om den. Hvis du ikke ba om den, kan noen bruke kontoen din. Logg ut av alle økter og sjekk sikkerheten på kontoen din.\nDu trenger ikke å svare på denne e-posten.",
 		"signoff": "{product_name}-teamet",
 		"subject": "Bekreftelseskoden din for {product_name}"
 	},
@@ -400,7 +400,7 @@
 	"self_deletion_scheduled": {
 		"footer_reason": "Du mottok denne e-posten fordi du ba om å slette {product_name}-kontoen din.",
 		"intro": "Som du ba om, sletter vi {product_name}-kontoen din {deletionDate, date, long}.",
-		"note": "Hvis du ikke ba om dette, logg inn før det for å avbryte slettingen, og bytt passord.",
+		"note": "Hvis du ikke ba om dette, logg inn før det for å avbryte slettingen, og bytt passord.\nHvis du ba om det, trenger du ikke å gjøre noe eller svare på denne e-posten.",
 		"signoff": "{product_name}-teamet",
 		"subject": "{product_name}-kontoen din blir slettet {deletionDate, date, long}"
 	},
@@ -410,7 +410,7 @@
 		"footer_reason": "Du mottok denne e-posten fordi noen ba om å logge inn på {product_name} med denne adressen.",
 		"intro": "Bruk denne koden til å logge inn på {product_name}.",
 		"location_label": "Forespurt fra",
-		"note": "Ikke del denne koden med noen. Ansatte hos {product_name} vil aldri be om den. Hvis du ikke prøvde å logge inn, kan du ignorere denne e-posten.",
+		"note": "Ikke del denne koden med noen. Ansatte hos {product_name} vil aldri be om den. Hvis du ikke prøvde å logge inn, kan du ignorere denne e-posten.\nDu trenger ikke å svare på denne e-posten.",
 		"signoff": "{product_name}-teamet",
 		"subject": "Innloggingskoden din for {product_name}"
 	},
@@ -420,7 +420,7 @@
 		"footer_reason": "Du mottok denne e-posten fordi noen ba om å opprette en {product_name}-konto med denne adressen.",
 		"intro": "Bruk denne koden til å fullføre opprettelsen av {product_name}-kontoen din.",
 		"location_label": "Forespurt fra",
-		"note": "Ikke del denne koden med noen. Ansatte hos {product_name} vil aldri be om den. Hvis du ikke prøvde å opprette en konto, kan du ignorere denne e-posten.",
+		"note": "Ikke del denne koden med noen. Ansatte hos {product_name} vil aldri be om den. Hvis du ikke prøvde å opprette en konto, kan du ignorere denne e-posten.\nDu trenger ikke å svare på denne e-posten.",
 		"signoff": "{product_name}-teamet",
 		"subject": "Registreringskoden din for {product_name}"
 	}

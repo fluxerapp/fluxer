@@ -49,7 +49,7 @@
 		"expiry": "Šī koda derīgums beigsies pēc {minutes, plural, zero {# minūtēm} one {# minūtes} other {# minūtēm}}.",
 		"footer_reason": "Tu saņēmi šo e-pastu, jo šī adrese tika ievadīta Digitālo pakalpojumu akta ziņojuma veidlapā platformā {product_name}.",
 		"intro": "Izmanto šo kodu, lai nosūtītu savu ziņojumu saskaņā ar Digitālo pakalpojumu aktu platformai {product_name}.",
-		"note": "Ja tu to nepieprasīji, vari ignorēt šo e-pastu.",
+		"note": "Ja tu to nepieprasīji, vari ignorēt šo e-pastu.\nUz šo e-pastu nav jāatbild.",
 		"signoff": "{product_name} drošības komanda",
 		"subject": "Tavs {product_name} kods DSA ziņojumam"
 	},
@@ -57,7 +57,7 @@
 		"expiry": "Šī koda derīgums beigsies pēc {minutes, plural, zero {# minūtēm} one {# minūtes} other {# minūtēm}}.",
 		"footer_reason": "Tu saņēmi šo e-pastu, jo šī adrese tika ievadīta kā jaunā e-pasta adrese {product_name} kontam.",
 		"intro": "Ievadi šo kodu lietotnē, lai apstiprinātu savu jauno e-pasta adresi.",
-		"note": "Ja tu to nepieprasīji, vari ignorēt šo e-pastu.",
+		"note": "Ja tu to nepieprasīji, vari ignorēt šo e-pastu.\nUz šo e-pastu nav jāatbild.",
 		"signoff": "{product_name} komanda",
 		"subject": "Apstiprini savu jauno {product_name} e-pasta adresi"
 	},
@@ -65,7 +65,7 @@
 		"expiry": "Šī koda derīgums beigsies pēc {minutes, plural, zero {# minūtēm} one {# minūtes} other {# minūtēm}}.",
 		"footer_reason": "Tu saņēmi šo e-pastu, jo kāds pieprasīja mainīt tava {product_name} konta e-pasta adresi.",
 		"intro": "Lai mainītu sava {product_name} konta e-pasta adresi, ievadi šo kodu lietotnē.",
-		"note": "Ja tu to nepieprasīji, nekavējoties nomaini paroli.",
+		"note": "Ja tu to nepieprasīji, nekavējoties nomaini paroli.\nUz šo e-pastu nav jāatbild.",
 		"signoff": "{product_name} komanda",
 		"subject": "Apstiprini sava {product_name} e-pasta adreses maiņu"
 	},
@@ -73,9 +73,9 @@
 		"cta": "Atsaukt un aizsargāt kontu",
 		"footer_reason": "Tu saņēmi šo e-pastu, jo šī bija tava {product_name} konta e-pasta adrese pirms izmaiņām.",
 		"intro": "Tava {product_name} konta e-pasta adrese tika mainīta.",
-		"lead": "Ja tas nebiji tu, atsauc izmaiņas un aizsargā savu kontu.",
+		"lead": "Ja tas nebiji tu, noklikšķini uz pogas zemāk, lai atsauktu izmaiņas un aizsargātu savu kontu.",
 		"new_email_label": "Jaunā e-pasta adrese",
-		"note": "Tiks atjaunota tava iepriekšējā e-pasta adrese, tu tiksi izrakstīts visās ierīcēs, divpakāpju autentifikācija tiks izslēgta, un tev būs jāiestata jauna parole.",
+		"note": "Tiks atjaunota tava iepriekšējā e-pasta adrese, tu tiksi izrakstīts visās ierīcēs, divpakāpju autentifikācija tiks izslēgta, un tev būs jāiestata jauna parole.\nJa šīs izmaiņas veici tu, tev nekas nav jādara un uz šo e-pastu nav jāatbild.",
 		"signoff": "{product_name} drošības komanda",
 		"subject": "Tava {product_name} e-pasta adrese tika mainīta"
 	},
@@ -83,8 +83,8 @@
 		"cta": "Apstiprināt e-pasta adresi",
 		"expiry": "Šīs saites derīgums beigsies pēc 24 stundām.",
 		"footer_reason": "Tu saņēmi šo e-pastu, jo šī adrese tika izmantota {product_name} kontam.",
-		"intro": "Apstiprini šo e-pasta adresi, lai pabeigtu sava {product_name} konta iestatīšanu.",
-		"note": "Ja tu neizveidoji {product_name} kontu, vari ignorēt šo e-pastu.",
+		"intro": "Noklikšķini uz pogas zemāk, lai apstiprinātu savu e-pasta adresi un pabeigtu sava {product_name} konta iestatīšanu.",
+		"note": "Ja tu neizveidoji {product_name} kontu, vari ignorēt šo e-pastu.\nUz šo e-pastu nav jāatbild.",
 		"signoff": "{product_name} komanda",
 		"subject": "Apstiprini savu {product_name} e-pasta adresi"
 	},
@@ -92,7 +92,7 @@
 		"expiry": "Šī koda derīgums beigsies pēc {minutes, plural, zero {# minūtēm} one {# minūtes} other {# minūtēm}}.",
 		"footer_reason": "Tu saņēmi šo e-pastu, jo šī adrese tika pievienota {product_name} kontam.",
 		"intro": "Ievadi šo kodu lietotnē, lai apstiprinātu savu e-pasta adresi.",
-		"note": "Nevienam neizpaud šo kodu. {product_name} darbinieki to nekad nejautās. Ja tu nepievienoji šo e-pasta adresi kontam, vari ignorēt šo e-pastu.",
+		"note": "Nevienam neizpaud šo kodu. {product_name} darbinieki to nekad nejautās. Ja tu nepievienoji šo e-pasta adresi kontam, vari ignorēt šo e-pastu.\nUz šo e-pastu nav jāatbild.",
 		"signoff": "{product_name} komanda",
 		"subject": "Tavs {product_name} e-pasta apstiprināšanas kods"
 	},
@@ -157,9 +157,9 @@
 		"footer_reason": "Tu saņēmi šo e-pastu, jo kāds mēģināja pierakstīties tavā {product_name} kontā no jaunas IP adreses.",
 		"intro": "Kāds mēģināja pierakstīties tavā {product_name} kontā no jaunas IP adreses.",
 		"ip_label": "IP adrese",
-		"lead": "Ja tas biji tu, autorizē šo IP adresi.",
+		"lead": "Ja tas biji tu, noklikšķini uz pogas zemāk, lai autorizētu šo IP adresi un pabeigtu pierakstīšanos.",
 		"location_label": "Atrašanās vieta",
-		"note": "Ja tas nebiji tu, nekavējoties nomaini paroli.",
+		"note": "Ja tas nebiji tu, nekavējoties nomaini paroli.\nUz šo e-pastu nav jāatbild.",
 		"signoff": "{product_name} komanda",
 		"subject": "Autorizē pierakstīšanos {product_name} no jaunas IP adreses"
 	},
@@ -167,7 +167,7 @@
 		"expiry": "Šī koda derīgums beigsies pēc {minutes, plural, zero {# minūtēm} one {# minūtes} other {# minūtēm}}.",
 		"footer_reason": "Tu saņēmi šo e-pastu, jo kāds pieprasīja skatīt tava {product_name} konta rezerves kodus.",
 		"intro": "Lai skatītu savus {product_name} rezerves kodus, ievadi šo kodu lietotnē.",
-		"note": "Ja tu to nepieprasīji, kādam var būt piekļuve tavam kontam. Nekavējoties nomaini paroli.",
+		"note": "Ja tu to nepieprasīji, kādam var būt piekļuve tavam kontam. Nekavējoties nomaini paroli.\nUz šo e-pastu nav jāatbild.",
 		"signoff": "{product_name} komanda",
 		"subject": "Apstiprini piekļuvi saviem {product_name} rezerves kodiem"
 	},
@@ -175,7 +175,7 @@
 		"expiry": "Šī koda derīgums beigsies pēc {minutes, plural, zero {# minūtēm} one {# minūtes} other {# minūtēm}}.",
 		"footer_reason": "Tu saņēmi šo e-pastu, jo kāds pieprasīja mainīt tava {product_name} konta paroli.",
 		"intro": "Lai mainītu savu {product_name} paroli, ievadi šo kodu lietotnē.",
-		"note": "Ja tu to nepieprasīji, kādam var būt piekļuve tavam kontam. Nekavējoties nomaini paroli un ieslēdz divpakāpju autentifikāciju.",
+		"note": "Ja tu to nepieprasīji, kādam var būt piekļuve tavam kontam. Nekavējoties nomaini paroli un ieslēdz divpakāpju autentifikāciju.\nUz šo e-pastu nav jāatbild.",
 		"signoff": "{product_name} komanda",
 		"subject": "Apstiprini sava {product_name} paroles maiņu"
 	},
@@ -183,10 +183,10 @@
 		"cta": "Iestatīt jaunu paroli",
 		"expiry": "Šīs saites derīgums beigsies pēc 1 stundas.",
 		"footer_reason": "Tu saņēmi šo e-pastu, jo tavam {product_name} kontam tika pieprasīta paroles atiestatīšana.",
-		"intro": "Tu pieprasīji atiestatīt savu {product_name} paroli.",
+		"intro": "Tu pieprasīji atiestatīt savu {product_name} paroli. Noklikšķini uz pogas zemāk, lai iestatītu jaunu.",
 		"ip_label": "IP adrese",
 		"location_label": "Atrašanās vieta",
-		"note": "Ja tu to nepieprasīji, vari ignorēt šo e-pastu.",
+		"note": "Ja tu to nepieprasīji, vari ignorēt šo e-pastu.\nUz šo e-pastu nav jāatbild.",
 		"signoff": "{product_name} komanda",
 		"subject": "Atiestati savu {product_name} paroli"
 	},
@@ -360,7 +360,7 @@
 		"expiry": "Šī koda derīgums beigsies pēc {minutes, plural, zero {# minūtēm} one {# minūtes} other {# minūtēm}}.",
 		"footer_reason": "Tu saņēmi šo e-pastu, jo izmaiņām tavā {product_name} kontā bija vajadzīgs apstiprinājuma kods.",
 		"intro": "Pirms maini kontu, ievadi šo kodu lietotnē, lai apstiprinātu, ka tas esi tu.",
-		"note": "Nevienam neizpaud šo kodu. {product_name} darbinieki to nekad nejautās. Ja tu to nepieprasīji, kāds, iespējams, izmanto tavu kontu. Izrakstiesi no visām sesijām un pārbaudi sava konta drošību.",
+		"note": "Nevienam neizpaud šo kodu. {product_name} darbinieki to nekad nejautās. Ja tu to nepieprasīji, kāds, iespējams, izmanto tavu kontu. Izrakstiesi no visām sesijām un pārbaudi sava konta drošību.\nUz šo e-pastu nav jāatbild.",
 		"signoff": "{product_name} komanda",
 		"subject": "Tavs {product_name} apstiprinājuma kods"
 	},
@@ -400,7 +400,7 @@
 	"self_deletion_scheduled": {
 		"footer_reason": "Tu saņēmi šo e-pastu, jo lūdzi dzēst savu {product_name} kontu.",
 		"intro": "Kā tu lūdzi, mēs dzēsīsim tavu {product_name} kontu {deletionDate, date, long}.",
-		"note": "Ja tu to nelūdzi, pierakstiesi līdz tam, lai to atceltu, un nomaini paroli.",
+		"note": "Ja tu to nelūdzi, pierakstiesi līdz tam, lai to atceltu, un nomaini paroli.\nJa tu to lūdzi, tev nekas nav jādara un uz šo e-pastu nav jāatbild.",
 		"signoff": "{product_name} komanda",
 		"subject": "Tavs {product_name} konts tiks dzēsts {deletionDate, date, long}"
 	},
@@ -410,7 +410,7 @@
 		"footer_reason": "Tu saņēmi šo e-pastu, jo kāds pieprasīja pierakstīties lietotnē {product_name} ar šo adresi.",
 		"intro": "Izmanto šo kodu, lai pierakstītos lietotnē {product_name}.",
 		"location_label": "Pieprasīts no",
-		"note": "Nevienam neizpaud šo kodu. {product_name} darbinieki to nekad nejautās. Ja tu nemēģināji pierakstīties, vari ignorēt šo e-pastu.",
+		"note": "Nevienam neizpaud šo kodu. {product_name} darbinieki to nekad nejautās. Ja tu nemēģināji pierakstīties, vari ignorēt šo e-pastu.\nUz šo e-pastu nav jāatbild.",
 		"signoff": "{product_name} komanda",
 		"subject": "Tavs {product_name} pierakstīšanās kods"
 	},
@@ -420,7 +420,7 @@
 		"footer_reason": "Tu saņēmi šo e-pastu, jo kāds pieprasīja izveidot {product_name} kontu ar šo adresi.",
 		"intro": "Izmanto šo kodu, lai pabeigtu sava {product_name} konta izveidi.",
 		"location_label": "Pieprasīts no",
-		"note": "Nevienam neizpaud šo kodu. {product_name} darbinieki to nekad nejautās. Ja tu nemēģināji izveidot kontu, vari ignorēt šo e-pastu.",
+		"note": "Nevienam neizpaud šo kodu. {product_name} darbinieki to nekad nejautās. Ja tu nemēģināji izveidot kontu, vari ignorēt šo e-pastu.\nUz šo e-pastu nav jāatbild.",
 		"signoff": "{product_name} komanda",
 		"subject": "Tavs {product_name} reģistrācijas kods"
 	}

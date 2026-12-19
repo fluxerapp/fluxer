@@ -49,7 +49,7 @@
 		"expiry": "此验证码将在 {minutes, plural, other {# 分钟}}后过期。",
 		"footer_reason": "你收到此邮件是因为有人在 {product_name} 的《数字服务法》举报表中填写了此地址。",
 		"intro": "使用此验证码向 {product_name} 提交你根据《数字服务法》作出的举报。",
-		"note": "如果你没有提出此请求，可以忽略此邮件。",
+		"note": "如果你没有提出此请求，可以忽略此邮件。\n你无需回复此邮件。",
 		"signoff": "{product_name} 安全团队",
 		"subject": "你的 {product_name} DSA 举报验证码"
 	},
@@ -57,7 +57,7 @@
 		"expiry": "此验证码将在 {minutes, plural, other {# 分钟}}后过期。",
 		"footer_reason": "你收到此邮件是因为此地址被填写为某个 {product_name} 账号的新邮箱。",
 		"intro": "在应用中输入此验证码，确认你的新邮箱地址。",
-		"note": "如果你没有提出此请求，可以忽略此邮件。",
+		"note": "如果你没有提出此请求，可以忽略此邮件。\n你无需回复此邮件。",
 		"signoff": "{product_name} 团队",
 		"subject": "确认你的新 {product_name} 邮箱地址"
 	},
@@ -65,7 +65,7 @@
 		"expiry": "此验证码将在 {minutes, plural, other {# 分钟}}后过期。",
 		"footer_reason": "你收到此邮件是因为有人请求更改你的 {product_name} 账号邮箱。",
 		"intro": "如需更改你的 {product_name} 账号邮箱，请在应用中输入此验证码。",
-		"note": "如果你没有提出此请求，请立即更改密码。",
+		"note": "如果你没有提出此请求，请立即更改密码。\n你无需回复此邮件。",
 		"signoff": "{product_name} 团队",
 		"subject": "确认你的 {product_name} 邮箱变更"
 	},
@@ -73,9 +73,9 @@
 		"cta": "撤销并保护我的账号",
 		"footer_reason": "你收到此邮件是因为在更改之前，这是你的 {product_name} 账号邮箱。",
 		"intro": "你的 {product_name} 账号邮箱已变更。",
-		"lead": "如果这不是你本人的操作，请撤销更改并保护你的账号。",
+		"lead": "如果这不是你本人的操作，请点击下方按钮撤销更改并保护你的账号。",
 		"new_email_label": "新邮箱",
-		"note": "这会恢复你之前的邮箱地址，让你在所有设备上退出登录，关闭双重认证，并要求你设置新密码。",
+		"note": "这会恢复你之前的邮箱地址，让你在所有设备上退出登录，关闭双重认证，并要求你设置新密码。\n如果这是你本人做的更改，你无需进行任何操作，也无需回复此邮件。",
 		"signoff": "{product_name} 安全团队",
 		"subject": "你的 {product_name} 邮箱地址已更改"
 	},
@@ -83,8 +83,8 @@
 		"cta": "确认邮箱地址",
 		"expiry": "此链接将在 24 小时后过期。",
 		"footer_reason": "你收到此邮件是因为此地址曾用于一个 {product_name} 账号。",
-		"intro": "确认此邮箱地址，完成你的 {product_name} 账号设置。",
-		"note": "如果你没有创建 {product_name} 账号，可以忽略此邮件。",
+		"intro": "点击下方按钮确认你的邮箱地址，完成你的 {product_name} 账号设置。",
+		"note": "如果你没有创建 {product_name} 账号，可以忽略此邮件。\n你无需回复此邮件。",
 		"signoff": "{product_name} 团队",
 		"subject": "确认你的 {product_name} 邮箱地址"
 	},
@@ -92,7 +92,7 @@
 		"expiry": "此验证码将在 {minutes, plural, other {# 分钟}}后过期。",
 		"footer_reason": "你收到此邮件是因为此地址已添加到某个 {product_name} 账号。",
 		"intro": "在应用中输入此验证码，确认你的邮箱地址。",
-		"note": "请勿与任何人分享此验证码。{product_name} 工作人员绝不会向你索要此验证码。如果你未将此邮箱地址添加到账号，可以忽略此邮件。",
+		"note": "请勿与任何人分享此验证码。{product_name} 工作人员绝不会向你索要此验证码。如果你未将此邮箱地址添加到账号，可以忽略此邮件。\n你无需回复此邮件。",
 		"signoff": "{product_name} 团队",
 		"subject": "你的 {product_name} 邮箱验证码"
 	},
@@ -157,9 +157,9 @@
 		"footer_reason": "你收到此邮件是因为有人尝试从新的 IP 地址登录你的 {product_name} 账号。",
 		"intro": "有人尝试从新的 IP 地址登录你的 {product_name} 账号。",
 		"ip_label": "IP 地址",
-		"lead": "如果是你本人，请授权此 IP 地址。",
+		"lead": "如果是你本人，请点击下方按钮授权此 IP 地址并完成登录。",
 		"location_label": "位置",
-		"note": "如果不是你，请立即更改密码。",
+		"note": "如果不是你，请立即更改密码。\n你无需回复此邮件。",
 		"signoff": "{product_name} 团队",
 		"subject": "授权从新 IP 地址登录 {product_name}"
 	},
@@ -167,7 +167,7 @@
 		"expiry": "此验证码将在 {minutes, plural, other {# 分钟}}后过期。",
 		"footer_reason": "你收到此邮件是因为有人请求查看你的 {product_name} 账号备份码。",
 		"intro": "如需查看你的 {product_name} 备份码，请在应用中输入此验证码。",
-		"note": "如果你没有提出此请求，可能有人能够访问你的账号。请立即更改密码。",
+		"note": "如果你没有提出此请求，可能有人能够访问你的账号。请立即更改密码。\n你无需回复此邮件。",
 		"signoff": "{product_name} 团队",
 		"subject": "确认访问你的 {product_name} 备份码"
 	},
@@ -175,7 +175,7 @@
 		"expiry": "此验证码将在 {minutes, plural, other {# 分钟}}后过期。",
 		"footer_reason": "你收到此邮件是因为有人请求更改你的 {product_name} 账号密码。",
 		"intro": "如需更改你的 {product_name} 密码，请在应用中输入此验证码。",
-		"note": "如果你没有提出此请求，可能有人能够访问你的账号。请立即更改密码并开启双重认证。",
+		"note": "如果你没有提出此请求，可能有人能够访问你的账号。请立即更改密码并开启双重认证。\n你无需回复此邮件。",
 		"signoff": "{product_name} 团队",
 		"subject": "确认你的 {product_name} 密码更改"
 	},
@@ -183,10 +183,10 @@
 		"cta": "设置新密码",
 		"expiry": "此链接将在 1 小时后过期。",
 		"footer_reason": "你收到此邮件是因为你的 {product_name} 账号请求了密码重置。",
-		"intro": "你申请了重置 {product_name} 密码。",
+		"intro": "你申请了重置 {product_name} 密码。请点击下方按钮设置新密码。",
 		"ip_label": "IP 地址",
 		"location_label": "位置",
-		"note": "如果你没有提出此请求，可以忽略此邮件。",
+		"note": "如果你没有提出此请求，可以忽略此邮件。\n你无需回复此邮件。",
 		"signoff": "{product_name} 团队",
 		"subject": "重置你的 {product_name} 账号密码"
 	},
@@ -360,7 +360,7 @@
 		"expiry": "此验证码将在 {minutes, plural, other {# 分钟}}后过期。",
 		"footer_reason": "你收到此邮件是因为你的 {product_name} 账号发生更改，需要验证码进行确认。",
 		"intro": "在更改账号之前，请在应用中输入此验证码，确认是你本人。",
-		"note": "请勿与任何人分享此验证码。{product_name} 工作人员绝不会向你索要此验证码。如果你没有请求此验证码，可能有人正在使用你的账号。请退出所有会话并检查账号安全。",
+		"note": "请勿与任何人分享此验证码。{product_name} 工作人员绝不会向你索要此验证码。如果你没有请求此验证码，可能有人正在使用你的账号。请退出所有会话并检查账号安全。\n你无需回复此邮件。",
 		"signoff": "{product_name} 团队",
 		"subject": "你的 {product_name} 验证码"
 	},
@@ -400,7 +400,7 @@
 	"self_deletion_scheduled": {
 		"footer_reason": "你收到此邮件是因为你曾申请删除你的 {product_name} 账号。",
 		"intro": "按照你的要求，我们将在 {deletionDate, date, long} 删除你的 {product_name} 账号。",
-		"note": "如果你没有提出此请求，请在此之前登录以取消删除，并更改密码。",
+		"note": "如果你没有提出此请求，请在此之前登录以取消删除，并更改密码。\n如果是你本人提出的，你无需进行任何操作，也无需回复此邮件。",
 		"signoff": "{product_name} 团队",
 		"subject": "你的 {product_name} 账号将于 {deletionDate, date, long} 删除"
 	},
@@ -410,7 +410,7 @@
 		"footer_reason": "你收到此邮件是因为有人请求使用此地址登录 {product_name}。",
 		"intro": "使用此验证码登录 {product_name}。",
 		"location_label": "请求自",
-		"note": "请勿与任何人分享此验证码。{product_name} 工作人员绝不会向你索要此验证码。如果你并未尝试登录，可以忽略此邮件。",
+		"note": "请勿与任何人分享此验证码。{product_name} 工作人员绝不会向你索要此验证码。如果你并未尝试登录，可以忽略此邮件。\n你无需回复此邮件。",
 		"signoff": "{product_name} 团队",
 		"subject": "你的 {product_name} 登录验证码"
 	},
@@ -420,7 +420,7 @@
 		"footer_reason": "你收到此邮件是因为有人使用此地址请求创建 {product_name} 账号。",
 		"intro": "使用此验证码完成 {product_name} 账号的创建。",
 		"location_label": "请求自",
-		"note": "请勿与任何人分享此验证码。{product_name} 工作人员绝不会向你索要此验证码。如果你并未尝试创建账号，可以忽略此邮件。",
+		"note": "请勿与任何人分享此验证码。{product_name} 工作人员绝不会向你索要此验证码。如果你并未尝试创建账号，可以忽略此邮件。\n你无需回复此邮件。",
 		"signoff": "{product_name} 团队",
 		"subject": "你的 {product_name} 注册验证码"
 	}

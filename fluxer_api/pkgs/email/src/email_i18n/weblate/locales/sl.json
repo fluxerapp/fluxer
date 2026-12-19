@@ -49,7 +49,7 @@
 		"expiry": "Ta koda poteče čez {minutes, plural, one {# minuto} two {# minuti} few {# minute} other {# minut}}.",
 		"footer_reason": "To sporočilo prejemaš, ker je bil ta naslov vnesen v obrazec za prijavo po aktu o digitalnih storitvah v {product_name}.",
 		"intro": "S to kodo pošlji svojo prijavo po aktu o digitalnih storitvah v {product_name}.",
-		"note": "Če to ni bila tvoja zahteva, lahko to e-poštno sporočilo prezreš.",
+		"note": "Če to ni bila tvoja zahteva, lahko to e-poštno sporočilo prezreš.\nNa to e-poštno sporočilo ti ni treba odgovoriti.",
 		"signoff": "Varnostna ekipa {product_name}",
 		"subject": "Tvoja koda {product_name} za prijavo po aktu o digitalnih storitvah"
 	},
@@ -57,7 +57,7 @@
 		"expiry": "Ta koda poteče čez {minutes, plural, one {# minuto} two {# minuti} few {# minute} other {# minut}}.",
 		"footer_reason": "To sporočilo prejemaš, ker je bil ta naslov vnesen kot novi e-poštni naslov za račun {product_name}.",
 		"intro": "To kodo vnesi v aplikacijo, da potrdiš svoj novi e-poštni naslov.",
-		"note": "Če to ni bila tvoja zahteva, lahko to e-poštno sporočilo prezreš.",
+		"note": "Če to ni bila tvoja zahteva, lahko to e-poštno sporočilo prezreš.\nNa to e-poštno sporočilo ti ni treba odgovoriti.",
 		"signoff": "Ekipa {product_name}",
 		"subject": "Potrdi svoj novi e-poštni naslov za {product_name}"
 	},
@@ -65,7 +65,7 @@
 		"expiry": "Ta koda poteče čez {minutes, plural, one {# minuto} two {# minuti} few {# minute} other {# minut}}.",
 		"footer_reason": "To sporočilo prejemaš, ker je nekdo zahteval spremembo e-poštnega naslova tvojega računa {product_name}.",
 		"intro": "Če želiš spremeniti e-poštni naslov svojega računa {product_name}, vnesi to kodo v aplikacijo.",
-		"note": "Če to ni bila tvoja zahteva, takoj spremeni geslo.",
+		"note": "Če to ni bila tvoja zahteva, takoj spremeni geslo.\nNa to e-poštno sporočilo ti ni treba odgovoriti.",
 		"signoff": "Ekipa {product_name}",
 		"subject": "Potrdi spremembo e-poštnega naslova za {product_name}"
 	},
@@ -73,9 +73,9 @@
 		"cta": "Razveljavi in zavaruj moj račun",
 		"footer_reason": "To sporočilo prejemaš, ker je bil to e-poštni naslov tvojega računa {product_name} pred spremembo.",
 		"intro": "E-poštni naslov tvojega računa {product_name} je bil spremenjen.",
-		"lead": "Če tega ne prepoznaš, razveljavi spremembo in zavaruj svoj račun.",
+		"lead": "Če tega ne prepoznaš, klikni gumb spodaj, da razveljaviš spremembo in zavaruješ svoj račun.",
 		"new_email_label": "Novi e-poštni naslov",
-		"note": "S tem se povrne tvoj prejšnji e-poštni naslov, odjaviš se povsod, dvofaktorsko preverjanje pristnosti se izklopi in prikaže se poziv za nastavitev novega gesla.",
+		"note": "S tem se povrne tvoj prejšnji e-poštni naslov, odjaviš se povsod, dvofaktorsko preverjanje pristnosti se izklopi in prikaže se poziv za nastavitev novega gesla.\nČe je ta sprememba tvoja, ti ni treba storiti ničesar niti odgovoriti na to e-poštno sporočilo.",
 		"signoff": "Varnostna ekipa {product_name}",
 		"subject": "E-poštni naslov tvojega računa {product_name} je bil spremenjen"
 	},
@@ -83,8 +83,8 @@
 		"cta": "Potrdi e-poštni naslov",
 		"expiry": "Ta povezava poteče čez 24 ur.",
 		"footer_reason": "To sporočilo prejemaš, ker je bil ta naslov uporabljen za račun {product_name}.",
-		"intro": "Potrdi ta e-poštni naslov, da dokončaš nastavitev računa {product_name}.",
-		"note": "Če ne prepoznaš računa {product_name}, lahko to e-poštno sporočilo prezreš.",
+		"intro": "Klikni gumb spodaj, da potrdiš svoj e-poštni naslov in dokončaš nastavitev računa {product_name}.",
+		"note": "Če ne prepoznaš računa {product_name}, lahko to e-poštno sporočilo prezreš.\nNa to e-poštno sporočilo ti ni treba odgovoriti.",
 		"signoff": "Ekipa {product_name}",
 		"subject": "Potrdi svoj e-poštni naslov za {product_name}"
 	},
@@ -92,7 +92,7 @@
 		"expiry": "Ta koda poteče čez {minutes, plural, one {# minuto} two {# minuti} few {# minute} other {# minut}}.",
 		"footer_reason": "To sporočilo prejemaš, ker je bil ta naslov dodan v račun {product_name}.",
 		"intro": "To kodo vnesi v aplikacijo, da potrdiš svoj e-poštni naslov.",
-		"note": "Te kode ne deli z nikomer. Osebje {product_name} te nikoli ne bo prosilo zanjo. Če ne veš, zakaj je bil ta e-poštni naslov dodan v račun, lahko to sporočilo prezreš.",
+		"note": "Te kode ne deli z nikomer. Osebje {product_name} te nikoli ne bo prosilo zanjo. Če ne veš, zakaj je bil ta e-poštni naslov dodan v račun, lahko to sporočilo prezreš.\nNa to e-poštno sporočilo ti ni treba odgovoriti.",
 		"signoff": "Ekipa {product_name}",
 		"subject": "Tvoja koda za potrditev e-poštnega naslova za {product_name}"
 	},
@@ -157,9 +157,9 @@
 		"footer_reason": "To sporočilo prejemaš, ker se je nekdo poskušal prijaviti v tvoj račun {product_name} z novega naslova IP.",
 		"intro": "Nekdo se je poskušal prijaviti v tvoj račun {product_name} z novega naslova IP.",
 		"ip_label": "Naslov IP",
-		"lead": "Če je bila to tvoja prijava, odobri ta naslov IP.",
+		"lead": "Če je bila to tvoja prijava, klikni gumb spodaj, da odobriš ta naslov IP in dokončaš prijavo.",
 		"location_label": "Lokacija",
-		"note": "Če to ni bila tvoja prijava, takoj spremeni geslo.",
+		"note": "Če to ni bila tvoja prijava, takoj spremeni geslo.\nNa to e-poštno sporočilo ti ni treba odgovoriti.",
 		"signoff": "Ekipa {product_name}",
 		"subject": "Odobri prijavo v {product_name} z novega naslova IP"
 	},
@@ -167,7 +167,7 @@
 		"expiry": "Ta koda poteče čez {minutes, plural, one {# minuto} two {# minuti} few {# minute} other {# minut}}.",
 		"footer_reason": "To sporočilo prejemaš, ker je nekdo zahteval ogled rezervnih kod tvojega računa {product_name}.",
 		"intro": "Za ogled rezervnih kod za {product_name} vnesi to kodo v aplikacijo.",
-		"note": "Če to ni bila tvoja zahteva, ima morda nekdo dostop do tvojega računa. Takoj spremeni geslo.",
+		"note": "Če to ni bila tvoja zahteva, ima morda nekdo dostop do tvojega računa. Takoj spremeni geslo.\nNa to e-poštno sporočilo ti ni treba odgovoriti.",
 		"signoff": "Ekipa {product_name}",
 		"subject": "Potrdi dostop do rezervnih kod za {product_name}"
 	},
@@ -175,7 +175,7 @@
 		"expiry": "Ta koda poteče čez {minutes, plural, one {# minuto} two {# minuti} few {# minute} other {# minut}}.",
 		"footer_reason": "To sporočilo prejemaš, ker je nekdo zahteval spremembo gesla tvojega računa {product_name}.",
 		"intro": "Če želiš spremeniti geslo za {product_name}, vnesi to kodo v aplikacijo.",
-		"note": "Če to ni bila tvoja zahteva, ima morda nekdo dostop do tvojega računa. Takoj spremeni geslo in vklopi dvofaktorsko preverjanje pristnosti.",
+		"note": "Če to ni bila tvoja zahteva, ima morda nekdo dostop do tvojega računa. Takoj spremeni geslo in vklopi dvofaktorsko preverjanje pristnosti.\nNa to e-poštno sporočilo ti ni treba odgovoriti.",
 		"signoff": "Ekipa {product_name}",
 		"subject": "Potrdi spremembo gesla za {product_name}"
 	},
@@ -183,10 +183,10 @@
 		"cta": "Nastavi novo geslo",
 		"expiry": "Ta povezava poteče čez 1 uro.",
 		"footer_reason": "To sporočilo prejemaš, ker je bila za tvoj račun {product_name} zahtevana ponastavitev gesla.",
-		"intro": "Prejeli smo zahtevo za ponastavitev tvojega gesla za {product_name}.",
+		"intro": "Prejeli smo zahtevo za ponastavitev tvojega gesla za {product_name}. Klikni gumb spodaj, da nastaviš novo geslo.",
 		"ip_label": "Naslov IP",
 		"location_label": "Lokacija",
-		"note": "Če to ni bila tvoja zahteva, lahko to e-poštno sporočilo prezreš.",
+		"note": "Če to ni bila tvoja zahteva, lahko to e-poštno sporočilo prezreš.\nNa to e-poštno sporočilo ti ni treba odgovoriti.",
 		"signoff": "Ekipa {product_name}",
 		"subject": "Ponastavi geslo za {product_name}"
 	},
@@ -360,7 +360,7 @@
 		"expiry": "Ta koda poteče čez {minutes, plural, one {# minuto} two {# minuti} few {# minute} other {# minut}}.",
 		"footer_reason": "To sporočilo prejemaš, ker je sprememba tvojega računa {product_name} zahtevala potrditveno kodo.",
 		"intro": "To kodo vnesi v aplikacijo, da potrdiš, da si to ti, preden spremeniš račun.",
-		"note": "Te kode ne deli z nikomer. Osebje {product_name} te nikoli ne bo prosilo zanjo. Če to ni bila tvoja zahteva, morda nekdo uporablja tvoj račun. Odjavi se iz vseh sej in preveri varnost računa.",
+		"note": "Te kode ne deli z nikomer. Osebje {product_name} te nikoli ne bo prosilo zanjo. Če to ni bila tvoja zahteva, morda nekdo uporablja tvoj račun. Odjavi se iz vseh sej in preveri varnost računa.\nNa to e-poštno sporočilo ti ni treba odgovoriti.",
 		"signoff": "Ekipa {product_name}",
 		"subject": "Tvoja potrditvena koda za {product_name}"
 	},
@@ -400,7 +400,7 @@
 	"self_deletion_scheduled": {
 		"footer_reason": "To sporočilo prejemaš, ker je bil zahtevan izbris tvojega računa {product_name}.",
 		"intro": "Na tvojo zahtevo bomo tvoj račun {product_name} izbrisali {deletionDate, date, long}.",
-		"note": "Če to ni bila tvoja zahteva, se do takrat prijavi, da izbris prekličeš, in spremeni geslo.",
+		"note": "Če to ni bila tvoja zahteva, se do takrat prijavi, da izbris prekličeš, in spremeni geslo.\nČe je bila to tvoja zahteva, ti ni treba storiti ničesar niti odgovoriti na to e-poštno sporočilo.",
 		"signoff": "Ekipa {product_name}",
 		"subject": "Tvoj račun {product_name} bo izbrisan {deletionDate, date, long}"
 	},
@@ -410,7 +410,7 @@
 		"footer_reason": "To sporočilo prejemaš, ker je nekdo zahteval prijavo v {product_name} s tem naslovom.",
 		"intro": "S to kodo se prijavi v {product_name}.",
 		"location_label": "Zahtevano z lokacije",
-		"note": "Te kode ne deli z nikomer. Osebje {product_name} te nikoli ne bo prosilo zanjo. Če to ni bila tvoja prijava, lahko to e-poštno sporočilo prezreš.",
+		"note": "Te kode ne deli z nikomer. Osebje {product_name} te nikoli ne bo prosilo zanjo. Če to ni bila tvoja prijava, lahko to e-poštno sporočilo prezreš.\nNa to e-poštno sporočilo ti ni treba odgovoriti.",
 		"signoff": "Ekipa {product_name}",
 		"subject": "Tvoja koda za prijavo v {product_name}"
 	},
@@ -420,7 +420,7 @@
 		"footer_reason": "To sporočilo prejemaš, ker je nekdo zahteval ustvarjanje računa {product_name} s tem naslovom.",
 		"intro": "S to kodo dokončaj ustvarjanje računa {product_name}.",
 		"location_label": "Zahtevano z lokacije",
-		"note": "Te kode ne deli z nikomer. Osebje {product_name} te nikoli ne bo prosilo zanjo. Če to ni bila tvoja zahteva, lahko to e-poštno sporočilo prezreš.",
+		"note": "Te kode ne deli z nikomer. Osebje {product_name} te nikoli ne bo prosilo zanjo. Če to ni bila tvoja zahteva, lahko to e-poštno sporočilo prezreš.\nNa to e-poštno sporočilo ti ni treba odgovoriti.",
 		"signoff": "Ekipa {product_name}",
 		"subject": "Tvoja koda za registracijo v {product_name}"
 	}

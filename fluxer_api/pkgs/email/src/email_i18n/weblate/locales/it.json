@@ -49,7 +49,7 @@
 		"expiry": "Questo codice scade tra {minutes, plural, one {# minuto} other {# minuti}}.",
 		"footer_reason": "Hai ricevuto questa email perché questo indirizzo è stato inserito in un modulo di segnalazione ai sensi del Digital Services Act su {product_name}.",
 		"intro": "Usa questo codice per inviare a {product_name} la tua segnalazione ai sensi del Digital Services Act.",
-		"note": "Se non l'hai chiesto tu, puoi ignorare questa email.",
+		"note": "Se non l'hai chiesto tu, puoi ignorare questa email.\nNon è necessario rispondere a questa email.",
 		"signoff": "Il team per la sicurezza di {product_name}",
 		"subject": "Il tuo codice {product_name} per una segnalazione DSA"
 	},
@@ -57,15 +57,15 @@
 		"expiry": "Questo codice scade tra {minutes, plural, one {# minuto} other {# minuti}}.",
 		"footer_reason": "Hai ricevuto questa email perché questo indirizzo è stato inserito come nuovo indirizzo email per un account {product_name}.",
 		"intro": "Inserisci questo codice nell'app per confermare il tuo nuovo indirizzo email.",
-		"note": "Se non l'hai chiesto tu, puoi ignorare questa email.",
+		"note": "Se non l'hai chiesto tu, puoi ignorare questa email.\nNon è necessario rispondere a questa email.",
 		"signoff": "Il team di {product_name}",
 		"subject": "Conferma il tuo nuovo indirizzo email di {product_name}"
 	},
 	"email_change_original": {
 		"expiry": "Questo codice scade tra {minutes, plural, one {# minuto} other {# minuti}}.",
 		"footer_reason": "Hai ricevuto questa email perché qualcuno ha chiesto di cambiare l'indirizzo email del tuo account {product_name}.",
-		"intro": "Per cambiare l'indirizzo email del tuo account {product_name}, inserisci questo codice nell'app.",
-		"note": "Se non l'hai chiesto tu, cambia subito la password.",
+		"intro": "Inserisci questo codice nell'app per cambiare l'indirizzo email del tuo account {product_name}.",
+		"note": "Se non l'hai chiesto tu, cambia subito la password.\nNon è necessario rispondere a questa email.",
 		"signoff": "Il team di {product_name}",
 		"subject": "Conferma la modifica della tua email di {product_name}"
 	},
@@ -73,9 +73,9 @@
 		"cta": "Annulla e proteggi l'account",
 		"footer_reason": "Hai ricevuto questa email perché era l'indirizzo email del tuo account {product_name} prima della modifica.",
 		"intro": "L'indirizzo email del tuo account {product_name} è stato modificato.",
-		"lead": "Se non hai fatto tu questa modifica, annullala e proteggi il tuo account.",
+		"lead": "Se non hai fatto tu questa modifica, fai clic sul pulsante qui sotto per annullarla e proteggere il tuo account.",
 		"new_email_label": "Nuovo indirizzo email",
-		"note": "Così ripristini l'indirizzo email precedente, esci da tutti i dispositivi, disattivi l'autenticazione a due fattori e ti verrà chiesto di impostare una nuova password.",
+		"note": "Così ripristini l'indirizzo email precedente, esci da tutti i dispositivi, disattivi l'autenticazione a due fattori e ti verrà chiesto di impostare una nuova password.\nSe hai fatto tu questa modifica, non devi fare nulla né rispondere a questa email.",
 		"signoff": "Il team per la sicurezza di {product_name}",
 		"subject": "L'indirizzo email del tuo account {product_name} è stato cambiato"
 	},
@@ -83,8 +83,8 @@
 		"cta": "Conferma indirizzo email",
 		"expiry": "Questo link scade tra 24 ore.",
 		"footer_reason": "Hai ricevuto questa email perché questo indirizzo è stato usato per un account {product_name}.",
-		"intro": "Conferma questo indirizzo email per completare la configurazione del tuo account {product_name}.",
-		"note": "Se non hai creato un account {product_name}, puoi ignorare questa email.",
+		"intro": "Fai clic sul pulsante qui sotto per confermare il tuo indirizzo email e completare la configurazione del tuo account {product_name}.",
+		"note": "Se non hai creato un account {product_name}, puoi ignorare questa email.\nNon è necessario rispondere a questa email.",
 		"signoff": "Il team di {product_name}",
 		"subject": "Conferma il tuo indirizzo email di {product_name}"
 	},
@@ -92,7 +92,7 @@
 		"expiry": "Questo codice scade tra {minutes, plural, one {# minuto} other {# minuti}}.",
 		"footer_reason": "Hai ricevuto questa email perché questo indirizzo è stato aggiunto a un account {product_name}.",
 		"intro": "Inserisci questo codice nell'app per confermare il tuo indirizzo email.",
-		"note": "Non condividere questo codice con nessuno. Lo staff di {product_name} non te lo chiederà mai. Se non hai aggiunto questo indirizzo email a un account, puoi ignorare questa email.",
+		"note": "Non condividere questo codice con nessuno. Lo staff di {product_name} non te lo chiederà mai. Se non hai aggiunto questo indirizzo email a un account, puoi ignorare questa email.\nNon è necessario rispondere a questa email.",
 		"signoff": "Il team di {product_name}",
 		"subject": "Il tuo codice di conferma email {product_name}"
 	},
@@ -157,25 +157,25 @@
 		"footer_reason": "Hai ricevuto questa email perché qualcuno ha provato ad accedere al tuo account {product_name} da un nuovo indirizzo IP.",
 		"intro": "Qualcuno ha provato ad accedere al tuo account {product_name} da un nuovo indirizzo IP.",
 		"ip_label": "Indirizzo IP",
-		"lead": "Se eri tu, autorizza questo indirizzo IP.",
+		"lead": "Se eri tu, fai clic sul pulsante qui sotto per autorizzare questo indirizzo IP e completare l'accesso.",
 		"location_label": "Posizione",
-		"note": "Se non eri tu, cambia subito la password.",
+		"note": "Se non eri tu, cambia subito la password.\nNon è necessario rispondere a questa email.",
 		"signoff": "Il team di {product_name}",
 		"subject": "Autorizza un accesso a {product_name} da un nuovo indirizzo IP"
 	},
 	"mfa_backup_codes_view": {
 		"expiry": "Questo codice scade tra {minutes, plural, one {# minuto} other {# minuti}}.",
 		"footer_reason": "Hai ricevuto questa email perché qualcuno ha richiesto di visualizzare i codici di backup del tuo account {product_name}.",
-		"intro": "Per vedere i tuoi codici di backup di {product_name}, inserisci questo codice nell'app.",
-		"note": "Se non l'hai chiesto tu, qualcuno potrebbe avere accesso al tuo account. Cambia subito la password.",
+		"intro": "Inserisci questo codice nell'app per vedere i tuoi codici di backup di {product_name}.",
+		"note": "Se non l'hai chiesto tu, qualcuno potrebbe avere accesso al tuo account. Cambia subito la password.\nNon è necessario rispondere a questa email.",
 		"signoff": "Il team di {product_name}",
 		"subject": "Conferma l'accesso ai tuoi codici di backup di {product_name}"
 	},
 	"password_change_verification": {
 		"expiry": "Questo codice scade tra {minutes, plural, one {# minuto} other {# minuti}}.",
 		"footer_reason": "Hai ricevuto questa email perché qualcuno ha richiesto di cambiare la password del tuo account {product_name}.",
-		"intro": "Per cambiare la password di {product_name}, inserisci questo codice nell'app.",
-		"note": "Se non l'hai chiesto tu, qualcuno potrebbe avere accesso al tuo account. Cambia subito la password e attiva l'autenticazione a due fattori.",
+		"intro": "Inserisci questo codice nell'app per cambiare la password di {product_name}.",
+		"note": "Se non l'hai chiesto tu, qualcuno potrebbe avere accesso al tuo account. Cambia subito la password e attiva l'autenticazione a due fattori.\nNon è necessario rispondere a questa email.",
 		"signoff": "Il team di {product_name}",
 		"subject": "Conferma la modifica della password di {product_name}"
 	},
@@ -183,10 +183,10 @@
 		"cta": "Imposta una nuova password",
 		"expiry": "Questo link scade tra 1 ora.",
 		"footer_reason": "Hai ricevuto questa email perché è stata richiesta la reimpostazione della password per il tuo account {product_name}.",
-		"intro": "Hai chiesto di reimpostare la password di {product_name}.",
+		"intro": "Hai chiesto di reimpostare la password di {product_name}. Fai clic sul pulsante qui sotto per impostarne una nuova.",
 		"ip_label": "Indirizzo IP",
 		"location_label": "Posizione",
-		"note": "Se non l'hai chiesto tu, puoi ignorare questa email.",
+		"note": "Se non l'hai chiesto tu, puoi ignorare questa email.\nNon è necessario rispondere a questa email.",
 		"signoff": "Il team di {product_name}",
 		"subject": "Reimposta la password di {product_name}"
 	},
@@ -360,7 +360,7 @@
 		"expiry": "Questo codice scade tra {minutes, plural, one {# minuto} other {# minuti}}.",
 		"footer_reason": "Hai ricevuto questa email perché una modifica al tuo account {product_name} ha richiesto un codice di conferma.",
 		"intro": "Inserisci questo codice nell'app per confermare che sei tu prima di modificare il tuo account.",
-		"note": "Non condividere questo codice con nessuno. Lo staff di {product_name} non te lo chiederà mai. Se non l'hai chiesto tu, qualcuno potrebbe usare il tuo account. Esci da tutte le sessioni e controlla la sicurezza del tuo account.",
+		"note": "Non condividere questo codice con nessuno. Lo staff di {product_name} non te lo chiederà mai. Se non l'hai chiesto tu, qualcuno potrebbe usare il tuo account. Esci da tutte le sessioni e controlla la sicurezza del tuo account.\nNon è necessario rispondere a questa email.",
 		"signoff": "Il team di {product_name}",
 		"subject": "Il tuo codice di conferma {product_name}"
 	},
@@ -400,7 +400,7 @@
 	"self_deletion_scheduled": {
 		"footer_reason": "Hai ricevuto questa email perché hai richiesto di eliminare il tuo account {product_name}.",
 		"intro": "Come hai chiesto, elimineremo il tuo account {product_name} il {deletionDate, date, long}.",
-		"note": "Se non l'hai chiesto tu, accedi prima di quella data per annullare l'eliminazione e cambia la password.",
+		"note": "Se non l'hai chiesto tu, accedi prima di quella data per annullare l'eliminazione e cambia la password.\nSe l'hai chiesto tu, non devi fare nulla né rispondere a questa email.",
 		"signoff": "Il team di {product_name}",
 		"subject": "Il tuo account {product_name} verrà eliminato il {deletionDate, date, long}"
 	},
@@ -410,7 +410,7 @@
 		"footer_reason": "Hai ricevuto questa email perché qualcuno ha richiesto di accedere a {product_name} con questo indirizzo.",
 		"intro": "Usa questo codice per accedere a {product_name}.",
 		"location_label": "Luogo della richiesta",
-		"note": "Non condividere questo codice con nessuno. Lo staff di {product_name} non te lo chiederà mai. Se non hai provato ad accedere, puoi ignorare questa email.",
+		"note": "Non condividere questo codice con nessuno. Lo staff di {product_name} non te lo chiederà mai. Se non hai provato ad accedere, puoi ignorare questa email.\nNon è necessario rispondere a questa email.",
 		"signoff": "Il team di {product_name}",
 		"subject": "Il tuo codice di accesso a {product_name}"
 	},
@@ -420,7 +420,7 @@
 		"footer_reason": "Hai ricevuto questa email perché qualcuno ha richiesto la creazione di un account {product_name} con questo indirizzo.",
 		"intro": "Usa questo codice per completare la creazione del tuo account {product_name}.",
 		"location_label": "Luogo della richiesta",
-		"note": "Non condividere questo codice con nessuno. Lo staff di {product_name} non te lo chiederà mai. Se non hai provato a creare un account, puoi ignorare questa email.",
+		"note": "Non condividere questo codice con nessuno. Lo staff di {product_name} non te lo chiederà mai. Se non hai provato a creare un account, puoi ignorare questa email.\nNon è necessario rispondere a questa email.",
 		"signoff": "Il team di {product_name}",
 		"subject": "Il tuo codice di registrazione a {product_name}"
 	}

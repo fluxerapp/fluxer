@@ -49,7 +49,7 @@
 		"expiry": "Ten kod wygaśnie za {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}}.",
 		"footer_reason": "Otrzymujesz tę wiadomość, ponieważ ten adres został podany w formularzu zgłoszenia na podstawie aktu o usługach cyfrowych w {product_name}.",
 		"intro": "Użyj tego kodu, aby wysłać do {product_name} zgłoszenie na podstawie aktu o usługach cyfrowych.",
-		"note": "Jeśli ta prośba nie pochodzi od Ciebie, możesz zignorować tę wiadomość.",
+		"note": "Jeśli ta prośba nie pochodzi od Ciebie, możesz zignorować tę wiadomość.\nNie musisz odpowiadać na tę wiadomość.",
 		"signoff": "Zespół ds. bezpieczeństwa {product_name}",
 		"subject": "Twój kod {product_name} do zgłoszenia DSA"
 	},
@@ -57,7 +57,7 @@
 		"expiry": "Ten kod wygaśnie za {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}}.",
 		"footer_reason": "Otrzymujesz tę wiadomość, ponieważ ten adres został podany jako nowy adres e-mail konta {product_name}.",
 		"intro": "Wpisz ten kod w aplikacji, aby potwierdzić nowy adres e-mail.",
-		"note": "Jeśli ta prośba nie pochodzi od Ciebie, możesz zignorować tę wiadomość.",
+		"note": "Jeśli ta prośba nie pochodzi od Ciebie, możesz zignorować tę wiadomość.\nNie musisz odpowiadać na tę wiadomość.",
 		"signoff": "Zespół {product_name}",
 		"subject": "Potwierdź nowy adres e-mail w {product_name}"
 	},
@@ -65,7 +65,7 @@
 		"expiry": "Ten kod wygaśnie za {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}}.",
 		"footer_reason": "Otrzymujesz tę wiadomość, ponieważ ktoś poprosił o zmianę adresu e-mail Twojego konta {product_name}.",
 		"intro": "Aby zmienić adres e-mail konta {product_name}, wpisz ten kod w aplikacji.",
-		"note": "Jeśli ta prośba nie pochodzi od Ciebie, od razu zmień hasło.",
+		"note": "Jeśli ta prośba nie pochodzi od Ciebie, od razu zmień hasło.\nNie musisz odpowiadać na tę wiadomość.",
 		"signoff": "Zespół {product_name}",
 		"subject": "Potwierdź zmianę adresu e-mail w {product_name}"
 	},
@@ -73,9 +73,9 @@
 		"cta": "Cofnij i zabezpiecz konto",
 		"footer_reason": "Otrzymujesz tę wiadomość, ponieważ był to adres e-mail Twojego konta {product_name} przed zmianą.",
 		"intro": "Adres e-mail przypisany do Twojego konta {product_name} został zmieniony.",
-		"lead": "Jeśli to nie Ty, cofnij zmianę i zabezpiecz konto.",
+		"lead": "Jeśli to nie Ty, kliknij przycisk poniżej, aby cofnąć zmianę i zabezpieczyć konto.",
 		"new_email_label": "Nowy adres e-mail",
-		"note": "Przywrócimy Twój poprzedni adres e-mail, wylogujemy Cię ze wszystkich urządzeń, wyłączymy uwierzytelnianie dwuskładnikowe i poprosimy o ustawienie nowego hasła.",
+		"note": "Przywrócimy Twój poprzedni adres e-mail, wylogujemy Cię ze wszystkich urządzeń, wyłączymy uwierzytelnianie dwuskładnikowe i poprosimy o ustawienie nowego hasła.\nJeśli ta zmiana pochodzi od Ciebie, nie musisz nic robić ani odpowiadać na tę wiadomość.",
 		"signoff": "Zespół ds. bezpieczeństwa {product_name}",
 		"subject": "Adres e-mail Twojego konta {product_name} został zmieniony"
 	},
@@ -83,8 +83,8 @@
 		"cta": "Potwierdź adres e-mail",
 		"expiry": "Ten link wygaśnie za 24 godziny.",
 		"footer_reason": "Otrzymujesz tę wiadomość, ponieważ ten adres został użyty dla konta {product_name}.",
-		"intro": "Potwierdź ten adres e-mail, aby dokończyć konfigurację konta {product_name}.",
-		"note": "Jeśli to nie Ty zakładasz konto {product_name}, możesz zignorować tę wiadomość.",
+		"intro": "Kliknij przycisk poniżej, aby potwierdzić adres e-mail i dokończyć konfigurację konta {product_name}.",
+		"note": "Jeśli to nie Ty zakładasz konto {product_name}, możesz zignorować tę wiadomość.\nNie musisz odpowiadać na tę wiadomość.",
 		"signoff": "Zespół {product_name}",
 		"subject": "Potwierdź adres e-mail w {product_name}"
 	},
@@ -92,7 +92,7 @@
 		"expiry": "Ten kod wygaśnie za {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}}.",
 		"footer_reason": "Otrzymujesz tę wiadomość, ponieważ ten adres został dodany do konta {product_name}.",
 		"intro": "Wpisz ten kod w aplikacji, aby potwierdzić adres e-mail.",
-		"note": "Nie udostępniaj nikomu tego kodu. Pracownicy {product_name} nigdy o niego nie poproszą. Jeśli to nie Ty dodajesz ten adres e-mail do konta, możesz zignorować tę wiadomość.",
+		"note": "Nie udostępniaj nikomu tego kodu. Pracownicy {product_name} nigdy o niego nie poproszą. Jeśli to nie Ty dodajesz ten adres e-mail do konta, możesz zignorować tę wiadomość.\nNie musisz odpowiadać na tę wiadomość.",
 		"signoff": "Zespół {product_name}",
 		"subject": "Twój kod weryfikacyjny {product_name} do potwierdzenia adresu e-mail"
 	},
@@ -157,9 +157,9 @@
 		"footer_reason": "Otrzymujesz tę wiadomość, ponieważ ktoś próbował zalogować się na Twoje konto {product_name} z nowego adresu IP.",
 		"intro": "Ktoś próbował zalogować się na Twoje konto {product_name} z nowego adresu IP.",
 		"ip_label": "Adres IP",
-		"lead": "Jeśli to Ty, autoryzuj ten adres IP.",
+		"lead": "Jeśli to Ty, kliknij przycisk poniżej, aby autoryzować ten adres IP i dokończyć logowanie.",
 		"location_label": "Lokalizacja",
-		"note": "Jeśli to nie Ty, od razu zmień hasło.",
+		"note": "Jeśli to nie Ty, od razu zmień hasło.\nNie musisz odpowiadać na tę wiadomość.",
 		"signoff": "Zespół {product_name}",
 		"subject": "Autoryzuj logowanie do {product_name} z nowego adresu IP"
 	},
@@ -167,7 +167,7 @@
 		"expiry": "Ten kod wygaśnie za {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}}.",
 		"footer_reason": "Otrzymujesz tę wiadomość, ponieważ ktoś poprosił o wyświetlenie kodów zapasowych na Twoim koncie {product_name}.",
 		"intro": "Aby wyświetlić kody zapasowe {product_name}, wpisz ten kod w aplikacji.",
-		"note": "Jeśli ta prośba nie pochodzi od Ciebie, ktoś może mieć dostęp do Twojego konta. Od razu zmień hasło.",
+		"note": "Jeśli ta prośba nie pochodzi od Ciebie, ktoś może mieć dostęp do Twojego konta. Od razu zmień hasło.\nNie musisz odpowiadać na tę wiadomość.",
 		"signoff": "Zespół {product_name}",
 		"subject": "Potwierdź dostęp do kodów zapasowych w {product_name}"
 	},
@@ -175,7 +175,7 @@
 		"expiry": "Ten kod wygaśnie za {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}}.",
 		"footer_reason": "Otrzymujesz tę wiadomość, ponieważ ktoś poprosił o zmianę hasła do Twojego konta {product_name}.",
 		"intro": "Aby zmienić hasło do {product_name}, wpisz ten kod w aplikacji.",
-		"note": "Jeśli ta prośba nie pochodzi od Ciebie, ktoś może mieć dostęp do Twojego konta. Od razu zmień hasło i włącz uwierzytelnianie dwuskładnikowe.",
+		"note": "Jeśli ta prośba nie pochodzi od Ciebie, ktoś może mieć dostęp do Twojego konta. Od razu zmień hasło i włącz uwierzytelnianie dwuskładnikowe.\nNie musisz odpowiadać na tę wiadomość.",
 		"signoff": "Zespół {product_name}",
 		"subject": "Potwierdź zmianę hasła w {product_name}"
 	},
@@ -183,10 +183,10 @@
 		"cta": "Ustaw nowe hasło",
 		"expiry": "Ten link wygaśnie za 1 godzinę.",
 		"footer_reason": "Otrzymujesz tę wiadomość, ponieważ wpłynęła prośba o zresetowanie hasła do Twojego konta {product_name}.",
-		"intro": "Otrzymaliśmy prośbę o zresetowanie Twojego hasła do {product_name}.",
+		"intro": "Otrzymaliśmy prośbę o zresetowanie Twojego hasła do {product_name}. Kliknij przycisk poniżej, aby ustawić nowe.",
 		"ip_label": "Adres IP",
 		"location_label": "Lokalizacja",
-		"note": "Jeśli ta prośba nie pochodzi od Ciebie, możesz zignorować tę wiadomość.",
+		"note": "Jeśli ta prośba nie pochodzi od Ciebie, możesz zignorować tę wiadomość.\nNie musisz odpowiadać na tę wiadomość.",
 		"signoff": "Zespół {product_name}",
 		"subject": "Zresetuj hasło w {product_name}"
 	},
@@ -360,7 +360,7 @@
 		"expiry": "Ten kod wygaśnie za {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}}.",
 		"footer_reason": "Otrzymujesz tę wiadomość, ponieważ zmiana na Twoim koncie {product_name} wymagała kodu weryfikacyjnego.",
 		"intro": "Wpisz ten kod w aplikacji, aby potwierdzić, że to Ty, zanim zmienisz coś na koncie.",
-		"note": "Nie udostępniaj nikomu tego kodu. Pracownicy {product_name} nigdy o niego nie poproszą. Jeśli ta prośba nie pochodzi od Ciebie, ktoś może korzystać z Twojego konta. Wyloguj się ze wszystkich sesji i sprawdź zabezpieczenia konta.",
+		"note": "Nie udostępniaj nikomu tego kodu. Pracownicy {product_name} nigdy o niego nie poproszą. Jeśli ta prośba nie pochodzi od Ciebie, ktoś może korzystać z Twojego konta. Wyloguj się ze wszystkich sesji i sprawdź zabezpieczenia konta.\nNie musisz odpowiadać na tę wiadomość.",
 		"signoff": "Zespół {product_name}",
 		"subject": "Twój kod weryfikacyjny {product_name}"
 	},
@@ -400,7 +400,7 @@
 	"self_deletion_scheduled": {
 		"footer_reason": "Otrzymujesz tę wiadomość, ponieważ wpłynęła Twoja prośba o usunięcie konta {product_name}.",
 		"intro": "Zgodnie z Twoją prośbą usuniemy Twoje konto {product_name} dnia {deletionDate, date, long}.",
-		"note": "Jeśli ta prośba nie pochodzi od Ciebie, zaloguj się przed tym terminem, aby anulować usunięcie, i zmień hasło.",
+		"note": "Jeśli ta prośba nie pochodzi od Ciebie, zaloguj się przed tym terminem, aby anulować usunięcie, i zmień hasło.\nJeśli ta prośba pochodzi od Ciebie, nie musisz nic robić ani odpowiadać na tę wiadomość.",
 		"signoff": "Zespół {product_name}",
 		"subject": "Twoje konto {product_name} zostanie usunięte {deletionDate, date, long}"
 	},
@@ -410,7 +410,7 @@
 		"footer_reason": "Otrzymujesz tę wiadomość, ponieważ ktoś poprosił o zalogowanie się do {product_name} przy użyciu tego adresu.",
 		"intro": "Użyj tego kodu, aby zalogować się do {product_name}.",
 		"location_label": "Prośba wysłana z",
-		"note": "Nie udostępniaj nikomu tego kodu. Pracownicy {product_name} nigdy o niego nie poproszą. Jeśli to nie Ty próbujesz się zalogować, możesz zignorować tę wiadomość.",
+		"note": "Nie udostępniaj nikomu tego kodu. Pracownicy {product_name} nigdy o niego nie poproszą. Jeśli to nie Ty próbujesz się zalogować, możesz zignorować tę wiadomość.\nNie musisz odpowiadać na tę wiadomość.",
 		"signoff": "Zespół {product_name}",
 		"subject": "Twój kod logowania do {product_name}"
 	},
@@ -420,7 +420,7 @@
 		"footer_reason": "Otrzymujesz tę wiadomość, ponieważ ktoś poprosił o utworzenie konta {product_name} przy użyciu tego adresu.",
 		"intro": "Użyj tego kodu, aby dokończyć tworzenie konta {product_name}.",
 		"location_label": "Prośba wysłana z",
-		"note": "Nie udostępniaj nikomu tego kodu. Pracownicy {product_name} nigdy o niego nie poproszą. Jeśli to nie Ty próbujesz utworzyć konto, możesz zignorować tę wiadomość.",
+		"note": "Nie udostępniaj nikomu tego kodu. Pracownicy {product_name} nigdy o niego nie poproszą. Jeśli to nie Ty próbujesz utworzyć konto, możesz zignorować tę wiadomość.\nNie musisz odpowiadać na tę wiadomość.",
 		"signoff": "Zespół {product_name}",
 		"subject": "Twój kod rejestracyjny {product_name}"
 	}

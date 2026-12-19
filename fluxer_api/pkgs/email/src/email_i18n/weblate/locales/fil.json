@@ -49,7 +49,7 @@
 		"expiry": "Mag-e-expire ang code na ito sa loob ng {minutes, plural, one {# minuto} other {# minuto}}.",
 		"footer_reason": "Natanggap mo ang email na ito dahil inilagay ang address na ito sa isang report form ng Digital Services Act sa {product_name}.",
 		"intro": "Gamitin ang code na ito para ipadala ang ulat mo sa ilalim ng Digital Services Act sa {product_name}.",
-		"note": "Kung hindi mo ito hiniling, puwede mong balewalain ang email na ito.",
+		"note": "Kung hindi mo ito hiniling, puwede mong balewalain ang email na ito.\nHindi mo kailangang sumagot sa email na ito.",
 		"signoff": "Ang safety team ng {product_name}",
 		"subject": "Ang code mo sa {product_name} para sa DSA report"
 	},
@@ -57,15 +57,15 @@
 		"expiry": "Mag-e-expire ang code na ito sa loob ng {minutes, plural, one {# minuto} other {# minuto}}.",
 		"footer_reason": "Natanggap mo ang email na ito dahil inilagay ang address na ito bilang bagong email ng isang {product_name} account.",
 		"intro": "Ilagay ang code na ito sa app para kumpirmahin ang bago mong email address.",
-		"note": "Kung hindi mo ito hiniling, puwede mong balewalain ang email na ito.",
+		"note": "Kung hindi mo ito hiniling, puwede mong balewalain ang email na ito.\nHindi mo kailangang sumagot sa email na ito.",
 		"signoff": "Ang team ng {product_name}",
 		"subject": "Kumpirmahin ang bago mong email address sa {product_name}"
 	},
 	"email_change_original": {
 		"expiry": "Mag-e-expire ang code na ito sa loob ng {minutes, plural, one {# minuto} other {# minuto}}.",
 		"footer_reason": "Natanggap mo ang email na ito dahil may humiling na palitan ang email address ng {product_name} account mo.",
-		"intro": "Para palitan ang email address ng {product_name} account mo, ilagay ang code na ito sa app.",
-		"note": "Kung hindi mo ito hiniling, palitan agad ang password mo.",
+		"intro": "Ilagay ang code na ito sa app para palitan ang email address ng {product_name} account mo.",
+		"note": "Kung hindi mo ito hiniling, palitan agad ang password mo.\nHindi mo kailangang sumagot sa email na ito.",
 		"signoff": "Ang team ng {product_name}",
 		"subject": "Kumpirmahin ang pagpapalit ng email mo sa {product_name}"
 	},
@@ -73,9 +73,9 @@
 		"cta": "I-undo at i-secure ang account ko",
 		"footer_reason": "Natanggap mo ang email na ito dahil ito ang email address ng {product_name} account mo bago ang pagbabago.",
 		"intro": "Napalitan ang email address ng {product_name} account mo.",
-		"lead": "Kung hindi ikaw ang gumawa nito, i-undo ang pagbabago at i-secure ang account mo.",
+		"lead": "Kung hindi ikaw ang gumawa nito, i-click ang button sa ibaba para i-undo ang pagbabago at i-secure ang account mo.",
 		"new_email_label": "Bagong email address",
-		"note": "Ibabalik nito ang dati mong email address, isa-sign out ka sa lahat ng device, io-off ang two-factor authentication at hihilingin sa iyong magtakda ng bagong password.",
+		"note": "Ibabalik nito ang dati mong email address, isa-sign out ka sa lahat ng device, io-off ang two-factor authentication at hihilingin sa iyong magtakda ng bagong password.\nKung ikaw ang gumawa ng pagbabagong ito, wala kang kailangang gawin at hindi mo kailangang sumagot sa email na ito.",
 		"signoff": "Ang safety team ng {product_name}",
 		"subject": "Napalitan ang email address mo sa {product_name}"
 	},
@@ -83,8 +83,8 @@
 		"cta": "Kumpirmahin ang email address",
 		"expiry": "Mag-e-expire ang link na ito sa loob ng 24 na oras.",
 		"footer_reason": "Natanggap mo ang email na ito dahil ginamit ang address na ito para sa isang {product_name} account.",
-		"intro": "Kumpirmahin ang email address na ito para matapos ang pag-set up ng {product_name} account mo.",
-		"note": "Kung hindi ka gumawa ng {product_name} account, puwede mong balewalain ang email na ito.",
+		"intro": "I-click ang button sa ibaba para kumpirmahin ang email address mo at matapos ang pag-set up ng {product_name} account mo.",
+		"note": "Kung hindi ka gumawa ng {product_name} account, puwede mong balewalain ang email na ito.\nHindi mo kailangang sumagot sa email na ito.",
 		"signoff": "Ang team ng {product_name}",
 		"subject": "Kumpirmahin ang email address mo sa {product_name}"
 	},
@@ -92,7 +92,7 @@
 		"expiry": "Mag-e-expire ang code na ito sa loob ng {minutes, plural, one {# minuto} other {# minuto}}.",
 		"footer_reason": "Natanggap mo ang email na ito dahil idinagdag ang address na ito sa isang {product_name} account.",
 		"intro": "Ilagay ang code na ito sa app para kumpirmahin ang email address mo.",
-		"note": "Huwag ibahagi ang code na ito kaninuman. Hindi ito kailanman hihingin ng staff ng {product_name}. Kung hindi mo idinagdag ang email address na ito sa isang account, puwede mong balewalain ang email na ito.",
+		"note": "Huwag ibahagi ang code na ito kaninuman. Hindi ito kailanman hihingin ng staff ng {product_name}. Kung hindi mo idinagdag ang email address na ito sa isang account, puwede mong balewalain ang email na ito.\nHindi mo kailangang sumagot sa email na ito.",
 		"signoff": "Ang team ng {product_name}",
 		"subject": "Ang code mo para kumpirmahin ang email sa {product_name}"
 	},
@@ -157,25 +157,25 @@
 		"footer_reason": "Natanggap mo ang email na ito dahil may sumubok na mag-sign in sa {product_name} account mo mula sa bagong IP address.",
 		"intro": "May sumubok na mag-sign in sa {product_name} account mo mula sa bagong IP address.",
 		"ip_label": "IP address",
-		"lead": "Kung ikaw ito, pahintulutan ang IP address na ito.",
+		"lead": "Kung ikaw ito, i-click ang button sa ibaba para pahintulutan ang IP address na ito at matapos ang pag-sign in.",
 		"location_label": "Lokasyon",
-		"note": "Kung hindi ikaw ito, palitan agad ang password mo.",
+		"note": "Kung hindi ikaw ito, palitan agad ang password mo.\nHindi mo kailangang sumagot sa email na ito.",
 		"signoff": "Ang team ng {product_name}",
 		"subject": "Pahintulutan ang pag-sign in sa {product_name} mula sa bagong IP address"
 	},
 	"mfa_backup_codes_view": {
 		"expiry": "Mag-e-expire ang code na ito sa loob ng {minutes, plural, one {# minuto} other {# minuto}}.",
 		"footer_reason": "Natanggap mo ang email na ito dahil may humiling na makita ang mga backup code ng {product_name} account mo.",
-		"intro": "Para makita ang mga backup code mo sa {product_name}, ilagay ang code na ito sa app.",
-		"note": "Kung hindi mo ito hiniling, posibleng may ibang may access sa account mo. Palitan agad ang password mo.",
+		"intro": "Ilagay ang code na ito sa app para makita ang mga backup code mo sa {product_name}.",
+		"note": "Kung hindi mo ito hiniling, posibleng may ibang may access sa account mo. Palitan agad ang password mo.\nHindi mo kailangang sumagot sa email na ito.",
 		"signoff": "Ang team ng {product_name}",
 		"subject": "Kumpirmahin ang access sa mga backup code mo sa {product_name}"
 	},
 	"password_change_verification": {
 		"expiry": "Mag-e-expire ang code na ito sa loob ng {minutes, plural, one {# minuto} other {# minuto}}.",
 		"footer_reason": "Natanggap mo ang email na ito dahil may humiling na palitan ang password ng {product_name} account mo.",
-		"intro": "Para palitan ang password mo sa {product_name}, ilagay ang code na ito sa app.",
-		"note": "Kung hindi mo ito hiniling, posibleng may ibang may access sa account mo. Palitan agad ang password mo at i-on ang two-factor authentication.",
+		"intro": "Ilagay ang code na ito sa app para palitan ang password mo sa {product_name}.",
+		"note": "Kung hindi mo ito hiniling, posibleng may ibang may access sa account mo. Palitan agad ang password mo at i-on ang two-factor authentication.\nHindi mo kailangang sumagot sa email na ito.",
 		"signoff": "Ang team ng {product_name}",
 		"subject": "Kumpirmahin ang pagpapalit ng password mo sa {product_name}"
 	},
@@ -183,10 +183,10 @@
 		"cta": "Magtakda ng bagong password",
 		"expiry": "Mag-e-expire ang link na ito sa loob ng 1 oras.",
 		"footer_reason": "Natanggap mo ang email na ito dahil may humiling na i-reset ang password ng {product_name} account mo.",
-		"intro": "Hiniling mong i-reset ang password mo sa {product_name}.",
+		"intro": "Hiniling mong i-reset ang password mo sa {product_name}. I-click ang button sa ibaba para magtakda ng bago.",
 		"ip_label": "IP address",
 		"location_label": "Lokasyon",
-		"note": "Kung hindi mo ito hiniling, puwede mong balewalain ang email na ito.",
+		"note": "Kung hindi mo ito hiniling, puwede mong balewalain ang email na ito.\nHindi mo kailangang sumagot sa email na ito.",
 		"signoff": "Ang team ng {product_name}",
 		"subject": "I-reset ang password mo sa {product_name}"
 	},
@@ -360,7 +360,7 @@
 		"expiry": "Mag-e-expire ang code na ito sa loob ng {minutes, plural, one {# minuto} other {# minuto}}.",
 		"footer_reason": "Natanggap mo ang email na ito dahil humingi ng confirmation code ang isang pagbabago sa {product_name} account mo.",
 		"intro": "Ilagay ang code na ito sa app para kumpirmahing ikaw ito bago mo baguhin ang account mo.",
-		"note": "Huwag ibahagi ang code na ito kaninuman. Hindi ito kailanman hihingin ng staff ng {product_name}. Kung hindi mo ito hiniling, posibleng may ibang gumagamit ng account mo. Mag-sign out sa lahat ng session at tingnan ang seguridad ng account mo.",
+		"note": "Huwag ibahagi ang code na ito kaninuman. Hindi ito kailanman hihingin ng staff ng {product_name}. Kung hindi mo ito hiniling, posibleng may ibang gumagamit ng account mo. Mag-sign out sa lahat ng session at tingnan ang seguridad ng account mo.\nHindi mo kailangang sumagot sa email na ito.",
 		"signoff": "Ang team ng {product_name}",
 		"subject": "Ang confirmation code mo sa {product_name}"
 	},
@@ -400,7 +400,7 @@
 	"self_deletion_scheduled": {
 		"footer_reason": "Natanggap mo ang email na ito dahil hiniling mong i-delete ang {product_name} account mo.",
 		"intro": "Gaya ng hiniling mo, ide-delete namin ang {product_name} account mo sa {deletionDate, date, long}.",
-		"note": "Kung hindi mo ito hiniling, mag-sign in bago ang petsang iyon para kanselahin ito, at palitan ang password mo.",
+		"note": "Kung hindi mo ito hiniling, mag-sign in bago ang petsang iyon para kanselahin ito, at palitan ang password mo.\nKung hiniling mo ito, wala kang kailangang gawin at hindi mo kailangang sumagot sa email na ito.",
 		"signoff": "Ang team ng {product_name}",
 		"subject": "Ide-delete ang {product_name} account mo sa {deletionDate, date, long}"
 	},
@@ -410,7 +410,7 @@
 		"footer_reason": "Natanggap mo ang email na ito dahil may humiling na mag-sign in sa {product_name} gamit ang address na ito.",
 		"intro": "Gamitin ang code na ito para mag-sign in sa {product_name}.",
 		"location_label": "Hiniling mula sa",
-		"note": "Huwag ibahagi ang code na ito kaninuman. Hindi ito kailanman hihingin ng staff ng {product_name}. Kung hindi ka sumubok na mag-sign in, puwede mong balewalain ang email na ito.",
+		"note": "Huwag ibahagi ang code na ito kaninuman. Hindi ito kailanman hihingin ng staff ng {product_name}. Kung hindi ka sumubok na mag-sign in, puwede mong balewalain ang email na ito.\nHindi mo kailangang sumagot sa email na ito.",
 		"signoff": "Ang team ng {product_name}",
 		"subject": "Ang sign-in code mo sa {product_name}"
 	},
@@ -420,7 +420,7 @@
 		"footer_reason": "Natanggap mo ang email na ito dahil may humiling na gumawa ng {product_name} account gamit ang address na ito.",
 		"intro": "Gamitin ang code na ito para matapos ang paggawa ng {product_name} account mo.",
 		"location_label": "Hiniling mula sa",
-		"note": "Huwag ibahagi ang code na ito kaninuman. Hindi ito kailanman hihingin ng staff ng {product_name}. Kung hindi ka sumubok na gumawa ng account, puwede mong balewalain ang email na ito.",
+		"note": "Huwag ibahagi ang code na ito kaninuman. Hindi ito kailanman hihingin ng staff ng {product_name}. Kung hindi ka sumubok na gumawa ng account, puwede mong balewalain ang email na ito.\nHindi mo kailangang sumagot sa email na ito.",
 		"signoff": "Ang team ng {product_name}",
 		"subject": "Ang sign-up code mo sa {product_name}"
 	}
