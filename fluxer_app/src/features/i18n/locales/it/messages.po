@@ -12770,11 +12770,6 @@ msgstr "Impossibile unirsi a questa community. Riprova tra poco."
 msgid "Couldn't leave group"
 msgstr "Impossibile abbandonare il gruppo"
 
-#. Error modal body shown when leaving a community fails. Keep the tone plain and specific.
-#: src/features/guild/hooks/useLeaveGuild.tsx
-msgid "Couldn't leave right now. Try again in a moment."
-msgstr "Impossibile abbandonare la community in questo momento. Riprova tra un attimo."
-
 #. Title of the error modal shown when opening the authorized apps management modal fails.
 #: src/features/user/components/modals/tabs/account_security_tab/AccountSecuritySections.tsx
 msgid "Couldn't load authorized apps"

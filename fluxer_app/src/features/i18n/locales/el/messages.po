@@ -12770,11 +12770,6 @@ msgstr "Δεν ήταν δυνατή η συμμετοχή σε αυτήν τη�
 msgid "Couldn't leave group"
 msgstr "Δεν ήταν δυνατή η αποχώρηση από την ομάδα"
 
-#. Error modal body shown when leaving a community fails. Keep the tone plain and specific.
-#: src/features/guild/hooks/useLeaveGuild.tsx
-msgid "Couldn't leave right now. Try again in a moment."
-msgstr "Δεν ήταν δυνατή η αποχώρηση αυτή τη στιγμή. Δοκιμάστε ξανά σε λίγο."
-
 #. Title of the error modal shown when opening the authorized apps management modal fails.
 #: src/features/user/components/modals/tabs/account_security_tab/AccountSecuritySections.tsx
 msgid "Couldn't load authorized apps"

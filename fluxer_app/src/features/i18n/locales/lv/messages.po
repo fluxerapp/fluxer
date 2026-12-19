@@ -12764,11 +12764,6 @@ msgstr "Neizdevās pievienoties šai kopienai. Pēc brīža mēģini vēlreiz."
 msgid "Couldn't leave group"
 msgstr "Neizdevās pamest grupu"
 
-#. Error modal body shown when leaving a community fails. Keep the tone plain and specific.
-#: src/features/guild/hooks/useLeaveGuild.tsx
-msgid "Couldn't leave right now. Try again in a moment."
-msgstr "Pašlaik neizdevās pamest. Pēc brīža mēģini vēlreiz."
-
 #. Title of the error modal shown when opening the authorized apps management modal fails.
 #: src/features/user/components/modals/tabs/account_security_tab/AccountSecuritySections.tsx
 msgid "Couldn't load authorized apps"

@@ -12764,11 +12764,6 @@ msgstr "K tejto komunite sa nepodarilo pripojiť. Skús to znova o chvíľu."
 msgid "Couldn't leave group"
 msgstr "Skupinu sa nepodarilo opustiť"
 
-#. Error modal body shown when leaving a community fails. Keep the tone plain and specific.
-#: src/features/guild/hooks/useLeaveGuild.tsx
-msgid "Couldn't leave right now. Try again in a moment."
-msgstr "Teraz sa nepodarilo odísť. Skús to znova o chvíľu."
-
 #. Title of the error modal shown when opening the authorized apps management modal fails.
 #: src/features/user/components/modals/tabs/account_security_tab/AccountSecuritySections.tsx
 msgid "Couldn't load authorized apps"

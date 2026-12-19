@@ -12770,11 +12770,6 @@ msgstr "เข้าร่วมคอมมูนิตี้นี้ไม่
 msgid "Couldn't leave group"
 msgstr "ออกจากกลุ่มไม่ได้"
 
-#. Error modal body shown when leaving a community fails. Keep the tone plain and specific.
-#: src/features/guild/hooks/useLeaveGuild.tsx
-msgid "Couldn't leave right now. Try again in a moment."
-msgstr "ไม่สามารถออกได้ในขณะนี้ ลองอีกครั้งในอีกสักครู่"
-
 #. Title of the error modal shown when opening the authorized apps management modal fails.
 #: src/features/user/components/modals/tabs/account_security_tab/AccountSecuritySections.tsx
 msgid "Couldn't load authorized apps"
