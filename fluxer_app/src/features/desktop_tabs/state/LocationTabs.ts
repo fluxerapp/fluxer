@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Routes} from '@app/app/Routes';
-import {isDesktopTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {isLocationTabsActive, isTitlebarStripActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import Navigation from '@app/features/navigation/state/Navigation';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import {Logger} from '@app/features/platform/utils/AppLogger';
@@ -171,7 +171,7 @@ class LocationTabs {
 	}
 
 	async start(): Promise<void> {
-		if (this.started || !isDesktopTabsActive()) return;
+		if (this.started || !isTitlebarStripActive()) return;
 		this.started = true;
 		const bootPath = RouterUtils.getCurrentPath();
 		await makePersistent(this, 'DesktopLocationTabs', ['tabs', 'groups', 'activeId'], {
@@ -250,12 +250,14 @@ class LocationTabs {
 			tab.route = path;
 			return;
 		}
-		const pinnedHolder = this.pinnedTabAt(path, tab.id);
-		if (pinnedHolder !== undefined) {
-			this.focusPinned(pinnedHolder, path);
-			return;
+		if (isLocationTabsActive()) {
+			const pinnedHolder = this.pinnedTabAt(path, tab.id);
+			if (pinnedHolder !== undefined) {
+				this.focusPinned(pinnedHolder, path);
+				return;
+			}
 		}
-		if (tab.pinned && locationTabPlace(path) !== locationTabPlace(tab.route)) {
+		if (tab.pinned && isLocationTabsActive() && locationTabPlace(path) !== locationTabPlace(tab.route)) {
 			this.redirectFromPinned(tab, path);
 			return;
 		}

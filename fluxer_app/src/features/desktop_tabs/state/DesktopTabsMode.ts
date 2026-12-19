@@ -2,7 +2,13 @@
 
 import {adoptSharedAppStorageChange, flushAppStorageWrites} from '@app/features/platform/state/PersistentStorage';
 import {getElectronAPI, isCanaryDesktop} from '@app/features/ui/utils/NativeUtils';
-import type {DesktopTabsAPI, DesktopTabsMode, DesktopTabsRefusal} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
+import type {
+	DesktopTabsAPI,
+	DesktopTabsFeature,
+	DesktopTabsFeatures,
+	DesktopTabsMode,
+	DesktopTabsRefusal,
+} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {makeAutoObservable} from 'mobx';
 
 let resolvedMode: DesktopTabsMode | null = null;
@@ -42,6 +48,11 @@ export function isDesktopTabsActive(): boolean {
 
 export function isDesktopTabsView(): boolean {
 	return getDesktopTabsMode().enabled;
+}
+
+export function canToggleDesktopTabsFeature(feature: DesktopTabsFeature): boolean {
+	const bridge = getDesktopTabsBridge();
+	return bridge?.setFeature !== undefined && (isCanaryDesktop() || desktopTabsFeatures[feature]);
 }
 
 export function canToggleDesktopTabs(): boolean {
@@ -104,3 +115,49 @@ class DesktopTabsLayout {
 }
 
 export const desktopTabsLayout = new DesktopTabsLayout();
+
+class DesktopTabsFeatureSettings implements DesktopTabsFeatures {
+	locationTabs = false;
+	navigationBar = false;
+
+	constructor() {
+		makeAutoObservable(this, {}, {autoBind: true});
+		const bridge = getDesktopTabsBridge();
+		if (bridge?.getFeatures === undefined) {
+			const enabled = getDesktopTabsMode().enabled;
+			this.apply({locationTabs: enabled, navigationBar: enabled});
+			return;
+		}
+		this.apply(bridge.getFeatures());
+		bridge.onFeatures?.(this.apply);
+	}
+
+	apply(features: DesktopTabsFeatures): void {
+		this.locationTabs = features.locationTabs;
+		this.navigationBar = features.navigationBar;
+	}
+
+	async set(feature: DesktopTabsFeature, enabled: boolean): Promise<void> {
+		await getDesktopTabsBridge()?.setFeature?.(feature, enabled);
+	}
+}
+
+export const desktopTabsFeatures = new DesktopTabsFeatureSettings();
+
+function isFeatureActive(enabled: boolean): boolean {
+	if (!enabled) return false;
+	const mode = getDesktopTabsMode();
+	return !mode.enabled || mode.binding.state === 'bound';
+}
+
+export function isLocationTabsActive(): boolean {
+	return isFeatureActive(desktopTabsFeatures.locationTabs);
+}
+
+export function isNavigationBarActive(): boolean {
+	return isFeatureActive(desktopTabsFeatures.navigationBar);
+}
+
+export function isTitlebarStripActive(): boolean {
+	return isLocationTabsActive() || isNavigationBarActive();
+}

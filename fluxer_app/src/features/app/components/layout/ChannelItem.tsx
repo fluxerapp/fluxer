@@ -37,7 +37,7 @@ import {getTypingText, usePresentableTypingUsers} from '@app/features/channel/co
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import {openRouteInLocationTab} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
-import {isDesktopTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {isLocationTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {hasForumUnread} from '@app/features/forum/state/ForumReadState';
 import type {Guild} from '@app/features/guild/models/Guild';
 import {
@@ -834,7 +834,7 @@ export const ChannelItem = observer(
 				className={channelItemClassName}
 				onClick={handleSelect}
 				onOpenInBackground={
-					isDesktopTabsActive() && !channelIsCategory && !channelIsVoice
+					isLocationTabsActive() && !channelIsCategory && !channelIsVoice
 						? () => openRouteInLocationTab(Routes.guildChannel(guild.id, channel.id), {background: true})
 						: undefined
 				}

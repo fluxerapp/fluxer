@@ -26,7 +26,7 @@ import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import RuntimeCrash from '@app/features/app/state/RuntimeCrash';
 import {afterBootReveal} from '@app/features/boot_state/BootReveal';
 import BootStateRestore from '@app/features/boot_state/BootStateRestore';
-import {isDesktopTabsView} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {isDesktopTabsView, isTitlebarStripActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {showMyselfTypingHelper} from '@app/features/devtools/utils/ShowMyselfTypingHelper';
 import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool';
 import {AppI18nProvider} from '@app/features/i18n/components/AppI18nProvider';
@@ -242,9 +242,11 @@ export const AppWrapper = observer(({children}: AppWrapperProps) => {
 		<LayoutVariantProvider value={layoutVariantContextValue} data-flx="app.app.app-wrapper.layout-variant-provider">
 			<SVGMasks data-flx="app.app.app-wrapper.svg-masks" />
 			<VoiceLiveKitRoot data-flx="app.app.app-wrapper.voice-live-kit-root">
-				{isNative && (!useSystemTitleBar || isDesktopTabsView()) && !isRootDocumentFullscreen && (
-					<NativeTitlebar platform={platform} data-flx="app.app.app-wrapper.native-titlebar" />
-				)}
+				{isNative &&
+					(!useSystemTitleBar || isDesktopTabsView() || isTitlebarStripActive()) &&
+					!isRootDocumentFullscreen && (
+						<NativeTitlebar platform={platform} data-flx="app.app.app-wrapper.native-titlebar" />
+					)}
 				<div ref={ringsContainerRef} className={styles.appContainer} data-flx="app.app.app-wrapper.app-container">
 					<FocusRingScope containerRef={ringsContainerRef} data-flx="app.app.app-wrapper.focus-ring-scope">
 						{isAuthLayout ? (

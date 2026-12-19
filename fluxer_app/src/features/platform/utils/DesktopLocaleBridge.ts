@@ -186,12 +186,12 @@ const TABS_RESTART_TITLE_DESCRIPTOR = msg({
 	comment: 'Desktop tabs. Title of the dialog shown before turning tabs off.',
 });
 const TABS_TURN_OFF_BODY_DESCRIPTOR = msg({
-	message: 'Fluxer needs to restart to turn tabs off.',
-	comment: 'Desktop tabs. Body of the dialog shown before turning tabs off.',
+	message: 'Fluxer needs to restart to apply this change.',
+	comment: 'Desktop. Body of the dialog shown before turning multiple accounts off.',
 });
 const TABS_TURN_OFF_BODY_WITH_CALL_DESCRIPTOR = msg({
-	message: 'Fluxer needs to restart to turn tabs off. Your call will end.',
-	comment: 'Desktop tabs. Body of the dialog shown before turning tabs off while a call is active.',
+	message: 'Fluxer needs to restart to apply this change. Your call will end.',
+	comment: 'Desktop. Body of the dialog shown before turning multiple accounts off while a call is active.',
 });
 const TABS_UPDATE_RESTART_DESCRIPTOR = msg({
 	message: 'Restart',

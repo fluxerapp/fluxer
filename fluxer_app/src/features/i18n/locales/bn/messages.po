@@ -7379,6 +7379,11 @@ msgstr "দূরে"
 msgid "Back"
 msgstr "ফিরে যান"
 
+#. Settings entry label for the experimental desktop setting that shows back and forward buttons in the title bar.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Back and forward buttons"
+msgstr "পিছনে ও সামনে যাওয়ার বোতাম"
+
 #. Button on the expired passkey page that returns to the app. productName is the app name.
 #: src/features/auth/passkey_migration/PasskeyBridgePage.tsx
 msgid "Back to {productName}"
@@ -19090,29 +19095,19 @@ msgstr "এই ফোল্ডারে লেখার অনুমতি Fluxe
 msgid "Fluxer Labs"
 msgstr "Fluxer Labs"
 
-#. Body of the restart dialog when turning desktop tabs off.
-#. Desktop tabs. Body of the dialog shown before turning tabs off.
+#. Body of the restart dialog shown before turning multiple accounts on or off on desktop.
+#. Desktop. Body of the dialog shown before turning multiple accounts off.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Fluxer needs to restart to turn tabs off."
-msgstr ""
+msgid "Fluxer needs to restart to apply this change."
+msgstr "এই পরিবর্তন প্রয়োগ করতে Fluxer রিস্টার্ট করতে হবে।"
 
-#. Body of the restart dialog when turning desktop tabs off while a call is active.
-#. Desktop tabs. Body of the dialog shown before turning tabs off while a call is active.
+#. Body of the restart dialog shown before turning multiple accounts on or off on desktop while a call is active.
+#. Desktop. Body of the dialog shown before turning multiple accounts off while a call is active.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Fluxer needs to restart to turn tabs off. Your call will end."
-msgstr ""
-
-#. Body of the restart dialog when turning desktop tabs on.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Fluxer needs to restart to turn tabs on."
-msgstr ""
-
-#. Body of the restart dialog when turning desktop tabs on while a call is active.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Fluxer needs to restart to turn tabs on. Your call will end."
-msgstr ""
+msgid "Fluxer needs to restart to apply this change. Your call will end."
+msgstr "এই পরিবর্তন প্রয়োগ করতে Fluxer রিস্টার্ট করতে হবে। আপনার কল শেষ হয়ে যাবে।"
 
 #. Description of the switch that keeps copies of favorites on this computer.
 #: src/features/favorites/components/FavoritesSettings.tsx
@@ -23292,6 +23287,11 @@ msgstr "কেনাকাটা রাখুন"
 msgid "Keep running"
 msgstr "চালু রাখুন"
 
+#. Settings entry description for the multiple accounts setting on desktop. "other instances" means self-hosted Fluxer instances.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Keep several accounts signed in at once, on Fluxer and on other instances, with an account bar, an account switcher and one inbox for all of them. Fluxer restarts to turn this on or off."
+msgstr "Fluxer ও অন্যান্য ইনস্ট্যান্সে একসঙ্গে একাধিক অ্যাকাউন্টে সাইন ইন থাকুন, অ্যাকাউন্ট বার, অ্যাকাউন্ট সুইচার এবং সব অ্যাকাউন্টের জন্য একটি ইনবক্স সহ। এটি চালু বা বন্ধ করতে Fluxer রিস্টার্ট হয়।"
+
 #: src/features/user/components/modals/tabs/SubscriptionsTab.tsx
 msgid "Keep subscription"
 msgstr "সাবস্ক্রিপশন রাখুন"
@@ -26453,10 +26453,37 @@ msgstr "মাল্টি-ফ্যাক্টর"
 msgid "Multi-line"
 msgstr "একাধিক লাইন"
 
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#. Settings entry label for the experimental desktop setting that keeps several accounts signed in at once.
+#. Short label for the experimental desktop setting that keeps several accounts signed in at once.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
 msgid "Multiple accounts"
-msgstr ""
+msgstr "একাধিক অ্যাকাউন্ট"
+
+#. Note under the multiple accounts setting when it did not start because the local app storage could not be opened.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start because Fluxer could not open its storage on this device."
+msgstr "একাধিক অ্যাকাউন্ট চালু করা যায়নি, কারণ Fluxer এই ডিভাইসে তার স্টোরেজ খুলতে পারেনি।"
+
+#. Note under the multiple accounts setting when it did not start because data from an older app version is still being restored.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start because settings from an older version of Fluxer are still waiting to be restored."
+msgstr "একাধিক অ্যাকাউন্ট চালু করা যায়নি, কারণ Fluxer-এর পুরোনো সংস্করণের সেটিংস এখনও পুনরুদ্ধারের অপেক্ষায় আছে।"
+
+#. Note under the multiple accounts setting when it did not start because the installed app version does not support it.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start because this version of Fluxer does not support them yet. Update Fluxer and try again."
+msgstr "একাধিক অ্যাকাউন্ট চালু করা যায়নি, কারণ Fluxer-এর এই সংস্করণ এখনও এটি সমর্থন করে না। Fluxer আপডেট করে আবার চেষ্টা করুন।"
+
+#. Note under the multiple accounts setting when it did not start because the accounts are not yet in the local app storage.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start because your accounts have not finished moving into Fluxer's storage on this device."
+msgstr "একাধিক অ্যাকাউন্ট চালু করা যায়নি, কারণ আপনার অ্যাকাউন্টগুলো এই ডিভাইসে Fluxer-এর স্টোরেজে সরানো এখনও শেষ হয়নি।"
+
+#. Note under the multiple accounts setting when the setting is on but the app started with a single account.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start this time. Fluxer will try again the next time it opens."
+msgstr "এবার একাধিক অ্যাকাউন্ট চালু করা যায়নি। পরের বার খোলার সময় Fluxer আবার চেষ্টা করবে।"
 
 #. Community category in Explore tabs, search filters and community settings.
 #: src/features/discovery/utils/DiscoveryCategoryLabels.ts
@@ -29138,10 +29165,10 @@ msgstr "কল ভিউ খুলুন"
 msgid "Open channel details for {channelName}"
 msgstr "{channelName}-এর চ্যানেল বিবরণ খুলুন"
 
-#. Settings entry description for desktop tabs. "other instances" means self-hosted Fluxer instances.
+#. Settings entry description for the desktop tabs setting.
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
-msgid "Open channels and DMs in tabs, and keep several accounts signed in at once, on Fluxer and on other instances. Fluxer restarts to turn this on or off."
-msgstr ""
+msgid "Open channels and DMs in tabs in the title bar."
+msgstr "চ্যানেল ও DM টাইটেল বারের ট্যাবে খুলুন।"
 
 #. Context-menu action that opens a voice channel's embedded chat view without connecting to voice.
 #. Tooltip and accessible label for the chat icon shown beside a voice channel in the channel list.
@@ -37376,6 +37403,11 @@ msgstr "সব ব্যাজ দেখান"
 msgid "Show attachment expiration indicator"
 msgstr "অ্যাটাচমেন্টের মেয়াদ শেষের চিহ্ন দেখান"
 
+#. Settings entry description for the desktop back and forward buttons setting.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Show back and forward buttons in the title bar to move through the places you have visited."
+msgstr "টাইটেল বারে পিছনে ও সামনে যাওয়ার বোতাম দেখান, যাতে আপনি ঘুরে আসা জায়গাগুলোর মধ্যে যাতায়াত করতে পারেন।"
+
 #. Developer voice status menu option for displaying participant avatars.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusInner.tsx
 msgid "Show call avatars"
@@ -40561,38 +40593,11 @@ msgid "Tables"
 msgstr "টেবিল"
 
 #. Desktop tabs. Accessible name of the tab strip in the window title bar.
-#. Settings entry label for the experimental desktop tabs and multiple signed-in accounts.
-#. Short label for the experimental desktop tabs setting.
+#. Settings entry label for the experimental desktop setting that shows tabs in the window title bar.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
 msgid "Tabs"
-msgstr ""
-
-#. Note under the desktop tabs setting when tabs did not start because the local app storage could not be opened.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start because Fluxer could not open its storage on this device."
-msgstr "ট্যাব চালু করা যায়নি, কারণ Fluxer এই ডিভাইসে তার স্টোরেজ খুলতে পারেনি।"
-
-#. Note under the desktop tabs setting when tabs did not start because data from an older app version is still being restored.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start because settings from an older version of Fluxer are still waiting to be restored."
-msgstr "ট্যাব চালু করা যায়নি, কারণ Fluxer-এর পুরোনো সংস্করণের সেটিংস এখনও পুনরুদ্ধারের অপেক্ষায় আছে।"
-
-#. Note under the desktop tabs setting when tabs did not start because the installed app version has no tabs support.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start because this version of Fluxer does not support them yet. Update Fluxer and try again."
-msgstr "ট্যাব চালু করা যায়নি, কারণ Fluxer-এর এই সংস্করণ এখনও এগুলো সমর্থন করে না। Fluxer আপডেট করে আবার চেষ্টা করুন।"
-
-#. Note under the desktop tabs setting when tabs did not start because the accounts are not yet in the local app storage.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start because your accounts have not finished moving into Fluxer's storage on this device."
-msgstr "ট্যাব চালু করা যায়নি, কারণ আপনার অ্যাকাউন্টগুলো এই ডিভাইসে Fluxer-এর স্টোরেজে সরানো এখনও শেষ হয়নি।"
-
-#. Note under the desktop tabs setting when the setting is on but the app started as a single window.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start this time. Fluxer will try again the next time it opens."
-msgstr ""
+msgstr "ট্যাব"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts

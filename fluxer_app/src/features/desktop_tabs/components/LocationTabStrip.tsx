@@ -11,7 +11,8 @@ import styles from '@app/features/desktop_tabs/components/LocationTabStrip.modul
 import {TabGroupChip} from '@app/features/desktop_tabs/components/TabGroupChip';
 import colorStyles from '@app/features/desktop_tabs/components/TabGroupColors.module.css';
 import {type TabStripDragRules, useTabStripMotion} from '@app/features/desktop_tabs/components/useTabStripMotion';
-import {openNewLocationTab, startDesktopTabs} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
+import {openNewLocationTab} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
+import {isLocationTabsActive, isNavigationBarActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import LocationTabs, {
 	type LocationTab,
 	locationTabChannelId,
@@ -649,9 +650,8 @@ export const LocationTabStrip = observer(function LocationTabStrip() {
 	const tabs = LocationTabs.visibleTabs;
 	const activeId = LocationTabs.activeId;
 	const orderKey = stripKey(items);
-	useEffect(() => {
-		startDesktopTabs();
-	}, []);
+	const showTabs = isLocationTabsActive();
+	const showNav = isNavigationBarActive();
 	useLayoutEffect(() => {
 		const strip = stripRef.current;
 		const nav = navRef.current;
@@ -663,7 +663,7 @@ export const LocationTabStrip = observer(function LocationTabStrip() {
 			const gap = Number.parseFloat(stripStyle.columnGap) || 0;
 			const dragGap = Number.parseFloat(stripStyle.paddingInlineEnd) || 0;
 			const tabGap = Number.parseFloat(getComputedStyle(tablist).columnGap) || 0;
-			const navMargin = Number.parseFloat(getComputedStyle(nav).marginInlineEnd) || 0;
+			const navMargin = nav.hidden ? 0 : Number.parseFloat(getComputedStyle(nav).marginInlineEnd) || 0;
 			let chipsWidth = 0;
 			for (const chip of tablist.querySelectorAll('[data-tab-group-chip]')) {
 				chipsWidth += chip.getBoundingClientRect().width + tabGap;
@@ -697,7 +697,7 @@ export const LocationTabStrip = observer(function LocationTabStrip() {
 			tablist.removeEventListener('scroll', measureFade);
 			tablist.removeEventListener('transitionend', measureFade);
 		};
-	}, [tabs.length, orderKey]);
+	}, [tabs.length, orderKey, showNav]);
 	useLayoutEffect(() => {
 		const tablist = tabsRef.current;
 		if (tablist === null) return;
@@ -723,7 +723,7 @@ export const LocationTabStrip = observer(function LocationTabStrip() {
 	);
 	return (
 		<div ref={stripRef} className={styles.strip} data-flx="desktop-tabs.location-tab-strip">
-			<div ref={navRef} className={styles.navGroup} data-flx="desktop-tabs.location-tab-strip.nav">
+			<div ref={navRef} className={styles.navGroup} hidden={!showNav} data-flx="desktop-tabs.location-tab-strip.nav">
 				<Tooltip
 					text={i18n._(BACK_DESCRIPTOR)}
 					position="bottom"
@@ -764,6 +764,7 @@ export const LocationTabStrip = observer(function LocationTabStrip() {
 			<div
 				ref={tabsRef}
 				role="tablist"
+				hidden={!showTabs}
 				aria-label={i18n._(TABS_LABEL_DESCRIPTOR)}
 				className={styles.tabs}
 				data-overflow-fade={fade}
@@ -804,7 +805,12 @@ export const LocationTabStrip = observer(function LocationTabStrip() {
 					),
 				)}
 			</div>
-			<span ref={addRef} className={styles.addSlot} data-flx="desktop-tabs.location-tab-strip.new-tab.slot">
+			<span
+				ref={addRef}
+				className={styles.addSlot}
+				hidden={!showTabs}
+				data-flx="desktop-tabs.location-tab-strip.new-tab.slot"
+			>
 				{atCap ? (
 					<Tooltip text={i18n._(TAB_CAP_TOOLTIP_DESCRIPTOR)} data-flx="desktop-tabs.location-tab-strip.new-tab.tooltip">
 						<span className={styles.addSlot} data-flx="desktop-tabs.location-tab-strip.new-tab.cap">

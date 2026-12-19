@@ -9,6 +9,10 @@
 	-webkit-app-region: drag;
 }
 
+.strip [hidden] {
+	display: none;
+}
+
 .navButton,
 .addButton,
 .slotButton {

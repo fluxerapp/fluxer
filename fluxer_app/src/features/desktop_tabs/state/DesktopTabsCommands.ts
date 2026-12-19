@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import Accounts from '@app/features/auth/state/Accounts';
-import {getDesktopTabsBridge, isDesktopTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {
+	getDesktopTabsBridge,
+	isDesktopTabsActive,
+	isLocationTabsActive,
+} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
 import TabsOtherAccounts from '@app/features/desktop_tabs/state/TabsOtherAccounts';
 import {answerTabsSearch} from '@app/features/desktop_tabs/state/TabsSearchAnswer';
@@ -106,13 +110,12 @@ function ackSeenChannel({channelId, messageId}: DesktopTabsChannelAck): boolean 
 
 function activeTabClosable(): boolean {
 	const active = LocationTabs.activeTab;
-	return active !== null && LocationTabs.canClose(active.id, {evenIfPinned: false});
+	return isLocationTabsActive() && active !== null && LocationTabs.canClose(active.id, {evenIfPinned: false});
 }
 
 export function startDesktopTabs(): void {
-	if (!isDesktopTabsActive()) return;
 	void LocationTabs.start().catch((error: unknown) => logger.error('Failed to start location tabs', error));
-	if (noticesInstalled) return;
+	if (noticesInstalled || (!isDesktopTabsActive() && !isLocationTabsActive())) return;
 	noticesInstalled = true;
 	const bridge = getDesktopTabsBridge();
 	if (bridge === null) return;

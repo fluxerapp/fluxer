@@ -2,7 +2,7 @@
 
 import type {HoldAction} from '@app/features/app/keybindings/utils/RuntimeKeybinds';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
-import {isDesktopTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {isDesktopTabsActive, isLocationTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {COPY_TEXT_DESCRIPTOR, DELETE_MESSAGE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import AccountKeybinds from '@app/features/input/state/AccountKeybinds';
 import GlobalShortcuts from '@app/features/input/state/GlobalShortcuts';
@@ -311,13 +311,16 @@ const DESKTOP_TABS_CLEARED_DEFAULT_ACTIONS: ReadonlySet<KeybindCommand> = new Se
 ]);
 
 function withDesktopTabsDefaults(config: KeybindConfig): KeybindConfig {
-	if (!isDesktopTabsActive() || !DESKTOP_TABS_CLEARED_DEFAULT_ACTIONS.has(config.action)) return config;
+	if (!isLocationTabsActive() || !DESKTOP_TABS_CLEARED_DEFAULT_ACTIONS.has(config.action)) return config;
 	return {...config, combo: {key: ''}};
 }
 
+function isDesktopTabsKeybindAvailable(config: KeybindConfig): boolean {
+	return config.action === 'tabs_toggle_account_bar' ? isDesktopTabsActive() : isLocationTabsActive();
+}
+
 const getDesktopTabsKeybindConfigs = (i18n: KeybindLabelI18n): ReadonlyArray<KeybindConfig> => {
-	if (!isDesktopTabsActive()) return [];
-	return [
+	const configs: ReadonlyArray<KeybindConfig> = [
 		{
 			action: 'tabs_new',
 			label: i18n._(OPEN_NEW_TAB_DESCRIPTOR),
@@ -370,6 +373,7 @@ const getDesktopTabsKeybindConfigs = (i18n: KeybindLabelI18n): ReadonlyArray<Key
 			}),
 		),
 	];
+	return configs.filter(isDesktopTabsKeybindAvailable);
 };
 
 const WEB_BROWSER_RESERVED_DEFAULT_ACTIONS: ReadonlySet<KeybindCommand> = new Set<KeybindCommand>([

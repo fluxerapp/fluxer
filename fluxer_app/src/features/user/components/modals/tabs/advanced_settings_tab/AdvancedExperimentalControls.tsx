@@ -2,6 +2,7 @@
 
 import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import {
+	desktopTabsFeatures,
 	desktopTabsSetting,
 	didDesktopTabsFailToStart,
 	getDesktopTabsBridge,
@@ -14,7 +15,7 @@ import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
 import AdvancedSettings from '@app/features/user/state/AdvancedSettings';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
-import {DesktopTabsRefusal} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
+import {type DesktopTabsFeature, DesktopTabsRefusal} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import type {MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -76,29 +77,22 @@ export const HideBlockedMessagesControl = observer(() => {
 
 const logger = new Logger('AdvancedExperimentalControls');
 
-const DESKTOP_TABS_LABEL_DESCRIPTOR = msg({
-	message: 'Tabs',
-	comment: 'Short label for the experimental desktop tabs setting.',
+const MULTIPLE_ACCOUNTS_LABEL_DESCRIPTOR = msg({
+	message: 'Multiple accounts',
+	comment: 'Short label for the experimental desktop setting that keeps several accounts signed in at once.',
 });
 const RESTART_FLUXER_TITLE_DESCRIPTOR = msg({
 	message: 'Restart Fluxer?',
 	comment: 'Title of the dialog shown before turning desktop tabs on or off.',
 });
-const RESTART_TO_TURN_TABS_ON_DESCRIPTOR = msg({
-	message: 'Fluxer needs to restart to turn tabs on.',
-	comment: 'Body of the restart dialog when turning desktop tabs on.',
+const RESTART_TO_APPLY_DESCRIPTOR = msg({
+	message: 'Fluxer needs to restart to apply this change.',
+	comment: 'Body of the restart dialog shown before turning multiple accounts on or off on desktop.',
 });
-const RESTART_TO_TURN_TABS_OFF_DESCRIPTOR = msg({
-	message: 'Fluxer needs to restart to turn tabs off.',
-	comment: 'Body of the restart dialog when turning desktop tabs off.',
-});
-const RESTART_TO_TURN_TABS_ON_WITH_CALL_DESCRIPTOR = msg({
-	message: 'Fluxer needs to restart to turn tabs on. Your call will end.',
-	comment: 'Body of the restart dialog when turning desktop tabs on while a call is active.',
-});
-const RESTART_TO_TURN_TABS_OFF_WITH_CALL_DESCRIPTOR = msg({
-	message: 'Fluxer needs to restart to turn tabs off. Your call will end.',
-	comment: 'Body of the restart dialog when turning desktop tabs off while a call is active.',
+const RESTART_TO_APPLY_WITH_CALL_DESCRIPTOR = msg({
+	message: 'Fluxer needs to restart to apply this change. Your call will end.',
+	comment:
+		'Body of the restart dialog shown before turning multiple accounts on or off on desktop while a call is active.',
 });
 const RESTART_DESCRIPTOR = msg({
 	message: 'Restart',
@@ -110,29 +104,31 @@ const NOT_NOW_DESCRIPTOR = msg({
 });
 
 const TABS_DID_NOT_START_DESCRIPTOR = msg({
-	message: 'Tabs could not start this time. Fluxer will try again the next time it opens.',
-	comment: 'Note under the desktop tabs setting when the setting is on but the app started as a single window.',
+	message: 'Multiple accounts could not start this time. Fluxer will try again the next time it opens.',
+	comment: 'Note under the multiple accounts setting when the setting is on but the app started with a single account.',
 });
 const TABS_STORE_UNAVAILABLE_DESCRIPTOR = msg({
-	message: 'Tabs could not start because Fluxer could not open its storage on this device.',
+	message: 'Multiple accounts could not start because Fluxer could not open its storage on this device.',
 	comment:
-		'Note under the desktop tabs setting when tabs did not start because the local app storage could not be opened.',
+		'Note under the multiple accounts setting when it did not start because the local app storage could not be opened.',
 });
 const TABS_IMPORT_PENDING_DESCRIPTOR = msg({
-	message: "Tabs could not start because your accounts have not finished moving into Fluxer's storage on this device.",
+	message:
+		"Multiple accounts could not start because your accounts have not finished moving into Fluxer's storage on this device.",
 	comment:
-		'Note under the desktop tabs setting when tabs did not start because the accounts are not yet in the local app storage.',
+		'Note under the multiple accounts setting when it did not start because the accounts are not yet in the local app storage.',
 });
 const TABS_HARVEST_PENDING_DESCRIPTOR = msg({
-	message: 'Tabs could not start because settings from an older version of Fluxer are still waiting to be restored.',
+	message:
+		'Multiple accounts could not start because settings from an older version of Fluxer are still waiting to be restored.',
 	comment:
-		'Note under the desktop tabs setting when tabs did not start because data from an older app version is still being restored.',
+		'Note under the multiple accounts setting when it did not start because data from an older app version is still being restored.',
 });
 const TABS_RENDERER_UNSUPPORTED_DESCRIPTOR = msg({
 	message:
-		'Tabs could not start because this version of Fluxer does not support them yet. Update Fluxer and try again.',
+		'Multiple accounts could not start because this version of Fluxer does not support them yet. Update Fluxer and try again.',
 	comment:
-		'Note under the desktop tabs setting when tabs did not start because the installed app version has no tabs support.',
+		'Note under the multiple accounts setting when it did not start because the installed app version does not support it.',
 });
 
 function tabsStartNoteFor(refusal: DesktopTabsRefusal | null): MessageDescriptor {
@@ -175,10 +171,9 @@ async function applyDesktopTabs(enabled: boolean): Promise<void> {
 	await getElectronAPI()?.desktopAppRelaunch?.();
 }
 
-function restartBodyFor(next: boolean): MessageDescriptor {
+function restartBody(): MessageDescriptor {
 	const inCall = VoiceRuntime.connected || VoiceRuntime.connecting || VoiceRuntime.channelId !== null;
-	if (next) return inCall ? RESTART_TO_TURN_TABS_ON_WITH_CALL_DESCRIPTOR : RESTART_TO_TURN_TABS_ON_DESCRIPTOR;
-	return inCall ? RESTART_TO_TURN_TABS_OFF_WITH_CALL_DESCRIPTOR : RESTART_TO_TURN_TABS_OFF_DESCRIPTOR;
+	return inCall ? RESTART_TO_APPLY_WITH_CALL_DESCRIPTOR : RESTART_TO_APPLY_DESCRIPTOR;
 }
 
 function logTabsSettingFailure(error: unknown): void {
@@ -202,7 +197,7 @@ export const DesktopTabsControl = observer(() => {
 			modal(() => (
 				<ConfirmModal
 					title={i18n._(RESTART_FLUXER_TITLE_DESCRIPTOR)}
-					description={i18n._(restartBodyFor(next))}
+					description={i18n._(restartBody())}
 					primaryText={i18n._(RESTART_DESCRIPTOR)}
 					secondaryText={i18n._(NOT_NOW_DESCRIPTOR)}
 					onPrimary={() => applyDesktopTabs(next).catch(logTabsSettingFailure)}
@@ -213,7 +208,7 @@ export const DesktopTabsControl = observer(() => {
 	};
 	return (
 		<Switch
-			ariaLabel={i18n._(DESKTOP_TABS_LABEL_DESCRIPTOR)}
+			ariaLabel={i18n._(MULTIPLE_ACCOUNTS_LABEL_DESCRIPTOR)}
 			value={enabled}
 			onChange={handleChange}
 			compact
@@ -221,3 +216,17 @@ export const DesktopTabsControl = observer(() => {
 		/>
 	);
 });
+
+function logTabsFeatureFailure(error: unknown): void {
+	logger.error('Failed to change a tabs feature setting', error);
+}
+
+export const DesktopTabsFeatureControl = observer(({feature, label}: {feature: DesktopTabsFeature; label: string}) => (
+	<Switch
+		ariaLabel={label}
+		value={desktopTabsFeatures[feature]}
+		onChange={(next) => void desktopTabsFeatures.set(feature, next).catch(logTabsFeatureFailure)}
+		compact
+		data-flx="user.advanced-settings-tab.switch.desktop-tabs-feature"
+	/>
+));

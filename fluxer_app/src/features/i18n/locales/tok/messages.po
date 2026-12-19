@@ -4065,7 +4065,7 @@ msgstr "o lon e ni"
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgctxt "incoming-call-action"
 msgid "Accept"
-msgstr ""
+msgstr "o lon e ni"
 
 #. Relationship action label for accepting an incoming friend request.
 #: src/features/relationship/utils/RelationshipMessageDescriptors.ts
@@ -7383,6 +7383,11 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
+#. Settings entry label for the experimental desktop setting that shows back and forward buttons in the title bar.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Back and forward buttons"
+msgstr "nena pi tawa monsi en tawa sinpin"
+
 #. Button on the expired passkey page that returns to the app. productName is the app name.
 #: src/features/auth/passkey_migration/PasskeyBridgePage.tsx
 msgid "Back to {productName}"
@@ -7801,7 +7806,7 @@ msgstr "o pake"
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
 msgctxt "sensitive-media-filter-level"
 msgid "Block"
-msgstr ""
+msgstr "o pake"
 
 #. Report flow: title of the block action on the final screen. {name} is the display name of the reported user.
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
@@ -7867,7 +7872,7 @@ msgstr "jan pake"
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
 msgctxt "report-flow-blocked-button"
 msgid "Blocked"
-msgstr ""
+msgstr "jan pake"
 
 #. Reason under a link that could not be added to Favorites because the safety systems flagged it.
 #: src/features/favorites/components/AddFavoriteLinksModal.tsx
@@ -7917,7 +7922,7 @@ msgstr "lukin pi pona ala"
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
 msgctxt "sensitive-media-filter-level"
 msgid "Blur"
-msgstr ""
+msgstr "lukin pi pona ala"
 
 #. Slider label in the camera preview modal controlling how strong the background blur effect is.
 #: src/features/voice/components/modals/CameraPreviewModal.tsx
@@ -11951,7 +11956,7 @@ msgstr "o ante"
 #: src/features/input/utils/KeybindUtils.ts
 msgctxt "keyboard-key-name"
 msgid "Convert"
-msgstr ""
+msgstr "o ante"
 
 #. Activity log detail row under an updated channel that was turned from an announcement channel back into a normal text channel. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
@@ -14572,7 +14577,7 @@ msgstr "o weka"
 #: src/features/input/utils/KeybindUtils.ts
 msgctxt "keyboard-key-name"
 msgid "Delete"
-msgstr ""
+msgstr "o weka"
 
 #. Confirmation modal body for deleting a custom emoji. emojiName is shown inside shortcode colons.
 #: src/features/emoji/components/emojis/EmojiListItem.tsx
@@ -15755,7 +15760,7 @@ msgstr "lukin"
 #: src/features/voice/components/modals/ScreenSharePickerModal.tsx
 msgctxt "display-screen"
 msgid "Display"
-msgstr ""
+msgstr "lukin"
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
@@ -15804,7 +15809,7 @@ msgstr "toki len"
 #: src/features/app/components/layout/FavoritesChannelListContent.tsx
 msgctxt "channel-badge"
 msgid "DM"
-msgstr ""
+msgstr "toki len"
 
 #. Generic success-toast label confirming that a DM channel was closed.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -19094,29 +19099,19 @@ msgstr ""
 msgid "Fluxer Labs"
 msgstr ""
 
-#. Body of the restart dialog when turning desktop tabs off.
-#. Desktop tabs. Body of the dialog shown before turning tabs off.
+#. Body of the restart dialog shown before turning multiple accounts on or off on desktop.
+#. Desktop. Body of the dialog shown before turning multiple accounts off.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Fluxer needs to restart to turn tabs off."
-msgstr ""
+msgid "Fluxer needs to restart to apply this change."
+msgstr "Fluxer o open sin la ante ni li kama."
 
-#. Body of the restart dialog when turning desktop tabs off while a call is active.
-#. Desktop tabs. Body of the dialog shown before turning tabs off while a call is active.
+#. Body of the restart dialog shown before turning multiple accounts on or off on desktop while a call is active.
+#. Desktop. Body of the dialog shown before turning multiple accounts off while a call is active.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Fluxer needs to restart to turn tabs off. Your call will end."
-msgstr ""
-
-#. Body of the restart dialog when turning desktop tabs on.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Fluxer needs to restart to turn tabs on."
-msgstr ""
-
-#. Body of the restart dialog when turning desktop tabs on while a call is active.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Fluxer needs to restart to turn tabs on. Your call will end."
-msgstr ""
+msgid "Fluxer needs to restart to apply this change. Your call will end."
+msgstr "Fluxer o open sin la ante ni li kama. toki kalama sina li pini."
 
 #. Description of the switch that keeps copies of favorites on this computer.
 #: src/features/favorites/components/FavoritesSettings.tsx
@@ -21287,7 +21282,7 @@ msgstr "tomo"
 #: src/features/input/utils/KeybindUtils.ts
 msgctxt "keyboard-key-name"
 msgid "Home"
-msgstr ""
+msgstr "tomo"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
@@ -22309,7 +22304,7 @@ msgstr "kama"
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgctxt "chat-settings-section"
 msgid "Input"
-msgstr ""
+msgstr "kama"
 
 #. Subsection title in the voice tab. Keep it concise.
 #: src/features/user/components/modals/tabs/UserVoiceTab.tsx
@@ -22562,7 +22557,7 @@ msgstr "o kama e jan"
 #: src/features/channel/components/guild_members_page/MemberTableRow.tsx
 msgctxt "invite-noun"
 msgid "Invite"
-msgstr ""
+msgstr "o kama e jan"
 
 #. Join source label on the community members page. Shows the invite code the member joined through, in parentheses.
 #: src/features/channel/components/guild_members_page/MemberTableRow.tsx
@@ -23295,6 +23290,11 @@ msgstr ""
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
 msgid "Keep running"
 msgstr ""
+
+#. Settings entry description for the multiple accounts setting on desktop. "other instances" means self-hosted Fluxer instances.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Keep several accounts signed in at once, on Fluxer and on other instances, with an account bar, an account switcher and one inbox for all of them. Fluxer restarts to turn this on or off."
+msgstr "o awen lon sijelo mute lon tenpo sama, lon Fluxer en lon ma ante. palisa sijelo en ilo pi ante sijelo en poki toki wan li lon. Fluxer li open sin tan open anu pini."
 
 #: src/features/user/components/modals/tabs/SubscriptionsTab.tsx
 msgid "Keep subscription"
@@ -25526,7 +25526,7 @@ msgstr "toki"
 #: src/features/user/components/profile/ProfilePreview.tsx
 msgctxt "message-action"
 msgid "Message"
-msgstr ""
+msgstr "toki"
 
 #. Placeholder text in the message textarea of a group DM; groupName is the name of the group.
 #: src/features/channel/components/channel_textarea/shared.ts
@@ -26457,10 +26457,37 @@ msgstr ""
 msgid "Multi-line"
 msgstr ""
 
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#. Settings entry label for the experimental desktop setting that keeps several accounts signed in at once.
+#. Short label for the experimental desktop setting that keeps several accounts signed in at once.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
 msgid "Multiple accounts"
-msgstr ""
+msgstr "sijelo mute"
+
+#. Note under the multiple accounts setting when it did not start because the local app storage could not be opened.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start because Fluxer could not open its storage on this device."
+msgstr "sijelo mute li ken ala open tan ni: Fluxer li ken ala open e poki ona lon ilo ni."
+
+#. Note under the multiple accounts setting when it did not start because data from an older app version is still being restored.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start because settings from an older version of Fluxer are still waiting to be restored."
+msgstr "sijelo mute li ken ala open tan ni: nasin tan Fluxer majuna li awen kama sin."
+
+#. Note under the multiple accounts setting when it did not start because the installed app version does not support it.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start because this version of Fluxer does not support them yet. Update Fluxer and try again."
+msgstr "sijelo mute li ken ala open tan ni: Fluxer ni li ken ala e ona. o sin e Fluxer, o pali sin."
+
+#. Note under the multiple accounts setting when it did not start because the accounts are not yet in the local app storage.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start because your accounts have not finished moving into Fluxer's storage on this device."
+msgstr "sijelo mute li ken ala open tan ni: sijelo sina li tawa ala pini e poki Fluxer lon ilo ni."
+
+#. Note under the multiple accounts setting when the setting is on but the app started with a single account.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start this time. Fluxer will try again the next time it opens."
+msgstr "sijelo mute li ken ala open lon tenpo ni. Fluxer li pali sin lon open kama."
 
 #. Community category in Explore tabs, search filters and community settings.
 #: src/features/discovery/utils/DiscoveryCategoryLabels.ts
@@ -26522,7 +26549,7 @@ msgstr "o pini e kalama"
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgctxt "voice-control-action"
 msgid "Mute"
-msgstr ""
+msgstr "o pini e kalama"
 
 #. Action that mutes the named target.
 #: src/features/ui/action_menu/items/DMMenuItems.tsx
@@ -26681,7 +26708,7 @@ msgstr "kalama li pini"
 #: src/features/voice/components/voice_participant_tile/shared.ts
 msgctxt "microphone-state"
 msgid "Muted"
-msgstr ""
+msgstr "kalama li pini"
 
 #. Voice chat status label. A moderator muted the user in this community, so they cannot speak but can still hear others.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
@@ -27215,7 +27242,7 @@ msgstr "o tawa sinpin"
 #: src/features/theme_settings/editor/EditorPhrases.ts
 msgctxt "code-editor"
 msgid "Next"
-msgstr ""
+msgstr "o tawa sinpin"
 
 #. Accessible label for the next-attachment navigation button in the media viewer.
 #: src/features/messaging/components/modals/media_modal/shared.ts
@@ -29142,10 +29169,10 @@ msgstr ""
 msgid "Open channel details for {channelName}"
 msgstr ""
 
-#. Settings entry description for desktop tabs. "other instances" means self-hosted Fluxer instances.
+#. Settings entry description for the desktop tabs setting.
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
-msgid "Open channels and DMs in tabs, and keep several accounts signed in at once, on Fluxer and on other instances. Fluxer restarts to turn this on or off."
-msgstr ""
+msgid "Open channels and DMs in tabs in the title bar."
+msgstr "o open e tomo toki e toki tu lon lipu poki lon palisa nimi."
 
 #. Context-menu action that opens a voice channel's embedded chat view without connecting to voice.
 #. Tooltip and accessible label for the chat icon shown beside a voice channel in the channel list.
@@ -31456,7 +31483,7 @@ msgstr "lukin lili"
 #: src/features/invite/utils/InviteMessageDescriptors.ts
 msgctxt "invite-preview-button"
 msgid "Preview"
-msgstr ""
+msgstr "lukin lili"
 
 #. Accessible label for a community card in Explore, which opens a preview of the community. {communityName} is the public community name.
 #: src/features/discovery/discovery/DiscoveryGuildCard.tsx
@@ -37380,6 +37407,11 @@ msgstr ""
 msgid "Show attachment expiration indicator"
 msgstr ""
 
+#. Settings entry description for the desktop back and forward buttons setting.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Show back and forward buttons in the title bar to move through the places you have visited."
+msgstr "o lukin e nena pi tawa monsi en tawa sinpin lon palisa nimi, la sina ken tawa ma sina pi tenpo pini."
+
 #. Developer voice status menu option for displaying participant avatars.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusInner.tsx
 msgid "Show call avatars"
@@ -40565,38 +40597,11 @@ msgid "Tables"
 msgstr ""
 
 #. Desktop tabs. Accessible name of the tab strip in the window title bar.
-#. Settings entry label for the experimental desktop tabs and multiple signed-in accounts.
-#. Short label for the experimental desktop tabs setting.
+#. Settings entry label for the experimental desktop setting that shows tabs in the window title bar.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
 msgid "Tabs"
-msgstr ""
-
-#. Note under the desktop tabs setting when tabs did not start because the local app storage could not be opened.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start because Fluxer could not open its storage on this device."
-msgstr "lipu poki li ken ala open tan ni: ilo Fluxer li ken ala open e poki ona lon ilo ni."
-
-#. Note under the desktop tabs setting when tabs did not start because data from an older app version is still being restored.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start because settings from an older version of Fluxer are still waiting to be restored."
-msgstr "lipu poki li ken ala open tan ni: nasin pi Fluxer sin ala li awen ala kama sin."
-
-#. Note under the desktop tabs setting when tabs did not start because the installed app version has no tabs support.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start because this version of Fluxer does not support them yet. Update Fluxer and try again."
-msgstr "lipu poki li ken ala open tan ni: Fluxer ni li ken ala e ona. o sin e Fluxer, o pali sin."
-
-#. Note under the desktop tabs setting when tabs did not start because the accounts are not yet in the local app storage.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start because your accounts have not finished moving into Fluxer's storage on this device."
-msgstr "lipu poki li ken ala open tan ni: sijelo sina li tawa ala pini e poki Fluxer lon ilo ni."
-
-#. Note under the desktop tabs setting when the setting is on but the app started as a single window.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start this time. Fluxer will try again the next time it opens."
-msgstr ""
+msgstr "lipu poki"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -44925,7 +44930,7 @@ msgstr "o open e kalama"
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgctxt "voice-control-action"
 msgid "Unmute"
-msgstr ""
+msgstr "o open e kalama"
 
 #. Action that re-enables notifications for the named target.
 #: src/features/ui/action_menu/items/DMMenuItems.tsx
@@ -50543,7 +50548,7 @@ msgstr "suli lukin"
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgctxt "window-menu"
 msgid "Zoom"
-msgstr ""
+msgstr "suli lukin"
 
 #. Generic media-viewer action label that increases zoom.
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.

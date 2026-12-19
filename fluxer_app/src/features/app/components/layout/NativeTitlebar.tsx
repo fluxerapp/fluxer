@@ -5,7 +5,8 @@ import {NativeWindowControls} from '@app/features/app/components/layout/NativeWi
 import Authentication from '@app/features/auth/state/Authentication';
 import {LocationTabStrip} from '@app/features/desktop_tabs/components/LocationTabStrip';
 import {PendingSignInCancel, showsPendingSignInCancel} from '@app/features/desktop_tabs/components/PendingSignInCancel';
-import {desktopTabsLayout, isDesktopTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {startDesktopTabs} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
+import {desktopTabsLayout, isTitlebarStripActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {FluxerWordmark} from '@app/features/ui/components/icons/FluxerWordmark';
 import FocusRingScope from '@app/features/ui/focus_ring/FocusRingScope';
 import {getElectronAPI, type NativePlatform} from '@app/features/ui/utils/NativeUtils';
@@ -13,7 +14,7 @@ import {isSystemTitleBarActive} from '@app/features/window/hooks/useNativeTitleB
 import {NATIVE_TITLEBAR_CLASS} from '@fluxer/desktop_ipc/src/NativeTitlebarShell';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useLayoutEffect, useRef} from 'react';
+import {useEffect, useLayoutEffect, useRef} from 'react';
 
 const STARTUP_NATIVE_TITLEBAR_ID = 'fluxer-startup-native-titlebar';
 
@@ -23,8 +24,12 @@ interface NativeTitlebarProps {
 
 export const NativeTitlebar: React.FC<NativeTitlebarProps> = observer(({platform}) => {
 	const isMacOS = platform === 'macos';
-	const showTabs = isDesktopTabsActive() && Authentication.isAuthenticated;
+	const authenticated = Authentication.isAuthenticated;
+	const showTabs = isTitlebarStripActive() && authenticated;
 	const titlebarRef = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		if (authenticated) startDesktopTabs();
+	}, [authenticated, showTabs]);
 	useLayoutEffect(() => {
 		const startupTitlebar = document.getElementById(STARTUP_NATIVE_TITLEBAR_ID);
 		if (startupTitlebar != null) {
