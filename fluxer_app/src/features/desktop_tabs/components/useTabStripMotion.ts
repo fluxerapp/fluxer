@@ -223,8 +223,8 @@ export function useTabStripMotion(
 		if (side === null) return false;
 		markDropTarget(drag, null);
 		drag.targetSlot = drag.startSlot;
-		drag.offset = clientX - drag.startX;
-		setOffset(drag.dragged.element, drag.offset);
+		drag.offset = 0;
+		setOffset(drag.dragged.element, 0);
 		for (const box of drag.others) {
 			drag.shifts.set(box.id, 0);
 			setOffset(box.element, 0);

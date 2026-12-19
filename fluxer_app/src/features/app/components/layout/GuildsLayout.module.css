@@ -157,6 +157,10 @@
 	z-index: var(--z-index-elevated-1);
 }
 
+.userAreaWrapperHidden {
+	visibility: hidden;
+}
+
 .guildListItem {
 	position: relative;
 	display: flex;
