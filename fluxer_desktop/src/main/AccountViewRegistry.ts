@@ -101,7 +101,6 @@ const SHELL_TABS_STATE_KEY = 'state';
 const SHELL_TABS_HANDED_BACK_KEY = 'handedBack';
 const SHELL_TABS_HANDED_BACK_VALUE = '1';
 const SHELL_TABS_STATE_VERSION = 1;
-const MAX_LOADED_VIEWS = 3;
 const DIRECTORY_CAPTURE_INTERVAL_MS = 10 * 60_000;
 const CRASH_WINDOW_MS = 60_000;
 const CRASH_AUTO_RELOAD_LIMIT = 3;
@@ -751,15 +750,10 @@ export class AccountViewRegistry implements TabsViewLookup {
 	private warmBackgroundViews(): void {
 		if (this.warmed || this.handingBack || this.window === null) return;
 		this.warmed = true;
-		let room = MAX_LOADED_VIEWS - this.entries.filter((entry) => entry.view !== null).length;
 		const candidates = this.boundEntries()
 			.filter((entry) => entry.phase === 'unloaded' && !entry.signingOut && !entry.removed)
 			.sort((left, right) => right.lastFocusedAt - left.lastFocusedAt);
-		for (const entry of candidates) {
-			if (room <= 0) return;
-			room -= 1;
-			this.loadEntry(entry);
-		}
+		for (const entry of candidates) this.loadEntry(entry);
 	}
 
 	public focusTarget(sender: Electron.WebContents, target: DesktopTabsFocusTarget): void {
@@ -1218,7 +1212,6 @@ export class AccountViewRegistry implements TabsViewLookup {
 			this.persist();
 			this.syncHandback(false);
 		}
-		this.enforceLoadedLimit();
 		this.applyActiveTheme();
 	}
 
@@ -1395,10 +1388,6 @@ export class AccountViewRegistry implements TabsViewLookup {
 		return true;
 	}
 
-	private canAutoUnload(entry: AccountEntry): boolean {
-		return this.canUnload(entry) && this.lease.holderViewId() !== entry.viewId;
-	}
-
 	private async requestUnload(entry: AccountEntry | null): Promise<void> {
 		if (entry === null || !this.canUnload(entry)) return;
 		const holdsCall = this.lease.holderViewId() === entry.viewId;
@@ -1453,19 +1442,6 @@ export class AccountViewRegistry implements TabsViewLookup {
 		this.flushes.set(contentsId, {id, done, finish});
 		contents.send(DESKTOP_TABS_CHANNELS.flush, id);
 		return done;
-	}
-
-	private enforceLoadedLimit(): void {
-		const loaded = this.entries
-			.filter((entry) => entry.kind === 'bound' && entry.view !== null && !entry.unloading)
-			.sort((left, right) => right.lastFocusedAt - left.lastFocusedAt);
-		let excess = loaded.length - MAX_LOADED_VIEWS;
-		for (const entry of [...loaded].reverse()) {
-			if (excess <= 0) return;
-			if (!this.canAutoUnload(entry)) continue;
-			excess -= 1;
-			void this.unload(entry, 'lru');
-		}
 	}
 
 	private async requestSignOut(entry: AccountEntry | null): Promise<void> {
