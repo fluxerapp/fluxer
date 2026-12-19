@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "Kamu tidak bisa mengurutkan ulang peran @everyone.",
 	"roles.cannot_set_everyone_hoist": "Kamu tidak bisa mengatur peran @everyone agar ditampilkan terpisah.",
 	"roles.cannot_set_everyone_icon": "Peran @everyone tidak bisa memiliki ikon.",
-	"roles.duplicate_self_assignable_role": "Setiap peran hanya bisa ada di satu bagian peran pilihan sendiri.",
+	"roles.duplicate_self_assignable_role": "{role} sudah ada di bagian lain. Satu peran hanya bisa ada di satu bagian.",
 	"roles.icon_and_emoji_exclusive": "Peran bisa memiliki ikon gambar atau emoji, tidak keduanya.",
 	"roles.icon_source_and_icon_exclusive": "Atur ikon peran atau salin dari peran lain, tidak keduanya.",
 	"roles.invalid_role_id": "ID peran tidak valid: {roleId}.",

@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "Du kan ikke endre plasseringen til @everyone-rollen.",
 	"roles.cannot_set_everyone_hoist": "Du kan ikke angi visningsposisjon for @everyone-rollen.",
 	"roles.cannot_set_everyone_icon": "Rollen @everyone kan ikke ha et ikon.",
-	"roles.duplicate_self_assignable_role": "Hver rolle kan bare være i én seksjon med selvvalgte roller.",
+	"roles.duplicate_self_assignable_role": "{role} er allerede i en annen seksjon. En rolle kan bare være i én seksjon.",
 	"roles.icon_and_emoji_exclusive": "En rolle kan ha et bildeikon eller en emoji, ikke begge deler.",
 	"roles.icon_source_and_icon_exclusive": "Angi et rolleikon eller kopier et fra en annen rolle, ikke begge deler.",
 	"roles.invalid_role_id": "Ugyldig rolle-ID: {roleId}.",

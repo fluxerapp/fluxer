@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "Az @everyone szerepkör helyét a sorrendben nem módosíthatod.",
 	"roles.cannot_set_everyone_hoist": "Az @everyone szerepkörnek nem adhatsz meg helyet a külön megjelenített szerepkörök között.",
 	"roles.cannot_set_everyone_icon": "Az @everyone szerepkörnek nem lehet ikonja.",
-	"roles.duplicate_self_assignable_role": "Minden szerepkör csak egy önállóan választható szerepkör-szakaszban lehet.",
+	"roles.duplicate_self_assignable_role": "{role} már egy másik szakaszban van. Egy szerepkör csak egy szakaszban lehet.",
 	"roles.icon_and_emoji_exclusive": "Egy szerepkörnek képikonja vagy emojija lehet, a kettő egyszerre nem.",
 	"roles.icon_source_and_icon_exclusive": "Állíts be szerepkörikont, vagy másold át egy másik szerepkörből, a kettőt egyszerre nem lehet.",
 	"roles.invalid_role_id": "Érvénytelen szerepkörazonosító: {roleId}.",

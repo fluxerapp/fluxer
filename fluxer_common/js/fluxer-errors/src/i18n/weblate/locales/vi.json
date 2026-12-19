@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "Bạn không thể sắp xếp lại vai trò @everyone.",
 	"roles.cannot_set_everyone_hoist": "Bạn không thể đặt vị trí hiển thị riêng cho vai trò @everyone.",
 	"roles.cannot_set_everyone_icon": "Vai trò @everyone không thể có biểu tượng.",
-	"roles.duplicate_self_assignable_role": "Mỗi vai trò chỉ có thể nằm trong một mục vai trò tự chọn.",
+	"roles.duplicate_self_assignable_role": "{role} đã nằm trong một mục khác. Một vai trò chỉ có thể nằm trong một mục.",
 	"roles.icon_and_emoji_exclusive": "Một vai trò có thể có biểu tượng hình ảnh hoặc biểu tượng cảm xúc, không thể có cả hai.",
 	"roles.icon_source_and_icon_exclusive": "Hãy đặt biểu tượng vai trò hoặc sao chép từ vai trò khác, không thể làm cả hai.",
 	"roles.invalid_role_id": "ID vai trò không hợp lệ: {roleId}.",

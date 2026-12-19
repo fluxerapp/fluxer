@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "无法调整 @everyone 身份组的顺序。",
 	"roles.cannot_set_everyone_hoist": "无法设置 @everyone 身份组的置顶位置。",
 	"roles.cannot_set_everyone_icon": "@everyone 身份组不能设置图标。",
-	"roles.duplicate_self_assignable_role": "每个身份组只能放在一个自选身份组分区中。",
+	"roles.duplicate_self_assignable_role": "{role} 已在另一个分区中。一个身份组只能放在一个分区中。",
 	"roles.icon_and_emoji_exclusive": "身份组只能设置图片图标或表情中的一种。",
 	"roles.icon_source_and_icon_exclusive": "身份组图标只能新设置或从其他身份组复制，二者选其一。",
 	"roles.invalid_role_id": "无效的身份组 ID：{roleId}。",

@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "आप @everyone रोल को रीऑर्डर नहीं कर सकते।",
 	"roles.cannot_set_everyone_hoist": "आप @everyone रोल के लिए हॉइस्ट पोज़ीशन सेट नहीं कर सकते।",
 	"roles.cannot_set_everyone_icon": "@everyone रोल का आइकॉन नहीं हो सकता।",
-	"roles.duplicate_self_assignable_role": "हर रोल खुद चुने जा सकने वाले रोल के सिर्फ़ एक सेक्शन में हो सकता है।",
+	"roles.duplicate_self_assignable_role": "{role} पहले से किसी दूसरे सेक्शन में है। एक रोल सिर्फ़ एक सेक्शन में हो सकता है।",
 	"roles.icon_and_emoji_exclusive": "किसी रोल का इमेज आइकॉन या इमोजी हो सकता है, दोनों नहीं।",
 	"roles.icon_source_and_icon_exclusive": "रोल का आइकॉन सेट करें या किसी दूसरे रोल से कॉपी करें, दोनों नहीं।",
 	"roles.invalid_role_id": "अमान्य रोल ID: {roleId}।",

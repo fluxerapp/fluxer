@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "Не можеш да пренареждаш ролята @everyone.",
 	"roles.cannot_set_everyone_hoist": "Не можеш да задаваш позиция за отделно показване на ролята @everyone.",
 	"roles.cannot_set_everyone_icon": "Ролята @everyone не може да има икона.",
-	"roles.duplicate_self_assignable_role": "Всяка роля може да е само в един раздел със самоизбираеми роли.",
+	"roles.duplicate_self_assignable_role": "{role} вече е в друг раздел. Една роля може да е само в един раздел.",
 	"roles.icon_and_emoji_exclusive": "Една роля може да има икона с изображение или емоджи, но не и двете.",
 	"roles.icon_source_and_icon_exclusive": "Задай икона на ролята или я копирай от друга роля, но не и двете.",
 	"roles.invalid_role_id": "Невалидно ID на роля: {roleId}.",

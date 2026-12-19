@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "Nu poți rearanja rolul @everyone.",
 	"roles.cannot_set_everyone_hoist": "Nu poți seta poziția de afișare separată pentru rolul @everyone.",
 	"roles.cannot_set_everyone_icon": "Rolul @everyone nu poate avea o pictogramă.",
-	"roles.duplicate_self_assignable_role": "Fiecare rol poate fi într-o singură secțiune de roluri autoatribuibile.",
+	"roles.duplicate_self_assignable_role": "{role} este deja în altă secțiune. Un rol poate fi într-o singură secțiune.",
 	"roles.icon_and_emoji_exclusive": "Un rol poate avea o pictogramă imagine sau un emoji, nu pe amândouă.",
 	"roles.icon_source_and_icon_exclusive": "Setează o pictogramă pentru rol sau copiaz-o de la alt rol, nu pe amândouă.",
 	"roles.invalid_role_id": "ID de rol invalid: {roleId}.",

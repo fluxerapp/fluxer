@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "Nuk mund ta rirendisësh rolin @everyone.",
 	"roles.cannot_set_everyone_hoist": "Nuk mund ta shfaqësh veçmas rolin @everyone.",
 	"roles.cannot_set_everyone_icon": "Roli @everyone nuk mund të ketë ikonë.",
-	"roles.duplicate_self_assignable_role": "Çdo rol mund të jetë vetëm në një seksion rolesh që zgjidhen vetë.",
+	"roles.duplicate_self_assignable_role": "{role} është tashmë në një seksion tjetër. Një rol mund të jetë vetëm në një seksion.",
 	"roles.icon_and_emoji_exclusive": "Një rol mund të ketë ikonë me imazh ose emoji, jo të dyja.",
 	"roles.icon_source_and_icon_exclusive": "Vendos një ikonë roli ose kopjo një nga një rol tjetër, jo të dyja.",
 	"roles.invalid_role_id": "ID roli e pavlefshme: {roleId}.",

@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "Du kannst die @everyone-Rolle nicht umordnen.",
 	"roles.cannot_set_everyone_hoist": "Du kannst die Hoist-Position für die @everyone-Rolle nicht festlegen.",
 	"roles.cannot_set_everyone_icon": "Die Rolle @everyone kann kein Symbol haben.",
-	"roles.duplicate_self_assignable_role": "Jede Rolle kann nur in einem Abschnitt der selbst zuweisbaren Rollen sein.",
+	"roles.duplicate_self_assignable_role": "{role} ist bereits in einem anderen Abschnitt. Eine Rolle kann nur in einem Abschnitt sein.",
 	"roles.icon_and_emoji_exclusive": "Eine Rolle kann ein Bildsymbol oder ein Emoji haben, aber nicht beides.",
 	"roles.icon_source_and_icon_exclusive": "Lege ein Rollensymbol fest oder kopiere eins von einer anderen Rolle, aber nicht beides.",
 	"roles.invalid_role_id": "Ungültige Rollen-ID: {roleId}.",

@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "Et voi järjestellä @everyone-roolia uudelleen.",
 	"roles.cannot_set_everyone_hoist": "Et voi näyttää @everyone-roolin jäseniä erikseen jäsenluettelossa.",
 	"roles.cannot_set_everyone_icon": "Roolilla @everyone ei voi olla kuvaketta.",
-	"roles.duplicate_self_assignable_role": "Kukin rooli voi olla vain yhdessä itse valittavien roolien osiossa.",
+	"roles.duplicate_self_assignable_role": "{role} on jo toisessa osiossa. Rooli voi olla vain yhdessä osiossa.",
 	"roles.icon_and_emoji_exclusive": "Roolilla voi olla kuvana ladattu kuvake tai emoji, ei molempia.",
 	"roles.icon_source_and_icon_exclusive": "Aseta roolille kuvake tai kopioi se toisesta roolista, ei molempia.",
 	"roles.invalid_role_id": "Virheellinen roolitunnus: {roleId}.",

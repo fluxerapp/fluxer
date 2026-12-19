@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "Je kunt de positie van de @everyone-rol niet wijzigen.",
 	"roles.cannot_set_everyone_hoist": "Je kunt de weergavepositie voor de @everyone-rol niet instellen.",
 	"roles.cannot_set_everyone_icon": "De rol @everyone kan geen pictogram hebben.",
-	"roles.duplicate_self_assignable_role": "Elke rol kan maar in één sectie met zelf toe te wijzen rollen staan.",
+	"roles.duplicate_self_assignable_role": "{role} staat al in een andere sectie. Een rol kan maar in één sectie staan.",
 	"roles.icon_and_emoji_exclusive": "Een rol kan een afbeeldingspictogram of een emoji hebben, niet allebei.",
 	"roles.icon_source_and_icon_exclusive": "Stel een rolpictogram in of kopieer er een van een andere rol, niet allebei.",
 	"roles.invalid_role_id": "Ongeldige rol-ID: {roleId}.",

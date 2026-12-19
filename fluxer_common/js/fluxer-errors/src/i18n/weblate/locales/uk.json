@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "Не можна змінити порядок ролі @everyone.",
 	"roles.cannot_set_everyone_hoist": "Не можна закріпити роль @everyone окремо в списку учасників.",
 	"roles.cannot_set_everyone_icon": "Роль @everyone не може мати значка.",
-	"roles.duplicate_self_assignable_role": "Кожна роль може бути лише в одному розділі самопризначуваних ролей.",
+	"roles.duplicate_self_assignable_role": "{role} уже є в іншому розділі. Роль може бути лише в одному розділі.",
 	"roles.icon_and_emoji_exclusive": "Роль може мати значок-зображення або емоджі, але не обидва одночасно.",
 	"roles.icon_source_and_icon_exclusive": "Задайте значок ролі або скопіюйте його з іншої ролі, але не обидва одночасно.",
 	"roles.invalid_role_id": "Неправильний ID ролі: {roleId}.",

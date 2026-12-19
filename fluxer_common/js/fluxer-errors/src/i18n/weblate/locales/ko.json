@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "@everyone 역할의 순서를 변경할 수 없습니다.",
 	"roles.cannot_set_everyone_hoist": "@everyone 역할의 표시 위치를 설정할 수 없습니다.",
 	"roles.cannot_set_everyone_icon": "@everyone 역할에는 아이콘을 설정할 수 없습니다.",
-	"roles.duplicate_self_assignable_role": "각 역할은 직접 선택 역할 섹션 하나에만 들어갈 수 있어요.",
+	"roles.duplicate_self_assignable_role": "{role} 역할은 이미 다른 섹션에 있어요. 역할은 섹션 하나에만 들어갈 수 있어요.",
 	"roles.icon_and_emoji_exclusive": "역할에는 이미지 아이콘과 이모지 중 하나만 설정할 수 있습니다.",
 	"roles.icon_source_and_icon_exclusive": "역할 아이콘은 새로 설정하거나 다른 역할에서 복사하는 것 중 하나만 할 수 있습니다.",
 	"roles.invalid_role_id": "올바르지 않은 역할 ID입니다: {roleId}.",
