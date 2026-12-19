@@ -2,7 +2,7 @@
 
 import {adoptSharedAppStorageChange, flushAppStorageWrites} from '@app/features/platform/state/PersistentStorage';
 import {getElectronAPI, isCanaryDesktop} from '@app/features/ui/utils/NativeUtils';
-import type {DesktopTabsAPI, DesktopTabsMode} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
+import type {DesktopTabsAPI, DesktopTabsMode, DesktopTabsRefusal} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {makeAutoObservable} from 'mobx';
 
 let resolvedMode: DesktopTabsMode | null = null;
@@ -20,7 +20,7 @@ export function getDesktopTabsBridge(): DesktopTabsAPI | null {
 export function getDesktopTabsMode(): DesktopTabsMode {
 	if (resolvedMode === null) {
 		const bridge = getDesktopTabsBridge();
-		resolvedMode = bridge?.getMode() ?? {enabled: false};
+		resolvedMode = bridge?.getMode() ?? {enabled: false, refusal: null};
 		requestedAtLaunch = bridge?.getEnabledSetting() ?? false;
 	}
 	return resolvedMode;
@@ -28,6 +28,11 @@ export function getDesktopTabsMode(): DesktopTabsMode {
 
 export function didDesktopTabsFailToStart(): boolean {
 	return !getDesktopTabsMode().enabled && requestedAtLaunch;
+}
+
+export function getDesktopTabsRefusal(): DesktopTabsRefusal | null {
+	const mode = getDesktopTabsMode();
+	return mode.enabled ? null : (mode.refusal ?? null);
 }
 
 export function isDesktopTabsActive(): boolean {

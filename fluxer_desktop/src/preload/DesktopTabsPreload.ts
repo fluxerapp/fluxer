@@ -16,16 +16,21 @@ import {
 	type DesktopTabsVoiceAcquireRequest,
 	type DesktopTabsVoiceAcquireResult,
 	isDesktopTabsNotice,
+	isDesktopTabsRefusal,
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {TABS_LIVE_SHARED_GLOBAL_STORAGE_KEYS} from '@fluxer/desktop_ipc/src/StorageContract';
 import type {IpcRenderer, IpcRendererEvent} from 'electron';
 
 function readMode(value: unknown): DesktopTabsMode {
-	if (typeof value !== 'object' || value === null) return {enabled: false};
+	if (typeof value !== 'object' || value === null) return {enabled: false, refusal: null};
 	const record = value as Record<string, unknown>;
-	if (record.enabled !== true) return {enabled: false};
+	if (record.enabled !== true) {
+		return {enabled: false, refusal: isDesktopTabsRefusal(record.refusal) ? record.refusal : null};
+	}
 	const binding = record.binding as Record<string, unknown> | undefined;
-	if (binding === undefined || (binding.state !== 'bound' && binding.state !== 'pending')) return {enabled: false};
+	if (binding === undefined || (binding.state !== 'bound' && binding.state !== 'pending')) {
+		return {enabled: false, refusal: null};
+	}
 	return {
 		enabled: true,
 		binding: {

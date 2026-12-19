@@ -11,6 +11,7 @@ import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import type {RuntimeConfigSnapshot} from '@app/features/app/state/RuntimeConfigSnapshot';
 import {AuthBackdropScrim, AuthBackground} from '@app/features/auth/flow/AuthBackground';
 import {type AuthBrand, resolveAuthBrand} from '@app/features/auth/InstanceBranding';
+import {isDesktopTabsView} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
 import {hasUnavailableElectronNativeContext, isDesktop} from '@app/features/ui/utils/NativeUtils';
 import {useNativeTitleBar} from '@app/features/window/hooks/useNativeTitleBar';
@@ -67,7 +68,7 @@ export function AuthShell({
 	const {isNative, platform} = useNativePlatform();
 	const useSystemTitleBar = useNativeTitleBar();
 	const showCorruptedInstallationNagbar = hasUnavailableElectronNativeContext();
-	const showNativeTitlebar = !mobile && isNative && !useSystemTitleBar;
+	const showNativeTitlebar = !mobile && isNative && (!useSystemTitleBar || isDesktopTabsView());
 	useEffect(() => {
 		document.documentElement.classList.add('auth-page');
 		return () => {

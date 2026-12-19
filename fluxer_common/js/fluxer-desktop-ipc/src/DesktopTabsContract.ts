@@ -84,8 +84,24 @@ export function isDesktopTabsNotice(value: unknown): value is DesktopTabsNotice 
 
 export type DesktopTabsBindingState = 'bound' | 'pending';
 
+export const DesktopTabsRefusal = Object.freeze({
+	STORE_UNAVAILABLE: 'store_unavailable',
+	IMPORT_PENDING: 'import_pending',
+	HARVEST_PENDING: 'harvest_pending',
+	RENDERER_UNSUPPORTED: 'renderer_unsupported',
+	START_FAILED: 'start_failed',
+} as const);
+
+export type DesktopTabsRefusal = (typeof DesktopTabsRefusal)[keyof typeof DesktopTabsRefusal];
+
+const DESKTOP_TABS_REFUSALS: ReadonlySet<string> = new Set(Object.values(DesktopTabsRefusal));
+
+export function isDesktopTabsRefusal(value: unknown): value is DesktopTabsRefusal {
+	return typeof value === 'string' && DESKTOP_TABS_REFUSALS.has(value);
+}
+
 export type DesktopTabsMode =
-	| {readonly enabled: false}
+	| {readonly enabled: false; readonly refusal: DesktopTabsRefusal | null}
 	| {
 			readonly enabled: true;
 			readonly binding: {readonly state: DesktopTabsBindingState; readonly instanceKey: string | null};

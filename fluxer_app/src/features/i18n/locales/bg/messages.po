@@ -40485,6 +40485,26 @@ msgstr "Таблици"
 msgid "Tabs"
 msgstr ""
 
+#. Note under the desktop tabs setting when tabs did not start because the local app storage could not be opened.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Tabs could not start because Fluxer could not open its storage on this device."
+msgstr "Разделите не можаха да стартират, защото Fluxer не успя да отвори хранилището си на това устройство."
+
+#. Note under the desktop tabs setting when tabs did not start because the accounts are not yet in the local app storage.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Tabs could not start because your accounts have not finished moving into Fluxer's storage on this device."
+msgstr "Разделите не можаха да стартират, защото профилите ви още не са преместени в хранилището на Fluxer на това устройство."
+
+#. Note under the desktop tabs setting when tabs did not start because data from an older app version is still being restored.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Tabs could not start because settings from an older version of Fluxer are still waiting to be restored."
+msgstr "Разделите не можаха да стартират, защото настройки от по-стара версия на Fluxer все още чакат да бъдат възстановени."
+
+#. Note under the desktop tabs setting when tabs did not start because the installed app version has no tabs support.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Tabs could not start because this version of Fluxer does not support them yet. Update Fluxer and try again."
+msgstr "Разделите не можаха да стартират, защото тази версия на Fluxer още не ги поддържа. Обновете Fluxer и опитайте отново."
+
 #. Note under the desktop tabs setting when the setting is on but the app started as a single window.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 msgid "Tabs could not start this time. Fluxer will try again the next time it opens."

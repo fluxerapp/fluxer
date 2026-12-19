@@ -6,6 +6,7 @@ import {
 	didDesktopTabsFailToStart,
 	getDesktopTabsBridge,
 	getDesktopTabsMode,
+	getDesktopTabsRefusal,
 } from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {modal, push as pushModal} from '@app/features/ui/commands/ModalCommands';
@@ -13,6 +14,7 @@ import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
 import AdvancedSettings from '@app/features/user/state/AdvancedSettings';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
+import {DesktopTabsRefusal} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import type {MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -111,13 +113,49 @@ const TABS_DID_NOT_START_DESCRIPTOR = msg({
 	message: 'Tabs could not start this time. Fluxer will try again the next time it opens.',
 	comment: 'Note under the desktop tabs setting when the setting is on but the app started as a single window.',
 });
+const TABS_STORE_UNAVAILABLE_DESCRIPTOR = msg({
+	message: 'Tabs could not start because Fluxer could not open its storage on this device.',
+	comment:
+		'Note under the desktop tabs setting when tabs did not start because the local app storage could not be opened.',
+});
+const TABS_IMPORT_PENDING_DESCRIPTOR = msg({
+	message: "Tabs could not start because your accounts have not finished moving into Fluxer's storage on this device.",
+	comment:
+		'Note under the desktop tabs setting when tabs did not start because the accounts are not yet in the local app storage.',
+});
+const TABS_HARVEST_PENDING_DESCRIPTOR = msg({
+	message: 'Tabs could not start because settings from an older version of Fluxer are still waiting to be restored.',
+	comment:
+		'Note under the desktop tabs setting when tabs did not start because data from an older app version is still being restored.',
+});
+const TABS_RENDERER_UNSUPPORTED_DESCRIPTOR = msg({
+	message:
+		'Tabs could not start because this version of Fluxer does not support them yet. Update Fluxer and try again.',
+	comment:
+		'Note under the desktop tabs setting when tabs did not start because the installed app version has no tabs support.',
+});
+
+function tabsStartNoteFor(refusal: DesktopTabsRefusal | null): MessageDescriptor {
+	switch (refusal) {
+		case DesktopTabsRefusal.STORE_UNAVAILABLE:
+			return TABS_STORE_UNAVAILABLE_DESCRIPTOR;
+		case DesktopTabsRefusal.IMPORT_PENDING:
+			return TABS_IMPORT_PENDING_DESCRIPTOR;
+		case DesktopTabsRefusal.HARVEST_PENDING:
+			return TABS_HARVEST_PENDING_DESCRIPTOR;
+		case DesktopTabsRefusal.RENDERER_UNSUPPORTED:
+			return TABS_RENDERER_UNSUPPORTED_DESCRIPTOR;
+		default:
+			return TABS_DID_NOT_START_DESCRIPTOR;
+	}
+}
 
 export const DesktopTabsStartNote = observer(({className}: {className: string}) => {
 	const {i18n} = useLingui();
 	if (!didDesktopTabsFailToStart() || !desktopTabsSetting.enabled) return null;
 	return (
 		<p className={className} data-flx="user.advanced-settings-tab.desktop-tabs.start-note">
-			{i18n._(TABS_DID_NOT_START_DESCRIPTOR)}
+			{i18n._(tabsStartNoteFor(getDesktopTabsRefusal()))}
 		</p>
 	);
 });

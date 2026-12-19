@@ -40485,6 +40485,26 @@ msgstr "Πίνακες"
 msgid "Tabs"
 msgstr ""
 
+#. Note under the desktop tabs setting when tabs did not start because the local app storage could not be opened.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Tabs could not start because Fluxer could not open its storage on this device."
+msgstr "Οι καρτέλες δεν μπόρεσαν να ξεκινήσουν, επειδή το Fluxer δεν μπόρεσε να ανοίξει τον χώρο αποθήκευσής του σε αυτή τη συσκευή."
+
+#. Note under the desktop tabs setting when tabs did not start because the accounts are not yet in the local app storage.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Tabs could not start because your accounts have not finished moving into Fluxer's storage on this device."
+msgstr "Οι καρτέλες δεν μπόρεσαν να ξεκινήσουν, επειδή η μεταφορά των λογαριασμών σας στον χώρο αποθήκευσης του Fluxer σε αυτή τη συσκευή δεν έχει ολοκληρωθεί."
+
+#. Note under the desktop tabs setting when tabs did not start because data from an older app version is still being restored.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Tabs could not start because settings from an older version of Fluxer are still waiting to be restored."
+msgstr "Οι καρτέλες δεν μπόρεσαν να ξεκινήσουν, επειδή ρυθμίσεις από παλαιότερη έκδοση του Fluxer περιμένουν ακόμη να επαναφερθούν."
+
+#. Note under the desktop tabs setting when tabs did not start because the installed app version has no tabs support.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Tabs could not start because this version of Fluxer does not support them yet. Update Fluxer and try again."
+msgstr "Οι καρτέλες δεν μπόρεσαν να ξεκινήσουν, επειδή αυτή η έκδοση του Fluxer δεν τις υποστηρίζει ακόμη. Ενημερώστε το Fluxer και δοκιμάστε ξανά."
+
 #. Note under the desktop tabs setting when the setting is on but the app started as a single window.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 msgid "Tabs could not start this time. Fluxer will try again the next time it opens."
