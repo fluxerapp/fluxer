@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "",
 	"usernames_and_tags.no_user_with_this_tag": "",
 	"usernames_and_tags.tag_already_taken": "",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "",
 	"usernames_and_tags.too_many_users_with_this_username": "",
 	"usernames_and_tags.too_many_users_with_username_try_different": "",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "",

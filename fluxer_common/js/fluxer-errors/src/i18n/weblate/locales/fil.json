@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "Hindi puwedeng \"everyone\" o \"here\" ang global name.",
 	"usernames_and_tags.no_user_with_this_tag": "Walang user na may ganyang username at tag.",
 	"usernames_and_tags.tag_already_taken": "May gumagamit na ng tag na ito.",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "Available lang ang mga tag kapag nagsa-sign in ang mga tao gamit ang email.",
 	"usernames_and_tags.too_many_users_with_this_username": "Masyadong maraming user ang may ganitong username.",
 	"usernames_and_tags.too_many_users_with_username_try_different": "Masyadong maraming user ang may ganitong username. Sumubok ng ibang username.",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {Magdagdag ng email sa account mo bago baguhin ang profile mo.} confirm_email {Kumpirmahin ang email mo bago baguhin ang profile mo.} password {Magtakda ng password para mapanatili ang account na ito bago baguhin ang profile mo.} other {I-claim ang account mo bago baguhin ang profile mo.}}",

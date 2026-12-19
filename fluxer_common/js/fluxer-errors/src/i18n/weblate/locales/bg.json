@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "Глобалното име не може да бъде „everyone“ или „here“.",
 	"usernames_and_tags.no_user_with_this_tag": "Няма потребител с това потребителско име и таг.",
 	"usernames_and_tags.tag_already_taken": "Този таг вече е зает.",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "Таговете са налични само когато хората влизат с имейл.",
 	"usernames_and_tags.too_many_users_with_this_username": "Има твърде много потребители с това потребителско име.",
 	"usernames_and_tags.too_many_users_with_username_try_different": "Има твърде много потребители с това потребителско име. Опитай с друго потребителско име.",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {Добави имейл към акаунта си, преди да промениш профила си.} confirm_email {Потвърди имейла си, преди да промениш профила си.} password {Задай парола, за да запазиш този акаунт, преди да промениш профила си.} other {Заяви акаунта си, преди да промениш профила си.}}",

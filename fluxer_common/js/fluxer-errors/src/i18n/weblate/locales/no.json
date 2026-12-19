@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "Det globale navnet kan ikke være «everyone» eller «here».",
 	"usernames_and_tags.no_user_with_this_tag": "Det finnes ingen bruker med det brukernavnet og den taggen.",
 	"usernames_and_tags.tag_already_taken": "Denne taggen er allerede tatt.",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "Tagger er bare tilgjengelige når folk logger inn med e-post.",
 	"usernames_and_tags.too_many_users_with_this_username": "For mange brukere har dette brukernavnet.",
 	"usernames_and_tags.too_many_users_with_username_try_different": "For mange brukere har dette brukernavnet. Prøv et annet brukernavn.",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {Legg til en e-postadresse på kontoen din før du endrer profilen din.} confirm_email {Bekreft e-postadressen din før du endrer profilen din.} password {Angi et passord for å beholde denne kontoen før du endrer profilen din.} other {Fullfør registreringen av kontoen din før du endrer profilen din.}}",

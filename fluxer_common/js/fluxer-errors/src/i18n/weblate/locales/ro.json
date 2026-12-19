@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "Numele global nu poate fi „everyone” sau „here”.",
 	"usernames_and_tags.no_user_with_this_tag": "Niciun utilizator nu are acest nume de utilizator și acest tag.",
 	"usernames_and_tags.tag_already_taken": "Acest tag este deja folosit.",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "Tagurile sunt disponibile doar când oamenii se conectează cu e-mailul.",
 	"usernames_and_tags.too_many_users_with_this_username": "Există prea mulți utilizatori cu acest nume de utilizator.",
 	"usernames_and_tags.too_many_users_with_username_try_different": "Există prea mulți utilizatori cu acest nume de utilizator. Încearcă un alt nume de utilizator.",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {Adaugă un e-mail în contul tău înainte să îți modifici profilul.} confirm_email {Confirmă-ți adresa de e-mail înainte să îți modifici profilul.} password {Setează o parolă ca să păstrezi acest cont înainte să îți modifici profilul.} other {Revendică-ți contul înainte să îți modifici profilul.}}",

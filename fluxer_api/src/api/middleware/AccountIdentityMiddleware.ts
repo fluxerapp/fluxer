@@ -35,7 +35,7 @@ export const RequireUsernameAccountIdentity = createMiddleware<HonoEnv>(async (c
 
 export const RequireUsernameLookup = createMiddleware<HonoEnv>(async (ctx, next) => {
 	const identity = await ctx.get('instanceConfigRepository').getAccountIdentity();
-	if (identity.mode !== AccountIdentityModes.USERNAME && identity.tagStyle !== TagStyles.NONE) {
+	if (identity.tagStyle !== TagStyles.NONE) {
 		throw new UsernameSignInOnlyError();
 	}
 	await next();

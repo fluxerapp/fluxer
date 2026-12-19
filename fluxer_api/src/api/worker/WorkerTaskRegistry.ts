@@ -55,6 +55,7 @@ import mentionFanoutReaper from '@app/api/worker/tasks/MentionFanoutReaper';
 import mentionFanoutSnapshot from '@app/api/worker/tasks/MentionFanoutSnapshot';
 import mentionGuildRunner from '@app/api/worker/tasks/MentionGuildRunner';
 import messageShred from '@app/api/worker/tasks/MessageShred';
+import {migrateTagStyle} from '@app/api/worker/tasks/MigrateTagStyle';
 import notifyRegistrationApprovers from '@app/api/worker/tasks/NotifyRegistrationApprovers';
 import {finalizePoll, removeOpenPollVotes, scanPollExpiries} from '@app/api/worker/tasks/PollTasks';
 import processAssetDeletionQueue from '@app/api/worker/tasks/ProcessAssetDeletionQueue';
@@ -149,6 +150,7 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	liftExpiredGuildInvitePauses,
 	endExpiredPlannedJoinWaves,
 	messageShred,
+	migrateTagStyle,
 	notifyRegistrationApprovers,
 	processAssetDeletionQueue,
 	processCachePurgeQueue,

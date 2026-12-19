@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "השם הגלובלי אינו יכול להיות \"everyone\" או \"here\".",
 	"usernames_and_tags.no_user_with_this_tag": "אין משתמש עם שם המשתמש והתגית האלה.",
 	"usernames_and_tags.tag_already_taken": "התגית הזו כבר בשימוש.",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "תגיות זמינות רק כשאנשים מתחברים עם אימייל.",
 	"usernames_and_tags.too_many_users_with_this_username": "יש מספר רב מדי של משתמשים עם שם המשתמש הזה.",
 	"usernames_and_tags.too_many_users_with_username_try_different": "יש מספר רב מדי של משתמשים עם שם המשתמש הזה. יש לנסות שם משתמש אחר.",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {יש להוסיף כתובת אימייל לחשבון שלך לפני שינוי הפרופיל.} confirm_email {יש לאשר את כתובת האימייל שלך לפני שינוי הפרופיל.} password {יש להגדיר סיסמה כדי לשמור את החשבון הזה לפני שינוי הפרופיל.} other {יש להשלים את ההרשמה לפני שינוי הפרופיל.}}",

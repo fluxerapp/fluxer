@@ -38,13 +38,12 @@ export function deriveUsernameFromDisplayName(globalName: string): string | null
 	return candidate && isValidUsername(candidate) ? candidate : null;
 }
 
-function withNumericSuffix(base: string, suffix: number): string {
-	const suffixText = String(suffix);
-	return `${base.slice(0, MAX_USERNAME_LENGTH - suffixText.length)}${suffixText}`;
+export function withNumericSuffix(base: string, suffix: string): string {
+	return `${base.slice(0, MAX_USERNAME_LENGTH - suffix.length)}${suffix}`;
 }
 
 export function randomUsernameVariant(base: string): string {
-	return withNumericSuffix(base, randomInt(1, 10000));
+	return withNumericSuffix(base, String(randomInt(1, 10000)));
 }
 
 export function usernameBaseFromDisplayName(globalName: string, isBlocked: (username: string) => boolean): string {

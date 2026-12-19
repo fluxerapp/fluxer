@@ -13,6 +13,7 @@ interface AuthLoginCredentialStepPanelProps {
 	readonly footerStart?: ReactNode;
 	readonly forgotPasswordLink?: ReactNode;
 	readonly identifierField?: 'email' | 'login';
+	readonly identifierHasTag?: boolean;
 	readonly form: AuthFormControllerLike;
 	readonly isLoading: boolean;
 	readonly showTitle: boolean;
@@ -29,6 +30,7 @@ export function AuthLoginCredentialStepPanel({
 	footerStart,
 	forgotPasswordLink,
 	identifierField,
+	identifierHasTag,
 	form,
 	isLoading,
 	showTitle,
@@ -72,6 +74,7 @@ export function AuthLoginCredentialStepPanel({
 				linksWrapperClassName={loginStyles.formLinks}
 				links={forgotPasswordLink}
 				identifierField={identifierField}
+				identifierHasTag={identifierHasTag}
 				disableSubmit={disableSubmit}
 				footerStart={footerStart}
 				statusMessage={statusMessage}

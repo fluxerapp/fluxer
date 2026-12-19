@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "Globální jméno nemůže být „everyone“ ani „here“.",
 	"usernames_and_tags.no_user_with_this_tag": "Žádný uživatel s tímto uživatelským jménem a tagem neexistuje.",
 	"usernames_and_tags.tag_already_taken": "Tento tag je již obsazený.",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "Čtyřmístné identifikátory jsou k dispozici jen tehdy, když se lidé přihlašují e-mailem.",
 	"usernames_and_tags.too_many_users_with_this_username": "Toto uživatelské jméno používá příliš mnoho uživatelů.",
 	"usernames_and_tags.too_many_users_with_username_try_different": "Toto uživatelské jméno používá příliš mnoho uživatelů. Zkuste jiné uživatelské jméno.",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {Než upravíte svůj profil, přidejte ke svému účtu e-mail.} confirm_email {Než upravíte svůj profil, potvrďte svůj e-mail.} password {Než upravíte svůj profil, nastavte si heslo, abyste si tento účet ponechali.} other {Než upravíte svůj profil, dokončete registraci účtu.}}",

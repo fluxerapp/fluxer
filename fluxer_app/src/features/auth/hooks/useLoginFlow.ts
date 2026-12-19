@@ -36,7 +36,7 @@ import {
 	type MfaChallenge,
 	toLoginSuccessPayload,
 } from '@app/features/auth/state/AuthFlow';
-import {loginIdentifierField} from '@app/features/auth/utils/AccountSignInIdentifier';
+import {loginHandleHasTag, loginIdentifierField} from '@app/features/auth/utils/AccountSignInIdentifier';
 import {
 	describePasskeyError,
 	describePasskeyPhoneOptionMissing,
@@ -228,6 +228,7 @@ export function useLoginFormController({
 	}, []);
 	useEffect(() => clearConnectingStatus, [clearConnectingStatus]);
 	const identifierField = loginIdentifierField(runtimeSnapshot);
+	const identifierHasTag = loginHandleHasTag(runtimeSnapshot);
 	const {form, isLoading, fieldErrors, error} = useAuthForm({
 		initialValues: {[identifierField]: '', password: ''},
 		onSubmit: async (values) => {
@@ -349,6 +350,7 @@ export function useLoginFormController({
 	return {
 		form,
 		identifierField,
+		identifierHasTag,
 		isLoading,
 		fieldErrors,
 		error,

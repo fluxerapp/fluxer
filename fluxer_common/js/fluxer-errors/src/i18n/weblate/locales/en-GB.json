@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "Global name can't be \"everyone\" or \"here\".",
 	"usernames_and_tags.no_user_with_this_tag": "No user has that username and tag.",
 	"usernames_and_tags.tag_already_taken": "This tag is already taken.",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "Tags are only available when people sign in with email.",
 	"usernames_and_tags.too_many_users_with_this_username": "There are too many users with this username.",
 	"usernames_and_tags.too_many_users_with_username_try_different": "There are too many users with this username. Try a different username.",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {Add an email to your account before changing your profile.} confirm_email {Confirm your email before changing your profile.} password {Set a password to keep this account before changing your profile.} other {Claim your account before changing your profile.}}",

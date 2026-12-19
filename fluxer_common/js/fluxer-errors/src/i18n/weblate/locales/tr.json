@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "Genel ad \"everyone\" veya \"here\" olamaz.",
 	"usernames_and_tags.no_user_with_this_tag": "Bu kullanıcı adına ve etikete sahip bir kullanıcı yok.",
 	"usernames_and_tags.tag_already_taken": "Bu etiket zaten kullanılıyor.",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "Etiketler yalnızca kişiler e-postayla giriş yaptığında kullanılabilir.",
 	"usernames_and_tags.too_many_users_with_this_username": "Bu kullanıcı adını kullanan çok sayıda kullanıcı var.",
 	"usernames_and_tags.too_many_users_with_username_try_different": "Bu kullanıcı adını kullanan çok sayıda kullanıcı var. Farklı bir kullanıcı adı deneyin.",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {Profilini değiştirmeden önce hesabına bir e-posta adresi ekle.} confirm_email {Profilini değiştirmeden önce e-posta adresini onayla.} password {Profilini değiştirmeden önce bu hesabı kaybetmemek için bir şifre belirle.} other {Profilini değiştirmeden önce hesabını sahiplen.}}",

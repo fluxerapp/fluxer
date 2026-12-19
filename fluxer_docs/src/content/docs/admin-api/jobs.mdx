@@ -116,6 +116,7 @@ These are the task types that admin requests queue, and the guild and thread wor
 | harvestUserData | Builds a user [archive](/admin-api/archives/) |
 | harvestGuildData | Builds a guild [archive](/admin-api/archives/) |
 | sendSystemDm | Delivers a [system DM broadcast](/admin-api/system-dms/) |
+| migrateTagStyle | Previews or applies a [tag style change](/admin-api/instance/#change-the-tag-style) |
 | refreshSearchIndex | Rebuilds a [search index](/admin-api/search-indexes/) |
 | guildProcessDeletion | Removes the records of a deleted guild |
 | removeChannelFollowers | Removes the follower webhooks of a deleted or converted announcement channel |
@@ -223,7 +224,7 @@ Requests cancellation of a queued or running job. You need `jobs:cancel`.
 | --- | --- | --- |
 | 200 | response body | `cancelled` is false when the job doesn't exist or has finished |
 
-Only `sendSystemDm`, `bulkBanFileShas` and the [bulk job](/admin-api/bulk-jobs/) tasks check for the request. They stop at their next check, set the status to `cancelled` and keep the work already done. Other tasks run to the end.
+Only `sendSystemDm`, `migrateTagStyle`, `bulkBanFileShas` and the [bulk job](/admin-api/bulk-jobs/) tasks check for the request. They stop at their next check, set the status to `cancelled` and keep the work already done. Other tasks run to the end. Cancelling a `migrateTagStyle` job that isn't a dry run leaves the tag style change unfinished, and people can't change their username until a later tag style change finishes.
 
 Every request records an [Admin audit entry](/admin-api/#admin-audit-entry-object) with action `cancel_job`, target type `bulk_job`, target ID `job_id` and metadata key `cancelled`, even when `cancelled` is false.
 

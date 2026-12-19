@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "Emri global nuk mund të jetë „everyone“ ose „here“.",
 	"usernames_and_tags.no_user_with_this_tag": "Nuk ka asnjë përdorues me këtë emër përdoruesi dhe këtë etiketë.",
 	"usernames_and_tags.tag_already_taken": "Kjo etiketë është zënë tashmë.",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "Etiketat janë të disponueshme vetëm kur njerëzit hyjnë me email.",
 	"usernames_and_tags.too_many_users_with_this_username": "Ka shumë përdorues me këtë emër përdoruesi.",
 	"usernames_and_tags.too_many_users_with_username_try_different": "Ka shumë përdorues me këtë emër përdoruesi. Provo një emër tjetër përdoruesi.",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {Shto një email në llogarinë tënde para se të ndryshosh profilin.} confirm_email {Konfirmo emailin para se të ndryshosh profilin.} password {Vendos një fjalëkalim për ta mbajtur këtë llogari para se të ndryshosh profilin.} other {Siguro llogarinë tënde para se të ndryshosh profilin.}}",

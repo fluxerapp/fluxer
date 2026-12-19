@@ -39,7 +39,3 @@ export interface AccountIdentity {
 	mode: AccountIdentityMode;
 	tagStyle: TagStyle;
 }
-
-export function normalizeAccountIdentity(mode: AccountIdentityMode, tagStyle: TagStyle): AccountIdentity {
-	return {mode, tagStyle: mode === AccountIdentityModes.USERNAME ? TagStyles.NONE : tagStyle};
-}

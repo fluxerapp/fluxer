@@ -2638,6 +2638,18 @@ type InstanceConfigResponse struct {
 		// Mode Sign-in method in effect on this instance
 		Mode     AccountIdentityModeSchema `json:"mode"`
 		TagStyle TagStyleSchema            `json:"tag_style"`
+
+		// TagStyleMigration The tag style change that has not finished, or null when there is none
+		TagStyleMigration *struct {
+			// JobId The job that moves accounts to the new tag style, or null before it is queued
+			JobId *SnowflakeStringType `json:"job_id"`
+
+			// StartedAt When the change started
+			StartedAt string `json:"started_at"`
+
+			// To The tag style accounts are moving to
+			To TagStyleSchema `json:"to"`
+		} `json:"tag_style_migration"`
 	} `json:"account_identity"`
 	Accounts  AccountsConfigSchema `json:"accounts"`
 	AppPublic struct {

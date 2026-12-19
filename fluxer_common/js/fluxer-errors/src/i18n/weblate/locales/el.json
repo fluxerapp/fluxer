@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "Το καθολικό όνομα δεν μπορεί να είναι \"everyone\" ή \"here\".",
 	"usernames_and_tags.no_user_with_this_tag": "Δεν υπάρχει χρήστης με αυτό το όνομα χρήστη και αυτή την ετικέτα.",
 	"usernames_and_tags.tag_already_taken": "Αυτή η ετικέτα χρησιμοποιείται ήδη.",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "Οι ετικέτες είναι διαθέσιμες μόνο όταν οι χρήστες συνδέονται με email.",
 	"usernames_and_tags.too_many_users_with_this_username": "Υπάρχουν πάρα πολλοί χρήστες με αυτό το όνομα χρήστη.",
 	"usernames_and_tags.too_many_users_with_username_try_different": "Υπάρχουν πάρα πολλοί χρήστες με αυτό το όνομα χρήστη. Δοκιμάστε ένα διαφορετικό όνομα χρήστη.",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {Προσθέστε ένα email στον λογαριασμό σας πριν αλλάξετε το προφίλ σας.} confirm_email {Επιβεβαιώστε το email σας πριν αλλάξετε το προφίλ σας.} password {Ορίστε έναν κωδικό πρόσβασης για να κρατήσετε αυτόν τον λογαριασμό πριν αλλάξετε το προφίλ σας.} other {Διεκδικήστε τον λογαριασμό σας πριν αλλάξετε το προφίλ σας.}}",

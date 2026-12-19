@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "A globális név nem lehet „everyone” vagy „here”.",
 	"usernames_and_tags.no_user_with_this_tag": "Nincs felhasználó ezzel a felhasználónévvel és felhasználói címkével.",
 	"usernames_and_tags.tag_already_taken": "Ez a felhasználói címke már foglalt.",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "A címkék csak akkor érhetők el, ha a felhasználók e-mail-címmel jelentkeznek be.",
 	"usernames_and_tags.too_many_users_with_this_username": "Túl sok felhasználó használja ezt a felhasználónevet.",
 	"usernames_and_tags.too_many_users_with_username_try_different": "Túl sok felhasználó használja ezt a felhasználónevet. Próbálj másik felhasználónevet.",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {Mielőtt módosítod a profilodat, adj hozzá egy e-mail-címet a fiókodhoz.} confirm_email {Mielőtt módosítod a profilodat, erősítsd meg az e-mail-címedet.} password {Mielőtt módosítod a profilodat, állíts be egy jelszót, hogy megtarthasd ezt a fiókot.} other {Mielőtt módosítod a profilodat, fejezd be a fiókod regisztrációját.}}",

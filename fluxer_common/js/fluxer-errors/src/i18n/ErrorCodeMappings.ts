@@ -521,7 +521,6 @@ export const ErrorCodeToI18nKey = {
 	[ValidationErrorCodes.DISCRIMINATOR_INVALID_FORMAT]: 'usernames_and_tags.discriminator_invalid_format',
 	[ValidationErrorCodes.DISCRIMINATOR_NOT_SUPPORTED_ON_INSTANCE]:
 		'usernames_and_tags.discriminator_not_supported_on_instance',
-	[ValidationErrorCodes.TAG_STYLE_REQUIRES_EMAIL_SIGN_IN]: 'usernames_and_tags.tag_style_requires_email_sign_in',
 	[ValidationErrorCodes.INSTANT_ACCOUNTS_REQUIRE_CAPTCHA]: 'admin_and_system.instant_accounts_require_captcha',
 	[ValidationErrorCodes.CAPTCHA_REQUIRED_BY_INSTANT_ACCOUNTS]: 'admin_and_system.captcha_required_by_instant_accounts',
 	[ValidationErrorCodes.IDENTIFIER_FIRST_REQUIRES_EMAIL_IDENTITY]:

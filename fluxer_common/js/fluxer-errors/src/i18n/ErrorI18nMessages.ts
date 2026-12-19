@@ -794,7 +794,6 @@ export const ERROR_I18N_MESSAGES = {
 	'urls.url_must_use_https': 'URL must start with https://.',
 	'urls.url_not_publicly_routable': 'URL must resolve to a publicly routable address.',
 	'usernames_and_tags.discriminator_invalid_format': 'Discriminator must be {min} to {max} digits.',
-	'usernames_and_tags.tag_style_requires_email_sign_in': 'Tags are only available when people sign in with email.',
 	'usernames_and_tags.discriminator_not_supported_on_instance':
 		"This instance doesn't use tags. Your username is unique on its own.",
 	'usernames_and_tags.discriminator_out_of_range': 'Discriminator must be between {min} and {max}.',

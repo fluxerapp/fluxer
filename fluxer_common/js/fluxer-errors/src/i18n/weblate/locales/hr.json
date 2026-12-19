@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "Globalno ime ne smije biti \"everyone\" ni \"here\".",
 	"usernames_and_tags.no_user_with_this_tag": "Nema korisnika s tim korisničkim imenom i oznakom.",
 	"usernames_and_tags.tag_already_taken": "Ova je oznaka već zauzeta.",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "Oznake su dostupne samo kada se korisnici prijavljuju e-poštom.",
 	"usernames_and_tags.too_many_users_with_this_username": "Previše je korisnika s ovim korisničkim imenom.",
 	"usernames_and_tags.too_many_users_with_username_try_different": "Previše je korisnika s ovim korisničkim imenom. Pokušajte s drugim korisničkim imenom.",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {Dodajte adresu e-pošte svom računu prije nego što promijenite profil.} confirm_email {Potvrdite svoju adresu e-pošte prije nego što promijenite profil.} password {Postavite lozinku kako biste zadržali ovaj račun prije nego što promijenite profil.} other {Preuzmite svoj račun prije nego što promijenite profil.}}",

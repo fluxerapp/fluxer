@@ -606,9 +606,7 @@ export type WellKnownFluxerResponse = z.infer<typeof WellKnownFluxerResponse>;
 
 export const InstanceAccountIdentityUpdateRequest = z.object({
 	mode: AccountIdentityModeSchema.describe('Sign-in method for the new instance'),
-	tag_style: TagStyleSchema.optional().describe(
-		'How usernames are tagged. Defaults to none. Username sign-in accepts only none',
-	),
+	tag_style: TagStyleSchema.optional().describe('How usernames are tagged. Defaults to none'),
 	setup_token: createStringType(1, 256)
 		.nullish()
 		.describe('Setup token of a new self-hosted instance. Required until the first admin account exists'),

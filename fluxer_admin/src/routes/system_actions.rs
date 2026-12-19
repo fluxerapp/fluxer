@@ -184,6 +184,22 @@ pub async fn instance_config_post(
     let action = aq.action.as_deref().unwrap_or("");
     let flash = 'action: {
         match action {
+            "change_tag_style" => {
+                let outcome = accounts::change_tag_style(&client, &form).await;
+                state.forget_instance_settings();
+                return match outcome {
+                    Ok((url, message)) => {
+                        let flash = FlashData::success(message);
+                        let url = format!("{}{url}", config.base_path);
+                        if htmx::is_htmx_request(&headers) {
+                            htmx::navigate_with_flash(&url, &flash, config.secure_cookies())
+                        } else {
+                            flash::redirect_with_flash(&url, flash, config.secure_cookies())
+                        }
+                    }
+                    Err(flash) => instance_config_response(config, &headers, flash),
+                };
+            }
             "update_integrations" => {
                 break 'action integrations::run(&client, &form, integrations::Action::Update)
                     .await;

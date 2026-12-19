@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "El nom global no pot ser «everyone» ni «here».",
 	"usernames_and_tags.no_user_with_this_tag": "No hi ha cap usuari amb aquest nom d'usuari i aquesta etiqueta.",
 	"usernames_and_tags.tag_already_taken": "Aquesta etiqueta ja està agafada.",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "Les etiquetes només estan disponibles quan la gent inicia la sessió amb una adreça electrònica.",
 	"usernames_and_tags.too_many_users_with_this_username": "Hi ha massa usuaris amb aquest nom d'usuari.",
 	"usernames_and_tags.too_many_users_with_username_try_different": "Hi ha massa usuaris amb aquest nom d'usuari. Prova'n un altre.",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {Afegeix una adreça electrònica al teu compte abans de canviar el perfil.} confirm_email {Confirma la teva adreça electrònica abans de canviar el perfil.} password {Defineix una contrasenya per conservar aquest compte abans de canviar el perfil.} other {Reclama el teu compte abans de canviar el perfil.}}",

@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "গ্লোবাল নাম “everyone” বা “here” হতে পারে না।",
 	"usernames_and_tags.no_user_with_this_tag": "এই ইউজারনেম ও ট্যাগের কোনো ব্যবহারকারী নেই।",
 	"usernames_and_tags.tag_already_taken": "এই ট্যাগটি আগেই নেওয়া হয়েছে।",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "ট্যাগ শুধু তখনই পাওয়া যায়, যখন সবাই ইমেইল দিয়ে সাইন ইন করেন।",
 	"usernames_and_tags.too_many_users_with_this_username": "এই ইউজারনেমে অনেক বেশি ব্যবহারকারী আছেন।",
 	"usernames_and_tags.too_many_users_with_username_try_different": "এই ইউজারনেমে অনেক বেশি ব্যবহারকারী আছেন। অন্য একটি ইউজারনেম চেষ্টা করুন।",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {প্রোফাইল বদলানোর আগে আপনার অ্যাকাউন্টে একটি ইমেইল যোগ করুন।} confirm_email {প্রোফাইল বদলানোর আগে আপনার ইমেইল নিশ্চিত করুন।} password {প্রোফাইল বদলানোর আগে এই অ্যাকাউন্টটি রাখতে একটি পাসওয়ার্ড সেট করুন।} other {প্রোফাইল বদলানোর আগে আপনার অ্যাকাউন্ট ক্লেইম করুন।}}",

@@ -13,7 +13,7 @@ use crate::{
         CLEANUP_INACTIVE_DAYS_RANGE, CaptchaProvider, CleanupMode, DateOfBirthPolicy,
         EmailDeliveryState, GuildJoinGate, INACTIVITY_WARNING_LEAD_DAYS_RANGE,
         INSTANT_ACCOUNTS_ESCALATION_RANGE, InstantAccountAvailability, InteractionTierMode,
-        MINIMUM_AGE_RANGE, SCHEDULED_DELETION_GRACE_HOURS, TagStyle, VerificationBasis,
+        MINIMUM_AGE_RANGE, SCHEDULED_DELETION_GRACE_HOURS, VerificationBasis,
     },
     templates::components::{
         badge::{BadgeVariant, badge},
@@ -63,29 +63,8 @@ pub(super) fn account_identity_section(account_identity: &AccountIdentityConfigR
                         })
                     }
                 }
-                @if !account_identity.mode.is_username() {
-                    div class="flex flex-wrap items-center gap-2" {
-                        h3 class="text-sm font-semibold text-neutral-900" {
-                            (account_identity.tag_style.label())
-                        }
-                    }
-                    p class="text-sm text-neutral-600" {
-                        @match account_identity.tag_style {
-                            TagStyle::None => {
-                                "Each name belongs to one person and is shown without a tag."
-                            }
-                            TagStyle::Random => {
-                                "Names have a random tag, like alex#4821, so several people can share a name."
-                            }
-                        }
-                    }
-                }
                 p class="text-xs text-neutral-500" {
-                    @if account_identity.mode.is_username() {
-                        "The sign-in method is chosen during setup. It cannot be changed once setup is complete or the first account exists."
-                    } @else {
-                        "The sign-in method and the username tags are chosen during setup. They cannot be changed once setup is complete or the first account exists."
-                    }
+                    "The sign-in method is chosen during setup. It cannot be changed once setup is complete or the first account exists."
                 }
             }
         },

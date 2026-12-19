@@ -704,7 +704,6 @@ These are the values of `code` inside `errors`.
 | `SYSTEM_CHANNEL_MUST_BE_IN_GUILD` | System channel must be in this community |
 | `SYSTEM_CHANNEL_MUST_BE_TEXT` | System channel must be a text channel |
 | `TAG_ALREADY_TAKEN` | This tag is already taken |
-| `TAG_STYLE_REQUIRES_EMAIL_SIGN_IN` | Tags are only available when people sign in with email |
 | `THIS_VANITY_URL_IS_ALREADY_TAKEN` | This vanity URL is already taken |
 | `TICKET_ALREADY_COMPLETED` | This ticket has already been completed |
 | `TIMEOUT_CANNOT_EXCEED_365_DAYS` | Timeout can't be longer than {maxDays} days from now |

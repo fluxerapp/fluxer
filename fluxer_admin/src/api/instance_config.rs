@@ -8,7 +8,7 @@ use super::types::{
     CreateRegistrationUrlRequest, CreateRegistrationUrlResponse, InstanceAccountIdentityDiscovery,
     InstanceConfigResponse, InstanceConfigUpdateRequest, InstanceEmailSmtpTestResponse,
     InstancePremiumDiscovery, PendingRegistrationListResponse, PendingRegistrationResponse,
-    PendingRegistrationStatus,
+    PendingRegistrationStatus, TagStyleChangeRequest, TagStyleChangeResponse,
 };
 
 impl AdminApiClient {
@@ -30,6 +30,19 @@ impl AdminApiClient {
             emails_enabled: discovery.features.emails_enabled,
             username_from_provider: discovery.sso.username_from_provider,
         })
+    }
+
+    pub async fn change_tag_style(
+        &self,
+        request: &TagStyleChangeRequest,
+    ) -> ApiResult<TagStyleChangeResponse> {
+        self.send(
+            Method::POST,
+            "/admin/instance/tag-style",
+            Some(request),
+            None,
+        )
+        .await
     }
 
     pub async fn update_instance_config(

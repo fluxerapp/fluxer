@@ -660,7 +660,6 @@
 	"usernames_and_tags.global_name_reserved_value": "لا يمكن أن يكون الاسم العام \"everyone\" أو \"here\".",
 	"usernames_and_tags.no_user_with_this_tag": "لا يوجد مستخدم بهذا الاسم وهذه العلامة.",
 	"usernames_and_tags.tag_already_taken": "هذه العلامة مستخدمة بالفعل.",
-	"usernames_and_tags.tag_style_requires_email_sign_in": "العلامات متاحة فقط عندما يسجّل الأشخاص الدخول بالبريد الإلكتروني.",
 	"usernames_and_tags.too_many_users_with_this_username": "يوجد عدد كبير جدًا من المستخدمين باسم المستخدم هذا.",
 	"usernames_and_tags.too_many_users_with_username_try_different": "يوجد عدد كبير جدًا من المستخدمين باسم المستخدم هذا. جرب اسم مستخدم آخر.",
 	"usernames_and_tags.unclaimed_accounts_can_only_set_email_via_token": "{need, select, add_email {أضف بريدًا إلكترونيًا إلى حسابك قبل تغيير ملفك الشخصي.} confirm_email {أكّد بريدك الإلكتروني قبل تغيير ملفك الشخصي.} password {عيّن كلمة مرور للاحتفاظ بهذا الحساب قبل تغيير ملفك الشخصي.} other {طالب بحسابك قبل تغيير ملفك الشخصي.}}",

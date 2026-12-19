@@ -53,6 +53,11 @@ const SIGN_IN_FIXED_NOTE_DESCRIPTOR = msg({
 	comment: 'Note under a setup wizard choice that becomes permanent once the first account exists.',
 });
 
+const SHARED_USERNAMES_NOTE_DESCRIPTOR = msg({
+	message: 'You can change this later in the admin panel.',
+	comment: 'Note under the setup wizard choice of whether usernames are unique. An admin can change it later.',
+});
+
 const SHARED_USERNAMES_TITLE_DESCRIPTOR = msg({
 	message: 'Can two people have the same username?',
 	comment: 'Setup wizard title for choosing whether usernames are unique on an email sign-in instance.',
@@ -281,7 +286,7 @@ export const SharedUsernamesStep = observer(
 					data-flx="app.self-hosted-setup-wizard-gate.shared-usernames-radio-group"
 				/>
 				<Note data-flx="app.setup.setup-wizard-steps.shared-usernames-step.note">
-					{i18n._(SIGN_IN_FIXED_NOTE_DESCRIPTOR)}
+					{i18n._(SHARED_USERNAMES_NOTE_DESCRIPTOR)}
 				</Note>
 				<StepError error={error} data-flx="app.setup.setup-wizard-steps.shared-usernames-step.step-error" />
 			</form>
