@@ -323,7 +323,7 @@ const BookmarkMenu = ({
 	const actions = bookmarkActions(item);
 	const run = (action: BookmarkAction) => {
 		if (action === 'jump') onJump(item);
-		else if (action === 'label') onEditLabel(item.id);
+		else if (action === 'label') requestAnimationFrame(() => onEditLabel(item.id));
 		else runBookmarkAction(i18n, item, action);
 	};
 	const groups: Array<Array<BookmarkAction>> = [
