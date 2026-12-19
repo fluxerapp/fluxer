@@ -65,7 +65,8 @@ class AutoAck {
 						activeVoiceCallFullscreenScopeKey: VoiceCallFullscreen.activeScopeKey,
 					});
 					const isMediaViewerOpen = MediaViewer.isOpen;
-					const canAutoAck = !ackedManually && isWindowFocused && isTextChatVisible && !isMediaViewerOpen;
+					const canAutoAck =
+						!ackedManually && isWindowFocused && isTextChatVisible && !isMediaViewerOpen && !LocationSplit.mainHidden;
 					return {windowId, channelId, isAtBottom, canAutoAck};
 				},
 				(conditions) => {
@@ -85,7 +86,7 @@ class AutoAck {
 					}
 					const isAtBottom = Dimension.channelPinnedToEnd(channelId) ?? false;
 					const ackedManually = ReadStates.getIfExists(channelId)?.ackedManually ?? false;
-					const canAutoAck = !ackedManually && Window.focused && !MediaViewer.isOpen;
+					const canAutoAck = !ackedManually && Window.focused && !MediaViewer.isOpen && !LocationSplit.mainHidden;
 					return {windowId, channelId, isAtBottom, canAutoAck};
 				},
 				(conditions) => {

@@ -38,6 +38,7 @@ import {openExternalUrlWithWarning} from '@app/features/messaging/utils/External
 import {buildChannelLink} from '@app/features/messaging/utils/MessageLinkUtils';
 import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
 import {focusEnclosingMessage} from '@app/features/messaging/utils/MessageNodeSelectors';
+import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import Navigation from '@app/features/navigation/state/Navigation';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
@@ -328,7 +329,7 @@ export function registerDefaultKeybindHandlers(host: HandlerHost, i18n: I18n): v
 	});
 	host.register('chat_mark_channel_read', ({type}) => {
 		if (type !== 'press') return;
-		const channelId = host.currentChannelId;
+		const channelId = LocationSplit.focusedChannelId;
 		if (!channelId) return;
 		if (requestChannelComposerAffordanceDismissal(channelId)) return;
 		if (ReadStates.hasUnread(channelId)) {

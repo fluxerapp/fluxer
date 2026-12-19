@@ -1,17 +1,37 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import Channels from '@app/features/channel/state/Channels';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import {makeAutoObservable} from 'mobx';
 
+interface SplitPanes {
+	readonly visibleChannelId: string | null;
+	readonly mainHidden: boolean;
+	readonly rightFocused: boolean;
+}
+
 class LocationSplit {
 	visibleChannelId: string | null = null;
+	mainHidden = false;
+	rightFocused = false;
 
 	constructor() {
 		makeAutoObservable(this, {}, {autoBind: true});
 	}
 
-	setVisibleChannelId(channelId: string | null): void {
-		this.visibleChannelId = channelId;
+	get visibleGuildId(): string | null {
+		const channelId = this.visibleChannelId;
+		return channelId === null ? null : (Channels.getChannel(channelId)?.guildId ?? null);
+	}
+
+	get focusedChannelId(): string | null {
+		return this.rightFocused ? this.visibleChannelId : SelectedChannel.currentChannelId;
+	}
+
+	setPanes({visibleChannelId, mainHidden, rightFocused}: SplitPanes): void {
+		this.visibleChannelId = visibleChannelId;
+		this.mainHidden = mainHidden;
+		this.rightFocused = rightFocused;
 	}
 }
 

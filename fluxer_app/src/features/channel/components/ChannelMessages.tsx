@@ -24,6 +24,7 @@ import {usePresentableTypingUsers} from '@app/features/channel/components/Typing
 import {UploadManager} from '@app/features/channel/components/UploadManager';
 import type {Channel} from '@app/features/channel/models/Channel';
 import * as ChannelDisplayUtils from '@app/features/channel/utils/ChannelUtils';
+import {useSplitPane} from '@app/features/desktop_tabs/components/SplitPaneContext';
 import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool';
 import GuildVerification from '@app/features/guild/state/GuildVerification';
 import {TRY_AGAIN_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
@@ -221,6 +222,7 @@ const CachedMessages = observer(function CachedMessages({channel, allowAutoAck =
 	const isGatewayConnected = GatewaySessions.foregroundConnection.isConnected;
 	const selectedChannelId = SelectedChannel.currentChannelId;
 	const splitChannelId = LocationSplit.visibleChannelId;
+	const {visible: paneVisible} = useSplitPane();
 	const openThreadPanelId = Navigation.threadId;
 	const placeholderSpecs = useMessageListPlaceholderSpecs({
 		channelId: channel.id,
@@ -240,7 +242,7 @@ const CachedMessages = observer(function CachedMessages({channel, allowAutoAck =
 	const windowBar = selectChannelMessagesWindowBar(windowStatus, MessagesState.isRestoredWindowPending(channel.id));
 	const windowNeedsPage = windowStatus.needsPage;
 	const canAutoAck = shouldAutoAck({
-		channelActive: allowAutoAck,
+		channelActive: allowAutoAck && paneVisible,
 		windowFocused: isWindowFocused,
 		atBottom: true,
 		textChatVisible: true,

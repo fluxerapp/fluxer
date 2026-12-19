@@ -4,6 +4,7 @@ import {ResettableStates} from '@app/features/app/state/ResettableStates';
 import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool';
 import Guilds from '@app/features/guild/state/Guilds';
 import Messages from '@app/features/messaging/state/MessagingMessages';
+import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import SelectedGuild from '@app/features/navigation/state/SelectedGuild';
 import {deferUntilModulesLoaded} from '@app/features/platform/utils/DeferUntilModulesLoaded';
@@ -15,44 +16,41 @@ interface VisitFocus {
 	readonly sessionId: string;
 }
 
-function resolveVisitFocus(): VisitFocus | null {
-	const guildId = SelectedGuild.selectedGuildId;
+function resolveVisitFocuses(): Array<VisitFocus> {
 	const sessionId = GatewaySessions.foregroundConnection.sessionId;
-	if (
-		guildId == null ||
-		sessionId == null ||
-		!GatewaySessions.foregroundConnection.isReady ||
-		!(Guilds.getGuild(guildId)?.visiting === true)
-	) {
-		return null;
-	}
-	const channelId = SelectedChannel.currentChannelId;
-	return channelId == null ? null : {guildId, channelId, sessionId};
+	if (sessionId == null || !GatewaySessions.foregroundConnection.isReady) return [];
+	const focuses: Array<VisitFocus> = [];
+	const add = (guildId: string | null | undefined, channelId: string | null) => {
+		if (guildId == null || channelId == null || Guilds.getGuild(guildId)?.visiting !== true) return;
+		if (!focuses.some((focus) => focus.guildId === guildId)) focuses.push({guildId, channelId, sessionId});
+	};
+	add(SelectedGuild.selectedGuildId, SelectedChannel.currentChannelId);
+	add(LocationSplit.visibleGuildId, LocationSplit.visibleChannelId);
+	return focuses;
 }
 
 class GuildVisits {
 	private readonly endedByUser = new Set<string>();
-	private focusedVisitChannelId: string | null = null;
-	private focusedVisitGuildId: string | null = null;
+	private focuses: Array<VisitFocus> = [];
 
 	constructor() {
 		deferUntilModulesLoaded(() => {
-			reaction(resolveVisitFocus, (focus) => this.handleFocus(focus), {equals: compareStructural});
+			reaction(resolveVisitFocuses, (focuses) => this.handleFocuses(focuses), {equals: compareStructural});
 		});
 	}
 
-	private handleFocus(focus: VisitFocus | null): void {
-		const previous = this.focusedVisitChannelId;
-		const previousGuildId = this.focusedVisitGuildId;
-		this.focusedVisitChannelId = focus?.channelId ?? null;
-		this.focusedVisitGuildId = focus?.guildId ?? null;
-		if (previous !== null && previous !== this.focusedVisitChannelId) {
-			Messages.forgetUnfocusedVisitChannel(previous);
+	private handleFocuses(focuses: Array<VisitFocus>): void {
+		const previous = this.focuses;
+		this.focuses = focuses;
+		for (const old of previous) {
+			if (!focuses.some((focus) => focus.channelId === old.channelId)) {
+				Messages.forgetUnfocusedVisitChannel(old.channelId);
+			}
+			if (!focuses.some((focus) => focus.guildId === old.guildId)) {
+				this.sendUnfocus(old.guildId);
+			}
 		}
-		if (previousGuildId !== null && previousGuildId !== this.focusedVisitGuildId) {
-			this.sendUnfocus(previousGuildId);
-		}
-		this.sendFocus(focus);
+		for (const focus of focuses) this.sendFocus(focus);
 	}
 
 	markEndedByUser(guildId: string): void {
@@ -70,8 +68,7 @@ class GuildVisits {
 		});
 	}
 
-	private sendFocus(focus: VisitFocus | null): void {
-		if (focus === null) return;
+	private sendFocus(focus: VisitFocus): void {
 		GatewaySessions.foregroundConnection.socket?.updateGuildSubscriptions({
 			subscriptions: {[focus.guildId]: {active: true, focused_channel_id: focus.channelId}},
 		});

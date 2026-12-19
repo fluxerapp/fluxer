@@ -18,6 +18,7 @@ import {
 	PooledGatewayConnection,
 	selectForegroundActivationGuildId,
 } from '@app/features/gateway/transport/PooledGatewayConnection';
+import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import SelectedGuild from '@app/features/navigation/state/SelectedGuild';
 import {AccountScopedWorkTransitionReason} from '@app/features/platform/state/AccountScopedWork';
 import SessionManager from '@app/features/platform/state/AuthSession';
@@ -110,6 +111,16 @@ class GatewaySessionPool {
 						nonce: SelectedGuild.selectionNonce,
 					}),
 					({guildId}) => this.syncSelectedGuild(guildId),
+				),
+			),
+		);
+		this.disposers.push(
+			installDeferredReaction(() =>
+				reaction(
+					() => (this.foregroundConnection.isReady ? LocationSplit.visibleGuildId : null),
+					(guildId) => {
+						if (guildId !== null) this.foregroundConnection.syncGuildIfNeeded(guildId, 'split-view');
+					},
 				),
 			),
 		);

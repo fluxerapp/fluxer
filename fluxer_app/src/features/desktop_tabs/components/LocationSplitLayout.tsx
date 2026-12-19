@@ -2,6 +2,7 @@
 
 import styles from '@app/features/desktop_tabs/components/LocationSplitLayout.module.css';
 import {channelTitle, SplitConversationPane} from '@app/features/desktop_tabs/components/SplitConversationPane';
+import {type SplitPane, SplitPaneContext} from '@app/features/desktop_tabs/components/SplitPaneContext';
 import LocationTabs, {type SplitSide, splitConversationChannel} from '@app/features/desktop_tabs/state/LocationTabs';
 import {isolateBidi} from '@app/features/i18n/utils/BidiIsolate';
 import LocationSplit from '@app/features/navigation/state/LocationSplit';
@@ -18,7 +19,7 @@ import {SquareSplitHorizontalIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useEffect, useLayoutEffect, useRef, useState} from 'react';
+import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
 const PANE_MIN_PX = 360;
 
@@ -82,7 +83,17 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 	const focus = LocationTabs.splitFocus;
 	const dropSide = LocationTabs.splitDropSide;
 	const rightVisible = showing && (!narrow || focus === 'right');
+	const leftHidden = showing && narrow && focus === 'right';
 	const visibleChannelId = rightVisible ? channel.id : null;
+	const rightFocused = showing && focus === 'right';
+	const leftPane = useMemo<SplitPane>(
+		() => ({focused: !rightFocused, visible: !leftHidden}),
+		[rightFocused, leftHidden],
+	);
+	const rightPane = useMemo<SplitPane>(
+		() => ({focused: rightFocused, visible: rightVisible}),
+		[rightFocused, rightVisible],
+	);
 	useLayoutEffect(() => {
 		const container = containerRef.current;
 		if (container === null) return;
@@ -93,9 +104,20 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 		return () => observer.disconnect();
 	}, []);
 	useEffect(() => {
-		LocationSplit.setVisibleChannelId(visibleChannelId);
-		return () => LocationSplit.setVisibleChannelId(null);
-	}, [visibleChannelId]);
+		LocationSplit.setPanes({visibleChannelId, mainHidden: leftHidden, rightFocused});
+		return () => LocationSplit.setPanes({visibleChannelId: null, mainHidden: false, rightFocused: false});
+	}, [visibleChannelId, leftHidden, rightFocused]);
+	useEffect(() => {
+		if (!showing || narrow) return;
+		const followDrag = (event: DragEvent) => {
+			const right = rightRef.current?.getBoundingClientRect();
+			if (right === undefined) return;
+			const overRight = event.clientX >= right.left && event.clientX <= right.right;
+			LocationTabs.focusSplitSide(overRight ? 'right' : 'left');
+		};
+		window.addEventListener('dragover', followDrag, {capture: true});
+		return () => window.removeEventListener('dragover', followDrag, {capture: true});
+	}, [showing, narrow]);
 	useEffect(() => {
 		if (!showing) {
 			previousFocus.current = null;
@@ -126,7 +148,7 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 				ref={leftRef}
 				className={clsx(
 					styles.left,
-					showing && narrow && focus === 'right' && styles.paneHidden,
+					leftHidden && styles.paneHidden,
 					showing && !narrow && focus === 'left' && styles.focused,
 				)}
 				{...(showing ? {role: 'region', 'aria-label': i18n._(MAIN_VIEW_DESCRIPTOR)} : {})}
@@ -134,7 +156,7 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 				onPointerDownCapture={focusSide('left')}
 				data-flx="desktop-tabs.location-split-layout.left"
 			>
-				{children}
+				<SplitPaneContext.Provider value={leftPane}>{children}</SplitPaneContext.Provider>
 			</div>
 			{showing && rightTab !== undefined && (
 				<div
@@ -161,12 +183,14 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 							data-flx="desktop-tabs.location-split-layout.divider"
 						/>
 					)}
-					<SplitConversationPane
-						key={`${rightTab.id}:${channel.id}`}
-						tabId={rightTab.id}
-						channel={channel}
-						data-flx="desktop-tabs.location-split-layout.pane"
-					/>
+					<SplitPaneContext.Provider value={rightPane}>
+						<SplitConversationPane
+							key={`${rightTab.id}:${channel.id}`}
+							tabId={rightTab.id}
+							channel={channel}
+							data-flx="desktop-tabs.location-split-layout.pane"
+						/>
+					</SplitPaneContext.Provider>
 				</div>
 			)}
 			{dropSide !== null && (

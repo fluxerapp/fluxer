@@ -235,11 +235,8 @@ class NotificationState {
 	}
 
 	isViewingChannel(channelId: string): boolean {
-		return (
-			this.getVisibleChannelId() === channelId ||
-			Navigation.threadId === channelId ||
-			LocationSplit.visibleChannelId === channelId
-		);
+		if (LocationSplit.visibleChannelId === channelId) return true;
+		return !LocationSplit.mainHidden && (this.getVisibleChannelId() === channelId || Navigation.threadId === channelId);
 	}
 
 	private validateNotificationData(message: WireMessage): NotificationData | null {
@@ -457,7 +454,8 @@ class NotificationState {
 	handleWindowFocused({focused}: {focused: boolean}): void {
 		this.focused = focused;
 		if (focused) {
-			for (const channelId of [SelectedChannel.currentChannelId, LocationSplit.visibleChannelId]) {
+			const mainChannelId = LocationSplit.mainHidden ? null : SelectedChannel.currentChannelId;
+			for (const channelId of [mainChannelId, LocationSplit.visibleChannelId]) {
 				if (channelId) clearCurrentAccountChannelNotifications(channelId);
 			}
 		}
