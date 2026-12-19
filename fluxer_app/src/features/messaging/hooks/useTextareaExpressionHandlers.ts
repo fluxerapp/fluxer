@@ -5,6 +5,7 @@ import type {GuildSticker} from '@app/features/expressions/models/GuildSticker';
 import * as GifSlugUtils from '@app/features/expressions/utils/GifSlugUtils';
 import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
 import type {FavoriteItem} from '@app/features/favorites/models/FavoriteItem';
+import {markFavoriteLink} from '@app/features/favorites/utils/FavoriteLink';
 import {favoriteItemLink} from '@app/features/favorites/utils/FavoriteTargets';
 import AttachmentUrlRefresher from '@app/features/messaging/state/AttachmentUrlRefresher';
 import {attachmentUrlMayNeedRefresh} from '@app/features/messaging/utils/AttachmentCdnUrl';
@@ -93,7 +94,7 @@ export const useTextareaExpressionHandlers = ({
 			if (!enabled || (channelId != null && !ActiveComposer.accepts(channelId))) return;
 			const {item, autoSend} = (payload ?? {}) as {item?: FavoriteItem; autoSend?: boolean};
 			if (!item) return;
-			const link = await AttachmentUrlRefresher.refresh(favoriteItemLink(item));
+			const link = markFavoriteLink(await AttachmentUrlRefresher.refresh(favoriteItemLink(item)));
 			if (channelId != null && !ActiveComposer.accepts(channelId)) return;
 			if (!item.optimistic) FavoriteItemCommands.recordUse(item);
 			if (autoSend) sendOptimisticMessage({content: link}, {hasAttachments: false});
