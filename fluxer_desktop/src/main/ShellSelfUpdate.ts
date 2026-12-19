@@ -12,13 +12,16 @@ import {
 import {relaunchStableLaunchPath} from '@electron/main/LinuxLaunchPath';
 import {moduleNetworkFetch} from '@electron/main/ModuleNetworkFetch';
 import {compareShellVersions} from '@electron/main/ModuleVersion';
+import {
+	applyStagedPortableUpdate,
+	discardPortableUpdate,
+	type PortableTarget,
+	type StagedPortableUpdate,
+	stagePortableUpdate,
+} from '@electron/main/PortableUpdate';
 import {getUpdateBaseUrl} from '@electron/main/ShellDownloadFormats';
 import type {ShellUpdateCapability, ShellUpdatePlan} from '@electron/main/ShellUpdateCapability';
-import {
-	clearVelopackApplyAttempt,
-	readVelopackApplyAttempt,
-	recordVelopackApplyAttempt,
-} from '@electron/main/UpdaterApplyState';
+import {clearShellApplyAttempt, readShellApplyAttempt, recordShellApplyAttempt} from '@electron/main/UpdaterApplyState';
 import {app, autoUpdater, net} from 'electron';
 import type {UpdateInfo, VelopackAsset} from 'velopack';
 
@@ -65,6 +68,7 @@ type StagedShellUpdate =
 			readonly update: UpdateInfo | VelopackAsset;
 	  }
 	| {readonly updater: 'appimage'; readonly target: AppImageTarget; readonly update: StagedAppImageUpdate}
+	| {readonly updater: 'portable'; readonly target: PortableTarget; readonly update: StagedPortableUpdate}
 	| {readonly updater: 'electron'};
 
 let stagedShell: StagedShellUpdate | null = null;
@@ -87,18 +91,18 @@ const UNLANDED_APPLY_RETRY_AFTER_MS = 30 * 60_000;
 
 type UnlandedApply = 'none' | 'recent' | 'stale';
 
-function classifyUnlandedVelopackApply(manager: VelopackUpdateManager): UnlandedApply {
-	const attempt = readVelopackApplyAttempt();
+function classifyUnlandedApply(installedVersion: string): UnlandedApply {
+	const attempt = readShellApplyAttempt();
 	if (attempt == null) return 'none';
-	if (compareShellVersions(readInstalledVelopackVersion(manager), attempt.version) >= 0) {
-		clearVelopackApplyAttempt();
+	if (compareShellVersions(installedVersion, attempt.version) >= 0) {
+		clearShellApplyAttempt();
 		return 'none';
 	}
 	if (Date.now() - attempt.attemptedAt < UNLANDED_APPLY_RETRY_AFTER_MS) {
 		return 'recent';
 	}
 	logger.warn('An earlier update never installed, retrying from the feed', {version: attempt.version});
-	clearVelopackApplyAttempt();
+	clearShellApplyAttempt();
 	return 'stale';
 }
 
@@ -145,7 +149,7 @@ function launchVelopackApply(
 ): void {
 	const version = getStagedVelopackVersion(update);
 	if (version != null) {
-		recordVelopackApplyAttempt(version);
+		recordShellApplyAttempt(version);
 	}
 	manager.waitExitThenApplyUpdate(update, true, restart);
 }
@@ -170,7 +174,7 @@ async function stageVelopackUpdate(
 ): Promise<void> {
 	const {UpdateManager} = requireModule('velopack') as typeof import('velopack');
 	const manager = new UpdateManager(getUpdateBaseUrl());
-	const unlanded = classifyUnlandedVelopackApply(manager);
+	const unlanded = classifyUnlandedApply(readInstalledVelopackVersion(manager));
 	if (unlanded === 'recent') {
 		control.settle({reason: 'install-failed', detail: 'the last downloaded update was never installed'});
 		return;
@@ -219,7 +223,10 @@ async function stageVelopackUpdate(
 	control.succeed();
 }
 
-async function fetchPublishedAppImage(): Promise<{version: string; sha256: string | null}> {
+async function fetchPublishedShell(format: 'appimage' | PortableTarget['format']): Promise<{
+	version: string;
+	sha256: string | null;
+}> {
 	const response = await net.fetch(`${getUpdateBaseUrl()}/latest`, {
 		cache: 'no-store',
 		headers: {Accept: 'application/json', 'Cache-Control': 'no-cache'},
@@ -227,11 +234,14 @@ async function fetchPublishedAppImage(): Promise<{version: string; sha256: strin
 	if (!response.ok) {
 		throw new Error(`Latest version request failed: ${response.status}`);
 	}
-	const payload = (await response.json()) as {version?: unknown; files?: {appimage?: {sha256?: unknown}}};
+	const payload = (await response.json()) as {
+		version?: unknown;
+		files?: Record<string, {sha256?: unknown} | undefined>;
+	};
 	if (typeof payload.version !== 'string' || payload.version.length === 0) {
 		throw new Error('Latest version response missing version string');
 	}
-	const sha256 = payload.files?.appimage?.sha256;
+	const sha256 = payload.files?.[format]?.sha256;
 	return {version: payload.version, sha256: typeof sha256 === 'string' ? sha256 : null};
 }
 
@@ -282,7 +292,7 @@ async function stageAppImageShellUpdate(
 ): Promise<void> {
 	let published: {version: string; sha256: string | null};
 	try {
-		published = await fetchPublishedAppImage();
+		published = await fetchPublishedShell('appimage');
 	} catch (error) {
 		control.settle({reason: 'check-failed', detail: errorDetail(error)});
 		return;
@@ -317,6 +327,96 @@ async function stageAppImageShellUpdate(
 	}
 	if (control.isSettled()) return;
 	stagedShell = {updater: 'appimage', target, update: staged};
+	control.succeed();
+}
+
+let portableStaging: {
+	readonly version: string;
+	readonly staged: Promise<StagedPortableUpdate>;
+	readonly observers: Set<(percent: number) => void>;
+} | null = null;
+
+async function stagePortableUpdateOnce(
+	target: PortableTarget,
+	version: string,
+	expectedSha256: string,
+	onProgress: (percent: number) => void,
+): Promise<StagedPortableUpdate> {
+	if (portableStaging == null || portableStaging.version !== version) {
+		const observers = new Set<(percent: number) => void>();
+		const staged = stagePortableUpdate({
+			target,
+			version,
+			url: `${getUpdateBaseUrl()}/${version}/${target.format}`,
+			expectedSha256,
+			fetchImpl: moduleNetworkFetch,
+			onProgress: ({transferred, total}) => {
+				if (total <= 0) return;
+				const percent = Math.min(100, (transferred / total) * 100);
+				for (const observer of Array.from(observers)) observer(percent);
+			},
+		});
+		const staging = {version, staged, observers};
+		portableStaging = staging;
+		staged.catch(() => {
+			if (portableStaging === staging) portableStaging = null;
+		});
+	}
+	const staging = portableStaging;
+	staging.observers.add(onProgress);
+	try {
+		return await staging.staged;
+	} finally {
+		staging.observers.delete(onProgress);
+	}
+}
+
+async function stagePortableShellUpdate(
+	control: StageControl,
+	onDownloading: (progress: number | null) => void,
+	target: PortableTarget,
+): Promise<void> {
+	if (classifyUnlandedApply(app.getVersion()) === 'recent') {
+		control.settle({reason: 'install-failed', detail: 'the last portable update did not start and was rolled back'});
+		return;
+	}
+	let published: {version: string; sha256: string | null};
+	try {
+		published = await fetchPublishedShell(target.format);
+	} catch (error) {
+		control.settle({reason: 'check-failed', detail: errorDetail(error)});
+		return;
+	}
+	if (control.isSettled()) return;
+	let newer: boolean;
+	try {
+		newer = compareShellVersions(published.version, app.getVersion()) > 0;
+	} catch (error) {
+		control.settle({reason: 'check-failed', detail: errorDetail(error)});
+		return;
+	}
+	if (!newer) {
+		control.settle({reason: 'no-update', detail: null});
+		return;
+	}
+	if (published.sha256 == null) {
+		control.settle({reason: 'check-failed', detail: 'the published portable archive has no checksum'});
+		return;
+	}
+	control.clearCheckDeadline();
+	onDownloading(0);
+	let staged: StagedPortableUpdate;
+	try {
+		staged = await stagePortableUpdateOnce(target, published.version, published.sha256, (percent) => {
+			if (control.isSettled()) return;
+			onDownloading(percent);
+		});
+	} catch (error) {
+		control.settle({reason: 'download-failed', detail: errorDetail(error)});
+		return;
+	}
+	if (control.isSettled()) return;
+	stagedShell = {updater: 'portable', target, update: staged};
 	control.succeed();
 }
 
@@ -506,6 +606,9 @@ export function stageShellUpdate(
 			case 'appimage':
 				stageAppImageShellUpdate(control, onDownloading, plan.target).catch(fail);
 				return;
+			case 'portable':
+				stagePortableShellUpdate(control, onDownloading, plan.target).catch(fail);
+				return;
 			case 'velopack':
 				stageVelopackUpdate(control, onDownloading).catch(fail);
 				return;
@@ -537,6 +640,18 @@ export function applyStagedShellUpdate(): ShellSelfUpdateFailure | null {
 				applyStagedAppImageUpdate(staged.target, staged.update);
 				stagedShell = null;
 				relaunchStableLaunchPath();
+				app.quit();
+				break;
+			case 'portable':
+				portableStaging = null;
+				stagedShell = null;
+				try {
+					applyStagedPortableUpdate(staged.target, staged.update);
+				} catch (error) {
+					discardPortableUpdate(staged.target);
+					throw error;
+				}
+				recordShellApplyAttempt(staged.update.version);
 				app.quit();
 				break;
 			case 'electron':

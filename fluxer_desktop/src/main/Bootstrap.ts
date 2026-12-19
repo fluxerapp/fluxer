@@ -52,6 +52,7 @@ import {
 	ModuleUpdaterStatus,
 } from '@electron/main/ModuleUpdater';
 import {armNativeProbeCache} from '@electron/main/NativeProbeCache';
+import {confirmPortableUpdate, discardPortableUpdate} from '@electron/main/PortableUpdate';
 import {applyPreReadyChromiumConfiguration} from '@electron/main/PreReadyChromium';
 import {resolveDesktopPackageOrigin} from '@electron/main/ShellDownloadFormats';
 import {resolveShellUpdatePlan, ShellUpdateCapability} from '@electron/main/ShellUpdateCapability';
@@ -241,6 +242,7 @@ async function runBootstrap(): Promise<void> {
 	await app.whenReady();
 	const whenReadyMs = process.uptime() * 1000;
 	if (hasQuitStarted()) return;
+	if (userDataConfig.portable) confirmPortableUpdate();
 	mainApp.initializeMainWindowStartup();
 	decryptBootStatePrewarm();
 	prewarmSystemCertificateStore();
@@ -395,6 +397,9 @@ async function runModuleBootstrap(
 				} catch (error) {
 					logger.warn('Failed to reclaim abandoned AppImage staging directories', error);
 				}
+			}
+			if (shellUpdatePlan.capability === ShellUpdateCapability.SELF_UPDATE && shellUpdatePlan.updater === 'portable') {
+				discardPortableUpdate(shellUpdatePlan.target);
 			}
 		})().catch((error: unknown) => logger.warn('Failed to reclaim abandoned AppImage updates', error));
 	});
