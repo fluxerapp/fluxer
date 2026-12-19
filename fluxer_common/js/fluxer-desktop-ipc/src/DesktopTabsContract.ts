@@ -122,18 +122,23 @@ export type DesktopTabsFocusTarget =
 export interface DesktopTabsFeatures {
 	readonly locationTabs: boolean;
 	readonly navigationBar: boolean;
+	readonly railInstanceIcons?: boolean;
 }
 
 export type DesktopTabsFeature = keyof DesktopTabsFeatures;
 
 export function isDesktopTabsFeature(value: unknown): value is DesktopTabsFeature {
-	return value === 'locationTabs' || value === 'navigationBar';
+	return value === 'locationTabs' || value === 'navigationBar' || value === 'railInstanceIcons';
 }
 
 export function readDesktopTabsFeatures(value: unknown): DesktopTabsFeatures | null {
 	if (typeof value !== 'object' || value === null) return null;
 	const record = value as Record<string, unknown>;
-	return {locationTabs: record.locationTabs === true, navigationBar: record.navigationBar === true};
+	return {
+		locationTabs: record.locationTabs === true,
+		navigationBar: record.navigationBar === true,
+		railInstanceIcons: record.railInstanceIcons === true,
+	};
 }
 
 export interface DesktopTabsLayout {
@@ -262,6 +267,7 @@ export interface DesktopRailEntry {
 	readonly selfHosted: boolean;
 	readonly groupKey: string;
 	readonly avatarDataUrl: string | null;
+	readonly instanceIconDataUrl: string | null;
 	readonly unread: boolean;
 	readonly mentions: number;
 	readonly voiceSince: number | null;
@@ -287,6 +293,7 @@ export interface DesktopRailState {
 	readonly entries: ReadonlyArray<DesktopRailEntry>;
 	readonly theme: string;
 	readonly direction: 'ltr' | 'rtl';
+	readonly instanceIcons: boolean;
 	readonly labels: DesktopRailLabels;
 }
 

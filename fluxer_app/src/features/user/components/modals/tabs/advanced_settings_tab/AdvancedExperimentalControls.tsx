@@ -226,7 +226,7 @@ function logTabsFeatureFailure(error: unknown): void {
 export const DesktopTabsFeatureControl = observer(({feature, label}: {feature: DesktopTabsFeature; label: string}) => (
 	<Switch
 		ariaLabel={label}
-		value={desktopTabsFeatures[feature]}
+		value={desktopTabsFeatures[feature] === true}
 		onChange={(next) => void desktopTabsFeatures.set(feature, next).catch(logTabsFeatureFailure)}
 		compact
 		data-flx="user.advanced-settings-tab.switch.desktop-tabs-feature"
@@ -266,6 +266,44 @@ export const NewTabTargetControl = observer(() => {
 			isSearchable={false}
 			aria-label={i18n._(NEW_TABS_OPEN_DESCRIPTOR)}
 			data-flx="user.advanced-settings-tab.select.new-tab-target"
+		/>
+	);
+});
+
+type AccountBarIcons = 'avatars' | 'instances';
+
+const ACCOUNT_BAR_SHOWS_DESCRIPTOR = msg({
+	message: 'Account bar shows',
+	comment:
+		'Accessible name of the menu that chooses whether the desktop account bar shows profile pictures or instance icons.',
+});
+const PROFILE_PICTURES_DESCRIPTOR = msg({
+	message: 'Profile pictures',
+	comment: 'Option for what the desktop account bar shows for each account: the profile picture of the account.',
+});
+const INSTANCE_ICONS_DESCRIPTOR = msg({
+	message: 'Instance icons',
+	comment:
+		'Option for what the desktop account bar shows for each account: the icon of the instance the account is on. "Instance" means a Fluxer server, such as fluxer.app or a self-hosted one.',
+});
+
+export const AccountBarIconsControl = observer(() => {
+	const {i18n} = useLingui();
+	const options: ReadonlyArray<ComboboxOption<AccountBarIcons>> = [
+		{value: 'avatars', label: i18n._(PROFILE_PICTURES_DESCRIPTOR)},
+		{value: 'instances', label: i18n._(INSTANCE_ICONS_DESCRIPTOR)},
+	];
+	return (
+		<Combobox<AccountBarIcons>
+			value={desktopTabsFeatures.railInstanceIcons === true ? 'instances' : 'avatars'}
+			options={options}
+			onChange={(next) =>
+				void desktopTabsFeatures.set('railInstanceIcons', next === 'instances').catch(logTabsFeatureFailure)
+			}
+			density="compact"
+			isSearchable={false}
+			aria-label={i18n._(ACCOUNT_BAR_SHOWS_DESCRIPTOR)}
+			data-flx="user.advanced-settings-tab.select.account-bar-icons"
 		/>
 	);
 });

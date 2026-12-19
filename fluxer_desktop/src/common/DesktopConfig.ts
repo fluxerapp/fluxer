@@ -46,6 +46,7 @@ interface DesktopConfig extends Record<string, unknown> {
 	tabs_rail_hidden?: boolean;
 	location_tabs_enabled?: boolean;
 	navigation_bar_enabled?: boolean;
+	rail_instance_icons?: boolean;
 }
 
 interface PersistedInstanceProductName {
@@ -377,6 +378,7 @@ function sanitizeDesktopConfig(value: unknown): DesktopConfig {
 	}
 	if (typeof value.location_tabs_enabled !== 'boolean') delete nextConfig.location_tabs_enabled;
 	if (typeof value.navigation_bar_enabled !== 'boolean') delete nextConfig.navigation_bar_enabled;
+	if (typeof value.rail_instance_icons !== 'boolean') delete nextConfig.rail_instance_icons;
 	if (Array.isArray(value.theme_allowed_local_files)) {
 		nextConfig.theme_allowed_local_files = value.theme_allowed_local_files.filter(
 			(item): item is string => typeof item === 'string' && item.trim().length > 0,
@@ -735,11 +737,18 @@ export function getTabsFeaturesSetting(): DesktopTabsFeatures {
 	return {
 		locationTabs: config.location_tabs_enabled === true,
 		navigationBar: config.navigation_bar_enabled === true,
+		railInstanceIcons: config.rail_instance_icons === true,
 	};
 }
 
+const TABS_FEATURE_CONFIG_KEYS = Object.freeze({
+	locationTabs: 'location_tabs_enabled',
+	navigationBar: 'navigation_bar_enabled',
+	railInstanceIcons: 'rail_instance_icons',
+} as const satisfies Record<DesktopTabsFeature, keyof DesktopConfig>);
+
 export function setTabsFeatureSetting(feature: DesktopTabsFeature, enabled: boolean): void {
-	const key = feature === 'locationTabs' ? 'location_tabs_enabled' : 'navigation_bar_enabled';
+	const key = TABS_FEATURE_CONFIG_KEYS[feature];
 	if (config[key] === enabled) {
 		return;
 	}

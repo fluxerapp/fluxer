@@ -27,7 +27,7 @@ import {DebugGuildMemberMenuItem, DebugUserMenuItem} from '@app/features/ui/acti
 import {ChangeNicknameMenuItem, ManageRolesMenuItem} from '@app/features/ui/action_menu/items/GuildMemberMenuItems';
 import {InviteToCommunityMenuItem} from '@app/features/ui/action_menu/items/InviteMenuItems';
 import {MentionUserMenuItem} from '@app/features/ui/action_menu/items/MentionUserMenuItem';
-import {MessageUserMenuItem} from '@app/features/ui/action_menu/items/MessageUserMenuItem';
+import {MessageUserMenuItem, OpenDMInNewTabMenuItem} from '@app/features/ui/action_menu/items/MessageUserMenuItem';
 import {
 	BlockUserMenuItem,
 	ChangeFriendNicknameMenuItem,
@@ -178,6 +178,13 @@ export const GuildMemberContextMenu: React.FC<GuildMemberContextMenuProps> = obs
 							user={user}
 							onClose={onClose}
 							data-flx="ui.action-menu.guild-member-context-menu.message-user-menu-item"
+						/>
+					)}
+					{!isCurrentUser && (
+						<OpenDMInNewTabMenuItem
+							user={user}
+							onClose={onClose}
+							data-flx="ui.action-menu.guild-member-context-menu.open-dm-in-new-tab-menu-item"
 						/>
 					)}
 					{!isCurrentUser && !isBot && (

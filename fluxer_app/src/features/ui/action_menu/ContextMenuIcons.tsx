@@ -19,6 +19,7 @@ import {
 	BellSlashIcon,
 	BookmarkSimpleIcon,
 	BootIcon,
+	BrowsersIcon,
 	BugBeetleIcon,
 	BugIcon,
 	CameraIcon,
@@ -192,6 +193,13 @@ export const CopyIcon: React.FC<IconProps> = observer(({size = 16}) => (
 		size={remFromPx(size)}
 		weight="fill"
 		data-flx="ui.action-menu.context-menu-icons.copy-icon.copy-simple-icon"
+	/>
+));
+export const OpenInNewTabIcon: React.FC<IconProps> = observer(({size = 16}) => (
+	<BrowsersIcon
+		size={remFromPx(size)}
+		weight="fill"
+		data-flx="ui.action-menu.context-menu-icons.open-in-new-tab-icon.browsers-icon"
 	/>
 ));
 export const OpenLinkIcon: React.FC<IconProps> = observer(({size = 16}) => (

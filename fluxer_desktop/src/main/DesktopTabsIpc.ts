@@ -132,6 +132,7 @@ export function registerDesktopTabsIpc(): void {
 		log.info('Tabs feature setting changed', {feature, enabled});
 		const mainWindow = getMainWindow();
 		if (mainWindow !== null) sendToAppContentsOf(mainWindow, DESKTOP_TABS_CHANNELS.features, getTabsFeaturesSetting());
+		getAccountViewRegistry()?.publishRail();
 		createApplicationMenu();
 	});
 	ipcMain.on(DESKTOP_TABS_CHANNELS.storageImportCommitted, (event) => {

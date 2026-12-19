@@ -34,7 +34,7 @@ import {DebugUserMenuItem} from '@app/features/ui/action_menu/items/DebugMenuIte
 import {MuteDMMenuItem} from '@app/features/ui/action_menu/items/DMMenuItems';
 import {InviteToCommunityMenuItem} from '@app/features/ui/action_menu/items/InviteMenuItems';
 import {MentionUserMenuItem} from '@app/features/ui/action_menu/items/MentionUserMenuItem';
-import {MessageUserMenuItem} from '@app/features/ui/action_menu/items/MessageUserMenuItem';
+import {MessageUserMenuItem, OpenDMInNewTabMenuItem} from '@app/features/ui/action_menu/items/MessageUserMenuItem';
 import {
 	BlockUserMenuItem,
 	ChangeFriendNicknameMenuItem,
@@ -609,6 +609,13 @@ export const UserContextMenu: React.FC<UserContextMenuProps> = observer(
 								user={user}
 								onClose={onClose}
 								data-flx="ui.action-menu.user-context-menu.render-default-menu.message-user-menu-item"
+							/>
+						)}
+						{!isCurrentUser && (
+							<OpenDMInNewTabMenuItem
+								user={user}
+								onClose={onClose}
+								data-flx="ui.action-menu.user-context-menu.render-default-menu.open-dm-in-new-tab-menu-item"
 							/>
 						)}
 						{showCallItems && channelId && !privateCallContext && (

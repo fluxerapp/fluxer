@@ -4146,6 +4146,13 @@ msgstr "A fiók- és biztonsági adatok rejtve vannak"
 msgid "Account banned"
 msgstr "Fiók véglegesen felfüggesztve"
 
+#. Accessible name of the menu that chooses whether the desktop account bar shows profile pictures or instance icons.
+#. Settings entry label for choosing whether the desktop account bar shows profile pictures or instance icons.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Account bar shows"
+msgstr "A fióksáv ezt mutatja"
+
 #. Short label in the authentication claim account modal. Keep the tone plain and specific.
 #: src/features/auth/components/modals/ClaimAccountModal.tsx
 msgid "Account claimed successfully"
@@ -22414,6 +22421,11 @@ msgstr "Frissítés telepítése ({current}/{total})…"
 msgid "Instance"
 msgstr "Példány"
 
+#. Option for what the desktop account bar shows for each account: the icon of the instance the account is on. "Instance" means a Fluxer server, such as fluxer.app or a self-hosted one.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Instance icons"
+msgstr "Példányikonok"
+
 #. Setup wizard branding preview tab that shows how the instance appears in the account switcher and instance list.
 #: src/features/app/components/setup/SetupBrandingPreview.tsx
 msgid "Instance list"
@@ -29377,7 +29389,9 @@ msgid "Open in full view"
 msgstr "Megnyitás teljes nézetben"
 
 #. Button or menu action label in the channel and chat embed you tube. Keep it concise.
+#. Context menu action that opens the selected channel, DM, person or community in a new desktop tab.
 #: src/features/channel/components/embeds/media/EmbedYouTube.tsx
+#: src/features/ui/action_menu/items/OpenInNewTabMenuData.tsx
 msgid "Open in new tab"
 msgstr "Megnyitás új lapon"
 
@@ -31825,7 +31839,9 @@ msgstr "Profil beceneve"
 msgid "Profile picture"
 msgstr "Profilkép"
 
+#. Option for what the desktop account bar shows for each account: the profile picture of the account.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Profile pictures"
 msgstr "Profilképek"
@@ -37906,6 +37922,11 @@ msgstr "Az Operator-jelvény megjelenítése a profilomon"
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx
 msgid "Show the outline"
 msgstr "Vázlat megjelenítése"
+
+#. Settings entry description for choosing what the desktop account bar shows. "instance" means a Fluxer server, such as fluxer.app or a self-hosted one.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Show the profile picture of each account in the account bar, or the icon of the instance it is on. Accounts on the same instance keep a small profile picture."
+msgstr "A fióksávban minden fiók profilképe látszik, vagy annak a példánynak az ikonja, amelyen a fiók van. Az azonos példányon lévő fiókok megtartanak egy kis profilképet."
 
 #. Switch label in the role editor (hoist toggle). When on, members with this role appear in their own member-list section.
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleEditor.tsx

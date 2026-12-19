@@ -29,6 +29,7 @@ export interface LocalAppRuntimePlan {
 	readonly document: unknown;
 	readonly endpoints: LocalAppRuntimeEndpoints;
 	readonly selfHosted: boolean;
+	readonly iconUrl: string | null;
 }
 
 interface LocalAppRuntimeRoute {
@@ -95,6 +96,7 @@ export function localAppRuntimePlanFromDiscovery(document: unknown): LocalAppRun
 		document,
 		endpoints: runtimeEndpointsFromDiscovery(discovery),
 		selfHosted: discovery.features.self_hosted,
+		iconUrl: discovery.appPublic.branding.icon_url,
 	};
 }
 
