@@ -419,6 +419,13 @@ class LocationTabs {
 		this.splitFocus = 'left';
 	}
 
+	openSplitRightAsMain(): void {
+		const split = this.split;
+		if (split === null) return;
+		this.exitSplit();
+		this.activate(split.rightId);
+	}
+
 	canReverseSplit(): boolean {
 		return this.split !== null && this.isSplitEligible(this.split.leftId);
 	}

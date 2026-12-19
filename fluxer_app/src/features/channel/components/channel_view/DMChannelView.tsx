@@ -37,6 +37,7 @@ import Channels from '@app/features/channel/state/Channels';
 import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import {INCOMING_CALL_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {useMemberListVisible} from '@app/features/member/hooks/useMemberListVisible';
+import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import ReadStates from '@app/features/read_state/state/ReadStates';
 import Relationships from '@app/features/relationship/state/Relationships';
@@ -255,7 +256,9 @@ export const DMChannelView = observer(({channelId}: DMChannelViewProps) => {
 	const handleIgnoreIncomingCall = useCallback(() => {
 		if (currentChannelId) CallCommands.ignoreCall(currentChannelId);
 	}, [currentChannelId]);
-	const shouldRenderMemberList = Boolean(isGroupDM && isMemberListVisible && !isSearchActive);
+	const shouldRenderMemberList = Boolean(
+		isGroupDM && isMemberListVisible && !isSearchActive && LocationSplit.visibleChannelId === null,
+	);
 	const callStatusLabel = useMemo(() => {
 		switch (controlsVariant) {
 			case 'incoming':

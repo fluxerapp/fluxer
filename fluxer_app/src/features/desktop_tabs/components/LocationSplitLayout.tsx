@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import styles from '@app/features/desktop_tabs/components/LocationSplitLayout.module.css';
+import {SplitConversationPane} from '@app/features/desktop_tabs/components/SplitConversationPane';
+import LocationTabs, {type SplitSide, splitConversationChannel} from '@app/features/desktop_tabs/state/LocationTabs';
+import LocationSplit from '@app/features/navigation/state/LocationSplit';
+import {REM_BASE_PX} from '@app/features/theme/layout/RemFromPx';
+import {SidePanelResizeHandle} from '@app/features/ui/resizable_pane/SidePanelResizeHandle';
+import MobileLayout from '@app/features/ui/state/MobileLayout';
+import SidebarWidth, {SIDEBAR_WIDTH_DEFAULT} from '@app/features/ui/state/SidebarWidth';
+import VoiceCallFullscreen from '@app/features/voice/state/VoiceCallFullscreen';
+import {clsx} from 'clsx';
+import {observer} from 'mobx-react-lite';
+import type React from 'react';
+import {useEffect, useLayoutEffect, useRef, useState} from 'react';
+
+const PANE_MIN_PX = 360;
+const COMPOSER_SELECTOR = '[contenteditable="true"], textarea';
+
+function rootFontSize(): number {
+	return Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || REM_BASE_PX;
+}
+
+interface SplitBounds {
+	readonly available: number;
+	readonly paneMin: number;
+}
+
+function rightWidthPx(ratio: number, {available, paneMin}: SplitBounds): number {
+	return Math.min(available - paneMin, Math.max(paneMin, ratio * available));
+}
+
+function focusPane(pane: HTMLElement | null): void {
+	window.requestAnimationFrame(() => {
+		if (pane === null || pane.contains(document.activeElement)) return;
+		pane.querySelector<HTMLElement>(COMPOSER_SELECTOR)?.focus();
+	});
+}
+
+export const LocationSplitLayout = observer(function LocationSplitLayout({children}: {children: React.ReactNode}) {
+	const containerRef = useRef<HTMLDivElement>(null);
+	const leftRef = useRef<HTMLDivElement>(null);
+	const rightRef = useRef<HTMLDivElement>(null);
+	const previousFocus = useRef<SplitSide | null>(null);
+	const [containerWidth, setContainerWidth] = useState(0);
+	const split = LocationTabs.shownSplit;
+	const rightTab = split === null ? undefined : LocationTabs.tabs.find((tab) => tab.id === split.rightId);
+	const channel = rightTab === undefined ? null : splitConversationChannel(rightTab.route);
+	const showing = split !== null && channel !== null && !MobileLayout.enabled && !VoiceCallFullscreen.isActive;
+	const fontSize = rootFontSize();
+	const scale = fontSize / REM_BASE_PX;
+	const bounds: SplitBounds = {
+		available: containerWidth - (SidebarWidth.width ?? SIDEBAR_WIDTH_DEFAULT) * scale,
+		paneMin: PANE_MIN_PX * scale,
+	};
+	const narrow = bounds.available < bounds.paneMin * 2;
+	const focus = LocationTabs.splitFocus;
+	const rightVisible = showing && (!narrow || focus === 'right');
+	const visibleChannelId = rightVisible ? channel.id : null;
+	useLayoutEffect(() => {
+		const container = containerRef.current;
+		if (container === null) return;
+		const measure = () => setContainerWidth(container.getBoundingClientRect().width);
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(container);
+		return () => observer.disconnect();
+	}, []);
+	useEffect(() => {
+		LocationSplit.setVisibleChannelId(visibleChannelId);
+		return () => LocationSplit.setVisibleChannelId(null);
+	}, [visibleChannelId]);
+	useEffect(() => {
+		if (!showing) {
+			previousFocus.current = null;
+			return;
+		}
+		const before = previousFocus.current;
+		previousFocus.current = focus;
+		if (before === focus || (before === null && focus === 'left')) return;
+		focusPane(focus === 'left' ? leftRef.current : rightRef.current);
+	}, [showing, focus]);
+	const focusSide = (side: SplitSide) => () => {
+		if (showing) LocationTabs.focusSplitSide(side);
+	};
+	const resize = (designWidth: number) => {
+		if (narrow) return;
+		LocationTabs.setSplitRatio(rightWidthPx((designWidth * scale) / bounds.available, bounds) / bounds.available);
+	};
+	return (
+		<div
+			ref={containerRef}
+			className={clsx(styles.split, showing && narrow && styles.narrow)}
+			style={showing ? ({'--split-ratio': split.ratio} as React.CSSProperties) : undefined}
+			data-flx="desktop-tabs.location-split-layout"
+		>
+			<div
+				ref={leftRef}
+				className={clsx(
+					styles.left,
+					showing && narrow && focus === 'right' && styles.paneHidden,
+					showing && !narrow && focus === 'left' && styles.focused,
+				)}
+				onFocusCapture={focusSide('left')}
+				onPointerDownCapture={focusSide('left')}
+				data-flx="desktop-tabs.location-split-layout.left"
+			>
+				{children}
+			</div>
+			{showing && rightTab !== undefined && (
+				<div
+					ref={rightRef}
+					className={clsx(
+						styles.right,
+						narrow && focus === 'left' && styles.paneHidden,
+						!narrow && focus === 'right' && styles.focused,
+					)}
+					onFocusCapture={focusSide('right')}
+					onPointerDownCapture={focusSide('right')}
+					data-flx="desktop-tabs.location-split-layout.right"
+				>
+					{!narrow && (
+						<SidePanelResizeHandle
+							width={rightWidthPx(split.ratio, bounds) / scale}
+							onResize={resize}
+							data-flx="desktop-tabs.location-split-layout.divider"
+						/>
+					)}
+					<SplitConversationPane
+						key={`${rightTab.id}:${channel.id}`}
+						tabId={rightTab.id}
+						channel={channel}
+						data-flx="desktop-tabs.location-split-layout.pane"
+					/>
+				</div>
+			)}
+		</div>
+	);
+});

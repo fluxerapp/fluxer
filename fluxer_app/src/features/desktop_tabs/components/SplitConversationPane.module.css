@@ -1,0 +1,43 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.header {
+	display: flex;
+	align-items: center;
+	gap: var(--channel-header-name-gap);
+	height: var(--layout-header-height);
+	min-height: var(--layout-header-height);
+	padding: 0 var(--channel-header-padding-inline);
+	border-bottom: 0.0625rem solid var(--user-area-divider-color);
+}
+
+.headerIcon {
+	flex-shrink: 0;
+	width: var(--channel-header-icon-size);
+	height: var(--channel-header-icon-size);
+	color: var(--text-primary-muted);
+}
+
+.headerTitle {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: 500;
+	line-height: 1.5rem;
+	max-height: 1.5rem;
+	color: var(--text-primary);
+}
+
+.headerActions {
+	display: flex;
+	align-items: center;
+	gap: var(--channel-header-actions-gap);
+}
+
+.content {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}

@@ -85,6 +85,7 @@ import {afterBootReveal} from '@app/features/boot_state/BootReveal';
 import {currentUserAreaOverlayHeight, recordUserAreaOverlayHeight} from '@app/features/boot_state/BootViewport';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
+import {LocationSplitLayout} from '@app/features/desktop_tabs/components/LocationSplitLayout';
 import type {Guild} from '@app/features/guild/models/Guild';
 import GuildAvailability from '@app/features/guild/state/GuildAvailability';
 import GuildFolderExpanded from '@app/features/guild/state/GuildFolderExpanded';
@@ -2344,7 +2345,7 @@ export const GuildsLayout = observer(({children}: {children: React.ReactNode}) =
 							data-flx="app.guilds-layout.main-content"
 						>
 							<MobileChatHostContext.Provider value={mobileChatPager.chatHost}>
-								{children}
+								<LocationSplitLayout data-flx="app.guilds-layout.location-split-layout">{children}</LocationSplitLayout>
 							</MobileChatHostContext.Provider>
 						</div>
 					</OutlineFrame>

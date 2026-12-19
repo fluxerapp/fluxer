@@ -24,6 +24,7 @@ import Guilds from '@app/features/guild/state/Guilds';
 import GuildVerification from '@app/features/guild/state/GuildVerification';
 import {useMemberListVisible} from '@app/features/member/hooks/useMemberListVisible';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
+import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import Permission from '@app/features/permissions/state/Permission';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import ReadStates from '@app/features/read_state/state/ReadStates';
@@ -422,7 +423,8 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 	const passesVerification = channel.isPrivate() || GuildVerification.canAccessGuild(channel.guildId || '');
 	if (isVoiceChannel) {
 		const isVoiceTextSplitView = isPwaVoiceTextSplitLayout && !isVoiceTextCallExpanded;
-		const shouldRenderMemberList = isMemberListVisible && !isMobileLayout && !isSearchActive;
+		const shouldRenderMemberList =
+			isMemberListVisible && !isMobileLayout && !isSearchActive && LocationSplit.visibleChannelId === null;
 		const compactVoiceCallHeaderSupplement = isConnectedToThisChannel ? (
 			<LazyCompactVoiceCallStreamHeaderInfo
 				channel={channel}
@@ -609,7 +611,12 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 			/>
 		);
 	}
-	const shouldRenderMemberList = isMemberListVisible && !isMobileLayout && !isSearchActive && !threadPanelOpen;
+	const shouldRenderMemberList =
+		isMemberListVisible &&
+		!isMobileLayout &&
+		!isSearchActive &&
+		!threadPanelOpen &&
+		LocationSplit.visibleChannelId === null;
 	const isThreadChannel = channel.isThread();
 	let sidePanel: React.ReactNode = null;
 	if (isSearchPanelVisible) {
