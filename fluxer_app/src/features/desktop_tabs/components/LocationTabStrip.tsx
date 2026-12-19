@@ -240,7 +240,13 @@ function channelIconFor(channel: Channel): React.ReactNode {
 		if (recipient !== undefined) {
 			return (
 				<span className={clsx(styles.icon, styles.avatarIcon)} data-flx="desktop-tabs.location-tab.avatar">
-					<Avatar user={recipient} size={16} disableStatusTooltip data-flx="desktop-tabs.location-tab.avatar-image" />
+					<Avatar
+						user={recipient}
+						size={16}
+						className={styles.fillIcon}
+						disableStatusTooltip
+						data-flx="desktop-tabs.location-tab.avatar-image"
+					/>
 				</span>
 			);
 		}
@@ -287,7 +293,13 @@ function describeNamedRoute(route: string, labels: NamedRouteLabels): TabDescrip
 		channelId: null,
 		icon: (
 			<span className={clsx(styles.icon, styles.avatarIcon)} data-flx="desktop-tabs.location-tab.profile-avatar">
-				<Avatar user={user} size={16} disableStatusTooltip data-flx="desktop-tabs.location-tab.profile-avatar-image" />
+				<Avatar
+					user={user}
+					size={16}
+					className={styles.fillIcon}
+					disableStatusTooltip
+					data-flx="desktop-tabs.location-tab.profile-avatar-image"
+				/>
 			</span>
 		),
 	};
@@ -315,6 +327,7 @@ function describeTab(tab: LocationTab, labels: NamedRouteLabels): TabDescription
 						name={guild.name}
 						icon={guild.icon}
 						sizePx={16}
+						className={styles.fillIcon}
 						data-flx="desktop-tabs.location-tab-strip.describe-tab.guild-icon"
 					/>
 				</span>
