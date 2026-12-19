@@ -621,10 +621,19 @@ class LocationTabs {
 			this.shiftTab(split.leftId, -1);
 			return;
 		}
+		const pairGap =
+			split !== null &&
+			previous?.kind === 'tab' &&
+			previous.tab.id === split.leftId &&
+			next?.kind === 'tab' &&
+			next.tab.id === split.rightId;
+		const fromRight = pairGap && this.tabs.indexOf(tab) > this.tabs.indexOf(next.tab);
 		this.tabs.splice(this.tabs.indexOf(tab), 1);
 		tab.groupId = slot.groupId;
 		let before: LocationTab | undefined;
-		if (previous?.kind === 'group' && previous.group.collapsed && slot.groupId === previous.group.id) {
+		if (pairGap) {
+			before = fromRight ? previous.tab : this.tabs[this.tabs.indexOf(next.tab) + 1];
+		} else if (previous?.kind === 'group' && previous.group.collapsed && slot.groupId === previous.group.id) {
 			before = this.tabAfterGroup(previous.group.id);
 		} else if (next?.kind === 'tab') {
 			before = next.tab;
@@ -782,6 +791,7 @@ class LocationTabs {
 		tab.back.pop();
 		pushBounded(tab.forward, tab.route);
 		tab.route = target;
+		this.splitFocus = 'left';
 		this.navigateActiveTo(target);
 	}
 
@@ -792,6 +802,7 @@ class LocationTabs {
 		tab.forward.pop();
 		pushBounded(tab.back, tab.route);
 		tab.route = target;
+		this.splitFocus = 'left';
 		this.navigateActiveTo(target);
 	}
 }
