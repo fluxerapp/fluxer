@@ -9,6 +9,7 @@ import type {ChannelMessages} from '@app/features/messaging/state/ChannelMessage
 import Messages from '@app/features/messaging/state/MessagingMessages';
 import {findMessageElement} from '@app/features/messaging/utils/MessageNodeSelectors';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
+import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import Navigation from '@app/features/navigation/state/Navigation';
 import {evaluateScrollPinning, type ScrollPinResult} from '@app/features/platform/utils/ScrollPosition';
 import {
@@ -1067,7 +1068,8 @@ export class ScrollManager {
 			flash: false,
 			jumpType: JumpTypes.INSTANT,
 		};
-		if (Navigation.channelId === returnChannelId && Navigation.messageId === returnToMessageId) {
+		const inSplitPane = Navigation.channelId !== returnChannelId && LocationSplit.visibleChannelId === returnChannelId;
+		if (inSplitPane || (Navigation.channelId === returnChannelId && Navigation.messageId === returnToMessageId)) {
 			MessageCommands.jumpToMessage({
 				channelId: returnChannelId,
 				...dispatch,

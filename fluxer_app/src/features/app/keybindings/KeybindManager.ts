@@ -1783,7 +1783,7 @@ class KeybindManager {
 
 	private isCompactCallTextareaActionBlocked(action: KeybindCommand): boolean {
 		const channelId = this.currentChannelId;
-		if (!channelId) return false;
+		if (!channelId || LocationSplit.rightFocused) return false;
 		const channel = Channels.getChannel(channelId);
 		if (!channel) return false;
 		if (isGuildVoiceLikeChannelType(channel.type)) {
