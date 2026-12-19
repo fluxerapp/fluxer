@@ -660,7 +660,7 @@ export default () => {
 	return {
 		mode,
 		entry: isDesktopRenderer
-			? {main: path.join(SRC_DIR, 'index.tsx'), rail: path.join(SRC_DIR, 'rail', 'index.tsx')}
+			? {main: path.join(SRC_DIR, 'index.tsx'), rail: {import: path.join(SRC_DIR, 'rail', 'index.tsx'), runtime: false}}
 			: {
 					main: path.join(SRC_DIR, 'index.tsx'),
 					sw: {import: path.join(SRC_DIR, 'features', 'platform', 'service_worker', 'Worker.ts'), runtime: false},
