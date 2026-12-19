@@ -41,6 +41,6 @@ export function getUpdateBaseUrl(platform: NodeJS.Platform = process.platform): 
 	return `${resolveDesktopPackageOrigin()}/desktop/${BUILD_CHANNEL}/${platform}/${DESKTOP_DOWNLOAD_ARCH}`;
 }
 
-export const MANUAL_DESKTOP_FORMATS = ['setup', 'dmg', 'zip', 'appimage', 'deb', 'rpm', 'tar_gz'] as const;
+export const MANUAL_DESKTOP_FORMATS = ['setup', 'portable', 'dmg', 'zip', 'appimage', 'deb', 'rpm', 'tar_gz'] as const;
 
 export type ManualDesktopFormat = (typeof MANUAL_DESKTOP_FORMATS)[number];

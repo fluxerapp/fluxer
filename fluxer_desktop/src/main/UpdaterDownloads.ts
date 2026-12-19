@@ -2,6 +2,7 @@
 
 import {BUILD_CHANNEL} from '@electron/common/BuildChannel';
 import {DOWNLOAD_PAGE_URLS} from '@electron/common/Constants';
+import {isPortableMode} from '@electron/common/UserDataPath';
 import {getUpdateBaseUrl, type ManualDesktopFormat} from '@electron/main/ShellDownloadFormats';
 
 export const UPDATE_BASE_URL = getUpdateBaseUrl();
@@ -20,7 +21,7 @@ function getManualDownloadFormatPreference(): Array<ManualDesktopFormat> {
 		return ['dmg', 'zip'];
 	}
 	if (process.platform === 'win32') {
-		return ['setup'];
+		return isPortableMode() ? ['portable', 'setup'] : ['setup'];
 	}
 	return [];
 }

@@ -7,7 +7,7 @@ import log from 'electron-log';
 
 const APPLY_STATE_FILE_NAME = 'update-apply-state.json';
 
-export type VelopackApplyAttempt = {
+export type ShellApplyAttempt = {
 	version: string;
 	attemptedAt: number;
 };
@@ -16,7 +16,7 @@ function getApplyStatePath(): string {
 	return path.join(app.getPath('userData'), APPLY_STATE_FILE_NAME);
 }
 
-export function readVelopackApplyAttempt(): VelopackApplyAttempt | null {
+export function readShellApplyAttempt(): ShellApplyAttempt | null {
 	let raw: string;
 	try {
 		raw = fs.readFileSync(getApplyStatePath(), 'utf8');
@@ -38,8 +38,8 @@ export function readVelopackApplyAttempt(): VelopackApplyAttempt | null {
 	}
 }
 
-export function recordVelopackApplyAttempt(version: string): void {
-	const payload: VelopackApplyAttempt = {version, attemptedAt: Date.now()};
+export function recordShellApplyAttempt(version: string): void {
+	const payload: ShellApplyAttempt = {version, attemptedAt: Date.now()};
 	try {
 		fs.writeFileSync(getApplyStatePath(), JSON.stringify(payload), 'utf8');
 	} catch (error) {
@@ -47,7 +47,7 @@ export function recordVelopackApplyAttempt(version: string): void {
 	}
 }
 
-export function clearVelopackApplyAttempt(): void {
+export function clearShellApplyAttempt(): void {
 	try {
 		fs.rmSync(getApplyStatePath(), {force: true});
 	} catch (error) {
