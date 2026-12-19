@@ -18615,6 +18615,11 @@ msgstr "GIF preferite"
 msgid "Favorite group DM"
 msgstr "Aggiungi DM di gruppo ai preferiti"
 
+#. Role description announced for an inline pill that shows a link to saved media sent from the favorites picker. Lowercase.
+#: src/features/messaging/components/markdown/renderers/LinkRenderer.tsx
+msgid "favorite link"
+msgstr "link dei preferiti"
+
 #. Desktop tabs. Label of a tab showing favorites.
 #. Name of Favorites, the collection of images, GIFs, videos, stickers and links someone keeps. Used as a tab, a heading and a settings tab.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -28911,6 +28916,11 @@ msgstr "Apri {contextName}"
 #: src/features/user/components/profile/VoiceActivityCard.tsx
 msgid "Open {displayName}"
 msgstr "Apri {displayName}"
+
+#. Accessible label for an inline pill that shows a link to saved media sent from the favorites picker. filename is the media file name.
+#: src/features/messaging/components/markdown/renderers/LinkRenderer.tsx
+msgid "Open {filename}"
+msgstr "Apri {filename}"
 
 #. First install step on Apple devices. host is the new domain. Safari is the browser.
 #: src/features/app/domain_migration/DomainMovedStepsModal.tsx
