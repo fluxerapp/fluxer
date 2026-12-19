@@ -91,8 +91,7 @@ const STORE_ANIMATED = Object.freeze<Array<CanonicalExtension>>(['webp', 'apng',
 const STORE_STATIC = Object.freeze<Array<CanonicalExtension>>(['webp', 'png', 'jpeg']);
 const STORE_STICKER = Object.freeze<Array<CanonicalExtension>>(['webp', 'apng', 'gif', 'png']);
 const EXTENSIONS_FILTERED_WHEN_ANIMATION_IS_UNAVAILABLE: ReadonlySet<AssetExtension> = new Set(['gif', 'apng']);
-const EXTENSIONS_WITH_STATIC_ONLY_ANIMATION_POLICY: ReadonlySet<AssetExtension> = new Set(['avif']);
-const KNOWN_ANIMATED_EXTENSIONS = Object.freeze<Array<AssetExtension>>(['gif', 'apng', 'webp']);
+const KNOWN_ANIMATED_EXTENSIONS = Object.freeze<Array<AssetExtension>>(['gif', 'apng', 'webp', 'avif']);
 
 function pickMimes(exts: ReadonlyArray<AssetExtension>): Readonly<Record<AssetExtension, string>> {
 	const out: Partial<Record<AssetExtension, string>> = {};
@@ -209,10 +208,6 @@ export function getExtensionWhitelist(kind: AssetKind): ReadonlyArray<AssetExten
 	return ASSET_FORMAT_POLICY[kind].upload;
 }
 
-function isExtensionStaticOnlyForAnimatedAsset(kind: AssetKind, ext: AssetExtension): boolean {
-	return ASSET_FORMAT_POLICY[kind].animated !== 'never' && EXTENSIONS_WITH_STATIC_ONLY_ANIMATION_POLICY.has(ext);
-}
-
 function getExtensionDisplayName(
 	ext: AssetExtension,
 	options: Pick<AssetUploadExtensionFormatOptions, 'labelStyle'> = {},
@@ -228,9 +223,7 @@ export function formatAssetUploadExtensions(kind: AssetKind, options: AssetUploa
 
 export function formatKnownAnimatedAssetExtensions(kind: AssetKind): string {
 	const policy = ASSET_FORMAT_POLICY[kind];
-	return KNOWN_ANIMATED_EXTENSIONS.filter(
-		(ext) => policy.upload.includes(ext) && !isExtensionStaticOnlyForAnimatedAsset(kind, ext),
-	)
+	return KNOWN_ANIMATED_EXTENSIONS.filter((ext) => policy.upload.includes(ext))
 		.map((ext) => EXTENSION_DISPLAY[ext])
 		.join(', ');
 }
