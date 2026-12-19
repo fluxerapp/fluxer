@@ -22,6 +22,8 @@ import {
 } from '@app/features/channel/components/channel_header_components/CallButtonBlock';
 import {CreateDMModal} from '@app/features/channel/components/modals/CreateDMModal';
 import Channels from '@app/features/channel/state/Channels';
+import {isLocationTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
 import * as VoiceStateCommands from '@app/features/devtools/commands/VoiceStateCommands';
 import Bookmarks from '@app/features/favorites/state/Bookmarks';
 import {AddGuildModal} from '@app/features/guild/components/modals/AddGuildModal';
@@ -373,12 +375,20 @@ export function registerDefaultKeybindHandlers(host: HandlerHost, i18n: I18n): v
 	});
 	host.register('nav_history_back', ({type}) => {
 		if (type !== 'press') return;
+		if (isLocationTabsActive()) {
+			LocationTabs.goBack();
+			return;
+		}
 		if (SelectedChannel.navigateViewedChannelHistory(-1)) return;
 		const history = RouterUtils.getHistory();
 		if (history?.canGo(-1)) history.go(-1);
 	});
 	host.register('nav_history_forward', ({type}) => {
 		if (type !== 'press') return;
+		if (isLocationTabsActive()) {
+			LocationTabs.goForward();
+			return;
+		}
 		if (SelectedChannel.navigateViewedChannelHistory(1)) return;
 		const history = RouterUtils.getHistory();
 		if (history?.canGo(1)) history.go(1);

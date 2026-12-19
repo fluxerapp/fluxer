@@ -339,7 +339,7 @@ class LocationTabs {
 		const tab: LocationTab = {
 			id: newTabId(),
 			route,
-			back: source === null ? [] : [...source.back, source.route].slice(-HISTORY_LIMIT),
+			back: [],
 			forward: [],
 			pinned: false,
 			groupId: source?.groupId ?? null,
