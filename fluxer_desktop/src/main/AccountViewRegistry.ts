@@ -154,6 +154,7 @@ interface AccountEntry {
 	switchPrompt: boolean;
 	deferredDelivery: ((contents: Electron.WebContents) => void) | null;
 	theme: string | null;
+	uiScale: number;
 	lastRoute: string | null;
 	tabClosable: boolean;
 	trayState: Partial<TrayRuntimeStatePayload>;
@@ -466,6 +467,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 			railHidden: () => this.railHidden(),
 			toggleRail: () => this.toggleRail(),
 			setOverlayWidth: (width) => this.frame?.setRailOverlayWidth(width),
+			uiScale: () => this.frame?.uiScale ?? 1,
 			theme: () => this.theme(),
 			hostWindow: () => this.window,
 		});
@@ -1031,6 +1033,13 @@ export class AccountViewRegistry implements TabsViewLookup {
 		return true;
 	}
 
+	public reportUiScale(contents: Electron.WebContents, scale: number): void {
+		const entry = this.byContentsId.get(contents.id);
+		if (entry === undefined || entry.removed) return;
+		entry.uiScale = scale;
+		if (entry === this.active) this.frame?.setUiScale(entry.uiScale);
+	}
+
 	public reportLastRoute(contents: Electron.WebContents, routePath: string): void {
 		const entry = this.byContentsId.get(contents.id);
 		if (entry !== undefined && entry.kind === 'bound') entry.lastRoute = routePath;
@@ -1201,6 +1210,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 			switchPrompt: false,
 			deferredDelivery: null,
 			theme: null,
+			uiScale: 1,
 			lastRoute: null,
 			tabClosable: false,
 			trayState: {},
@@ -1234,6 +1244,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 			this.loadEntry(entry);
 		}
 		this.syncRail();
+		this.frame.setUiScale(entry.uiScale);
 		this.frame.show(entry.view, entry.phase === 'crashed');
 		if (entry.kind === 'bound') {
 			this.persist();

@@ -24,6 +24,7 @@ export const DESKTOP_TABS_CHANNELS = Object.freeze({
 	flush: 'desktop-tabs:flush',
 	flushDone: 'desktop-tabs:flush-done',
 	tabClosable: 'desktop-tabs:tab-closable',
+	uiScale: 'desktop-tabs:ui-scale',
 	search: 'desktop-tabs:search',
 	searchRequest: 'desktop-tabs:search-request',
 	searchAnswer: 'desktop-tabs:search-answer',
@@ -231,6 +232,7 @@ export interface DesktopTabsAPI {
 	onRoute: (callback: (route: DesktopTabsRoute) => void) => () => void;
 	onFlush: (callback: () => Promise<void> | void) => () => void;
 	reportTabClosable: (closable: boolean) => void;
+	reportUiScale?: (scale: number) => void;
 	search: (request: DesktopTabsSearchRequest) => Promise<ReadonlyArray<DesktopTabsSearchAccount>>;
 	onSearch: (
 		answer: (request: DesktopTabsAnswerRequest) => DesktopTabsSearchAnswer | Promise<DesktopTabsSearchAnswer>,

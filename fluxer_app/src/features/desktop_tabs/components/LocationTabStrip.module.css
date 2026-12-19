@@ -1,11 +1,11 @@
 .strip {
 	display: flex;
 	align-items: center;
-	gap: 2px;
+	gap: 0.125rem;
 	min-width: 0;
 	flex: 1 1 auto;
 	height: 100%;
-	padding-inline-end: 48px;
+	padding-inline-end: 3rem;
 	-webkit-app-region: drag;
 }
 
@@ -30,9 +30,9 @@
 
 .navButton,
 .addButton {
-	width: 28px;
-	height: 28px;
-	border-radius: 6px;
+	width: 1.75rem;
+	height: 1.75rem;
+	border-radius: 0.375rem;
 }
 
 .navButton:disabled,
@@ -51,21 +51,21 @@
 .navGroup {
 	display: flex;
 	align-items: center;
-	gap: 2px;
-	margin-inline-end: 4px;
+	gap: 0.125rem;
+	margin-inline-end: 0.25rem;
 }
 
 .tabs {
 	display: flex;
 	align-items: center;
-	gap: 2px;
+	gap: 0.125rem;
 	min-width: 0;
 	flex: 0 1 auto;
 	overflow-x: auto;
 	overflow-y: hidden;
 	scrollbar-width: none;
 	overscroll-behavior-x: contain;
-	scroll-padding-inline: 24px;
+	scroll-padding-inline: 1.5rem;
 }
 
 .tabs::-webkit-scrollbar {
@@ -73,15 +73,15 @@
 }
 
 .tabs[data-overflow-fade='left'] {
-	mask-image: linear-gradient(to right, transparent, #000 24px);
+	mask-image: linear-gradient(to right, transparent, #000 1.5rem);
 }
 
 .tabs[data-overflow-fade='right'] {
-	mask-image: linear-gradient(to left, transparent, #000 24px);
+	mask-image: linear-gradient(to left, transparent, #000 1.5rem);
 }
 
 .tabs[data-overflow-fade='both'] {
-	mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+	mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent);
 }
 
 .tab {
@@ -90,13 +90,13 @@
 	box-sizing: border-box;
 	display: flex;
 	align-items: center;
-	gap: 6px;
+	gap: 0.375rem;
 	flex: 0 1 auto;
-	width: 180px;
-	min-width: 96px;
-	height: 28px;
-	padding: 0 8px;
-	border-radius: 6px;
+	width: 11.25rem;
+	min-width: 6rem;
+	height: 1.75rem;
+	padding: 0 0.5rem;
+	border-radius: 0.375rem;
 	background-color: color-mix(in srgb, var(--tab-group-color, transparent) 12%, transparent);
 	color: var(--text-secondary);
 	cursor: pointer;
@@ -139,12 +139,12 @@
 	flex: 0 0 auto;
 	display: flex;
 	align-items: center;
-	gap: 4px;
-	max-width: 136px;
-	height: 22px;
-	padding: 0 6px 0 8px;
+	gap: 0.25rem;
+	max-width: 8.5rem;
+	height: 1.375rem;
+	padding: 0 0.375rem 0 0.5rem;
 	border: 0;
-	border-radius: 6px;
+	border-radius: 0.375rem;
 	background: color-mix(in srgb, var(--tab-group-color) 22%, transparent);
 	color: color-mix(in srgb, var(--tab-group-color) 50%, var(--text-primary));
 	font: inherit;
@@ -160,7 +160,7 @@
 }
 
 .groupChipUnnamed {
-	padding-inline-start: 6px;
+	padding-inline-start: 0.375rem;
 }
 
 .groupName {
@@ -168,21 +168,21 @@
 	overflow: hidden;
 	white-space: nowrap;
 	text-overflow: ellipsis;
-	font-size: 12px;
+	font-size: 0.75rem;
 	font-weight: 600;
-	line-height: 16px;
+	line-height: 1rem;
 }
 
 .groupDot {
-	flex: 0 0 10px;
-	width: 10px;
-	height: 10px;
+	flex: 0 0 0.625rem;
+	width: 0.625rem;
+	height: 0.625rem;
 	border-radius: 50%;
 	background: color-mix(in srgb, var(--tab-group-color) 85%, var(--text-primary));
 }
 
 .groupCaret {
-	flex: 0 0 10px;
+	flex: 0 0 0.625rem;
 	transition: transform 150ms ease;
 }
 
@@ -196,20 +196,20 @@
 
 .menuGroupDot {
 	display: block;
-	width: 10px;
-	height: 10px;
+	width: 0.625rem;
+	height: 0.625rem;
 	border-radius: 50%;
 	background: var(--tab-group-color);
 }
 
 .tab.tabActive {
-	min-width: 128px;
+	min-width: 8rem;
 }
 
 .tab.tabIconOnly {
-	flex: 0 0 40px;
-	width: 40px;
-	min-width: 40px;
+	flex: 0 0 2.5rem;
+	width: 2.5rem;
+	min-width: 2.5rem;
 	justify-content: center;
 	padding: 0;
 }
@@ -222,10 +222,10 @@
 .cornerMark {
 	display: none;
 	position: absolute;
-	top: 6px;
-	inset-inline-end: 6px;
-	width: 6px;
-	height: 6px;
+	top: 0.375rem;
+	inset-inline-end: 0.375rem;
+	width: 0.375rem;
+	height: 0.375rem;
 	border-radius: 50%;
 	background: var(--text-primary-muted);
 }
@@ -233,18 +233,18 @@
 .cornerCount {
 	display: none;
 	position: absolute;
-	top: 2px;
-	inset-inline-end: 2px;
-	min-width: 14px;
-	height: 14px;
-	padding: 0 3px;
+	top: 0.125rem;
+	inset-inline-end: 0.125rem;
+	min-width: 0.875rem;
+	height: 0.875rem;
+	padding: 0 0.1875rem;
 	box-sizing: border-box;
-	border-radius: 7px;
+	border-radius: 0.4375rem;
 	background: color-mix(in srgb, var(--text-primary) 14%, var(--background-secondary));
 	color: var(--text-primary);
-	font-size: 10px;
+	font-size: 0.625rem;
 	font-weight: 600;
-	line-height: 14px;
+	line-height: 0.875rem;
 	text-align: center;
 	font-variant-numeric: tabular-nums;
 	unicode-bidi: isolate;
@@ -260,16 +260,16 @@
 }
 
 .icon {
-	flex: 0 0 16px;
-	width: 16px;
-	height: 16px;
+	flex: 0 0 1rem;
+	width: 1rem;
+	height: 1rem;
 	display: grid;
 	place-items: center;
 	overflow: hidden;
 }
 
 .guildIcon {
-	border-radius: 4px;
+	border-radius: 0.25rem;
 }
 
 .avatarIcon {
@@ -283,13 +283,13 @@
 
 .label {
 	flex: 0 1000 auto;
-	min-width: 24px;
+	min-width: 1.5rem;
 	overflow: hidden;
 	white-space: nowrap;
 	text-overflow: ellipsis;
-	font-size: 13px;
+	font-size: 0.8125rem;
 	font-weight: 500;
-	line-height: 16px;
+	line-height: 1rem;
 }
 
 .trailing {
@@ -297,27 +297,27 @@
 	min-width: 0;
 	display: flex;
 	align-items: center;
-	gap: 4px;
+	gap: 0.25rem;
 }
 
 .unreadDot {
-	width: 6px;
-	height: 6px;
+	width: 0.375rem;
+	height: 0.375rem;
 	border-radius: 50%;
 	background: var(--text-primary-muted);
 }
 
 .mentionCount {
-	min-width: 16px;
-	height: 16px;
-	padding: 0 4px;
+	min-width: 1rem;
+	height: 1rem;
+	padding: 0 0.25rem;
 	box-sizing: border-box;
-	border-radius: 8px;
+	border-radius: 0.5rem;
 	background: color-mix(in srgb, var(--text-primary) 14%, transparent);
 	color: var(--text-primary);
-	font-size: 11px;
+	font-size: 0.6875rem;
 	font-weight: 600;
-	line-height: 16px;
+	line-height: 1rem;
 	text-align: center;
 	font-variant-numeric: tabular-nums;
 	unicode-bidi: isolate;
@@ -326,24 +326,24 @@
 .voice {
 	flex: 0 1 auto;
 	min-width: 0;
-	height: 16px;
+	height: 1rem;
 	overflow: hidden;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	align-content: flex-start;
-	column-gap: 6px;
+	column-gap: 0.375rem;
 	color: color-mix(in srgb, var(--status-online) 65%, var(--text-secondary));
-	font-size: 12px;
+	font-size: 0.75rem;
 	font-variant-numeric: tabular-nums;
 }
 
 .voice > * {
-	height: 16px;
+	height: 1rem;
 }
 
 .voiceTimer {
-	line-height: 16px;
+	line-height: 1rem;
 }
 
 .addSlot {
@@ -352,11 +352,11 @@
 }
 
 .actionSlot {
-	flex: 0 0 20px;
+	flex: 0 0 1.25rem;
 	margin-inline-start: auto;
 	display: grid;
-	width: 20px;
-	height: 20px;
+	width: 1.25rem;
+	height: 1.25rem;
 }
 
 .actionSlot > * {
@@ -368,9 +368,9 @@
 }
 
 .slotButton {
-	width: 20px;
-	height: 20px;
-	border-radius: 4px;
+	width: 1.25rem;
+	height: 1.25rem;
+	border-radius: 0.25rem;
 	opacity: 0;
 }
 
@@ -394,7 +394,7 @@
 .pin {
 	display: grid;
 	place-items: center;
-	width: 20px;
-	height: 20px;
+	width: 1.25rem;
+	height: 1.25rem;
 	color: var(--text-primary-muted);
 }

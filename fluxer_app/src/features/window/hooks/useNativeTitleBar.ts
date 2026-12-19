@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {isDesktopTabsView, isTitlebarStripActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import Accessibility from '@app/features/accessibility/state/Accessibility';
+import {
+	getDesktopTabsBridge,
+	isDesktopTabsView,
+	isTitlebarStripActive,
+} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {getDesktopWindowBehaviorSettings} from '@app/features/ui/utils/DesktopWindowBehaviorUtils';
 import {getNativePlatformSync, isDesktop, isNativeMacOS} from '@app/features/ui/utils/NativeUtils';
 import {autorun} from 'mobx';
 import {useEffect, useState} from 'react';
 
 const TITLEBAR_HEIGHT_CSS_VAR = '--native-titlebar-height';
-const CUSTOM_TITLEBAR_HEIGHT = '32px';
+const CUSTOM_TITLEBAR_HEIGHT_PX = 32;
 const NATIVE_TITLEBAR_HEIGHT = '0px';
 const NATIVE_SYSTEM_TITLEBAR_CLASS = 'native-system-titlebar';
 
@@ -50,12 +55,12 @@ export function useNativeTitleBar(): boolean {
 		}
 		document.documentElement.classList.toggle(NATIVE_SYSTEM_TITLEBAR_CLASS, useSystemTitleBar);
 		return autorun(() => {
-			document.documentElement.style.setProperty(
-				TITLEBAR_HEIGHT_CSS_VAR,
-				useSystemTitleBar && !isDesktopTabsView() && !isTitlebarStripActive()
-					? NATIVE_TITLEBAR_HEIGHT
-					: CUSTOM_TITLEBAR_HEIGHT,
-			);
+			const hostsStrip = isDesktopTabsView() || isTitlebarStripActive();
+			const scale = hostsStrip ? Accessibility.zoomLevel : 1;
+			const height =
+				useSystemTitleBar && !hostsStrip ? NATIVE_TITLEBAR_HEIGHT : `${CUSTOM_TITLEBAR_HEIGHT_PX * scale}px`;
+			document.documentElement.style.setProperty(TITLEBAR_HEIGHT_CSS_VAR, height);
+			getDesktopTabsBridge()?.reportUiScale?.(scale);
 		});
 	}, [useSystemTitleBar]);
 	return useSystemTitleBar;

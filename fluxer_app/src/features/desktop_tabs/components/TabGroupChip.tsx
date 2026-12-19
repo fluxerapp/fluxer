@@ -6,6 +6,7 @@ import {TabGroupContextMenu} from '@app/features/desktop_tabs/components/TabGrou
 import {UNNAMED_GROUP_DESCRIPTOR} from '@app/features/desktop_tabs/components/TabGroupMessages';
 import LocationTabs, {locationTabChannelId, type TabGroup} from '@app/features/desktop_tabs/state/LocationTabs';
 import ReadStates from '@app/features/read_state/state/ReadStates';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {msg} from '@lingui/core/macro';
@@ -96,7 +97,7 @@ export const TabGroupChip = observer(function TabGroupChip({group}: TabGroupChip
 				)}
 				{unread && <span className={styles.unreadDot} data-flx="desktop-tabs.tab-group-chip.unread" />}
 				<CaretDownIcon
-					size={10}
+					size={remFromPx(10)}
 					weight="bold"
 					className={clsx(styles.groupCaret, group.collapsed && styles.groupCaretCollapsed)}
 					data-flx="desktop-tabs.tab-group-chip.caret"

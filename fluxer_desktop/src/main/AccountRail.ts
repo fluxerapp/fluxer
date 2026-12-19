@@ -28,6 +28,7 @@ export interface AccountRailActions {
 	readonly railHidden: () => boolean;
 	readonly toggleRail: () => void;
 	readonly setOverlayWidth: (width: number) => void;
+	readonly uiScale: () => number;
 	readonly theme: () => string;
 	readonly hostWindow: () => Electron.BrowserWindow | null;
 }
@@ -143,8 +144,13 @@ export class AccountRail {
 			menu.popup({window});
 			return;
 		}
+		const scale = this.actions.uiScale();
 		const height = window.getContentBounds().height;
-		menu.popup({window, x: RAIL_WIDTH, y: Math.round(Math.max(0, Math.min(height, anchorY)))});
+		menu.popup({
+			window,
+			x: Math.round(RAIL_WIDTH * scale),
+			y: Math.round(Math.max(0, Math.min(height, anchorY * scale))),
+		});
 	}
 
 	public showAccountsMenu(): void {
@@ -183,7 +189,7 @@ export class AccountRail {
 				: []),
 		];
 		try {
-			this.popup(Menu.buildFromTemplate(template), TITLEBAR_HEIGHT);
+			this.popup(Menu.buildFromTemplate(template), TITLEBAR_HEIGHT * this.actions.uiScale());
 		} catch (error) {
 			log.warn('Failed to show the accounts menu', {error});
 		}
