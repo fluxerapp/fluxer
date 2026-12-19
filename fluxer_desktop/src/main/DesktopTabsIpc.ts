@@ -17,7 +17,7 @@ import {
 import {getTabsRefusal, resolveTabsModeAfterFirstImport} from '@electron/main/TabsMode';
 import {sendToAppContentsOf} from '@electron/main/TabsViewLookup';
 import {relaunchAndExit} from '@electron/main/Troubleshooting';
-import {getMainWindow} from '@electron/main/Window';
+import {applyTitlebarScale, getMainWindow} from '@electron/main/Window';
 import {
 	DESKTOP_TABS_CHANNELS,
 	type DesktopTabsFocusTarget,
@@ -29,6 +29,8 @@ import {ipcMain} from 'electron';
 const log = createChildLogger('DesktopTabsIpc');
 
 const MAX_SLOT = 9;
+const UI_SCALE_MIN = 0.5;
+const UI_SCALE_MAX = 2;
 
 function readFocusTarget(value: unknown): DesktopTabsFocusTarget | null {
 	if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
@@ -191,6 +193,17 @@ export function registerDesktopTabsIpc(): void {
 			return;
 		}
 		if (event.sender === getMainWindow()?.webContents) noteSingleWindowTabClosable(closable === true);
+	});
+	ipcMain.on(DESKTOP_TABS_CHANNELS.uiScale, (event, value: unknown) => {
+		if (typeof value !== 'number' || !Number.isFinite(value) || !isPrivilegedRendererDocumentSender(event)) return;
+		const scale = Math.max(UI_SCALE_MIN, Math.min(UI_SCALE_MAX, value));
+		const registry = getAccountViewRegistry();
+		if (registry !== null) {
+			registry.reportUiScale(event.sender, scale);
+			return;
+		}
+		const mainWindow = getMainWindow();
+		if (mainWindow !== null && event.sender === mainWindow.webContents) applyTitlebarScale(mainWindow, scale);
 	});
 	registerDesktopTabsSearchAnswers();
 	ipcMain.handle(DESKTOP_TABS_CHANNELS.search, async (event, request: unknown) => {

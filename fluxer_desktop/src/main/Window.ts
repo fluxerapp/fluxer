@@ -96,10 +96,15 @@ const VOICE_POPOUT_MIN_HEIGHT = 240;
 const VOICE_POPOUT_WINDOWS_MAX = 8;
 const CUSTOM_TITLEBAR_HEIGHT_MAC = 32;
 const CUSTOM_TITLEBAR_TRAFFIC_LIGHT_DIAMETER = 14;
-const CUSTOM_TITLEBAR_TRAFFIC_LIGHT_POSITION = {
-	x: 12,
-	y: Math.round((CUSTOM_TITLEBAR_HEIGHT_MAC - CUSTOM_TITLEBAR_TRAFFIC_LIGHT_DIAMETER) / 2),
-};
+function macTrafficLightPosition(titlebarHeight: number): Electron.Point {
+	return {x: 12, y: Math.max(0, Math.round((titlebarHeight - CUSTOM_TITLEBAR_TRAFFIC_LIGHT_DIAMETER) / 2))};
+}
+const CUSTOM_TITLEBAR_TRAFFIC_LIGHT_POSITION = macTrafficLightPosition(CUSTOM_TITLEBAR_HEIGHT_MAC);
+
+export function applyTitlebarScale(window: BrowserWindow, scale: number): void {
+	if (process.platform !== 'darwin' || window.isDestroyed()) return;
+	window.setWindowButtonPosition(macTrafficLightPosition(CUSTOM_TITLEBAR_HEIGHT_MAC * scale));
+}
 const webAuthnDeviceTypes = new Set(['hid', 'usb', 'serial', 'bluetooth']);
 const webAuthnPermissionTypes = new Set(['hid', 'usb', 'serial', 'bluetooth']);
 const trustedRendererPermissionTypes = new Set([

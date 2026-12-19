@@ -184,6 +184,9 @@ export function createDesktopTabsPreloadAPI(renderer: IpcRenderer): {tabs: Deskt
 			reportTabClosable: (closable: boolean): void => {
 				renderer.send(DESKTOP_TABS_CHANNELS.tabClosable, closable === true);
 			},
+			reportUiScale: (scale: number): void => {
+				renderer.send(DESKTOP_TABS_CHANNELS.uiScale, scale);
+			},
 			search: async (request: DesktopTabsSearchRequest): Promise<ReadonlyArray<DesktopTabsSearchAccount>> => {
 				const accounts: unknown = await renderer.invoke(DESKTOP_TABS_CHANNELS.search, {
 					query: request.query,
