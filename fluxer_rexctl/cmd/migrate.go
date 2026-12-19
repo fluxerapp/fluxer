@@ -159,6 +159,13 @@ func migrateValues(inst *instance.Instance) map[string]string {
 	return out
 }
 
+func migrateSkips(inst *instance.Instance) []migrate.Option {
+	if _, uploads := backup.ExternalData(inst); uploads {
+		return []migrate.Option{migrate.OptStorage}
+	}
+	return nil
+}
+
 func runMigrate(ctx context.Context, app *App, f *migrateFlags) error {
 	for _, name := range f.OldFlags {
 		app.UI.Info("rexctl migrate no longer needs --%s.", name)
@@ -1095,9 +1102,10 @@ func migrateChoices(ctx context.Context, app *App, inst *instance.Instance, m mi
 	if err != nil {
 		return nil, err
 	}
+	skips := migrateSkips(inst)
 	var out []migrateChoice
 	for _, o := range migrate.All {
-		if slices.Contains(done, o) || o == migrate.OptDocker || slices.Contains(lacks, o) {
+		if slices.Contains(done, o) || o == migrate.OptDocker || slices.Contains(lacks, o) || slices.Contains(skips, o) {
 			continue
 		}
 		to, next := migrate.Target(runtime, done, o)
@@ -1243,7 +1251,11 @@ func offerMigrations(ctx context.Context, app *App) error {
 	if err != nil {
 		return err
 	}
-	if rt.KindOf(inst) == rt.Container || len(migrate.Done(runtimeOf(inst), migrateValues(inst))) == len(migrate.All) {
+	if rt.KindOf(inst) == rt.Container {
+		return nil
+	}
+	settled := append(migrate.Done(runtimeOf(inst), migrateValues(inst)), migrateSkips(inst)...)
+	if !slices.ContainsFunc(migrate.All, func(o migrate.Option) bool { return !slices.Contains(settled, o) }) {
 		return nil
 	}
 	app.UI.Info("Fluxer can now run with fewer moving parts. Each change below is optional.")

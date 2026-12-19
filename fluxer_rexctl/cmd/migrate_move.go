@@ -14,7 +14,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/backup"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/checks"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/deploy"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
@@ -76,12 +75,11 @@ func minimalModes(inst *instance.Instance) []migrate.Option {
 }
 
 func moveModesOf(inst *instance.Instance) (before, during []migrate.Option) {
-	done := migrate.Done(migrate.Compose, migrateValues(inst))
-	_, uploads := backup.ExternalData(inst)
+	done := append(migrate.Done(migrate.Compose, migrateValues(inst)), migrateSkips(inst)...)
 	lacks := releaseLacks(inst)
 	for _, o := range []migrate.Option{migrate.OptKV, migrate.OptStorage} {
 		switch {
-		case o == migrate.OptStorage && uploads, slices.Contains(done, o):
+		case slices.Contains(done, o):
 		case slices.Contains(lacks, o), inst.Shared() != nil:
 			during = append(during, o)
 		default:
