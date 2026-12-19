@@ -60,7 +60,12 @@ export const SplitConversationPane = observer(function SplitConversationPane({
 	const {i18n} = useLingui();
 	const openMenu = (event: React.MouseEvent) => {
 		ContextMenuCommands.openFromEvent(event, ({onClose}) => (
-			<SplitViewMenu tabId={tabId} onClose={onClose} data-flx="desktop-tabs.split-conversation-pane.menu" />
+			<SplitViewMenu
+				tabId={tabId}
+				withClose={true}
+				onClose={onClose}
+				data-flx="desktop-tabs.split-conversation-pane.menu"
+			/>
 		));
 	};
 	return (

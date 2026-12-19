@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import styles from '@app/features/desktop_tabs/components/LocationTabStrip.module.css';
+import {SplitViewMenu} from '@app/features/desktop_tabs/components/SplitViewMenu';
 import colorStyles from '@app/features/desktop_tabs/components/TabGroupColors.module.css';
 import {openTabGroupEditor} from '@app/features/desktop_tabs/components/TabGroupContextMenu';
 import {UNNAMED_GROUP_DESCRIPTOR} from '@app/features/desktop_tabs/components/TabGroupMessages';
@@ -76,6 +77,8 @@ export const LocationTabContextMenu = observer(function LocationTabContextMenu({
 	const hasRight = LocationTabs.tabs.some((candidate, candidateIndex) => candidateIndex > index && !candidate.pinned);
 	const otherGroups = LocationTabs.groups.filter((group) => group.id !== tab.groupId);
 	const activeId = LocationTabs.activeId;
+	const inSplit =
+		LocationTabs.split !== null && [LocationTabs.split.leftId, LocationTabs.split.rightId].includes(tab.id);
 	const canOpenInSplit =
 		activeId !== null &&
 		tab.id !== activeId &&
@@ -104,6 +107,14 @@ export const LocationTabContextMenu = observer(function LocationTabContextMenu({
 						{i18n._(OPEN_IN_SPLIT_VIEW_DESCRIPTOR)}
 					</MenuItem>
 				</MenuGroup>
+			)}
+			{inSplit && (
+				<SplitViewMenu
+					tabId={tab.id}
+					withClose={false}
+					onClose={onClose}
+					data-flx="desktop-tabs.location-tab-context-menu.split-view"
+				/>
 			)}
 			<MenuGroup data-flx="desktop-tabs.location-tab-context-menu.groups">
 				<MenuItem

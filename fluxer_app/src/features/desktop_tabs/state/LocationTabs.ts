@@ -406,6 +406,11 @@ class LocationTabs {
 		if (this.shownSplit !== null) this.splitFocus = side;
 	}
 
+	selectTab(id: string): void {
+		this.activate(id);
+		if (id === this.split?.leftId) this.focusSplitSide('left');
+	}
+
 	openSplit(leftId: string, rightId: string): void {
 		if (leftId === rightId || !this.tabs.some((tab) => tab.id === leftId) || !this.isSplitEligible(rightId)) return;
 		this.split = {leftId, rightId, ratio: SPLIT_DEFAULT_RATIO};

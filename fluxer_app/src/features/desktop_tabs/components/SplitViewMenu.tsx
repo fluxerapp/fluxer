@@ -23,10 +23,11 @@ const CLOSE_TAB_DESCRIPTOR = msg({
 
 interface SplitViewMenuProps {
 	readonly tabId: string;
+	readonly withClose: boolean;
 	readonly onClose: () => void;
 }
 
-export const SplitViewMenu = observer(function SplitViewMenu({tabId, onClose}: SplitViewMenuProps) {
+export const SplitViewMenu = observer(function SplitViewMenu({tabId, withClose, onClose}: SplitViewMenuProps) {
 	const {i18n} = useLingui();
 	const run = (action: () => void) => () => {
 		action();
@@ -50,14 +51,16 @@ export const SplitViewMenu = observer(function SplitViewMenu({tabId, onClose}: S
 			>
 				{i18n._(EXIT_SPLIT_VIEW_DESCRIPTOR)}
 			</MenuItem>
-			<MenuItem
-				icon={<XIcon weight="bold" data-flx="desktop-tabs.split-view-menu.close-icon" />}
-				disabled={!LocationTabs.canClose(tabId, {evenIfPinned: true})}
-				onClick={run(() => LocationTabs.close(tabId, {evenIfPinned: true}))}
-				data-flx="desktop-tabs.split-view-menu.close"
-			>
-				{i18n._(CLOSE_TAB_DESCRIPTOR)}
-			</MenuItem>
+			{withClose && (
+				<MenuItem
+					icon={<XIcon weight="bold" data-flx="desktop-tabs.split-view-menu.close-icon" />}
+					disabled={!LocationTabs.canClose(tabId, {evenIfPinned: true})}
+					onClick={run(() => LocationTabs.close(tabId, {evenIfPinned: true}))}
+					data-flx="desktop-tabs.split-view-menu.close"
+				>
+					{i18n._(CLOSE_TAB_DESCRIPTOR)}
+				</MenuItem>
+			)}
 		</MenuGroup>
 	);
 });

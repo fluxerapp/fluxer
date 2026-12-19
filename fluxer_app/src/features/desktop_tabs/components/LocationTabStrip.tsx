@@ -14,6 +14,7 @@ import {type TabStripDragRules, useTabStripMotion} from '@app/features/desktop_t
 import {openNewLocationTab} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
 import {isLocationTabsActive, isNavigationBarActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import LocationTabs, {
+	type LocationSplit,
 	type LocationTab,
 	locationTabChannelId,
 	type StripItem,
@@ -48,6 +49,7 @@ import {
 	PlusIcon,
 	PushPinIcon,
 	SpeakerHighIcon,
+	SquareSplitHorizontalIcon,
 	StarIcon,
 	TicketIcon,
 	UserCircleIcon,
@@ -397,11 +399,20 @@ function focusActiveTab(container: HTMLElement | null): void {
 	});
 }
 
+type SplitHalf = 'start' | 'end';
+
 interface LocationTabItemProps {
 	readonly tab: LocationTab;
 	readonly active: boolean;
+	readonly splitHalf: SplitHalf | null;
+	readonly splitShown: boolean;
 	readonly position: number;
 	readonly iconOnly: boolean;
+}
+
+function splitHalfOf(id: string, split: LocationSplit | null): SplitHalf | null {
+	if (split?.leftId === id) return 'start';
+	return split?.rightId === id ? 'end' : null;
 }
 
 function tabGroupColor(tab: LocationTab): string | undefined {
@@ -442,7 +453,14 @@ function labelledTabIds(
 	return new Set(byDistance.slice(0, layout.labelledInactive).map((entry) => entry.id));
 }
 
-const LocationTabItem = observer(function LocationTabItem({tab, active, position, iconOnly}: LocationTabItemProps) {
+const LocationTabItem = observer(function LocationTabItem({
+	tab,
+	active,
+	splitHalf,
+	splitShown,
+	position,
+	iconOnly,
+}: LocationTabItemProps) {
 	const {i18n} = useLingui();
 	const description = describeTab(tab, {
 		friends: i18n._(FRIENDS_DESCRIPTOR),
@@ -460,8 +478,9 @@ const LocationTabItem = observer(function LocationTabItem({tab, active, position
 	const channelId = description.channelId;
 	const inCall = channelId !== null && VoiceRuntime.channelId === channelId;
 	const elapsed = useCallElapsed(inCall ? desktopVoiceCallSince() : null);
-	const mentions = channelId === null || active ? 0 : ReadStates.getMentionCount(channelId);
-	const unread = channelId !== null && !active && mentions === 0 && ReadStates.hasUnread(channelId);
+	const onScreen = active || splitShown;
+	const mentions = channelId === null || onScreen ? 0 : ReadStates.getMentionCount(channelId);
+	const unread = channelId !== null && !onScreen && mentions === 0 && ReadStates.hasUnread(channelId);
 	const isolatedLabel = isolateBidi(description.label);
 	let stateName: string | null = null;
 	if (mentions > 0) stateName = i18n._(TAB_WITH_MENTIONS_DESCRIPTOR, {label: isolatedLabel, count: mentions});
@@ -487,7 +506,7 @@ const LocationTabItem = observer(function LocationTabItem({tab, active, position
 		if (event.target !== event.currentTarget) return;
 		if (event.key === 'Enter' || event.key === ' ') {
 			event.preventDefault();
-			LocationTabs.activate(tab.id);
+			LocationTabs.selectTab(tab.id);
 			return;
 		}
 		if ((event.key === 'Delete' || event.key === 'Backspace') && closable) {
@@ -515,10 +534,13 @@ const LocationTabItem = observer(function LocationTabItem({tab, active, position
 						styles.tab,
 						colorStyles.color,
 						active && styles.tabActive,
+						splitHalf === 'start' && styles.tabSplitStart,
+						splitHalf === 'end' && styles.tabSplitEnd,
+						splitShown && !active && styles.tabSplitPartner,
 						elapsed !== null && styles.tabInCall,
 						iconOnly && styles.tabIconOnly,
 					)}
-					onClick={() => LocationTabs.activate(tab.id)}
+					onClick={() => LocationTabs.selectTab(tab.id)}
 					onAuxClick={(event) => {
 						if (event.button === 1) {
 							event.preventDefault();
@@ -550,6 +572,11 @@ const LocationTabItem = observer(function LocationTabItem({tab, active, position
 					<span className={styles.label} dir="auto" data-flx="desktop-tabs.location-tab.label">
 						{description.label}
 					</span>
+					{splitHalf === 'start' && (
+						<span className={styles.splitMark} aria-hidden data-flx="desktop-tabs.location-tab.split-mark">
+							<SquareSplitHorizontalIcon size={12} weight="fill" data-flx="desktop-tabs.location-tab.split-icon" />
+						</span>
+					)}
 					<span className={styles.trailing} data-flx="desktop-tabs.location-tab.trailing">
 						{!active && elapsed !== null && (
 							<span className={styles.voice} aria-hidden data-flx="desktop-tabs.location-tab.voice">
@@ -666,7 +693,9 @@ export const LocationTabStrip = observer(function LocationTabStrip() {
 	const [fade, setFade] = useState<OverflowFade>('none');
 	const items = LocationTabs.stripItems;
 	const tabs = LocationTabs.visibleTabs;
-	const activeId = LocationTabs.activeId;
+	const activeId = LocationTabs.focusedTabId;
+	const split = LocationTabs.split;
+	const splitShown = LocationTabs.shownSplit !== null;
 	const orderKey = stripKey(items);
 	const showTabs = isLocationTabsActive();
 	const showNav = isNavigationBarActive();
@@ -821,6 +850,8 @@ export const LocationTabStrip = observer(function LocationTabStrip() {
 							key={item.tab.id}
 							tab={item.tab}
 							active={item.tab.id === activeId}
+							splitHalf={splitHalfOf(item.tab.id, split)}
+							splitShown={splitShown && splitHalfOf(item.tab.id, split) !== null}
 							position={tabs.indexOf(item.tab) + 1}
 							iconOnly={layout.fit === 'compact' && item.tab.id !== activeId && !labelled.has(item.tab.id)}
 							data-flx="desktop-tabs.location-tab-strip.tab"

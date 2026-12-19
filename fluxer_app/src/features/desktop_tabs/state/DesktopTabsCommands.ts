@@ -85,8 +85,8 @@ export function openRouteInLocationTab(route: string, {background}: {readonly ba
 }
 
 export function closeActiveLocationTab(): void {
-	const active = LocationTabs.activeTab;
-	if (active !== null) LocationTabs.close(active.id, {evenIfPinned: false});
+	const focused = LocationTabs.focusedTabId;
+	if (focused !== null) LocationTabs.close(focused, {evenIfPinned: false});
 }
 
 function handleNotice(notice: DesktopTabsNotice): void {
@@ -120,8 +120,8 @@ function ackSeenChannel({channelId, messageId}: DesktopTabsChannelAck): boolean 
 }
 
 function activeTabClosable(): boolean {
-	const active = LocationTabs.activeTab;
-	return isLocationTabsActive() && active !== null && LocationTabs.canClose(active.id, {evenIfPinned: false});
+	const focused = LocationTabs.focusedTabId;
+	return isLocationTabsActive() && focused !== null && LocationTabs.canClose(focused, {evenIfPinned: false});
 }
 
 export function startDesktopTabs(): void {
