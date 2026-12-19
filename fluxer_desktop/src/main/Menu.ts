@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {getTabsFeaturesSetting} from '@electron/common/DesktopConfig';
 import {DESKTOP_APP_NAME} from '@electron/common/DesktopIdentity';
 import {getAccountViewRegistry} from '@electron/main/AccountViewRegistry';
 import {registeredDesktopInstanceOrigins} from '@electron/main/DesktopOutboundHTTP';
@@ -47,8 +48,19 @@ function closeMainWindowFromUser(): void {
 	if (mainWindow && !mainWindow.isDestroyed()) closeWindowFromUser(mainWindow);
 }
 
+let singleWindowTabClosable = false;
+
+export function noteSingleWindowTabClosable(closable: boolean): void {
+	singleWindowTabClosable = closable;
+}
+
+function activeTabClosable(): boolean {
+	const registry = getAccountViewRegistry();
+	return registry === null ? singleWindowTabClosable : registry.activeTabClosable();
+}
+
 function macFileMenuItems(): Array<MenuItemConstructorOptions> {
-	if (!isTabsModeActive()) {
+	if (!getTabsFeaturesSetting().locationTabs) {
 		return [{role: 'close', label: t('desktop.appMenu.close')}];
 	}
 	return [
@@ -61,7 +73,7 @@ function macFileMenuItems(): Array<MenuItemConstructorOptions> {
 					focused.close();
 					return;
 				}
-				if (getAccountViewRegistry()?.activeTabClosable() === true) {
+				if (activeTabClosable()) {
 					sendToAppContents(DESKTOP_TABS_CHANNELS.notice, DesktopTabsNotice.CLOSE_TAB);
 					return;
 				}
