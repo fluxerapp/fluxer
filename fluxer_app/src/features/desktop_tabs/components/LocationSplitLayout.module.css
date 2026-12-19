@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 
 .split {
+	position: relative;
 	display: flex;
 	width: 100%;
 	height: 100%;
@@ -47,4 +48,32 @@
 	z-index: 20;
 	box-shadow: inset 0 0 0 0.125rem color-mix(in srgb, var(--text-primary) 14%, transparent);
 	pointer-events: none;
+}
+
+.dropPreview {
+	position: absolute;
+	inset-block: 0.5rem;
+	z-index: 30;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	width: calc(50% - 0.75rem);
+	border-radius: 0.5rem;
+	background: color-mix(in srgb, var(--background-secondary) 70%, transparent);
+	box-shadow: inset 0 0 0 0.125rem var(--background-modifier-selected);
+	backdrop-filter: blur(0.25rem);
+	color: var(--text-primary-muted);
+	font-size: 0.875rem;
+	font-weight: 500;
+	pointer-events: none;
+}
+
+.dropPreviewLeft {
+	inset-inline-start: 0.5rem;
+}
+
+.dropPreviewRight {
+	inset-inline-end: 0.5rem;
 }

@@ -30,6 +30,7 @@ export function registerDesktopTabsKeybindHandlers(host: HandlerHost): void {
 		],
 		['tabs_move_left', () => moveTabVisually('left')],
 		['tabs_move_right', () => moveTabVisually('right')],
+		['tabs_toggle_split', LocationTabs.toggleSplit],
 		['tabs_toggle_account_bar', () => getDesktopTabsBridge()?.toggleRail()],
 		...TAB_SLOT_ACTIONS.map((action, index): [KeybindCommand, () => void] => [
 			action,

@@ -171,6 +171,7 @@ class LocationTabs {
 	groups: Array<TabGroup> = [];
 	split: LocationSplit | null = null;
 	splitFocus: SplitSide = 'left';
+	splitDropSide: SplitSide | null = null;
 	newTabTarget: NewTabTarget = 'quick_switcher';
 	activeId: string | null = null;
 	capRefusals = 0;
@@ -444,6 +445,23 @@ class LocationTabs {
 		if (!showing) return;
 		this.splitFocus = this.splitFocus === 'left' ? 'right' : 'left';
 		this.activate(split.rightId);
+	}
+
+	canDropToSplit(id: string, side: SplitSide): boolean {
+		const activeId = this.activeId;
+		if (activeId === null || id === activeId) return false;
+		return this.isSplitEligible(side === 'right' ? id : activeId);
+	}
+
+	dropToSplit(id: string, side: SplitSide): void {
+		const activeId = this.activeId;
+		if (activeId === null || !this.canDropToSplit(id, side)) return;
+		if (side === 'right') this.openSplit(activeId, id);
+		else this.openSplit(id, activeId);
+	}
+
+	showSplitDrop(side: SplitSide | null): void {
+		this.splitDropSide = side;
 	}
 
 	setSplitRatio(ratio: number): void {

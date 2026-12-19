@@ -11,12 +11,21 @@ import {SidePanelResizeHandle} from '@app/features/ui/resizable_pane/SidePanelRe
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import SidebarWidth, {SIDEBAR_WIDTH_DEFAULT} from '@app/features/ui/state/SidebarWidth';
 import VoiceCallFullscreen from '@app/features/voice/state/VoiceCallFullscreen';
+import {msg} from '@lingui/core/macro';
+import {useLingui} from '@lingui/react/macro';
+import {SquareSplitHorizontalIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 
 const PANE_MIN_PX = 360;
+
+const DROP_TO_SPLIT_DESCRIPTOR = msg({
+	message: 'Open in split view',
+	comment:
+		'Desktop tabs. Label on the highlighted half of the window while a tab is dragged to its edge, showing where the tab will open in split view.',
+});
 
 function rootFontSize(): number {
 	return Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || REM_BASE_PX;
@@ -39,6 +48,7 @@ function focusComposer(pane: HTMLElement | null, channelId: string | null): void
 }
 
 export const LocationSplitLayout = observer(function LocationSplitLayout({children}: {children: React.ReactNode}) {
+	const {i18n} = useLingui();
 	const containerRef = useRef<HTMLDivElement>(null);
 	const leftRef = useRef<HTMLDivElement>(null);
 	const rightRef = useRef<HTMLDivElement>(null);
@@ -56,6 +66,7 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 	};
 	const narrow = bounds.available < bounds.paneMin * 2;
 	const focus = LocationTabs.splitFocus;
+	const dropSide = LocationTabs.splitDropSide;
 	const rightVisible = showing && (!narrow || focus === 'right');
 	const visibleChannelId = rightVisible ? channel.id : null;
 	useLayoutEffect(() => {
@@ -94,6 +105,7 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 			ref={containerRef}
 			className={clsx(styles.split, showing && narrow && styles.narrow)}
 			style={showing ? ({'--split-ratio': split.ratio} as React.CSSProperties) : undefined}
+			data-split-drop-root=""
 			data-flx="desktop-tabs.location-split-layout"
 		>
 			<div
@@ -134,6 +146,16 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 						channel={channel}
 						data-flx="desktop-tabs.location-split-layout.pane"
 					/>
+				</div>
+			)}
+			{dropSide !== null && (
+				<div
+					className={clsx(styles.dropPreview, dropSide === 'left' ? styles.dropPreviewLeft : styles.dropPreviewRight)}
+					aria-hidden
+					data-flx="desktop-tabs.location-split-layout.drop-preview"
+				>
+					<SquareSplitHorizontalIcon size={28} weight="fill" data-flx="desktop-tabs.location-split-layout.drop-icon" />
+					<span data-flx="desktop-tabs.location-split-layout.drop-label">{i18n._(DROP_TO_SPLIT_DESCRIPTOR)}</span>
 				</div>
 			)}
 		</div>

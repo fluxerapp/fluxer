@@ -158,6 +158,9 @@ const DRAG_RULES: TabStripDragRules = {
 	slotsFor: (id) => LocationTabs.slotsFor(id),
 	colorOf: (groupId) => (groupId === null ? 'none' : (LocationTabs.group(groupId)?.color ?? 'none')),
 	place: (id, slot) => LocationTabs.placeTab(id, slot),
+	canSplit: (id, side) => LocationTabs.canDropToSplit(id, side),
+	split: (id, side) => LocationTabs.dropToSplit(id, side),
+	showSplitDrop: (side) => LocationTabs.showSplitDrop(side),
 };
 
 function stripKey(items: ReadonlyArray<StripItem>): string {
