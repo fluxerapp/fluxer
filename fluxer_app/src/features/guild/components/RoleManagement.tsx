@@ -7,6 +7,7 @@ import styles from '@app/features/guild/components/RoleManagement.module.css';
 import type {GuildRole} from '@app/features/guild/models/GuildRole';
 import GuildSettingsModalState from '@app/features/guild/state/GuildSettingsModal';
 import Guilds from '@app/features/guild/state/Guilds';
+import {describeManagedRoleOwner} from '@app/features/guild/utils/ManagedRoleUtils';
 import * as GuildMemberCommands from '@app/features/member/commands/GuildMemberCommands';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import MemberPendingEdits from '@app/features/member/state/MemberPendingEdits';
@@ -133,6 +134,7 @@ export const RoleList: React.FC<{
 			{roles.map((role) => {
 				const canRemoveRole =
 					canManage &&
+					!role.managed &&
 					canManageRole({
 						id: role.id,
 						position: role.position,
@@ -216,13 +218,16 @@ const ManageRolesMenuContent: React.FC<ManageRolesMenuContentProps> = observer(f
 					`role:${role.id}`,
 					currentMember?.roles.has(role.id) ?? false,
 				);
+				const managedHint = describeManagedRoleOwner(i18n, role);
+				const canToggle = canManage && managedHint == null;
 				return (
 					<RoleCheckboxMenuItem
 						key={role.id}
 						role={role}
 						checked={hasRole}
-						disabled={!canManage}
-						onToggle={() => handleToggleRole(role.id, hasRole, canManage)}
+						disabled={!canToggle}
+						hint={managedHint ?? undefined}
+						onToggle={() => handleToggleRole(role.id, hasRole, canToggle)}
 						onRoleContextMenu={(event) => openRoleContextMenu(event, role.id)}
 						data-flx="guild.role-management.manage-roles-menu-content.checkbox-item"
 					/>
@@ -299,12 +304,15 @@ export const ManageRolesBottomSheet: React.FC<ManageRolesBottomSheetProps> = obs
 						`role:${role.id}`,
 						currentMember?.roles.has(role.id) ?? false,
 					);
+					const managedHint = describeManagedRoleOwner(i18n, role);
+					const canToggle = canManage && managedHint == null;
 					return roleCheckboxSheetItem({
 						role,
 						checked: hasRole,
-						disabled: !canManage,
+						disabled: !canToggle,
+						subtext: managedHint ?? undefined,
 						onChange: () => {
-							if (!canManage) return;
+							if (!canToggle) return;
 							GuildMemberCommands.setRole(guildId, userId, role.id, !hasRole);
 						},
 					});

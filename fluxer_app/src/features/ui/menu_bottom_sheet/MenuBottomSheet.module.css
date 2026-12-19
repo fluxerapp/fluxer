@@ -35,6 +35,10 @@
 	color: hsl(350, calc(90% * var(--saturation-factor)), 65%);
 }
 
+.mutedDanger .menuItem.danger:not(.disabled) {
+	color: color-mix(in srgb, var(--status-danger) 78%, var(--text-primary) 22%);
+}
+
 .menuItem.disabled {
 	cursor: not-allowed;
 	opacity: 0.5;
@@ -132,9 +136,32 @@
 	gap: 0.125rem;
 }
 
+.menuItemStacked {
+	align-items: flex-start;
+}
+
+.menuItemStacked .labelColumn > .label {
+	line-height: 1.25rem;
+}
+
 .subtext {
 	font-size: 0.75rem;
 	color: var(--text-primary-muted);
+}
+
+.subtextWarning {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.375rem;
+	line-height: 1rem;
+}
+
+.subtextWarningIcon {
+	flex-shrink: 0;
+	width: 0.875rem;
+	height: 0.875rem;
+	margin-top: 0.0625rem;
+	color: var(--alert-warning-color);
 }
 
 .divider {
@@ -156,6 +183,19 @@
 	font-weight: 500;
 	font-size: 1rem;
 	color: var(--text-primary);
+}
+
+.groupTitle {
+	margin: 0;
+	padding: 0 1rem 0.5rem;
+	font-size: 0.875rem;
+	font-weight: 600;
+	line-height: 1.25rem;
+	color: var(--text-tertiary);
+}
+
+:global(.theme-light) .groupTitle {
+	color: color-mix(in srgb, var(--text-primary-muted) 78%, var(--text-primary));
 }
 
 .groupContainer {
@@ -201,4 +241,58 @@
 	appearance: none;
 	outline: none;
 	-webkit-tap-highlight-color: transparent;
+}
+
+.searchField {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	flex: none;
+	height: 2.75rem;
+	margin-top: 0.75rem;
+	margin-bottom: 0.75rem;
+	padding: 0 1rem;
+	border-radius: 0.75rem;
+	background-color: var(--background-secondary-alt);
+	box-sizing: border-box;
+	color: var(--text-tertiary);
+}
+
+.searchIcon {
+	width: 1.125rem;
+	height: 1.125rem;
+	margin-inline: 0.0625rem;
+	flex-shrink: 0;
+}
+
+.searchInput {
+	all: unset;
+	flex: 1;
+	min-width: 0;
+	height: 100%;
+	font-size: 1rem;
+	color: var(--text-primary);
+}
+
+.searchInput::placeholder {
+	color: var(--text-tertiary);
+}
+
+:global(.theme-light) .searchInput::placeholder {
+	color: color-mix(in srgb, var(--text-primary-muted) 78%, var(--text-primary));
+}
+
+.searchInput::-webkit-search-cancel-button {
+	display: none;
+}
+
+.noResults {
+	margin: 0;
+	padding: 1rem;
+	font-size: 0.875rem;
+	color: var(--text-primary-muted);
+	text-align: center;
 }

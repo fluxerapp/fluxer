@@ -111,6 +111,7 @@ export class AdminGuildLookupService {
 					mentionable: r.isMentionable,
 					icon: r.iconHash,
 					unicode_emoji: r.unicodeEmoji,
+					managed: r.isManaged,
 				})),
 			},
 		};

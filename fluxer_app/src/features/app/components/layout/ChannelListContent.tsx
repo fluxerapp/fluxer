@@ -49,6 +49,7 @@ import {hasForumUnread} from '@app/features/forum/state/ForumReadState';
 import * as GuildCommands from '@app/features/guild/commands/GuildCommands';
 import {openSelfAssignableRolesPage} from '@app/features/guild/commands/SelfAssignableRoleCommands';
 import type {Guild} from '@app/features/guild/models/Guild';
+import SelfAssignableRoleEditor from '@app/features/guild/state/SelfAssignableRoleEditor';
 import {shouldShowSelfAssignableRolesEntry} from '@app/features/guild/utils/SelfAssignableRoles';
 import {MEMBERS_DESCRIPTOR, ROLES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
@@ -282,7 +283,7 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 	const guildPrefix = `/channels/${guild.id}/`;
 	let selectedChannelInGuildId: string | null = null;
 	let isMembersSelected = false;
-	let isRolesSelected = false;
+	let isRolesSelected = isMobile && SelfAssignableRoleEditor.openModalGuildId === guild.id;
 	if (location.pathname.startsWith(guildPrefix)) {
 		const tail = location.pathname.slice(guildPrefix.length);
 		const slash = tail.indexOf('/');
@@ -290,7 +291,7 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 		if (segment === 'members') {
 			isMembersSelected = true;
 		} else if (segment === 'roles') {
-			isRolesSelected = !isMobile;
+			isRolesSelected = isRolesSelected || !isMobile;
 		} else if (segment.length > 0) {
 			selectedChannelInGuildId = segment;
 		}

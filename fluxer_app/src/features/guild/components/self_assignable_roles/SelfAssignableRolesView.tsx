@@ -1,45 +1,46 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {getRoleSwatchColor} from '@app/features/app/components/dialogs/shared/PermissionComponents';
-import {EDIT_SECTIONS_DESCRIPTOR} from '@app/features/guild/components/self_assignable_roles/SelfAssignableRoleMessages';
+import {StatusSlate} from '@app/features/app/components/dialogs/shared/StatusSlate';
+import {
+	ADD_SECTION_DESCRIPTOR,
+	EDIT_SECTIONS_DESCRIPTOR,
+	NO_ROLES_TO_PICK_DESCRIPTOR,
+	NO_SECTIONS_FOR_EDITORS_DESCRIPTOR,
+	NO_SECTIONS_TITLE_DESCRIPTOR,
+	NOTHING_TO_PICK_TITLE_DESCRIPTOR,
+} from '@app/features/guild/components/self_assignable_roles/SelfAssignableRoleMessages';
+import {SelfAssignableRoleSectionBody} from '@app/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionBody';
 import {SelfAssignableRoleSectionsEditor} from '@app/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor';
 import styles from '@app/features/guild/components/self_assignable_roles/SelfAssignableRoles.module.css';
 import {SelfAssignableRolesProfileCard} from '@app/features/guild/components/self_assignable_roles/SelfAssignableRolesProfileCard';
-import {SelfAssignableRolesEmptyState} from '@app/features/guild/components/self_assignable_roles/SelfAssignableRolesShared';
+import {readApiError} from '@app/features/guild/components/self_assignable_roles/SelfAssignableRolesShared';
 import {SelfAssignableRolesVerificationNotice} from '@app/features/guild/components/self_assignable_roles/SelfAssignableRolesVerificationNotice';
+import {
+	formatSectionReference,
+	getSectionName,
+} from '@app/features/guild/components/self_assignable_roles/SelfAssignableSectionName';
 import type {GuildSelfAssignableRoleSection} from '@app/features/guild/models/Guild';
-import type {GuildRole} from '@app/features/guild/models/GuildRole';
 import Guilds from '@app/features/guild/state/Guilds';
 import GuildVerification, {VerificationFailureReason} from '@app/features/guild/state/GuildVerification';
 import SelfAssignableRoleEditor from '@app/features/guild/state/SelfAssignableRoleEditor';
 import {
 	canEditSelfAssignableRoles,
 	getAvailableSelfAssignableRoleSections,
-	getRoleSelfAssignableBlock,
-	getSelfAssignableRoleContext,
 	getVisibleSelfAssignableRoleSections,
 } from '@app/features/guild/utils/SelfAssignableRoles';
 import * as GuildMemberCommands from '@app/features/member/commands/GuildMemberCommands';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import MemberPendingEdits from '@app/features/member/state/MemberPendingEdits';
-import {SafeMarkdown} from '@app/features/messaging/components/markdown';
-import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
-import {remFromPx} from '@app/features/theme/layout/RemFromPx';
-import markupStyles from '@app/features/theme/styles/Markup.module.css';
 import {Button} from '@app/features/ui/button/Button';
-import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
-import FocusRing from '@app/features/ui/focus_ring/FocusRing';
-import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import Users from '@app/features/user/state/Users';
-import {extractErrorMessage} from '@app/lib/forms';
+import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {
 	canUseSelfAssignableRoleSection,
 	evaluateSelfAssignableRolePick,
 } from '@fluxer/constants/src/SelfAssignableRoleRules';
 import {msg} from '@lingui/core/macro';
-import {Trans, useLingui} from '@lingui/react/macro';
-import {CheckIcon, PencilSimpleIcon, PlusIcon} from '@phosphor-icons/react';
-import {clsx} from 'clsx';
+import {useLingui} from '@lingui/react/macro';
+import {PencilSimpleIcon, PlusIcon, ShieldIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useEffect, useId, useRef, useState} from 'react';
@@ -48,131 +49,31 @@ const PICK_ROLES_INTRO_DESCRIPTOR = msg({
 	message: 'Pick roles for yourself. You can change them at any time.',
 	comment: 'Intro text at the top of the Roles page, where members give themselves self-assignable roles.',
 });
-const EMPTY_SECTION_HINT_DESCRIPTOR = msg({
-	message: "Members can't see this section until it has a role.",
-	comment: 'Shown on the Roles page under a self-assignable role section whose roles were all deleted.',
+const MAX_ROLES_ERROR_DESCRIPTOR = msg({
+	message: 'You can only have {count} roles from this section. Remove one first.',
+	comment: 'Error on the Roles page when the member already has as many roles from a section as it allows.',
 });
-const PICK_ONE_DESCRIPTOR = msg({
-	message: 'Pick one',
-	comment:
-		'Hint on the Roles page above the roles of a self-assignable role section where members can only have one role. Picking another role swaps it.',
+const TIMED_OUT_ERROR_DESCRIPTOR = msg({
+	message: "You can't change your roles while you're timed out.",
+	comment: 'Error on the Roles page when the member is timed out.',
 });
-const PICK_UP_TO_DESCRIPTOR = msg({
-	message: 'Pick up to {count}',
-	comment:
-		'Hint on the Roles page above the roles of a self-assignable role section that limits how many of its roles a member can have. {count} is the limit and is at least 2.',
+const ACCOUNT_LIMITED_ERROR_DESCRIPTOR = msg({
+	message: "Your account is limited. You can't change your roles right now.",
+	comment: 'Error on the Roles page when the member account is limited.',
 });
-const LOCKED_SECTION_HINT_DESCRIPTOR = msg({
-	message: 'Only members with a required role can see this section.',
-	comment: 'Shown on the Roles page under a self-assignable role section that only members with certain roles can see.',
+const RATE_LIMITED_ERROR_DESCRIPTOR = msg({
+	message: "You're changing roles too quickly. Wait a few seconds and try again.",
+	comment: 'Error on the Roles page when the member changes roles too often.',
 });
-const NO_SECTIONS_FOR_EDITORS_DESCRIPTOR = msg({
-	message: 'Add a section with some text and roles, and members can pick those roles here.',
-	comment: 'Empty state of the Roles page for community managers when no self-assignable role sections exist.',
-});
-const NO_ROLES_TO_PICK_DESCRIPTOR = msg({
-	message: 'There are no roles to pick right now.',
-	comment: 'Empty state of the Roles page for members when the community has no self-assignable roles.',
+const ROLE_UPDATE_FAILED_DESCRIPTOR = msg({
+	message: "Couldn't update {roleName}. Try again.",
+	comment: 'Error on the Roles page when picking or removing a role fails. {roleName} is the role name.',
 });
 
-const SPLIT_ROLE_OPTIONS_AFTER = 6;
-
-type RoleOptionsStyle = React.CSSProperties & {'--role-option-rows': number};
-
-interface RoleToggleProps {
-	readonly role: GuildRole;
-	readonly description: string;
-	readonly layout: 'chip' | 'card';
-	readonly single: boolean;
-	readonly selected: boolean;
-	readonly disabled: boolean;
-	readonly onToggle: () => void;
+interface EditorOpening {
+	readonly startWithNewSection: boolean;
+	readonly focusSectionKey: string | null;
 }
-
-const RoleToggle: React.FC<RoleToggleProps> = observer(function RoleToggle({
-	role,
-	description,
-	layout,
-	single,
-	selected,
-	disabled,
-	onToggle,
-}) {
-	const nameId = useId();
-	const descriptionId = useId();
-	const card = layout === 'card';
-	const hasDescription = card && description.length > 0;
-	const content = (
-		<>
-			<span
-				className={styles.roleSwatch}
-				style={{backgroundColor: getRoleSwatchColor(role)}}
-				data-flx="guild.self-assignable-roles.self-assignable-roles-view.role-toggle.role-swatch"
-			/>
-			<span
-				className={styles.roleOptionText}
-				data-flx="guild.self-assignable-roles.self-assignable-roles-view.role-toggle.role-option-text"
-			>
-				<span
-					id={nameId}
-					className={styles.roleOptionName}
-					data-flx="guild.self-assignable-roles.self-assignable-roles-view.role-toggle.role-option-name"
-				>
-					{role.name}
-				</span>
-				{hasDescription && (
-					<span
-						id={descriptionId}
-						className={styles.roleOptionDescription}
-						data-flx="guild.self-assignable-roles.self-assignable-roles-view.role-toggle.role-option-description"
-					>
-						{description}
-					</span>
-				)}
-			</span>
-			<span
-				className={clsx(styles.roleMark, !single && styles.roleMarkSquare, selected && styles.roleMarkChecked)}
-				aria-hidden={true}
-				data-flx="guild.self-assignable-roles.self-assignable-roles-view.role-toggle.role-mark"
-			>
-				<CheckIcon
-					weight="bold"
-					data-flx="guild.self-assignable-roles.self-assignable-roles-view.role-toggle.check-icon"
-				/>
-			</span>
-		</>
-	);
-	const buttonProps = {
-		type: 'button',
-		className: clsx(styles.roleOption, card && styles.roleOptionCard, selected && styles.roleOptionSelected),
-		'aria-labelledby': hasDescription ? nameId : undefined,
-		'aria-describedby': hasDescription ? descriptionId : undefined,
-		disabled,
-		onClick: onToggle,
-	} as const;
-	return (
-		<FocusRing offset={-2} data-flx="guild.self-assignable-roles.self-assignable-roles-view.role-toggle.focus-ring">
-			{single ? (
-				<button
-					{...buttonProps}
-					role="radio"
-					aria-checked={selected}
-					data-flx="guild.self-assignable-roles.self-assignable-roles-view.role-toggle.role-card.radio.button"
-				>
-					{content}
-				</button>
-			) : (
-				<button
-					{...buttonProps}
-					aria-pressed={selected}
-					data-flx="guild.self-assignable-roles.self-assignable-roles-view.role-toggle.role-card.toggle.button"
-				>
-					{content}
-				</button>
-			)}
-		</FocusRing>
-	);
-});
 
 interface SelfAssignableRolesViewProps {
 	readonly guildId: string;
@@ -182,7 +83,6 @@ interface SelfAssignableRolesViewProps {
 export const SelfAssignableRolesView: React.FC<SelfAssignableRolesViewProps> = observer(
 	function SelfAssignableRolesView({guildId, variant = 'page'}) {
 		const {i18n} = useLingui();
-		const groupIdPrefix = useId();
 		const guild = Guilds.getGuild(guildId);
 		const currentUserId = Users.currentUser?.id ?? null;
 		const member = currentUserId ? GuildMembers.getMember(guildId, currentUserId) : null;
@@ -192,23 +92,27 @@ export const SelfAssignableRolesView: React.FC<SelfAssignableRolesViewProps> = o
 			messageStatus?.reason === VerificationFailureReason.TIMED_OUT
 				? messageStatus
 				: GuildVerification.getVerificationLevelStatus(guildId);
-		const [editing, setEditing] = useState<{startWithNewSection: boolean} | null>(() =>
-			SelfAssignableRoleEditor.getDraft(guildId) ? {startWithNewSection: false} : null,
+		const [editing, setEditing] = useState<EditorOpening | null>(() =>
+			SelfAssignableRoleEditor.getDraft(guildId) ? {startWithNewSection: false, focusSectionKey: null} : null,
 		);
+		const openEditor = (focusSectionKey: string | null) => setEditing({startWithNewSection: false, focusSectionKey});
 		const editButtonRef = useRef<HTMLButtonElement>(null);
+		const addSectionRef = useRef<HTMLButtonElement>(null);
+		const verificationNoticeId = useId();
+		const [errors, setErrors] = useState<ReadonlyMap<string, string>>(() => new Map());
 		const wasEditingRef = useRef(editing != null);
 		const memberRoles = member?.roles;
 		const openRequested = SelfAssignableRoleEditor.openRequests.has(guildId);
 		useEffect(() => {
 			if (openRequested && SelfAssignableRoleEditor.takeOpenRequest(guildId) && canEdit) {
-				setEditing((current) => current ?? {startWithNewSection: false});
+				setEditing((current) => current ?? {startWithNewSection: false, focusSectionKey: null});
 			}
 		}, [openRequested, guildId, canEdit]);
 		useEffect(() => {
 			if (editing && !canEdit) setEditing(null);
 		}, [editing, canEdit]);
 		useEffect(() => {
-			if (wasEditingRef.current && !editing) editButtonRef.current?.focus();
+			if (wasEditingRef.current && !editing) (editButtonRef.current ?? addSectionRef.current)?.focus();
 			wasEditingRef.current = editing != null;
 		}, [editing]);
 		if (!guild) return null;
@@ -222,205 +126,208 @@ export const SelfAssignableRolesView: React.FC<SelfAssignableRolesViewProps> = o
 			const pendingPick = section.roles.find((role) => wantsRole(role.id) && !hasConfirmedRole(role.id));
 			return pendingPick == null ? wantsRole : (roleId) => roleId === pendingPick.id;
 		};
-		const showToggleError = (error: unknown) => ToastCommands.error(extractErrorMessage(i18n, error));
+		const describeError = (error: unknown, roleId: string, section: GuildSelfAssignableRoleSection): string | null => {
+			const details = readApiError(error);
+			const roleName = guild.roles[roleId]?.name ?? roleId;
+			switch (details.code) {
+				case APIErrorCodes.MAX_SELF_ASSIGNED_ROLES:
+					return i18n._(MAX_ROLES_ERROR_DESCRIPTOR, {count: section.maxRoles ?? 0});
+				case APIErrorCodes.COMMUNICATION_DISABLED:
+					return i18n._(TIMED_OUT_ERROR_DESCRIPTOR);
+				case APIErrorCodes.ACCOUNT_LIMITED:
+					return i18n._(ACCOUNT_LIMITED_ERROR_DESCRIPTOR);
+				case APIErrorCodes.GUILD_VERIFICATION_REQUIRED:
+					return null;
+			}
+			if (details.status === 429 || details.code === APIErrorCodes.RATE_LIMITED) {
+				return i18n._(RATE_LIMITED_ERROR_DESCRIPTOR);
+			}
+			return i18n._(ROLE_UPDATE_FAILED_DESCRIPTOR, {roleName});
+		};
+		const setOwnRole = (roleId: string, wanted: boolean, section: GuildSelfAssignableRoleSection) => {
+			if (currentUserId == null) return;
+			GuildMemberCommands.setOwnRole(guildId, currentUserId, roleId, wanted, (error) => {
+				const message = describeError(error, roleId, section);
+				setErrors((current) => {
+					const next = new Map(current);
+					if (message == null) next.delete(section.id);
+					else next.set(section.id, message);
+					return next;
+				});
+			});
+		};
 		const toggleRole = (roleId: string, section: GuildSelfAssignableRoleSection) => {
 			if (currentUserId == null) return;
+			if (errors.size > 0) setErrors(new Map());
 			const wanted = !sectionHasRole(section)(roleId);
 			if (wanted && section.maxRoles === 1) {
 				for (const other of section.roles) {
 					if (other.id !== roleId && wantsRole(other.id) && !hasConfirmedRole(other.id)) {
-						GuildMemberCommands.setOwnRole(guildId, currentUserId, other.id, false, showToggleError);
+						setOwnRole(other.id, false, section);
 					}
 				}
 			}
-			GuildMemberCommands.setOwnRole(guildId, currentUserId, roleId, wanted, showToggleError);
+			setOwnRole(roleId, wanted, section);
+		};
+		const removePick = (section: GuildSelfAssignableRoleSection) => {
+			if (errors.size > 0) setErrors(new Map());
+			const hasRole = sectionHasRole(section);
+			for (const role of section.roles) {
+				if (hasRole(role.id)) setOwnRole(role.id, false, section);
+			}
 		};
 		const sections = canEdit
 			? getAvailableSelfAssignableRoleSections(guild)
 			: getVisibleSelfAssignableRoleSections(guild, memberRoles ?? new Set<string>());
-		const roleContext = getSelfAssignableRoleContext(guild);
-		let body: React.ReactNode;
-		if (editing) {
-			body = (
-				<SelfAssignableRoleSectionsEditor
-					guild={guild}
-					startWithNewSection={editing.startWithNewSection}
-					onClose={() => setEditing(null)}
-					data-flx="guild.self-assignable-roles.self-assignable-roles-view.self-assignable-role-sections-editor"
-				/>
-			);
-		} else if (sections.length === 0) {
-			body = (
-				<SelfAssignableRolesEmptyState
-					message={i18n._(canEdit ? NO_SECTIONS_FOR_EDITORS_DESCRIPTOR : NO_ROLES_TO_PICK_DESCRIPTOR)}
-					data-flx="guild.self-assignable-roles.self-assignable-roles-view.self-assignable-roles-empty-state"
-				>
-					{canEdit && (
-						<Button
-							small={true}
-							leftIcon={
-								<PlusIcon
-									size={remFromPx(16)}
-									weight="bold"
-									data-flx="guild.self-assignable-roles.self-assignable-roles-view.plus-icon"
-								/>
-							}
-							onClick={() => setEditing({startWithNewSection: true})}
-							data-flx="guild.self-assignable-roles.self-assignable-roles-view.button.set-editing--2"
-						>
-							<Trans>Add section</Trans>
-						</Button>
-					)}
-				</SelfAssignableRolesEmptyState>
-			);
-		} else {
-			body = sections.map(({section, roles}) => {
-				const limit = section.maxRoles != null && section.maxRoles < roles.length ? section.maxRoles : null;
-				const single = section.maxRoles === 1;
-				const sectionRoleIds = section.roles.map((role) => role.id);
-				const hasRole = sectionHasRole(section);
-				const usable = canUseSelfAssignableRoleSection(section.requiredRoleIds, memberRoles);
-				const canPick = (role: GuildRole) =>
-					usable &&
-					getRoleSelfAssignableBlock(role, roleContext) == null &&
-					evaluateSelfAssignableRolePick({sectionRoleIds, maxRoles: section.maxRoles, roleId: role.id, hasRole})
-						.allowed;
-				const layout = roles.some(({description}) => description.length > 0) ? 'card' : 'chip';
-				const split = layout === 'chip' && roles.length > SPLIT_ROLE_OPTIONS_AFTER;
-				const hintId = `${groupIdPrefix}-${section.id}`;
-				return (
-					<section
-						key={section.id}
-						className={styles.section}
-						data-flx="guild.self-assignable-roles.self-assignable-roles-view.section"
-					>
-						{section.content.length > 0 && (
-							<div
-								className={clsx(markupStyles.markup, styles.sectionContent)}
-								data-flx="guild.self-assignable-roles.self-assignable-roles-view.section-content"
-							>
-								<SafeMarkdown
-									content={section.content}
-									options={{context: MarkdownContext.STANDARD_WITHOUT_JUMBO, guildId}}
-									data-flx="guild.self-assignable-roles.self-assignable-roles-view.safe-markdown"
-								/>
-							</div>
-						)}
-						{canEdit && section.requiredRoleIds.length > 0 && (
-							<p
-								className={styles.sectionHint}
-								data-flx="guild.self-assignable-roles.self-assignable-roles-view.section-hint"
-							>
-								{i18n._(LOCKED_SECTION_HINT_DESCRIPTOR)}
-							</p>
-						)}
-						{limit != null && (
-							<p
-								id={hintId}
-								className={styles.sectionHint}
-								data-flx="guild.self-assignable-roles.self-assignable-roles-view.section-hint"
-							>
-								{limit === 1 ? i18n._(PICK_ONE_DESCRIPTOR) : i18n._(PICK_UP_TO_DESCRIPTOR, {count: limit})}
-							</p>
-						)}
-						{roles.length > 0 ? (
-							<div
-								className={clsx(styles.roleOptions, split && styles.roleOptionsSplit)}
-								style={split ? ({'--role-option-rows': Math.ceil(roles.length / 2)} as RoleOptionsStyle) : undefined}
-								role={single ? 'radiogroup' : 'group'}
-								aria-describedby={limit != null ? hintId : undefined}
-								data-flx="guild.self-assignable-roles.self-assignable-roles-view.role-cards"
-							>
-								{roles.map(({role, description}) => (
-									<RoleToggle
-										key={role.id}
-										role={role}
-										description={description}
-										layout={layout}
-										single={single}
-										selected={hasRole(role.id)}
-										disabled={!verification.canAccess || !canPick(role)}
-										onToggle={() => toggleRole(role.id, section)}
-										data-flx="guild.self-assignable-roles.self-assignable-roles-view.role-toggle"
+		if (!editing && sections.length === 0) {
+			return (
+				<div className={styles.page} data-flx="guild.self-assignable-roles.view.root">
+					<div className={styles.emptyPage} data-flx="guild.self-assignable-roles.view.empty">
+						<StatusSlate
+							Icon={ShieldIcon}
+							title={i18n._(canEdit ? NO_SECTIONS_TITLE_DESCRIPTOR : NOTHING_TO_PICK_TITLE_DESCRIPTOR)}
+							description={i18n._(canEdit ? NO_SECTIONS_FOR_EDITORS_DESCRIPTOR : NO_ROLES_TO_PICK_DESCRIPTOR)}
+							data-flx="guild.self-assignable-roles.self-assignable-roles-view.status-slate"
+						/>
+						{canEdit && (
+							<Button
+								ref={addSectionRef}
+								variant="primary"
+								leftIcon={
+									<PlusIcon
+										size={18}
+										weight="bold"
+										data-flx="guild.self-assignable-roles.self-assignable-roles-view.plus-icon"
 									/>
-								))}
-							</div>
-						) : (
-							<p
-								className={styles.sectionHint}
-								data-flx="guild.self-assignable-roles.self-assignable-roles-view.section-hint"
+								}
+								onClick={() => setEditing({startWithNewSection: true, focusSectionKey: null})}
+								data-flx="guild.self-assignable-roles.view.add-section"
 							>
-								{i18n._(EMPTY_SECTION_HINT_DESCRIPTOR)}
-							</p>
+								{i18n._(ADD_SECTION_DESCRIPTOR)}
+							</Button>
 						)}
-					</section>
-				);
-			});
+					</div>
+				</div>
+			);
 		}
-		const showIntro = !editing && sections.length > 0;
-		const showEditButton = canEdit && !editing;
-		return (
-			<div
-				className={styles.layoutContainer}
-				data-flx="guild.self-assignable-roles.self-assignable-roles-view.layout-container"
-			>
-				<div
-					className={clsx(styles.layout, variant === 'modal' && styles.layoutInModal)}
-					data-flx="guild.self-assignable-roles.self-assignable-roles-view.layout"
-				>
+		if (editing) {
+			return (
+				<div className={styles.page} data-flx="guild.self-assignable-roles.view.root">
 					<div
-						className={styles.profileColumn}
-						data-flx="guild.self-assignable-roles.self-assignable-roles-view.profile-column"
+						className={styles.layout}
+						data-variant={variant}
+						data-mode="edit"
+						data-flx="guild.self-assignable-roles.view.layout"
 					>
-						<SelfAssignableRolesProfileCard
-							guildId={guildId}
-							data-flx="guild.self-assignable-roles.self-assignable-roles-view.self-assignable-roles-profile-card"
+						<div className={styles.main} data-flx="guild.self-assignable-roles.view.main">
+							<SelfAssignableRoleSectionsEditor
+								guild={guild}
+								startWithNewSection={editing.startWithNewSection}
+								focusSectionKey={editing.focusSectionKey}
+								onClose={() => setEditing(null)}
+								data-flx="guild.self-assignable-roles.view.editor"
+							/>
+						</div>
+					</div>
+				</div>
+			);
+		}
+		const cards = sections.map(({section, roles: resolvedRoles}, sectionIndex) => {
+			const roles = resolvedRoles.filter(({role}) => !role.managed);
+			const sectionRoleIds = section.roles.map((role) => role.id);
+			const hasRole = sectionHasRole(section);
+			const usable = canUseSelfAssignableRoleSection(section.requiredRoleIds, memberRoles);
+			return (
+				<section key={section.id} className={styles.card} data-flx="guild.self-assignable-roles.view.section">
+					<SelfAssignableRoleSectionBody
+						guildId={guildId}
+						sectionReference={formatSectionReference(
+							i18n,
+							sectionIndex + 1,
+							getSectionName(i18n, guild, section.content),
+						)}
+						content={section.content}
+						roles={roles}
+						maxRoles={section.maxRoles}
+						requiredRoleCount={section.requiredRoleIds.length}
+						requiredRoleNames={section.requiredRoleIds.flatMap((roleId) => {
+							const role = guild.roles[roleId];
+							return role == null ? [] : [role.name];
+						})}
+						usable={usable}
+						pickingBlockedBy={verification.canAccess ? null : verificationNoticeId}
+						showGateNote={canEdit}
+						onEditSection={canEdit ? () => openEditor(section.id) : undefined}
+						error={errors.get(section.id)}
+						hasRole={hasRole}
+						canPick={(role) =>
+							usable &&
+							evaluateSelfAssignableRolePick({sectionRoleIds, maxRoles: section.maxRoles, roleId: role.id, hasRole})
+								.allowed
+						}
+						onToggle={(roleId) => toggleRole(roleId, section)}
+						onRemoveAll={() => removePick(section)}
+						data-flx="guild.self-assignable-roles.view.section-body"
+					/>
+				</section>
+			);
+		});
+		const holdsRoles = sections.some(({section, roles}) => {
+			const hasRole = sectionHasRole(section);
+			return roles.some(({role}) => !role.managed && hasRole(role.id));
+		});
+		return (
+			<div className={styles.page} data-flx="guild.self-assignable-roles.view.root">
+				<div
+					className={styles.layout}
+					data-variant={variant}
+					data-mode="view"
+					data-flx="guild.self-assignable-roles.view.layout"
+				>
+					<div className={styles.intro} data-flx="guild.self-assignable-roles.view.intro">
+						{(verification.canAccess || canEdit) && (
+							<div className={styles.pageHeader} data-flx="guild.self-assignable-roles.view.page-header">
+								<p
+									className={styles.pageDescription}
+									data-flx="guild.self-assignable-roles.self-assignable-roles-view.page-description"
+								>
+									{verification.canAccess ? i18n._(PICK_ROLES_INTRO_DESCRIPTOR) : null}
+								</p>
+								{canEdit && (
+									<Button
+										ref={editButtonRef}
+										variant="secondary"
+										small={true}
+										leftIcon={
+											<PencilSimpleIcon
+												size={16}
+												weight="fill"
+												data-flx="guild.self-assignable-roles.self-assignable-roles-view.pencil-simple-icon"
+											/>
+										}
+										onClick={() => openEditor(null)}
+										data-flx="guild.self-assignable-roles.view.edit-sections"
+									>
+										{i18n._(EDIT_SECTIONS_DESCRIPTOR)}
+									</Button>
+								)}
+							</div>
+						)}
+						<SelfAssignableRolesVerificationNotice
+							status={verification}
+							holdsRoles={holdsRoles}
+							id={verificationNoticeId}
+							data-flx="guild.self-assignable-roles.view.verification-notice"
 						/>
 					</div>
-					<div className={styles.view} data-flx="guild.self-assignable-roles.self-assignable-roles-view.view">
-						{(showIntro || showEditButton) && (
-							<div className={styles.intro} data-flx="guild.self-assignable-roles.self-assignable-roles-view.intro">
-								{showIntro && (
-									<p
-										className={styles.introText}
-										data-flx="guild.self-assignable-roles.self-assignable-roles-view.intro-text"
-									>
-										{i18n._(PICK_ROLES_INTRO_DESCRIPTOR)}
-									</p>
-								)}
-								{showEditButton && (
-									<Tooltip
-										text={i18n._(EDIT_SECTIONS_DESCRIPTOR)}
-										data-flx="guild.self-assignable-roles.self-assignable-roles-view.tooltip"
-									>
-										<Button
-											ref={editButtonRef}
-											className={styles.introAction}
-											square={true}
-											small={true}
-											variant="secondary"
-											icon={
-												<PencilSimpleIcon
-													size={remFromPx(16)}
-													weight="fill"
-													data-flx="guild.self-assignable-roles.self-assignable-roles-view.pencil-simple-icon"
-												/>
-											}
-											aria-label={i18n._(EDIT_SECTIONS_DESCRIPTOR)}
-											onClick={() => setEditing({startWithNewSection: false})}
-											data-flx="guild.self-assignable-roles.self-assignable-roles-view.button.set-editing"
-										/>
-									</Tooltip>
-								)}
-							</div>
-						)}
-						{!editing && sections.length > 0 && (
-							<SelfAssignableRolesVerificationNotice
-								status={verification}
-								data-flx="guild.self-assignable-roles.self-assignable-roles-view.self-assignable-roles-verification-notice"
-							/>
-						)}
-						{body}
+					<div className={styles.cards} data-flx="guild.self-assignable-roles.view.cards">
+						{cards}
+					</div>
+					<div className={styles.profile} data-flx="guild.self-assignable-roles.view.profile">
+						<SelfAssignableRolesProfileCard
+							guildId={guildId}
+							data-flx="guild.self-assignable-roles.view.profile-card"
+						/>
 					</div>
 				</div>
 			</div>

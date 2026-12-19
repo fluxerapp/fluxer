@@ -36,3 +36,7 @@ export function applyRoleUpdate(role: GuildRole, updates: RoleUpdate | undefined
 		unicode_emoji: updates.unicodeEmoji !== undefined ? updates.unicodeEmoji : role.unicodeEmoji,
 	});
 }
+
+export function applyRoleListUpdate(role: GuildRole, updates: RoleUpdate | undefined): GuildRole {
+	return applyRoleUpdate(role, updates?.name?.trim() === '' ? {...updates, name: role.name} : updates);
+}

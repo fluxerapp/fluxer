@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createRoleID, type GuildID, guildIdToRoleId, type RoleID, type UserID} from '@app/api/BrandedTypes';
-import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import {selfAssignableRolesActive} from '@app/api/experiment/SelfAssignableRolesGate';
 import type {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
 import {mapGuildSelfAssignableRoleSectionToResponse} from '@app/api/guild/GuildModel';
@@ -26,19 +25,18 @@ import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {serializeGuildForAudit} from '@app/api/utils/AuditSerializationUtils';
 import {checkGuildVerificationWithGuildModel} from '@app/api/utils/GuildVerificationUtils';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
-import {ChannelOverwriteTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {SELF_ASSIGNABLE_ROLE_SECTION_AUDIT_KEYS} from '@fluxer/constants/src/GuildConstants';
 import {
-	buildSelfAssignableRoleContext,
 	canUseSelfAssignableRoleSection,
-	getSelfAssignableRoleBlock,
 	guildOffersSelfAssignableRoles,
-	SelfAssignableRoleBlock,
-	type SelfAssignableRoleContext,
+	widensSelfAssignableRoleAccess,
 } from '@fluxer/constants/src/SelfAssignableRoleRules';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
-import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
-import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPermissionsError';
+import {
+	InputValidationError,
+	type LocalizedValidationError,
+} from '@fluxer/errors/src/domains/core/InputValidationError';
 import {SelfAssignableRolesUnavailableError} from '@fluxer/errors/src/domains/guild/SelfAssignableRolesUnavailableError';
 import {UnknownGuildError} from '@fluxer/errors/src/domains/guild/UnknownGuildError';
 import {CommunicationDisabledError} from '@fluxer/errors/src/domains/moderation/CommunicationDisabledError';
@@ -46,12 +44,12 @@ import type {GuildSelfAssignableRoleSectionsUpdateRequest} from '@fluxer/schema/
 import type {GuildSelfAssignableRoleSectionListResponse} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
 
 const SECTION_AUDIT_KEYS: ReadonlySet<string> = new Set(SELF_ASSIGNABLE_ROLE_SECTION_AUDIT_KEYS);
+const MAX_VALIDATION_ERRORS = 25;
 
 interface UsableSection {
 	readonly section: GuildSelfAssignableRoleSection;
 	readonly guild: Guild;
 	readonly member: GuildMember;
-	readonly role: GuildRole;
 }
 
 function findSelfAssignableSection(guild: Guild, roleId: RoleID): GuildSelfAssignableRoleSection | null {
@@ -69,12 +67,6 @@ function sectionHasRole(section: GuildSelfAssignableRoleSection, roleId: RoleID)
 
 function sectionReferencesRole(section: GuildSelfAssignableRoleSection, roleId: RoleID): boolean {
 	return sectionHasRole(section, roleId) || section.requiredRoleIds.includes(roleId);
-}
-
-function widensAccess(previous: ReadonlyArray<RoleID>, next: ReadonlyArray<RoleID>): boolean {
-	if (previous.length === 0) return false;
-	const previousSet = new Set(previous);
-	return next.length === 0 || next.some((roleId) => !previousSet.has(roleId));
 }
 
 export async function pruneRoleFromSelfAssignableSections(
@@ -100,7 +92,6 @@ export class GuildSelfAssignableRoleService {
 
 	constructor(
 		private readonly guildRepository: GuildRepository,
-		private readonly channelRepository: ChannelRepository,
 		private readonly gatewayService: IGatewayService,
 		private readonly userRepository: UserRepository,
 		private readonly snowflakeService: ISnowflakeService,
@@ -143,12 +134,14 @@ export class GuildSelfAssignableRoleService {
 			}
 			const roles = await this.guildRepository.listRoles(guildId);
 			const rolesById = new Map(roles.map((role) => [role.id, role]));
-			const context = await this.loadRoleContext(guildId, roles);
-			this.validateRequestedRoleIds(guildId, data, rolesById, context);
-			this.validateRequiredRoleIds(guildId, data, new Set(rolesById.keys()), currentGuild);
+			const errors = [
+				...this.validateRequestedRoleIds(guildId, data, rolesById),
+				...this.validateRequiredRoleIds(guildId, data, new Set(rolesById.keys()), currentGuild),
+			];
 			if (!isOwner) {
-				await this.ensureCanOpenRoles({guildId, userId, currentGuild, data});
+				errors.push(...(await this.ensureCanOpenRoles({guildId, userId, currentGuild, data, rolesById})));
 			}
+			if (errors.length > 0) throw InputValidationError.fromCodes(errors.slice(0, MAX_VALIDATION_ERRORS));
 			const sections = await this.buildSections(currentGuild, data);
 			const snapshot = serializeGuildForAudit(currentGuild);
 			const updated = await this.guildRepository.upsertPartial(
@@ -179,7 +172,7 @@ export class GuildSelfAssignableRoleService {
 	): Promise<void> {
 		const {userId, guildId, roleId, requestCache} = params;
 		const usable = await this.findUsableSection(params);
-		if (usable && (await this.isPickable(guildId, usable.role))) {
+		if (usable && canUseSelfAssignableRoleSection(usable.section.requiredRoleIds, usable.member.roleIds)) {
 			const {section, guild, member} = usable;
 			if (isTimedOut(member)) throw new CommunicationDisabledError();
 			const user = await this.userRepository.findUniqueAssert(userId);
@@ -226,59 +219,38 @@ export class GuildSelfAssignableRoleService {
 		]);
 		if (!guild || !role || !member) return null;
 		const section = findSelfAssignableSection(guild, roleId);
-		if (!section || !canUseSelfAssignableRoleSection(section.requiredRoleIds, member.roleIds)) return null;
-		return {section, guild, member, role};
-	}
-
-	private async isPickable(guildId: GuildID, role: GuildRole): Promise<boolean> {
-		const context = await this.loadRoleContext(guildId, await this.guildRepository.listRoles(guildId));
-		return getSelfAssignableRoleBlock(role, context) == null;
-	}
-
-	private async loadRoleContext(guildId: GuildID, roles: ReadonlyArray<GuildRole>): Promise<SelfAssignableRoleContext> {
-		const channels = await this.channelRepository.channelData.listGuildChannels(guildId, 'maintenance');
-		return buildSelfAssignableRoleContext({
-			roles,
-			everyoneRoleId: guildIdToRoleId(guildId),
-			roleOverwrites: channels.flatMap((channel) =>
-				[...channel.permissionOverwrites]
-					.filter(([, overwrite]) => overwrite.type === ChannelOverwriteTypes.ROLE)
-					.map(([roleId, overwrite]) => ({roleId, allow: overwrite.allow})),
-			),
-		});
+		if (!section) return null;
+		return {section, guild, member};
 	}
 
 	private validateRequestedRoleIds(
 		guildId: GuildID,
 		data: GuildSelfAssignableRoleSectionsUpdateRequest,
 		roles: ReadonlyMap<RoleID, GuildRole>,
-		context: SelfAssignableRoleContext,
-	): void {
+	): Array<LocalizedValidationError> {
 		const everyoneRoleId = guildIdToRoleId(guildId);
 		const seen = new Set<RoleID>();
+		const errors: Array<LocalizedValidationError> = [];
 		data.sections.forEach((section, sectionIndex) => {
 			section.roles.forEach((entry, roleIndex) => {
 				const roleId = createRoleID(entry.id);
 				const path = `sections.${sectionIndex}.roles.${roleIndex}.id`;
 				const role = roles.get(roleId);
 				if (roleId === everyoneRoleId || role == null) {
-					throw InputValidationError.fromCode(path, ValidationErrorCodes.INVALID_ROLE_ID, {
-						roleId: roleId.toString(),
-					});
+					errors.push({path, code: ValidationErrorCodes.INVALID_ROLE_ID, variables: {roleId: roleId.toString()}});
+					return;
 				}
-				const block = getSelfAssignableRoleBlock(role, context);
-				if (block === SelfAssignableRoleBlock.ELEVATED_PERMISSIONS) {
-					throw InputValidationError.fromCode(path, ValidationErrorCodes.SELF_ASSIGNABLE_ROLE_HAS_ELEVATED_PERMISSIONS);
-				}
-				if (block === SelfAssignableRoleBlock.ABOVE_MODERATOR_ROLES) {
-					throw InputValidationError.fromCode(path, ValidationErrorCodes.SELF_ASSIGNABLE_ROLE_ABOVE_MODERATOR_ROLES);
+				if (role.isManaged) {
+					errors.push({path, code: ValidationErrorCodes.SELF_ASSIGNABLE_ROLE_MANAGED, variables: {role: role.name}});
+					return;
 				}
 				if (seen.has(roleId)) {
-					throw InputValidationError.fromCode(path, ValidationErrorCodes.DUPLICATE_SELF_ASSIGNABLE_ROLE);
+					errors.push({path, code: ValidationErrorCodes.DUPLICATE_SELF_ASSIGNABLE_ROLE, variables: {role: role.name}});
 				}
 				seen.add(roleId);
 			});
 		});
+		return errors;
 	}
 
 	private validateRequiredRoleIds(
@@ -286,25 +258,27 @@ export class GuildSelfAssignableRoleService {
 		data: GuildSelfAssignableRoleSectionsUpdateRequest,
 		existingRoleIds: ReadonlySet<RoleID>,
 		currentGuild: Guild,
-	): void {
+	): Array<LocalizedValidationError> {
 		const everyoneRoleId = guildIdToRoleId(guildId);
 		const storedRequired = new Map(
 			currentGuild.selfAssignableRoleSections.map((section) => [section.id, new Set(section.requiredRoleIds)]),
 		);
+		const errors: Array<LocalizedValidationError> = [];
 		data.sections.forEach((section, sectionIndex) => {
 			const stored = section.id == null ? undefined : storedRequired.get(section.id);
 			(section.required_role_ids ?? []).forEach((rawRoleId, roleIndex) => {
 				const roleId = createRoleID(rawRoleId);
 				const known = existingRoleIds.has(roleId) || stored?.has(roleId) === true;
 				if (roleId === everyoneRoleId || !known) {
-					throw InputValidationError.fromCode(
-						`sections.${sectionIndex}.required_role_ids.${roleIndex}`,
-						ValidationErrorCodes.INVALID_ROLE_ID,
-						{roleId: roleId.toString()},
-					);
+					errors.push({
+						path: `sections.${sectionIndex}.required_role_ids.${roleIndex}`,
+						code: ValidationErrorCodes.INVALID_ROLE_ID,
+						variables: {roleId: roleId.toString()},
+					});
 				}
 			});
 		});
+		return errors;
 	}
 
 	private async ensureCanOpenRoles(params: {
@@ -312,31 +286,39 @@ export class GuildSelfAssignableRoleService {
 		userId: UserID;
 		currentGuild: Guild;
 		data: GuildSelfAssignableRoleSectionsUpdateRequest;
-	}): Promise<void> {
-		const {guildId, userId, currentGuild, data} = params;
+		rolesById: ReadonlyMap<RoleID, GuildRole>;
+	}): Promise<Array<LocalizedValidationError>> {
+		const {guildId, userId, currentGuild, data, rolesById} = params;
 		const currentRequirements = new Map<RoleID, ReadonlyArray<RoleID>>();
 		for (const section of currentGuild.selfAssignableRoleSections) {
 			for (const role of section.roles) {
 				currentRequirements.set(role.roleId, section.requiredRoleIds);
 			}
 		}
-		const openedRoleIds = new Set<RoleID>();
-		for (const section of data.sections) {
+		const opened: Array<{readonly roleId: RoleID; readonly path: string}> = [];
+		data.sections.forEach((section, sectionIndex) => {
 			const requiredRoleIds = (section.required_role_ids ?? []).map((roleId) => createRoleID(roleId));
-			for (const role of section.roles) {
+			section.roles.forEach((role, roleIndex) => {
 				const roleId = createRoleID(role.id);
+				if (!rolesById.has(roleId)) return;
 				const previous = currentRequirements.get(roleId);
-				if (previous === undefined || widensAccess(previous, requiredRoleIds)) {
-					openedRoleIds.add(roleId);
+				if (previous === undefined) {
+					opened.push({roleId, path: `sections.${sectionIndex}.roles.${roleIndex}.id`});
+				} else if (widensSelfAssignableRoleAccess(previous, requiredRoleIds)) {
+					opened.push({roleId, path: `sections.${sectionIndex}.required_role_ids`});
 				}
-			}
-		}
+			});
+		});
 		const results = await Promise.all(
-			[...openedRoleIds].map((roleId) => this.gatewayService.canManageRole({guildId, userId, roleId})),
+			opened.map(({roleId}) => this.gatewayService.canManageRole({guildId, userId, roleId})),
 		);
-		if (results.some((allowed) => !allowed)) {
-			throw new MissingPermissionsError();
-		}
+		return opened
+			.filter((_, index) => !results[index])
+			.map(({roleId, path}) => ({
+				path,
+				code: ValidationErrorCodes.SELF_ASSIGNABLE_ROLE_ABOVE_EDITOR,
+				variables: {role: rolesById.get(roleId)?.name ?? roleId.toString()},
+			}));
 	}
 
 	private async buildSections(

@@ -10790,7 +10790,7 @@
 					}
 				},
 				"summary": "Remove role from current guild member",
-				"description": "Removes a self-assignable role from the current member. Fails with MISSING_PERMISSIONS for other roles unless you have MANAGE_ROLES.",
+				"description": "Removes a self-assignable role from the current member. Removing a role that is in any self-assignable role section always works, also when the member can't use that section anymore. Fails with MISSING_PERMISSIONS for other roles unless you have MANAGE_ROLES.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -11465,6 +11465,68 @@
 				]
 			}
 		},
+		"/guilds/{guild_id}/roles/member-counts": {
+			"get": {
+				"operationId": "get_guild_role_member_counts",
+				"tags": ["Guilds"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/GuildRoleMemberCountsResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Get role member counts",
+				"description": "Returns how many members have each role, keyed by role ID. @everyone is left out. Counts can be up to 30 seconds old. Requires the MANAGE_ROLES permission.",
+				"security": [{"botToken": []}, {"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "guild_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the guild", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the guild"
+					}
+				]
+			}
+		},
 		"/guilds/{guild_id}/roles/{role_id}": {
 			"patch": {
 				"operationId": "update_guild_role",
@@ -11655,7 +11717,7 @@
 					}
 				},
 				"summary": "Update self-assignable role sections",
-				"description": "Replaces the self-assignable role sections of the guild. Requires the MANAGE_GUILD and MANAGE_ROLES permissions, and either the SELF_ASSIGNABLE_ROLES feature on the guild or the self_assignable_roles experiment for the caller.",
+				"description": "Replaces the self-assignable role sections of the guild. Requires the MANAGE_GUILD and MANAGE_ROLES permissions, and either the SELF_ASSIGNABLE_ROLES feature on the guild or the self_assignable_roles experiment for the caller. Any role except @everyone can be in a section. Problems with single roles fail with INVALID_FORM_BODY and one error per role, for example SELF_ASSIGNABLE_ROLE_ABOVE_EDITOR for a role at or above the caller's highest role that the request adds or shows to more members.",
 				"security": [{"botToken": []}, {"sessionToken": []}],
 				"parameters": [
 					{
@@ -37974,10 +38036,35 @@
 					"unicode_emoji": {
 						"description": "The Unicode emoji used as the role icon, or null",
 						"type": ["string", "null"]
+					},
+					"managed": {
+						"type": "boolean",
+						"description": "Whether this role belongs to a bot and cannot be added to members, removed from them or deleted by hand"
+					},
+					"tags": {
+						"description": "What manages this role. Only present on managed roles",
+						"$ref": "#/components/schemas/GuildRoleTags"
 					}
 				},
-				"required": ["id", "name", "color", "position", "permissions", "hoist", "mentionable", "icon", "unicode_emoji"],
+				"required": [
+					"id",
+					"name",
+					"color",
+					"position",
+					"permissions",
+					"hoist",
+					"mentionable",
+					"icon",
+					"unicode_emoji",
+					"managed"
+				],
 				"additionalProperties": false
+			},
+			"GuildRoleMemberCountsResponse": {
+				"type": "object",
+				"propertyNames": {"$ref": "#/components/schemas/SnowflakeStringType"},
+				"additionalProperties": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+				"description": "The number of members with each role, keyed by role ID. @everyone is left out"
 			},
 			"GuildRoleHoistPositionsRequest": {
 				"maxItems": 10000,
@@ -38047,7 +38134,7 @@
 				"properties": {
 					"nick": {"description": "The nickname to set for the member (1-32 characters)", "type": ["string", "null"]},
 					"roles": {
-						"description": "Array of role IDs to assign to the member (max 250)",
+						"description": "Array of role IDs to assign to the member (max 250). Roles that belong to a bot stay on the member when left out and can't be added",
 						"maxItems": 250,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/SnowflakeType"}
@@ -47308,6 +47395,16 @@
 					{"name": "BANNER_UNSET", "value": "2", "description": "Guild member banner is unset"}
 				]
 			},
+			"GuildRoleTags": {
+				"type": "object",
+				"properties": {
+					"bot_id": {
+						"description": "The ID of the bot this role belongs to",
+						"$ref": "#/components/schemas/SnowflakeStringType"
+					}
+				},
+				"additionalProperties": false
+			},
 			"GuildSelfAssignableRoleSectionResponse": {
 				"type": "object",
 				"properties": {
@@ -50785,6 +50882,8 @@
 					"CANNOT_CHANGE_CHANNEL_TYPE",
 					"STAGE_CHANNELS_UNAVAILABLE",
 					"SELF_ASSIGNABLE_ROLES_UNAVAILABLE",
+					"MANAGED_ROLE_CANNOT_BE_ASSIGNED",
+					"MANAGED_ROLE_CANNOT_BE_DELETED",
 					"STAGE_CLIENT_UNSUPPORTED",
 					"STAGE_UNAVAILABLE",
 					"UNKNOWN_FAVORITE_ITEM",
@@ -51193,7 +51292,9 @@
 					"The request to speak time can't be more than 7 days ahead.",
 					"Voice channels and stages can't be converted into each other.",
 					"Stages aren't available in this community.",
-					"Self-assignable roles aren't available in this community.",
+					"The Roles page isn't available in this community.",
+					"This role belongs to a bot. It can't be added to or removed from members by hand.",
+					"This role belongs to a bot. Remove the bot from the community to delete it.",
 					"Update the app to join stages.",
 					"Stages aren't available right now. Try again in a moment.",
 					"That favorite wasn't found.",

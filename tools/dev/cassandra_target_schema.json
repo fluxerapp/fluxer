@@ -4781,6 +4781,10 @@
 					"type": "int"
 				},
 				{
+					"name": "managed_bot_id",
+					"type": "bigint"
+				},
+				{
 					"name": "version",
 					"type": "int"
 				}

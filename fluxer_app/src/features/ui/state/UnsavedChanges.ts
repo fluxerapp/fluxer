@@ -11,6 +11,7 @@ export interface TabData {
 	resetLabel?: string;
 	saveLabel?: string;
 	saveVariant?: ButtonVariant;
+	onBack?: () => boolean;
 }
 
 class UnsavedChanges {

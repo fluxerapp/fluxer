@@ -187,6 +187,7 @@ const harvestGuildData: ArchiveTaskHandler = async (payload, helpers, attempt) =
 				hoist: r.isHoisted,
 				icon: r.iconHash,
 				unicode_emoji: r.unicodeEmoji,
+				managed: r.isManaged,
 			})),
 			members: members.map((m) => ({
 				user_id: m.userId.toString(),

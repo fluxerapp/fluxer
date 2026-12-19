@@ -11,6 +11,7 @@ import {mapChannelToResponse} from '@app/api/channel/ChannelMappers';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import {UserMessageDeletionService} from '@app/api/channel/services/message/UserMessageDeletionService';
 import type {ConnectionRepository} from '@app/api/connection/ConnectionRepository';
+import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import {IP_BAN_REFRESH_CHANNEL} from '@app/api/constants/IpBan';
 import {EMPTY_USER_ROW} from '@app/api/database/types/UserTypes';
 import {deleteExtensionUserRows} from '@app/api/extension/ExtensionUserData';
@@ -18,6 +19,7 @@ import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRe
 import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
+import type {ManagedBotRoleCleanup} from '@app/api/guild/services/GuildRoleService';
 import {GuildMemberSearchIndexService} from '@app/api/guild/services/member/GuildMemberSearchIndexService';
 import {guildVisitRepository} from '@app/api/guild/visits/GuildVisitorAccess';
 import type {IPurgeQueue} from '@app/api/infrastructure/CachePurgeQueue';
@@ -81,6 +83,7 @@ interface UserDeletionDependencies {
 	adminRepository: AdminRepository;
 	cacheService: ICacheService;
 	emailService: IEmailService;
+	guildService: {readonly roles: ManagedBotRoleCleanup};
 }
 
 async function hasSubscriptionEnded(stripe: Stripe, subscriptionId: string): Promise<boolean> {
@@ -287,6 +290,9 @@ export async function processUserDeletion(
 					event: 'GUILD_MEMBER_REMOVE',
 					data: {user: {id: userId.toString()}},
 				});
+				if (user.isBot) {
+					await deps.guildService.roles.deleteManagedRolesForBot({guildId, botUserId: userId, actorId: SYSTEM_USER_ID});
+				}
 			}
 		} catch (error) {
 			Logger.error({error, userId, guildId}, 'Failed to remove user from guild membership');

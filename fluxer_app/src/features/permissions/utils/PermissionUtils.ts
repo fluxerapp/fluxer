@@ -161,44 +161,62 @@ export function computePermissions(
 		return calculateElevatedPermissions(THREAD_AWARE_ALL_PERMISSIONS, guild, userId, checkElevated);
 	}
 	const member = GuildMembers.getMember(guild.id, userId);
-	const roleEveryone = roles?.[guild.id as keyof typeof roles];
-	let permissions = roleEveryone != null ? roleEveryone.permissions : DEFAULT_PERMISSIONS;
-	if (member != null && roles) {
-		for (const roleId of member.roles) {
-			const role = roles[roleId as keyof typeof roles];
-			if (role !== undefined) {
-				permissions |= role.permissions;
-			}
-		}
+	const permissions = resolveChannelPermissions({
+		everyoneId: guild.id,
+		userId,
+		roleIds: member?.roles ?? [],
+		roles: roles ?? {},
+		overwrites: overwrites ?? null,
+		includeMemberOverwrites: member != null,
+	});
+	return calculateElevatedPermissions(permissions, guild, userId, checkElevated);
+}
+
+interface ChannelPermissionInputs {
+	readonly everyoneId: string;
+	readonly userId: string | null;
+	readonly roleIds: Iterable<string>;
+	readonly roles: Readonly<Record<string, {readonly permissions: bigint}>>;
+	readonly overwrites: Readonly<Record<string, {readonly allow: bigint; readonly deny: bigint}>> | null;
+	readonly includeMemberOverwrites: boolean;
+}
+
+export function resolveChannelPermissions(inputs: ChannelPermissionInputs): bigint {
+	const {everyoneId, userId, roles, overwrites} = inputs;
+	const roleIds = [...inputs.roleIds];
+	const everyone = roles[everyoneId];
+	let permissions = everyone != null ? everyone.permissions : DEFAULT_PERMISSIONS;
+	for (const roleId of roleIds) {
+		const role = roles[roleId];
+		if (role !== undefined) permissions |= role.permissions;
 	}
 	if ((permissions & Permissions.ADMINISTRATOR) === Permissions.ADMINISTRATOR) {
-		permissions = THREAD_AWARE_ALL_PERMISSIONS;
-	} else if (overwrites) {
-		const overwriteEveryone = overwrites[guild.id];
-		if (overwriteEveryone != null) {
-			permissions ^= permissions & overwriteEveryone.deny;
-			permissions |= overwriteEveryone.allow;
-		}
-		if (member != null) {
-			let allow = NONE;
-			let deny = NONE;
-			for (const roleId of member.roles) {
-				const overwriteRole = overwrites[roleId as string];
-				if (overwriteRole != null) {
-					allow |= overwriteRole.allow;
-					deny |= overwriteRole.deny;
-				}
-			}
-			permissions ^= permissions & deny;
-			permissions |= allow;
-			const overwriteMember = overwrites[userId];
-			if (overwriteMember != null) {
-				permissions ^= permissions & overwriteMember.deny;
-				permissions |= overwriteMember.allow;
-			}
+		return THREAD_AWARE_ALL_PERMISSIONS;
+	}
+	if (!overwrites) return permissions;
+	const overwriteEveryone = overwrites[everyoneId];
+	if (overwriteEveryone != null) {
+		permissions ^= permissions & overwriteEveryone.deny;
+		permissions |= overwriteEveryone.allow;
+	}
+	if (!inputs.includeMemberOverwrites) return permissions;
+	let allow = NONE;
+	let deny = NONE;
+	for (const roleId of roleIds) {
+		const overwriteRole = overwrites[roleId];
+		if (overwriteRole != null) {
+			allow |= overwriteRole.allow;
+			deny |= overwriteRole.deny;
 		}
 	}
-	return calculateElevatedPermissions(permissions, guild, userId, checkElevated);
+	permissions ^= permissions & deny;
+	permissions |= allow;
+	const overwriteMember = userId != null ? overwrites[userId] : undefined;
+	if (overwriteMember != null) {
+		permissions ^= permissions & overwriteMember.deny;
+		permissions |= overwriteMember.allow;
+	}
+	return permissions;
 }
 
 export function isRoleHigher(guild: Guild, userId: string, a: Role | null, b: Role | null): boolean {

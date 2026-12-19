@@ -144,7 +144,9 @@ export const GuildMemberUpdateRequest = z.object({
 		.max(MAX_GUILD_ROLES, `Maximum ${MAX_GUILD_ROLES} roles allowed`)
 		.optional()
 		.transform((ids) => (ids ? new Set(ids) : undefined))
-		.describe(`Array of role IDs to assign to the member (max ${MAX_GUILD_ROLES})`),
+		.describe(
+			`Array of role IDs to assign to the member (max ${MAX_GUILD_ROLES}). Roles that belong to a bot stay on the member when left out and can't be added`,
+		),
 	avatar: createBase64ImageType().nullish().describe('Base64-encoded image data for the member guild avatar'),
 	banner: createBase64ImageType().nullish().describe('Base64-encoded image data for the member guild banner'),
 	bio: createStringType(1, MAX_BIO_LENGTH_CEILING)

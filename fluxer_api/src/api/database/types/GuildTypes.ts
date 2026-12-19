@@ -195,6 +195,7 @@ export interface GuildRoleRow {
 	unicode_emoji: string | null;
 	hoist: boolean;
 	mentionable: boolean;
+	managed_bot_id: UserID | null;
 	version: number;
 }
 
@@ -210,6 +211,7 @@ export const GUILD_ROLE_COLUMNS = [
 	'unicode_emoji',
 	'hoist',
 	'mentionable',
+	'managed_bot_id',
 	'version',
 ] as const satisfies ReadonlyArray<keyof GuildRoleRow>;
 

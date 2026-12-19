@@ -6,7 +6,10 @@ import type {GuildReadyData} from '@app/features/gateway/types/GatewayGuildTypes
 import {Guild} from '@app/features/guild/models/Guild';
 import {GuildRole} from '@app/features/guild/models/GuildRole';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
-import type {Guild as WireGuild} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
+import type {
+	GuildSelfAssignableRoleSectionResponse,
+	Guild as WireGuild,
+} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
 import type {GuildRole as WireGuildRole} from '@fluxer/schema/src/domains/guild/GuildRoleSchemas';
 import isEqual from 'lodash/isEqual';
 import {makeAutoObservable} from 'mobx';
@@ -111,6 +114,21 @@ class Guilds {
 			...guild.toJSON(),
 			roles: updatedRoles,
 		});
+	}
+
+	handleSelfAssignableRoleSectionsUpdate(
+		guildId: string,
+		sections: ReadonlyArray<GuildSelfAssignableRoleSectionResponse>,
+	): void {
+		const guild = this.guilds[guildId];
+		if (!guild) {
+			return;
+		}
+		const json = guild.toJSON();
+		if (isEqual(json.self_assignable_role_sections, sections)) {
+			return;
+		}
+		this.guilds[guildId] = new Guild({...json, roles: guild.roles, self_assignable_role_sections: [...sections]});
 	}
 
 	handleGuildRoleCreate({guildId, role}: {guildId: string; role: WireGuildRole}): void {

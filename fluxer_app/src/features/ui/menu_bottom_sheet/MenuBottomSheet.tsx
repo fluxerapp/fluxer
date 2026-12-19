@@ -3,15 +3,19 @@
 import {usePressable} from '@app/features/app/hooks/usePressable';
 import {GO_BACK_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
+import {MENU_SEARCH_MIN_ITEMS, MENU_SEARCH_NO_RESULTS_DESCRIPTOR} from '@app/features/ui/action_menu/MenuSearch';
 import {BottomSheet} from '@app/features/ui/bottom_sheet/BottomSheet';
 import {Slider} from '@app/features/ui/components/Slider';
+import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {CaretLeftIcon, CaretRightIcon} from '@app/features/ui/icons/DirectionalIcons';
 import styles from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet.module.css';
+import {Menu} from '@base-ui/react/menu';
 import {useLingui} from '@lingui/react/macro';
+import {MagnifyingGlassIcon, WarningCircleIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useCallback, useState} from 'react';
+import {useCallback, useMemo, useRef, useState} from 'react';
 
 export type MenuActionEvent =
 	| React.MouseEvent<Element>
@@ -58,6 +62,7 @@ export interface MenuCheckboxType {
 	icon?: React.ReactNode;
 	label: string;
 	subtext?: string;
+	warning?: string;
 	checked: boolean;
 	onChange: (checked: boolean) => void;
 	disabled?: boolean;
@@ -75,6 +80,7 @@ type MenuLeafItem = MenuItemType | MenuSliderType | MenuCheckboxType | MenuRadio
 export type MenuSheetItem = MenuLeafItem | MenuSubmenuItemType;
 
 export interface MenuGroupType {
+	title?: string;
 	items: Array<MenuSheetItem>;
 }
 
@@ -86,7 +92,101 @@ export interface MenuBottomSheetProps {
 	headerContent?: React.ReactNode;
 	showCloseButton?: boolean;
 	fitContent?: boolean;
+	searchPlaceholder?: string;
+	onSearchQueryChange?: (query: string) => void;
+	mutedDanger?: boolean;
 }
+
+const createMenuFilter = Menu.useFilter;
+
+function sheetItemSearchText(item: MenuSheetItem): string {
+	const subtext = 'subtext' in item ? item.subtext : undefined;
+	const warning = 'warning' in item ? item.warning : undefined;
+	return [item.label, subtext, warning].filter(Boolean).join(' ');
+}
+
+function useSheetSearch(
+	groups: Array<MenuGroupType>,
+	placeholder: string | undefined,
+	onQueryChange?: (query: string) => void,
+): {
+	readonly placeholder: string | null;
+	readonly query: string;
+	readonly setQuery: (query: string) => void;
+	readonly groups: Array<MenuGroupType>;
+} {
+	const {i18n} = useLingui();
+	const [query, setQuery] = useState('');
+	const itemCount = groups.reduce((count, group) => count + group.items.length, 0);
+	const enabled = placeholder != null && (onQueryChange != null || itemCount >= MENU_SEARCH_MIN_ITEMS);
+	const changeQuery = useCallback(
+		(next: string) => {
+			setQuery(next);
+			onQueryChange?.(next);
+		},
+		[onQueryChange],
+	);
+	const filter = useMemo(() => createMenuFilter({locale: i18n.locale}), [i18n.locale]);
+	const filtered = useMemo(() => {
+		const trimmed = query.trim();
+		if (!enabled || trimmed === '') return groups;
+		return groups
+			.map((group) => ({
+				...group,
+				items: group.items.filter((item) => filter.contains(item, trimmed, sheetItemSearchText)),
+			}))
+			.filter((group) => group.items.length > 0);
+	}, [enabled, groups, query, filter]);
+	return {placeholder: enabled ? placeholder : null, query, setQuery: changeQuery, groups: filtered};
+}
+
+const MenuSheetSearchField: React.FC<{placeholder: string; query: string; onQueryChange: (query: string) => void}> =
+	observer(({placeholder, query, onQueryChange}) => {
+		const inputRef = useRef<HTMLInputElement>(null);
+		const fieldRef = useRef<HTMLDivElement>(null);
+		return (
+			<FocusRing
+				focusTarget={inputRef}
+				ringTarget={fieldRef}
+				offset={-2}
+				data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.search-focus-ring"
+			>
+				<div
+					ref={fieldRef}
+					className={styles.searchField}
+					data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.search-field"
+				>
+					<MagnifyingGlassIcon
+						className={styles.searchIcon}
+						weight="bold"
+						aria-hidden={true}
+						data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.search-icon"
+					/>
+					<input
+						ref={inputRef}
+						type="search"
+						className={styles.searchInput}
+						placeholder={placeholder}
+						aria-label={placeholder}
+						autoComplete="off"
+						spellCheck={false}
+						value={query}
+						onChange={(event) => onQueryChange(event.target.value)}
+						data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.search-input.change"
+					/>
+				</div>
+			</FocusRing>
+		);
+	});
+
+const MenuSheetNoResults: React.FC = observer(() => {
+	const {i18n} = useLingui();
+	return (
+		<p className={styles.noResults} role="status" data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.no-results">
+			{i18n._(MENU_SEARCH_NO_RESULTS_DESCRIPTOR)}
+		</p>
+	);
+});
 
 const MenuCheckboxItem: React.FC<{item: MenuCheckboxType; isLast: boolean}> = observer(({item, isLast}) => {
 	const {isPressed, pressableProps} = usePressable(item.disabled);
@@ -99,7 +199,12 @@ const MenuCheckboxItem: React.FC<{item: MenuCheckboxType; isLast: boolean}> = ob
 				aria-label={item.label}
 				onClick={() => item.onChange(!item.checked)}
 				disabled={item.disabled}
-				className={clsx(styles.menuItem, item.disabled && styles.disabled, isPressed && styles.pressed)}
+				className={clsx(
+					styles.menuItem,
+					(item.subtext || item.warning) && styles.menuItemStacked,
+					item.disabled && styles.disabled,
+					isPressed && styles.pressed,
+				)}
 				data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.menu-checkbox-item.menu-item.change.button"
 				{...pressableProps}
 			>
@@ -112,7 +217,7 @@ const MenuCheckboxItem: React.FC<{item: MenuCheckboxType; isLast: boolean}> = ob
 						{item.icon}
 					</div>
 				)}
-				{item.subtext ? (
+				{item.subtext || item.warning ? (
 					<div
 						className={styles.labelColumn}
 						data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.menu-checkbox-item.label-column"
@@ -123,12 +228,30 @@ const MenuCheckboxItem: React.FC<{item: MenuCheckboxType; isLast: boolean}> = ob
 						>
 							{item.label}
 						</span>
-						<span
-							className={styles.subtext}
-							data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.menu-checkbox-item.subtext"
-						>
-							{item.subtext}
-						</span>
+						{item.subtext && (
+							<span
+								className={styles.subtext}
+								data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.menu-checkbox-item.subtext"
+							>
+								{item.subtext}
+							</span>
+						)}
+						{item.warning && (
+							<span
+								className={clsx(styles.subtext, styles.subtextWarning)}
+								data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.menu-checkbox-item.warning"
+							>
+								<WarningCircleIcon
+									weight="fill"
+									className={styles.subtextWarningIcon}
+									aria-hidden={true}
+									data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.menu-checkbox-item.warning-icon"
+								/>
+								<span data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.menu-checkbox-item.warning-text">
+									{item.warning}
+								</span>
+							</span>
+						)}
 					</div>
 				) : (
 					<span className={styles.label} data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.menu-checkbox-item.label">
@@ -407,6 +530,11 @@ const MenuGroup: React.FC<{
 }> = observer(({group, isLast = false, onExpandSubmenu}) => {
 	return (
 		<>
+			{group.title != null && (
+				<p className={styles.groupTitle} data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.menu-group.title">
+					{group.title}
+				</p>
+			)}
 			<div
 				className={styles.groupContainer}
 				data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.menu-group.group-container"
@@ -428,11 +556,23 @@ const MenuGroup: React.FC<{
 	);
 });
 export const MenuBottomSheet: React.FC<MenuBottomSheetProps> = observer(
-	({isOpen, onClose, title, groups, headerContent, showCloseButton = false, fitContent = false}) => {
+	({
+		isOpen,
+		onClose,
+		title,
+		groups,
+		headerContent,
+		showCloseButton = false,
+		fitContent = false,
+		searchPlaceholder,
+		onSearchQueryChange,
+		mutedDanger = false,
+	}) => {
 		const {i18n} = useLingui();
 		const snapPoints = fitContent ? [0, 1] : [0, 0.6, 1];
 		const [activeSubmenu, setActiveSubmenu] = useState<MenuSubmenuItemType | null>(null);
 		const hasHeader = Boolean(title || headerContent);
+		const rootSearch = useSheetSearch(groups, searchPlaceholder, onSearchQueryChange);
 		const handleExpandSubmenu = useCallback((item: MenuSubmenuItemType) => {
 			setActiveSubmenu(item);
 		}, []);
@@ -477,7 +617,7 @@ export const MenuBottomSheet: React.FC<MenuBottomSheetProps> = observer(
 						data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.bottom-sheet-content"
 					>
 						<div
-							className={clsx(styles.groupStack, styles.groupStackWithHeader)}
+							className={clsx(styles.groupStack, styles.groupStackWithHeader, mutedDanger && styles.mutedDanger)}
 							data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.group-stack"
 						>
 							{submenuGroups.map((group, index) => (
@@ -514,15 +654,30 @@ export const MenuBottomSheet: React.FC<MenuBottomSheetProps> = observer(
 							{headerContent}
 						</div>
 					)}
+					{rootSearch.placeholder != null && (
+						<MenuSheetSearchField
+							placeholder={rootSearch.placeholder}
+							query={rootSearch.query}
+							onQueryChange={rootSearch.setQuery}
+							data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.search-field"
+						/>
+					)}
 					<div
-						className={clsx(styles.groupStack, hasHeader && styles.groupStackWithHeader)}
+						className={clsx(
+							styles.groupStack,
+							hasHeader && rootSearch.placeholder == null && styles.groupStackWithHeader,
+							mutedDanger && styles.mutedDanger,
+						)}
 						data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.group-stack--2"
 					>
-						{groups.map((group, index) => (
+						{rootSearch.placeholder != null && rootSearch.groups.length === 0 && (
+							<MenuSheetNoResults data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.no-results" />
+						)}
+						{rootSearch.groups.map((group, index) => (
 							<MenuGroup
 								key={index}
 								group={group}
-								isLast={index === groups.length - 1}
+								isLast={index === rootSearch.groups.length - 1}
 								onExpandSubmenu={handleExpandSubmenu}
 								data-flx="ui.menu-bottom-sheet.menu-bottom-sheet.menu-group--2"
 							/>

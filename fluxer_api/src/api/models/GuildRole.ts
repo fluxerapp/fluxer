@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {GuildID, RoleID} from '@app/api/BrandedTypes';
+import type {GuildID, RoleID, UserID} from '@app/api/BrandedTypes';
 import type {GuildRoleRow} from '@app/api/database/types/GuildTypes';
 
 export class GuildRole {
@@ -15,6 +15,7 @@ export class GuildRole {
 	readonly unicodeEmoji: string | null;
 	readonly isHoisted: boolean;
 	readonly isMentionable: boolean;
+	readonly managedBotId: UserID | null;
 	readonly version: number;
 
 	constructor(row: GuildRoleRow) {
@@ -29,7 +30,12 @@ export class GuildRole {
 		this.unicodeEmoji = row.unicode_emoji ?? null;
 		this.isHoisted = row.hoist ?? false;
 		this.isMentionable = row.mentionable ?? false;
+		this.managedBotId = row.managed_bot_id ?? null;
 		this.version = row.version;
+	}
+
+	get isManaged(): boolean {
+		return this.managedBotId !== null;
 	}
 
 	get effectiveHoistPosition(): number {
@@ -49,6 +55,7 @@ export class GuildRole {
 			unicode_emoji: this.unicodeEmoji,
 			hoist: this.isHoisted,
 			mentionable: this.isMentionable,
+			managed_bot_id: this.managedBotId,
 			version: this.version,
 		};
 	}

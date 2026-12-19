@@ -19,6 +19,7 @@ import {mapGuildMemberToResponse} from '@app/api/guild/GuildModel';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {assertNotBannedFromGuild} from '@app/api/guild/services/GuildBanChecks';
 import {getGuildAuth} from '@app/api/guild/services/GuildMfaEnforcement';
+import type {ManagedBotRoleCleanup} from '@app/api/guild/services/GuildRoleService';
 import type {GuildMemberEventService} from '@app/api/guild/services/member/GuildMemberEventService';
 import {
 	type GuildMemberRoleWriteLocks,
@@ -179,6 +180,7 @@ export class GuildMemberOperationsService {
 		private readonly limitConfigService: LimitConfigService,
 		private readonly searchIndexService: GuildMemberSearchIndexService,
 		private readonly cacheService: GuildMemberRoleWriteLocks,
+		private readonly managedBotRoles: ManagedBotRoleCleanup,
 	) {}
 
 	async getMembers(params: {
@@ -464,6 +466,9 @@ export class GuildMemberOperationsService {
 		await this.guildRepository.deleteMember(guildId, targetId);
 		await this.guildRepository.syncMemberCount(guildId);
 		await this.gatewayService.leaveGuild({userId: targetId, guildId});
+		if ((await this.userRepository.findUnique(targetId))?.isBot) {
+			await this.managedBotRoles.deleteManagedRolesForBot({guildId, botUserId: targetId, actorId});
+		}
 		emitGuildMemberRemoved({guildId, userId: targetId, actorId, kind: 'kicked'});
 	}
 
@@ -695,6 +700,9 @@ export class GuildMemberOperationsService {
 			});
 		}
 		await this.gatewayService.leaveGuild({userId, guildId});
+		if (user?.isBot) {
+			await this.managedBotRoles.deleteManagedRolesForBot({guildId, botUserId: userId, actorId: userId});
+		}
 		emitGuildMemberRemoved({guildId, userId, actorId: null, kind: 'left'});
 	}
 

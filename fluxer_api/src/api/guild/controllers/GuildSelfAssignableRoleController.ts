@@ -26,7 +26,7 @@ export function GuildSelfAssignableRoleController(app: HonoApp) {
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
 			description:
-				'Replaces the self-assignable role sections of the guild. Requires the MANAGE_GUILD and MANAGE_ROLES permissions, and either the SELF_ASSIGNABLE_ROLES feature on the guild or the self_assignable_roles experiment for the caller.',
+				"Replaces the self-assignable role sections of the guild. Requires the MANAGE_GUILD and MANAGE_ROLES permissions, and either the SELF_ASSIGNABLE_ROLES feature on the guild or the self_assignable_roles experiment for the caller. Any role except @everyone can be in a section. Problems with single roles fail with INVALID_FORM_BODY and one error per role, for example SELF_ASSIGNABLE_ROLE_ABOVE_EDITOR for a role at or above the caller's highest role that the request adds or shows to more members.",
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;

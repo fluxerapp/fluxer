@@ -25,6 +25,8 @@ interface RadioGroupProps<T> {
 	renderContent?: (option: RadioOption<T>, checked: boolean) => React.ReactNode;
 	optionAlign?: 'start' | 'center';
 	'aria-label'?: string;
+	'aria-labelledby'?: string;
+	'aria-describedby'?: string;
 }
 
 interface RadioOptionItemProps<T> {
@@ -139,6 +141,8 @@ export const RadioGroup = observer(
 		renderContent,
 		optionAlign = 'start',
 		'aria-label': ariaLabel,
+		'aria-labelledby': ariaLabelledBy,
+		'aria-describedby': ariaDescribedBy,
 	}: RadioGroupProps<T>) => {
 		const direction = useDirection();
 		const valueToString = (val: T): string => {
@@ -166,6 +170,8 @@ export const RadioGroup = observer(
 				orientation="vertical"
 				dir={direction}
 				aria-label={ariaLabel}
+				aria-labelledby={ariaLabelledBy}
+				aria-describedby={ariaDescribedBy}
 				data-flx="ui.radio-group.radio-group.group"
 			>
 				{options.map((option) => {

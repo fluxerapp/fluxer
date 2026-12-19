@@ -7,27 +7,28 @@ import {useCallback, useMemo} from 'react';
 
 export function useRoleHierarchy(guild: Guild | null | undefined) {
 	const currentUser = Users.currentUser;
+	const wireGuild = useMemo(() => guild?.toJSON() ?? null, [guild]);
 	const currentUserHighestRole = useMemo(() => {
-		if (!guild || !currentUser) return null;
-		return PermissionUtils.getHighestRole(guild.toJSON(), currentUser.id);
-	}, [guild, currentUser]);
+		if (!wireGuild || !currentUser) return null;
+		return PermissionUtils.getHighestRole(wireGuild, currentUser.id);
+	}, [wireGuild, currentUser]);
 	const canManageRole = useCallback(
 		(role: {id: string; position: number; permissions: bigint}): boolean => {
-			if (!guild || !currentUser) return false;
+			if (!guild || !wireGuild || !currentUser) return false;
 			if (guild.isOwner(currentUser.id)) return true;
 			if (!currentUserHighestRole) return false;
-			return PermissionUtils.isRoleHigher(guild.toJSON(), currentUser.id, currentUserHighestRole, role);
+			return PermissionUtils.isRoleHigher(wireGuild, currentUser.id, currentUserHighestRole, role);
 		},
-		[guild, currentUser, currentUserHighestRole],
+		[guild, wireGuild, currentUser, currentUserHighestRole],
 	);
 	const canManageTarget = useCallback(
 		(targetUserId: string): boolean => {
-			if (!guild || !currentUser) return false;
+			if (!guild || !wireGuild || !currentUser) return false;
 			if (guild.isOwner(currentUser.id)) return true;
 			if (guild.isOwner(targetUserId)) return false;
-			return PermissionUtils.canManageTargetUser(guild.toJSON(), currentUser.id, currentUserHighestRole, targetUserId);
+			return PermissionUtils.canManageTargetUser(wireGuild, currentUser.id, currentUserHighestRole, targetUserId);
 		},
-		[guild, currentUser, currentUserHighestRole],
+		[guild, wireGuild, currentUser, currentUserHighestRole],
 	);
 	return {canManageRole, canManageTarget, currentUserHighestRole};
 }

@@ -18,6 +18,7 @@ pub fn handle(method: String, params: Params) -> Result(Json, RpcError) {
     "guild.list_members" -> list_members(params)
     "guild.list_members_cursor" -> list_members_cursor(params)
     "guild.get_members_with_role" -> members_with_role(params)
+    "guild.get_role_member_counts" -> role_member_counts(params)
     "guild.check_target_member" -> check_target_member(params)
     _ -> evict_visitors(params)
   }
@@ -66,6 +67,12 @@ fn members_with_role(params: Params) -> Result(Json, RpcError) {
   use role <- result.try(rpc_params.role(params, "role_id"))
   infra.answer(guild, inbox.MembersWithRole(role))
   |> result.map_error(fn(_) { RpcFailed("members_with_role_error") })
+}
+
+fn role_member_counts(params: Params) -> Result(Json, RpcError) {
+  use guild <- result.try(rpc_params.guild(params))
+  infra.answer(guild, inbox.RoleMemberCounts)
+  |> result.map_error(fn(_) { RpcFailed("role_member_counts_error") })
 }
 
 fn check_target_member(params: Params) -> Result(Json, RpcError) {

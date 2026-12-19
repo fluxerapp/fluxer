@@ -4,6 +4,12 @@ import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {getBoundaryPadding} from '@app/features/app/hooks/useAntiShiftFloating';
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import styles from '@app/features/ui/action_menu/ContextMenu.module.css';
+import {
+	isMenuSearchEnabled,
+	MenuSearchField,
+	MenuSearchList,
+	MenuSearchRoot,
+} from '@app/features/ui/action_menu/MenuSearch';
 import {Scroller} from '@app/features/ui/components/Scroller';
 import {PortalHostContext, resolvePortalHost, usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
 import type {ContextMenu as ContextMenuType} from '@app/features/ui/state/ContextMenu';
@@ -95,6 +101,9 @@ function createPointAnchor(contextMenu: ContextMenuType): ContextMenuVirtualElem
 	return {
 		getBoundingClientRect() {
 			const {x, y, target} = contextMenu.target;
+			if (contextMenu.config?.anchorToTarget && isContextMenuNodeTarget(target) && target.isConnected) {
+				return target.getBoundingClientRect();
+			}
 			if (contextMenu.config?.trackDynamicPosition && isContextMenuNodeTarget(target) && target.isConnected) {
 				const rect = target.getBoundingClientRect();
 				if (!anchorOffset) {
@@ -141,6 +150,8 @@ const RootContextMenuInner: React.FC<RootContextMenuProps> = observer(({contextM
 	const {i18n} = useLingui();
 	const portalHost = usePortalHost();
 	const [isOpen, setIsOpen] = useState(true);
+	const [searchQuery, setSearchQuery] = useState('');
+	const search = contextMenu.config?.search;
 	const menuElementRef = useRef<HTMLDivElement>(null);
 	const anchor = useMemo(() => createPointAnchor(contextMenu), [contextMenu]);
 	const placement = getPlacementForAlign(contextMenu.config?.align ?? 'top-left');
@@ -238,7 +249,13 @@ const RootContextMenuInner: React.FC<RootContextMenuProps> = observer(({contextM
 	}
 
 	const resolvedPortalHost = resolveContextMenuPortalHost(contextMenu, portalHost);
-	return (
+	const menuContent = (
+		<ReactiveMenuContent
+			render={() => contextMenu.render({onClose: close})}
+			data-flx="ui.action-menu.context-menu.reactive-menu-content"
+		/>
+	);
+	const menu = (
 		<BaseContextMenu.Root open={isOpen} onOpenChange={handleOpenChange} data-flx="ui.action-menu.context-menu.root">
 			<BaseContextMenu.Portal container={resolvedPortalHost} data-flx="ui.action-menu.context-menu.portal">
 				<BaseContextMenu.Backdrop
@@ -253,6 +270,7 @@ const RootContextMenuInner: React.FC<RootContextMenuProps> = observer(({contextM
 					align={placement.align}
 					sideOffset={CONTEXT_MENU_OFFSET}
 					alignOffset={0}
+					collisionAvoidance={contextMenu.config?.collisionAvoidance}
 					collisionPadding={getBoundaryPadding(
 						resolvedPortalHost?.ownerDocument ?? document,
 						CONTEXT_MENU_EDGE_PADDING,
@@ -263,9 +281,9 @@ const RootContextMenuInner: React.FC<RootContextMenuProps> = observer(({contextM
 					<BaseContextMenu.Popup
 						ref={menuElementRef}
 						finalFocus={false}
-						aria-label={i18n._(CONTEXT_MENU_DESCRIPTOR)}
+						aria-label={contextMenu.config?.title ?? i18n._(CONTEXT_MENU_DESCRIPTOR)}
 						data-context-menu-root="true"
-						className={styles.contextMenu}
+						className={clsx(styles.contextMenu, contextMenu.config?.title != null && styles.contextMenuTitled)}
 						onKeyDown={handlePopupKeyDown}
 						onMouseMoveCapture={stopHoverEventWhenWindowCannotUseHover}
 						onMouseOverCapture={stopHoverEventWhenWindowCannotUseHover}
@@ -275,25 +293,49 @@ const RootContextMenuInner: React.FC<RootContextMenuProps> = observer(({contextM
 					>
 						<PortalHostContext.Provider value={resolvedPortalHost}>
 							<ContextMenuCloseContext.Provider value={close}>
-								<Scroller
-									className={styles.menuScroller}
-									contentClassName={styles.menuScrollerContent}
-									overflow="auto"
-									fade={false}
-									key={`context-menu-scroller-${contextMenu.id}`}
-									data-flx="ui.action-menu.context-menu.menu-scroller"
-								>
-									<ReactiveMenuContent
-										render={() => contextMenu.render({onClose: close})}
-										data-flx="ui.action-menu.context-menu.reactive-menu-content"
-									/>
-								</Scroller>
+								{contextMenu.config?.title != null && (
+									<div className={styles.menuTitle} aria-hidden={true} data-flx="ui.action-menu.context-menu.title">
+										{contextMenu.config.title}
+									</div>
+								)}
+								{isMenuSearchEnabled(search) ? (
+									<>
+										<MenuSearchField
+											placeholder={search.placeholder}
+											data-flx="ui.action-menu.context-menu.menu-search-field"
+										/>
+										<MenuSearchList data-flx="ui.action-menu.context-menu.menu-search-list">
+											{menuContent}
+										</MenuSearchList>
+									</>
+								) : (
+									<Scroller
+										className={styles.menuScroller}
+										contentClassName={styles.menuScrollerContent}
+										overflow="auto"
+										fade={false}
+										key={`context-menu-scroller-${contextMenu.id}`}
+										data-flx="ui.action-menu.context-menu.menu-scroller"
+									>
+										{menuContent}
+									</Scroller>
+								)}
 							</ContextMenuCloseContext.Provider>
 						</PortalHostContext.Provider>
 					</BaseContextMenu.Popup>
 				</BaseContextMenu.Positioner>
 			</BaseContextMenu.Portal>
 		</BaseContextMenu.Root>
+	);
+	if (!isMenuSearchEnabled(search)) return menu;
+	return (
+		<MenuSearchRoot
+			query={searchQuery}
+			onQueryChange={setSearchQuery}
+			data-flx="ui.action-menu.context-menu.menu-search-root"
+		>
+			{menu}
+		</MenuSearchRoot>
 	);
 });
 
@@ -650,6 +692,7 @@ export const CheckboxItem = React.forwardRef<HTMLDivElement, CheckboxItemProps>(
 				disabled={disabled}
 				closeOnClick={false}
 				className={clsx(styles.item, styles.checkboxItem, {
+					[styles.checkboxItemWithHint]: hint != null,
 					[styles.disabled]: disabled,
 					[styles.danger]: danger,
 				})}

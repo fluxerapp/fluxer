@@ -18502,7 +18502,8 @@
 											"nullable": true,
 											"description": "The Unicode emoji used as the role icon, or null",
 											"type": "string"
-										}
+										},
+										"managed": {"type": "boolean", "description": "Whether this role belongs to a bot"}
 									},
 									"required": [
 										"id",
@@ -18513,7 +18514,8 @@
 										"hoist",
 										"mentionable",
 										"icon",
-										"unicode_emoji"
+										"unicode_emoji",
+										"managed"
 									],
 									"additionalProperties": false
 								}
@@ -26966,6 +26968,8 @@
 					"CANNOT_CHANGE_CHANNEL_TYPE",
 					"STAGE_CHANNELS_UNAVAILABLE",
 					"SELF_ASSIGNABLE_ROLES_UNAVAILABLE",
+					"MANAGED_ROLE_CANNOT_BE_ASSIGNED",
+					"MANAGED_ROLE_CANNOT_BE_DELETED",
 					"STAGE_CLIENT_UNSUPPORTED",
 					"STAGE_UNAVAILABLE",
 					"UNKNOWN_FAVORITE_ITEM",
@@ -27374,7 +27378,9 @@
 					"The request to speak time can't be more than 7 days ahead.",
 					"Voice channels and stages can't be converted into each other.",
 					"Stages aren't available in this community.",
-					"Self-assignable roles aren't available in this community.",
+					"The Roles page isn't available in this community.",
+					"This role belongs to a bot. It can't be added to or removed from members by hand.",
+					"This role belongs to a bot. Remove the bot from the community to delete it.",
 					"Update the app to join stages.",
 					"Stages aren't available right now. Try again in a moment.",
 					"That favorite wasn't found.",

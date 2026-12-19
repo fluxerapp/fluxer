@@ -366,7 +366,7 @@ export function GuildMemberController(app: HonoApp) {
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
 			description:
-				'Removes a self-assignable role from the current member. Fails with MISSING_PERMISSIONS for other roles unless you have MANAGE_ROLES.',
+				"Removes a self-assignable role from the current member. Removing a role that is in any self-assignable role section always works, also when the member can't use that section anymore. Fails with MISSING_PERMISSIONS for other roles unless you have MANAGE_ROLES.",
 		}),
 		async (ctx) => {
 			const {guild_id, role_id} = ctx.req.valid('param');

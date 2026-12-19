@@ -547,6 +547,7 @@ class RequestServices implements RequestScopedServices {
 			discriminatorService: getDiscriminatorService(),
 			botAuthService: getBotAuthService(),
 			guildRepository: getGuildRepository(),
+			managedBotRoles: this.guildService.roles,
 		});
 		return this.cachedApplicationService;
 	}

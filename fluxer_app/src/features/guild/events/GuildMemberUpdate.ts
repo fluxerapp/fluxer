@@ -3,6 +3,7 @@
 import type {GatewayHandlerContext} from '@app/features/gateway/events/EventRouter';
 import GuildReadState from '@app/features/guild/state/GuildReadState';
 import GuildVerification from '@app/features/guild/state/GuildVerification';
+import RoleMemberCounts from '@app/features/guild/state/RoleMemberCounts';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import MemberPendingEdits from '@app/features/member/state/MemberPendingEdits';
 import MemberSearch from '@app/features/member/state/MemberSearch';
@@ -31,4 +32,5 @@ export function handleGuildMemberUpdate(data: GuildMemberUpdatePayload, _context
 	});
 	GuildVerification.handleGuildMemberUpdate(data.guild_id);
 	MemberSearch.handleMemberUpdate(data.guild_id, data.user.id);
+	RoleMemberCounts.invalidate(data.guild_id);
 }
