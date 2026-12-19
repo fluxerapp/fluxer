@@ -66,16 +66,10 @@ function requireAllowedMetadata(params: {
 	}
 	const animated = metadata.animated ?? false;
 	if (!animated) return metadata;
-	if (getPolicy(kind).animated === 'never' || isAnimatedAvif(metadata)) {
+	if (getPolicy(kind).animated === 'never') {
 		throwInvalidImageFormat(errorPath, kind);
 	}
 	return metadata;
-}
-
-function isAnimatedAvif(metadata: MediaProxyMetadataResponse): boolean {
-	const format = metadata.format.toLowerCase();
-	const contentType = metadata.content_type.toLowerCase();
-	return format === 'avif' || contentType === 'image/avif' || contentType === 'image/avif-sequence';
 }
 
 function throwInvalidImageFormat(errorPath: string, kind: AssetKind): never {
