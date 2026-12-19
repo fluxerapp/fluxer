@@ -20964,6 +20964,11 @@ msgstr "Ẩn ngày mua {premiumProductName}"
 msgid "Hide {productName} button"
 msgstr "Ẩn nút {productName}"
 
+#. Desktop tabs. Menu item that hides the bar of signed-in accounts on the left edge of the window.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Hide account bar"
+msgstr "Ẩn thanh tài khoản"
+
 #. Accessible label for the button that collapses the other accounts section in the inbox.
 #: src/features/messaging/components/popouts/inbox/OtherAccountsInboxSection.tsx
 msgid "Hide activity on other accounts"
@@ -26294,6 +26299,16 @@ msgstr "Di chuyển thành viên"
 #: src/features/auth/components/accounts/account_switcher/AccountSwitcherMessages.ts
 msgid "Move right"
 msgstr "Di chuyển sang phải"
+
+#. Keyboard shortcut label for desktop tabs. Moves the current tab one place to the left in the tab strip.
+#: src/features/input/state/InputKeybind.ts
+msgid "Move tab left"
+msgstr "Di chuyển thẻ sang trái"
+
+#. Keyboard shortcut label for desktop tabs. Moves the current tab one place to the right in the tab strip.
+#: src/features/input/state/InputKeybind.ts
+msgid "Move tab right"
+msgstr "Di chuyển thẻ sang phải"
 
 #. Accessible label of the drag handle in the header of the floating quick CSS editor.
 #: src/features/theme_settings/components/QuickCssWorkspace.tsx
@@ -37253,6 +37268,11 @@ msgstr "Hiển thị huy hiệu đỏ trên biểu tượng ứng dụng khi có
 msgid "Show accent color only, ignoring your global profile"
 msgstr "Chỉ hiển thị màu nhấn, bỏ qua hồ sơ chung của bạn"
 
+#. Desktop tabs. Menu item that shows the bar of signed-in accounts on the left edge of the window again.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Show account bar"
+msgstr "Hiện thanh tài khoản"
+
 #: src/features/user/components/modals/tabs/appearance_tab/ActiveNowTab.tsx
 msgid "Show active now on the home screen"
 msgstr "Hiển thị mục Đang hoạt động trên màn hình chính"
@@ -37644,6 +37664,11 @@ msgstr "Hiển thị tin nhắn cũ nhất trước"
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
 msgid "Show only the more button"
 msgstr "Chỉ hiển thị nút thêm"
+
+#. Keyboard shortcut label for desktop tabs. Shows or hides the bar of signed-in accounts on the left edge of the window.
+#: src/features/input/state/InputKeybind.ts
+msgid "Show or hide account bar"
+msgstr "Hiện hoặc ẩn thanh tài khoản"
 
 #. Tooltip / aria label on the participants-panel toggle in the voice call view (currently hidden).
 #: src/features/voice/components/VoiceCallLayoutContent.tsx
@@ -40485,11 +40510,6 @@ msgstr ""
 msgid "Tabs could not start because Fluxer could not open its storage on this device."
 msgstr "Không thể khởi động thẻ vì Fluxer không mở được bộ nhớ của nó trên thiết bị này."
 
-#. Note under the desktop tabs setting when tabs did not start because the accounts are not yet in the local app storage.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start because your accounts have not finished moving into Fluxer's storage on this device."
-msgstr "Không thể khởi động thẻ vì tài khoản của bạn chưa được chuyển xong vào bộ nhớ của Fluxer trên thiết bị này."
-
 #. Note under the desktop tabs setting when tabs did not start because data from an older app version is still being restored.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 msgid "Tabs could not start because settings from an older version of Fluxer are still waiting to be restored."
@@ -40499,6 +40519,11 @@ msgstr "Không thể khởi động thẻ vì cài đặt từ phiên bản Flux
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 msgid "Tabs could not start because this version of Fluxer does not support them yet. Update Fluxer and try again."
 msgstr "Không thể khởi động thẻ vì phiên bản Fluxer này chưa hỗ trợ. Hãy cập nhật Fluxer rồi thử lại."
+
+#. Note under the desktop tabs setting when tabs did not start because the accounts are not yet in the local app storage.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Tabs could not start because your accounts have not finished moving into Fluxer's storage on this device."
+msgstr "Không thể khởi động thẻ vì tài khoản của bạn chưa được chuyển xong vào bộ nhớ của Fluxer trên thiết bị này."
 
 #. Note under the desktop tabs setting when the setting is on but the app started as a single window.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
@@ -48498,6 +48523,11 @@ msgstr "Bạn có thể hủy quá trình xóa trong vòng 14 ngày"
 msgid "You can change this anytime in your privacy settings, including for each community."
 msgstr "Bạn có thể thay đổi điều này bất kỳ lúc nào trong cài đặt quyền riêng tư của mình, bao gồm cả cho từng cộng đồng."
 
+#. Note under the setup wizard choice of whether usernames are unique. An admin can change it later.
+#: src/features/app/components/setup/SetupIdentitySteps.tsx
+msgid "You can change this later in the admin panel."
+msgstr ""
+
 #. Line after a successful Operator Pass purchase. The linked text opens the Operator Pass tab in the user settings, where the person can change how they show on the Operators' wall and the welcome in #operators. The Operators' wall is the list of Operators on the homepage. Keep #operators as is, it is a channel name. {OPERATOR_PASS_NAME} is a product name and stays untranslated.
 #: src/features/premium/components/operator_pass/checkout/CheckoutDoneStage.tsx
 msgid "You can change your spot on the Operators' wall and your welcome in #operators in <0><1>your {OPERATOR_PASS_NAME} settings</1></0>."
@@ -50365,6 +50395,11 @@ msgstr "Chủ đề của bạn"
 msgid "Your username comes from your sign-in provider."
 msgstr "Tên người dùng của bạn đến từ nhà cung cấp đăng nhập của bạn."
 
+#. Hint under the username field on the sign-in form of an instance where usernames have tags.
+#: src/features/auth/flow/auth_login_core/AuthLoginEmailPasswordForm.tsx
+msgid "Your username, with the tag if it has one, like alex#4821"
+msgstr ""
+
 #. Success toast after removing a community vanity invite URL.
 #: src/features/guild/components/modals/guild_tabs/GuildVanityURLTab.tsx
 msgid "Your vanity URL has been removed."
@@ -50449,18 +50484,3 @@ msgstr "Phóng to"
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
 msgid "Zoom out"
 msgstr "Thu nhỏ"
-
-#. Desktop tabs. Menu item that hides the bar of signed-in accounts on the left edge of the window.
-#: src/features/platform/utils/DesktopLocaleBridge.ts
-msgid "Hide account bar"
-msgstr "Ẩn thanh tài khoản"
-
-#. Desktop tabs. Menu item that shows the bar of signed-in accounts on the left edge of the window again.
-#: src/features/platform/utils/DesktopLocaleBridge.ts
-msgid "Show account bar"
-msgstr "Hiện thanh tài khoản"
-
-#. Keyboard shortcut label for desktop tabs. Shows or hides the bar of signed-in accounts on the left edge of the window.
-#: src/features/input/state/InputKeybind.ts
-msgid "Show or hide account bar"
-msgstr "Hiện hoặc ẩn thanh tài khoản"

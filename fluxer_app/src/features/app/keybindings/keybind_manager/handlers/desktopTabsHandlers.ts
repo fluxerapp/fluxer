@@ -6,6 +6,14 @@ import {getDesktopTabsBridge, isDesktopTabsActive} from '@app/features/desktop_t
 import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
 import {type KeybindCommand, TAB_SLOT_ACTIONS} from '@app/features/input/state/input_keybind/KeybindCommands';
 
+function moveTabVisually(direction: 'left' | 'right'): void {
+	const focused = document.activeElement?.closest<HTMLElement>('[data-location-tab-id]');
+	const id = focused?.dataset.locationTabId ?? LocationTabs.activeId;
+	if (id === null || id === undefined) return;
+	const towardsEnd = (direction === 'right') === (document.documentElement.dir !== 'rtl');
+	LocationTabs.shiftTab(id, towardsEnd ? 1 : -1);
+}
+
 export function registerDesktopTabsKeybindHandlers(host: HandlerHost): void {
 	if (!isDesktopTabsActive()) return;
 	const bindings: Array<[KeybindCommand, () => void]> = [
@@ -20,6 +28,8 @@ export function registerDesktopTabsKeybindHandlers(host: HandlerHost): void {
 				if (active !== null) LocationTabs.togglePin(active.id);
 			},
 		],
+		['tabs_move_left', () => moveTabVisually('left')],
+		['tabs_move_right', () => moveTabVisually('right')],
 		['tabs_toggle_account_bar', () => getDesktopTabsBridge()?.toggleRail()],
 		...TAB_SLOT_ACTIONS.map((action, index): [KeybindCommand, () => void] => [
 			action,

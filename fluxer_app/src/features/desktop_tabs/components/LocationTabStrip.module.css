@@ -97,6 +97,16 @@
 	color: var(--text-secondary);
 	cursor: pointer;
 	user-select: none;
+	touch-action: pan-y;
+	transition: transform 180ms ease;
+}
+
+.tab[data-dragging] {
+	z-index: 1;
+	transition: none;
+	background: var(--background-modifier-selected);
+	color: var(--text-primary);
+	cursor: grabbing;
 }
 
 .tab:hover {

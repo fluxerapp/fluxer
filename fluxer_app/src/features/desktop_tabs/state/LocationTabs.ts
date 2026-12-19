@@ -273,6 +273,20 @@ class LocationTabs {
 		if (tab !== undefined) tab.pinned = !tab.pinned;
 	}
 
+	moveTab(id: string, toIndex: number): void {
+		const from = this.tabs.findIndex((tab) => tab.id === id);
+		if (from === -1) return;
+		const target = Math.max(0, Math.min(this.tabs.length - 1, toIndex));
+		if (target === from) return;
+		const [tab] = this.tabs.splice(from, 1);
+		this.tabs.splice(target, 0, tab);
+	}
+
+	shiftTab(id: string, step: 1 | -1): void {
+		const from = this.tabs.findIndex((tab) => tab.id === id);
+		if (from !== -1) this.moveTab(id, from + step);
+	}
+
 	cycle(step: 1 | -1): void {
 		if (this.tabs.length < 2) return;
 		const index = this.tabs.findIndex((tab) => tab.id === this.activeId);

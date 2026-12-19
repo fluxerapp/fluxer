@@ -20962,6 +20962,11 @@ msgstr "Схаваць дату куплі {premiumProductName}"
 msgid "Hide {productName} button"
 msgstr "Схаваць кнопку {productName}"
 
+#. Desktop tabs. Menu item that hides the bar of signed-in accounts on the left edge of the window.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Hide account bar"
+msgstr "Схаваць панэль уліковых запісаў"
+
 #. Accessible label for the button that collapses the other accounts section in the inbox.
 #: src/features/messaging/components/popouts/inbox/OtherAccountsInboxSection.tsx
 msgid "Hide activity on other accounts"
@@ -26292,6 +26297,16 @@ msgstr "Перамяшчаць удзельнікаў"
 #: src/features/auth/components/accounts/account_switcher/AccountSwitcherMessages.ts
 msgid "Move right"
 msgstr "Перамясціць управа"
+
+#. Keyboard shortcut label for desktop tabs. Moves the current tab one place to the left in the tab strip.
+#: src/features/input/state/InputKeybind.ts
+msgid "Move tab left"
+msgstr "Перамясціць укладку ўлева"
+
+#. Keyboard shortcut label for desktop tabs. Moves the current tab one place to the right in the tab strip.
+#: src/features/input/state/InputKeybind.ts
+msgid "Move tab right"
+msgstr "Перамясціць укладку ўправа"
 
 #. Accessible label of the drag handle in the header of the floating quick CSS editor.
 #: src/features/theme_settings/components/QuickCssWorkspace.tsx
@@ -37251,6 +37266,11 @@ msgstr "Паказваць чырвоны значок на значку пра�
 msgid "Show accent color only, ignoring your global profile"
 msgstr "Паказваць толькі акцэнтны колер, ігнаруючы ваш глабальны профіль"
 
+#. Desktop tabs. Menu item that shows the bar of signed-in accounts on the left edge of the window again.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Show account bar"
+msgstr "Паказаць панэль уліковых запісаў"
+
 #: src/features/user/components/modals/tabs/appearance_tab/ActiveNowTab.tsx
 msgid "Show active now on the home screen"
 msgstr "Паказваць «Цяпер актыўныя» на галоўным экране"
@@ -37642,6 +37662,11 @@ msgstr "Спачатку паказваць найстарэйшыя павед�
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
 msgid "Show only the more button"
 msgstr "Паказваць толькі кнопку «Яшчэ»"
+
+#. Keyboard shortcut label for desktop tabs. Shows or hides the bar of signed-in accounts on the left edge of the window.
+#: src/features/input/state/InputKeybind.ts
+msgid "Show or hide account bar"
+msgstr "Паказаць або схаваць панэль уліковых запісаў"
 
 #. Tooltip / aria label on the participants-panel toggle in the voice call view (currently hidden).
 #: src/features/voice/components/VoiceCallLayoutContent.tsx
@@ -40483,11 +40508,6 @@ msgstr ""
 msgid "Tabs could not start because Fluxer could not open its storage on this device."
 msgstr "Укладкі не запусціліся, бо Fluxer не змог адкрыць сховішча на гэтай прыладзе."
 
-#. Note under the desktop tabs setting when tabs did not start because the accounts are not yet in the local app storage.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start because your accounts have not finished moving into Fluxer's storage on this device."
-msgstr "Укладкі не запусціліся, бо вашы ўліковыя запісы яшчэ не перанесены ў сховішча Fluxer на гэтай прыладзе."
-
 #. Note under the desktop tabs setting when tabs did not start because data from an older app version is still being restored.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 msgid "Tabs could not start because settings from an older version of Fluxer are still waiting to be restored."
@@ -40497,6 +40517,11 @@ msgstr "Укладкі не запусціліся, бо налады са ст�
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 msgid "Tabs could not start because this version of Fluxer does not support them yet. Update Fluxer and try again."
 msgstr "Укладкі не запусціліся, бо гэтая версія Fluxer іх яшчэ не падтрымлівае. Абнавіце Fluxer і паспрабуйце зноў."
+
+#. Note under the desktop tabs setting when tabs did not start because the accounts are not yet in the local app storage.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Tabs could not start because your accounts have not finished moving into Fluxer's storage on this device."
+msgstr "Укладкі не запусціліся, бо вашы ўліковыя запісы яшчэ не перанесены ў сховішча Fluxer на гэтай прыладзе."
 
 #. Note under the desktop tabs setting when the setting is on but the app started as a single window.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
@@ -48496,6 +48521,11 @@ msgstr "Працэс выдалення можна скасаваць на пр�
 msgid "You can change this anytime in your privacy settings, including for each community."
 msgstr "Гэта можна змяніць у любы час у наладах прыватнасці, у тым ліку для кожнай суполкі."
 
+#. Note under the setup wizard choice of whether usernames are unique. An admin can change it later.
+#: src/features/app/components/setup/SetupIdentitySteps.tsx
+msgid "You can change this later in the admin panel."
+msgstr ""
+
 #. Line after a successful Operator Pass purchase. The linked text opens the Operator Pass tab in the user settings, where the person can change how they show on the Operators' wall and the welcome in #operators. The Operators' wall is the list of Operators on the homepage. Keep #operators as is, it is a channel name. {OPERATOR_PASS_NAME} is a product name and stays untranslated.
 #: src/features/premium/components/operator_pass/checkout/CheckoutDoneStage.tsx
 msgid "You can change your spot on the Operators' wall and your welcome in #operators in <0><1>your {OPERATOR_PASS_NAME} settings</1></0>."
@@ -50363,6 +50393,11 @@ msgstr "Вашы тэмы"
 msgid "Your username comes from your sign-in provider."
 msgstr "Ваша імя карыстальніка задае ваш пастаўшчык уваходу."
 
+#. Hint under the username field on the sign-in form of an instance where usernames have tags.
+#: src/features/auth/flow/auth_login_core/AuthLoginEmailPasswordForm.tsx
+msgid "Your username, with the tag if it has one, like alex#4821"
+msgstr ""
+
 #. Success toast after removing a community vanity invite URL.
 #: src/features/guild/components/modals/guild_tabs/GuildVanityURLTab.tsx
 msgid "Your vanity URL has been removed."
@@ -50447,18 +50482,3 @@ msgstr "Павялічыць"
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
 msgid "Zoom out"
 msgstr "Паменшыць"
-
-#. Desktop tabs. Menu item that hides the bar of signed-in accounts on the left edge of the window.
-#: src/features/platform/utils/DesktopLocaleBridge.ts
-msgid "Hide account bar"
-msgstr "Схаваць панэль уліковых запісаў"
-
-#. Desktop tabs. Menu item that shows the bar of signed-in accounts on the left edge of the window again.
-#: src/features/platform/utils/DesktopLocaleBridge.ts
-msgid "Show account bar"
-msgstr "Паказаць панэль уліковых запісаў"
-
-#. Keyboard shortcut label for desktop tabs. Shows or hides the bar of signed-in accounts on the left edge of the window.
-#: src/features/input/state/InputKeybind.ts
-msgid "Show or hide account bar"
-msgstr "Паказаць або схаваць панэль уліковых запісаў"

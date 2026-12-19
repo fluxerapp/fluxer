@@ -20958,6 +20958,11 @@ msgstr "Fshih datën e blerjes së {premiumProductName}"
 msgid "Hide {productName} button"
 msgstr "Fshih butonin {productName}"
 
+#. Desktop tabs. Menu item that hides the bar of signed-in accounts on the left edge of the window.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Hide account bar"
+msgstr "Fshih shiritin e llogarive"
+
 #. Accessible label for the button that collapses the other accounts section in the inbox.
 #: src/features/messaging/components/popouts/inbox/OtherAccountsInboxSection.tsx
 msgid "Hide activity on other accounts"
@@ -26288,6 +26293,16 @@ msgstr "Zhvendos anëtarët"
 #: src/features/auth/components/accounts/account_switcher/AccountSwitcherMessages.ts
 msgid "Move right"
 msgstr "Zhvendos djathtas"
+
+#. Keyboard shortcut label for desktop tabs. Moves the current tab one place to the left in the tab strip.
+#: src/features/input/state/InputKeybind.ts
+msgid "Move tab left"
+msgstr "Lëviz skedën majtas"
+
+#. Keyboard shortcut label for desktop tabs. Moves the current tab one place to the right in the tab strip.
+#: src/features/input/state/InputKeybind.ts
+msgid "Move tab right"
+msgstr "Lëviz skedën djathtas"
 
 #. Accessible label of the drag handle in the header of the floating quick CSS editor.
 #: src/features/theme_settings/components/QuickCssWorkspace.tsx
@@ -37247,6 +37262,11 @@ msgstr "Shfaq një distinktiv të kuq në ikonën e aplikacionit kur ke mesazhe 
 msgid "Show accent color only, ignoring your global profile"
 msgstr "Shfaq vetëm ngjyrën e theksimit, duke shpërfillur profilin global"
 
+#. Desktop tabs. Menu item that shows the bar of signed-in accounts on the left edge of the window again.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Show account bar"
+msgstr "Shfaq shiritin e llogarive"
+
 #: src/features/user/components/modals/tabs/appearance_tab/ActiveNowTab.tsx
 msgid "Show active now on the home screen"
 msgstr "Shfaq „Aktiv tani“ në ekranin kryesor"
@@ -37638,6 +37658,11 @@ msgstr "Shfaq mesazhet më të vjetra në fillim"
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
 msgid "Show only the more button"
 msgstr "Shfaq vetëm butonin „Më shumë“"
+
+#. Keyboard shortcut label for desktop tabs. Shows or hides the bar of signed-in accounts on the left edge of the window.
+#: src/features/input/state/InputKeybind.ts
+msgid "Show or hide account bar"
+msgstr "Shfaq ose fshih shiritin e llogarive"
 
 #. Tooltip / aria label on the participants-panel toggle in the voice call view (currently hidden).
 #: src/features/voice/components/VoiceCallLayoutContent.tsx
@@ -40479,11 +40504,6 @@ msgstr ""
 msgid "Tabs could not start because Fluxer could not open its storage on this device."
 msgstr "Skedat nuk mund të nisnin sepse Fluxer nuk mundi të hapte hapësirën e vet të ruajtjes në këtë pajisje."
 
-#. Note under the desktop tabs setting when tabs did not start because the accounts are not yet in the local app storage.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start because your accounts have not finished moving into Fluxer's storage on this device."
-msgstr "Skedat nuk mund të nisnin sepse llogaritë e tua ende nuk kanë përfunduar së kaluari në hapësirën e ruajtjes së Fluxer në këtë pajisje."
-
 #. Note under the desktop tabs setting when tabs did not start because data from an older app version is still being restored.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 msgid "Tabs could not start because settings from an older version of Fluxer are still waiting to be restored."
@@ -40493,6 +40513,11 @@ msgstr "Skedat nuk mund të nisnin sepse cilësimet nga një version më i vjet�
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 msgid "Tabs could not start because this version of Fluxer does not support them yet. Update Fluxer and try again."
 msgstr "Skedat nuk mund të nisnin sepse ky version i Fluxer ende nuk i mbështet. Përditëso Fluxer dhe provo përsëri."
+
+#. Note under the desktop tabs setting when tabs did not start because the accounts are not yet in the local app storage.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Tabs could not start because your accounts have not finished moving into Fluxer's storage on this device."
+msgstr "Skedat nuk mund të nisnin sepse llogaritë e tua ende nuk kanë përfunduar së kaluari në hapësirën e ruajtjes së Fluxer në këtë pajisje."
 
 #. Note under the desktop tabs setting when the setting is on but the app started as a single window.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
@@ -48492,6 +48517,11 @@ msgstr "Mund ta anulosh procesin e fshirjes brenda 14 ditëve"
 msgid "You can change this anytime in your privacy settings, including for each community."
 msgstr "Mund ta ndryshosh këtë kurdo te cilësimet e privatësisë, edhe për çdo komunitet."
 
+#. Note under the setup wizard choice of whether usernames are unique. An admin can change it later.
+#: src/features/app/components/setup/SetupIdentitySteps.tsx
+msgid "You can change this later in the admin panel."
+msgstr ""
+
 #. Line after a successful Operator Pass purchase. The linked text opens the Operator Pass tab in the user settings, where the person can change how they show on the Operators' wall and the welcome in #operators. The Operators' wall is the list of Operators on the homepage. Keep #operators as is, it is a channel name. {OPERATOR_PASS_NAME} is a product name and stays untranslated.
 #: src/features/premium/components/operator_pass/checkout/CheckoutDoneStage.tsx
 msgid "You can change your spot on the Operators' wall and your welcome in #operators in <0><1>your {OPERATOR_PASS_NAME} settings</1></0>."
@@ -50359,6 +50389,11 @@ msgstr "Temat e tua"
 msgid "Your username comes from your sign-in provider."
 msgstr "Emri yt i përdoruesit vjen nga ofruesi yt i hyrjes."
 
+#. Hint under the username field on the sign-in form of an instance where usernames have tags.
+#: src/features/auth/flow/auth_login_core/AuthLoginEmailPasswordForm.tsx
+msgid "Your username, with the tag if it has one, like alex#4821"
+msgstr ""
+
 #. Success toast after removing a community vanity invite URL.
 #: src/features/guild/components/modals/guild_tabs/GuildVanityURLTab.tsx
 msgid "Your vanity URL has been removed."
@@ -50443,18 +50478,3 @@ msgstr "Zmadho"
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
 msgid "Zoom out"
 msgstr "Zvogëlo"
-
-#. Desktop tabs. Menu item that hides the bar of signed-in accounts on the left edge of the window.
-#: src/features/platform/utils/DesktopLocaleBridge.ts
-msgid "Hide account bar"
-msgstr "Fshih shiritin e llogarive"
-
-#. Desktop tabs. Menu item that shows the bar of signed-in accounts on the left edge of the window again.
-#: src/features/platform/utils/DesktopLocaleBridge.ts
-msgid "Show account bar"
-msgstr "Shfaq shiritin e llogarive"
-
-#. Keyboard shortcut label for desktop tabs. Shows or hides the bar of signed-in accounts on the left edge of the window.
-#: src/features/input/state/InputKeybind.ts
-msgid "Show or hide account bar"
-msgstr "Shfaq ose fshih shiritin e llogarive"

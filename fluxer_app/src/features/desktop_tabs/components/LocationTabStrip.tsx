@@ -8,6 +8,7 @@ import Channels from '@app/features/channel/state/Channels';
 import {getDMDisplayName} from '@app/features/channel/utils/ChannelUtils';
 import {LocationTabContextMenu} from '@app/features/desktop_tabs/components/LocationTabContextMenu';
 import styles from '@app/features/desktop_tabs/components/LocationTabStrip.module.css';
+import {useTabStripMotion} from '@app/features/desktop_tabs/components/useTabStripMotion';
 import {openNewLocationTab, startDesktopTabs} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
 import LocationTabs, {type LocationTab} from '@app/features/desktop_tabs/state/LocationTabs';
 import {desktopVoiceCallSince} from '@app/features/desktop_tabs/state/VoiceLeaseClient';
@@ -485,6 +486,8 @@ const LocationTabItem = observer(function LocationTabItem({tab, active, position
 					onContextMenu={openMenu}
 					onKeyDown={handleKeyDown}
 					data-location-tab-id={tab.id}
+					data-strip-item={tab.id}
+					data-strip-draggable=""
 					data-flx="desktop-tabs.location-tab"
 				>
 					{description.icon}
@@ -664,6 +667,7 @@ export const LocationTabStrip = observer(function LocationTabStrip() {
 		if (activeId !== null) revealTab(tablist.querySelector(`[data-location-tab-id="${CSS.escape(activeId)}"]`));
 		setFade(readOverflowFade(tablist));
 	}, [activeId, layout]);
+	const motion = useTabStripMotion(tabsRef, tabs.map((tab) => tab.id).join(' '), LocationTabs.moveTab);
 	const atCap = tabs.length >= DESKTOP_TABS_MAX_LOCATION_TABS;
 	const labelled = labelledTabIds(tabs, activeId, layout);
 	const newTabButton = (
@@ -732,6 +736,10 @@ export const LocationTabStrip = observer(function LocationTabStrip() {
 					if (event.deltaX !== 0 || tablist.scrollWidth <= tablist.clientWidth) return;
 					tablist.scrollLeft += event.deltaY;
 				}}
+				onPointerDown={motion.onPointerDown}
+				onPointerMove={motion.onPointerMove}
+				onPointerUp={motion.onPointerUp}
+				onPointerCancel={motion.onPointerCancel}
 				onKeyDown={(event) => {
 					const forward = document.documentElement.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
 					const backward = document.documentElement.dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';

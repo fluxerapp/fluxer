@@ -116,6 +116,8 @@ const KEYBIND_COMMAND_VALUES = [
 	'tabs_next',
 	'tabs_prev',
 	'tabs_toggle_pin',
+	'tabs_move_left',
+	'tabs_move_right',
 	'tabs_toggle_account_bar',
 	'tabs_go_to_1',
 	'tabs_go_to_2',

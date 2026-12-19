@@ -291,6 +291,14 @@ const PIN_OR_UNPIN_TAB_DESCRIPTOR = msg({
 	message: 'Pin or unpin tab',
 	comment: 'Keyboard shortcut label for desktop tabs. Pins or unpins the current tab.',
 });
+const MOVE_TAB_LEFT_DESCRIPTOR = msg({
+	message: 'Move tab left',
+	comment: 'Keyboard shortcut label for desktop tabs. Moves the current tab one place to the left in the tab strip.',
+});
+const MOVE_TAB_RIGHT_DESCRIPTOR = msg({
+	message: 'Move tab right',
+	comment: 'Keyboard shortcut label for desktop tabs. Moves the current tab one place to the right in the tab strip.',
+});
 const SHOW_OR_HIDE_ACCOUNT_BAR_DESCRIPTOR = msg({
 	message: 'Show or hide account bar',
 	comment:
@@ -333,6 +341,18 @@ const getDesktopTabsKeybindConfigs = (i18n: KeybindLabelI18n): ReadonlyArray<Key
 			action: 'tabs_toggle_pin',
 			label: i18n._(PIN_OR_UNPIN_TAB_DESCRIPTOR),
 			combo: {key: 'p', ctrlOrMeta: true, shift: true},
+			section: 'navigation',
+		},
+		{
+			action: 'tabs_move_left',
+			label: i18n._(MOVE_TAB_LEFT_DESCRIPTOR),
+			combo: {key: 'PageUp', ctrl: true, shift: true},
+			section: 'navigation',
+		},
+		{
+			action: 'tabs_move_right',
+			label: i18n._(MOVE_TAB_RIGHT_DESCRIPTOR),
+			combo: {key: 'PageDown', ctrl: true, shift: true},
 			section: 'navigation',
 		},
 		{

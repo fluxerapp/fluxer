@@ -20958,6 +20958,11 @@ msgstr "Paslēpt {premiumProductName} iegādes datumu"
 msgid "Hide {productName} button"
 msgstr "Paslēpt {productName} pogu"
 
+#. Desktop tabs. Menu item that hides the bar of signed-in accounts on the left edge of the window.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Hide account bar"
+msgstr "Paslēpt kontu joslu"
+
 #. Accessible label for the button that collapses the other accounts section in the inbox.
 #: src/features/messaging/components/popouts/inbox/OtherAccountsInboxSection.tsx
 msgid "Hide activity on other accounts"
@@ -26288,6 +26293,16 @@ msgstr "Pārvietot dalībniekus"
 #: src/features/auth/components/accounts/account_switcher/AccountSwitcherMessages.ts
 msgid "Move right"
 msgstr "Pārvietot pa labi"
+
+#. Keyboard shortcut label for desktop tabs. Moves the current tab one place to the left in the tab strip.
+#: src/features/input/state/InputKeybind.ts
+msgid "Move tab left"
+msgstr "Pārvietot cilni pa kreisi"
+
+#. Keyboard shortcut label for desktop tabs. Moves the current tab one place to the right in the tab strip.
+#: src/features/input/state/InputKeybind.ts
+msgid "Move tab right"
+msgstr "Pārvietot cilni pa labi"
 
 #. Accessible label of the drag handle in the header of the floating quick CSS editor.
 #: src/features/theme_settings/components/QuickCssWorkspace.tsx
@@ -37247,6 +37262,11 @@ msgstr "Rādīt sarkanu nozīmīti uz lietotnes ikonas, ja ir nelasītas ziņas"
 msgid "Show accent color only, ignoring your global profile"
 msgstr "Rādīt tikai akcenta krāsu, neņemot vērā globālo profilu"
 
+#. Desktop tabs. Menu item that shows the bar of signed-in accounts on the left edge of the window again.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Show account bar"
+msgstr "Rādīt kontu joslu"
+
 #: src/features/user/components/modals/tabs/appearance_tab/ActiveNowTab.tsx
 msgid "Show active now on the home screen"
 msgstr "Rādīt „Aktīvs tagad“ sākuma ekrānā"
@@ -37638,6 +37658,11 @@ msgstr "Rādīt vecākās ziņas vispirms"
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
 msgid "Show only the more button"
 msgstr "Rādīt tikai pogu „Vairāk“"
+
+#. Keyboard shortcut label for desktop tabs. Shows or hides the bar of signed-in accounts on the left edge of the window.
+#: src/features/input/state/InputKeybind.ts
+msgid "Show or hide account bar"
+msgstr "Rādīt vai paslēpt kontu joslu"
 
 #. Tooltip / aria label on the participants-panel toggle in the voice call view (currently hidden).
 #: src/features/voice/components/VoiceCallLayoutContent.tsx
@@ -40479,11 +40504,6 @@ msgstr ""
 msgid "Tabs could not start because Fluxer could not open its storage on this device."
 msgstr "Cilnes nevarēja palaist, jo Fluxer nevarēja atvērt savu krātuvi šajā ierīcē."
 
-#. Note under the desktop tabs setting when tabs did not start because the accounts are not yet in the local app storage.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start because your accounts have not finished moving into Fluxer's storage on this device."
-msgstr "Cilnes nevarēja palaist, jo jūsu kontu pārvietošana uz Fluxer krātuvi šajā ierīcē vēl nav pabeigta."
-
 #. Note under the desktop tabs setting when tabs did not start because data from an older app version is still being restored.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 msgid "Tabs could not start because settings from an older version of Fluxer are still waiting to be restored."
@@ -40493,6 +40513,11 @@ msgstr "Cilnes nevarēja palaist, jo iestatījumi no vecākas Fluxer versijas jo
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 msgid "Tabs could not start because this version of Fluxer does not support them yet. Update Fluxer and try again."
 msgstr "Cilnes nevarēja palaist, jo šī Fluxer versija tās vēl neatbalsta. Atjauniniet Fluxer un mēģiniet vēlreiz."
+
+#. Note under the desktop tabs setting when tabs did not start because the accounts are not yet in the local app storage.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Tabs could not start because your accounts have not finished moving into Fluxer's storage on this device."
+msgstr "Cilnes nevarēja palaist, jo jūsu kontu pārvietošana uz Fluxer krātuvi šajā ierīcē vēl nav pabeigta."
 
 #. Note under the desktop tabs setting when the setting is on but the app started as a single window.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
@@ -48492,6 +48517,11 @@ msgstr "Dzēšanu vari atcelt 14 dienu laikā"
 msgid "You can change this anytime in your privacy settings, including for each community."
 msgstr "To vari jebkurā laikā mainīt privātuma iestatījumos, arī katrai kopienai atsevišķi."
 
+#. Note under the setup wizard choice of whether usernames are unique. An admin can change it later.
+#: src/features/app/components/setup/SetupIdentitySteps.tsx
+msgid "You can change this later in the admin panel."
+msgstr ""
+
 #. Line after a successful Operator Pass purchase. The linked text opens the Operator Pass tab in the user settings, where the person can change how they show on the Operators' wall and the welcome in #operators. The Operators' wall is the list of Operators on the homepage. Keep #operators as is, it is a channel name. {OPERATOR_PASS_NAME} is a product name and stays untranslated.
 #: src/features/premium/components/operator_pass/checkout/CheckoutDoneStage.tsx
 msgid "You can change your spot on the Operators' wall and your welcome in #operators in <0><1>your {OPERATOR_PASS_NAME} settings</1></0>."
@@ -50359,6 +50389,11 @@ msgstr "Tavas tēmas"
 msgid "Your username comes from your sign-in provider."
 msgstr "Tavs lietotājvārds nāk no pierakstīšanās pakalpojuma sniedzēja."
 
+#. Hint under the username field on the sign-in form of an instance where usernames have tags.
+#: src/features/auth/flow/auth_login_core/AuthLoginEmailPasswordForm.tsx
+msgid "Your username, with the tag if it has one, like alex#4821"
+msgstr ""
+
 #. Success toast after removing a community vanity invite URL.
 #: src/features/guild/components/modals/guild_tabs/GuildVanityURLTab.tsx
 msgid "Your vanity URL has been removed."
@@ -50443,18 +50478,3 @@ msgstr "Tuvināt"
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
 msgid "Zoom out"
 msgstr "Tālināt"
-
-#. Desktop tabs. Menu item that hides the bar of signed-in accounts on the left edge of the window.
-#: src/features/platform/utils/DesktopLocaleBridge.ts
-msgid "Hide account bar"
-msgstr "Paslēpt kontu joslu"
-
-#. Desktop tabs. Menu item that shows the bar of signed-in accounts on the left edge of the window again.
-#: src/features/platform/utils/DesktopLocaleBridge.ts
-msgid "Show account bar"
-msgstr "Rādīt kontu joslu"
-
-#. Keyboard shortcut label for desktop tabs. Shows or hides the bar of signed-in accounts on the left edge of the window.
-#: src/features/input/state/InputKeybind.ts
-msgid "Show or hide account bar"
-msgstr "Rādīt vai paslēpt kontu joslu"
