@@ -14068,12 +14068,12 @@ msgid "Customizes the border and banner color on your profile"
 msgstr "Personnalise la couleur de la bordure et de la bannière de votre profil"
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames and pronouns are available for everyone."
-msgstr "La personnalisation de votre avatar, de votre bannière, de votre couleur d’accentuation et de votre bio pour chaque communauté n’est pas activée sur cette instance. Tout le monde peut personnaliser son surnom et ses pronoms dans chaque communauté."
+msgid "Customizing your banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames, avatars, and pronouns are available for everyone."
+msgstr "La personnalisation de votre bannière, de votre couleur d’accentuation et de votre bio pour chaque communauté n’est pas activée sur cette instance. Tout le monde peut personnaliser son surnom, son avatar et ses pronoms dans chaque communauté."
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames and pronouns are free for everyone."
-msgstr "La personnalisation de votre avatar, de votre bannière, de votre couleur d’accentuation et de votre bio pour chaque communauté nécessite {PREMIUM_PRODUCT_NAME}. Tout le monde peut personnaliser gratuitement son surnom et ses pronoms dans chaque communauté."
+msgid "Customizing your banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames, avatars, and pronouns are free for everyone. Animated avatars need {PREMIUM_PRODUCT_NAME}."
+msgstr "La personnalisation de votre bannière, de votre couleur d’accentuation et de votre bio pour chaque communauté nécessite {PREMIUM_PRODUCT_NAME}. Tout le monde peut personnaliser gratuitement son surnom, son avatar et ses pronoms dans chaque communauté. Les avatars animés nécessitent {PREMIUM_PRODUCT_NAME}."
 
 #. Native Edit menu item that cuts the selection to the clipboard. Imperative verb, not the noun.
 #. Textarea right-click context menu item that cuts the selected text.

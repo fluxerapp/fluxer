@@ -14068,12 +14068,12 @@ msgid "Customizes the border and banner color on your profile"
 msgstr "Personaliza el color del borde y del banner de tu perfil"
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames and pronouns are available for everyone."
-msgstr "La personalización de tu avatar, banner, color de énfasis y biografía para comunidades individuales no está activada en esta instancia. Los apodos en comunidades y los pronombres están disponibles para todos."
+msgid "Customizing your banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames, avatars, and pronouns are available for everyone."
+msgstr "La personalización de tu banner, color de énfasis y biografía para comunidades individuales no está activada en esta instancia. Los apodos, avatares y pronombres en comunidades están disponibles para todos."
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames and pronouns are free for everyone."
-msgstr "Personalizar tu avatar, banner, color de énfasis y biografía para comunidades individuales requiere {PREMIUM_PRODUCT_NAME}. Los apodos en comunidades y los pronombres son gratis para todos."
+msgid "Customizing your banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames, avatars, and pronouns are free for everyone. Animated avatars need {PREMIUM_PRODUCT_NAME}."
+msgstr "Personalizar tu banner, color de énfasis y biografía para comunidades individuales requiere {PREMIUM_PRODUCT_NAME}. Los apodos, avatares y pronombres en comunidades son gratis para todos. Los avatares animados requieren {PREMIUM_PRODUCT_NAME}."
 
 #. Native Edit menu item that cuts the selection to the clipboard. Imperative verb, not the noun.
 #. Textarea right-click context menu item that cuts the selected text.

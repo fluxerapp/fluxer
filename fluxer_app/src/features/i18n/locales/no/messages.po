@@ -14068,12 +14068,12 @@ msgid "Customizes the border and banner color on your profile"
 msgstr "Tilpasser rammen og bannerfargen på profilen din"
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames and pronouns are available for everyone."
-msgstr "Det er ikke mulig å tilpasse avatar, banner, aksentfarge og bio for individuelle fellesskap på denne instansen. Kallenavn og pronomen for hvert fellesskap er tilgjengelige for alle."
+msgid "Customizing your banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames, avatars, and pronouns are available for everyone."
+msgstr "Det er ikke mulig å tilpasse banner, aksentfarge og bio for individuelle fellesskap på denne instansen. Kallenavn, avatarer og pronomen for hvert fellesskap er tilgjengelige for alle."
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames and pronouns are free for everyone."
-msgstr "For å tilpasse avatar, banner, aksentfarge og bio for individuelle fellesskap trenger du {PREMIUM_PRODUCT_NAME}. Kallenavn og pronomen for hvert fellesskap er gratis for alle."
+msgid "Customizing your banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames, avatars, and pronouns are free for everyone. Animated avatars need {PREMIUM_PRODUCT_NAME}."
+msgstr "For å tilpasse banner, aksentfarge og bio for individuelle fellesskap trenger du {PREMIUM_PRODUCT_NAME}. Kallenavn, avatarer og pronomen for hvert fellesskap er gratis for alle. Animerte avatarer krever {PREMIUM_PRODUCT_NAME}."
 
 #. Native Edit menu item that cuts the selection to the clipboard. Imperative verb, not the noun.
 #. Textarea right-click context menu item that cuts the selected text.

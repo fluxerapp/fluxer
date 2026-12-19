@@ -585,7 +585,7 @@ export const LIMIT_KEY_METADATA: Record<LimitKey, LimitKeyMetadata> = {
 	feature_animated_avatar: {
 		key: 'feature_animated_avatar',
 		label: 'Animated Avatar',
-		description: 'Allow animated avatar uploads',
+		description: 'Allow animated avatar uploads, globally and per guild',
 		category: 'features',
 		scope: 'user',
 		isToggle: true,
@@ -649,7 +649,7 @@ export const LIMIT_KEY_METADATA: Record<LimitKey, LimitKeyMetadata> = {
 	feature_per_guild_profiles: {
 		key: 'feature_per_guild_profiles',
 		label: 'Per-Guild Profiles',
-		description: 'Different profile per guild',
+		description: 'Different banner, bio and accent colour per guild',
 		category: 'features',
 		scope: 'user',
 		isToggle: true,

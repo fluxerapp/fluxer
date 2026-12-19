@@ -14068,12 +14068,12 @@ msgid "Customizes the border and banner color on your profile"
 msgstr "Menyesuaikan warna bingkai dan banner di profilmu"
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames and pronouns are available for everyone."
-msgstr "Kustomisasi avatar, banner, warna aksen, dan bio untuk masing-masing komunitas tidak diaktifkan di instance ini. Nama panggilan komunitas dan kata ganti tersedia untuk semua orang."
+msgid "Customizing your banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames, avatars, and pronouns are available for everyone."
+msgstr "Kustomisasi banner, warna aksen, dan bio untuk masing-masing komunitas tidak diaktifkan di instance ini. Nama panggilan, avatar, dan kata ganti komunitas tersedia untuk semua orang."
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames and pronouns are free for everyone."
-msgstr "Menyesuaikan avatar, banner, warna aksen, dan bio untuk masing-masing komunitas memerlukan {PREMIUM_PRODUCT_NAME}. Nama panggilan komunitas dan kata ganti gratis untuk semua orang."
+msgid "Customizing your banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames, avatars, and pronouns are free for everyone. Animated avatars need {PREMIUM_PRODUCT_NAME}."
+msgstr "Menyesuaikan banner, warna aksen, dan bio untuk masing-masing komunitas memerlukan {PREMIUM_PRODUCT_NAME}. Nama panggilan, avatar, dan kata ganti komunitas gratis untuk semua orang. Avatar animasi memerlukan {PREMIUM_PRODUCT_NAME}."
 
 #. Native Edit menu item that cuts the selection to the clipboard. Imperative verb, not the noun.
 #. Textarea right-click context menu item that cuts the selected text.

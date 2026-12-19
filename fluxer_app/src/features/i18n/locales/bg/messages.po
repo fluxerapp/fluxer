@@ -14068,12 +14068,12 @@ msgid "Customizes the border and banner color on your profile"
 msgstr "Персонализира цвета на рамката и банера в профила ти"
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames and pronouns are available for everyone."
-msgstr "Персонализирането на аватара, банера, акцентния цвят и биографията ти за отделни общности не е активирано в тази инстанция. Прякорът в общността и местоименията са достъпни за всички."
+msgid "Customizing your banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames, avatars, and pronouns are available for everyone."
+msgstr "Персонализирането на банера, акцентния цвят и биографията ти за отделни общности не е активирано в тази инстанция. Прякорите, аватарите и местоименията в общностите са достъпни за всички."
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames and pronouns are free for everyone."
-msgstr "Персонализирането на аватара, банера, акцентния цвят и биографията ти за отделни общности изисква {PREMIUM_PRODUCT_NAME}. Прякорът в общността и местоименията са безплатни за всички."
+msgid "Customizing your banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames, avatars, and pronouns are free for everyone. Animated avatars need {PREMIUM_PRODUCT_NAME}."
+msgstr "Персонализирането на банера, акцентния цвят и биографията ти за отделни общности изисква {PREMIUM_PRODUCT_NAME}. Прякорите, аватарите и местоименията в общностите са безплатни за всички. Анимираните аватари изискват {PREMIUM_PRODUCT_NAME}."
 
 #. Native Edit menu item that cuts the selection to the clipboard. Imperative verb, not the noun.
 #. Textarea right-click context menu item that cuts the selected text.

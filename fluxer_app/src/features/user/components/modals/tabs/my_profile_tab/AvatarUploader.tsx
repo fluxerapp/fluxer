@@ -323,7 +323,7 @@ export function useChangeAvatarAction({
 			onSelectGif: (gif) => void handleSelectAvatarGif(gif),
 		});
 	}, [canUploadAnimatedAvatar, handlePickAvatarFile, handleSelectAvatarGif, i18n]);
-	return {canUploadAnimatedAvatar, openChangeAvatar: handleAvatarUpload};
+	return {openChangeAvatar: handleAvatarUpload};
 }
 
 export const AvatarUploader = observer(
@@ -340,7 +340,7 @@ export const AvatarUploader = observer(
 		onAvatarModeChange,
 	}: AvatarUploaderProps) => {
 		const {i18n} = useLingui();
-		const {canUploadAnimatedAvatar, openChangeAvatar: handleAvatarUpload} = useChangeAvatarAction({
+		const {openChangeAvatar: handleAvatarUpload} = useChangeAvatarAction({
 			onAvatarChange,
 			requireAnimatedAvatarEntitlement,
 		});
@@ -355,7 +355,7 @@ export const AvatarUploader = observer(
 					value: 'custom' as AvatarMode,
 					name: i18n._(USE_CUSTOM_IMAGE_DESCRIPTOR),
 					desc: i18n._(UPLOAD_A_CUSTOM_AVATAR_FOR_THIS_COMMUNITY_DESCRIPTOR),
-					disabled: !canUploadAnimatedAvatar,
+					disabled: Boolean(disabled),
 				},
 				{
 					value: 'unset' as AvatarMode,
@@ -363,7 +363,7 @@ export const AvatarUploader = observer(
 					desc: i18n._(SHOW_DEFAULT_AVATAR_IGNORING_YOUR_GLOBAL_PROFILE_DESCRIPTOR),
 				},
 			],
-			[canUploadAnimatedAvatar, i18n],
+			[disabled, i18n],
 		);
 		const handleModeChange = useCallback(
 			(mode: AvatarMode) => {
@@ -376,8 +376,7 @@ export const AvatarUploader = observer(
 			[onAvatarModeChange, handleAvatarUpload],
 		);
 		const avatarModeOptions = getAvatarModeOptions();
-		const radioGroupDisabled =
-			disableModeSelection ?? Boolean(disabled && !(isPerGuildProfile && !canUploadAnimatedAvatar));
+		const radioGroupDisabled = disableModeSelection ?? Boolean(disabled);
 		if (isPerGuildProfile && onAvatarModeChange) {
 			return (
 				<div data-flx="user.my-profile-tab.avatar-uploader.div">

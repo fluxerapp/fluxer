@@ -14068,12 +14068,12 @@ msgid "Customizes the border and banner color on your profile"
 msgstr "プロフィール上の枠線とバナーの色をカスタマイズします"
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames and pronouns are available for everyone."
-msgstr "このインスタンスでは、アバター、バナー、アクセントカラー、自己紹介をコミュニティごとにカスタマイズする機能は有効になっていません。コミュニティのニックネームと代名詞はすべての方にご利用いただけます。"
+msgid "Customizing your banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames, avatars, and pronouns are available for everyone."
+msgstr "このインスタンスでは、バナー、アクセントカラー、自己紹介をコミュニティごとにカスタマイズする機能は有効になっていません。コミュニティのニックネーム、アバター、代名詞はすべての方にご利用いただけます。"
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames and pronouns are free for everyone."
-msgstr "アバター、バナー、アクセントカラー、自己紹介をコミュニティごとにカスタマイズするには、{PREMIUM_PRODUCT_NAME}が必要です。コミュニティでのニックネームと代名詞は、どなたでも無料で利用できます。"
+msgid "Customizing your banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames, avatars, and pronouns are free for everyone. Animated avatars need {PREMIUM_PRODUCT_NAME}."
+msgstr "バナー、アクセントカラー、自己紹介をコミュニティごとにカスタマイズするには、{PREMIUM_PRODUCT_NAME}が必要です。コミュニティでのニックネーム、アバター、代名詞は、どなたでも無料で利用できます。アニメーションアバターには{PREMIUM_PRODUCT_NAME}が必要です。"
 
 #. Native Edit menu item that cuts the selection to the clipboard. Imperative verb, not the noun.
 #. Textarea right-click context menu item that cuts the selected text.

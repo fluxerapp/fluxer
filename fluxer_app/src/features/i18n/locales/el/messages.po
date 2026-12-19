@@ -14068,12 +14068,12 @@ msgid "Customizes the border and banner color on your profile"
 msgstr "Προσαρμόζει το χρώμα του περιγράμματος και του banner στο προφίλ σας"
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames and pronouns are available for everyone."
-msgstr "Η προσαρμογή της εικόνας προφίλ, του banner, του χρώματος έμφασης και του βιογραφικού σας για μεμονωμένες κοινότητες δεν είναι ενεργοποιημένη σε αυτήν την εγκατάσταση. Τα ψευδώνυμα κοινότητας και οι αντωνυμίες είναι διαθέσιμα για όλους."
+msgid "Customizing your banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames, avatars, and pronouns are available for everyone."
+msgstr "Η προσαρμογή του banner, του χρώματος έμφασης και του βιογραφικού σας για μεμονωμένες κοινότητες δεν είναι ενεργοποιημένη σε αυτήν την εγκατάσταση. Τα ψευδώνυμα, οι εικόνες προφίλ και οι αντωνυμίες κοινότητας είναι διαθέσιμα για όλους."
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames and pronouns are free for everyone."
-msgstr "Για να προσαρμόσετε την εικόνα προφίλ, το banner, το χρώμα έμφασης και το βιογραφικό σας για κάθε κοινότητα, χρειάζεστε το {PREMIUM_PRODUCT_NAME}. Τα ψευδώνυμα κοινότητας και οι αντωνυμίες είναι δωρεάν για όλους."
+msgid "Customizing your banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames, avatars, and pronouns are free for everyone. Animated avatars need {PREMIUM_PRODUCT_NAME}."
+msgstr "Για να προσαρμόσετε το banner, το χρώμα έμφασης και το βιογραφικό σας για κάθε κοινότητα, χρειάζεστε το {PREMIUM_PRODUCT_NAME}. Τα ψευδώνυμα, οι εικόνες προφίλ και οι αντωνυμίες κοινότητας είναι δωρεάν για όλους. Οι κινούμενες εικόνες προφίλ απαιτούν το {PREMIUM_PRODUCT_NAME}."
 
 #. Native Edit menu item that cuts the selection to the clipboard. Imperative verb, not the noun.
 #. Textarea right-click context menu item that cuts the selected text.

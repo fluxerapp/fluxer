@@ -14062,12 +14062,12 @@ msgid "Customizes the border and banner color on your profile"
 msgstr "Kino-customize ang kulay ng border at banner sa profile mo"
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames and pronouns are available for everyone."
-msgstr "Hindi naka-enable sa instance na ito ang pag-customize ng avatar, banner, accent color at bio mo para sa bawat komunidad. Available sa lahat ang mga nickname at pronouns sa komunidad."
+msgid "Customizing your banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames, avatars, and pronouns are available for everyone."
+msgstr "Hindi naka-enable sa instance na ito ang pag-customize ng banner, accent color at bio mo para sa bawat komunidad. Available sa lahat ang mga nickname, avatar at pronouns sa komunidad."
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames and pronouns are free for everyone."
-msgstr "Kailangan ng {PREMIUM_PRODUCT_NAME} para i-customize ang avatar, banner, accent color at bio mo para sa bawat komunidad. Libre para sa lahat ang mga nickname at pronouns sa komunidad."
+msgid "Customizing your banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames, avatars, and pronouns are free for everyone. Animated avatars need {PREMIUM_PRODUCT_NAME}."
+msgstr "Kailangan ng {PREMIUM_PRODUCT_NAME} para i-customize ang banner, accent color at bio mo para sa bawat komunidad. Libre para sa lahat ang mga nickname, avatar at pronouns sa komunidad. Kailangan ng {PREMIUM_PRODUCT_NAME} para sa mga animated avatar."
 
 #. Native Edit menu item that cuts the selection to the clipboard. Imperative verb, not the noun.
 #. Textarea right-click context menu item that cuts the selected text.

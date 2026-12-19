@@ -14066,12 +14066,12 @@ msgid "Customizes the border and banner color on your profile"
 msgstr "Personaliza a cor do contorno e do banner no teu perfil"
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames and pronouns are available for everyone."
-msgstr "A personalização do avatar, do banner, da cor de destaque e da biografia por comunidade não está ativada nesta instância. As alcunhas e os pronomes por comunidade estão disponíveis para todos."
+msgid "Customizing your banner, accent color, and bio for individual communities is not enabled on this instance. Community nicknames, avatars, and pronouns are available for everyone."
+msgstr "A personalização do banner, da cor de destaque e da biografia por comunidade não está ativada nesta instância. As alcunhas, os avatares e os pronomes por comunidade estão disponíveis para todos."
 
 #: src/features/user/components/modals/tabs/my_profile_tab/PerGuildPremiumUpsell.tsx
-msgid "Customizing your avatar, banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames and pronouns are free for everyone."
-msgstr "A personalização do avatar, do banner, da cor de destaque e da biografia por comunidade requer o {PREMIUM_PRODUCT_NAME}. As alcunhas e os pronomes por comunidade são gratuitos para todos."
+msgid "Customizing your banner, accent color, and bio for individual communities requires {PREMIUM_PRODUCT_NAME}. Community nicknames, avatars, and pronouns are free for everyone. Animated avatars need {PREMIUM_PRODUCT_NAME}."
+msgstr "A personalização do banner, da cor de destaque e da biografia por comunidade requer o {PREMIUM_PRODUCT_NAME}. As alcunhas, os avatares e os pronomes por comunidade são gratuitos para todos. Os avatares animados requerem o {PREMIUM_PRODUCT_NAME}."
 
 #. Native Edit menu item that cuts the selection to the clipboard. Imperative verb, not the noun.
 #. Textarea right-click context menu item that cuts the selected text.
