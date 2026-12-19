@@ -49,7 +49,7 @@
 		"expiry": "Šis kodas galioja {minutes, plural, one {# minutę} few {# minutes} many {# minutės} other {# minučių}}.",
 		"footer_reason": "Gavote šį el. laišką, nes šis adresas buvo įvestas {product_name} pranešimo pagal Skaitmeninių paslaugų aktą formoje.",
 		"intro": "Naudokite šį kodą, kad išsiųstumėte {product_name} savo pranešimą pagal Skaitmeninių paslaugų aktą.",
-		"note": "Jei to neprašėte, galite nekreipti dėmesio į šį el. laišką.",
+		"note": "Jei to neprašėte, galite nekreipti dėmesio į šį el. laišką.\nĮ šį el. laišką atsakyti nereikia.",
 		"signoff": "{product_name} saugos komanda",
 		"subject": "Jūsų {product_name} kodas pranešimui pagal DSA"
 	},
@@ -57,7 +57,7 @@
 		"expiry": "Šis kodas galioja {minutes, plural, one {# minutę} few {# minutes} many {# minutės} other {# minučių}}.",
 		"footer_reason": "Gavote šį el. laišką, nes šis adresas buvo nurodytas kaip naujas {product_name} paskyros el. pašto adresas.",
 		"intro": "Įveskite šį kodą programėlėje, kad patvirtintumėte naują el. pašto adresą.",
-		"note": "Jei to neprašėte, galite nekreipti dėmesio į šį el. laišką.",
+		"note": "Jei to neprašėte, galite nekreipti dėmesio į šį el. laišką.\nĮ šį el. laišką atsakyti nereikia.",
 		"signoff": "{product_name} komanda",
 		"subject": "Patvirtinkite savo naują {product_name} el. pašto adresą"
 	},
@@ -65,7 +65,7 @@
 		"expiry": "Šis kodas galioja {minutes, plural, one {# minutę} few {# minutes} many {# minutės} other {# minučių}}.",
 		"footer_reason": "Gavote šį el. laišką, nes kažkas paprašė pakeisti jūsų {product_name} paskyros el. pašto adresą.",
 		"intro": "Kad pakeistumėte savo {product_name} paskyros el. pašto adresą, įveskite šį kodą programėlėje.",
-		"note": "Jei to neprašėte, nedelsdami pakeiskite slaptažodį.",
+		"note": "Jei to neprašėte, nedelsdami pakeiskite slaptažodį.\nĮ šį el. laišką atsakyti nereikia.",
 		"signoff": "{product_name} komanda",
 		"subject": "Patvirtinkite savo {product_name} el. pašto adreso keitimą"
 	},
@@ -73,9 +73,9 @@
 		"cta": "Atšaukti ir apsaugoti paskyrą",
 		"footer_reason": "Gavote šį el. laišką, nes tai buvo jūsų {product_name} paskyros el. pašto adresas prieš pakeitimą.",
 		"intro": "Jūsų {product_name} paskyros el. pašto adresas buvo pakeistas.",
-		"lead": "Jei to nedarėte, atšaukite pakeitimą ir apsaugokite savo paskyrą.",
+		"lead": "Jei to nedarėte, spustelėkite toliau esantį mygtuką, kad atšauktumėte pakeitimą ir apsaugotumėte savo paskyrą.",
 		"new_email_label": "Naujas el. pašto adresas",
-		"note": "Bus grąžintas ankstesnis el. pašto adresas, būsite atjungti visuose įrenginiuose, dviejų veiksnių autentifikavimas bus išjungtas ir turėsite nustatyti naują slaptažodį.",
+		"note": "Bus grąžintas ankstesnis el. pašto adresas, būsite atjungti visuose įrenginiuose, dviejų veiksnių autentifikavimas bus išjungtas ir turėsite nustatyti naują slaptažodį.\nJei šį pakeitimą atlikote jūs, nieko daryti ir atsakyti į šį el. laišką nereikia.",
 		"signoff": "{product_name} saugos komanda",
 		"subject": "Jūsų {product_name} el. pašto adresas pakeistas"
 	},
@@ -83,8 +83,8 @@
 		"cta": "Patvirtinti el. pašto adresą",
 		"expiry": "Ši nuoroda galioja 24 valandas.",
 		"footer_reason": "Gavote šį el. laišką, nes šis adresas buvo naudojamas {product_name} paskyrai.",
-		"intro": "Patvirtinkite šį el. pašto adresą, kad baigtumėte kurti savo {product_name} paskyrą.",
-		"note": "Jei nekūrėte {product_name} paskyros, galite nekreipti dėmesio į šį el. laišką.",
+		"intro": "Spustelėkite toliau esantį mygtuką, kad patvirtintumėte savo el. pašto adresą ir baigtumėte kurti savo {product_name} paskyrą.",
+		"note": "Jei nekūrėte {product_name} paskyros, galite nekreipti dėmesio į šį el. laišką.\nĮ šį el. laišką atsakyti nereikia.",
 		"signoff": "{product_name} komanda",
 		"subject": "Patvirtinkite savo {product_name} el. pašto adresą"
 	},
@@ -92,7 +92,7 @@
 		"expiry": "Šis kodas galioja {minutes, plural, one {# minutę} few {# minutes} many {# minutės} other {# minučių}}.",
 		"footer_reason": "Gavote šį el. laišką, nes šis adresas buvo pridėtas prie {product_name} paskyros.",
 		"intro": "Įveskite šį kodą programėlėje, kad patvirtintumėte savo el. pašto adresą.",
-		"note": "Niekam nesakykite šio kodo. {product_name} darbuotojai niekada jo neprašys. Jei nepridėjote šio el. pašto adreso prie paskyros, galite nekreipti dėmesio į šį el. laišką.",
+		"note": "Niekam nesakykite šio kodo. {product_name} darbuotojai niekada jo neprašys. Jei nepridėjote šio el. pašto adreso prie paskyros, galite nekreipti dėmesio į šį el. laišką.\nĮ šį el. laišką atsakyti nereikia.",
 		"signoff": "{product_name} komanda",
 		"subject": "Jūsų {product_name} el. pašto patvirtinimo kodas"
 	},
@@ -157,9 +157,9 @@
 		"footer_reason": "Gavote šį el. laišką, nes kažkas bandė prisijungti prie jūsų {product_name} paskyros iš naujo IP adreso.",
 		"intro": "Kažkas bandė prisijungti prie jūsų {product_name} paskyros iš naujo IP adreso.",
 		"ip_label": "IP adresas",
-		"lead": "Jei tai buvote jūs, patvirtinkite šį IP adresą.",
+		"lead": "Jei tai buvote jūs, spustelėkite toliau esantį mygtuką, kad patvirtintumėte šį IP adresą ir baigtumėte prisijungti.",
 		"location_label": "Vieta",
-		"note": "Jei tai buvote ne jūs, nedelsdami pakeiskite slaptažodį.",
+		"note": "Jei tai buvote ne jūs, nedelsdami pakeiskite slaptažodį.\nĮ šį el. laišką atsakyti nereikia.",
 		"signoff": "{product_name} komanda",
 		"subject": "Patvirtinkite prisijungimą prie {product_name} iš naujo IP adreso"
 	},
@@ -167,7 +167,7 @@
 		"expiry": "Šis kodas galioja {minutes, plural, one {# minutę} few {# minutes} many {# minutės} other {# minučių}}.",
 		"footer_reason": "Gavote šį el. laišką, nes kažkas paprašė peržiūrėti jūsų {product_name} paskyros atsarginius kodus.",
 		"intro": "Kad peržiūrėtumėte savo {product_name} atsarginius kodus, įveskite šį kodą programėlėje.",
-		"note": "Jei to neprašėte, gali būti, kad kažkas turi prieigą prie jūsų paskyros. Nedelsdami pakeiskite slaptažodį.",
+		"note": "Jei to neprašėte, gali būti, kad kažkas turi prieigą prie jūsų paskyros. Nedelsdami pakeiskite slaptažodį.\nĮ šį el. laišką atsakyti nereikia.",
 		"signoff": "{product_name} komanda",
 		"subject": "Patvirtinkite prieigą prie savo {product_name} atsarginių kodų"
 	},
@@ -175,7 +175,7 @@
 		"expiry": "Šis kodas galioja {minutes, plural, one {# minutę} few {# minutes} many {# minutės} other {# minučių}}.",
 		"footer_reason": "Gavote šį el. laišką, nes kažkas paprašė pakeisti jūsų {product_name} paskyros slaptažodį.",
 		"intro": "Kad pakeistumėte savo {product_name} slaptažodį, įveskite šį kodą programėlėje.",
-		"note": "Jei to neprašėte, gali būti, kad kažkas turi prieigą prie jūsų paskyros. Nedelsdami pakeiskite slaptažodį ir įjunkite dviejų veiksnių autentifikavimą.",
+		"note": "Jei to neprašėte, gali būti, kad kažkas turi prieigą prie jūsų paskyros. Nedelsdami pakeiskite slaptažodį ir įjunkite dviejų veiksnių autentifikavimą.\nĮ šį el. laišką atsakyti nereikia.",
 		"signoff": "{product_name} komanda",
 		"subject": "Patvirtinkite savo {product_name} slaptažodžio keitimą"
 	},
@@ -183,10 +183,10 @@
 		"cta": "Nustatyti naują slaptažodį",
 		"expiry": "Ši nuoroda galioja 1 valandą.",
 		"footer_reason": "Gavote šį el. laišką, nes buvo paprašyta iš naujo nustatyti jūsų {product_name} paskyros slaptažodį.",
-		"intro": "Paprašėte iš naujo nustatyti savo {product_name} slaptažodį.",
+		"intro": "Paprašėte iš naujo nustatyti savo {product_name} slaptažodį. Spustelėkite toliau esantį mygtuką, kad nustatytumėte naują.",
 		"ip_label": "IP adresas",
 		"location_label": "Vieta",
-		"note": "Jei to neprašėte, galite nekreipti dėmesio į šį el. laišką.",
+		"note": "Jei to neprašėte, galite nekreipti dėmesio į šį el. laišką.\nĮ šį el. laišką atsakyti nereikia.",
 		"signoff": "{product_name} komanda",
 		"subject": "Iš naujo nustatykite savo {product_name} slaptažodį"
 	},
@@ -360,7 +360,7 @@
 		"expiry": "Šis kodas galioja {minutes, plural, one {# minutę} few {# minutes} many {# minutės} other {# minučių}}.",
 		"footer_reason": "Gavote šį el. laišką, nes jūsų {product_name} paskyros pakeitimui reikėjo patvirtinimo kodo.",
 		"intro": "Prieš keisdami paskyrą, įveskite šį kodą programėlėje ir patvirtinkite, kad tai jūs.",
-		"note": "Niekam nesakykite šio kodo. {product_name} darbuotojai niekada jo neprašys. Jei jo neprašėte, gali būti, kad kažkas naudojasi jūsų paskyra. Atsijunkite nuo visų seansų ir patikrinkite paskyros saugą.",
+		"note": "Niekam nesakykite šio kodo. {product_name} darbuotojai niekada jo neprašys. Jei jo neprašėte, gali būti, kad kažkas naudojasi jūsų paskyra. Atsijunkite nuo visų seansų ir patikrinkite paskyros saugą.\nĮ šį el. laišką atsakyti nereikia.",
 		"signoff": "{product_name} komanda",
 		"subject": "Jūsų {product_name} patvirtinimo kodas"
 	},
@@ -400,7 +400,7 @@
 	"self_deletion_scheduled": {
 		"footer_reason": "Gavote šį el. laišką, nes paprašėte ištrinti savo {product_name} paskyrą.",
 		"intro": "Kaip prašėte, jūsų {product_name} paskyrą ištrinsime {deletionDate, date, long}.",
-		"note": "Jei to neprašėte, prisijunkite iki tos dienos, kad atšauktumėte ištrynimą, ir pakeiskite slaptažodį.",
+		"note": "Jei to neprašėte, prisijunkite iki tos dienos, kad atšauktumėte ištrynimą, ir pakeiskite slaptažodį.\nJei to prašėte jūs, nieko daryti ir atsakyti į šį el. laišką nereikia.",
 		"signoff": "{product_name} komanda",
 		"subject": "Jūsų {product_name} paskyra bus ištrinta {deletionDate, date, long}"
 	},
@@ -410,7 +410,7 @@
 		"footer_reason": "Gavote šį el. laišką, nes kažkas paprašė prisijungti prie {product_name} šiuo adresu.",
 		"intro": "Naudokite šį kodą, kad prisijungtumėte prie {product_name}.",
 		"location_label": "Užklausa iš",
-		"note": "Niekam nesakykite šio kodo. {product_name} darbuotojai niekada jo neprašys. Jei nebandėte prisijungti, galite nekreipti dėmesio į šį el. laišką.",
+		"note": "Niekam nesakykite šio kodo. {product_name} darbuotojai niekada jo neprašys. Jei nebandėte prisijungti, galite nekreipti dėmesio į šį el. laišką.\nĮ šį el. laišką atsakyti nereikia.",
 		"signoff": "{product_name} komanda",
 		"subject": "Jūsų {product_name} prisijungimo kodas"
 	},
@@ -420,7 +420,7 @@
 		"footer_reason": "Gavote šį el. laišką, nes kažkas paprašė sukurti {product_name} paskyrą šiuo adresu.",
 		"intro": "Naudokite šį kodą, kad baigtumėte kurti savo {product_name} paskyrą.",
 		"location_label": "Užklausa iš",
-		"note": "Niekam nesakykite šio kodo. {product_name} darbuotojai niekada jo neprašys. Jei nebandėte kurti paskyros, galite nekreipti dėmesio į šį el. laišką.",
+		"note": "Niekam nesakykite šio kodo. {product_name} darbuotojai niekada jo neprašys. Jei nebandėte kurti paskyros, galite nekreipti dėmesio į šį el. laišką.\nĮ šį el. laišką atsakyti nereikia.",
 		"signoff": "{product_name} komanda",
 		"subject": "Jūsų {product_name} registracijos kodas"
 	}

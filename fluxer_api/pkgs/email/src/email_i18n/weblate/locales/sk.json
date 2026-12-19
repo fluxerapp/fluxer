@@ -49,7 +49,7 @@
 		"expiry": "Platnosť tohto kódu vyprší o {minutes, plural, one {# minútu} few {# minúty} many {# minúty} other {# minút}}.",
 		"footer_reason": "Tento e-mail ti prišiel, pretože táto adresa bola zadaná vo formulári na nahlásenie podľa aktu o digitálnych službách v {product_name}.",
 		"intro": "Týmto kódom odošleš nahlásenie podľa aktu o digitálnych službách do {product_name}.",
-		"note": "Ak to nebola tvoja žiadosť, môžeš tento e-mail ignorovať.",
+		"note": "Ak to nebola tvoja žiadosť, môžeš tento e-mail ignorovať.\nNa tento e-mail nemusíš odpovedať.",
 		"signoff": "Bezpečnostný tím {product_name}",
 		"subject": "Tvoj kód pre {product_name} na nahlásenie podľa DSA"
 	},
@@ -57,7 +57,7 @@
 		"expiry": "Platnosť tohto kódu vyprší o {minutes, plural, one {# minútu} few {# minúty} many {# minúty} other {# minút}}.",
 		"footer_reason": "Tento e-mail ti prišiel, pretože táto adresa bola zadaná ako nový e-mail pre účet {product_name}.",
 		"intro": "Zadaj tento kód v aplikácii a potvrď tak svoju novú e-mailovú adresu.",
-		"note": "Ak to nebola tvoja žiadosť, môžeš tento e-mail ignorovať.",
+		"note": "Ak to nebola tvoja žiadosť, môžeš tento e-mail ignorovať.\nNa tento e-mail nemusíš odpovedať.",
 		"signoff": "Tím {product_name}",
 		"subject": "Potvrď svoju novú e-mailovú adresu pre {product_name}"
 	},
@@ -65,7 +65,7 @@
 		"expiry": "Platnosť tohto kódu vyprší o {minutes, plural, one {# minútu} few {# minúty} many {# minúty} other {# minút}}.",
 		"footer_reason": "Tento e-mail ti prišiel, pretože niekto požiadal o zmenu e-mailovej adresy tvojho účtu {product_name}.",
 		"intro": "Ak chceš zmeniť e-mailovú adresu svojho účtu {product_name}, zadaj tento kód v aplikácii.",
-		"note": "Ak to nebola tvoja žiadosť, hneď si zmeň heslo.",
+		"note": "Ak to nebola tvoja žiadosť, hneď si zmeň heslo.\nNa tento e-mail nemusíš odpovedať.",
 		"signoff": "Tím {product_name}",
 		"subject": "Potvrď zmenu e-mailu v {product_name}"
 	},
@@ -73,9 +73,9 @@
 		"cta": "Vrátiť zmenu a zabezpečiť účet",
 		"footer_reason": "Tento e-mail ti prišiel, pretože to bola e-mailová adresa tvojho účtu {product_name} pred zmenou.",
 		"intro": "E-mailová adresa tvojho účtu {product_name} bola zmenená.",
-		"lead": "Ak o tejto zmene nič nevieš, vráť ju späť a zabezpeč svoj účet.",
+		"lead": "Ak o tejto zmene nič nevieš, kliknutím na tlačidlo nižšie ju vrátiš späť a zabezpečíš svoj účet.",
 		"new_email_label": "Nová e-mailová adresa",
-		"note": "Obnoví sa tým tvoja predchádzajúca e-mailová adresa, odhlásiš sa zo všetkých zariadení, vypne sa dvojfaktorové overenie a zobrazí sa výzva na nastavenie nového hesla.",
+		"note": "Obnoví sa tým tvoja predchádzajúca e-mailová adresa, odhlásiš sa zo všetkých zariadení, vypne sa dvojfaktorové overenie a zobrazí sa výzva na nastavenie nového hesla.\nAk je táto zmena od teba, nemusíš nič robiť ani na tento e-mail odpovedať.",
 		"signoff": "Bezpečnostný tím {product_name}",
 		"subject": "E-mailová adresa tvojho účtu {product_name} bola zmenená"
 	},
@@ -83,8 +83,8 @@
 		"cta": "Potvrdiť e-mailovú adresu",
 		"expiry": "Platnosť tohto odkazu vyprší o 24 hodín.",
 		"footer_reason": "Tento e-mail ti prišiel, pretože táto adresa bola použitá pre účet {product_name}.",
-		"intro": "Potvrď túto e-mailovú adresu a dokonči tak nastavenie svojho účtu {product_name}.",
-		"note": "Ak si účet {product_name} nevytváraš ty, môžeš tento e-mail ignorovať.",
+		"intro": "Kliknutím na tlačidlo nižšie potvrdíš svoju e-mailovú adresu a dokončíš nastavenie svojho účtu {product_name}.",
+		"note": "Ak si účet {product_name} nevytváraš ty, môžeš tento e-mail ignorovať.\nNa tento e-mail nemusíš odpovedať.",
 		"signoff": "Tím {product_name}",
 		"subject": "Potvrď svoju e-mailovú adresu pre {product_name}"
 	},
@@ -92,7 +92,7 @@
 		"expiry": "Platnosť tohto kódu vyprší o {minutes, plural, one {# minútu} few {# minúty} many {# minúty} other {# minút}}.",
 		"footer_reason": "Tento e-mail ti prišiel, pretože táto adresa bola pridaná do účtu {product_name}.",
 		"intro": "Zadaj tento kód v aplikácii a potvrď tak svoju e-mailovú adresu.",
-		"note": "Tento kód nikomu neprezrádzaj. Tím {product_name} ťa oň nikdy nepožiada. Ak túto e-mailovú adresu do žiadneho účtu nepridávaš ty, môžeš tento e-mail ignorovať.",
+		"note": "Tento kód nikomu neprezrádzaj. Tím {product_name} ťa oň nikdy nepožiada. Ak túto e-mailovú adresu do žiadneho účtu nepridávaš ty, môžeš tento e-mail ignorovať.\nNa tento e-mail nemusíš odpovedať.",
 		"signoff": "Tím {product_name}",
 		"subject": "Tvoj kód na potvrdenie e-mailu pre {product_name}"
 	},
@@ -157,9 +157,9 @@
 		"footer_reason": "Tento e-mail ti prišiel, pretože sa niekto pokúsil prihlásiť do tvojho účtu {product_name} z novej IP adresy.",
 		"intro": "Niekto sa pokúsil prihlásiť do tvojho účtu {product_name} z novej IP adresy.",
 		"ip_label": "IP adresa",
-		"lead": "Ak to bolo tvoje prihlásenie, autorizuj túto IP adresu.",
+		"lead": "Ak to bolo tvoje prihlásenie, kliknutím na tlačidlo nižšie autorizuješ túto IP adresu a dokončíš prihlásenie.",
 		"location_label": "Poloha",
-		"note": "Ak to nebolo tvoje prihlásenie, hneď si zmeň heslo.",
+		"note": "Ak to nebolo tvoje prihlásenie, hneď si zmeň heslo.\nNa tento e-mail nemusíš odpovedať.",
 		"signoff": "Tím {product_name}",
 		"subject": "Autorizuj prihlásenie do {product_name} z novej IP adresy"
 	},
@@ -167,7 +167,7 @@
 		"expiry": "Platnosť tohto kódu vyprší o {minutes, plural, one {# minútu} few {# minúty} many {# minúty} other {# minút}}.",
 		"footer_reason": "Tento e-mail ti prišiel, pretože niekto požiadal o zobrazenie záložných kódov tvojho účtu {product_name}.",
 		"intro": "Ak si chceš pozrieť záložné kódy pre {product_name}, zadaj tento kód v aplikácii.",
-		"note": "Ak to nebola tvoja žiadosť, niekto môže mať prístup k tvojmu účtu. Hneď si zmeň heslo.",
+		"note": "Ak to nebola tvoja žiadosť, niekto môže mať prístup k tvojmu účtu. Hneď si zmeň heslo.\nNa tento e-mail nemusíš odpovedať.",
 		"signoff": "Tím {product_name}",
 		"subject": "Potvrď prístup k záložným kódom pre {product_name}"
 	},
@@ -175,7 +175,7 @@
 		"expiry": "Platnosť tohto kódu vyprší o {minutes, plural, one {# minútu} few {# minúty} many {# minúty} other {# minút}}.",
 		"footer_reason": "Tento e-mail ti prišiel, pretože niekto požiadal o zmenu hesla tvojho účtu {product_name}.",
 		"intro": "Ak chceš zmeniť heslo v {product_name}, zadaj tento kód v aplikácii.",
-		"note": "Ak to nebola tvoja žiadosť, niekto môže mať prístup k tvojmu účtu. Hneď si zmeň heslo a zapni dvojfaktorové overenie.",
+		"note": "Ak to nebola tvoja žiadosť, niekto môže mať prístup k tvojmu účtu. Hneď si zmeň heslo a zapni dvojfaktorové overenie.\nNa tento e-mail nemusíš odpovedať.",
 		"signoff": "Tím {product_name}",
 		"subject": "Potvrď zmenu hesla v {product_name}"
 	},
@@ -183,10 +183,10 @@
 		"cta": "Nastaviť nové heslo",
 		"expiry": "Platnosť tohto odkazu vyprší o 1 hodinu.",
 		"footer_reason": "Tento e-mail ti prišiel, pretože pre tvoj účet {product_name} prišla žiadosť o obnovenie hesla.",
-		"intro": "Dostali sme tvoju žiadosť o obnovenie hesla do {product_name}.",
+		"intro": "Dostali sme tvoju žiadosť o obnovenie hesla do {product_name}. Nové heslo si nastavíš kliknutím na tlačidlo nižšie.",
 		"ip_label": "IP adresa",
 		"location_label": "Poloha",
-		"note": "Ak to nebola tvoja žiadosť, môžeš tento e-mail ignorovať.",
+		"note": "Ak to nebola tvoja žiadosť, môžeš tento e-mail ignorovať.\nNa tento e-mail nemusíš odpovedať.",
 		"signoff": "Tím {product_name}",
 		"subject": "Obnov si heslo do {product_name}"
 	},
@@ -360,7 +360,7 @@
 		"expiry": "Platnosť tohto kódu vyprší o {minutes, plural, one {# minútu} few {# minúty} many {# minúty} other {# minút}}.",
 		"footer_reason": "Tento e-mail ti prišiel, pretože zmena v tvojom účte {product_name} vyžadovala potvrdzovací kód.",
 		"intro": "Pred zmenou účtu zadaj tento kód v aplikácii a potvrď tak, že ide o teba.",
-		"note": "Tento kód nikomu neprezrádzaj. Tím {product_name} ťa oň nikdy nepožiada. Ak to nebola tvoja žiadosť, niekto môže používať tvoj účet. Odhlás sa zo všetkých relácií a skontroluj zabezpečenie účtu.",
+		"note": "Tento kód nikomu neprezrádzaj. Tím {product_name} ťa oň nikdy nepožiada. Ak to nebola tvoja žiadosť, niekto môže používať tvoj účet. Odhlás sa zo všetkých relácií a skontroluj zabezpečenie účtu.\nNa tento e-mail nemusíš odpovedať.",
 		"signoff": "Tím {product_name}",
 		"subject": "Tvoj potvrdzovací kód pre {product_name}"
 	},
@@ -400,7 +400,7 @@
 	"self_deletion_scheduled": {
 		"footer_reason": "Tento e-mail ti prišiel, pretože prišla tvoja žiadosť o odstránenie účtu {product_name}.",
 		"intro": "Podľa tvojej žiadosti odstránime tvoj účet {product_name} {deletionDate, date, long}.",
-		"note": "Ak to nebola tvoja žiadosť, dovtedy sa prihlás, zruš odstránenie a zmeň si heslo.",
+		"note": "Ak to nebola tvoja žiadosť, dovtedy sa prihlás, zruš odstránenie a zmeň si heslo.\nAk to bola tvoja žiadosť, nemusíš nič robiť ani na tento e-mail odpovedať.",
 		"signoff": "Tím {product_name}",
 		"subject": "Tvoj účet {product_name} bude odstránený {deletionDate, date, long}"
 	},
@@ -410,7 +410,7 @@
 		"footer_reason": "Tento e-mail ti prišiel, pretože niekto požiadal o prihlásenie do {product_name} s touto adresou.",
 		"intro": "Týmto kódom sa prihlásiš do {product_name}.",
 		"location_label": "Vyžiadané z",
-		"note": "Tento kód nikomu neprezrádzaj. Tím {product_name} ťa oň nikdy nepožiada. Ak sa neprihlasuješ ty, môžeš tento e-mail ignorovať.",
+		"note": "Tento kód nikomu neprezrádzaj. Tím {product_name} ťa oň nikdy nepožiada. Ak sa neprihlasuješ ty, môžeš tento e-mail ignorovať.\nNa tento e-mail nemusíš odpovedať.",
 		"signoff": "Tím {product_name}",
 		"subject": "Tvoj prihlasovací kód pre {product_name}"
 	},
@@ -420,7 +420,7 @@
 		"footer_reason": "Tento e-mail ti prišiel, pretože niekto požiadal o vytvorenie účtu {product_name} s touto adresou.",
 		"intro": "Týmto kódom dokončíš vytvorenie účtu {product_name}.",
 		"location_label": "Vyžiadané z",
-		"note": "Tento kód nikomu neprezrádzaj. Tím {product_name} ťa oň nikdy nepožiada. Ak si účet nevytváraš ty, môžeš tento e-mail ignorovať.",
+		"note": "Tento kód nikomu neprezrádzaj. Tím {product_name} ťa oň nikdy nepožiada. Ak si účet nevytváraš ty, môžeš tento e-mail ignorovať.\nNa tento e-mail nemusíš odpovedať.",
 		"signoff": "Tím {product_name}",
 		"subject": "Tvoj registračný kód pre {product_name}"
 	}

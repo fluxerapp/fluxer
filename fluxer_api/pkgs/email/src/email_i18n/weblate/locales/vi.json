@@ -49,7 +49,7 @@
 		"expiry": "Mã này sẽ hết hạn sau {minutes, plural, other {# phút}}.",
 		"footer_reason": "Bạn nhận được email này vì địa chỉ này đã được nhập vào biểu mẫu báo cáo Đạo luật Dịch vụ kỹ thuật số trên {product_name}.",
 		"intro": "Dùng mã này để gửi báo cáo theo Đạo luật Dịch vụ kỹ thuật số của bạn đến {product_name}.",
-		"note": "Nếu bạn không yêu cầu việc này, bạn có thể bỏ qua email này.",
+		"note": "Nếu bạn không yêu cầu việc này, bạn có thể bỏ qua email này.\nBạn không cần trả lời email này.",
 		"signoff": "Đội ngũ an toàn {product_name}",
 		"subject": "Mã {product_name} cho báo cáo DSA của bạn"
 	},
@@ -57,7 +57,7 @@
 		"expiry": "Mã này sẽ hết hạn sau {minutes, plural, other {# phút}}.",
 		"footer_reason": "Bạn nhận được email này vì địa chỉ này đã được nhập làm email mới cho tài khoản {product_name}.",
 		"intro": "Nhập mã này trong ứng dụng để xác nhận địa chỉ email mới của bạn.",
-		"note": "Nếu bạn không yêu cầu việc này, bạn có thể bỏ qua email này.",
+		"note": "Nếu bạn không yêu cầu việc này, bạn có thể bỏ qua email này.\nBạn không cần trả lời email này.",
 		"signoff": "Đội ngũ {product_name}",
 		"subject": "Xác nhận địa chỉ email mới của bạn trên {product_name}"
 	},
@@ -65,7 +65,7 @@
 		"expiry": "Mã này sẽ hết hạn sau {minutes, plural, other {# phút}}.",
 		"footer_reason": "Bạn nhận được email này vì có người đã yêu cầu thay đổi địa chỉ email trên tài khoản {product_name} của bạn.",
 		"intro": "Để thay đổi địa chỉ email trên tài khoản {product_name} của bạn, hãy nhập mã này trong ứng dụng.",
-		"note": "Nếu bạn không yêu cầu việc này, hãy đổi mật khẩu ngay.",
+		"note": "Nếu bạn không yêu cầu việc này, hãy đổi mật khẩu ngay.\nBạn không cần trả lời email này.",
 		"signoff": "Đội ngũ {product_name}",
 		"subject": "Xác nhận thay đổi email của bạn trên {product_name}"
 	},
@@ -73,9 +73,9 @@
 		"cta": "Hoàn tác và bảo vệ tài khoản",
 		"footer_reason": "Bạn nhận được email này vì đây là địa chỉ email trên tài khoản {product_name} của bạn trước khi thay đổi.",
 		"intro": "Địa chỉ email trên tài khoản {product_name} của bạn đã được thay đổi.",
-		"lead": "Nếu bạn không thực hiện việc này, hãy hoàn tác thay đổi và bảo vệ tài khoản của bạn.",
+		"lead": "Nếu bạn không thực hiện việc này, hãy nhấn vào nút bên dưới để hoàn tác thay đổi và bảo vệ tài khoản của bạn.",
 		"new_email_label": "Địa chỉ email mới",
-		"note": "Thao tác này sẽ khôi phục địa chỉ email trước đây của bạn, đăng xuất bạn khỏi mọi nơi, tắt xác thực hai yếu tố và yêu cầu bạn đặt mật khẩu mới.",
+		"note": "Thao tác này sẽ khôi phục địa chỉ email trước đây của bạn, đăng xuất bạn khỏi mọi nơi, tắt xác thực hai yếu tố và yêu cầu bạn đặt mật khẩu mới.\nNếu bạn đã thực hiện thay đổi này, bạn không cần làm gì cũng như không cần trả lời email này.",
 		"signoff": "Đội ngũ an toàn {product_name}",
 		"subject": "Địa chỉ email {product_name} của bạn đã được thay đổi"
 	},
@@ -83,8 +83,8 @@
 		"cta": "Xác nhận địa chỉ email",
 		"expiry": "Liên kết này sẽ hết hạn sau 24 giờ.",
 		"footer_reason": "Bạn nhận được email này vì địa chỉ này đã được sử dụng cho một tài khoản {product_name}.",
-		"intro": "Xác nhận địa chỉ email này để hoàn tất việc thiết lập tài khoản {product_name} của bạn.",
-		"note": "Nếu bạn không tạo tài khoản {product_name}, bạn có thể bỏ qua email này.",
+		"intro": "Nhấn vào nút bên dưới để xác nhận địa chỉ email và hoàn tất việc thiết lập tài khoản {product_name} của bạn.",
+		"note": "Nếu bạn không tạo tài khoản {product_name}, bạn có thể bỏ qua email này.\nBạn không cần trả lời email này.",
 		"signoff": "Đội ngũ {product_name}",
 		"subject": "Xác nhận địa chỉ email của bạn trên {product_name}"
 	},
@@ -92,7 +92,7 @@
 		"expiry": "Mã này sẽ hết hạn sau {minutes, plural, other {# phút}}.",
 		"footer_reason": "Bạn nhận được email này vì địa chỉ này đã được thêm vào một tài khoản {product_name}.",
 		"intro": "Nhập mã này trong ứng dụng để xác nhận địa chỉ email của bạn.",
-		"note": "Đừng chia sẻ mã này với bất kỳ ai. Nhân viên {product_name} sẽ không bao giờ yêu cầu mã này. Nếu bạn không thêm địa chỉ email này vào tài khoản, bạn có thể bỏ qua email này.",
+		"note": "Đừng chia sẻ mã này với bất kỳ ai. Nhân viên {product_name} sẽ không bao giờ yêu cầu mã này. Nếu bạn không thêm địa chỉ email này vào tài khoản, bạn có thể bỏ qua email này.\nBạn không cần trả lời email này.",
 		"signoff": "Đội ngũ {product_name}",
 		"subject": "Mã xác nhận email {product_name} của bạn"
 	},
@@ -157,9 +157,9 @@
 		"footer_reason": "Bạn nhận được email này vì có người đã thử đăng nhập vào tài khoản {product_name} của bạn từ một địa chỉ IP mới.",
 		"intro": "Có người đã thử đăng nhập vào tài khoản {product_name} của bạn từ một địa chỉ IP mới.",
 		"ip_label": "Địa chỉ IP",
-		"lead": "Nếu đó là bạn, hãy cho phép địa chỉ IP này.",
+		"lead": "Nếu đó là bạn, hãy nhấn vào nút bên dưới để cho phép địa chỉ IP này và hoàn tất đăng nhập.",
 		"location_label": "Vị trí",
-		"note": "Nếu không phải bạn, hãy đổi mật khẩu ngay.",
+		"note": "Nếu không phải bạn, hãy đổi mật khẩu ngay.\nBạn không cần trả lời email này.",
 		"signoff": "Đội ngũ {product_name}",
 		"subject": "Cho phép đăng nhập {product_name} từ một địa chỉ IP mới"
 	},
@@ -167,7 +167,7 @@
 		"expiry": "Mã này sẽ hết hạn sau {minutes, plural, other {# phút}}.",
 		"footer_reason": "Bạn nhận được email này vì có người đã yêu cầu xem mã dự phòng trên tài khoản {product_name} của bạn.",
 		"intro": "Để xem mã dự phòng {product_name} của bạn, hãy nhập mã này trong ứng dụng.",
-		"note": "Nếu bạn không yêu cầu việc này, có thể ai đó đang truy cập được tài khoản của bạn. Hãy đổi mật khẩu ngay.",
+		"note": "Nếu bạn không yêu cầu việc này, có thể ai đó đang truy cập được tài khoản của bạn. Hãy đổi mật khẩu ngay.\nBạn không cần trả lời email này.",
 		"signoff": "Đội ngũ {product_name}",
 		"subject": "Xác nhận quyền truy cập mã dự phòng {product_name} của bạn"
 	},
@@ -175,7 +175,7 @@
 		"expiry": "Mã này sẽ hết hạn sau {minutes, plural, other {# phút}}.",
 		"footer_reason": "Bạn nhận được email này vì có người đã yêu cầu thay đổi mật khẩu trên tài khoản {product_name} của bạn.",
 		"intro": "Để đổi mật khẩu {product_name} của bạn, hãy nhập mã này trong ứng dụng.",
-		"note": "Nếu bạn không yêu cầu việc này, có thể ai đó đang truy cập được tài khoản của bạn. Hãy đổi mật khẩu ngay và bật xác thực hai yếu tố.",
+		"note": "Nếu bạn không yêu cầu việc này, có thể ai đó đang truy cập được tài khoản của bạn. Hãy đổi mật khẩu ngay và bật xác thực hai yếu tố.\nBạn không cần trả lời email này.",
 		"signoff": "Đội ngũ {product_name}",
 		"subject": "Xác nhận thay đổi mật khẩu của bạn trên {product_name}"
 	},
@@ -183,10 +183,10 @@
 		"cta": "Đặt mật khẩu mới",
 		"expiry": "Liên kết này sẽ hết hạn sau 1 giờ.",
 		"footer_reason": "Bạn nhận được email này vì đã có yêu cầu đặt lại mật khẩu cho tài khoản {product_name} của bạn.",
-		"intro": "Bạn đã yêu cầu đặt lại mật khẩu {product_name} của mình.",
+		"intro": "Bạn đã yêu cầu đặt lại mật khẩu {product_name} của mình. Nhấn vào nút bên dưới để đặt mật khẩu mới.",
 		"ip_label": "Địa chỉ IP",
 		"location_label": "Vị trí",
-		"note": "Nếu bạn không yêu cầu việc này, bạn có thể bỏ qua email này.",
+		"note": "Nếu bạn không yêu cầu việc này, bạn có thể bỏ qua email này.\nBạn không cần trả lời email này.",
 		"signoff": "Đội ngũ {product_name}",
 		"subject": "Đặt lại mật khẩu của bạn trên {product_name}"
 	},
@@ -360,7 +360,7 @@
 		"expiry": "Mã này sẽ hết hạn sau {minutes, plural, other {# phút}}.",
 		"footer_reason": "Bạn nhận được email này vì một thay đổi đối với tài khoản {product_name} của bạn yêu cầu mã xác nhận.",
 		"intro": "Nhập mã này trong ứng dụng để xác nhận đó là bạn trước khi thay đổi tài khoản.",
-		"note": "Đừng chia sẻ mã này với bất kỳ ai. Nhân viên {product_name} sẽ không bao giờ yêu cầu mã này. Nếu bạn không yêu cầu mã, có thể ai đó đang dùng tài khoản của bạn. Hãy đăng xuất khỏi mọi phiên và kiểm tra bảo mật tài khoản.",
+		"note": "Đừng chia sẻ mã này với bất kỳ ai. Nhân viên {product_name} sẽ không bao giờ yêu cầu mã này. Nếu bạn không yêu cầu mã, có thể ai đó đang dùng tài khoản của bạn. Hãy đăng xuất khỏi mọi phiên và kiểm tra bảo mật tài khoản.\nBạn không cần trả lời email này.",
 		"signoff": "Đội ngũ {product_name}",
 		"subject": "Mã xác nhận {product_name} của bạn"
 	},
@@ -400,7 +400,7 @@
 	"self_deletion_scheduled": {
 		"footer_reason": "Bạn nhận được email này vì bạn đã yêu cầu xóa tài khoản {product_name} của mình.",
 		"intro": "Theo yêu cầu của bạn, chúng tôi sẽ xóa tài khoản {product_name} của bạn vào {deletionDate, date, long}.",
-		"note": "Nếu bạn không yêu cầu việc này, hãy đăng nhập trước thời điểm đó để hủy, và đổi mật khẩu của bạn.",
+		"note": "Nếu bạn không yêu cầu việc này, hãy đăng nhập trước thời điểm đó để hủy, và đổi mật khẩu của bạn.\nNếu bạn đã yêu cầu, bạn không cần làm gì cũng như không cần trả lời email này.",
 		"signoff": "Đội ngũ {product_name}",
 		"subject": "Tài khoản {product_name} của bạn sẽ bị xóa vào {deletionDate, date, long}"
 	},
@@ -410,7 +410,7 @@
 		"footer_reason": "Bạn nhận được email này vì ai đó đã yêu cầu đăng nhập vào {product_name} bằng địa chỉ này.",
 		"intro": "Dùng mã này để đăng nhập vào {product_name}.",
 		"location_label": "Yêu cầu từ",
-		"note": "Đừng chia sẻ mã này với bất kỳ ai. Nhân viên {product_name} sẽ không bao giờ yêu cầu mã này. Nếu bạn không thử đăng nhập, bạn có thể bỏ qua email này.",
+		"note": "Đừng chia sẻ mã này với bất kỳ ai. Nhân viên {product_name} sẽ không bao giờ yêu cầu mã này. Nếu bạn không thử đăng nhập, bạn có thể bỏ qua email này.\nBạn không cần trả lời email này.",
 		"signoff": "Đội ngũ {product_name}",
 		"subject": "Mã đăng nhập {product_name} của bạn"
 	},
@@ -420,7 +420,7 @@
 		"footer_reason": "Bạn nhận được email này vì ai đó đã yêu cầu tạo tài khoản {product_name} bằng địa chỉ này.",
 		"intro": "Dùng mã này để hoàn tất việc tạo tài khoản {product_name} của bạn.",
 		"location_label": "Yêu cầu từ",
-		"note": "Đừng chia sẻ mã này với bất kỳ ai. Nhân viên {product_name} sẽ không bao giờ yêu cầu mã này. Nếu bạn không thử tạo tài khoản, bạn có thể bỏ qua email này.",
+		"note": "Đừng chia sẻ mã này với bất kỳ ai. Nhân viên {product_name} sẽ không bao giờ yêu cầu mã này. Nếu bạn không thử tạo tài khoản, bạn có thể bỏ qua email này.\nBạn không cần trả lời email này.",
 		"signoff": "Đội ngũ {product_name}",
 		"subject": "Mã đăng ký {product_name} của bạn"
 	}

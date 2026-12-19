@@ -49,7 +49,7 @@
 		"expiry": "Ovaj kod istječe za {minutes, plural, one {# minutu} few {# minute} other {# minuta}}.",
 		"footer_reason": "Ovu ste e-poruku primili jer je ova adresa unesena u obrazac prijave prema Aktu o digitalnim uslugama na platformi {product_name}.",
 		"intro": "Ovim kodom pošaljite platformi {product_name} svoju prijavu prema Aktu o digitalnim uslugama.",
-		"note": "Ako to niste zatražili, možete zanemariti ovu e-poruku.",
+		"note": "Ako to niste zatražili, možete zanemariti ovu e-poruku.\nNa ovu e-poruku ne morate odgovarati.",
 		"signoff": "Sigurnosni tim platforme {product_name}",
 		"subject": "Vaš kod za prijavu prema DSA-u na platformi {product_name}"
 	},
@@ -57,15 +57,15 @@
 		"expiry": "Ovaj kod istječe za {minutes, plural, one {# minutu} few {# minute} other {# minuta}}.",
 		"footer_reason": "Ovu ste e-poruku primili jer je ova adresa unesena kao nova adresa e-pošte za račun na platformi {product_name}.",
 		"intro": "Upišite ovaj kod u aplikaciju kako biste potvrdili svoju novu adresu e-pošte.",
-		"note": "Ako to niste zatražili, možete zanemariti ovu e-poruku.",
+		"note": "Ako to niste zatražili, možete zanemariti ovu e-poruku.\nNa ovu e-poruku ne morate odgovarati.",
 		"signoff": "Tim platforme {product_name}",
 		"subject": "Potvrdite svoju novu adresu e-pošte za {product_name}"
 	},
 	"email_change_original": {
 		"expiry": "Ovaj kod istječe za {minutes, plural, one {# minutu} few {# minute} other {# minuta}}.",
 		"footer_reason": "Ovu ste e-poruku primili jer je netko zatražio promjenu adrese e-pošte na vašem računu na platformi {product_name}.",
-		"intro": "Za promjenu adrese e-pošte na svom računu na platformi {product_name} upišite ovaj kod u aplikaciju.",
-		"note": "Ako to niste zatražili, odmah promijenite lozinku.",
+		"intro": "Upišite ovaj kod u aplikaciju kako biste promijenili adresu e-pošte na svom računu na platformi {product_name}.",
+		"note": "Ako to niste zatražili, odmah promijenite lozinku.\nNa ovu e-poruku ne morate odgovarati.",
 		"signoff": "Tim platforme {product_name}",
 		"subject": "Potvrdite promjenu adrese e-pošte za {product_name}"
 	},
@@ -73,9 +73,9 @@
 		"cta": "Poništi i zaštiti račun",
 		"footer_reason": "Ovu ste e-poruku primili jer je to bila adresa e-pošte na vašem računu na platformi {product_name} prije promjene.",
 		"intro": "Adresa e-pošte na vašem računu na platformi {product_name} promijenjena je.",
-		"lead": "Ako to niste učinili vi, poništite promjenu i zaštitite svoj račun.",
+		"lead": "Ako to niste učinili vi, kliknite gumb ispod kako biste poništili promjenu i zaštitili svoj račun.",
 		"new_email_label": "Nova adresa e-pošte",
-		"note": "Time se vraća vaša prethodna adresa e-pošte, odjavljujemo vas sa svih uređaja, isključujemo dvostruku provjeru autentičnosti i tražimo da postavite novu lozinku.",
+		"note": "Time se vraća vaša prethodna adresa e-pošte, odjavljujemo vas sa svih uređaja, isključujemo dvostruku provjeru autentičnosti i tražimo da postavite novu lozinku.\nAko ste vi napravili ovu promjenu, ne morate ništa poduzimati ni odgovarati na ovu e-poruku.",
 		"signoff": "Sigurnosni tim platforme {product_name}",
 		"subject": "Adresa e-pošte na vašem računu na platformi {product_name} je promijenjena"
 	},
@@ -83,8 +83,8 @@
 		"cta": "Potvrdi adresu e-pošte",
 		"expiry": "Ova poveznica istječe za 24 sata.",
 		"footer_reason": "Ovu ste e-poruku primili jer je ova adresa korištena za račun na platformi {product_name}.",
-		"intro": "Potvrdite ovu adresu e-pošte kako biste dovršili postavljanje svog računa na platformi {product_name}.",
-		"note": "Ako niste izradili račun na platformi {product_name}, možete zanemariti ovu e-poruku.",
+		"intro": "Kliknite gumb ispod kako biste potvrdili svoju adresu e-pošte i dovršili postavljanje svog računa na platformi {product_name}.",
+		"note": "Ako niste izradili račun na platformi {product_name}, možete zanemariti ovu e-poruku.\nNa ovu e-poruku ne morate odgovarati.",
 		"signoff": "Tim platforme {product_name}",
 		"subject": "Potvrdite svoju adresu e-pošte za {product_name}"
 	},
@@ -92,7 +92,7 @@
 		"expiry": "Ovaj kod istječe za {minutes, plural, one {# minutu} few {# minute} other {# minuta}}.",
 		"footer_reason": "Ovu ste e-poruku primili jer je ova adresa dodana računu na platformi {product_name}.",
 		"intro": "Upišite ovaj kod u aplikaciju kako biste potvrdili svoju adresu e-pošte.",
-		"note": "Nemojte nikome dati ovaj kod. Osoblje platforme {product_name} nikada ga neće tražiti. Ako niste dodali ovu adresu e-pošte nekom računu, možete zanemariti ovu e-poruku.",
+		"note": "Nemojte nikome dati ovaj kod. Osoblje platforme {product_name} nikada ga neće tražiti. Ako niste dodali ovu adresu e-pošte nekom računu, možete zanemariti ovu e-poruku.\nNa ovu e-poruku ne morate odgovarati.",
 		"signoff": "Tim platforme {product_name}",
 		"subject": "Vaš kod za potvrdu e-pošte za {product_name}"
 	},
@@ -157,25 +157,25 @@
 		"footer_reason": "Ovu ste e-poruku primili jer se netko pokušao prijaviti na vaš račun na platformi {product_name} s nove IP adrese.",
 		"intro": "Netko se pokušao prijaviti na vaš račun na platformi {product_name} s nove IP adrese.",
 		"ip_label": "IP adresa",
-		"lead": "Ako ste to bili vi, odobrite ovu IP adresu.",
+		"lead": "Ako ste to bili vi, kliknite gumb ispod kako biste odobrili ovu IP adresu i dovršili prijavu.",
 		"location_label": "Lokacija",
-		"note": "Ako to niste bili vi, odmah promijenite lozinku.",
+		"note": "Ako to niste bili vi, odmah promijenite lozinku.\nNa ovu e-poruku ne morate odgovarati.",
 		"signoff": "Tim platforme {product_name}",
 		"subject": "Odobrite prijavu na {product_name} s nove IP adrese"
 	},
 	"mfa_backup_codes_view": {
 		"expiry": "Ovaj kod istječe za {minutes, plural, one {# minutu} few {# minute} other {# minuta}}.",
 		"footer_reason": "Ovu ste e-poruku primili jer je netko zatražio prikaz rezervnih kodova na vašem računu na platformi {product_name}.",
-		"intro": "Za prikaz rezervnih kodova za {product_name} upišite ovaj kod u aplikaciju.",
-		"note": "Ako to niste zatražili, netko možda ima pristup vašem računu. Odmah promijenite lozinku.",
+		"intro": "Upišite ovaj kod u aplikaciju kako biste vidjeli svoje rezervne kodove za {product_name}.",
+		"note": "Ako to niste zatražili, netko možda ima pristup vašem računu. Odmah promijenite lozinku.\nNa ovu e-poruku ne morate odgovarati.",
 		"signoff": "Tim platforme {product_name}",
 		"subject": "Potvrdite pristup svojim rezervnim kodovima za {product_name}"
 	},
 	"password_change_verification": {
 		"expiry": "Ovaj kod istječe za {minutes, plural, one {# minutu} few {# minute} other {# minuta}}.",
 		"footer_reason": "Ovu ste e-poruku primili jer je netko zatražio promjenu lozinke na vašem računu na platformi {product_name}.",
-		"intro": "Za promjenu lozinke za {product_name} upišite ovaj kod u aplikaciju.",
-		"note": "Ako to niste zatražili, netko možda ima pristup vašem računu. Odmah promijenite lozinku i uključite dvostruku provjeru autentičnosti.",
+		"intro": "Upišite ovaj kod u aplikaciju kako biste promijenili lozinku za {product_name}.",
+		"note": "Ako to niste zatražili, netko možda ima pristup vašem računu. Odmah promijenite lozinku i uključite dvostruku provjeru autentičnosti.\nNa ovu e-poruku ne morate odgovarati.",
 		"signoff": "Tim platforme {product_name}",
 		"subject": "Potvrdi promjenu lozinke za {product_name}"
 	},
@@ -183,10 +183,10 @@
 		"cta": "Postavi novu lozinku",
 		"expiry": "Ova poveznica istječe za 1 sat.",
 		"footer_reason": "Ovu ste e-poruku primili jer je zatraženo ponovno postavljanje lozinke za vaš račun na platformi {product_name}.",
-		"intro": "Zatražili ste ponovno postavljanje lozinke za {product_name}.",
+		"intro": "Zatražili ste ponovno postavljanje lozinke za {product_name}. Kliknite gumb ispod kako biste postavili novu.",
 		"ip_label": "IP adresa",
 		"location_label": "Lokacija",
-		"note": "Ako to niste zatražili, možete zanemariti ovu e-poruku.",
+		"note": "Ako to niste zatražili, možete zanemariti ovu e-poruku.\nNa ovu e-poruku ne morate odgovarati.",
 		"signoff": "Tim platforme {product_name}",
 		"subject": "Ponovno postavite lozinku za {product_name}"
 	},
@@ -360,7 +360,7 @@
 		"expiry": "Ovaj kod istječe za {minutes, plural, one {# minutu} few {# minute} other {# minuta}}.",
 		"footer_reason": "Ovu ste e-poruku primili jer je promjena na vašem računu na platformi {product_name} zahtijevala kod za potvrdu.",
 		"intro": "Upišite ovaj kod u aplikaciju kako biste potvrdili da ste to vi prije nego što promijenite račun.",
-		"note": "Nemojte nikome dati ovaj kod. Osoblje platforme {product_name} nikada ga neće tražiti. Ako ga niste zatražili, netko možda koristi vaš račun. Odjavite se iz svih sesija i provjerite sigurnost svog računa.",
+		"note": "Nemojte nikome dati ovaj kod. Osoblje platforme {product_name} nikada ga neće tražiti. Ako ga niste zatražili, netko možda koristi vaš račun. Odjavite se iz svih sesija i provjerite sigurnost svog računa.\nNa ovu e-poruku ne morate odgovarati.",
 		"signoff": "Tim platforme {product_name}",
 		"subject": "Vaš kod za potvrdu za {product_name}"
 	},
@@ -400,7 +400,7 @@
 	"self_deletion_scheduled": {
 		"footer_reason": "Ovu ste e-poruku primili jer ste zatražili brisanje svog računa na platformi {product_name}.",
 		"intro": "Kao što ste zatražili, izbrisat ćemo vaš račun na platformi {product_name} {deletionDate, date, long}.",
-		"note": "Ako to niste zatražili, prijavite se prije tog datuma kako biste otkazali brisanje i promijenite lozinku.",
+		"note": "Ako to niste zatražili, prijavite se prije tog datuma kako biste otkazali brisanje i promijenite lozinku.\nAko ste to zatražili, ne morate ništa poduzimati ni odgovarati na ovu e-poruku.",
 		"signoff": "Tim platforme {product_name}",
 		"subject": "Vaš račun na platformi {product_name} bit će izbrisan {deletionDate, date, long}"
 	},
@@ -410,7 +410,7 @@
 		"footer_reason": "Ovu ste e-poruku primili jer je netko zatražio prijavu na {product_name} ovom adresom.",
 		"intro": "Prijavite se na {product_name} pomoću ovog koda.",
 		"location_label": "Zatraženo s",
-		"note": "Nemojte nikome dati ovaj kod. Osoblje platforme {product_name} nikada ga neće tražiti. Ako se niste pokušali prijaviti, možete zanemariti ovu e-poruku.",
+		"note": "Nemojte nikome dati ovaj kod. Osoblje platforme {product_name} nikada ga neće tražiti. Ako se niste pokušali prijaviti, možete zanemariti ovu e-poruku.\nNa ovu e-poruku ne morate odgovarati.",
 		"signoff": "Tim platforme {product_name}",
 		"subject": "Vaš kod za prijavu na {product_name}"
 	},
@@ -420,7 +420,7 @@
 		"footer_reason": "Ovu ste e-poruku primili jer je netko zatražio izradu računa na platformi {product_name} ovom adresom.",
 		"intro": "Ovim kodom dovršite izradu svog računa na platformi {product_name}.",
 		"location_label": "Zatraženo s",
-		"note": "Nemojte nikome dati ovaj kod. Osoblje platforme {product_name} nikada ga neće tražiti. Ako niste pokušali izraditi račun, možete zanemariti ovu e-poruku.",
+		"note": "Nemojte nikome dati ovaj kod. Osoblje platforme {product_name} nikada ga neće tražiti. Ako niste pokušali izraditi račun, možete zanemariti ovu e-poruku.\nNa ovu e-poruku ne morate odgovarati.",
 		"signoff": "Tim platforme {product_name}",
 		"subject": "Vaš kod za registraciju na {product_name}"
 	}

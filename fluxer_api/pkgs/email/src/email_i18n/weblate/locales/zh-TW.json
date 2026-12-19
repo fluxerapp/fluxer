@@ -49,7 +49,7 @@
 		"expiry": "此驗證碼將在 {minutes, plural, other {# 分鐘}}後到期。",
 		"footer_reason": "您收到此電子郵件是因為有人在 {product_name} 的數位服務法檢舉表單中填寫了此地址。",
 		"intro": "使用此驗證碼向 {product_name} 送出您依據數位服務法提出的檢舉。",
-		"note": "如果您沒有提出這項要求，可以忽略這封電子郵件。",
+		"note": "如果您沒有提出這項要求，可以忽略這封電子郵件。\n您不需要回覆這封電子郵件。",
 		"signoff": "{product_name} 安全團隊",
 		"subject": "您的 {product_name} DSA 檢舉驗證碼"
 	},
@@ -57,7 +57,7 @@
 		"expiry": "此驗證碼將在 {minutes, plural, other {# 分鐘}}後到期。",
 		"footer_reason": "您收到此電子郵件，是因為此地址被填寫為某個 {product_name} 帳號的新電子郵件。",
 		"intro": "在應用程式中輸入此驗證碼，確認您新的電子郵件地址。",
-		"note": "如果您沒有提出這項要求，可以忽略這封電子郵件。",
+		"note": "如果您沒有提出這項要求，可以忽略這封電子郵件。\n您不需要回覆這封電子郵件。",
 		"signoff": "{product_name} 團隊",
 		"subject": "確認您新的 {product_name} 電子郵件地址"
 	},
@@ -65,7 +65,7 @@
 		"expiry": "此驗證碼將在 {minutes, plural, other {# 分鐘}}後到期。",
 		"footer_reason": "您收到這封電子郵件，是因為有人要求變更您 {product_name} 帳號的電子郵件地址。",
 		"intro": "如要變更您 {product_name} 帳號的電子郵件地址，請在應用程式中輸入此驗證碼。",
-		"note": "如果您沒有提出這項要求，請立即變更密碼。",
+		"note": "如果您沒有提出這項要求，請立即變更密碼。\n您不需要回覆這封電子郵件。",
 		"signoff": "{product_name} 團隊",
 		"subject": "確認您的 {product_name} 電子郵件變更"
 	},
@@ -73,9 +73,9 @@
 		"cta": "復原並保護我的帳號",
 		"footer_reason": "您收到此電子郵件，因為這是變更前您 {product_name} 帳號上的電子郵件地址。",
 		"intro": "您的 {product_name} 帳號電子郵件地址已變更。",
-		"lead": "如果這不是您本人的操作，請復原變更並保護您的帳號。",
+		"lead": "如果這不是您本人的操作，請點擊下方按鈕復原變更並保護您的帳號。",
 		"new_email_label": "新電子郵件地址",
-		"note": "這會恢復您先前的電子郵件地址，讓您在所有裝置上登出，關閉雙重驗證，並要求您設定新密碼。",
+		"note": "這會恢復您先前的電子郵件地址，讓您在所有裝置上登出，關閉雙重驗證，並要求您設定新密碼。\n如果這是您本人所做的變更，您不需要採取任何動作，也不需要回覆這封電子郵件。",
 		"signoff": "{product_name} 安全團隊",
 		"subject": "您的 {product_name} 電子郵件地址已變更"
 	},
@@ -83,8 +83,8 @@
 		"cta": "確認電子郵件地址",
 		"expiry": "此連結將在 24 小時後到期。",
 		"footer_reason": "您收到此電子郵件，是因為此電子郵件地址用於 {product_name} 帳號。",
-		"intro": "確認這個電子郵件地址，完成您 {product_name} 帳號的設定。",
-		"note": "如果您沒有建立 {product_name} 帳號，可以忽略這封電子郵件。",
+		"intro": "點擊下方按鈕確認您的電子郵件地址，完成您 {product_name} 帳號的設定。",
+		"note": "如果您沒有建立 {product_name} 帳號，可以忽略這封電子郵件。\n您不需要回覆這封電子郵件。",
 		"signoff": "{product_name} 團隊",
 		"subject": "確認您的 {product_name} 電子郵件地址"
 	},
@@ -92,7 +92,7 @@
 		"expiry": "此驗證碼將在 {minutes, plural, other {# 分鐘}}後到期。",
 		"footer_reason": "您收到此電子郵件是因為此地址已新增至某個 {product_name} 帳號。",
 		"intro": "在應用程式中輸入此驗證碼，確認您的電子郵件地址。",
-		"note": "請勿與任何人分享此驗證碼。{product_name} 員工絕不會向您索取此驗證碼。如果您並未將此電子郵件地址新增至帳號，可以忽略這封電子郵件。",
+		"note": "請勿與任何人分享此驗證碼。{product_name} 員工絕不會向您索取此驗證碼。如果您並未將此電子郵件地址新增至帳號，可以忽略這封電子郵件。\n您不需要回覆這封電子郵件。",
 		"signoff": "{product_name} 團隊",
 		"subject": "您的 {product_name} 電子郵件驗證碼"
 	},
@@ -157,9 +157,9 @@
 		"footer_reason": "您收到這封電子郵件，是因為有人嘗試從新的 IP 位址登入您的 {product_name} 帳號。",
 		"intro": "有人嘗試從新的 IP 位址登入您的 {product_name} 帳號。",
 		"ip_label": "IP 位址",
-		"lead": "如果是您本人，請授權此 IP 位址。",
+		"lead": "如果是您本人，請點擊下方按鈕授權此 IP 位址並完成登入。",
 		"location_label": "位置",
-		"note": "如果不是您，請立即變更密碼。",
+		"note": "如果不是您，請立即變更密碼。\n您不需要回覆這封電子郵件。",
 		"signoff": "{product_name} 團隊",
 		"subject": "授權從新 IP 位址登入 {product_name}"
 	},
@@ -167,7 +167,7 @@
 		"expiry": "此驗證碼將在 {minutes, plural, other {# 分鐘}}後到期。",
 		"footer_reason": "您收到此電子郵件，是因為有人要求查看您 {product_name} 帳號中的備用碼。",
 		"intro": "如要查看您的 {product_name} 備用碼，請在應用程式中輸入此驗證碼。",
-		"note": "如果您沒有提出這項要求，可能有人能存取您的帳號。請立即變更密碼。",
+		"note": "如果您沒有提出這項要求，可能有人能存取您的帳號。請立即變更密碼。\n您不需要回覆這封電子郵件。",
 		"signoff": "{product_name} 團隊",
 		"subject": "確認存取您的 {product_name} 備用碼"
 	},
@@ -175,7 +175,7 @@
 		"expiry": "此驗證碼將在 {minutes, plural, other {# 分鐘}}後到期。",
 		"footer_reason": "您收到此電子郵件是因為有人要求變更您的 {product_name} 帳號密碼。",
 		"intro": "如要變更您的 {product_name} 密碼，請在應用程式中輸入此驗證碼。",
-		"note": "如果您沒有提出這項要求，可能有人能存取您的帳號。請立即變更密碼並開啟雙重驗證。",
+		"note": "如果您沒有提出這項要求，可能有人能存取您的帳號。請立即變更密碼並開啟雙重驗證。\n您不需要回覆這封電子郵件。",
 		"signoff": "{product_name} 團隊",
 		"subject": "確認您的 {product_name} 密碼變更"
 	},
@@ -183,10 +183,10 @@
 		"cta": "設定新密碼",
 		"expiry": "此連結將在 1 小時後到期。",
 		"footer_reason": "您收到這封電子郵件，是因為您的 {product_name} 帳號要求重設密碼。",
-		"intro": "您要求重設 {product_name} 密碼。",
+		"intro": "您要求重設 {product_name} 密碼。請點擊下方按鈕設定新密碼。",
 		"ip_label": "IP 位址",
 		"location_label": "位置",
-		"note": "如果您沒有提出這項要求，可以忽略這封電子郵件。",
+		"note": "如果您沒有提出這項要求，可以忽略這封電子郵件。\n您不需要回覆這封電子郵件。",
 		"signoff": "{product_name} 團隊",
 		"subject": "重設您的 {product_name} 密碼"
 	},
@@ -360,7 +360,7 @@
 		"expiry": "此驗證碼將在 {minutes, plural, other {# 分鐘}}後到期。",
 		"footer_reason": "您收到這封電子郵件，是因為您的 {product_name} 帳號有變更需要驗證碼。",
 		"intro": "在變更帳號之前，請在應用程式中輸入此驗證碼，確認是您本人。",
-		"note": "請勿與任何人分享此驗證碼。{product_name} 員工絕不會向您索取此驗證碼。如果您沒有要求此驗證碼，可能有人正在使用您的帳號。請登出所有工作階段並檢查帳號安全性。",
+		"note": "請勿與任何人分享此驗證碼。{product_name} 員工絕不會向您索取此驗證碼。如果您沒有要求此驗證碼，可能有人正在使用您的帳號。請登出所有工作階段並檢查帳號安全性。\n您不需要回覆這封電子郵件。",
 		"signoff": "{product_name} 團隊",
 		"subject": "您的 {product_name} 驗證碼"
 	},
@@ -400,7 +400,7 @@
 	"self_deletion_scheduled": {
 		"footer_reason": "您收到這封電子郵件，是因為您要求刪除您的 {product_name} 帳號。",
 		"intro": "依照您的要求，我們將在 {deletionDate, date, long} 刪除您的 {product_name} 帳號。",
-		"note": "如果您沒有提出這項要求，請在此之前登入以取消刪除，並變更密碼。",
+		"note": "如果您沒有提出這項要求，請在此之前登入以取消刪除，並變更密碼。\n如果是您本人提出的，您不需要採取任何動作，也不需要回覆這封電子郵件。",
 		"signoff": "{product_name} 團隊",
 		"subject": "您的 {product_name} 帳號將於 {deletionDate, date, long} 刪除"
 	},
@@ -410,7 +410,7 @@
 		"footer_reason": "您收到這封電子郵件，是因為有人要求使用此地址登入 {product_name}。",
 		"intro": "使用此驗證碼登入 {product_name}。",
 		"location_label": "要求自",
-		"note": "請勿與任何人分享此驗證碼。{product_name} 員工絕不會向您索取此驗證碼。如果您並未嘗試登入，可以忽略這封電子郵件。",
+		"note": "請勿與任何人分享此驗證碼。{product_name} 員工絕不會向您索取此驗證碼。如果您並未嘗試登入，可以忽略這封電子郵件。\n您不需要回覆這封電子郵件。",
 		"signoff": "{product_name} 團隊",
 		"subject": "您的 {product_name} 登入驗證碼"
 	},
@@ -420,7 +420,7 @@
 		"footer_reason": "您收到這封電子郵件，是因為有人使用此地址要求建立 {product_name} 帳號。",
 		"intro": "使用此驗證碼完成建立您的 {product_name} 帳號。",
 		"location_label": "要求自",
-		"note": "請勿與任何人分享此驗證碼。{product_name} 員工絕不會向您索取此驗證碼。如果您並未嘗試建立帳號，可以忽略這封電子郵件。",
+		"note": "請勿與任何人分享此驗證碼。{product_name} 員工絕不會向您索取此驗證碼。如果您並未嘗試建立帳號，可以忽略這封電子郵件。\n您不需要回覆這封電子郵件。",
 		"signoff": "{product_name} 團隊",
 		"subject": "您的 {product_name} 註冊驗證碼"
 	}

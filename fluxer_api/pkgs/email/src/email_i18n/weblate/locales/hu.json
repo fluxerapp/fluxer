@@ -49,7 +49,7 @@
 		"expiry": "Ez a kód {minutes, plural, one {# perc} other {# perc}} múlva lejár.",
 		"footer_reason": "Ezt az e-mailt azért kaptad, mert ezt a címet adták meg egy digitális szolgáltatásokról szóló rendelet (DSA) bejelentési űrlapon a(z) {product_name} felületén.",
 		"intro": "Ezzel a kóddal küldheted el a(z) {product_name} részére a digitális szolgáltatásokról szóló rendelet szerinti bejelentésedet.",
-		"note": "Ha nem te kérted, figyelmen kívül hagyhatod ezt az e-mailt.",
+		"note": "Ha nem te kérted, figyelmen kívül hagyhatod ezt az e-mailt.\nErre az e-mailre nem kell válaszolnod.",
 		"signoff": "{product_name} biztonsági csapata",
 		"subject": "A(z) {product_name}-kódod egy DSA-bejelentéshez"
 	},
@@ -57,15 +57,15 @@
 		"expiry": "Ez a kód {minutes, plural, one {# perc} other {# perc}} múlva lejár.",
 		"footer_reason": "Ezt az e-mailt azért kaptad, mert ezt a címet adták meg új e-mailként egy {product_name}-fiókhoz.",
 		"intro": "Írd be ezt a kódot az alkalmazásban az új e-mail-címed megerősítéséhez.",
-		"note": "Ha nem te kérted, figyelmen kívül hagyhatod ezt az e-mailt.",
+		"note": "Ha nem te kérted, figyelmen kívül hagyhatod ezt az e-mailt.\nErre az e-mailre nem kell válaszolnod.",
 		"signoff": "{product_name} csapata",
 		"subject": "Erősítsd meg a(z) {product_name}-fiókod új e-mail-címét"
 	},
 	"email_change_original": {
 		"expiry": "Ez a kód {minutes, plural, one {# perc} other {# perc}} múlva lejár.",
 		"footer_reason": "Azért kaptad ezt az e-mailt, mert valaki kérte a(z) {product_name}-fiókod e-mail-címének megváltoztatását.",
-		"intro": "A(z) {product_name}-fiókod e-mail-címének módosításához írd be ezt a kódot az alkalmazásban.",
-		"note": "Ha nem te kérted, most változtasd meg a jelszavadat.",
+		"intro": "Írd be ezt a kódot az alkalmazásban a(z) {product_name}-fiókod e-mail-címének módosításához.",
+		"note": "Ha nem te kérted, most változtasd meg a jelszavadat.\nErre az e-mailre nem kell válaszolnod.",
 		"signoff": "{product_name} csapata",
 		"subject": "Erősítsd meg a(z) {product_name}-fiókod e-mail-címének módosítását"
 	},
@@ -73,9 +73,9 @@
 		"cta": "Visszavonás és a fiók védelme",
 		"footer_reason": "Ezt az e-mailt azért kaptad, mert ez volt a(z) {product_name}-fiókod e-mail-címe a módosítás előtt.",
 		"intro": "A(z) {product_name}-fiókod e-mail-címe megváltozott.",
-		"lead": "Ha nem te voltál, vond vissza a módosítást, és védd meg a fiókodat.",
+		"lead": "Ha nem te voltál, kattints az alábbi gombra, hogy visszavond a módosítást, és megvédd a fiókodat.",
 		"new_email_label": "Új e-mail-cím",
-		"note": "Ezzel visszaáll a korábbi e-mail-címed, mindenhol kijelentkeztetünk, kikapcsoljuk a kétlépcsős azonosítást, és új jelszót kell beállítanod.",
+		"note": "Ezzel visszaáll a korábbi e-mail-címed, mindenhol kijelentkeztetünk, kikapcsoljuk a kétlépcsős azonosítást, és új jelszót kell beállítanod.\nHa te végezted ezt a módosítást, nincs teendőd, és erre az e-mailre sem kell válaszolnod.",
 		"signoff": "{product_name} biztonsági csapata",
 		"subject": "A(z) {product_name}-fiókod e-mail-címe megváltozott"
 	},
@@ -83,8 +83,8 @@
 		"cta": "E-mail-cím megerősítése",
 		"expiry": "Ez a link 24 óra múlva lejár.",
 		"footer_reason": "Azért kaptad ezt az e-mailt, mert ezt a címet egy {product_name}-fiókhoz használták.",
-		"intro": "Erősítsd meg ezt az e-mail-címet, hogy befejezd a(z) {product_name}-fiókod beállítását.",
-		"note": "Ha nem hoztál létre {product_name}-fiókot, figyelmen kívül hagyhatod ezt az e-mailt.",
+		"intro": "Kattints az alábbi gombra, hogy megerősítsd az e-mail-címedet, és befejezd a(z) {product_name}-fiókod beállítását.",
+		"note": "Ha nem hoztál létre {product_name}-fiókot, figyelmen kívül hagyhatod ezt az e-mailt.\nErre az e-mailre nem kell válaszolnod.",
 		"signoff": "{product_name} csapata",
 		"subject": "Erősítsd meg a(z) {product_name}-fiókod e-mail-címét"
 	},
@@ -92,7 +92,7 @@
 		"expiry": "Ez a kód {minutes, plural, one {# perc} other {# perc}} múlva lejár.",
 		"footer_reason": "Ezt az e-mailt azért kaptad, mert ezt a címet hozzáadták egy {product_name}-fiókhoz.",
 		"intro": "Írd be ezt a kódot az alkalmazásban az e-mail-címed megerősítéséhez.",
-		"note": "Ezt a kódot ne oszd meg senkivel. A(z) {product_name} munkatársai soha nem kérik el. Ha nem adtad hozzá ezt az e-mail-címet egy fiókhoz, figyelmen kívül hagyhatod ezt az e-mailt.",
+		"note": "Ezt a kódot ne oszd meg senkivel. A(z) {product_name} munkatársai soha nem kérik el. Ha nem adtad hozzá ezt az e-mail-címet egy fiókhoz, figyelmen kívül hagyhatod ezt az e-mailt.\nErre az e-mailre nem kell válaszolnod.",
 		"signoff": "{product_name} csapata",
 		"subject": "A(z) {product_name} e-mail-megerősítő kódod"
 	},
@@ -157,25 +157,25 @@
 		"footer_reason": "Ezt az e-mailt azért kaptad, mert valaki új IP-címről próbált bejelentkezni a(z) {product_name}-fiókodba.",
 		"intro": "Valaki új IP-címről próbált bejelentkezni a(z) {product_name}-fiókodba.",
 		"ip_label": "IP-cím",
-		"lead": "Ha te voltál, engedélyezd ezt az IP-címet.",
+		"lead": "Ha te voltál, kattints az alábbi gombra, hogy engedélyezd ezt az IP-címet, és befejezd a bejelentkezést.",
 		"location_label": "Helyszín",
-		"note": "Ha nem te voltál, most változtasd meg a jelszavadat.",
+		"note": "Ha nem te voltál, most változtasd meg a jelszavadat.\nErre az e-mailre nem kell válaszolnod.",
 		"signoff": "{product_name} csapata",
 		"subject": "Engedélyezz egy {product_name}-bejelentkezést új IP-címről"
 	},
 	"mfa_backup_codes_view": {
 		"expiry": "Ez a kód {minutes, plural, one {# perc} other {# perc}} múlva lejár.",
 		"footer_reason": "Azért kaptad ezt az e-mailt, mert valaki kérte a(z) {product_name}-fiókod biztonsági kódjainak megtekintését.",
-		"intro": "A(z) {product_name}-fiókod biztonsági kódjainak megtekintéséhez írd be ezt a kódot az alkalmazásban.",
-		"note": "Ha nem te kérted, lehet, hogy valaki hozzáfér a fiókodhoz. Most változtasd meg a jelszavadat.",
+		"intro": "Írd be ezt a kódot az alkalmazásban a(z) {product_name}-fiókod biztonsági kódjainak megtekintéséhez.",
+		"note": "Ha nem te kérted, lehet, hogy valaki hozzáfér a fiókodhoz. Most változtasd meg a jelszavadat.\nErre az e-mailre nem kell válaszolnod.",
 		"signoff": "{product_name} csapata",
 		"subject": "Erősítsd meg a(z) {product_name}-fiókod biztonsági kódjainak megtekintését"
 	},
 	"password_change_verification": {
 		"expiry": "Ez a kód {minutes, plural, one {# perc} other {# perc}} múlva lejár.",
 		"footer_reason": "Ezt az e-mailt azért kaptad, mert valaki jelszómódosítást kért a(z) {product_name}-fiókodhoz.",
-		"intro": "A(z) {product_name}-jelszavad módosításához írd be ezt a kódot az alkalmazásban.",
-		"note": "Ha nem te kérted, lehet, hogy valaki hozzáfér a fiókodhoz. Most változtasd meg a jelszavadat, és kapcsold be a kétlépcsős azonosítást.",
+		"intro": "Írd be ezt a kódot az alkalmazásban a(z) {product_name}-jelszavad módosításához.",
+		"note": "Ha nem te kérted, lehet, hogy valaki hozzáfér a fiókodhoz. Most változtasd meg a jelszavadat, és kapcsold be a kétlépcsős azonosítást.\nErre az e-mailre nem kell válaszolnod.",
 		"signoff": "{product_name} csapata",
 		"subject": "Erősítsd meg a(z) {product_name}-fiókod jelszavának módosítását"
 	},
@@ -183,10 +183,10 @@
 		"cta": "Új jelszó beállítása",
 		"expiry": "Ez a link 1 óra múlva lejár.",
 		"footer_reason": "Ezt az e-mailt azért kaptad, mert jelszó-visszaállítást kértek a(z) {product_name}-fiókodhoz.",
-		"intro": "Kérted a(z) {product_name}-jelszavad visszaállítását.",
+		"intro": "Kérted a(z) {product_name}-jelszavad visszaállítását. Kattints az alábbi gombra, hogy beállíts egy újat.",
 		"ip_label": "IP-cím",
 		"location_label": "Helyszín",
-		"note": "Ha nem te kérted, figyelmen kívül hagyhatod ezt az e-mailt.",
+		"note": "Ha nem te kérted, figyelmen kívül hagyhatod ezt az e-mailt.\nErre az e-mailre nem kell válaszolnod.",
 		"signoff": "{product_name} csapata",
 		"subject": "Állítsd vissza a(z) {product_name}-fiókod jelszavát"
 	},
@@ -360,7 +360,7 @@
 		"expiry": "Ez a kód {minutes, plural, one {# perc} other {# perc}} múlva lejár.",
 		"footer_reason": "Ezt az e-mailt azért kaptad, mert a(z) {product_name}-fiókoddal kapcsolatos változtatás megerősítő kódot kért.",
 		"intro": "Írd be ezt a kódot az alkalmazásban, hogy megerősítsd, te vagy az, mielőtt módosítod a fiókodat.",
-		"note": "Ezt a kódot ne oszd meg senkivel. A(z) {product_name} munkatársai soha nem kérik el. Ha nem te kérted, lehet, hogy valaki használja a fiókodat. Jelentkezz ki minden munkamenetből, és ellenőrizd a fiókod biztonságát.",
+		"note": "Ezt a kódot ne oszd meg senkivel. A(z) {product_name} munkatársai soha nem kérik el. Ha nem te kérted, lehet, hogy valaki használja a fiókodat. Jelentkezz ki minden munkamenetből, és ellenőrizd a fiókod biztonságát.\nErre az e-mailre nem kell válaszolnod.",
 		"signoff": "{product_name} csapata",
 		"subject": "A(z) {product_name} megerősítő kódod"
 	},
@@ -400,7 +400,7 @@
 	"self_deletion_scheduled": {
 		"footer_reason": "Ezt az e-mailt azért kaptad, mert kérted a(z) {product_name}-fiókod törlését.",
 		"intro": "A kérésednek megfelelően {deletionDate, date, long} napján töröljük a(z) {product_name}-fiókodat.",
-		"note": "Ha nem te kérted, addig jelentkezz be a törlés visszavonásához, és változtasd meg a jelszavadat.",
+		"note": "Ha nem te kérted, addig jelentkezz be a törlés visszavonásához, és változtasd meg a jelszavadat.\nHa te kérted, nincs teendőd, és erre az e-mailre sem kell válaszolnod.",
 		"signoff": "{product_name} csapata",
 		"subject": "A(z) {product_name}-fiókodat {deletionDate, date, long} napján töröljük"
 	},
@@ -410,7 +410,7 @@
 		"footer_reason": "Ezt az e-mailt azért kaptad, mert valaki ezzel a címmel kért bejelentkezést a(z) {product_name} szolgáltatásba.",
 		"intro": "Ezzel a kóddal jelentkezhetsz be a(z) {product_name} szolgáltatásba.",
 		"location_label": "A kérés helye",
-		"note": "Ezt a kódot ne oszd meg senkivel. A(z) {product_name} munkatársai soha nem kérik el. Ha nem próbáltál meg bejelentkezni, figyelmen kívül hagyhatod ezt az e-mailt.",
+		"note": "Ezt a kódot ne oszd meg senkivel. A(z) {product_name} munkatársai soha nem kérik el. Ha nem próbáltál meg bejelentkezni, figyelmen kívül hagyhatod ezt az e-mailt.\nErre az e-mailre nem kell válaszolnod.",
 		"signoff": "{product_name} csapata",
 		"subject": "A(z) {product_name} bejelentkezési kódod"
 	},
@@ -420,7 +420,7 @@
 		"footer_reason": "Ezt az e-mailt azért kaptad, mert valaki ezzel a címmel kért egy {product_name}-fiók létrehozását.",
 		"intro": "Ezzel a kóddal fejezheted be a(z) {product_name}-fiókod létrehozását.",
 		"location_label": "A kérés helye",
-		"note": "Ezt a kódot ne oszd meg senkivel. A(z) {product_name} munkatársai soha nem kérik el. Ha nem próbáltál meg fiókot létrehozni, figyelmen kívül hagyhatod ezt az e-mailt.",
+		"note": "Ezt a kódot ne oszd meg senkivel. A(z) {product_name} munkatársai soha nem kérik el. Ha nem próbáltál meg fiókot létrehozni, figyelmen kívül hagyhatod ezt az e-mailt.\nErre az e-mailre nem kell válaszolnod.",
 		"signoff": "{product_name} csapata",
 		"subject": "A(z) {product_name} regisztrációs kódod"
 	}
