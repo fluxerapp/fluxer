@@ -55,10 +55,12 @@ function rightWidthPx(ratio: number, {available, paneMin}: SplitBounds): number 
 	return Math.min(available - paneMin, Math.max(paneMin, ratio * available));
 }
 
-function focusComposer(pane: HTMLElement | null, channelId: string | null): void {
+function moveFocus(pane: HTMLElement | null, otherPane: HTMLElement | null, channelId: string | null): void {
 	window.requestAnimationFrame(() => {
-		if (channelId === null || pane === null || pane.contains(document.activeElement)) return;
-		ComponentBus.dispatch('FOCUS_TEXTAREA', {channelId});
+		if (pane === null || pane.contains(document.activeElement)) return;
+		if (channelId !== null) ComponentBus.dispatch('FOCUS_TEXTAREA', {channelId});
+		const active = document.activeElement;
+		if (active instanceof HTMLElement && otherPane?.contains(active)) active.blur();
 	});
 }
 
@@ -128,8 +130,8 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 		const before = previousFocus.current;
 		previousFocus.current = focus;
 		if (before === focus || (before === null && focus === 'left')) return;
-		if (focus === 'left') focusComposer(leftRef.current, SelectedChannel.currentChannelId);
-		else focusComposer(rightRef.current, visibleChannelId);
+		if (focus === 'left') moveFocus(leftRef.current, rightRef.current, SelectedChannel.currentChannelId);
+		else moveFocus(rightRef.current, leftRef.current, visibleChannelId);
 	}, [showing, focus, visibleChannelId]);
 	const focusSide = (side: SplitSide) => () => {
 		if (showing) LocationTabs.focusSplitSide(side);
