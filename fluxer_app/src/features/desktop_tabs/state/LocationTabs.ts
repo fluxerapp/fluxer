@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Routes} from '@app/app/Routes';
+import type {Channel} from '@app/features/channel/models/Channel';
+import Channels from '@app/features/channel/state/Channels';
 import {isLocationTabsActive, isTitlebarStripActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import Navigation from '@app/features/navigation/state/Navigation';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {makePersistent} from '@app/features/platform/utils/MobXPersistence';
+import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {DESKTOP_TABS_MAX_LOCATION_TABS} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {makeAutoObservable, reaction} from 'mobx';
 
@@ -14,6 +17,16 @@ const logger = new Logger('LocationTabs');
 const HISTORY_LIMIT = 20;
 const CHANNEL_ROUTE_PREFIX = '/channels/';
 const THREAD_SEGMENT = 'threads';
+const SPLIT_DEFAULT_RATIO = 0.5;
+const SPLIT_MIN_RATIO = 0.2;
+const SPLIT_MAX_RATIO = 0.8;
+const CONVERSATION_CHANNEL_TYPES = new Set<number>([
+	ChannelTypes.GUILD_TEXT,
+	ChannelTypes.GUILD_ANNOUNCEMENT,
+	ChannelTypes.DM,
+	ChannelTypes.GROUP_DM,
+	ChannelTypes.DM_PERSONAL_NOTES,
+]);
 
 export const TAB_GROUP_COLORS = ['grey', 'blue', 'teal', 'green', 'yellow', 'orange', 'red', 'pink', 'purple'] as const;
 export type TabGroupColor = (typeof TAB_GROUP_COLORS)[number];
@@ -36,6 +49,14 @@ export interface TabGroup {
 	color: TabGroupColor;
 	collapsed: boolean;
 }
+
+export interface LocationSplit {
+	leftId: string;
+	rightId: string;
+	ratio: number;
+}
+
+export type SplitSide = 'left' | 'right';
 
 export type StripItem =
 	| {readonly kind: 'group'; readonly group: TabGroup}
@@ -84,6 +105,17 @@ export function locationTabChannelId(route: string): string | null {
 	return channelId ?? null;
 }
 
+export function splitConversationChannel(route: string): Channel | null {
+	const channelId = locationTabChannelId(route);
+	const channel = channelId === null ? undefined : Channels.getChannel(channelId);
+	if (channel === undefined) return null;
+	return channel.isThread() || CONVERSATION_CHANNEL_TYPES.has(channel.type) ? channel : null;
+}
+
+function clampSplitRatio(ratio: number): number {
+	return Math.min(SPLIT_MAX_RATIO, Math.max(SPLIT_MIN_RATIO, ratio));
+}
+
 function isRestorableRoute(route: unknown): route is string {
 	return typeof route === 'string' && route.startsWith('/') && !route.startsWith('//');
 }
@@ -124,9 +156,21 @@ function readStoredGroups(value: unknown): Array<TabGroup> {
 	return groups;
 }
 
+function readStoredSplit(value: unknown, tabs: ReadonlyArray<LocationTab>): LocationSplit | null {
+	if (typeof value !== 'object' || value === null) return null;
+	const record = value as Record<string, unknown>;
+	const right = tabs.find((tab) => tab.id === record.rightId);
+	if (typeof record.leftId !== 'string' || record.leftId === record.rightId || right === undefined) return null;
+	if (!tabs.some((tab) => tab.id === record.leftId) || locationTabChannelId(right.route) === null) return null;
+	const ratio = typeof record.ratio === 'number' && Number.isFinite(record.ratio) ? record.ratio : SPLIT_DEFAULT_RATIO;
+	return {leftId: record.leftId, rightId: right.id, ratio: clampSplitRatio(ratio)};
+}
+
 class LocationTabs {
 	tabs: Array<LocationTab> = [];
 	groups: Array<TabGroup> = [];
+	split: LocationSplit | null = null;
+	splitFocus: SplitSide = 'left';
 	newTabTarget: NewTabTarget = 'quick_switcher';
 	activeId: string | null = null;
 	capRefusals = 0;
@@ -146,14 +190,32 @@ class LocationTabs {
 		return this.tabs.find((tab) => tab.id === this.activeId) ?? null;
 	}
 
+	get shownSplit(): LocationSplit | null {
+		const split = this.split;
+		if (split === null || split.leftId !== this.activeId || !isLocationTabsActive()) return null;
+		return this.isSplitEligible(split.rightId) ? split : null;
+	}
+
+	get focusedTabId(): string | null {
+		const split = this.shownSplit;
+		return split !== null && this.splitFocus === 'right' ? split.rightId : this.activeId;
+	}
+
+	isSplitEligible(id: string): boolean {
+		const tab = this.tabs.find((candidate) => candidate.id === id);
+		return tab !== undefined && splitConversationChannel(tab.route) !== null;
+	}
+
 	get stripItems(): Array<StripItem> {
 		const items: Array<StripItem> = [];
+		const shown = this.shownSplit;
 		let previousGroupId: string | null = null;
 		for (const tab of this.tabs) {
 			const group = tab.groupId === null ? undefined : this.group(tab.groupId);
 			if (group !== undefined && group.id !== previousGroupId) items.push({kind: 'group', group});
 			previousGroupId = tab.groupId;
-			if (group === undefined || !group.collapsed || tab.id === this.activeId) items.push({kind: 'tab', tab});
+			const kept = tab.id === this.activeId || tab.id === shown?.rightId;
+			if (group === undefined || !group.collapsed || kept) items.push({kind: 'tab', tab});
 		}
 		return items;
 	}
@@ -178,7 +240,7 @@ class LocationTabs {
 		if (this.started || !isTitlebarStripActive()) return;
 		this.started = true;
 		const bootPath = RouterUtils.getCurrentPath();
-		await makePersistent(this, 'DesktopLocationTabs', ['tabs', 'groups', 'activeId', 'newTabTarget'], {
+		await makePersistent(this, 'DesktopLocationTabs', ['tabs', 'groups', 'activeId', 'newTabTarget', 'split'], {
 			onRehydrated: () => this.adoptHydratedState(),
 		});
 		this.adoptHydratedState();
@@ -207,6 +269,7 @@ class LocationTabs {
 			const tab: LocationTab = {id: newTabId(), route, back: [], forward: [], pinned: false, groupId: null};
 			this.tabs = [tab];
 			this.groups = [];
+			this.split = null;
 			this.activeId = tab.id;
 			return;
 		}
@@ -216,7 +279,9 @@ class LocationTabs {
 		}
 		this.tabs = tabs;
 		this.groups = groups;
-		this.normalizeGroups();
+		this.split = readStoredSplit(this.split, tabs);
+		this.splitFocus = 'left';
+		this.normalizeLayout();
 		if (!tabs.some((tab) => tab.id === this.activeId)) {
 			logger.info('The stored active tab is gone, activating the first tab');
 			this.activeId = tabs[0].id;
@@ -281,6 +346,12 @@ class LocationTabs {
 			pinned.forward = [];
 			pinned.route = path;
 		}
+		if (pinned.id === this.split?.rightId && this.isSplitEligible(pinned.id)) {
+			this.activeId = this.split.leftId;
+			this.splitFocus = 'right';
+			this.navigateActiveTo(this.activeTab?.route ?? path);
+			return;
+		}
 		this.activeId = pinned.id;
 		this.navigateActiveTo(path);
 	}
@@ -306,6 +377,7 @@ class LocationTabs {
 		};
 		this.tabs.splice(this.tabs.indexOf(pinned) + 1, 0, tab);
 		this.activeId = tab.id;
+		this.normalizeLayout();
 	}
 
 	private navigateActiveTo(route: string): void {
@@ -318,10 +390,66 @@ class LocationTabs {
 	}
 
 	activate(id: string): void {
+		const split = this.split;
+		if (split !== null && split.rightId === id && this.isSplitEligible(id)) {
+			this.activate(split.leftId);
+			this.splitFocus = 'right';
+			return;
+		}
 		const tab = this.tabs.find((candidate) => candidate.id === id);
 		if (tab === undefined || tab.id === this.activeId) return;
 		this.activeId = tab.id;
 		this.navigateActiveTo(tab.route);
+	}
+
+	focusSplitSide(side: SplitSide): void {
+		if (this.shownSplit !== null) this.splitFocus = side;
+	}
+
+	openSplit(leftId: string, rightId: string): void {
+		if (leftId === rightId || !this.tabs.some((tab) => tab.id === leftId) || !this.isSplitEligible(rightId)) return;
+		this.split = {leftId, rightId, ratio: SPLIT_DEFAULT_RATIO};
+		this.normalizeLayout(leftId);
+		this.activate(leftId);
+		this.splitFocus = 'right';
+	}
+
+	exitSplit(): void {
+		this.split = null;
+		this.splitFocus = 'left';
+	}
+
+	canReverseSplit(): boolean {
+		return this.split !== null && this.isSplitEligible(this.split.leftId);
+	}
+
+	reverseSplit(): void {
+		const split = this.split;
+		if (split === null || !this.canReverseSplit()) return;
+		const showing = this.shownSplit !== null;
+		this.split = {leftId: split.rightId, rightId: split.leftId, ratio: clampSplitRatio(1 - split.ratio)};
+		this.normalizeLayout(split.rightId);
+		if (!showing) return;
+		this.splitFocus = this.splitFocus === 'left' ? 'right' : 'left';
+		this.activate(split.rightId);
+	}
+
+	setSplitRatio(ratio: number): void {
+		if (this.split !== null) this.split.ratio = clampSplitRatio(ratio);
+	}
+
+	toggleSplit(): void {
+		if (this.shownSplit !== null) {
+			this.exitSplit();
+			return;
+		}
+		const active = this.activeTab;
+		if (active === null) return;
+		const index = this.tabs.indexOf(active);
+		const after = this.tabs.slice(index + 1);
+		const before = this.tabs.slice(0, index).reverse();
+		const partner = [...after, ...before].find((tab) => this.isSplitEligible(tab.id));
+		if (partner !== undefined) this.openSplit(active.id, partner.id);
 	}
 
 	openTab(route: string, {background}: {readonly background: boolean}): OpenTabOutcome {
@@ -346,6 +474,7 @@ class LocationTabs {
 		};
 		const index = source === null ? this.tabs.length : this.tabs.indexOf(source) + 1;
 		this.tabs.splice(index, 0, tab);
+		this.normalizeLayout();
 		if (!background) {
 			this.activeId = tab.id;
 			this.navigateActiveTo(route);
@@ -367,6 +496,7 @@ class LocationTabs {
 		};
 		this.tabs.splice(this.tabs.indexOf(source) + 1, 0, tab);
 		this.activeId = tab.id;
+		this.normalizeLayout();
 		return 'opened';
 	}
 
@@ -384,19 +514,15 @@ class LocationTabs {
 		const index = this.tabs.findIndex((tab) => tab.id === id);
 		const wasActive = this.tabs[index].id === this.activeId;
 		this.tabs.splice(index, 1);
-		this.normalizeGroups();
-		if (wasActive) {
-			const next = this.tabs[index] ?? this.tabs[index - 1];
-			this.activeId = next.id;
-			this.navigateActiveTo(next.route);
-		}
+		this.normalizeLayout();
+		if (wasActive) this.activate((this.tabs[index] ?? this.tabs[index - 1]).id);
 	}
 
 	closeOthers(id: string): void {
 		const keep = this.tabs.filter((tab) => tab.id === id || tab.pinned);
 		if (keep.length === this.tabs.length) return;
 		this.tabs = keep;
-		this.normalizeGroups();
+		this.normalizeLayout();
 		if (!keep.some((tab) => tab.id === this.activeId)) this.activate(id);
 	}
 
@@ -406,7 +532,7 @@ class LocationTabs {
 		const keep = this.tabs.filter((tab, tabIndex) => tabIndex <= index || tab.pinned);
 		if (keep.length === this.tabs.length) return;
 		this.tabs = keep;
-		this.normalizeGroups();
+		this.normalizeLayout();
 		if (!keep.some((tab) => tab.id === this.activeId)) this.activate(id);
 	}
 
@@ -454,7 +580,7 @@ class LocationTabs {
 			before = this.groupTabs(next.group.id)[0];
 		}
 		this.tabs.splice(before === undefined ? this.tabs.length : this.tabs.indexOf(before), 0, tab);
-		this.normalizeGroups();
+		this.normalizeLayout(id);
 	}
 
 	shiftTab(id: string, step: 1 | -1): void {
@@ -471,7 +597,7 @@ class LocationTabs {
 		const group: TabGroup = {id: newTabId(), name: '', color, collapsed: false};
 		this.groups.push(group);
 		tab.groupId = group.id;
-		this.normalizeGroups();
+		this.normalizeLayout(tabId);
 		return group.id;
 	}
 
@@ -482,7 +608,7 @@ class LocationTabs {
 		const before = this.tabAfterGroup(groupId);
 		tab.groupId = groupId;
 		this.tabs.splice(before === undefined ? this.tabs.length : this.tabs.indexOf(before), 0, tab);
-		this.normalizeGroups();
+		this.normalizeLayout(tabId);
 	}
 
 	removeFromGroup(tabId: string): void {
@@ -493,7 +619,7 @@ class LocationTabs {
 		const before = this.tabAfterGroup(groupId);
 		tab.groupId = null;
 		this.tabs.splice(before === undefined ? this.tabs.length : this.tabs.indexOf(before), 0, tab);
-		this.normalizeGroups();
+		this.normalizeLayout(tabId);
 	}
 
 	editGroup(id: string, {name, color}: {readonly name: string; readonly color: TabGroupColor}): void {
@@ -510,7 +636,7 @@ class LocationTabs {
 
 	ungroup(id: string): void {
 		for (const tab of this.groupTabs(id)) tab.groupId = null;
-		this.normalizeGroups();
+		this.normalizeLayout();
 	}
 
 	canCloseGroup(id: string): boolean {
@@ -522,17 +648,34 @@ class LocationTabs {
 		const index = this.tabs.findIndex((tab) => tab.groupId === id);
 		const wasActive = this.activeTab?.groupId === id;
 		this.tabs = this.tabs.filter((tab) => tab.groupId !== id);
-		this.normalizeGroups();
-		if (wasActive) {
-			const next = this.tabs[index] ?? this.tabs[index - 1];
-			this.activeId = next.id;
-			this.navigateActiveTo(next.route);
-		}
+		this.normalizeLayout();
+		if (wasActive) this.activate((this.tabs[index] ?? this.tabs[index - 1]).id);
 	}
 
 	private tabAfterGroup(groupId: string): LocationTab | undefined {
 		const last = this.groupTabs(groupId).at(-1);
 		return last === undefined ? undefined : this.tabs[this.tabs.indexOf(last) + 1];
+	}
+
+	private normalizeLayout(anchorId?: string): void {
+		this.normalizeSplit(anchorId);
+		this.normalizeGroups();
+	}
+
+	private normalizeSplit(anchorId: string | undefined): void {
+		const split = this.split;
+		if (split === null) return;
+		const left = this.tabs.find((tab) => tab.id === split.leftId);
+		const right = this.tabs.find((tab) => tab.id === split.rightId);
+		if (left === undefined || right === undefined) {
+			this.exitSplit();
+			return;
+		}
+		const anchor = anchorId === right.id ? right : left;
+		const partner = anchor === left ? right : left;
+		partner.groupId = anchor.groupId;
+		this.tabs.splice(this.tabs.indexOf(partner), 1);
+		this.tabs.splice(this.tabs.indexOf(anchor) + (partner === right ? 1 : 0), 0, partner);
 	}
 
 	private normalizeGroups(): void {
@@ -552,16 +695,22 @@ class LocationTabs {
 		}
 	}
 
+	private get stops(): Array<LocationTab> {
+		const rightId = this.split?.rightId;
+		return this.visibleTabs.filter((tab) => tab.id !== rightId);
+	}
+
 	cycle(step: 1 | -1): void {
-		const tabs = this.visibleTabs;
+		const tabs = this.stops;
 		if (tabs.length < 2) return;
-		const index = tabs.findIndex((tab) => tab.id === this.activeId);
+		const current = this.activeId === this.split?.rightId ? this.split.leftId : this.activeId;
+		const index = tabs.findIndex((tab) => tab.id === current);
 		const next = tabs[(index + step + tabs.length) % tabs.length];
 		this.activate(next.id);
 	}
 
 	goTo(position: number): void {
-		const tab = this.visibleTabs[position - 1];
+		const tab = this.stops[position - 1];
 		if (tab !== undefined) this.activate(tab.id);
 	}
 
