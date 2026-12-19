@@ -7,7 +7,7 @@ import {
 	formatPresetTime,
 } from '@fluxer/date_utils/src/DateFormatPresets';
 import {getDateFormatter} from '@fluxer/date_utils/src/DateFormatterCache';
-import {localeUses12Hour} from '@fluxer/date_utils/src/DateHourCycle';
+import {getHourOption, localeUses12Hour} from '@fluxer/date_utils/src/DateHourCycle';
 
 export const TimestampStyle = {
 	ShortTime: 'ShortTime',
@@ -103,6 +103,9 @@ export function formatTimestampWithStyle(
 	}
 	const baseOptions = TIMESTAMP_STYLE_OPTIONS[style] ?? DEFAULT_STYLE_OPTIONS;
 	const needsHourCycle = !STYLES_WITHOUT_HOUR_CYCLE.has(style);
-	const options = needsHourCycle ? {...baseOptions, hour12: hour12 ?? localeUses12Hour(locale)} : baseOptions;
-	return getDateFormatter(locale, options).format(date);
+	if (!needsHourCycle) {
+		return getDateFormatter(locale, baseOptions).format(date);
+	}
+	const use12Hour = hour12 ?? localeUses12Hour(locale);
+	return getDateFormatter(locale, {...baseOptions, hour: getHourOption(use12Hour), hour12: use12Hour}).format(date);
 }
