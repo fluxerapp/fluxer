@@ -12770,11 +12770,6 @@ msgstr "Yhteisöön liittyminen epäonnistui. Yritä uudelleen hetken kuluttua."
 msgid "Couldn't leave group"
 msgstr "Ryhmästä poistuminen epäonnistui"
 
-#. Error modal body shown when leaving a community fails. Keep the tone plain and specific.
-#: src/features/guild/hooks/useLeaveGuild.tsx
-msgid "Couldn't leave right now. Try again in a moment."
-msgstr "Poistuminen ei onnistunut juuri nyt. Yritä uudelleen hetken kuluttua."
-
 #. Title of the error modal shown when opening the authorized apps management modal fails.
 #: src/features/user/components/modals/tabs/account_security_tab/AccountSecuritySections.tsx
 msgid "Couldn't load authorized apps"

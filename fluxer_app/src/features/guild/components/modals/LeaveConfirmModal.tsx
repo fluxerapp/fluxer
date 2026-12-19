@@ -4,10 +4,12 @@ import * as Modal from '@app/features/app/components/dialogs/Modal';
 import {DELETE_MY_MESSAGES_DESCRIPTOR} from '@app/features/channel/utils/ChannelMessageDescriptors';
 import {CANCEL_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import {isAbortError} from '@app/features/platform/utils/PlatformHelpers';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
+import * as FormUtils from '@app/lib/forms';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {type ReactNode, useCallback, useRef, useState} from 'react';
@@ -23,7 +25,7 @@ interface LeaveConfirmModalProps {
 	body: ReactNode;
 	extraSwitches?: ReactNode;
 	onLeave: (deleteMessages: boolean) => Promise<void>;
-	errorModal: () => React.ReactElement;
+	errorTitle: string;
 	toastText: string;
 	dataFlx: string;
 }
@@ -32,7 +34,7 @@ export function LeaveConfirmModal({
 	body,
 	extraSwitches,
 	onLeave,
-	errorModal,
+	errorTitle,
 	toastText,
 	dataFlx,
 }: LeaveConfirmModalProps) {
@@ -47,13 +49,14 @@ export function LeaveConfirmModal({
 			ToastCommands.createToast({type: 'success', children: toastText});
 			ModalCommands.pop();
 		} catch (error) {
+			if (isAbortError(error)) return;
 			logger.error('Failed to leave conversation', error);
 			ModalCommands.pop();
-			window.setTimeout(() => ModalCommands.push(ModalCommands.modal(errorModal)), 0);
+			window.setTimeout(() => FormUtils.pushApiErrorModal(i18n, error, errorTitle), 0);
 		} finally {
 			setSubmitting(false);
 		}
-	}, [deleteMessages, onLeave, toastText, errorModal]);
+	}, [deleteMessages, onLeave, toastText, errorTitle, i18n]);
 	return (
 		<Modal.Root size="small" initialFocusRef={initialFocusRef} centered data-flx={dataFlx}>
 			<Modal.Header title={title} data-flx="guild.leave-confirm-modal.modal-header" />
