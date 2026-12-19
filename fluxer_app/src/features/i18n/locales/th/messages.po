@@ -12051,7 +12051,7 @@ msgstr "หยุดการคัดลอกชั่วคราว"
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/theme_settings/components/QuickCssFiles.tsx
 #: src/features/theme_settings/components/QuickCssReference.tsx
-#: src/features/ui/action_menu/MessageContextMenu.tsx
+#: src/features/ui/action_menu/items/SelectedTextMenuItems.tsx
 #: src/features/user/components/modals/tabs/applications_tab/application_detail/OAuthBuilderSection.tsx
 msgid "Copy"
 msgstr "คัดลอก"
