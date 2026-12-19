@@ -50454,3 +50454,18 @@ msgstr "拡大"
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
 msgid "Zoom out"
 msgstr "縮小"
+
+#. Desktop tabs. Menu item that hides the bar of signed-in accounts on the left edge of the window.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Hide account bar"
+msgstr "アカウントバーを隠す"
+
+#. Desktop tabs. Menu item that shows the bar of signed-in accounts on the left edge of the window again.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Show account bar"
+msgstr "アカウントバーを表示"
+
+#. Keyboard shortcut label for desktop tabs. Shows or hides the bar of signed-in accounts on the left edge of the window.
+#: src/features/input/state/InputKeybind.ts
+msgid "Show or hide account bar"
+msgstr "アカウントバーの表示を切り替え"

@@ -2,7 +2,7 @@
 
 import type {HandlerHost} from '@app/features/app/keybindings/keybind_manager/handlers/types';
 import {closeActiveLocationTab, openNewLocationTab} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
-import {isDesktopTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {getDesktopTabsBridge, isDesktopTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
 import {type KeybindCommand, TAB_SLOT_ACTIONS} from '@app/features/input/state/input_keybind/KeybindCommands';
 
@@ -20,6 +20,7 @@ export function registerDesktopTabsKeybindHandlers(host: HandlerHost): void {
 				if (active !== null) LocationTabs.togglePin(active.id);
 			},
 		],
+		['tabs_toggle_account_bar', () => getDesktopTabsBridge()?.toggleRail()],
 		...TAB_SLOT_ACTIONS.map((action, index): [KeybindCommand, () => void] => [
 			action,
 			() => LocationTabs.goTo(index + 1),

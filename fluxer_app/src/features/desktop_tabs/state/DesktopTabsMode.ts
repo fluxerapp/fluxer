@@ -82,17 +82,24 @@ export const desktopTabsSetting = new DesktopTabsSetting();
 
 class DesktopTabsLayout {
 	railVisible = false;
+	railHidden = false;
 
 	constructor() {
 		makeAutoObservable(this, {}, {autoBind: true});
 		const mode = getDesktopTabsMode();
 		if (!mode.enabled) return;
 		this.railVisible = mode.railVisible;
-		getDesktopTabsBridge()?.onLayout((layout) => this.setRailVisible(layout.railVisible));
+		this.railHidden = mode.railHidden === true;
+		getDesktopTabsBridge()?.onLayout((layout) => this.setLayout(layout.railVisible, layout.railHidden === true));
 	}
 
-	setRailVisible(visible: boolean): void {
-		this.railVisible = visible;
+	get hasAccountsMenu(): boolean {
+		return this.railVisible || this.railHidden;
+	}
+
+	setLayout(railVisible: boolean, railHidden: boolean): void {
+		this.railVisible = railVisible;
+		this.railHidden = railHidden;
 	}
 }
 

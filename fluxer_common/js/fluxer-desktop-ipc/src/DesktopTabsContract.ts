@@ -9,6 +9,7 @@ export const DESKTOP_TABS_CHANNELS = Object.freeze({
 	focusAccount: 'desktop-tabs:focus-account',
 	addAccount: 'desktop-tabs:add-account',
 	showAccountsMenu: 'desktop-tabs:show-accounts-menu',
+	toggleRail: 'desktop-tabs:toggle-rail',
 	cancelSignIn: 'desktop-tabs:cancel-sign-in',
 	layout: 'desktop-tabs:layout',
 	notice: 'desktop-tabs:notice',
@@ -106,6 +107,7 @@ export type DesktopTabsMode =
 			readonly enabled: true;
 			readonly binding: {readonly state: DesktopTabsBindingState; readonly instanceKey: string | null};
 			readonly railVisible: boolean;
+			readonly railHidden: boolean;
 	  };
 
 export type DesktopTabsFocusTarget =
@@ -116,6 +118,7 @@ export type DesktopTabsFocusTarget =
 
 export interface DesktopTabsLayout {
 	readonly railVisible: boolean;
+	readonly railHidden: boolean;
 }
 
 export interface DesktopTabsRoute {
@@ -193,6 +196,7 @@ export interface DesktopTabsAPI {
 	focusAccount: (target: DesktopTabsFocusTarget) => void;
 	addAccount: () => void;
 	showAccountsMenu: () => void;
+	toggleRail: () => void;
 	cancelSignIn: () => void;
 	onLayout: (callback: (layout: DesktopTabsLayout) => void) => () => void;
 	onNotice: (callback: (notice: DesktopTabsNotice) => void) => () => void;

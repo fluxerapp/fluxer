@@ -7,7 +7,12 @@ import {
 	DESKTOP_APP_URL,
 	DESKTOP_FIRST_CONTENT_PAINTED_CHANNEL,
 } from '@electron/common/Constants';
-import {getPrebootTheme, setPrebootTheme} from '@electron/common/DesktopConfig';
+import {
+	getPrebootTheme,
+	getTabsRailHiddenSetting,
+	setPrebootTheme,
+	setTabsRailHiddenSetting,
+} from '@electron/common/DesktopConfig';
 import {createChildLogger} from '@electron/common/Logger';
 import type {TrayRuntimeStatePayload} from '@electron/common/Types';
 import {
@@ -80,6 +85,7 @@ import {
 	type DesktopRailEntryState,
 	type DesktopTabsChannelAck,
 	type DesktopTabsFocusTarget,
+	type DesktopTabsLayout,
 	DesktopTabsNotice,
 	type DesktopTabsSearchAccount,
 	type DesktopTabsVoiceAcquireResult,
@@ -441,7 +447,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 			theme: () => this.theme(),
 			onReloadCrashed: () => this.reloadCrashedActive(),
 			onRailReady: (contents) => this.rail?.attach(contents),
-			onLayout: (railVisible) => this.broadcastLayout(railVisible),
+			onLayout: () => this.broadcastLayout(),
 			backgroundViews: () =>
 				this.entries.flatMap((entry) => (entry.view === null || entry === this.active ? [] : [entry.view])),
 		});
@@ -453,6 +459,8 @@ export class AccountViewRegistry implements TabsViewLookup {
 			signOut: (railId) => void this.requestSignOut(this.entryByViewId(railId)),
 			move: (railId, toIndex) => this.move(railId, toIndex),
 			canUnload: (railId) => this.canUnload(this.entryByViewId(railId)),
+			railHidden: () => this.railHidden(),
+			toggleRail: () => this.toggleRail(),
 			setOverlayWidth: (width) => this.frame?.setRailOverlayWidth(width),
 			theme: () => this.theme(),
 			hostWindow: () => this.window,
@@ -804,6 +812,21 @@ export class AccountViewRegistry implements TabsViewLookup {
 
 	public railVisible(): boolean {
 		return this.frame?.isRailVisible() ?? false;
+	}
+
+	public railHidden(): boolean {
+		return this.entries.length >= 2 && getTabsRailHiddenSetting();
+	}
+
+	public toggleRail(): void {
+		if (this.entries.length < 2 && !getTabsRailHiddenSetting()) return;
+		setTabsRailHiddenSetting(!getTabsRailHiddenSetting());
+		this.syncRail();
+	}
+
+	private syncRail(): void {
+		this.frame?.setRailVisible(this.entries.length >= 2 && !getTabsRailHiddenSetting());
+		this.broadcastLayout();
 	}
 
 	public async voiceAcquire(
@@ -1206,7 +1229,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 		if (entry.phase === 'unloaded' || (entry.phase === 'crashed' && !this.isCrashLooping(entry))) {
 			this.loadEntry(entry);
 		}
-		this.frame.setRailVisible(this.entries.length >= 2);
+		this.syncRail();
 		this.frame.show(entry.view, entry.phase === 'crashed');
 		if (entry.kind === 'bound') {
 			this.persist();
@@ -1267,7 +1290,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 				this.markContentPainted?.();
 				this.warmBackgroundViews();
 			}
-			contents.send(DESKTOP_TABS_CHANNELS.layout, {railVisible: this.railVisible()});
+			contents.send(DESKTOP_TABS_CHANNELS.layout, this.layoutState());
 			const deferred = entry.deferredDelivery;
 			entry.deferredDelivery = null;
 			deferred?.(contents);
@@ -1515,7 +1538,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 		} else if (next !== null) {
 			this.focusEntry(next);
 		} else {
-			this.frame?.setRailVisible(this.entries.length >= 2);
+			this.syncRail();
 		}
 		recomputeDesktopBadge();
 		this.persist();
@@ -1573,7 +1596,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 			if (next !== null) this.focusEntry(next);
 			else this.addAccount();
 		} else {
-			this.frame?.setRailVisible(this.entries.length >= 2);
+			this.syncRail();
 			this.publishRail();
 		}
 	}
@@ -1766,9 +1789,14 @@ export class AccountViewRegistry implements TabsViewLookup {
 		entry.deferredDelivery = deliver;
 	}
 
-	private broadcastLayout(railVisible: boolean): void {
+	private layoutState(): DesktopTabsLayout {
+		return {railVisible: this.railVisible(), railHidden: this.railHidden()};
+	}
+
+	private broadcastLayout(): void {
+		const layout = this.layoutState();
 		for (const contents of this.loadedContents()) {
-			contents.send(DESKTOP_TABS_CHANNELS.layout, {railVisible});
+			contents.send(DESKTOP_TABS_CHANNELS.layout, layout);
 		}
 	}
 

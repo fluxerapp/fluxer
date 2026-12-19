@@ -24,6 +24,8 @@ export interface AccountRailActions {
 	readonly signOut: (railId: string) => void;
 	readonly move: (railId: string, toIndex: number) => void;
 	readonly canUnload: (railId: string) => boolean;
+	readonly railHidden: () => boolean;
+	readonly toggleRail: () => void;
 	readonly setOverlayWidth: (width: number) => void;
 	readonly theme: () => string;
 	readonly hostWindow: () => Electron.BrowserWindow | null;
@@ -169,6 +171,14 @@ export class AccountRail {
 				),
 			{type: 'separator'},
 			{label: t('desktop.tabs.addAccount'), click: () => this.actions.add()},
+			...(entries.length >= 2
+				? [
+						{
+							label: this.actions.railHidden() ? t('desktop.tabs.menu.showRail') : t('desktop.tabs.menu.hideRail'),
+							click: () => this.actions.toggleRail(),
+						},
+					]
+				: []),
 		];
 		try {
 			this.popup(Menu.buildFromTemplate(template), TITLEBAR_HEIGHT);
@@ -187,6 +197,8 @@ export class AccountRail {
 				? [
 						{label: t('desktop.tabs.menu.open'), click: () => this.actions.focus(railId)},
 						{label: t('desktop.tabs.cancelSignIn'), click: () => this.actions.signOut(railId)},
+						{type: 'separator'},
+						{label: t('desktop.tabs.menu.hideRail'), click: () => this.actions.toggleRail()},
 					]
 				: [
 						{label: t('desktop.tabs.menu.open'), click: () => this.actions.focus(railId)},
@@ -208,6 +220,8 @@ export class AccountRail {
 							click: () => this.actions.unload(railId),
 						},
 						{label: t('desktop.tabs.menu.signOut'), click: () => this.actions.signOut(railId)},
+						{type: 'separator'},
+						{label: t('desktop.tabs.menu.hideRail'), click: () => this.actions.toggleRail()},
 					];
 		try {
 			this.popup(Menu.buildFromTemplate(template), anchorY);

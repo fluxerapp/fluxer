@@ -51,6 +51,7 @@ function modeFor(sender: Electron.WebContents): DesktopTabsMode {
 		enabled: true,
 		binding: {state: binding.state, instanceKey: binding.instanceKey},
 		railVisible: registry.railVisible(),
+		railHidden: registry.railHidden(),
 	};
 }
 
@@ -130,6 +131,11 @@ export function registerDesktopTabsIpc(): void {
 		const registry = getAccountViewRegistry();
 		if (registry === null || !activeSender(registry, event.sender, 'addAccount')) return;
 		registry.addAccount();
+	});
+	ipcMain.on(DESKTOP_TABS_CHANNELS.toggleRail, (event) => {
+		const registry = getAccountViewRegistry();
+		if (registry === null || !activeSender(registry, event.sender, 'toggleRail')) return;
+		registry.toggleRail();
 	});
 	ipcMain.on(DESKTOP_TABS_CHANNELS.showAccountsMenu, (event) => {
 		const registry = getAccountViewRegistry();

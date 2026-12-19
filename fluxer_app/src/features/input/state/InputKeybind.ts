@@ -291,6 +291,11 @@ const PIN_OR_UNPIN_TAB_DESCRIPTOR = msg({
 	message: 'Pin or unpin tab',
 	comment: 'Keyboard shortcut label for desktop tabs. Pins or unpins the current tab.',
 });
+const SHOW_OR_HIDE_ACCOUNT_BAR_DESCRIPTOR = msg({
+	message: 'Show or hide account bar',
+	comment:
+		'Keyboard shortcut label for desktop tabs. Shows or hides the bar of signed-in accounts on the left edge of the window.',
+});
 
 const DESKTOP_TABS_CLEARED_DEFAULT_ACTIONS: ReadonlySet<KeybindCommand> = new Set<KeybindCommand>([
 	'nav_guild_tab_prev',
@@ -328,6 +333,12 @@ const getDesktopTabsKeybindConfigs = (i18n: KeybindLabelI18n): ReadonlyArray<Key
 			action: 'tabs_toggle_pin',
 			label: i18n._(PIN_OR_UNPIN_TAB_DESCRIPTOR),
 			combo: {key: 'p', ctrlOrMeta: true, shift: true},
+			section: 'navigation',
+		},
+		{
+			action: 'tabs_toggle_account_bar',
+			label: i18n._(SHOW_OR_HIDE_ACCOUNT_BAR_DESCRIPTOR),
+			combo: {key: 'b', ctrlOrMeta: true, alt: true},
 			section: 'navigation',
 		},
 		...TAB_SLOT_ACTIONS.map(

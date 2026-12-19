@@ -38,6 +38,7 @@ function readMode(value: unknown): DesktopTabsMode {
 			instanceKey: typeof binding.instanceKey === 'string' ? binding.instanceKey : null,
 		},
 		railVisible: record.railVisible === true,
+		railHidden: record.railHidden === true,
 	};
 }
 
@@ -117,6 +118,9 @@ export function createDesktopTabsPreloadAPI(renderer: IpcRenderer): {tabs: Deskt
 			showAccountsMenu: (): void => {
 				renderer.send(DESKTOP_TABS_CHANNELS.showAccountsMenu);
 			},
+			toggleRail: (): void => {
+				renderer.send(DESKTOP_TABS_CHANNELS.toggleRail);
+			},
 			cancelSignIn: (): void => {
 				renderer.send(DESKTOP_TABS_CHANNELS.cancelSignIn);
 			},
@@ -126,7 +130,10 @@ export function createDesktopTabsPreloadAPI(renderer: IpcRenderer): {tabs: Deskt
 					DESKTOP_TABS_CHANNELS.layout,
 					(value) =>
 						typeof value === 'object' && value !== null
-							? {railVisible: (value as Record<string, unknown>).railVisible === true}
+							? {
+									railVisible: (value as Record<string, unknown>).railVisible === true,
+									railHidden: (value as Record<string, unknown>).railHidden === true,
+								}
 							: null,
 					callback,
 				),

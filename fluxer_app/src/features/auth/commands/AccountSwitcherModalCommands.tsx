@@ -39,7 +39,7 @@ function resolveProps(options: AccountSwitcherOpenOptions): AccountSwitcherModal
 function routeToDesktopTabs(options: AccountSwitcherOpenOptions): boolean {
 	const bridge = getDesktopTabsBridge();
 	if (bridge === null || !isDesktopTabsActive() || options.initialReloginAccount != null) return false;
-	if (desktopTabsLayout.railVisible) bridge.showAccountsMenu();
+	if (desktopTabsLayout.hasAccountsMenu) bridge.showAccountsMenu();
 	else bridge.addAccount();
 	return true;
 }

@@ -42,6 +42,7 @@ interface DesktopConfig extends Record<string, unknown> {
 	global_shortcuts?: PersistedGlobalShortcutsSettings;
 	mac_screen_recording_requested?: boolean;
 	tabs_enabled?: boolean;
+	tabs_rail_hidden?: boolean;
 }
 
 interface PersistedInstanceProductName {
@@ -365,6 +366,11 @@ function sanitizeDesktopConfig(value: unknown): DesktopConfig {
 		nextConfig.tabs_enabled = true;
 	} else {
 		delete nextConfig.tabs_enabled;
+	}
+	if (value.tabs_rail_hidden === true) {
+		nextConfig.tabs_rail_hidden = true;
+	} else {
+		delete nextConfig.tabs_rail_hidden;
 	}
 	if (Array.isArray(value.theme_allowed_local_files)) {
 		nextConfig.theme_allowed_local_files = value.theme_allowed_local_files.filter(
@@ -714,6 +720,22 @@ export function setTabsEnabledSetting(enabled: boolean): void {
 		config.tabs_enabled = true;
 	} else {
 		delete config.tabs_enabled;
+	}
+	saveDesktopConfig();
+}
+
+export function getTabsRailHiddenSetting(): boolean {
+	return config.tabs_rail_hidden === true;
+}
+
+export function setTabsRailHiddenSetting(hidden: boolean): void {
+	if (getTabsRailHiddenSetting() === hidden) {
+		return;
+	}
+	if (hidden) {
+		config.tabs_rail_hidden = true;
+	} else {
+		delete config.tabs_rail_hidden;
 	}
 	saveDesktopConfig();
 }

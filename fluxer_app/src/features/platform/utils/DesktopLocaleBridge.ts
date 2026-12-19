@@ -68,6 +68,14 @@ const TABS_MENU_UNLOAD_DESCRIPTOR = msg({
 	message: 'Unload',
 	comment: 'Desktop tabs. Account rail menu item that frees memory by closing the account until it is opened again.',
 });
+const TABS_MENU_HIDE_RAIL_DESCRIPTOR = msg({
+	message: 'Hide account bar',
+	comment: 'Desktop tabs. Menu item that hides the bar of signed-in accounts on the left edge of the window.',
+});
+const TABS_MENU_SHOW_RAIL_DESCRIPTOR = msg({
+	message: 'Show account bar',
+	comment: 'Desktop tabs. Menu item that shows the bar of signed-in accounts on the left edge of the window again.',
+});
 const TABS_MENU_SIGN_OUT_DESCRIPTOR = msg({
 	message: 'Sign out',
 	comment: 'Desktop tabs. Account rail menu item and confirm button that signs out of the account.',
@@ -905,6 +913,8 @@ const NATIVE_MESSAGES: Record<string, NativeMessage> = {
 	'desktop.tabs.menu.moveDown': TABS_MENU_MOVE_DOWN_DESCRIPTOR,
 	'desktop.tabs.menu.unload': TABS_MENU_UNLOAD_DESCRIPTOR,
 	'desktop.tabs.menu.signOut': TABS_MENU_SIGN_OUT_DESCRIPTOR,
+	'desktop.tabs.menu.hideRail': TABS_MENU_HIDE_RAIL_DESCRIPTOR,
+	'desktop.tabs.menu.showRail': TABS_MENU_SHOW_RAIL_DESCRIPTOR,
 	'desktop.tabs.cancel': TABS_CANCEL_DESCRIPTOR,
 	'desktop.tabs.notNow': TABS_NOT_NOW_DESCRIPTOR,
 	'desktop.tabs.cancelSignIn': TABS_CANCEL_SIGN_IN_DESCRIPTOR,
