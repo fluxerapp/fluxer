@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "Roli @everyone nelze přesunout.",
 	"roles.cannot_set_everyone_hoist": "Pro roli @everyone nelze nastavit pozici samostatné skupiny v seznamu členů.",
 	"roles.cannot_set_everyone_icon": "Role @everyone nemůže mít ikonu.",
-	"roles.duplicate_self_assignable_role": "",
+	"roles.duplicate_self_assignable_role": "Každá role může být jen v jedné sekci samostatně volitelných rolí.",
 	"roles.icon_and_emoji_exclusive": "Role může mít obrázkovou ikonu nebo emoji, ne obojí.",
 	"roles.icon_source_and_icon_exclusive": "Nastavte ikonu role, nebo ji zkopírujte z jiné role, ne obojí.",
 	"roles.invalid_role_id": "Neplatné ID role: {roleId}.",

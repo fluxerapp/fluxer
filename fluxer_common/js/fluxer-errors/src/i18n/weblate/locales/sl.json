@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "Vrstnega reda vloge @everyone ne moreš spremeniti.",
 	"roles.cannot_set_everyone_hoist": "Za vlogo @everyone ne moreš nastaviti ločenega prikaza.",
 	"roles.cannot_set_everyone_icon": "Vloga @everyone ne more imeti ikone.",
-	"roles.duplicate_self_assignable_role": "",
+	"roles.duplicate_self_assignable_role": "Vsaka vloga je lahko samo v enem razdelku samoizbirnih vlog.",
 	"roles.icon_and_emoji_exclusive": "Vloga ima lahko slikovno ikono ali emoji, ne obojega.",
 	"roles.icon_source_and_icon_exclusive": "Nastavi ikono vloge ali jo kopiraj iz druge vloge, ne obojega.",
 	"roles.invalid_role_id": "Neveljaven ID vloge: {roleId}.",

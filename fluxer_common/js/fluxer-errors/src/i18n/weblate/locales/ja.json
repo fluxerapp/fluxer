@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "@everyoneロールの順序は変更できません。",
 	"roles.cannot_set_everyone_hoist": "@everyoneロールの表示順は設定できません。",
 	"roles.cannot_set_everyone_icon": "@everyoneロールにはアイコンを設定できません。",
-	"roles.duplicate_self_assignable_role": "",
+	"roles.duplicate_self_assignable_role": "各ロールは、自分で選べるロールのセクション1つにしか入れられません。",
 	"roles.icon_and_emoji_exclusive": "ロールには画像アイコンか絵文字のどちらか一方のみ設定できます。",
 	"roles.icon_source_and_icon_exclusive": "ロールアイコンは、新しく設定するか別のロールからコピーするか、どちらか一方のみ指定できます。",
 	"roles.invalid_role_id": "ロールIDが無効です: {roleId}。",

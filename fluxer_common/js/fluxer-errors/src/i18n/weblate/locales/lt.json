@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "Negalite keisti @everyone vaidmens vietos.",
 	"roles.cannot_set_everyone_hoist": "Negalite nustatyti @everyone vaidmens rodymo atskirai.",
 	"roles.cannot_set_everyone_icon": "Vaidmuo @everyone negali turėti piktogramos.",
-	"roles.duplicate_self_assignable_role": "",
+	"roles.duplicate_self_assignable_role": "Kiekvienas vaidmuo gali būti tik vienoje savarankiškai pasirenkamų vaidmenų skiltyje.",
 	"roles.icon_and_emoji_exclusive": "Vaidmuo gali turėti vaizdo piktogramą arba jaustuką, bet ne abu.",
 	"roles.icon_source_and_icon_exclusive": "Nustatykite vaidmens piktogramą arba nukopijuokite ją iš kito vaidmens, bet ne abu.",
 	"roles.invalid_role_id": "Neteisingas vaidmens ID: {roleId}.",

@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "Нельга змяніць парадак ролі @everyone.",
 	"roles.cannot_set_everyone_hoist": "Нельга задаць пазіцыю адлюстравання для ролі @everyone.",
 	"roles.cannot_set_everyone_icon": "Роля @everyone не можа мець значка.",
-	"roles.duplicate_self_assignable_role": "",
+	"roles.duplicate_self_assignable_role": "Кожная роля можа быць толькі ў адным раздзеле самапрызначальных роляў.",
 	"roles.icon_and_emoji_exclusive": "Роля можа мець значок-відарыс або эмодзі, але не абодва адразу.",
 	"roles.icon_source_and_icon_exclusive": "Задайце значок ролі або скапіюйце яго з іншай ролі, але не абодва варыянты адразу.",
 	"roles.invalid_role_id": "Няправільны ID ролі: {roleId}.",

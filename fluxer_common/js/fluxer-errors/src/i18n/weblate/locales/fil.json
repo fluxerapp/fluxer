@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "Hindi mo puwedeng baguhin ang pagkakasunod-sunod ng @everyone role.",
 	"roles.cannot_set_everyone_hoist": "Hindi mo puwedeng i-set ang hoist position ng @everyone role.",
 	"roles.cannot_set_everyone_icon": "Hindi puwedeng magkaroon ng icon ang @everyone role.",
-	"roles.duplicate_self_assignable_role": "",
+	"roles.duplicate_self_assignable_role": "Puwedeng nasa isang seksyon lang ng mga sariling-piling role ang bawat role.",
 	"roles.icon_and_emoji_exclusive": "Puwedeng magkaroon ang isang role ng image icon o emoji, pero hindi pareho.",
 	"roles.icon_source_and_icon_exclusive": "Mag-set ng role icon o kopyahin ito mula sa ibang role, pero hindi pareho.",
 	"roles.invalid_role_id": "Hindi valid ang role ID: {roleId}.",

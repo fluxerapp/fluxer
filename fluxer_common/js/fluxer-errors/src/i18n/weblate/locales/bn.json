@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "@everyone রোলের ক্রম বদলানো যায় না।",
 	"roles.cannot_set_everyone_hoist": "@everyone রোলকে আলাদা করে দেখানোর অবস্থান সেট করা যায় না।",
 	"roles.cannot_set_everyone_icon": "@everyone রোলে কোনো আইকন থাকতে পারে না।",
-	"roles.duplicate_self_assignable_role": "",
+	"roles.duplicate_self_assignable_role": "প্রতিটি রোল নিজে বেছে নেওয়ার রোলের শুধু একটি সেকশনে থাকতে পারে।",
 	"roles.icon_and_emoji_exclusive": "একটি রোলে ছবির আইকন অথবা একটি ইমোজি থাকতে পারে, দুটো একসাথে নয়।",
 	"roles.icon_source_and_icon_exclusive": "রোলের আইকন সেট করুন অথবা অন্য রোল থেকে একটি কপি করুন, দুটো একসাথে নয়।",
 	"roles.invalid_role_id": "রোল ID সঠিক নয়: {roleId}।",

@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "لا يمكنك إعادة ترتيب دور @everyone.",
 	"roles.cannot_set_everyone_hoist": "لا يمكنك عرض دور @everyone بشكل منفصل في قائمة الأعضاء.",
 	"roles.cannot_set_everyone_icon": "لا يمكن أن يكون لدور @everyone أيقونة.",
-	"roles.duplicate_self_assignable_role": "",
+	"roles.duplicate_self_assignable_role": "يمكن أن يكون كل دور في قسم واحد فقط من أقسام الأدوار الذاتية.",
 	"roles.icon_and_emoji_exclusive": "يمكن أن يكون للدور أيقونة صورة أو رمز تعبيري، وليس كليهما.",
 	"roles.icon_source_and_icon_exclusive": "عيّن أيقونة للدور أو انسخها من دور آخر، وليس الأمرين معًا.",
 	"roles.invalid_role_id": "معرف دور غير صالح: {roleId}.",

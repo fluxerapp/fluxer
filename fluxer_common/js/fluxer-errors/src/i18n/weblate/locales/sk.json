@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "Poradie roly @everyone nemôžeš zmeniť.",
 	"roles.cannot_set_everyone_hoist": "Pre rolu @everyone nemôžeš nastaviť samostatné zobrazenie v zozname členov.",
 	"roles.cannot_set_everyone_icon": "Rola @everyone nemôže mať ikonu.",
-	"roles.duplicate_self_assignable_role": "",
+	"roles.duplicate_self_assignable_role": "Každá rola môže byť len v jednej sekcii samostatne voliteľných rolí.",
 	"roles.icon_and_emoji_exclusive": "Rola môže mať ako ikonu obrázok alebo emoji, nie oboje.",
 	"roles.icon_source_and_icon_exclusive": "Nastav ikonu roly alebo ju skopíruj z inej roly, nie oboje.",
 	"roles.invalid_role_id": "Neplatné ID roly: {roleId}.",

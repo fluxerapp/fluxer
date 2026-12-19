@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "Nie możesz zmieniać kolejności roli @everyone.",
 	"roles.cannot_set_everyone_hoist": "Roli @everyone nie można wyświetlać osobno na liście członków.",
 	"roles.cannot_set_everyone_icon": "Rola @everyone nie może mieć ikony.",
-	"roles.duplicate_self_assignable_role": "",
+	"roles.duplicate_self_assignable_role": "Każda rola może być tylko w jednej sekcji ról do samodzielnego wyboru.",
 	"roles.icon_and_emoji_exclusive": "Rola może mieć ikonę obrazkową albo emoji, ale nie jedno i drugie naraz.",
 	"roles.icon_source_and_icon_exclusive": "Ustaw ikonę roli albo skopiuj ją z innej roli, ale nie jedno i drugie naraz.",
 	"roles.invalid_role_id": "Nieprawidłowe ID roli: {roleId}.",

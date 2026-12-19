@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "Δεν μπορείτε να αναδιατάξετε τον ρόλο @everyone.",
 	"roles.cannot_set_everyone_hoist": "Δεν μπορείτε να ορίσετε να εμφανίζεται ξεχωριστά ο ρόλος @everyone.",
 	"roles.cannot_set_everyone_icon": "Ο ρόλος @everyone δεν μπορεί να έχει εικονίδιο.",
-	"roles.duplicate_self_assignable_role": "",
+	"roles.duplicate_self_assignable_role": "Κάθε ρόλος μπορεί να βρίσκεται μόνο σε μία ενότητα αυτοεπιλεγόμενων ρόλων.",
 	"roles.icon_and_emoji_exclusive": "Ένας ρόλος μπορεί να έχει εικονίδιο εικόνας ή emoji, όχι και τα δύο.",
 	"roles.icon_source_and_icon_exclusive": "Ορίστε ένα εικονίδιο ρόλου ή αντιγράψτε το από άλλον ρόλο, όχι και τα δύο.",
 	"roles.invalid_role_id": "Μη έγκυρο αναγνωριστικό ρόλου: {roleId}.",

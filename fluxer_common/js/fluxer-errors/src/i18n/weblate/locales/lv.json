@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "Lomas @everyone secību nevar mainīt.",
 	"roles.cannot_set_everyone_hoist": "Lomai @everyone nevar iestatīt atsevišķu attēlošanu sarakstā.",
 	"roles.cannot_set_everyone_icon": "Lomai @everyone nevar būt ikonas.",
-	"roles.duplicate_self_assignable_role": "",
+	"roles.duplicate_self_assignable_role": "Katra loma var būt tikai vienā pašizvēlamo lomu sadaļā.",
 	"roles.icon_and_emoji_exclusive": "Lomai var būt attēla ikona vai emocijzīme, bet ne abas.",
 	"roles.icon_source_and_icon_exclusive": "Iestati lomas ikonu vai nokopē to no citas lomas, bet ne abus.",
 	"roles.invalid_role_id": "Nederīgs lomas ID: {roleId}.",

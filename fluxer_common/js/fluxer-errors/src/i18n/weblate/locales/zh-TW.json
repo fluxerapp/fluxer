@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "您不能重新排序 @everyone 身分組。",
 	"roles.cannot_set_everyone_hoist": "您不能設定 @everyone 身分組的獨立顯示位置。",
 	"roles.cannot_set_everyone_icon": "@everyone 身分組無法設定圖示。",
-	"roles.duplicate_self_assignable_role": "",
+	"roles.duplicate_self_assignable_role": "每個身分組只能放在一個自選身分組區段中。",
 	"roles.icon_and_emoji_exclusive": "身分組只能設定圖片圖示或表情符號其中一種。",
 	"roles.icon_source_and_icon_exclusive": "身分組圖示只能重新設定或從其他身分組複製，兩者擇一。",
 	"roles.invalid_role_id": "無效的身分組 ID：{roleId}。",

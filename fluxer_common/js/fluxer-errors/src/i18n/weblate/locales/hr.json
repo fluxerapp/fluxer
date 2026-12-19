@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "Ne možete mijenjati redoslijed uloge @everyone.",
 	"roles.cannot_set_everyone_hoist": "Ne možete postaviti položaj isticanja za ulogu @everyone.",
 	"roles.cannot_set_everyone_icon": "Uloga @everyone ne može imati ikonu.",
-	"roles.duplicate_self_assignable_role": "",
+	"roles.duplicate_self_assignable_role": "Svaka uloga može biti samo u jednom odjeljku samostalno odabirljivih uloga.",
 	"roles.icon_and_emoji_exclusive": "Uloga može imati slikovnu ikonu ili emoji, ali ne oboje.",
 	"roles.icon_source_and_icon_exclusive": "Postavite ikonu uloge ili je kopirajte s druge uloge, ali ne oboje.",
 	"roles.invalid_role_id": "Nevažeći ID uloge: {roleId}.",

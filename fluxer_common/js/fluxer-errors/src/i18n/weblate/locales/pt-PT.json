@@ -560,7 +560,7 @@
 	"roles.cannot_reorder_everyone_role": "Não podes reordenar o cargo @everyone.",
 	"roles.cannot_set_everyone_hoist": "Não podes mostrar o cargo @everyone em separado na lista de membros.",
 	"roles.cannot_set_everyone_icon": "O cargo @everyone não pode ter um ícone.",
-	"roles.duplicate_self_assignable_role": "",
+	"roles.duplicate_self_assignable_role": "Cada cargo só pode estar numa secção de cargos autoatribuíveis.",
 	"roles.icon_and_emoji_exclusive": "Um cargo pode ter uma imagem como ícone ou um emoji, mas não ambos.",
 	"roles.icon_source_and_icon_exclusive": "Define um ícone para o cargo ou copia um de outro cargo, mas não ambos.",
 	"roles.invalid_role_id": "ID de cargo inválido: {roleId}.",
