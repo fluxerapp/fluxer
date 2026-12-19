@@ -48197,8 +48197,7 @@ msgid "Your account is too new to send messages in this community."
 msgstr "Ваш аккаунт слишком новый, чтобы отправлять сообщения в этом сообществе."
 
 #. Notice after creating an account on an instance where admins approve new accounts.
-#: src/features/auth/flow/AuthRegisterFormCore.tsx
-#: src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx
+#: src/features/auth/flow/PendingApprovalMessage.ts
 msgid "Your account request is pending approval. You can sign in after an admin approves it."
 msgstr "Ваш запрос на создание аккаунта ожидает одобрения. Вы сможете войти после одобрения администратором."
 

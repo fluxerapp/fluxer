@@ -106,6 +106,7 @@ function describeConcurrentInstanceConfigWrites(prepareBase: () => Promise<Cassa
 		expect(await readStoredRegistrationConfig()).toEqual({
 			mode: 'closed',
 			admin_registration_urls_enabled: false,
+			pending_approval_message: null,
 			allowed_email_domains: [],
 		});
 	});
@@ -128,6 +129,7 @@ function describeConcurrentInstanceConfigWrites(prepareBase: () => Promise<Cassa
 		expect(await readStoredRegistrationConfig()).toEqual({
 			mode: 'closed',
 			admin_registration_urls_enabled: false,
+			pending_approval_message: null,
 			allowed_email_domains: [],
 		});
 	});
@@ -141,6 +143,7 @@ function describeConcurrentInstanceConfigWrites(prepareBase: () => Promise<Cassa
 		expect(await stale.getRegistrationConfig()).toEqual({
 			mode: 'open',
 			admin_registration_urls_enabled: true,
+			pending_approval_message: null,
 			allowed_email_domains: [],
 		});
 		executor.watch(REGISTRATION_CONFIG_KEY);
@@ -160,6 +163,7 @@ function describeConcurrentInstanceConfigWrites(prepareBase: () => Promise<Cassa
 		expect(await readStoredRegistrationConfig()).toEqual({
 			mode: 'closed',
 			admin_registration_urls_enabled: false,
+			pending_approval_message: null,
 			allowed_email_domains: [],
 		});
 	});

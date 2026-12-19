@@ -814,6 +814,12 @@
     ]
   },
   {
+    "key": "registration.pending_approval_message",
+    "type": "string",
+    "help": "Plain text on one line, up to 500 characters, that people see when their new account waits for an admin to approve it, or empty for the default text",
+    "nullable": true
+  },
+  {
     "key": "self_assignable_roles.enabled",
     "type": "boolean",
     "help": "Whether self-assignable roles can be set up at all. While false, nobody can set them up, even in SELF_ASSIGNABLE_ROLES guilds"

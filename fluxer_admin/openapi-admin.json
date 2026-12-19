@@ -16550,6 +16550,7 @@
 						"properties": {
 							"mode": {"allOf": [{"$ref": "#/components/schemas/InstanceRegistrationModeSchema"}]},
 							"admin_registration_urls_enabled": {"type": "boolean"},
+							"pending_approval_message": {"nullable": true, "type": "string"},
 							"allowed_email_domains": {
 								"maxItems": 1000,
 								"type": "array",
@@ -16619,7 +16620,13 @@
 								}
 							}
 						},
-						"required": ["mode", "admin_registration_urls_enabled", "allowed_email_domains", "urls"],
+						"required": [
+							"mode",
+							"admin_registration_urls_enabled",
+							"pending_approval_message",
+							"allowed_email_domains",
+							"urls"
+						],
 						"additionalProperties": false
 					},
 					"self_hosted": {"type": "boolean"},
@@ -17300,6 +17307,12 @@
 							"admin_registration_urls_enabled": {
 								"description": "Whether registration links that admins made still create accounts",
 								"type": "boolean"
+							},
+							"pending_approval_message": {
+								"description": "Plain text on one line, up to 500 characters, that people see when their new account waits for an admin to approve it, or empty for the default text",
+								"nullable": true,
+								"type": "string",
+								"maxLength": 500
 							},
 							"allowed_email_domains": {"maxItems": 1000, "type": "array", "items": {"type": "string"}}
 						}

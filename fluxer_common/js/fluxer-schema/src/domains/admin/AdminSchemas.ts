@@ -655,6 +655,7 @@ const SsoConfigResponse = z.object({
 const InstanceRegistrationConfigResponse = z.object({
 	mode: InstanceRegistrationModeSchema,
 	admin_registration_urls_enabled: z.boolean(),
+	pending_approval_message: z.string().nullable(),
 	allowed_email_domains: RegistrationAllowedEmailDomainsSchema.describe(
 		'Email domains that public sign-ups and email changes must use, where an empty list allows any domain',
 	),
@@ -745,6 +746,8 @@ function isAbsoluteHttpUrl(value: string): boolean {
 }
 
 export const UPLOAD_LIMIT_MESSAGE_MAX_LENGTH = 500;
+
+const PENDING_APPROVAL_MESSAGE_MAX_LENGTH = 500;
 
 export const TRUSTED_DOMAINS_MAX = 50;
 
@@ -1222,8 +1225,17 @@ export const InstanceConfigUpdateRequest = z.object({
 				.boolean()
 				.optional()
 				.describe('Whether registration links that admins made still create accounts'),
+			pending_approval_message: z
+				.string()
+				.trim()
+				.max(PENDING_APPROVAL_MESSAGE_MAX_LENGTH)
+				.nullish()
+				.describe(
+					`Plain text on one line, up to ${PENDING_APPROVAL_MESSAGE_MAX_LENGTH} characters, that people see when their new account waits for an admin to approve it, or empty for the default text`,
+				),
 			allowed_email_domains: RegistrationAllowedEmailDomainsSchema.optional(),
 		})
+		.register(schemaMetadata, {preserveNullFields: true})
 		.nullish(),
 	sso: z
 		.object({

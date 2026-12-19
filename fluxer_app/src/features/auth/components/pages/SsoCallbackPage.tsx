@@ -7,6 +7,7 @@ import * as AuthenticationCommands from '@app/features/auth/commands/Authenticat
 import styles from '@app/features/auth/components/pages/LoginPage.module.css';
 import {useAuthSingleUseRequest} from '@app/features/auth/flow/AuthSingleUseRequest';
 import MfaScreen from '@app/features/auth/flow/MfaScreen';
+import {pendingApprovalMessage} from '@app/features/auth/flow/PendingApprovalMessage';
 import {useAuthPresentation} from '@app/features/auth/flow/useAuthPresentation';
 import {
 	completeSsoLogin,
@@ -229,11 +230,17 @@ class SsoCallbackAttempt {
 			this.stopTimeout();
 			return;
 		}
+		const awaitingApproval = failureCode(error) === APIErrorCodes.REGISTRATION_PENDING_APPROVAL;
+		const runtimeSnapshot = this.dependencies.callbackContext?.runtimeSnapshot ?? null;
+		if (awaitingApproval && runtimeSnapshot != null) {
+			this.finishWithError(pendingApprovalMessage(this.dependencies.i18n, runtimeSnapshot), true);
+			return;
+		}
 		const message =
 			error != null && typeof error === 'object' && 'body' in error
 				? FormUtils.extractErrorMessage(this.dependencies.i18n, error)
 				: this.dependencies.i18n._(FAILED_TO_COMPLETE_SSO_SIGN_IN_DESCRIPTOR);
-		this.finishWithError(message, failureCode(error) === APIErrorCodes.REGISTRATION_PENDING_APPROVAL);
+		this.finishWithError(message, awaitingApproval);
 	}
 
 	private finishWithError(message: string, awaitingApproval = false): void {

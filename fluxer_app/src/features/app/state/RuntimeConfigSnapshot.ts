@@ -369,6 +369,7 @@ function readRegistration(value: unknown): InstanceRegistration {
 			'admin_registration_urls_enabled',
 			'registration.admin_registration_urls_enabled',
 		),
+		pending_approval_message: readOptionalText(source, 'pending_approval_message'),
 	};
 }
 

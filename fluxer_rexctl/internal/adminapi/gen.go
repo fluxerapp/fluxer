@@ -2795,9 +2795,10 @@ type InstanceConfigResponse struct {
 		AdminRegistrationUrlsEnabled bool `json:"admin_registration_urls_enabled"`
 
 		// AllowedEmailDomains Email domains that public sign-ups and email changes must use, where an empty list allows any domain
-		AllowedEmailDomains []string                       `json:"allowed_email_domains"`
-		Mode                InstanceRegistrationModeSchema `json:"mode"`
-		Urls                []struct {
+		AllowedEmailDomains    []string                       `json:"allowed_email_domains"`
+		Mode                   InstanceRegistrationModeSchema `json:"mode"`
+		PendingApprovalMessage *string                        `json:"pending_approval_message"`
+		Urls                   []struct {
 			ApprovalRequired bool                `json:"approval_required"`
 			CreatedAt        time.Time           `json:"created_at"`
 			CreatedByUserId  SnowflakeStringType `json:"created_by_user_id"`
@@ -3128,6 +3129,9 @@ type InstanceConfigUpdateRequest struct {
 
 		// Mode How people sign up, open for anyone, approval where an admin approves each new account, or closed where only registration links create accounts
 		Mode *InstanceRegistrationModeSchema `json:"mode,omitempty"`
+
+		// PendingApprovalMessage Plain text on one line, up to 500 characters, that people see when their new account waits for an admin to approve it, or empty for the default text
+		PendingApprovalMessage *string `json:"pending_approval_message,omitempty"`
 	} `json:"registration,omitempty"`
 	SelfAssignableRoles *SelfAssignableRolesConfigUpdateRequest `json:"self_assignable_roles,omitempty"`
 	Sso                 *struct {

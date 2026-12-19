@@ -10,6 +10,7 @@ import FormField from '@app/features/auth/flow/AuthFormField';
 import styles from '@app/features/auth/flow/AuthPageStyles.module.css';
 import {DateOfBirthField} from '@app/features/auth/flow/DateOfBirthField';
 import {asksDateOfBirthAtSignUp, isPlausibleDateOfBirthInput} from '@app/features/auth/flow/DateOfBirthRules';
+import {pendingApprovalMessage} from '@app/features/auth/flow/PendingApprovalMessage';
 import {type RegisterFormFields, readRegistrationUrlCode} from '@app/features/auth/flow/RegisterFormFields';
 import {
 	getRegistrationLegalConsentConfig,
@@ -445,7 +446,7 @@ export const AuthRegisterFormCore = observer(function AuthRegisterFormCore({
 		return (
 			<div className={styles.form} data-flx={`${flx}.pending-approval`}>
 				<div className={styles.registrationNotice} role="status" data-flx={`${flx}.pending-approval-notice`}>
-					<Trans>Your account request is pending approval. You can sign in after an admin approves it.</Trans>
+					{pendingApprovalMessage(i18n, runtimeSnapshot)}
 				</div>
 			</div>
 		);

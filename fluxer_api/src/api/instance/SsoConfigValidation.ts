@@ -58,12 +58,20 @@ const SSO_BUTTON_LABEL_FORBIDDEN_REGEX = /[\p{Cc}\u2028\u2029\u202A-\u202E\u2066
 const SSO_BUTTON_LABEL_INVISIBLE_REGEX = /[\p{Default_Ignorable_Code_Point}\u2800\s]/gu;
 
 export function normalizeSsoButtonLabel(value: string | null): string | null {
+	return normalizeDisplayableText(value, 'button_label');
+}
+
+export function normalizePendingApprovalMessage(value: string | null): string | null {
+	return normalizeDisplayableText(value, 'pending_approval_message');
+}
+
+function normalizeDisplayableText(value: string | null, field: string): string | null {
 	const normalized = normalizeOptionalSsoString(value);
 	if (normalized === null) {
 		return null;
 	}
 	if (!isDisplayableLabel(normalized)) {
-		throw InputValidationError.fromCode('button_label', ValidationErrorCodes.INVALID_FORMAT);
+		throw InputValidationError.fromCode(field, ValidationErrorCodes.INVALID_FORMAT);
 	}
 	return normalized;
 }
