@@ -5,6 +5,7 @@ import {ResettableStates} from '@app/features/app/state/ResettableStates';
 import Channels from '@app/features/channel/state/Channels';
 import {getPostForum} from '@app/features/forum/utils/ForumChannelUtils';
 import Messages from '@app/features/messaging/state/MessagingMessages';
+import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import Navigation from '@app/features/navigation/state/Navigation';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import ReadStates from '@app/features/read_state/state/ReadStates';
@@ -39,7 +40,7 @@ class NavigationSideEffects {
 
 	initialize(): void {
 		if (this.disposer) return;
-		this.disposer = reaction(
+		const disposeRoute = reaction(
 			() => ({
 				guildId: Navigation.guildId,
 				channelId: Navigation.channelId,
@@ -56,6 +57,17 @@ class NavigationSideEffects {
 			},
 			{fireImmediately: true},
 		);
+		const disposeSplit = reaction(
+			() => ({channelId: LocationSplit.visibleChannelId, stale: Initialization.isStale}),
+			({channelId, stale}) => {
+				if (stale || channelId === null) return;
+				Messages.handleChannelSelect({guildId: LocationSplit.visibleGuildId ?? undefined, channelId});
+			},
+		);
+		this.disposer = () => {
+			disposeRoute();
+			disposeSplit();
+		};
 	}
 
 	private handleRouteChange(guildId: string | null, channelId: string | null, messageId: string | null): void {
