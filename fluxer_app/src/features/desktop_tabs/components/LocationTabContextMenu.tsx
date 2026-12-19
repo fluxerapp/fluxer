@@ -80,10 +80,7 @@ export const LocationTabContextMenu = observer(function LocationTabContextMenu({
 	const split = LocationTabs.pairedSplit;
 	const inSplit = split !== null && [split.leftId, split.rightId].includes(tab.id);
 	const canOpenInSplit =
-		activeId !== null &&
-		tab.id !== activeId &&
-		LocationTabs.shownSplit?.rightId !== tab.id &&
-		LocationTabs.isSplitEligible(tab.id);
+		activeId !== null && LocationTabs.shownSplit?.rightId !== tab.id && LocationTabs.canPair(activeId, tab.id);
 	const run = (action: () => void) => () => {
 		action();
 		onClose();

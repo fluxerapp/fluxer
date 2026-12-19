@@ -193,7 +193,7 @@ class LocationTabs {
 
 	get pairedSplit(): LocationSplit | null {
 		const split = this.split;
-		return split !== null && this.isSplitEligible(split.rightId) ? split : null;
+		return split !== null && this.canPair(split.leftId, split.rightId) ? split : null;
 	}
 
 	get shownSplit(): LocationSplit | null {
@@ -206,9 +206,16 @@ class LocationTabs {
 		return split !== null && this.splitFocus === 'right' ? split.rightId : this.activeId;
 	}
 
-	isSplitEligible(id: string): boolean {
-		const tab = this.tabs.find((candidate) => candidate.id === id);
-		return tab !== undefined && splitConversationChannel(tab.route) !== null;
+	canPair(leftId: string, rightId: string): boolean {
+		const left = this.tabs.find((tab) => tab.id === leftId);
+		const right = this.tabs.find((tab) => tab.id === rightId);
+		return (
+			left !== undefined &&
+			right !== undefined &&
+			left !== right &&
+			splitConversationChannel(right.route) !== null &&
+			locationTabPlace(left.route) !== locationTabPlace(right.route)
+		);
 	}
 
 	get stripItems(): Array<StripItem> {
@@ -312,6 +319,13 @@ class LocationTabs {
 			return;
 		}
 		this.expectedRoute = null;
+		const shown = this.shownSplit;
+		const right = shown === null ? undefined : this.tabs.find((candidate) => candidate.id === shown.rightId);
+		if (right !== undefined && locationTabPlace(path) === locationTabPlace(right.route)) {
+			this.focusHolder(right, path);
+			return;
+		}
+		this.splitFocus = 'left';
 		if (popped && tab.back.at(-1) === path) {
 			tab.back.pop();
 			pushBounded(tab.forward, tab.route);
@@ -327,7 +341,7 @@ class LocationTabs {
 		if (isLocationTabsActive()) {
 			const pinnedHolder = this.pinnedTabAt(path, tab.id);
 			if (pinnedHolder !== undefined) {
-				this.focusPinned(pinnedHolder, path);
+				this.focusHolder(pinnedHolder, path);
 				return;
 			}
 		}
@@ -345,13 +359,13 @@ class LocationTabs {
 		return this.tabs.find((tab) => tab.pinned && tab.id !== exceptId && locationTabPlace(tab.route) === place);
 	}
 
-	private focusPinned(pinned: LocationTab, path: string): void {
-		if (pinned.route !== path) {
-			pushBounded(pinned.back, pinned.route);
-			pinned.forward = [];
-			pinned.route = path;
+	private focusHolder(holder: LocationTab, path: string): void {
+		if (holder.route !== path) {
+			pushBounded(holder.back, holder.route);
+			holder.forward = [];
+			holder.route = path;
 		}
-		this.activate(pinned.id);
+		this.activate(holder.id);
 	}
 
 	private redirectFromPinned(pinned: LocationTab, path: string): void {
@@ -408,7 +422,7 @@ class LocationTabs {
 	}
 
 	openSplit(leftId: string, rightId: string): void {
-		if (leftId === rightId || !this.tabs.some((tab) => tab.id === leftId) || !this.isSplitEligible(rightId)) return;
+		if (!this.canPair(leftId, rightId)) return;
 		this.split = {leftId, rightId, ratio: SPLIT_DEFAULT_RATIO};
 		this.normalizeLayout(leftId);
 		this.activate(leftId);
@@ -428,7 +442,7 @@ class LocationTabs {
 	}
 
 	canReverseSplit(): boolean {
-		return this.split !== null && this.isSplitEligible(this.split.leftId);
+		return this.split !== null && this.canPair(this.split.rightId, this.split.leftId);
 	}
 
 	reverseSplit(): void {
@@ -444,15 +458,19 @@ class LocationTabs {
 
 	canDropToSplit(id: string, side: SplitSide): boolean {
 		const activeId = this.activeId;
-		if (activeId === null || id === activeId) return false;
-		return this.isSplitEligible(side === 'right' ? id : activeId);
+		if (activeId === null) return false;
+		return side === 'right' ? this.canPair(activeId, id) : this.canPair(id, activeId);
 	}
 
 	dropToSplit(id: string, side: SplitSide): void {
 		const activeId = this.activeId;
 		if (activeId === null || !this.canDropToSplit(id, side)) return;
-		if (side === 'right') this.openSplit(activeId, id);
-		else this.openSplit(id, activeId);
+		if (side === 'right') {
+			this.openSplit(activeId, id);
+		} else {
+			this.openSplit(id, activeId);
+			this.splitFocus = 'left';
+		}
 	}
 
 	showSplitDrop(side: SplitSide | null): void {
@@ -473,7 +491,7 @@ class LocationTabs {
 		const index = this.tabs.indexOf(active);
 		const after = this.tabs.slice(index + 1);
 		const before = this.tabs.slice(0, index).reverse();
-		const partner = [...after, ...before].find((tab) => this.isSplitEligible(tab.id));
+		const partner = [...after, ...before].find((tab) => this.canPair(active.id, tab.id));
 		if (partner !== undefined) this.openSplit(active.id, partner.id);
 	}
 

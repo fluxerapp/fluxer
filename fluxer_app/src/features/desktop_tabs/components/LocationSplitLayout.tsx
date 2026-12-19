@@ -139,7 +139,7 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 	return (
 		<div
 			ref={containerRef}
-			className={clsx(styles.split, showing && narrow && styles.narrow)}
+			className={clsx(styles.split, narrow && styles.narrow)}
 			style={showing ? ({'--split-ratio': split.ratio} as React.CSSProperties) : undefined}
 			data-split-drop-root=""
 			data-flx="desktop-tabs.location-split-layout"

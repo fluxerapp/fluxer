@@ -83,3 +83,8 @@
 	inset-inline-end: 0.5rem;
 	width: calc(var(--drop-right-width) - 0.75rem);
 }
+
+.narrow .dropPreview {
+	inset-inline: 0.5rem;
+	width: auto;
+}
