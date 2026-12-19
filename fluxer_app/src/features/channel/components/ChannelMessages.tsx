@@ -49,6 +49,7 @@ import {
 	getCollapsedMessageGroupKey,
 } from '@app/features/messaging/utils/MessageGroupingUtils';
 import {findMessageElement, getMessageSelector} from '@app/features/messaging/utils/MessageNodeSelectors';
+import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import Navigation from '@app/features/navigation/state/Navigation';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import Permission from '@app/features/permissions/state/Permission';
@@ -219,6 +220,7 @@ const CachedMessages = observer(function CachedMessages({channel, allowAutoAck =
 	const isModalOpen = Modal.hasModalOpen();
 	const isGatewayConnected = GatewaySessions.foregroundConnection.isConnected;
 	const selectedChannelId = SelectedChannel.currentChannelId;
+	const splitChannelId = LocationSplit.visibleChannelId;
 	const openThreadPanelId = Navigation.threadId;
 	const placeholderSpecs = useMessageListPlaceholderSpecs({
 		channelId: channel.id,
@@ -625,7 +627,7 @@ const CachedMessages = observer(function CachedMessages({channel, allowAutoAck =
 		if (
 			!windowNeedsPage ||
 			!isGatewayConnected ||
-			(selectedChannelId !== channel.id && openThreadPanelId !== channel.id)
+			(selectedChannelId !== channel.id && splitChannelId !== channel.id && openThreadPanelId !== channel.id)
 		) {
 			if (recoveryFetchChannelIdRef.current === channel.id) {
 				recoveryFetchChannelIdRef.current = null;
@@ -641,7 +643,15 @@ const CachedMessages = observer(function CachedMessages({channel, allowAutoAck =
 				recoveryFetchChannelIdRef.current = null;
 			}
 		});
-	}, [channel.id, isGatewayConnected, selectedChannelId, openThreadPanelId, windowNeedsPage, state.messageVersion]);
+	}, [
+		channel.id,
+		isGatewayConnected,
+		selectedChannelId,
+		splitChannelId,
+		openThreadPanelId,
+		windowNeedsPage,
+		state.messageVersion,
+	]);
 	useMessageListKeyboardNavigation({
 		containerRef: scrollManager.ref,
 		channelId: channel.id,

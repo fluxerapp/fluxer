@@ -4,6 +4,8 @@ import styles from '@app/features/desktop_tabs/components/LocationSplitLayout.mo
 import {SplitConversationPane} from '@app/features/desktop_tabs/components/SplitConversationPane';
 import LocationTabs, {type SplitSide, splitConversationChannel} from '@app/features/desktop_tabs/state/LocationTabs';
 import LocationSplit from '@app/features/navigation/state/LocationSplit';
+import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
+import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {REM_BASE_PX} from '@app/features/theme/layout/RemFromPx';
 import {SidePanelResizeHandle} from '@app/features/ui/resizable_pane/SidePanelResizeHandle';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
@@ -15,7 +17,6 @@ import type React from 'react';
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 
 const PANE_MIN_PX = 360;
-const COMPOSER_SELECTOR = '[contenteditable="true"], textarea';
 
 function rootFontSize(): number {
 	return Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || REM_BASE_PX;
@@ -30,10 +31,10 @@ function rightWidthPx(ratio: number, {available, paneMin}: SplitBounds): number 
 	return Math.min(available - paneMin, Math.max(paneMin, ratio * available));
 }
 
-function focusPane(pane: HTMLElement | null): void {
+function focusComposer(pane: HTMLElement | null, channelId: string | null): void {
 	window.requestAnimationFrame(() => {
-		if (pane === null || pane.contains(document.activeElement)) return;
-		pane.querySelector<HTMLElement>(COMPOSER_SELECTOR)?.focus();
+		if (channelId === null || pane === null || pane.contains(document.activeElement)) return;
+		ComponentBus.dispatch('FOCUS_TEXTAREA', {channelId});
 	});
 }
 
@@ -78,8 +79,9 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 		const before = previousFocus.current;
 		previousFocus.current = focus;
 		if (before === focus || (before === null && focus === 'left')) return;
-		focusPane(focus === 'left' ? leftRef.current : rightRef.current);
-	}, [showing, focus]);
+		if (focus === 'left') focusComposer(leftRef.current, SelectedChannel.currentChannelId);
+		else focusComposer(rightRef.current, visibleChannelId);
+	}, [showing, focus, visibleChannelId]);
 	const focusSide = (side: SplitSide) => () => {
 		if (showing) LocationTabs.focusSplitSide(side);
 	};
