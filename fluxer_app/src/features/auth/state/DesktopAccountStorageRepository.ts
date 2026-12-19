@@ -33,7 +33,7 @@ import type {
 	DesktopStoreJSONValue,
 } from '@fluxer/desktop_ipc/src/AccountContract';
 
-function withCurrentInstance(record: StoredAccount): StoredAccount {
+export function withCurrentInstance<T extends StoredAccount>(record: T): T {
 	const current = RuntimeConfig.getSnapshotOrNull();
 	return current !== null && runtimeConfigSnapshotsAreSameInstance(record.instance, current)
 		? {...record, instance: current}
