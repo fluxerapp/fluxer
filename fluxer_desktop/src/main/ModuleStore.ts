@@ -133,13 +133,6 @@ class ModuleStoreFloorUnsatisfiedError extends ModuleStoreError {
 	}
 }
 
-class ModuleStoreGarbageCollectionOrderError extends ModuleStoreError {
-	public constructor() {
-		super('module garbage collection ran before a successful launch');
-		this.name = 'ModuleStoreGarbageCollectionOrderError';
-	}
-}
-
 export interface ModuleShellRange {
 	readonly minimum_shell_version: string | null;
 	readonly maximum_shell_version: string | null;
@@ -243,6 +236,11 @@ interface ModuleGarbageCollectionResult {
 	readonly removedPackages: ReadonlyArray<string>;
 }
 
+const EMPTY_GARBAGE_COLLECTION_RESULT: ModuleGarbageCollectionResult = Object.freeze({
+	removedDirectories: [],
+	removedPackages: [],
+});
+
 export interface ModulePackageDownload {
 	readonly offset: number;
 	readonly chunks: AsyncIterable<Uint8Array> | Iterable<Uint8Array>;
@@ -287,6 +285,15 @@ async function removeTree(target: string): Promise<void> {
 		await fs.rm(target, removeOptions());
 	} catch (error) {
 		throw new ModuleStoreIOError(`failed to remove ${target}`, {cause: error});
+	}
+}
+
+async function tryRemoveTree(target: string): Promise<boolean> {
+	try {
+		await fs.rm(target, removeOptions());
+		return true;
+	} catch {
+		return false;
 	}
 }
 
@@ -1221,6 +1228,7 @@ export class ModuleStore {
 	private convergingShellVersion: string | null = null;
 	private unreadableStatePath: string | null = null;
 	private launchSucceeded = false;
+	private launchedModules: Readonly<Record<string, string>> = {};
 	private activeLaunchAttempt: ModuleLaunchAttempt | null = null;
 	private readonly installCoordinator = new ModuleInstallCoordinator<ModuleInstallation>();
 	private readonly installationsAwaitingCommit = new Set<string>();
@@ -1901,6 +1909,7 @@ export class ModuleStore {
 			}
 			this.activeLaunchAttempt = null;
 			this.launchSucceeded = true;
+			this.launchedModules = attempt.committed;
 			void this.settleInstalledModules();
 			return true;
 		});
@@ -1942,7 +1951,7 @@ export class ModuleStore {
 		readonly now?: number;
 	} = {}): Promise<ModuleGarbageCollectionResult> {
 		if (!this.launchSucceeded) {
-			throw new ModuleStoreGarbageCollectionOrderError();
+			return EMPTY_GARBAGE_COLLECTION_RESULT;
 		}
 		const result = await this.withStoreTreeLock(() => this.collectGarbageExclusively(now));
 		await this.pruneShellRanges();
@@ -1951,25 +1960,35 @@ export class ModuleStore {
 
 	private async collectGarbageExclusively(now: number): Promise<ModuleGarbageCollectionResult> {
 		const keep = new Set<string>(this.installationsAwaitingCommit);
-		for (const map of [this.state.committed, this.state.previous, this.state.staged?.modules ?? {}]) {
+		for (const map of [
+			this.state.committed,
+			this.state.previous,
+			this.state.staged?.modules ?? {},
+			this.launchedModules,
+		]) {
 			for (const [moduleName, sha256] of Object.entries(map)) {
 				keep.add(`${moduleName}/${sha256}`);
 			}
 		}
+		const keptPackages = new Set([...keep].map((key) => key.slice(key.indexOf('/') + 1)));
 		const removedDirectories = await this.removeUnkeptInstallations(keep);
 		this.validations.clear();
-		const stalePackages = await this.removeStalePackages(now);
+		const stalePackages = await this.removeStalePackages(keptPackages, now);
 		const staleIncoming = await this.removeStaleIncomingDownloads(now);
 		return {removedDirectories, removedPackages: [...stalePackages, ...staleIncoming]};
 	}
 
 	private async removeUnkeptInstallations(keep: ReadonlySet<string>): Promise<Array<string>> {
 		const removedDirectories: Array<string> = [];
+		const remove = async (target: string): Promise<void> => {
+			if (await tryRemoveTree(target)) {
+				removedDirectories.push(target);
+			}
+		};
 		for (const entry of await readDirectoryEntries(this.storeRoot)) {
 			const child = path.join(this.storeRoot, entry.name);
 			if (!entry.isDirectory() || !isDesktopModuleName(entry.name)) {
-				await removeTree(child);
-				removedDirectories.push(child);
+				await remove(child);
 				continue;
 			}
 			let retained = 0;
@@ -1979,18 +1998,16 @@ export class ModuleStore {
 					retained += 1;
 					continue;
 				}
-				await removeTree(versionPath);
-				removedDirectories.push(versionPath);
+				await remove(versionPath);
 			}
 			if (retained === 0) {
-				await removeTree(child);
-				removedDirectories.push(child);
+				await remove(child);
 			}
 		}
 		return removedDirectories;
 	}
 
-	private async removeStalePackages(now: number): Promise<Array<string>> {
+	private async removeStalePackages(keptPackages: ReadonlySet<string>, now: number): Promise<Array<string>> {
 		const removedPackages: Array<string> = [];
 		for (const entry of await readDirectoryEntries(this.downloadRoot)) {
 			if (entry.name === MODULE_DOWNLOAD_INCOMING_DIRECTORY_NAME) {
@@ -2000,17 +2017,16 @@ export class ModuleStore {
 			const packageSha256 = entry.name.slice(0, -MODULE_PACKAGE_FILE_EXTENSION.length);
 			const named =
 				entry.isFile() && entry.name.endsWith(MODULE_PACKAGE_FILE_EXTENSION) && SHA256_PATTERN.test(packageSha256);
-			if (!named) {
-				await removeTree(child);
-				removedPackages.push(child);
+			if (named && this.packagesInUse.has(packageSha256)) {
 				continue;
 			}
-			if (this.packagesInUse.has(packageSha256)) {
-				continue;
+			if (named && keptPackages.has(packageSha256)) {
+				const modified = await modifiedAt(child);
+				if (modified == null || now - modified <= MODULE_PACKAGE_MAX_AGE_MS) {
+					continue;
+				}
 			}
-			const modified = await modifiedAt(child);
-			if (modified != null && now - modified > MODULE_PACKAGE_MAX_AGE_MS) {
-				await removeTree(child);
+			if (await tryRemoveTree(child)) {
 				removedPackages.push(child);
 			}
 		}
@@ -2028,8 +2044,10 @@ export class ModuleStore {
 			}
 			const child = path.join(this.incomingDownloadRoot, entry.name);
 			const modified = await modifiedAt(child);
-			if (modified != null && now - modified > MODULE_PACKAGE_MAX_AGE_MS) {
-				await removeTree(child);
+			if (modified == null || now - modified <= MODULE_PACKAGE_MAX_AGE_MS) {
+				continue;
+			}
+			if (await tryRemoveTree(child)) {
 				removedPackages.push(child);
 			}
 		}

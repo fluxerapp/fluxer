@@ -835,20 +835,20 @@ export class ModuleUpdater {
 						staged_at: current != null && sameStagedTarget(current, modules, manifest) ? current.staged_at : this.now(),
 					};
 		if (
-			this.recordedManifestSha256 === observation.manifestSha256 &&
-			(staged == null ? current == null : current != null && sameStagedTarget(current, modules, manifest))
+			this.recordedManifestSha256 !== observation.manifestSha256 ||
+			(staged == null ? current != null : current == null || !sameStagedTarget(current, modules, manifest))
 		) {
-			return current != null;
+			await this.manifestRepository.persist(document);
+			await this.store.recordStaged({
+				staged,
+				etag: document.etag,
+				fetchedAt: new Date(this.now()).toISOString(),
+				manifest: observation,
+				advertised: advertisedModules(manifest),
+			});
+			this.recordedManifestSha256 = observation.manifestSha256;
 		}
-		await this.manifestRepository.persist(document);
-		await this.store.recordStaged({
-			staged,
-			etag: document.etag,
-			fetchedAt: new Date(this.now()).toISOString(),
-			manifest: observation,
-			advertised: advertisedModules(manifest),
-		});
-		this.recordedManifestSha256 = observation.manifestSha256;
+		await this.store.collectGarbage({now: this.now()});
 		return this.store.getStaged() != null;
 	}
 
