@@ -68,6 +68,7 @@ import {enqueueRegistrationApprovalNotice} from '@app/api/instance/RegistrationA
 import {isSetupTokenEnforced} from '@app/api/instance/SetupToken';
 import {
 	normalizeAllowedEmailDomains,
+	normalizePendingApprovalMessage,
 	normalizeRegistrationAllowedEmailDomains,
 } from '@app/api/instance/SsoConfigValidation';
 import {Logger} from '@app/api/Logger';
@@ -527,6 +528,7 @@ export interface RegistrationUrlClaim {
 const DEFAULT_REGISTRATION_CONFIG: InstanceRegistrationConfig = {
 	mode: 'open',
 	admin_registration_urls_enabled: true,
+	pending_approval_message: null,
 	allowed_email_domains: [],
 };
 const FETCH_CONFIG_QUERY = InstanceConfiguration.selectCql({
@@ -1501,6 +1503,9 @@ const StoredRegistrationConfigSchema = InstanceRegistrationSchema.extend({
 	mode: InstanceRegistrationSchema.shape.mode.default(DEFAULT_REGISTRATION_CONFIG.mode),
 	admin_registration_urls_enabled: InstanceRegistrationSchema.shape.admin_registration_urls_enabled.default(
 		DEFAULT_REGISTRATION_CONFIG.admin_registration_urls_enabled,
+	),
+	pending_approval_message: InstanceRegistrationSchema.shape.pending_approval_message.default(
+		DEFAULT_REGISTRATION_CONFIG.pending_approval_message,
 	),
 	allowed_email_domains: z.array(z.string()).default(DEFAULT_REGISTRATION_CONFIG.allowed_email_domains),
 });
@@ -3426,6 +3431,10 @@ export class InstanceConfigRepository {
 				mode: config.mode ?? current.mode,
 				admin_registration_urls_enabled:
 					config.admin_registration_urls_enabled ?? current.admin_registration_urls_enabled,
+				pending_approval_message:
+					config.pending_approval_message === undefined
+						? current.pending_approval_message
+						: normalizePendingApprovalMessage(config.pending_approval_message),
 				allowed_email_domains: config.allowed_email_domains
 					? normalizeRegistrationAllowedEmailDomains(config.allowed_email_domains, 'allowed_email_domains')
 					: current.allowed_email_domains,

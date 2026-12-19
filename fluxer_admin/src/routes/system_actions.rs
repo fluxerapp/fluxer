@@ -22,7 +22,7 @@ use crate::{
         instance_branding::CUSTOM_CSS_FIELD,
         instance_config::{
             LOADED_CONFIG_FIELD, REGISTRATION_ALLOWED_EMAIL_DOMAINS_FIELD,
-            SSO_ALLOWED_DOMAINS_FIELD,
+            REGISTRATION_PENDING_APPROVAL_MESSAGE_FIELD, SSO_ALLOWED_DOMAINS_FIELD,
         },
     },
     utils::forms::MultiValueForm,
@@ -501,6 +501,9 @@ fn build_registration_update(form: &MultiValueForm) -> InstanceConfigUpdateReque
             admin_registration_urls_enabled: Some(
                 form.bool_value("admin_registration_urls_enabled"),
             ),
+            pending_approval_message: form
+                .contains_key(REGISTRATION_PENDING_APPROVAL_MESSAGE_FIELD)
+                .then(|| form.clean(REGISTRATION_PENDING_APPROVAL_MESSAGE_FIELD)),
             allowed_email_domains: form
                 .contains_key(REGISTRATION_ALLOWED_EMAIL_DOMAINS_FIELD)
                 .then(|| form.list_values(REGISTRATION_ALLOWED_EMAIL_DOMAINS_FIELD)),

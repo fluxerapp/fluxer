@@ -17,8 +17,8 @@ import {
 	NO_INSTANT_ACCOUNT_ERRORS,
 } from '@app/features/auth/flow/InstantAccountForm';
 import {InviteHeader} from '@app/features/auth/flow/InviteHeader';
-import {PENDING_APPROVAL_DESCRIPTOR} from '@app/features/auth/flow/identifier_first/AuthIdentifierFirstStep';
 import {offersInstantAccount} from '@app/features/auth/flow/identifier_first/IdentifierFirstState';
+import {pendingApprovalMessage} from '@app/features/auth/flow/PendingApprovalMessage';
 import {linkRegisterFields, readRegistrationUrlCode} from '@app/features/auth/flow/RegisterFormFields';
 import {getRegistrationLegalConsentConfig} from '@app/features/auth/flow/RegistrationLegalNotice';
 import {useAuthPresentation} from '@app/features/auth/flow/useAuthPresentation';
@@ -72,7 +72,7 @@ function InviteInstantAccountForm({
 				snapshot: runtimeSnapshot,
 			});
 			if (result.type !== 'success') {
-				setErrors({...NO_INSTANT_ACCOUNT_ERRORS, other: i18n._(PENDING_APPROVAL_DESCRIPTOR)});
+				setErrors({...NO_INSTANT_ACCOUNT_ERRORS, other: pendingApprovalMessage(i18n, runtimeSnapshot)});
 				return;
 			}
 			await AuthenticationCommands.completeLogin(

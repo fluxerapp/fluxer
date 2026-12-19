@@ -367,6 +367,10 @@ export const InstanceRegistrationSchema = z
 	.object({
 		mode: InstanceRegistrationModeSchema.describe('Public registration mode for this instance'),
 		admin_registration_urls_enabled: z.boolean().describe('Whether admin-issued registration URLs are accepted'),
+		pending_approval_message: z
+			.string()
+			.nullable()
+			.describe('Plain text to show while a new account waits for admin approval, or null for the default notice'),
 	})
 	.describe('Registration policy for this instance');
 export type InstanceRegistration = z.infer<typeof InstanceRegistrationSchema>;

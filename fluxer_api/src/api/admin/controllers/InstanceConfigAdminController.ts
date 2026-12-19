@@ -856,6 +856,7 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 			await instanceConfigRepository.setRegistrationConfig({
 				mode: registration.mode,
 				admin_registration_urls_enabled: registration.admin_registration_urls_enabled,
+				pending_approval_message: registration.pending_approval_message,
 				allowed_email_domains: registration.allowed_email_domains,
 			});
 		},

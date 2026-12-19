@@ -675,7 +675,11 @@ function parseRegistration(value: unknown): InstanceRegistration | null {
 	if (mode == null || adminRegistrationUrlsEnabled == null) {
 		return null;
 	}
-	return {mode, admin_registration_urls_enabled: adminRegistrationUrlsEnabled};
+	return {
+		mode,
+		admin_registration_urls_enabled: adminRegistrationUrlsEnabled,
+		pending_approval_message: readNonEmptyString(source, 'pending_approval_message'),
+	};
 }
 
 function parseCommunity(value: unknown): InstanceCommunity | null {

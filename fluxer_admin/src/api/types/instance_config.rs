@@ -822,6 +822,8 @@ pub struct InstanceRegistrationResponse {
     #[serde(default = "default_registration_urls_enabled")]
     pub admin_registration_urls_enabled: bool,
     #[serde(default)]
+    pub pending_approval_message: Option<String>,
+    #[serde(default)]
     pub allowed_email_domains: Vec<String>,
     #[serde(default)]
     pub urls: Vec<RegistrationUrlResponse>,
@@ -832,6 +834,7 @@ impl Default for InstanceRegistrationResponse {
         Self {
             mode: RegistrationMode::Open,
             admin_registration_urls_enabled: true,
+            pending_approval_message: None,
             allowed_email_domains: Vec::new(),
             urls: Vec::new(),
         }
@@ -1317,6 +1320,8 @@ pub struct InstanceRegistrationConfigUpdateRequest {
     pub mode: Option<RegistrationMode>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub admin_registration_urls_enabled: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pending_approval_message: Option<Option<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub allowed_email_domains: Option<Vec<String>>,
 }

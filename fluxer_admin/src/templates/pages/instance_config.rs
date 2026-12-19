@@ -76,6 +76,8 @@ impl ConfigForm<'_> {
 }
 
 pub const REGISTRATION_ALLOWED_EMAIL_DOMAINS_FIELD: &str = "registration_allowed_email_domains";
+pub const REGISTRATION_PENDING_APPROVAL_MESSAGE_FIELD: &str =
+    "registration_pending_approval_message";
 pub const SSO_ALLOWED_DOMAINS_FIELD: &str = "sso_allowed_domains";
 
 fn inherit_select(name: &str, label: &str, override_value: Option<bool>) -> Markup {
