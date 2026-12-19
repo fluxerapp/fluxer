@@ -9,6 +9,7 @@ import type {
 } from '@app/features/auth/state/AccountStorageContract';
 import {BrowserAccountStorageUnavailableError, planAccountRekey} from '@app/features/auth/state/AccountStorageContract';
 import {accountStorageKey} from '@app/features/auth/state/AccountStorageKey';
+import {withCurrentInstance} from '@app/features/auth/state/DesktopAccountStorageRepository';
 import {AppStorageKey, LEGACY_APP_STORAGE_MIGRATION_MARKER_KEY} from '@app/features/platform/state/AppStorageKeys';
 import {
 	getDesktopAccountStorageAPI,
@@ -123,7 +124,7 @@ function parseFailureCount(value: string | null): number {
 }
 
 function toDesktopAccountRecord(account: KeyedStoredAccount): DesktopStoreJSONObject {
-	const record: StoredAccount & {storageKey: string} = {...account, localStorageData: {}};
+	const record: StoredAccount & {storageKey: string} = {...withCurrentInstance(account), localStorageData: {}};
 	delete record.managedStorageData;
 	return JSON.parse(JSON.stringify(record)) as DesktopStoreJSONObject;
 }
