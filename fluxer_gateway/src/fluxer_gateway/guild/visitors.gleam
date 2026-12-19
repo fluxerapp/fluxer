@@ -69,7 +69,7 @@ pub fn admit(
               tier: table.tier_from_wire(Some(tier)),
               ip_key: table.ip_key(ip_key),
               since_ms: clock.system_ms(),
-              focus: None,
+              focus: [],
               view: snapshot.view(state, adult, thread_viewer),
             )
           within_caps(state, request, reply, candidate)
@@ -230,12 +230,12 @@ pub fn remove_monitored(state: GuildState, monitor: Monitor) -> GuildState {
 pub fn set_focus(
   state: GuildState,
   key: String,
-  channel: Option(Int),
+  channels: List(Int),
 ) -> GuildState {
   case table.get(visitors(state), key) {
     None -> state
     Some(found) -> {
-      let focus = keep_focus(state, found, channel)
+      let focus = keep_focus(state, found, channels)
       put_visitors(
         state,
         table.replace(visitors(state), Visitor(..found, focus:)),
@@ -247,13 +247,9 @@ pub fn set_focus(
 fn keep_focus(
   state: GuildState,
   found: Visitor,
-  channel: Option(Int),
-) -> Option(Int) {
-  use channel_int <- option.then(channel)
-  case snapshot.channel_visible(state, found, channel_int) {
-    True -> Some(channel_int)
-    False -> None
-  }
+  channels: List(Int),
+) -> List(Int) {
+  list.filter(channels, snapshot.channel_visible(state, found, _))
 }
 
 pub fn evict_ips(

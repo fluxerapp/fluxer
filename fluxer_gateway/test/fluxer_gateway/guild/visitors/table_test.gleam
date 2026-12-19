@@ -25,7 +25,7 @@ fn visitor(user: Int, tier: table.Tier, since: Int, ip: option.Option(String)) {
     tier:,
     ip_key: ip,
     since_ms: since,
-    focus: None,
+    focus: [],
     view: set.from_list([1, 2]),
   )
 }
@@ -61,10 +61,10 @@ pub fn oldest_unverified_test() {
 pub fn focus_index_test() {
   let found = visitor(1, table.Unclaimed, 5, None)
   let current = table.new() |> table.put(found)
-  let focused = table.Visitor(..found, focus: Some(2))
+  let focused = table.Visitor(..found, focus: [2])
   let current = table.replace(current, focused)
   assert table.focused(current, 2) == [focused]
-  let current = table.replace(current, table.Visitor(..focused, focus: None))
+  let current = table.replace(current, table.Visitor(..focused, focus: []))
   assert table.focused(current, 2) == []
 }
 

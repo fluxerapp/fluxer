@@ -12,7 +12,7 @@ import {compareStructural, reaction} from 'mobx';
 
 interface VisitFocus {
 	readonly guildId: string;
-	readonly channelId: string;
+	readonly channelIds: ReadonlyArray<string>;
 	readonly sessionId: string;
 }
 
@@ -22,7 +22,12 @@ function resolveVisitFocuses(): Array<VisitFocus> {
 	const focuses: Array<VisitFocus> = [];
 	const add = (guildId: string | null | undefined, channelId: string | null) => {
 		if (guildId == null || channelId == null || Guilds.getGuild(guildId)?.visiting !== true) return;
-		if (!focuses.some((focus) => focus.guildId === guildId)) focuses.push({guildId, channelId, sessionId});
+		const index = focuses.findIndex((focus) => focus.guildId === guildId);
+		if (index === -1) {
+			focuses.push({guildId, channelIds: [channelId], sessionId});
+		} else if (!focuses[index].channelIds.includes(channelId)) {
+			focuses[index] = {...focuses[index], channelIds: [...focuses[index].channelIds, channelId]};
+		}
 	};
 	add(SelectedGuild.selectedGuildId, SelectedChannel.currentChannelId);
 	add(LocationSplit.visibleGuildId, LocationSplit.visibleChannelId);
@@ -42,9 +47,10 @@ class GuildVisits {
 	private handleFocuses(focuses: Array<VisitFocus>): void {
 		const previous = this.focuses;
 		this.focuses = focuses;
+		const channelIds = new Set(focuses.flatMap((focus) => focus.channelIds));
 		for (const old of previous) {
-			if (!focuses.some((focus) => focus.channelId === old.channelId)) {
-				Messages.forgetUnfocusedVisitChannel(old.channelId);
+			for (const channelId of old.channelIds) {
+				if (!channelIds.has(channelId)) Messages.forgetUnfocusedVisitChannel(channelId);
 			}
 			if (!focuses.some((focus) => focus.guildId === old.guildId)) {
 				this.sendUnfocus(old.guildId);
@@ -70,7 +76,12 @@ class GuildVisits {
 
 	private sendFocus(focus: VisitFocus): void {
 		GatewaySessions.foregroundConnection.socket?.updateGuildSubscriptions({
-			subscriptions: {[focus.guildId]: {active: true, focused_channel_id: focus.channelId}},
+			subscriptions: {
+				[focus.guildId]: {
+					active: true,
+					focused_channel_id: focus.channelIds.length === 1 ? focus.channelIds[0] : [...focus.channelIds],
+				},
+			},
 		});
 	}
 

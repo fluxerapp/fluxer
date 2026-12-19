@@ -26,7 +26,7 @@ pub type Visitor {
     tier: Tier,
     ip_key: Option(String),
     since_ms: Int,
-    focus: Option(Int),
+    focus: List(Int),
     view: Set(Int),
   )
 }
@@ -101,7 +101,7 @@ pub fn put(table: Table, visitor: Visitor) -> Table {
   let key = key(visitor)
   let user = user_of(visitor)
   let #(table, _) = remove(table, key)
-  let table = refocus(table, key, None, visitor.focus)
+  let table = refocus(table, key, [], visitor.focus)
   Table(
     ..table,
     visitors: dict.insert(table.visitors, key, visitor),
@@ -118,7 +118,7 @@ pub fn remove(table: Table, key: String) -> #(Table, Option(Visitor)) {
   case dict.get(table.visitors, key) {
     Error(Nil) -> #(table, None)
     Ok(visitor) -> {
-      let table = refocus(table, key, visitor.focus, None)
+      let table = refocus(table, key, visitor.focus, [])
       let visitors = dict.delete(table.visitors, key)
       #(
         Table(
@@ -199,29 +199,20 @@ pub fn user_of(visitor: Visitor) -> Int {
   id.user_id_to_int(visitor.ref.user)
 }
 
-fn refocus(
-  table: Table,
-  key: String,
-  old: Option(Int),
-  new: Option(Int),
-) -> Table {
-  case old == new {
-    True -> table
-    False -> {
-      let focus = case old {
-        Some(channel) -> unfocus(table.focus, channel, key)
-        None -> table.focus
-      }
-      let focus = case new {
-        Some(channel) ->
-          dict.upsert(focus, channel, fn(existing) {
-            option.unwrap(existing, set.new()) |> set.insert(key)
-          })
-        None -> focus
-      }
-      Table(..table, focus:)
-    }
-  }
+fn refocus(table: Table, key: String, old: List(Int), new: List(Int)) -> Table {
+  let focus =
+    old
+    |> list.filter(fn(channel) { !list.contains(new, channel) })
+    |> list.fold(table.focus, fn(acc, channel) { unfocus(acc, channel, key) })
+  let focus =
+    new
+    |> list.filter(fn(channel) { !list.contains(old, channel) })
+    |> list.fold(focus, fn(acc, channel) {
+      dict.upsert(acc, channel, fn(existing) {
+        option.unwrap(existing, set.new()) |> set.insert(key)
+      })
+    })
+  Table(..table, focus:)
 }
 
 fn unfocus(

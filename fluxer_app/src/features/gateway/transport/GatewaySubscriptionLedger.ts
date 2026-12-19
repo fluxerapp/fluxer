@@ -10,7 +10,7 @@ interface GatewayGuildSubscription {
 	sync_nonce?: number;
 	threads?: boolean;
 	thread_member_lists?: Array<string>;
-	focused_channel_id?: string | null;
+	focused_channel_id?: string | Array<string> | null;
 	stage_audience?: Record<string, Array<[number, number]>>;
 	stage_watch?: Array<string>;
 }
