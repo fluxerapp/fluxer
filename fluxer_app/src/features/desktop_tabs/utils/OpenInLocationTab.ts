@@ -25,6 +25,11 @@ export function openInLocationTabFromEvent(
 	return true;
 }
 
+export function openInLocationTab(route: string): void {
+	if (!isLocationTabsActive()) return;
+	openRouteInLocationTab(route, {background: true});
+}
+
 interface LocationTabLinkProps {
 	readonly onClickCapture?: (event: React.MouseEvent) => void;
 	readonly onAuxClickCapture?: (event: React.MouseEvent) => void;

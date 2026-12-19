@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {Routes} from '@app/app/Routes';
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {showChannelDeleteFailedModal} from '@app/features/app/components/alerts/ChannelDeleteFailedModal';
 import {GenericErrorModal} from '@app/features/app/components/alerts/GenericErrorModal';
@@ -20,6 +21,7 @@ import {
 	MUTE_CHANNEL_DESCRIPTOR,
 	UNMUTE_CHANNEL_DESCRIPTOR,
 } from '@app/features/channel/utils/ChannelMessageDescriptors';
+import {isLocationTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {CHANNEL_RECORD_DESCRIPTOR, RecordDebugModal} from '@app/features/devtools/components/debug/RecordDebugModal';
 
 import {
@@ -75,6 +77,7 @@ import {
 	SettingsIcon,
 	VoiceCallIcon,
 } from '@app/features/ui/action_menu/ContextMenuIcons';
+import {openInNewTabMenuGroup} from '@app/features/ui/action_menu/items/OpenInNewTabMenuData';
 import {unreadBadgesSubmenu} from '@app/features/ui/action_menu/items/UnreadBadgesMenuData';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -230,6 +233,10 @@ export function useChannelMenuData(
 	const state = getChannelMenuState(channel, guild);
 	const initialHasUnread = useMemo(() => ReadStates.hasUnread(channel.id), [channel.id]);
 	const showMarkAsReadItem = preserveInitialMarkAsReadVisibility ? initialHasUnread : state.hasUnread;
+	const newTabRoute =
+		guild && isLocationTabsActive() && !state.isVoiceChannel && !state.isLinkChannel
+			? Routes.guildChannel(guild.id, channel.id)
+			: null;
 	const handlers = useMemo(
 		() => ({
 			handleMarkAsRead: () => {
@@ -445,6 +452,8 @@ export function useChannelMenuData(
 		const menuGroups: Array<MenuGroupType> = [];
 
 		if (guild && (state.isTextChannel || state.isVoiceChannel || state.isLinkChannel || channel.isThreadOnly())) {
+			const newTabGroup = openInNewTabMenuGroup(i18n, newTabRoute, onClose);
+			if (newTabGroup !== null) menuGroups.push(newTabGroup);
 			const voiceItems: Array<MenuItemType> = [];
 			if (state.isVoiceChannel) {
 				voiceItems.push({

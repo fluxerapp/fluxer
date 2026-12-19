@@ -29389,7 +29389,9 @@ msgid "Open in full view"
 msgstr "In Vollansicht öffnen"
 
 #. Button or menu action label in the channel and chat embed you tube. Keep it concise.
+#. Context menu action that opens the selected channel, DM, person or community in a new desktop tab.
 #: src/features/channel/components/embeds/media/EmbedYouTube.tsx
+#: src/features/ui/action_menu/items/OpenInNewTabMenuData.tsx
 msgid "Open in new tab"
 msgstr "In neuem Tab öffnen"
 

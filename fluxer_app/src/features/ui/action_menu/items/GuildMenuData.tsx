@@ -8,6 +8,7 @@ import {CategoryCreateModal} from '@app/features/channel/components/modals/Categ
 import {ChannelCreateModal} from '@app/features/channel/components/modals/ChannelCreateModal';
 import Channels from '@app/features/channel/state/Channels';
 import {DELETE_MY_MESSAGES_DESCRIPTOR} from '@app/features/channel/utils/ChannelMessageDescriptors';
+import {isLocationTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {COMMUNITY_RECORD_DESCRIPTOR, RecordDebugModal} from '@app/features/devtools/components/debug/RecordDebugModal';
 
 import {hasForumUnread} from '@app/features/forum/state/ForumReadState';
@@ -42,6 +43,7 @@ import {InviteModal} from '@app/features/invite/components/modals/InviteModal';
 import * as InviteUtils from '@app/features/invite/utils/InviteUtils';
 import {REPORT_COMMUNITY_DESCRIPTOR} from '@app/features/moderation/utils/ModerationMessageDescriptors';
 import {openReportGuildModal} from '@app/features/moderation/utils/ReportActionUtils';
+import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import Permission from '@app/features/permissions/state/Permission';
 import * as ReadStateCommands from '@app/features/read_state/commands/ReadStateCommands';
@@ -65,6 +67,7 @@ import {
 	SettingsIcon,
 } from '@app/features/ui/action_menu/ContextMenuIcons';
 import {canOpenGuildsInAdminPanel, openGuildInAdminPanel} from '@app/features/ui/action_menu/items/AdminPanelMenuItems';
+import {openInNewTabMenuGroup} from '@app/features/ui/action_menu/items/OpenInNewTabMenuData';
 import {unreadBadgesSubmenu} from '@app/features/ui/action_menu/items/UnreadBadgesMenuData';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -333,6 +336,9 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 			return true;
 		});
 	}, [discoveryEnabled, guild.features, guild.id, i18n.locale]);
+	const newTabRoute = isLocationTabsActive()
+		? Routes.guildChannel(guild.id, SelectedChannel.selectedChannelIds.get(guild.id))
+		: null;
 	const groups = useMemo(() => {
 		if (guild.visiting) {
 			return [
@@ -359,6 +365,8 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 			];
 		}
 		const menuGroups: Array<MenuGroupType> = [];
+		const newTabGroup = openInNewTabMenuGroup(i18n, newTabRoute, onClose);
+		if (newTabGroup !== null) menuGroups.push(newTabGroup);
 		const quickActions: Array<MenuItemType | MenuSubmenuItemType> = [];
 		if (hasGuildUnread) {
 			quickActions.push({
@@ -540,6 +548,7 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 		menuGroups.push({items: utilityItems});
 		return menuGroups;
 	}, [
+		newTabRoute,
 		hasGuildUnread,
 		canInvite,
 		canAccessGuildSettings,

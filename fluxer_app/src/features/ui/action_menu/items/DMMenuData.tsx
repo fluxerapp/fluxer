@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {Routes} from '@app/app/Routes';
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {showDmActionErrorModal} from '@app/features/app/components/alerts/DmActionErrorModal';
 import {showGenericErrorModal} from '@app/features/app/components/alerts/GenericErrorModalCommands';
@@ -23,6 +24,7 @@ import {
 	UNPIN_DM_DESCRIPTOR,
 	UNPIN_GROUP_DM_DESCRIPTOR,
 } from '@app/features/channel/utils/ChannelMessageDescriptors';
+import {isLocationTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {
 	CHANNEL_RECORD_DESCRIPTOR,
 	RecordDebugModal,
@@ -116,6 +118,7 @@ import {
 	getInviteToCommunityGuardKey,
 	scheduleInviteToCommunityGuardRelease,
 } from '@app/features/ui/action_menu/items/InviteToCommunityGuard';
+import {openInNewTabMenuGroup} from '@app/features/ui/action_menu/items/OpenInNewTabMenuData';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
@@ -475,8 +478,11 @@ export function useDMMenuData(
 			)),
 		);
 	}, [channel, onClose]);
+	const newTabRoute = isLocationTabsActive() ? Routes.dmChannel(channel.id) : null;
 	const groups = useMemo(() => {
 		const menuGroups: Array<MenuGroupType> = [];
+		const newTabGroup = openInNewTabMenuGroup(i18n, newTabRoute, onClose);
+		if (newTabGroup !== null) menuGroups.push(newTabGroup);
 		if (showMarkAsReadItem) {
 			menuGroups.push({
 				items: [
@@ -714,6 +720,7 @@ export function useDMMenuData(
 		menuGroups.push({items: copyItems});
 		return menuGroups;
 	}, [
+		newTabRoute,
 		showMarkAsReadItem,
 		isFavorited,
 		recipient,

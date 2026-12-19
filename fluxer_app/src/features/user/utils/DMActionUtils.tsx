@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {Routes} from '@app/app/Routes';
 import {showDmActionErrorModal} from '@app/features/app/components/alerts/DmActionErrorModal';
 import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import * as PrivateChannelCommands from '@app/features/channel/commands/PrivateChannelCommands';
+import {openInLocationTab} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
 import {
 	BLOCKED_USER_DM_WARNING_DESCRIPTOR,
 	OPEN_DM_DESCRIPTOR,
@@ -17,6 +19,14 @@ export async function openDMChannelOrShowError(userId: string): Promise<void> {
 		await PrivateChannelCommands.openDMChannel(userId);
 	} catch (error) {
 		logger.error('Failed to open DM channel:', error);
+		showDmActionErrorModal(error);
+	}
+}
+export async function openDMChannelInLocationTabOrShowError(userId: string): Promise<void> {
+	try {
+		openInLocationTab(Routes.dmChannel(await PrivateChannelCommands.ensureDMChannel(userId)));
+	} catch (error) {
+		logger.error('Failed to open DM channel in a new tab:', error);
 		showDmActionErrorModal(error);
 	}
 }
