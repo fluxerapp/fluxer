@@ -250,6 +250,11 @@ class LocationTabs {
 			tab.route = path;
 			return;
 		}
+		const pinnedHolder = this.pinnedTabAt(path, tab.id);
+		if (pinnedHolder !== undefined) {
+			this.focusPinned(pinnedHolder, path);
+			return;
+		}
 		if (tab.pinned && locationTabPlace(path) !== locationTabPlace(tab.route)) {
 			this.redirectFromPinned(tab, path);
 			return;
@@ -257,6 +262,21 @@ class LocationTabs {
 		pushBounded(tab.back, tab.route);
 		tab.forward = [];
 		tab.route = path;
+	}
+
+	private pinnedTabAt(path: string, exceptId: string): LocationTab | undefined {
+		const place = locationTabPlace(path);
+		return this.tabs.find((tab) => tab.pinned && tab.id !== exceptId && locationTabPlace(tab.route) === place);
+	}
+
+	private focusPinned(pinned: LocationTab, path: string): void {
+		if (pinned.route !== path) {
+			pushBounded(pinned.back, pinned.route);
+			pinned.forward = [];
+			pinned.route = path;
+		}
+		this.activeId = pinned.id;
+		this.navigateActiveTo(path);
 	}
 
 	private redirectFromPinned(pinned: LocationTab, path: string): void {
