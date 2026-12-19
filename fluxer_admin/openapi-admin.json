@@ -9911,6 +9911,68 @@
 				}
 			}
 		},
+		"/admin/users/{user_id}/email-bounce": {
+			"delete": {
+				"operationId": "clear_admin_user_email_bounce",
+				"tags": ["Admin"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/UserMutationResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Clear user email bounce",
+				"description": "Clears the bounce recorded for the email address of a user without marking the address as verified. Requires the USER_UPDATE_EMAIL_BOUNCE permission and an audit log reason.",
+				"security": [{"adminApiKey": []}],
+				"parameters": [
+					{
+						"name": "user_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the user", "allOf": [{"$ref": "#/components/schemas/SnowflakeType"}]},
+						"description": "The ID of the user"
+					}
+				]
+			}
+		},
 		"/admin/users/{user_id}/email-verification": {
 			"put": {
 				"operationId": "verify_admin_user_email",
@@ -14614,7 +14676,7 @@
 				"type": "object",
 				"properties": {
 					"acls": {
-						"maxItems": 119,
+						"maxItems": 120,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/AdminAclType"},
 						"description": "List of access control permissions to assign"
@@ -14774,6 +14836,7 @@
 					"user:update:bot_status",
 					"user:update:dob",
 					"user:update:email",
+					"user:update:email_bounce",
 					"user:update:flags",
 					"user:update:mfa",
 					"user:update:profile",
@@ -20255,7 +20318,7 @@
 					},
 					"acls": {
 						"description": "Replacement list of access control permissions for the key",
-						"maxItems": 119,
+						"maxItems": 120,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/AdminAclType"}
 					}
@@ -20273,7 +20336,7 @@
 						"type": "string"
 					},
 					"acls": {
-						"maxItems": 119,
+						"maxItems": 120,
 						"type": "array",
 						"items": {"type": "string"},
 						"description": "List of access control permissions for the key"
@@ -20307,7 +20370,7 @@
 						"type": "boolean"
 					},
 					"acls": {
-						"maxItems": 119,
+						"maxItems": 120,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/AdminAclType"},
 						"description": "List of access control permissions for the key"
@@ -20328,7 +20391,7 @@
 						"type": "string"
 					},
 					"acls": {
-						"maxItems": 119,
+						"maxItems": 120,
 						"type": "array",
 						"items": {"type": "string"},
 						"description": "List of access control permissions for the key"
@@ -20341,7 +20404,7 @@
 				"type": "object",
 				"properties": {
 					"acls": {
-						"maxItems": 119,
+						"maxItems": 120,
 						"type": "array",
 						"items": {"type": "string", "minLength": 1, "maxLength": 64},
 						"description": "Every admin access control permission the admin API recognises"
@@ -25741,6 +25804,41 @@
 					"email": {"nullable": true, "type": "string"},
 					"email_verified": {"type": "boolean"},
 					"email_bounced": {"type": "boolean"},
+					"email_bounce": {
+						"nullable": true,
+						"description": "The last recorded bounce of the email address, null when none is recorded or without the email view permission",
+						"type": "object",
+						"properties": {
+							"bounced_at": {
+								"nullable": true,
+								"description": "ISO 8601 timestamp of the bounce, null for bounces recorded before the time was kept",
+								"type": "string"
+							},
+							"reason": {
+								"nullable": true,
+								"description": "How the bounce was classified: no_such_user, disabled_account, bad_domain or suppressed",
+								"type": "string"
+							},
+							"provider": {
+								"nullable": true,
+								"description": "The mail provider that reported the bounce",
+								"type": "string",
+								"enum": ["sweego", "sendgrid"]
+							},
+							"details": {
+								"nullable": true,
+								"description": "The rejection text from the provider, shortened and without email addresses",
+								"type": "string"
+							},
+							"delivered_after_bounce_at": {
+								"nullable": true,
+								"description": "ISO 8601 timestamp of a delivery to the address after the bounce, which cleared the bounce",
+								"type": "string"
+							}
+						},
+						"required": ["bounced_at", "reason", "provider", "details", "delivered_after_bounce_at"],
+						"additionalProperties": false
+					},
 					"date_of_birth": {"nullable": true, "type": "string"},
 					"locale": {"nullable": true, "type": "string"},
 					"premium_type": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/Int32Type"}]},
@@ -25782,7 +25880,7 @@
 						"description": "The enforcement decision behind the current suspension or closure, null when none owns it",
 						"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
 					},
-					"acls": {"maxItems": 119, "type": "array", "items": {"type": "string"}},
+					"acls": {"maxItems": 120, "type": "array", "items": {"type": "string"}},
 					"traits": {"maxItems": 100, "type": "array", "items": {"type": "string"}},
 					"badge_ids": {"allOf": [{"$ref": "#/components/schemas/CustomBadgeIdListResponse"}]},
 					"has_totp": {"type": "boolean"},
@@ -25816,6 +25914,7 @@
 					"email",
 					"email_verified",
 					"email_bounced",
+					"email_bounce",
 					"date_of_birth",
 					"locale",
 					"premium_type",

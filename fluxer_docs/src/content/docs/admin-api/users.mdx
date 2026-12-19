@@ -34,6 +34,7 @@ The full admin view of one account, with the flags, lifecycle, contact and netwo
 | email<sup>2</sup> | ?string | The email address |
 | email_verified<sup>2</sup> | boolean | Whether the email address is verified |
 | email_bounced<sup>2</sup> | boolean | Whether mail to the address hard bounced |
+| email_bounce<sup>2</sup> | ?[Admin email bounce](#admin-email-bounce-object) object | The last bounce recorded for the address |
 | date_of_birth<sup>3</sup> | ?string | The date of birth as `YYYY-MM-DD` |
 | locale | ?string | The saved [locale](/topics/locales/#supported-locales) |
 | premium_type | ?integer | [Premium type](#premium-types) |
@@ -130,6 +131,20 @@ A [profile badge](/http-api/users/#profile-badge-object) with a `suppressed` fie
 | accessible_label? | ?string | The label for screen readers |
 | details? | ?[badge details](/http-api/users/#badge-details-object) object | The tooltip content |
 | suppressed | boolean | Whether the public profile hides the badge |
+
+## Admin email bounce object
+
+The last bounce recorded for an email address. It stays after a delivery or [Verify user email](#verify-user-email) clears `email_bounced`, until [Clear user email bounce](#clear-user-email-bounce) removes it.
+
+### Structure
+
+| Field | Type | Description |
+| --- | --- | --- |
+| bounced_at | ?ISO8601 timestamp | When the address bounced, null for bounces recorded before the time was kept |
+| reason | ?string | How the bounce was classified: `no_such_user`, `disabled_account`, `bad_domain` or `suppressed` |
+| provider | ?string | The mail provider that reported the bounce, `sweego` or `sendgrid` |
+| details | ?string | The rejection text from the provider, at most 300 characters and without email addresses |
+| delivered_after_bounce_at | ?ISO8601 timestamp | When mail to the address was delivered after the bounce, which cleared `email_bounced` |
 
 ## Account flags
 
@@ -591,6 +606,31 @@ Marks the email address as verified, clears its bounce marker and returns the ac
 | Status | Body | Condition |
 | --- | --- | --- |
 | 200 | response body | The email address was marked verified |
+
+Fluxer sends [User Update](/gateway/events/#user-update).
+
+The rate limit is 100 requests per minute, on the `admin:user:modify` bucket.
+
+## Clear user email bounce
+
+<RouteHeader method="DELETE" path="/v1/admin/users/{user_id}/email-bounce" auditReason />
+
+Clears the bounce recorded for the email address and returns the account. The address stays unverified. You need `user:update:email_bounce`, and the `X-Audit-Log-Reason` header is required. Use it when the address works again, so the account holder can ask for a new verification email.
+
+### Response body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| user | [Admin user](#admin-user-object) object | The updated account |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | response body | The bounce was cleared |
+| 400 | [error response](/admin-api/#error-response) | `ENFORCEMENT_INTERNAL_NOTE_REQUIRED` when `X-Audit-Log-Reason` is missing |
+
+The request records a `clear_email_bounce` [audit entry](/admin-api/#admin-audit-entry-object) with the address, whether it was marked as bounced, and the earlier reason and time.
 
 Fluxer sends [User Update](/gateway/events/#user-update).
 

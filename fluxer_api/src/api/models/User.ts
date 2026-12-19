@@ -82,6 +82,9 @@ export class User {
 	readonly ageAttestedAt: Date | null;
 	readonly emailBouncedReason: string | null;
 	readonly emailBouncedAt: Date | null;
+	readonly emailBouncedProvider: string | null;
+	readonly emailBouncedDetails: string | null;
+	readonly emailDeliveredAfterBounceAt: Date | null;
 	readonly version: number;
 
 	constructor(row: UserRow) {
@@ -153,6 +156,9 @@ export class User {
 		this.ageAttestedAt = row.age_attested_at ?? null;
 		this.emailBouncedReason = row.email_bounced_reason ?? null;
 		this.emailBouncedAt = row.email_bounced_at ?? null;
+		this.emailBouncedProvider = row.email_bounced_provider ?? null;
+		this.emailBouncedDetails = row.email_bounced_details ?? null;
+		this.emailDeliveredAfterBounceAt = row.email_delivered_after_bounce_at ?? null;
 		this.version = row.version;
 	}
 
@@ -242,6 +248,9 @@ export class User {
 			age_attested_at: this.ageAttestedAt,
 			email_bounced_reason: this.emailBouncedReason,
 			email_bounced_at: this.emailBouncedAt,
+			email_bounced_provider: this.emailBouncedProvider,
+			email_bounced_details: this.emailBouncedDetails,
+			email_delivered_after_bounce_at: this.emailDeliveredAfterBounceAt,
 			version: this.version,
 		};
 	}

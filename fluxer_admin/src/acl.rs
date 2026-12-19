@@ -103,6 +103,7 @@ pub const USER_UPDATE_BADGES: &str = "user:update:badges";
 pub const USER_UPDATE_BOT_STATUS: &str = "user:update:bot_status";
 pub const USER_UPDATE_DOB: &str = "user:update:dob";
 pub const USER_UPDATE_EMAIL: &str = "user:update:email";
+pub const USER_UPDATE_EMAIL_BOUNCE: &str = "user:update:email_bounce";
 pub const USER_UPDATE_FLAGS: &str = "user:update:flags";
 pub const USER_UPDATE_MFA: &str = "user:update:mfa";
 pub const USER_UPDATE_PROFILE: &str = "user:update:profile";
@@ -223,6 +224,7 @@ pub const ALL_ACLS: &[&str] = &[
     USER_UPDATE_BOT_STATUS,
     USER_UPDATE_DOB,
     USER_UPDATE_EMAIL,
+    USER_UPDATE_EMAIL_BOUNCE,
     USER_UPDATE_FLAGS,
     USER_UPDATE_MFA,
     USER_UPDATE_PROFILE,
