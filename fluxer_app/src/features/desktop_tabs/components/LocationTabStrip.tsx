@@ -584,7 +584,11 @@ const LocationTabItem = observer(function LocationTabItem({
 					</span>
 					{splitHalf === 'start' && (
 						<span className={styles.splitMark} aria-hidden data-flx="desktop-tabs.location-tab.split-mark">
-							<SquareSplitHorizontalIcon size={12} weight="fill" data-flx="desktop-tabs.location-tab.split-icon" />
+							<SquareSplitHorizontalIcon
+								size={remFromPx(12)}
+								weight="fill"
+								data-flx="desktop-tabs.location-tab.split-icon"
+							/>
 						</span>
 					)}
 					<span className={styles.trailing} data-flx="desktop-tabs.location-tab.trailing">

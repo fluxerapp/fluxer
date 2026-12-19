@@ -133,7 +133,7 @@
 }
 
 .tab.tabSplitStart {
-	margin-inline-end: -2px;
+	margin-inline-end: -0.125rem;
 	border-start-end-radius: 0;
 	border-end-end-radius: 0;
 }
@@ -146,9 +146,9 @@
 .tab.tabSplitEnd::before {
 	content: '';
 	position: absolute;
-	inset-block: 7px;
+	inset-block: 0.4375rem;
 	inset-inline-start: 0;
-	width: 1px;
+	width: 0.0625rem;
 	background: var(--background-modifier-accent);
 }
 
@@ -162,7 +162,7 @@
 }
 
 .splitMark {
-	flex: 0 0 12px;
+	flex: 0 0 0.75rem;
 	display: grid;
 	place-items: center;
 	color: var(--text-primary-muted);
