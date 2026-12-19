@@ -4146,6 +4146,13 @@ msgstr "Detaliile despre cont și securitate sunt ascunse"
 msgid "Account banned"
 msgstr "Cont banat"
 
+#. Accessible name of the menu that chooses whether the desktop account bar shows profile pictures or instance icons.
+#. Settings entry label for choosing whether the desktop account bar shows profile pictures or instance icons.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Account bar shows"
+msgstr "Bara de conturi afișează"
+
 #. Short label in the authentication claim account modal. Keep the tone plain and specific.
 #: src/features/auth/components/modals/ClaimAccountModal.tsx
 msgid "Account claimed successfully"
@@ -22414,6 +22421,11 @@ msgstr "Se instalează actualizarea {current} din {total}…"
 msgid "Instance"
 msgstr "Instanță"
 
+#. Option for what the desktop account bar shows for each account: the icon of the instance the account is on. "Instance" means a Fluxer server, such as fluxer.app or a self-hosted one.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Instance icons"
+msgstr "Pictogramele instanțelor"
+
 #. Setup wizard branding preview tab that shows how the instance appears in the account switcher and instance list.
 #: src/features/app/components/setup/SetupBrandingPreview.tsx
 msgid "Instance list"
@@ -31825,7 +31837,9 @@ msgstr "Pseudonim profil"
 msgid "Profile picture"
 msgstr "Poză de profil"
 
+#. Option for what the desktop account bar shows for each account: the profile picture of the account.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Profile pictures"
 msgstr "Poze de profil"
@@ -37906,6 +37920,11 @@ msgstr "Afișează insigna Operator pe profilul meu"
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx
 msgid "Show the outline"
 msgstr "Arată structura"
+
+#. Settings entry description for choosing what the desktop account bar shows. "instance" means a Fluxer server, such as fluxer.app or a self-hosted one.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Show the profile picture of each account in the account bar, or the icon of the instance it is on. Accounts on the same instance keep a small profile picture."
+msgstr "Afișează în bara de conturi poza de profil a fiecărui cont sau pictograma instanței pe care se află. Conturile de pe aceeași instanță păstrează o poză de profil mică."
 
 #. Switch label in the role editor (hoist toggle). When on, members with this role appear in their own member-list section.
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleEditor.tsx

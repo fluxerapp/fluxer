@@ -52,7 +52,7 @@ export function isDesktopTabsView(): boolean {
 
 export function canToggleDesktopTabsFeature(feature: DesktopTabsFeature): boolean {
 	const bridge = getDesktopTabsBridge();
-	return bridge?.setFeature !== undefined && (isCanaryDesktop() || desktopTabsFeatures[feature]);
+	return bridge?.setFeature !== undefined && (isCanaryDesktop() || desktopTabsFeatures[feature] === true);
 }
 
 export function canToggleDesktopTabs(): boolean {
@@ -119,6 +119,7 @@ export const desktopTabsLayout = new DesktopTabsLayout();
 class DesktopTabsFeatureSettings implements DesktopTabsFeatures {
 	locationTabs = false;
 	navigationBar = false;
+	railInstanceIcons: boolean | undefined = undefined;
 
 	constructor() {
 		makeAutoObservable(this, {}, {autoBind: true});
@@ -135,6 +136,7 @@ class DesktopTabsFeatureSettings implements DesktopTabsFeatures {
 	apply(features: DesktopTabsFeatures): void {
 		this.locationTabs = features.locationTabs;
 		this.navigationBar = features.navigationBar;
+		this.railInstanceIcons = features.railInstanceIcons;
 	}
 
 	async set(feature: DesktopTabsFeature, enabled: boolean): Promise<void> {
@@ -148,6 +150,10 @@ function isFeatureActive(enabled: boolean): boolean {
 	if (!enabled) return false;
 	const mode = getDesktopTabsMode();
 	return !mode.enabled || mode.binding.state === 'bound';
+}
+
+export function canChooseAccountBarIcons(): boolean {
+	return isDesktopTabsView() && desktopTabsFeatures.railInstanceIcons !== undefined;
 }
 
 export function isLocationTabsActive(): boolean {

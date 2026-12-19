@@ -4140,6 +4140,13 @@ msgstr "অ্যাকাউন্ট ও নিরাপত্তার তথ
 msgid "Account banned"
 msgstr "অ্যাকাউন্ট ব্যান করা হয়েছে"
 
+#. Accessible name of the menu that chooses whether the desktop account bar shows profile pictures or instance icons.
+#. Settings entry label for choosing whether the desktop account bar shows profile pictures or instance icons.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Account bar shows"
+msgstr "অ্যাকাউন্ট বারে দেখাবে"
+
 #. Short label in the authentication claim account modal. Keep the tone plain and specific.
 #: src/features/auth/components/modals/ClaimAccountModal.tsx
 msgid "Account claimed successfully"
@@ -22408,6 +22415,11 @@ msgstr "{total}টির মধ্যে {current} নম্বর আপডে�
 msgid "Instance"
 msgstr "ইনস্ট্যান্স"
 
+#. Option for what the desktop account bar shows for each account: the icon of the instance the account is on. "Instance" means a Fluxer server, such as fluxer.app or a self-hosted one.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Instance icons"
+msgstr "ইনস্ট্যান্স আইকন"
+
 #. Setup wizard branding preview tab that shows how the instance appears in the account switcher and instance list.
 #: src/features/app/components/setup/SetupBrandingPreview.tsx
 msgid "Instance list"
@@ -31819,7 +31831,9 @@ msgstr "প্রোফাইলের ডাকনাম"
 msgid "Profile picture"
 msgstr "প্রোফাইল ছবি"
 
+#. Option for what the desktop account bar shows for each account: the profile picture of the account.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Profile pictures"
 msgstr "প্রোফাইল ছবি"
@@ -37900,6 +37914,11 @@ msgstr "আমার প্রোফাইলে Operator ব্যাজ দে
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx
 msgid "Show the outline"
 msgstr "আউটলাইন দেখান"
+
+#. Settings entry description for choosing what the desktop account bar shows. "instance" means a Fluxer server, such as fluxer.app or a self-hosted one.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Show the profile picture of each account in the account bar, or the icon of the instance it is on. Accounts on the same instance keep a small profile picture."
+msgstr "অ্যাকাউন্ট বারে প্রতিটি অ্যাকাউন্টের প্রোফাইল ছবি দেখান, অথবা যে ইনস্ট্যান্সে সেটি আছে তার আইকন। একই ইনস্ট্যান্সের অ্যাকাউন্টগুলোতে একটি ছোট প্রোফাইল ছবি থাকে।"
 
 #. Switch label in the role editor (hoist toggle). When on, members with this role appear in their own member-list section.
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleEditor.tsx

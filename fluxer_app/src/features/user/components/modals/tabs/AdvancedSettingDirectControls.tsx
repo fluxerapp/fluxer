@@ -45,6 +45,7 @@ import {
 	SourceMapsControl,
 } from '@app/features/user/components/modals/tabs/advanced_settings_tab/AdvancedDesktopControls';
 import {
+	AccountBarIconsControl,
 	DesktopTabsControl,
 	DesktopTabsFeatureControl,
 	DesktopTabsStartNote,
@@ -108,6 +109,7 @@ export const DIRECT_CONTROL_ITEM_IDS = new Set([
 	'advanced-unread-badge-customization',
 	'advanced-expression-clone-shortcuts',
 	'advanced-desktop-tabs',
+	'advanced-account-bar-icons',
 	'advanced-location-tabs',
 	'advanced-new-tab-target',
 	'advanced-navigation-bar',
@@ -362,6 +364,10 @@ export const AdvancedSettingControl = observer(({item}: {item: SearchableSetting
 		case 'advanced-desktop-tabs':
 			return (
 				<DesktopTabsControl data-flx="user.advanced-setting-direct-controls.advanced-setting-control.desktop-tabs-control" />
+			);
+		case 'advanced-account-bar-icons':
+			return (
+				<AccountBarIconsControl data-flx="user.advanced-setting-direct-controls.advanced-setting-control.account-bar-icons-control" />
 			);
 		case 'advanced-location-tabs':
 			return (

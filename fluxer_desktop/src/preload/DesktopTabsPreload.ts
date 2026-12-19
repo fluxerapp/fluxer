@@ -116,6 +116,7 @@ export function createDesktopTabsPreloadAPI(renderer: IpcRenderer): {tabs: Deskt
 				readDesktopTabsFeatures(renderer.sendSync(DESKTOP_TABS_CHANNELS.getFeatures)) ?? {
 					locationTabs: false,
 					navigationBar: false,
+					railInstanceIcons: false,
 				},
 			setFeature: async (feature: DesktopTabsFeature, enabled: boolean): Promise<void> => {
 				await renderer.invoke(DESKTOP_TABS_CHANNELS.setFeature, feature, enabled);

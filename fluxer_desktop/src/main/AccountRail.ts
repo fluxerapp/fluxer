@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {isolateBidiText} from '@electron/common/BidiIsolation';
+import {getTabsFeaturesSetting} from '@electron/common/DesktopConfig';
 import {createChildLogger} from '@electron/common/Logger';
 import {RAIL_WIDTH, TITLEBAR_HEIGHT} from '@electron/main/AccountViewFrame';
 import {getNativeLocale, t} from '@electron/main/MainI18n';
@@ -91,6 +92,7 @@ export class AccountRail {
 			entries: this.actions.entries(),
 			theme: railTheme(this.actions.theme()),
 			direction: railDirection(),
+			instanceIcons: getTabsFeaturesSetting().railInstanceIcons === true,
 			labels: {
 				addAccount: t('desktop.tabs.addAccount'),
 				signIn: t('desktop.tabs.signIn'),

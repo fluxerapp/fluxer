@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+	canChooseAccountBarIcons,
 	canToggleDesktopTabs,
 	canToggleDesktopTabsFeature,
 	isLocationTabsActive,
@@ -17,6 +18,17 @@ const MULTIPLE_ACCOUNTS_DESCRIPTION_DESCRIPTOR = msg({
 		'Keep several accounts signed in at once, on Fluxer and on other instances, with an account bar, an account switcher and one inbox for all of them. Fluxer restarts to turn this on or off.',
 	comment:
 		'Settings entry description for the multiple accounts setting on desktop. "other instances" means self-hosted Fluxer instances.',
+});
+const ACCOUNT_BAR_SHOWS_DESCRIPTOR = msg({
+	message: 'Account bar shows',
+	comment:
+		'Settings entry label for choosing whether the desktop account bar shows profile pictures or instance icons.',
+});
+const ACCOUNT_BAR_SHOWS_DESCRIPTION_DESCRIPTOR = msg({
+	message:
+		'Show the profile picture of each account in the account bar, or the icon of the instance it is on. Accounts on the same instance keep a small profile picture.',
+	comment:
+		'Settings entry description for choosing what the desktop account bar shows. "instance" means a Fluxer server, such as fluxer.app or a self-hosted one.',
 });
 const DESKTOP_TABS_DESCRIPTOR = msg({
 	message: 'Tabs',
@@ -156,6 +168,18 @@ export const advancedSettingsIndex: Array<SearchableSettingDescriptor> = [
 		addedAt: '2026-12-17T00:00:00.000Z',
 		badges: ['experimental'],
 		isVisible: canToggleDesktopTabs,
+	},
+	{
+		id: 'advanced-account-bar-icons',
+		tabType: 'advanced_settings',
+		label: ACCOUNT_BAR_SHOWS_DESCRIPTOR,
+		keywords: [EXPERIMENTAL_DESCRIPTOR],
+		description: ACCOUNT_BAR_SHOWS_DESCRIPTION_DESCRIPTOR,
+		audience: 'advanced',
+		tags: ['desktop'],
+		addedAt: '2026-12-19T00:00:00.000Z',
+		badges: ['experimental'],
+		isVisible: canChooseAccountBarIcons,
 	},
 	{
 		id: 'advanced-location-tabs',

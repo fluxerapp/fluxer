@@ -13,6 +13,8 @@
 	--rail-hint-background: #2a2832;
 	--rail-hint-shadow: none;
 	--focus-primary: #00b0f4;
+	--brand-primary: #4641d9;
+	--brand-primary-fill: #ffffff;
 }
 
 :root[data-theme='light'] {
@@ -203,12 +205,34 @@
 	background: color-mix(in srgb, var(--rail-fallback-avatar) 72%, var(--rail-background));
 }
 
-.unloaded .avatar:has(.avatarImage) {
+.unloaded .avatar:has(> .avatarImage) {
 	background: transparent;
 }
 
 .unloaded .avatar > :not(.badge, .voice) {
 	opacity: 0.72;
+}
+
+.accountBadge {
+	position: absolute;
+	z-index: 1;
+	inset-inline-start: -4px;
+	bottom: -4px;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	overflow: hidden;
+	display: grid;
+	place-items: center;
+	background: var(--rail-fallback-avatar);
+	box-shadow: 0 0 0 2px var(--rail-background);
+	font-size: 9px;
+	font-weight: 600;
+}
+
+.accountBadge .avatarImage {
+	width: 18px;
+	height: 18px;
 }
 
 .badge {

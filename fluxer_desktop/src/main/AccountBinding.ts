@@ -27,11 +27,12 @@ const PENDING_PARTITION_PREFIX = 'login:';
 const PARTITIONS_DIRECTORY = 'Partitions';
 const ACCOUNT_KEY_SEPARATOR = '::';
 const VERIFY_TIMEOUT_MS = 15_000;
-const AVATAR_TIMEOUT_MS = 10_000;
+const RAIL_IMAGE_TIMEOUT_MS = 10_000;
 const AVATAR_SIZE = 96;
-const AVATAR_MAX_BYTES = 512 * 1024;
-const AVATAR_MAX_CHUNKS = 256;
+const RAIL_IMAGE_MAX_BYTES = 512 * 1024;
+const RAIL_IMAGE_MAX_CHUNKS = 256;
 const AVATAR_CONTEXT = 'account rail avatar';
+const INSTANCE_ICON_CONTEXT = 'account rail instance icon';
 
 export interface VerifiedAccountIdentity {
 	readonly userId: string;
@@ -266,38 +267,46 @@ export function accountRecordMatchesPlan(stored: DesktopAccountRecord, plan: Loc
 	});
 }
 
-export async function fetchAvatarDataUrl(
-	label: AccountLabel,
-	mediaEndpoint: string,
-	signal: AbortSignal,
-): Promise<string | null> {
-	if (label.avatar === null) return null;
-	const hash = label.avatar.replace(/^a_/u, '');
-	const url = parseDesktopHTTPTarget(
-		`${mediaEndpoint.replace(/\/+$/u, '')}/avatars/${encodeURIComponent(label.userId)}/${encodeURIComponent(hash)}.webp?size=${AVATAR_SIZE}`,
-	);
+const IMAGE_CONTENT_TYPE_PATTERN = /^image\/(webp|png|jpeg|gif|svg\+xml)$/u;
+
+async function fetchImageDataUrl(url: URL | null, context: string, signal?: AbortSignal): Promise<string | null> {
 	if (url === null) return null;
 	try {
-		const response = await getDesktopOutboundHTTP().get({
-			context: AVATAR_CONTEXT,
-			timeoutMs: AVATAR_TIMEOUT_MS,
-			url,
-			signal,
-		});
-		const contentType = String(response.headers['content-type'] ?? '');
-		if (response.status !== 200 || !/^image\/(webp|png|jpeg|gif)$/u.test(contentType)) {
+		const response = await getDesktopOutboundHTTP().get({context, timeoutMs: RAIL_IMAGE_TIMEOUT_MS, url, signal});
+		const contentType = String(response.headers['content-type'] ?? '')
+			.split(';')[0]
+			?.trim()
+			.toLowerCase();
+		if (response.status !== 200 || contentType === undefined || !IMAGE_CONTENT_TYPE_PATTERN.test(contentType)) {
 			response.message.destroy();
 			return null;
 		}
 		const body = await readBoundedMessage({
-			declaredBytes: readMessageContentLength(response, AVATAR_CONTEXT),
-			description: AVATAR_CONTEXT,
-			maxBytes: AVATAR_MAX_BYTES,
-			maxChunks: AVATAR_MAX_CHUNKS,
+			declaredBytes: readMessageContentLength(response, context),
+			description: context,
+			maxBytes: RAIL_IMAGE_MAX_BYTES,
+			maxChunks: RAIL_IMAGE_MAX_CHUNKS,
 			message: response.message,
 		});
 		return `data:${contentType};base64,${body.toString('base64')}`;
 	} catch {
 		return null;
 	}
+}
+
+export function fetchAvatarDataUrl(
+	label: AccountLabel,
+	mediaEndpoint: string,
+	signal: AbortSignal,
+): Promise<string | null> {
+	if (label.avatar === null) return Promise.resolve(null);
+	const hash = label.avatar.replace(/^a_/u, '');
+	const url = parseDesktopHTTPTarget(
+		`${mediaEndpoint.replace(/\/+$/u, '')}/avatars/${encodeURIComponent(label.userId)}/${encodeURIComponent(hash)}.webp?size=${AVATAR_SIZE}`,
+	);
+	return fetchImageDataUrl(url, AVATAR_CONTEXT, signal);
+}
+
+export function fetchInstanceIconDataUrl(iconUrl: string): Promise<string | null> {
+	return fetchImageDataUrl(parseDesktopHTTPTarget(iconUrl), INSTANCE_ICON_CONTEXT);
 }
