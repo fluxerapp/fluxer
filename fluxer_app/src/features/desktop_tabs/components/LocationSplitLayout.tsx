@@ -86,6 +86,7 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 	const leftHidden = showing && narrow && focus === 'right';
 	const visibleChannelId = rightVisible ? channel.id : null;
 	const rightFocused = showing && focus === 'right';
+	const mainCovered = dropSide === 'left' || (narrow && dropSide !== null);
 	const leftPane = useMemo<SplitPane>(
 		() => ({focused: !rightFocused, visible: !leftHidden}),
 		[rightFocused, leftHidden],
@@ -104,9 +105,10 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 		return () => observer.disconnect();
 	}, []);
 	useEffect(() => {
-		LocationSplit.setPanes({visibleChannelId, mainHidden: leftHidden, rightFocused});
-		return () => LocationSplit.setPanes({visibleChannelId: null, mainHidden: false, rightFocused: false});
-	}, [visibleChannelId, leftHidden, rightFocused]);
+		LocationSplit.setPanes({visibleChannelId, mainHidden: leftHidden, mainCovered, rightFocused});
+		return () =>
+			LocationSplit.setPanes({visibleChannelId: null, mainHidden: false, mainCovered: false, rightFocused: false});
+	}, [visibleChannelId, leftHidden, mainCovered, rightFocused]);
 	useEffect(() => {
 		if (!showing || narrow) return;
 		const followDrag = (event: DragEvent) => {

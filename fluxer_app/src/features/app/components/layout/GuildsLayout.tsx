@@ -2385,7 +2385,10 @@ export const GuildsLayout = observer(({children}: {children: React.ReactNode}) =
 			{!isVoiceCallFullscreenActive && !mobileLayout.enabled && user && (
 				<div
 					ref={userAreaWrapperRef}
-					className={clsx(styles.userAreaWrapper, LocationSplit.mainHidden && styles.userAreaWrapperHidden)}
+					className={clsx(
+						styles.userAreaWrapper,
+						(LocationSplit.mainHidden || LocationSplit.mainCovered) && styles.userAreaWrapperHidden,
+					)}
 					data-flx="app.guilds-layout.user-area-wrapper"
 				>
 					<UserArea user={user} data-flx="app.guilds-layout.user-area" />

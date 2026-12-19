@@ -7,12 +7,14 @@ import {makeAutoObservable} from 'mobx';
 interface SplitPanes {
 	readonly visibleChannelId: string | null;
 	readonly mainHidden: boolean;
+	readonly mainCovered: boolean;
 	readonly rightFocused: boolean;
 }
 
 class LocationSplit {
 	visibleChannelId: string | null = null;
 	mainHidden = false;
+	mainCovered = false;
 	rightFocused = false;
 
 	constructor() {
@@ -28,9 +30,10 @@ class LocationSplit {
 		return this.rightFocused ? this.visibleChannelId : SelectedChannel.currentChannelId;
 	}
 
-	setPanes({visibleChannelId, mainHidden, rightFocused}: SplitPanes): void {
+	setPanes({visibleChannelId, mainHidden, mainCovered, rightFocused}: SplitPanes): void {
 		this.visibleChannelId = visibleChannelId;
 		this.mainHidden = mainHidden;
+		this.mainCovered = mainCovered;
 		this.rightFocused = rightFocused;
 	}
 }

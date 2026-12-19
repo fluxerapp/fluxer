@@ -50,6 +50,10 @@
 	pointer-events: none;
 }
 
+.left.focused::after {
+	inset-inline-start: calc(var(--layout-sidebar-width) + 0.0625rem);
+}
+
 .dropPreview {
 	--drop-right-width: clamp(
 		22.5rem,
