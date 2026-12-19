@@ -291,6 +291,11 @@ const PIN_OR_UNPIN_TAB_DESCRIPTOR = msg({
 	message: 'Pin or unpin tab',
 	comment: 'Keyboard shortcut label for desktop tabs. Pins or unpins the current tab.',
 });
+const OPEN_OR_CLOSE_SPLIT_VIEW_DESCRIPTOR = msg({
+	message: 'Open or close split view',
+	comment:
+		'Keyboard shortcut label for desktop tabs. Shows the current tab next to the nearest conversation tab, or ends split view when it is open.',
+});
 const MOVE_TAB_LEFT_DESCRIPTOR = msg({
 	message: 'Move tab left',
 	comment: 'Keyboard shortcut label for desktop tabs. Moves the current tab one place to the left in the tab strip.',
@@ -356,6 +361,12 @@ const getDesktopTabsKeybindConfigs = (i18n: KeybindLabelI18n): ReadonlyArray<Key
 			action: 'tabs_move_right',
 			label: i18n._(MOVE_TAB_RIGHT_DESCRIPTOR),
 			combo: {key: 'PageDown', ctrl: true, shift: true},
+			section: 'navigation',
+		},
+		{
+			action: 'tabs_toggle_split',
+			label: i18n._(OPEN_OR_CLOSE_SPLIT_VIEW_DESCRIPTOR),
+			combo: {key: '', code: 'Backslash', ctrlOrMeta: true, shift: true},
 			section: 'navigation',
 		},
 		{

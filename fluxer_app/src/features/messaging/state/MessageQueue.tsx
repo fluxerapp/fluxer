@@ -43,7 +43,7 @@ import {
 } from '@app/features/messaging/utils/MessageRequestUtils';
 import {resolveRetryAfterMs} from '@app/features/messaging/utils/RetryAfterUtils';
 import {MatureContentRejectedModal} from '@app/features/moderation/components/alerts/MatureContentRejectedModal';
-import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
+import {isChannelOnScreen} from '@app/features/navigation/state/LocationSplit';
 import {AccountScopedWork, accountScopedWorkAbortError} from '@app/features/platform/state/AccountScopedWork';
 import {isAccountTransitionAbortError} from '@app/features/platform/state/AccountTransitionAbort';
 import SessionManager from '@app/features/platform/state/AuthSession';
@@ -1108,10 +1108,7 @@ class MessageQueue extends Queue<MessageQueuePayload, RestResponse<Message> | un
 		) {
 			const systemMessage = createSystemMessage(channelId, conversationLimit.message);
 			MessageCommands.createOptimistic(channelId, systemMessage.toJSON());
-			if (
-				conversationLimit.code === APIErrorCodes.NEW_CONVERSATIONS_LIMITED &&
-				channelId !== SelectedChannel.currentChannelId
-			) {
+			if (conversationLimit.code === APIErrorCodes.NEW_CONVERSATIONS_LIMITED && !isChannelOnScreen(channelId)) {
 				showDmActionErrorModal(error);
 			}
 			return;

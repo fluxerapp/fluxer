@@ -5,6 +5,7 @@ import Channels from '@app/features/channel/state/Channels';
 import * as MessageCommands from '@app/features/messaging/commands/MessageCommands';
 import Messages from '@app/features/messaging/state/MessagingMessages';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
+import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import Navigation from '@app/features/navigation/state/Navigation';
 import {FAVORITES_GUILD_ID, ME} from '@fluxer/constants/src/AppConstants';
 import {type JumpType, JumpTypes} from '@fluxer/constants/src/JumpConstants';
@@ -86,7 +87,7 @@ export function goToMessage(channelId: string, messageId: string, options?: Mess
 		returnGuildId,
 		jumpType: isSameChannel ? (options?.jumpType ?? JumpTypes.ANIMATED) : JumpTypes.INSTANT,
 	};
-	if (Navigation.threadId === channelId) {
+	if (Navigation.threadId === channelId || (!isSameChannel && LocationSplit.visibleChannelId === channelId)) {
 		MessageCommands.jumpToMessage({channelId, ...dispatch, jumpType: options?.jumpType ?? JumpTypes.ANIMATED});
 		return;
 	}

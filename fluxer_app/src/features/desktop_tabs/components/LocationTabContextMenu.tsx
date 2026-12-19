@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import styles from '@app/features/desktop_tabs/components/LocationTabStrip.module.css';
+import {SplitViewMenu} from '@app/features/desktop_tabs/components/SplitViewMenu';
 import colorStyles from '@app/features/desktop_tabs/components/TabGroupColors.module.css';
 import {openTabGroupEditor} from '@app/features/desktop_tabs/components/TabGroupContextMenu';
 import {UNNAMED_GROUP_DESCRIPTOR} from '@app/features/desktop_tabs/components/TabGroupMessages';
@@ -10,7 +11,14 @@ import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {FolderSimpleMinusIcon, FolderSimplePlusIcon, PushPinIcon, PushPinSlashIcon, XIcon} from '@phosphor-icons/react';
+import {
+	FolderSimpleMinusIcon,
+	FolderSimplePlusIcon,
+	PushPinIcon,
+	PushPinSlashIcon,
+	SquareSplitHorizontalIcon,
+	XIcon,
+} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 
@@ -33,6 +41,12 @@ const CLOSE_OTHER_TABS_DESCRIPTOR = msg({
 const CLOSE_TABS_TO_THE_RIGHT_DESCRIPTOR = msg({
 	message: 'Close tabs to the right',
 	comment: 'Desktop tabs. Tab menu item that closes the tabs after this one except pinned tabs.',
+});
+
+const OPEN_IN_SPLIT_VIEW_DESCRIPTOR = msg({
+	message: 'Open in split view',
+	comment:
+		'Desktop tabs. Tab menu item that shows this conversation next to the current tab, with the current tab on the left and this one on the right.',
 });
 
 const ADD_TO_NEW_GROUP_DESCRIPTOR = msg({
@@ -62,6 +76,11 @@ export const LocationTabContextMenu = observer(function LocationTabContextMenu({
 	const hasOthers = LocationTabs.tabs.some((candidate) => candidate.id !== tab.id && !candidate.pinned);
 	const hasRight = LocationTabs.tabs.some((candidate, candidateIndex) => candidateIndex > index && !candidate.pinned);
 	const otherGroups = LocationTabs.groups.filter((group) => group.id !== tab.groupId);
+	const activeId = LocationTabs.activeId;
+	const split = LocationTabs.pairedSplit;
+	const inSplit = split !== null && [split.leftId, split.rightId].includes(tab.id);
+	const canOpenInSplit =
+		activeId !== null && LocationTabs.shownSplit?.rightId !== tab.id && LocationTabs.canPair(activeId, tab.id);
 	const run = (action: () => void) => () => {
 		action();
 		onClose();
@@ -73,6 +92,27 @@ export const LocationTabContextMenu = observer(function LocationTabContextMenu({
 	};
 	return (
 		<>
+			{canOpenInSplit && (
+				<MenuGroup data-flx="desktop-tabs.location-tab-context-menu.split">
+					<MenuItem
+						icon={
+							<SquareSplitHorizontalIcon weight="fill" data-flx="desktop-tabs.location-tab-context-menu.split-icon" />
+						}
+						onClick={run(() => LocationTabs.openSplit(activeId, tab.id))}
+						data-flx="desktop-tabs.location-tab-context-menu.open-in-split"
+					>
+						{i18n._(OPEN_IN_SPLIT_VIEW_DESCRIPTOR)}
+					</MenuItem>
+				</MenuGroup>
+			)}
+			{inSplit && (
+				<SplitViewMenu
+					tabId={tab.id}
+					withClose={false}
+					onClose={onClose}
+					data-flx="desktop-tabs.location-tab-context-menu.split-view"
+				/>
+			)}
 			<MenuGroup data-flx="desktop-tabs.location-tab-context-menu.groups">
 				<MenuItem
 					icon={<FolderSimplePlusIcon weight="fill" data-flx="desktop-tabs.location-tab-context-menu.new-group-icon" />}

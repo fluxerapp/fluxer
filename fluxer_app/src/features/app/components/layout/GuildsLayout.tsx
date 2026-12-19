@@ -85,12 +85,14 @@ import {afterBootReveal} from '@app/features/boot_state/BootReveal';
 import {currentUserAreaOverlayHeight, recordUserAreaOverlayHeight} from '@app/features/boot_state/BootViewport';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
+import {LocationSplitLayout} from '@app/features/desktop_tabs/components/LocationSplitLayout';
 import type {Guild} from '@app/features/guild/models/Guild';
 import GuildAvailability from '@app/features/guild/state/GuildAvailability';
 import GuildFolderExpanded from '@app/features/guild/state/GuildFolderExpanded';
 import GuildListState, {type OrganizedItem} from '@app/features/guild/state/GuildList';
 import GuildReadState from '@app/features/guild/state/GuildReadState';
 import HiddenGuildListButtons from '@app/features/guild/state/HiddenGuildListButtons';
+import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import {preloadMacPermissionsModal} from '@app/features/permissions/system/commands/MacPermissionsModalCommands';
 import {useLocation} from '@app/features/platform/components/router/RouterReact';
 import {Platform} from '@app/features/platform/types/Platform';
@@ -2289,7 +2291,7 @@ export const GuildsLayout = observer(({children}: {children: React.ReactNode}) =
 	useEffect(() => {
 		afterBootReveal(preloadMacPermissionsModal);
 	}, []);
-	const shouldShowSidebarDivider = !mobileLayout.enabled;
+	const shouldShowSidebarDivider = !mobileLayout.enabled && !LocationSplit.mainHidden;
 	const nagbars =
 		isVoiceCallFullscreenActive || activeNagbars.length === 0 ? null : (
 			<div className={styles.nagbarStack} data-flx="app.guilds-layout.nagbar-stack">
@@ -2344,7 +2346,7 @@ export const GuildsLayout = observer(({children}: {children: React.ReactNode}) =
 							data-flx="app.guilds-layout.main-content"
 						>
 							<MobileChatHostContext.Provider value={mobileChatPager.chatHost}>
-								{children}
+								<LocationSplitLayout data-flx="app.guilds-layout.location-split-layout">{children}</LocationSplitLayout>
 							</MobileChatHostContext.Provider>
 						</div>
 					</OutlineFrame>
@@ -2381,7 +2383,14 @@ export const GuildsLayout = observer(({children}: {children: React.ReactNode}) =
 				</div>
 			)}
 			{!isVoiceCallFullscreenActive && !mobileLayout.enabled && user && (
-				<div ref={userAreaWrapperRef} className={styles.userAreaWrapper} data-flx="app.guilds-layout.user-area-wrapper">
+				<div
+					ref={userAreaWrapperRef}
+					className={clsx(
+						styles.userAreaWrapper,
+						(LocationSplit.mainHidden || LocationSplit.mainCovered) && styles.userAreaWrapperHidden,
+					)}
+					data-flx="app.guilds-layout.user-area-wrapper"
+				>
 					<UserArea user={user} data-flx="app.guilds-layout.user-area" />
 				</div>
 			)}

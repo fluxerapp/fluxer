@@ -69,5 +69,5 @@ pub fn for_guild_picks_the_guild_entry_test() {
 
 pub fn focus_parses_null_as_unfocus_test() {
   let found = unified.parse(value.Object([#("focused_channel_id", value.Null)]))
-  assert found.focus == Some(None)
+  assert found.focus == Some([])
 }

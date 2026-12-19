@@ -88,7 +88,7 @@ A session [visiting](/http-api/guilds/#visiting-guilds) a guild gets only these 
 - [Guild Update](/gateway/events/#guild-update) and the role, emoji and sticker events
 - Channel create, update and delete events for channels a visitor can read, with only the @everyone overwrite
 - [Channel Pins Update](/gateway/events/#channel-pins-update) for channels a visitor can read
-- Message and reaction events for the channel set as `focused_channel_id` in [Lazy Request](/gateway/commands/#lazy-request)
+- Message and reaction events for the channels set as `focused_channel_id` in [Lazy Request](/gateway/commands/#lazy-request)
 - [Thread create, update and delete events](/gateway/threads/#dispatch-events) for public threads in channels that the visitor is allowed to read
 
 Visitors never appear in member lists, presences, typing, voice states or member counts. A visitor with stage support gets the stage instance events and Stage Counts Update for channels a visitor can read, and can't subscribe to a stage audience list. Fluxer ignores member list ranges, [Request Guild Members](/gateway/commands/#request-guild-members), read acknowledgements and typing from a session for a visited guild.

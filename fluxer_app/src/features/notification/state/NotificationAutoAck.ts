@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import Channels from '@app/features/channel/state/Channels';
+import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import Navigation from '@app/features/navigation/state/Navigation';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import {
@@ -64,7 +65,8 @@ class AutoAck {
 						activeVoiceCallFullscreenScopeKey: VoiceCallFullscreen.activeScopeKey,
 					});
 					const isMediaViewerOpen = MediaViewer.isOpen;
-					const canAutoAck = !ackedManually && isWindowFocused && isTextChatVisible && !isMediaViewerOpen;
+					const canAutoAck =
+						!ackedManually && isWindowFocused && isTextChatVisible && !isMediaViewerOpen && !LocationSplit.mainHidden;
 					return {windowId, channelId, isAtBottom, canAutoAck};
 				},
 				(conditions) => {
@@ -84,13 +86,30 @@ class AutoAck {
 					}
 					const isAtBottom = Dimension.channelPinnedToEnd(channelId) ?? false;
 					const ackedManually = ReadStates.getIfExists(channelId)?.ackedManually ?? false;
-					const canAutoAck = !ackedManually && Window.focused && !MediaViewer.isOpen;
+					const canAutoAck = !ackedManually && Window.focused && !MediaViewer.isOpen && !LocationSplit.mainHidden;
 					return {windowId, channelId, isAtBottom, canAutoAck};
 				},
 				(conditions) => {
 					this.updateAutoAckState(conditions);
 				},
 				{name: 'AutoAck.updateThreadPanelAutoAckState', fireImmediately: true},
+			);
+			reaction(
+				() => {
+					const windowId = `${Window.windowId}:split-pane`;
+					const channelId = LocationSplit.visibleChannelId;
+					if (!channelId) {
+						return {windowId, channelId: null, isAtBottom: false, canAutoAck: false};
+					}
+					const isAtBottom = Dimension.channelPinnedToEnd(channelId) ?? false;
+					const ackedManually = ReadStates.getIfExists(channelId)?.ackedManually ?? false;
+					const canAutoAck = !ackedManually && Window.focused && !MediaViewer.isOpen;
+					return {windowId, channelId, isAtBottom, canAutoAck};
+				},
+				(conditions) => {
+					this.updateAutoAckState(conditions);
+				},
+				{name: 'AutoAck.updateSplitPaneAutoAckState', fireImmediately: true},
 			);
 		});
 	}

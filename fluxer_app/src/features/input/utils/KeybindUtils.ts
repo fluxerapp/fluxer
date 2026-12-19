@@ -235,6 +235,7 @@ export function formatPrimaryKeySymbol(i18n: I18n, rawKey: string): string {
 	if (rawKey === '[' || rawKey === ']') return rawKey;
 	if (rawKey === 'BracketLeft') return '[';
 	if (rawKey === 'BracketRight') return ']';
+	if (rawKey === 'Backslash') return '\\';
 	if (/^Key[A-Z]$/.test(rawKey)) return rawKey.slice(3);
 	if (/^Digit[0-9]$/.test(rawKey)) return rawKey.slice(5);
 	const numpadKey = formatNumpadKey(i18n, rawKey);

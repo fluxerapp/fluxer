@@ -16,6 +16,8 @@ const max_member_ids = 1000
 
 const max_thread_member_lists = 10
 
+const max_focused_channels = 2
+
 const ordered_list_ops = 1
 
 pub type GuildSubscription {
@@ -26,7 +28,7 @@ pub type GuildSubscription {
     typing: Option(Bool),
     channels: List(#(Int, List(#(Int, Int)))),
     members: Option(List(Int)),
-    focus: Option(Option(Int)),
+    focus: Option(List(Int)),
     threads: Option(Bool),
     thread_member_lists: Option(List(Int)),
     list_ops: Int,
@@ -61,9 +63,7 @@ pub fn parse(data: JsonTree) -> GuildSubscription {
     members: capped_ids(json_tree.field(data, "members"), max_member_ids),
     focus: json_tree.field(data, "focused_channel_id")
       |> option.from_result
-      |> option.map(fn(found) {
-        json_tree.snowflake(found) |> option.from_result
-      }),
+      |> option.map(focus),
     threads: flag(data, "threads"),
     thread_member_lists: capped_ids(
       json_tree.field(data, "thread_member_lists"),
@@ -80,6 +80,18 @@ fn capped_ids(found: Result(JsonTree, Nil), limit: Int) -> Option(List(Int)) {
     Ok(items) ->
       Some(list.take(list.filter_map(items, json_tree.snowflake), limit))
     Error(Nil) -> None
+  }
+}
+
+fn focus(found: JsonTree) -> List(Int) {
+  case json_tree.snowflake(found), json_tree.items(found) {
+    Ok(channel_int), _ -> [channel_int]
+    Error(Nil), Ok(items) ->
+      items
+      |> list.filter_map(json_tree.snowflake)
+      |> list.unique
+      |> list.take(max_focused_channels)
+    Error(Nil), Error(Nil) -> []
   }
 }
 

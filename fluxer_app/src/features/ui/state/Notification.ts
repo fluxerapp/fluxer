@@ -16,6 +16,7 @@ import Guilds from '@app/features/guild/state/Guilds';
 import {GROUP_DM_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {Message} from '@app/features/messaging/models/MessagingMessage';
 import * as MessageUtils from '@app/features/messaging/utils/MessageUtils';
+import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import Navigation from '@app/features/navigation/state/Navigation';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import {startAccountEngineNotifications} from '@app/features/notification/utils/AccountEngineNotifications';
@@ -234,7 +235,8 @@ class NotificationState {
 	}
 
 	isViewingChannel(channelId: string): boolean {
-		return this.getVisibleChannelId() === channelId || Navigation.threadId === channelId;
+		if (LocationSplit.visibleChannelId === channelId) return true;
+		return !LocationSplit.mainHidden && (this.getVisibleChannelId() === channelId || Navigation.threadId === channelId);
 	}
 
 	private validateNotificationData(message: WireMessage): NotificationData | null {
@@ -452,9 +454,9 @@ class NotificationState {
 	handleWindowFocused({focused}: {focused: boolean}): void {
 		this.focused = focused;
 		if (focused) {
-			const channelId = SelectedChannel.currentChannelId;
-			if (channelId) {
-				clearCurrentAccountChannelNotifications(channelId);
+			const mainChannelId = LocationSplit.mainHidden ? null : SelectedChannel.currentChannelId;
+			for (const channelId of [mainChannelId, LocationSplit.visibleChannelId]) {
+				if (channelId) clearCurrentAccountChannelNotifications(channelId);
 			}
 		}
 	}

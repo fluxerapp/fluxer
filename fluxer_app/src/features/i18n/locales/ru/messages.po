@@ -2560,6 +2560,13 @@ msgstr "{name}, файл отсутствует"
 msgid "{name}, hand raised"
 msgstr "{name}, рука поднята"
 
+#. Desktop tabs. Accessible name of a tab that is one half of split view. {name} is the tab name, possibly followed by its unread or call state.
+#. Desktop tabs. Accessible name of the right-hand pane of split view. {name} is the name of the conversation shown in it.
+#: src/features/desktop_tabs/components/LocationSplitLayout.tsx
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+msgid "{name}, in split view"
+msgstr "{name}, в разделённом виде"
+
 #. Accessible label of the tile of someone on stage. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{name}, on stage"
@@ -10561,11 +10568,13 @@ msgid "Close other tabs"
 msgstr ""
 
 #. Desktop tabs. Button on a tab that closes it.
+#. Desktop tabs. Menu item in the split view pane menu that closes the tab shown in that pane.
 #. Desktop tabs. Tab menu item that closes the tab.
 #. Keyboard shortcut label for desktop tabs. Closes the current tab.
 #. macOS File menu item in desktop tabs mode. Closes the current tab.
 #: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/SplitViewMenu.tsx
 #: src/features/input/state/InputKeybind.ts
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Close tab"
@@ -18004,6 +18013,13 @@ msgstr "Выйти из режима «картинка в картинке»"
 msgid "Exit preview"
 msgstr "Выйти из предпросмотра"
 
+#. Desktop tabs. Button in the header of the right-hand split view pane that ends split view.
+#. Desktop tabs. Menu item that ends split view and keeps both tabs open.
+#: src/features/desktop_tabs/components/SplitConversationPane.tsx
+#: src/features/desktop_tabs/components/SplitViewMenu.tsx
+msgid "Exit split view"
+msgstr "Выйти из разделённого вида"
+
 #. Short label in the unread channels content.
 #: src/features/app/components/floating/UnreadChannelsContent.tsx
 msgid "Expand"
@@ -24505,6 +24521,11 @@ msgstr "Канал теперь наследует настройку конте
 msgid "Mail"
 msgstr "Почта"
 
+#. Desktop tabs. Accessible name of the left-hand pane of split view, which shows the current page.
+#: src/features/desktop_tabs/components/LocationSplitLayout.tsx
+msgid "Main view"
+msgstr "Основной вид"
+
 #. Maintenance banner message shown after a planned status-page maintenance finishes. Keep the tone plain.
 #: src/features/app/components/layout/app_layout/nagbars/ScheduledMaintenanceNagbar.tsx
 msgid "Maintenance is complete."
@@ -29138,6 +29159,11 @@ msgstr "Открыть анимированный GIF в полноэкранн�
 msgid "Open animated GIF video in full view"
 msgstr "Открыть анимированное GIF-видео в полноэкранном режиме"
 
+#. Desktop tabs. Button in the header of the right-hand split view pane that ends split view and shows this conversation full width.
+#: src/features/desktop_tabs/components/SplitConversationPane.tsx
+msgid "Open as main view"
+msgstr "Открыть как основной вид"
+
 #. Button or menu action label in the channel and chat attachment grid item. Keep it concise.
 #: src/features/channel/components/embeds/attachments/AttachmentGridItem.tsx
 msgid "Open audio in full view"
@@ -29395,6 +29421,13 @@ msgstr "Открыть в полном виде"
 msgid "Open in new tab"
 msgstr "Открыть в новой вкладке"
 
+#. Desktop tabs. Label on the highlighted half of the window while a tab is dragged to its edge, showing where the tab will open in split view.
+#. Desktop tabs. Tab menu item that shows this conversation next to the current tab, with the current tab on the left and this one on the right.
+#: src/features/desktop_tabs/components/LocationSplitLayout.tsx
+#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+msgid "Open in split view"
+msgstr "Открыть в разделённом виде"
+
 #. Button in the modal that applied a shared theme. Opens Settings > Themes.
 #: src/features/theme/components/modals/ThemeAcceptModal.tsx
 msgid "Open in Themes"
@@ -29431,6 +29464,11 @@ msgstr ""
 #: src/features/invite/components/modals/InviteAcceptModal.tsx
 msgid "Open on {instanceName}"
 msgstr "Открыть на сервере {instanceName}"
+
+#. Keyboard shortcut label for desktop tabs. Shows the current tab next to the nearest conversation tab, or ends split view when it is open.
+#: src/features/input/state/InputKeybind.ts
+msgid "Open or close split view"
+msgstr "Открыть или закрыть разделённый вид"
 
 #. Button in the Operator Pass checkout dialog while the app waits for the payment. It opens the same payment page again in the web browser.
 #: src/features/premium/components/modals/OperatorPassCheckoutModal.tsx
@@ -34327,6 +34365,11 @@ msgstr "Изменить размер окна закреплённых сооб
 msgid "Resize sidebar"
 msgstr "Изменить размер боковой панели"
 
+#. Desktop tabs. Accessible name of the divider between the two panes of split view. The arrow keys move it.
+#: src/features/desktop_tabs/components/LocationSplitLayout.tsx
+msgid "Resize split view"
+msgstr "Изменить размер разделённого вида"
+
 #. Accessible label of the handle that resizes the floating quick CSS editor panel.
 #: src/features/theme_settings/components/QuickCssEditorPanel.tsx
 msgid "Resize the editor"
@@ -34566,6 +34609,11 @@ msgstr "Поиск по аватару"
 #: src/features/ui/action_menu/items/UserImageMenuItems.tsx
 msgid "Reverse search banner"
 msgstr "Поиск по баннеру"
+
+#. Desktop tabs. Menu item that swaps the left and right panes of split view.
+#: src/features/desktop_tabs/components/SplitViewMenu.tsx
+msgid "Reverse views"
+msgstr "Поменять виды местами"
 
 #. Button label on the policy-update nagbar. Opens the updated policies modal.
 #. Button that opens an incoming Operator Pass offer to accept or decline it.
@@ -39122,6 +39170,11 @@ msgstr "Заставка"
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/fields/GuildInviteSplashUploadField.tsx
 msgid "Splash images cannot be animated. Use a static image."
 msgstr "Изображения заставок не могут быть анимированными. Используйте статичное изображение."
+
+#. Desktop tabs. Button in the header of the right-hand split view pane that opens a menu of split view actions.
+#: src/features/desktop_tabs/components/SplitConversationPane.tsx
+msgid "Split view options"
+msgstr "Параметры разделённого вида"
 
 #. Word read aloud by screen readers and text to speech in place of hidden spoiler text. Lowercase because it appears inside a longer sentence.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts

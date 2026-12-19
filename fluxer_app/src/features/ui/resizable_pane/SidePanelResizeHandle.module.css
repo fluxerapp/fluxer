@@ -10,3 +10,16 @@
 	z-index: 10;
 	touch-action: none;
 }
+
+.handle:focus-visible {
+	outline: none;
+}
+
+.handle:focus-visible::after {
+	content: '';
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: calc(50% - 0.0625rem);
+	width: 0.125rem;
+	background: var(--focus-primary);
+}

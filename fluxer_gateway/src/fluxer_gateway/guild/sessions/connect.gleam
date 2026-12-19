@@ -425,8 +425,8 @@ fn promote(state: GuildState, found: visitor_table.Visitor) -> GuildState {
     Some(_), False -> {
       let flags = promoted_flags(found)
       let mode = case found.focus {
-        Some(_) -> entry.Active
-        None -> entry.Passive
+        [] -> entry.Passive
+        _ -> entry.Active
       }
       let state =
         add_session(

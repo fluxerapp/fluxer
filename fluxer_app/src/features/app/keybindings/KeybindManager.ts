@@ -81,6 +81,7 @@ import MessageFocus from '@app/features/messaging/state/MessageFocus';
 import {focusChannelTextareaIfFocusLost} from '@app/features/messaging/utils/ChannelTextareaFocusUtils';
 import {getSortedDmChannels} from '@app/features/messaging/utils/DmChannelUtils';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
+import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import Navigation from '@app/features/navigation/state/Navigation';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import SelectedGuild from '@app/features/navigation/state/SelectedGuild';
@@ -470,7 +471,7 @@ class KeybindManager {
 			return this.getIncomingCallChannelId() !== null;
 		}
 		if (action === 'chat_mark_channel_read') {
-			const channelId = this.currentChannelId;
+			const channelId = LocationSplit.focusedChannelId;
 			return Boolean(channelId && ReadStates.hasUnread(channelId));
 		}
 		if (action === 'chat_focus_textarea') {
@@ -1782,7 +1783,7 @@ class KeybindManager {
 
 	private isCompactCallTextareaActionBlocked(action: KeybindCommand): boolean {
 		const channelId = this.currentChannelId;
-		if (!channelId) return false;
+		if (!channelId || LocationSplit.rightFocused) return false;
 		const channel = Channels.getChannel(channelId);
 		if (!channel) return false;
 		if (isGuildVoiceLikeChannelType(channel.type)) {

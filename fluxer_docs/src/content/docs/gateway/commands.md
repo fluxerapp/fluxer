@@ -390,7 +390,7 @@ Opcode `14` sets the per-guild subscriptions that decide member list, typing, sy
 | typing? | boolean | Whether the guild delivers [Typing Start](/gateway/events/#typing-start), overriding the active flag |
 | member_list_channels?<sup>2</sup> | map[snowflake, array[array[integer]]] | The member list windows to subscribe to, keyed by channel ID |
 | members? | array[snowflake] | The explicit member IDs to subscribe to (at most 1,000) |
-| focused_channel_id?<sup>3</sup> | ?snowflake | The channel or public thread a visiting session has open |
+| focused_channel_id?<sup>3</sup> | ?snowflake or array[snowflake] | The channels or public threads a visiting session has open (at most 2) |
 | stage_audience?<sup>4</sup> | map[snowflake, array[array[integer]]] | The stage audience list windows to subscribe to, keyed by stage channel ID |
 | stage_watch?<sup>5</sup> | array[snowflake] | The stage channels the session has open |
 
@@ -398,7 +398,7 @@ Opcode `14` sets the per-guild subscriptions that decide member list, typing, sy
 
 <sup>2</sup> Each range is `[start, end]` with `start` at least 0, `end` at least `start` and at most 100,000, and `end - start` at most 99. Invalid ranges are dropped and each channel keeps its first 10
 
-<sup>3</sup> Used only for a guild the session is visiting, where it is the only option applied. Null or an unreadable channel clears it. A visiting session gets messages and reactions only for this channel, and none for the guild's other channels
+<sup>3</sup> Used only for a guild the session is visiting, where it is the only option applied. Null clears it, and unreadable channels are dropped. A visiting session gets messages and reactions only for these channels, and none for the guild's other channels
 
 <sup>4</sup> One stage channel and at most 3 ranges, each `[start, end]` with `end - start` at most 99. The session's user must be in that stage or be a [stage moderator](/http-api/stage-instances/#stage-moderators) who can view it, and otherwise the field is ignored. Fluxer checks this again before each update and drops the subscription once that is no longer true. An empty map drops the subscription. A session without the `STAGE_CHANNELS` flag can't use it
 

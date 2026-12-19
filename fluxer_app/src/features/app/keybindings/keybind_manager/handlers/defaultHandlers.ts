@@ -38,6 +38,7 @@ import {openExternalUrlWithWarning} from '@app/features/messaging/utils/External
 import {buildChannelLink} from '@app/features/messaging/utils/MessageLinkUtils';
 import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
 import {focusEnclosingMessage} from '@app/features/messaging/utils/MessageNodeSelectors';
+import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import Navigation from '@app/features/navigation/state/Navigation';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
@@ -320,7 +321,7 @@ export function registerDefaultKeybindHandlers(host: HandlerHost, i18n: I18n): v
 	});
 	host.register('chat_jump_oldest_unread', ({type}) => {
 		if (type !== 'press') return;
-		const channelId = host.currentChannelId;
+		const channelId = LocationSplit.focusedChannelId;
 		if (!channelId) return;
 		const targetId = ReadStates.getOldestUnreadJumpTargetId(channelId);
 		if (!targetId) return;
@@ -328,7 +329,7 @@ export function registerDefaultKeybindHandlers(host: HandlerHost, i18n: I18n): v
 	});
 	host.register('chat_mark_channel_read', ({type}) => {
 		if (type !== 'press') return;
-		const channelId = host.currentChannelId;
+		const channelId = LocationSplit.focusedChannelId;
 		if (!channelId) return;
 		if (requestChannelComposerAffordanceDismissal(channelId)) return;
 		if (ReadStates.hasUnread(channelId)) {
@@ -539,7 +540,7 @@ export function registerDefaultKeybindHandlers(host: HandlerHost, i18n: I18n): v
 	});
 	host.register('chat_send_voice_message', ({type}) => {
 		if (type !== 'press') return;
-		const channelId = host.currentChannelId ?? Navigation.channelId;
+		const channelId = LocationSplit.focusedChannelId ?? Navigation.channelId;
 		if (!channelId) return;
 		const textareaResult = ComponentBus.dispatchToFirstResult(
 			'TEXTAREA_SEND_VOICE_MESSAGE',
@@ -570,7 +571,7 @@ export function registerDefaultKeybindHandlers(host: HandlerHost, i18n: I18n): v
 	});
 	host.register('chat_upload', ({type}) => {
 		if (type !== 'press') return;
-		const channelId = host.currentChannelId;
+		const channelId = LocationSplit.focusedChannelId;
 		if (!channelId) return;
 		ComponentBus.dispatch('TEXTAREA_UPLOAD_FILE', {channelId});
 	});

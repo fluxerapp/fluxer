@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {StripSlot} from '@app/features/desktop_tabs/state/LocationTabs';
+import type {SplitSide, StripSlot} from '@app/features/desktop_tabs/state/LocationTabs';
 import type React from 'react';
 import {useEffect, useLayoutEffect, useRef} from 'react';
 
 const DRAG_THRESHOLD_PX = 4;
+const SPLIT_DROP_GAP_PX = 16;
+const SPLIT_DROP_ZONE_SHARE = 0.25;
 const ITEM_SELECTOR = '[data-strip-item]';
 const DRAGGABLE_SELECTOR = '[data-strip-draggable]';
+const SPLIT_DROP_ROOT_SELECTOR = '[data-split-drop-root]';
 
 interface ItemBox {
 	readonly id: string;
@@ -18,6 +21,7 @@ interface ItemBox {
 interface DragSession {
 	readonly pointerId: number;
 	readonly startX: number;
+	readonly startY: number;
 	readonly dragged: ItemBox;
 	active: boolean;
 	others: ReadonlyArray<ItemBox>;
@@ -30,12 +34,16 @@ interface DragSession {
 	offset: number;
 	shifts: Map<string, number>;
 	dropTarget: HTMLElement | null;
+	splitSide: SplitSide | null;
 }
 
 export interface TabStripDragRules {
 	readonly slotsFor: (id: string) => {readonly slots: ReadonlyArray<StripSlot>; readonly current: number};
 	readonly colorOf: (groupId: string | null) => string;
 	readonly place: (id: string, slot: StripSlot) => void;
+	readonly canSplit: (id: string, side: SplitSide) => boolean;
+	readonly split: (id: string, side: SplitSide) => void;
+	readonly showSplitDrop: (side: SplitSide | null) => void;
 }
 
 function readBoxes(tablist: HTMLElement): Array<ItemBox> {
@@ -90,6 +98,24 @@ function collapsedGroupUnder(drag: DragSession, center: number): number {
 	return drag.slots.findIndex((slot) => slot.index === index + 1 && slot.groupId === groupId);
 }
 
+function splitSideAt(
+	drag: DragSession,
+	tablist: HTMLElement,
+	point: {readonly x: number; readonly y: number},
+	rules: TabStripDragRules,
+): SplitSide | null {
+	if (point.y < tablist.getBoundingClientRect().bottom + SPLIT_DROP_GAP_PX) return null;
+	const root = document.querySelector<HTMLElement>(SPLIT_DROP_ROOT_SELECTOR);
+	if (root === null) return null;
+	const rect = root.getBoundingClientRect();
+	if (point.y > rect.bottom) return null;
+	const zone = rect.width * SPLIT_DROP_ZONE_SHARE;
+	let side: SplitSide | null = null;
+	if (point.x >= rect.right - zone) side = drag.rtl ? 'left' : 'right';
+	else if (point.x <= rect.left + zone) side = drag.rtl ? 'right' : 'left';
+	return side !== null && rules.canSplit(drag.dragged.id, side) ? side : null;
+}
+
 export interface TabStripMotion {
 	readonly onPointerDown: (event: React.PointerEvent<HTMLElement>) => void;
 	readonly onPointerMove: (event: React.PointerEvent<HTMLElement>) => void;
@@ -116,6 +142,7 @@ export function useTabStripMotion(
 		delete drag.dragged.element.dataset.dragging;
 		delete drag.dragged.element.dataset.dragGroupColor;
 		markDropTarget(drag, null);
+		if (drag.splitSide !== null) rules.showSplitDrop(null);
 		const tablist = tablistRef.current;
 		if (tablist?.hasPointerCapture(drag.pointerId)) tablist.releasePointerCapture(drag.pointerId);
 	};
@@ -187,6 +214,24 @@ export function useTabStripMotion(
 		tablist.setPointerCapture(drag.pointerId);
 	};
 
+	const followSplit = (drag: DragSession, tablist: HTMLElement, clientX: number, clientY: number): boolean => {
+		const side = splitSideAt(drag, tablist, {x: clientX, y: clientY}, rules);
+		if (side !== drag.splitSide) {
+			drag.splitSide = side;
+			rules.showSplitDrop(side);
+		}
+		if (side === null) return false;
+		markDropTarget(drag, null);
+		drag.targetSlot = drag.startSlot;
+		drag.offset = 0;
+		setOffset(drag.dragged.element, 0);
+		for (const box of drag.others) {
+			drag.shifts.set(box.id, 0);
+			setOffset(box.element, 0);
+		}
+		return true;
+	};
+
 	const follow = (drag: DragSession, clientX: number) => {
 		const wanted = drag.dragged.left + clientX - drag.startX;
 		const into = collapsedGroupUnder(drag, wanted + drag.dragged.width / 2);
@@ -227,6 +272,12 @@ export function useTabStripMotion(
 	};
 
 	const finish = (drag: DragSession) => {
+		const side = drag.splitSide;
+		if (drag.active && side !== null) {
+			settleInPlace(drag);
+			rules.split(drag.dragged.id, side);
+			return;
+		}
 		const slot = drag.slots[drag.targetSlot];
 		if (!drag.active || drag.targetSlot === drag.startSlot || slot === undefined) {
 			settleInPlace(drag);
@@ -249,6 +300,7 @@ export function useTabStripMotion(
 			session.current = {
 				pointerId: event.pointerId,
 				startX: event.clientX,
+				startY: event.clientY,
 				dragged: {
 					id: element.dataset.stripItem ?? '',
 					element,
@@ -266,6 +318,7 @@ export function useTabStripMotion(
 				offset: 0,
 				shifts: new Map(),
 				dropTarget: null,
+				splitSide: null,
 			};
 		},
 		onPointerMove: (event) => {
@@ -273,10 +326,10 @@ export function useTabStripMotion(
 			const tablist = tablistRef.current;
 			if (drag === null || tablist === null || event.pointerId !== drag.pointerId) return;
 			if (!drag.active) {
-				if (Math.abs(event.clientX - drag.startX) < DRAG_THRESHOLD_PX) return;
+				if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < DRAG_THRESHOLD_PX) return;
 				begin(drag, tablist);
 			}
-			follow(drag, event.clientX);
+			if (!followSplit(drag, tablist, event.clientX, event.clientY)) follow(drag, event.clientX);
 		},
 		onPointerUp: (event) => {
 			const drag = session.current;

@@ -4,13 +4,21 @@ import styles from '@app/features/ui/resizable_pane/SidePanelResizeHandle.module
 import type React from 'react';
 import {useCallback} from 'react';
 
+const KEYBOARD_STEP = 16;
+
+interface SidePanelResizeKeyboard {
+	readonly label: string;
+	readonly valueNow: number;
+}
+
 interface SidePanelResizeHandleProps {
 	width: number;
 	onResize: (width: number) => void;
+	keyboard?: SidePanelResizeKeyboard;
 	'data-flx': string;
 }
 
-export function SidePanelResizeHandle({width, onResize, 'data-flx': dataFlx}: SidePanelResizeHandleProps) {
+export function SidePanelResizeHandle({width, onResize, keyboard, 'data-flx': dataFlx}: SidePanelResizeHandleProps) {
 	const handlePointerDown = useCallback(
 		(event: React.PointerEvent<HTMLDivElement>) => {
 			event.preventDefault();
@@ -36,12 +44,26 @@ export function SidePanelResizeHandle({width, onResize, 'data-flx': dataFlx}: Si
 		},
 		[width, onResize],
 	);
+	const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+		const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
+		const grow = rtl ? 'ArrowRight' : 'ArrowLeft';
+		const shrink = rtl ? 'ArrowLeft' : 'ArrowRight';
+		if (event.key !== grow && event.key !== shrink) return;
+		event.preventDefault();
+		onResize(width + (event.key === grow ? KEYBOARD_STEP : -KEYBOARD_STEP));
+	};
 	return (
 		<div
 			className={styles.handle}
 			role="separator"
 			aria-orientation="vertical"
+			tabIndex={keyboard === undefined ? undefined : 0}
+			aria-label={keyboard?.label}
+			aria-valuenow={keyboard?.valueNow}
+			aria-valuemin={keyboard === undefined ? undefined : 0}
+			aria-valuemax={keyboard === undefined ? undefined : 100}
 			onPointerDown={handlePointerDown}
+			onKeyDown={keyboard === undefined ? undefined : handleKeyDown}
 			data-flx={dataFlx}
 		/>
 	);

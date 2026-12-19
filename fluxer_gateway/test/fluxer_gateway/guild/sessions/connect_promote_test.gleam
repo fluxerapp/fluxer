@@ -24,7 +24,7 @@ fn visitor(thread_viewer: Bool) -> visitor_table.Visitor {
     tier: visitor_table.Verified,
     ip_key: None,
     since_ms: 0,
-    focus: None,
+    focus: [],
     view: set.new(),
   )
 }
