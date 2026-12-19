@@ -49,8 +49,18 @@ type RichEmbedRequestWithMedia = RichEmbedRequest & {
 	thumbnail?: RichEmbedMediaWithMetadata | null;
 };
 
+const GIF_PROVIDER_MEDIA_HOSTS = new Set(['static.klipy.com', 'media.tenor.com']);
+
 function canonicalUrl(url: string | null | undefined): string | null {
 	return url == null ? null : stripOwnAttachmentSignature(url);
+}
+
+function isGifProviderMedia(url: string): boolean {
+	return URL.canParse(url) && GIF_PROVIDER_MEDIA_HOSTS.has(new URL(url).hostname);
+}
+
+function asGifv(embed: MessageEmbed): MessageEmbed {
+	return {...embed, type: 'gifv', thumbnail: embed.thumbnail ?? embed.video};
 }
 
 export class EmbedService {
@@ -111,6 +121,7 @@ export class EmbedService {
 		if (embed.type !== 'image' && embed.type !== 'video') return embed;
 		const media = embed.video ?? embed.thumbnail;
 		if (!media?.url) return embed;
+		if (embed.type === 'video' && isGifProviderMedia(media.url)) return asGifv(embed);
 		const facts = await ownMediaFacts(media.url).catch((error: unknown) => {
 			Logger.warn({error, url: media.url}, 'Failed to read the facts of an own media link');
 			return null;
@@ -125,7 +136,7 @@ export class EmbedService {
 			video: describe(embed.video),
 		};
 		if (embed.type !== 'video' || !facts.animated) return described;
-		return {...described, type: 'gifv', thumbnail: described.thumbnail ?? described.video};
+		return asGifv(described);
 	}
 
 	private async getInitialUrlEmbeds(
