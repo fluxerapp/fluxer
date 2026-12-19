@@ -9,8 +9,10 @@ import {
 	getDesktopTabsMode,
 	getDesktopTabsRefusal,
 } from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import LocationTabs, {type NewTabTarget} from '@app/features/desktop_tabs/state/LocationTabs';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {modal, push as pushModal} from '@app/features/ui/commands/ModalCommands';
+import {Combobox, type ComboboxOption} from '@app/features/ui/components/form/FormCombobox';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
 import AdvancedSettings from '@app/features/user/state/AdvancedSettings';
@@ -230,3 +232,40 @@ export const DesktopTabsFeatureControl = observer(({feature, label}: {feature: D
 		data-flx="user.advanced-settings-tab.switch.desktop-tabs-feature"
 	/>
 ));
+
+const NEW_TABS_OPEN_DESCRIPTOR = msg({
+	message: 'New tabs open',
+	comment: 'Accessible name of the menu that chooses what a new desktop tab shows when it opens.',
+});
+const QUICK_SWITCHER_DESCRIPTOR = msg({
+	message: 'Quick switcher',
+	comment: 'Option for what a new desktop tab opens: the quick switcher to search for a place.',
+});
+const FRIENDS_DESCRIPTOR = msg({
+	message: 'Friends',
+	comment: 'Option for what a new desktop tab opens: the friends list.',
+});
+const COPY_OF_CURRENT_TAB_DESCRIPTOR = msg({
+	message: 'Copy of the current tab',
+	comment: 'Option for what a new desktop tab opens: the same place as the current tab, with its history.',
+});
+
+export const NewTabTargetControl = observer(() => {
+	const {i18n} = useLingui();
+	const options: ReadonlyArray<ComboboxOption<NewTabTarget>> = [
+		{value: 'quick_switcher', label: i18n._(QUICK_SWITCHER_DESCRIPTOR)},
+		{value: 'home', label: i18n._(FRIENDS_DESCRIPTOR)},
+		{value: 'duplicate', label: i18n._(COPY_OF_CURRENT_TAB_DESCRIPTOR)},
+	];
+	return (
+		<Combobox<NewTabTarget>
+			value={LocationTabs.newTabTarget}
+			options={options}
+			onChange={LocationTabs.setNewTabTarget}
+			density="compact"
+			isSearchable={false}
+			aria-label={i18n._(NEW_TABS_OPEN_DESCRIPTOR)}
+			data-flx="user.advanced-settings-tab.select.new-tab-target"
+		/>
+	);
+});

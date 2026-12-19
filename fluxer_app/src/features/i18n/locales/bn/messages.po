@@ -10026,6 +10026,11 @@ msgstr "সংবেদনশীল হিসেবে চিহ্নিত ছ
 msgid "Choose what members must have before they can post or DM community members. Members with roles can bypass these checks. For public spaces, we recommend enabling verification."
 msgstr "কমিউনিটির সদস্যদের মধ্যে পোস্ট বা DM করার আগে সদস্যদের কী কী থাকতে হবে, তা বাছাই করুন। রোল আছে এমন সদস্যরা এই যাচাই এড়িয়ে যেতে পারেন। পাবলিক কমিউনিটির জন্য আমরা যাচাই চালু রাখার পরামর্শ দিই।"
 
+#. Settings entry description for choosing what a new desktop tab shows when it opens.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Choose what the new tab button and its shortcut open."
+msgstr "নতুন ট্যাব বোতাম আর তার শর্টকাট কী খুলবে তা বেছে নিন।"
+
 #. Scope option (radio) that lets the user pick conversation kinds and exclude specific communities.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/data_request_modal/DataRequestModal.tsx
 msgid "Choose what to include"
@@ -12294,6 +12299,11 @@ msgstr "মেসেজ ID কপি করুন"
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Copy message link"
 msgstr "মেসেজের লিঙ্ক কপি করুন"
+
+#. Option for what a new desktop tab opens: the same place as the current tab, with its history.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Copy of the current tab"
+msgstr "বর্তমান ট্যাবের কপি"
 
 #. Tooltip for disabled invite copy buttons while streaming privacy is active.
 #: src/features/invite/components/InviteListItem.tsx
@@ -19681,6 +19691,7 @@ msgid "Friendly bot"
 msgstr "বন্ধুসুলভ বট"
 
 #. Desktop tabs. Label of a tab showing the friends list.
+#. Option for what a new desktop tab opens: the friends list.
 #. Quick switcher tab label that lists friends.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Sidebar home button tooltip when the instance turns direct messages off but keeps friends.
@@ -19689,6 +19700,7 @@ msgstr "বন্ধুসুলভ বট"
 #: src/features/connection/components/modals/EditConnectionModal.tsx
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/search/utils/QuickSwitcherModalUtils.tsx
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Friends"
 msgstr "বন্ধু"
@@ -27203,6 +27215,13 @@ msgstr "নতুন সেটিংস এখানে ৩০ দিন থা�
 msgid "New tab"
 msgstr ""
 
+#. Accessible name of the menu that chooses what a new desktop tab shows when it opens.
+#. Settings entry label for choosing what a new desktop tab shows when it opens.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "New tabs open"
+msgstr "নতুন ট্যাবে খুলবে"
+
 #. Title of the pane used to start a new thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "New thread"
@@ -32219,9 +32238,11 @@ msgid "Quick reply"
 msgstr "দ্রুত রিপ্লাই"
 
 #. Accessible label for the desktop quick switcher modal.
+#. Option for what a new desktop tab opens: the quick switcher to search for a place.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/channel/components/direct_message/DirectMessageList.tsx
 #: src/features/search/components/quick_switcher/QuickSwitcherModal.tsx
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
 msgid "Quick switcher"
 msgstr "কুইক সুইচার"

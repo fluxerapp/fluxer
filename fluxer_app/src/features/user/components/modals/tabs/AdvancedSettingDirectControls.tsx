@@ -50,6 +50,7 @@ import {
 	DesktopTabsStartNote,
 	ExpressionCloneShortcutsControl,
 	HideBlockedMessagesControl,
+	NewTabTargetControl,
 	UnreadBadgeCustomizationControl,
 } from '@app/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls';
 import {
@@ -108,6 +109,7 @@ export const DIRECT_CONTROL_ITEM_IDS = new Set([
 	'advanced-expression-clone-shortcuts',
 	'advanced-desktop-tabs',
 	'advanced-location-tabs',
+	'advanced-new-tab-target',
 	'advanced-navigation-bar',
 	'advanced-hide-blocked-messages',
 	'client-developer-mode',
@@ -368,6 +370,10 @@ export const AdvancedSettingControl = observer(({item}: {item: SearchableSetting
 					label={item.label}
 					data-flx="user.advanced-setting-direct-controls.advanced-setting-control.location-tabs-control"
 				/>
+			);
+		case 'advanced-new-tab-target':
+			return (
+				<NewTabTargetControl data-flx="user.advanced-setting-direct-controls.advanced-setting-control.new-tab-target-control" />
 			);
 		case 'advanced-navigation-bar':
 			return (

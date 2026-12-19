@@ -10032,6 +10032,11 @@ msgstr "センシティブとしてフラグが付いた画像や動画の扱い
 msgid "Choose what members must have before they can post or DM community members. Members with roles can bypass these checks. For public spaces, we recommend enabling verification."
 msgstr "コミュニティのメンバーが投稿したり、他のメンバーにダイレクトメッセージを送信したりする前に、満たす必要がある条件を選択します。ロールを持つメンバーはこれらのチェックをスキップできます。公開スペースでは、認証を有効にすることをお勧めします。"
 
+#. Settings entry description for choosing what a new desktop tab shows when it opens.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Choose what the new tab button and its shortcut open."
+msgstr "新しいタブボタンとそのショートカットで開くものを選択します。"
+
 #. Scope option (radio) that lets the user pick conversation kinds and exclude specific communities.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/data_request_modal/DataRequestModal.tsx
 msgid "Choose what to include"
@@ -12300,6 +12305,11 @@ msgstr "メッセージIDをコピー"
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Copy message link"
 msgstr "メッセージリンクをコピー"
+
+#. Option for what a new desktop tab opens: the same place as the current tab, with its history.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Copy of the current tab"
+msgstr "現在のタブのコピー"
 
 #. Tooltip for disabled invite copy buttons while streaming privacy is active.
 #: src/features/invite/components/InviteListItem.tsx
@@ -19687,6 +19697,7 @@ msgid "Friendly bot"
 msgstr "友達になれるボット"
 
 #. Desktop tabs. Label of a tab showing the friends list.
+#. Option for what a new desktop tab opens: the friends list.
 #. Quick switcher tab label that lists friends.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Sidebar home button tooltip when the instance turns direct messages off but keeps friends.
@@ -19695,6 +19706,7 @@ msgstr "友達になれるボット"
 #: src/features/connection/components/modals/EditConnectionModal.tsx
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/search/utils/QuickSwitcherModalUtils.tsx
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Friends"
 msgstr "友達"
@@ -27209,6 +27221,13 @@ msgstr "新しい設定は30日間ここに表示されます。"
 msgid "New tab"
 msgstr ""
 
+#. Accessible name of the menu that chooses what a new desktop tab shows when it opens.
+#. Settings entry label for choosing what a new desktop tab shows when it opens.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "New tabs open"
+msgstr "新しいタブで開くもの"
+
 #. Title of the pane used to start a new thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "New thread"
@@ -32225,9 +32244,11 @@ msgid "Quick reply"
 msgstr "クイック返信"
 
 #. Accessible label for the desktop quick switcher modal.
+#. Option for what a new desktop tab opens: the quick switcher to search for a place.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/channel/components/direct_message/DirectMessageList.tsx
 #: src/features/search/components/quick_switcher/QuickSwitcherModal.tsx
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
 msgid "Quick switcher"
 msgstr "クイックスイッチャー"

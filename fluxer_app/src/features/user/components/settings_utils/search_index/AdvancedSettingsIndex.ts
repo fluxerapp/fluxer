@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {canToggleDesktopTabs, canToggleDesktopTabsFeature} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {
+	canToggleDesktopTabs,
+	canToggleDesktopTabsFeature,
+	isLocationTabsActive,
+} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import type {SearchableSettingDescriptor} from '@app/features/user/components/settings_utils/search_index/SearchIndexTypes';
 import {msg} from '@lingui/core/macro';
 
@@ -21,6 +25,14 @@ const DESKTOP_TABS_DESCRIPTOR = msg({
 const DESKTOP_TABS_DESCRIPTION_DESCRIPTOR = msg({
 	message: 'Open channels and DMs in tabs in the title bar.',
 	comment: 'Settings entry description for the desktop tabs setting.',
+});
+const NEW_TABS_OPEN_DESCRIPTOR = msg({
+	message: 'New tabs open',
+	comment: 'Settings entry label for choosing what a new desktop tab shows when it opens.',
+});
+const NEW_TABS_OPEN_DESCRIPTION_DESCRIPTOR = msg({
+	message: 'Choose what the new tab button and its shortcut open.',
+	comment: 'Settings entry description for choosing what a new desktop tab shows when it opens.',
 });
 const BACK_AND_FORWARD_BUTTONS_DESCRIPTOR = msg({
 	message: 'Back and forward buttons',
@@ -156,6 +168,18 @@ export const advancedSettingsIndex: Array<SearchableSettingDescriptor> = [
 		addedAt: '2026-12-19T00:00:00.000Z',
 		badges: ['experimental'],
 		isVisible: () => canToggleDesktopTabsFeature('locationTabs'),
+	},
+	{
+		id: 'advanced-new-tab-target',
+		tabType: 'advanced_settings',
+		label: NEW_TABS_OPEN_DESCRIPTOR,
+		keywords: [EXPERIMENTAL_DESCRIPTOR],
+		description: NEW_TABS_OPEN_DESCRIPTION_DESCRIPTOR,
+		audience: 'advanced',
+		tags: ['desktop'],
+		addedAt: '2026-12-19T00:00:00.000Z',
+		badges: ['experimental'],
+		isVisible: isLocationTabsActive,
 	},
 	{
 		id: 'advanced-navigation-bar',

@@ -18,6 +18,9 @@ const THREAD_SEGMENT = 'threads';
 export const TAB_GROUP_COLORS = ['grey', 'blue', 'teal', 'green', 'yellow', 'orange', 'red', 'pink', 'purple'] as const;
 export type TabGroupColor = (typeof TAB_GROUP_COLORS)[number];
 
+export const NEW_TAB_TARGETS = ['quick_switcher', 'home', 'duplicate'] as const;
+export type NewTabTarget = (typeof NEW_TAB_TARGETS)[number];
+
 export interface LocationTab {
 	readonly id: string;
 	route: string;
@@ -124,6 +127,7 @@ function readStoredGroups(value: unknown): Array<TabGroup> {
 class LocationTabs {
 	tabs: Array<LocationTab> = [];
 	groups: Array<TabGroup> = [];
+	newTabTarget: NewTabTarget = 'quick_switcher';
 	activeId: string | null = null;
 	capRefusals = 0;
 	private expectedRoute: string | null = null;
@@ -174,7 +178,7 @@ class LocationTabs {
 		if (this.started || !isTitlebarStripActive()) return;
 		this.started = true;
 		const bootPath = RouterUtils.getCurrentPath();
-		await makePersistent(this, 'DesktopLocationTabs', ['tabs', 'groups', 'activeId'], {
+		await makePersistent(this, 'DesktopLocationTabs', ['tabs', 'groups', 'activeId', 'newTabTarget'], {
 			onRehydrated: () => this.adoptHydratedState(),
 		});
 		this.adoptHydratedState();
@@ -326,6 +330,10 @@ class LocationTabs {
 			if (!background) this.activate(existing.id);
 			return 'opened';
 		}
+		return this.openNewTab(route, {background});
+	}
+
+	openNewTab(route: string, {background}: {readonly background: boolean}): OpenTabOutcome {
 		if (this.atCap) return 'cap_reached';
 		const source = this.activeTab;
 		const tab: LocationTab = {
@@ -343,6 +351,27 @@ class LocationTabs {
 			this.navigateActiveTo(route);
 		}
 		return 'opened';
+	}
+
+	duplicateActiveTab(): OpenTabOutcome {
+		const source = this.activeTab;
+		if (source === null) return 'opened';
+		if (this.atCap) return 'cap_reached';
+		const tab: LocationTab = {
+			id: newTabId(),
+			route: source.route,
+			back: [...source.back],
+			forward: [...source.forward],
+			pinned: false,
+			groupId: source.groupId,
+		};
+		this.tabs.splice(this.tabs.indexOf(source) + 1, 0, tab);
+		this.activeId = tab.id;
+		return 'opened';
+	}
+
+	setNewTabTarget(target: NewTabTarget): void {
+		this.newTabTarget = target;
 	}
 
 	canClose(id: string, {evenIfPinned}: {readonly evenIfPinned: boolean}): boolean {
