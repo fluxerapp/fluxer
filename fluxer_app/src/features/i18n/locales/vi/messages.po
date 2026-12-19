@@ -40485,6 +40485,26 @@ msgstr "Bảng"
 msgid "Tabs"
 msgstr ""
 
+#. Note under the desktop tabs setting when tabs did not start because the local app storage could not be opened.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Tabs could not start because Fluxer could not open its storage on this device."
+msgstr "Không thể khởi động thẻ vì Fluxer không mở được bộ nhớ của nó trên thiết bị này."
+
+#. Note under the desktop tabs setting when tabs did not start because the accounts are not yet in the local app storage.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Tabs could not start because your accounts have not finished moving into Fluxer's storage on this device."
+msgstr "Không thể khởi động thẻ vì tài khoản của bạn chưa được chuyển xong vào bộ nhớ của Fluxer trên thiết bị này."
+
+#. Note under the desktop tabs setting when tabs did not start because data from an older app version is still being restored.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Tabs could not start because settings from an older version of Fluxer are still waiting to be restored."
+msgstr "Không thể khởi động thẻ vì cài đặt từ phiên bản Fluxer cũ hơn vẫn đang chờ được khôi phục."
+
+#. Note under the desktop tabs setting when tabs did not start because the installed app version has no tabs support.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Tabs could not start because this version of Fluxer does not support them yet. Update Fluxer and try again."
+msgstr "Không thể khởi động thẻ vì phiên bản Fluxer này chưa hỗ trợ. Hãy cập nhật Fluxer rồi thử lại."
+
 #. Note under the desktop tabs setting when the setting is on but the app started as a single window.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 msgid "Tabs could not start this time. Fluxer will try again the next time it opens."
@@ -50434,3 +50454,18 @@ msgstr "Phóng to"
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
 msgid "Zoom out"
 msgstr "Thu nhỏ"
+
+#. Desktop tabs. Menu item that hides the bar of signed-in accounts on the left edge of the window.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Hide account bar"
+msgstr "Ẩn thanh tài khoản"
+
+#. Desktop tabs. Menu item that shows the bar of signed-in accounts on the left edge of the window again.
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Show account bar"
+msgstr "Hiện thanh tài khoản"
+
+#. Keyboard shortcut label for desktop tabs. Shows or hides the bar of signed-in accounts on the left edge of the window.
+#: src/features/input/state/InputKeybind.ts
+msgid "Show or hide account bar"
+msgstr "Hiện hoặc ẩn thanh tài khoản"

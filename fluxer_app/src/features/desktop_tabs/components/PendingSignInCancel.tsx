@@ -19,7 +19,7 @@ const CANCEL_SIGN_IN_DESCRIPTOR = msg({
 
 export function showsPendingSignInCancel(): boolean {
 	const mode = getDesktopTabsMode();
-	return mode.enabled && mode.binding.state === 'pending' && desktopTabsLayout.railVisible;
+	return mode.enabled && mode.binding.state === 'pending' && desktopTabsLayout.hasAccountsMenu;
 }
 
 export const PendingSignInCancel = observer(function PendingSignInCancel() {

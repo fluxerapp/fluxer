@@ -16,16 +16,21 @@ import {
 	type DesktopTabsVoiceAcquireRequest,
 	type DesktopTabsVoiceAcquireResult,
 	isDesktopTabsNotice,
+	isDesktopTabsRefusal,
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {TABS_LIVE_SHARED_GLOBAL_STORAGE_KEYS} from '@fluxer/desktop_ipc/src/StorageContract';
 import type {IpcRenderer, IpcRendererEvent} from 'electron';
 
 function readMode(value: unknown): DesktopTabsMode {
-	if (typeof value !== 'object' || value === null) return {enabled: false};
+	if (typeof value !== 'object' || value === null) return {enabled: false, refusal: null};
 	const record = value as Record<string, unknown>;
-	if (record.enabled !== true) return {enabled: false};
+	if (record.enabled !== true) {
+		return {enabled: false, refusal: isDesktopTabsRefusal(record.refusal) ? record.refusal : null};
+	}
 	const binding = record.binding as Record<string, unknown> | undefined;
-	if (binding === undefined || (binding.state !== 'bound' && binding.state !== 'pending')) return {enabled: false};
+	if (binding === undefined || (binding.state !== 'bound' && binding.state !== 'pending')) {
+		return {enabled: false, refusal: null};
+	}
 	return {
 		enabled: true,
 		binding: {
@@ -33,6 +38,7 @@ function readMode(value: unknown): DesktopTabsMode {
 			instanceKey: typeof binding.instanceKey === 'string' ? binding.instanceKey : null,
 		},
 		railVisible: record.railVisible === true,
+		railHidden: record.railHidden === true,
 	};
 }
 
@@ -112,6 +118,9 @@ export function createDesktopTabsPreloadAPI(renderer: IpcRenderer): {tabs: Deskt
 			showAccountsMenu: (): void => {
 				renderer.send(DESKTOP_TABS_CHANNELS.showAccountsMenu);
 			},
+			toggleRail: (): void => {
+				renderer.send(DESKTOP_TABS_CHANNELS.toggleRail);
+			},
 			cancelSignIn: (): void => {
 				renderer.send(DESKTOP_TABS_CHANNELS.cancelSignIn);
 			},
@@ -121,7 +130,10 @@ export function createDesktopTabsPreloadAPI(renderer: IpcRenderer): {tabs: Deskt
 					DESKTOP_TABS_CHANNELS.layout,
 					(value) =>
 						typeof value === 'object' && value !== null
-							? {railVisible: (value as Record<string, unknown>).railVisible === true}
+							? {
+									railVisible: (value as Record<string, unknown>).railVisible === true,
+									railHidden: (value as Record<string, unknown>).railHidden === true,
+								}
 							: null,
 					callback,
 				),

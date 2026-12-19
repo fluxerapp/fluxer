@@ -186,6 +186,8 @@ const FALLBACK_STRINGS: Readonly<Record<string, string>> = Object.freeze({
 	'desktop.tabs.menu.moveDown': 'Move down',
 	'desktop.tabs.menu.unload': 'Unload',
 	'desktop.tabs.menu.signOut': 'Sign out',
+	'desktop.tabs.menu.hideRail': 'Hide account bar',
+	'desktop.tabs.menu.showRail': 'Show account bar',
 	'desktop.tabs.cancel': 'Cancel',
 	'desktop.tabs.notNow': 'Not now',
 	'desktop.tabs.cancelSignIn': 'Cancel sign-in',

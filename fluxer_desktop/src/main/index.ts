@@ -110,7 +110,7 @@ import {type NativeModulePreflightResult, runNativeModulePreflight} from '@elect
 import {isPrivilegedRendererDocumentSender} from '@electron/main/PrivilegedRendererDocuments';
 import {settleShutdownCleanups} from '@electron/main/ShutdownCleanup';
 import {cleanupLinuxChromiumSpellcheckDictionaries} from '@electron/main/Spellcheck';
-import {isTabsModeRequested, resolveTabsMode} from '@electron/main/TabsMode';
+import {isTabsModeRequested, recordTabsStartFailure, resolveTabsMode} from '@electron/main/TabsMode';
 import {registerUpdater} from '@electron/main/Updater';
 import {
 	clearSavedWindowBounds,
@@ -706,6 +706,7 @@ export function decideStartupTabsMode(moduleReady: Promise<void>, storageReady: 
 			await handBackStoredTabsWorkspace(storage);
 		} catch (error) {
 			log.error('[Tabs] Failed to decide on tabs, starting a single window', error);
+			recordTabsStartFailure();
 		}
 		return false;
 	})();
@@ -750,6 +751,7 @@ export async function startMainApp(
 			);
 		} catch (error) {
 			log.error('[Tabs] Failed to start tabs, starting a single window', error);
+			recordTabsStartFailure();
 			await handBackStoredTabsWorkspace(recoveredStorage);
 		}
 	}

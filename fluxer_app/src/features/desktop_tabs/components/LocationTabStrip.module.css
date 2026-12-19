@@ -184,6 +184,11 @@
 	border-radius: 50%;
 }
 
+.fillIcon {
+	width: 100% !important;
+	height: 100% !important;
+}
+
 .label {
 	flex: 0 1000 auto;
 	min-width: 24px;

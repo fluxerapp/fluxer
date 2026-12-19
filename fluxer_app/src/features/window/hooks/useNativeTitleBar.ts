@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {isDesktopTabsView} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {getDesktopWindowBehaviorSettings} from '@app/features/ui/utils/DesktopWindowBehaviorUtils';
 import {getNativePlatformSync, isDesktop, isNativeMacOS} from '@app/features/ui/utils/NativeUtils';
 import {useEffect, useState} from 'react';
@@ -49,7 +50,7 @@ export function useNativeTitleBar(): boolean {
 		document.documentElement.classList.toggle(NATIVE_SYSTEM_TITLEBAR_CLASS, useSystemTitleBar);
 		document.documentElement.style.setProperty(
 			TITLEBAR_HEIGHT_CSS_VAR,
-			useSystemTitleBar ? NATIVE_TITLEBAR_HEIGHT : CUSTOM_TITLEBAR_HEIGHT,
+			useSystemTitleBar && !isDesktopTabsView() ? NATIVE_TITLEBAR_HEIGHT : CUSTOM_TITLEBAR_HEIGHT,
 		);
 	}, [useSystemTitleBar]);
 	return useSystemTitleBar;

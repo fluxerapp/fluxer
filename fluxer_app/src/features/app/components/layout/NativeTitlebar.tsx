@@ -9,6 +9,7 @@ import {desktopTabsLayout, isDesktopTabsActive} from '@app/features/desktop_tabs
 import {FluxerWordmark} from '@app/features/ui/components/icons/FluxerWordmark';
 import FocusRingScope from '@app/features/ui/focus_ring/FocusRingScope';
 import {getElectronAPI, type NativePlatform} from '@app/features/ui/utils/NativeUtils';
+import {isSystemTitleBarActive} from '@app/features/window/hooks/useNativeTitleBar';
 import {NATIVE_TITLEBAR_CLASS} from '@fluxer/desktop_ipc/src/NativeTitlebarShell';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
@@ -69,7 +70,7 @@ export const NativeTitlebar: React.FC<NativeTitlebarProps> = observer(({platform
 						{!showTabs && <div className={NATIVE_TITLEBAR_CLASS.spacer} data-flx="app.native-titlebar.spacer" />}
 						<PendingSignInCancel data-flx="app.native-titlebar.pending-sign-in-cancel" />
 						<NativeDownloads data-flx="app.native-titlebar.native-downloads" />
-						<NativeWindowControls data-flx="app.native-titlebar.controls" />
+						{!isSystemTitleBarActive() && <NativeWindowControls data-flx="app.native-titlebar.controls" />}
 					</>
 				)}
 			</FocusRingScope>

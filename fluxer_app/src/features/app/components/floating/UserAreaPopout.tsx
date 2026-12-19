@@ -561,7 +561,7 @@ export const UserAreaPopout = observer(() => {
 											/>
 										}
 										label={
-											desktopTabsLayout.railVisible ? <Trans>Switch accounts</Trans> : <Trans>Add an account</Trans>
+											desktopTabsLayout.hasAccountsMenu ? <Trans>Switch accounts</Trans> : <Trans>Add an account</Trans>
 										}
 										onClick={openManageAccounts}
 										data-flx="app.floating.user-area-popout.action-button.desktop-tabs-accounts"

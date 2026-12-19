@@ -8,7 +8,7 @@ import {
 	isPrivilegedRendererDocumentSender,
 	requirePrivilegedRendererDocumentSender,
 } from '@electron/main/PrivilegedRendererDocuments';
-import {resolveTabsModeAfterFirstImport} from '@electron/main/TabsMode';
+import {getTabsRefusal, resolveTabsModeAfterFirstImport} from '@electron/main/TabsMode';
 import {relaunchAndExit} from '@electron/main/Troubleshooting';
 import {
 	DESKTOP_TABS_CHANNELS,
@@ -45,11 +45,13 @@ function readFocusTarget(value: unknown): DesktopTabsFocusTarget | null {
 function modeFor(sender: Electron.WebContents): DesktopTabsMode {
 	const registry = getAccountViewRegistry();
 	const binding = registry?.bindingFor(sender) ?? null;
-	if (registry === null || binding === null) return {enabled: false};
+	if (registry === null) return {enabled: false, refusal: getTabsRefusal()};
+	if (binding === null) return {enabled: false, refusal: null};
 	return {
 		enabled: true,
 		binding: {state: binding.state, instanceKey: binding.instanceKey},
 		railVisible: registry.railVisible(),
+		railHidden: registry.railHidden(),
 	};
 }
 
@@ -129,6 +131,11 @@ export function registerDesktopTabsIpc(): void {
 		const registry = getAccountViewRegistry();
 		if (registry === null || !activeSender(registry, event.sender, 'addAccount')) return;
 		registry.addAccount();
+	});
+	ipcMain.on(DESKTOP_TABS_CHANNELS.toggleRail, (event) => {
+		const registry = getAccountViewRegistry();
+		if (registry === null || !activeSender(registry, event.sender, 'toggleRail')) return;
+		registry.toggleRail();
 	});
 	ipcMain.on(DESKTOP_TABS_CHANNELS.showAccountsMenu, (event) => {
 		const registry = getAccountViewRegistry();
