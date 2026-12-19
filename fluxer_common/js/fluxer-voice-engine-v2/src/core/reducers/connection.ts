@@ -155,6 +155,7 @@ export function beginGatewayVoiceStateClear(
 				desiredVoiceStateWrite: null,
 				operationId: allocated.operationId,
 				failure: null,
+				retryTimerId: null,
 			},
 		},
 		{type: 'gateway.voiceState.clear', operationId: allocated.operationId, guildId},

@@ -55,7 +55,7 @@ pub fn validate(
 ) -> Result(List(String), GatewayError) {
   keys
   |> list.try_map(fn(key) { validate_one(key, guild, channel, states) })
-  |> result.map(bound)
+  |> result.map(fn(found) { bound(option.values(found)) })
 }
 
 fn validate_one(
@@ -63,7 +63,7 @@ fn validate_one(
   guild: Option(GuildId),
   channel: ChannelId,
   states: Store(Entry),
-) -> Result(String, GatewayError) {
+) -> Result(Option(String), GatewayError) {
   case parse(key) {
     Error(Nil) -> Error(error.VoiceInvalidState)
     Ok(parsed) -> {
@@ -74,7 +74,7 @@ fn validate_one(
       }
       case scope_ok && parsed.channel == channel {
         False -> Error(error.VoiceInvalidState)
-        True -> stream_owner(key, parsed, channel, states)
+        True -> Ok(stream_owner(key, parsed, channel, states))
       }
     }
   }
@@ -90,11 +90,11 @@ pub fn validate_dm(
     case parse(key) {
       Ok(StreamKey(DmScope, parsed_channel, _) as parsed)
         if parsed_channel == channel
-      -> stream_owner(key, parsed, channel, states)
+      -> Ok(stream_owner(key, parsed, channel, states))
       _ -> Error(error.VoiceInvalidState)
     }
   })
-  |> result.map(bound)
+  |> result.map(fn(found) { bound(option.values(found)) })
 }
 
 fn stream_owner(
@@ -102,14 +102,13 @@ fn stream_owner(
   parsed: StreamKey,
   channel: ChannelId,
   states: Store(Entry),
-) -> Result(String, GatewayError) {
-  use owner <- result.try(
-    store.by_connection(states, parsed.connection_id)
-    |> result.map(fn(pair) { pair.1 })
-    |> result.replace_error(error.VoiceConnectionNotFound),
-  )
-  case entry.in_channel(owner, channel) {
-    True -> Ok(key)
-    False -> Error(error.VoiceInvalidState)
+) -> Option(String) {
+  case store.by_connection(states, parsed.connection_id) {
+    Ok(#(_, owner)) ->
+      case entry.in_channel(owner, channel) {
+        True -> Some(key)
+        False -> None
+      }
+    Error(Nil) -> None
   }
 }
