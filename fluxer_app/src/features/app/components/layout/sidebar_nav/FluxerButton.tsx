@@ -9,6 +9,7 @@ import {useHover} from '@app/features/app/hooks/useHover';
 import {useMergeRefs} from '@app/features/app/hooks/useMergeRefs';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import Channels from '@app/features/channel/state/Channels';
+import {locationTabLinkProps} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
 import {DIRECT_MESSAGES_DESCRIPTOR, PERSONAL_NOTES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
@@ -106,14 +107,13 @@ export const FluxerButton = observer(() => {
 		}
 		return parts.join(', ');
 	}, [displayedIncomingFriendRequestCount, displayedUnreadDmCount, homeDescriptor, i18n.locale]);
+	const homeRoute = () => {
+		if (MobileLayout.isMobileLayout()) return Routes.ME;
+		if (selectedChannel && !RuntimeConfig.directMessagesDisabled) return Routes.dmChannel(selectedChannel);
+		return Routes.ME;
+	};
 	const handleSelect = () => {
-		const isMobile = MobileLayout.isMobileLayout();
-		const route = (() => {
-			if (isMobile) return Routes.ME;
-			if (selectedChannel && !RuntimeConfig.directMessagesDisabled) return Routes.dmChannel(selectedChannel);
-			return Routes.ME;
-		})();
-		RouterUtils.transitionTo(route);
+		RouterUtils.transitionTo(homeRoute());
 	};
 	const handleContextMenu = useCallback((event: React.MouseEvent) => {
 		if (MobileLayout.isMobileLayout()) return;
@@ -147,6 +147,7 @@ export const FluxerButton = observer(() => {
 					aria-current={isSelected ? 'page' : undefined}
 					data-guild-list-focus-item="true"
 					onClick={handleSelect}
+					{...locationTabLinkProps(homeRoute())}
 					onContextMenu={handleContextMenu}
 					ref={mergedButtonRef}
 					data-flx="app.sidebar-nav.fluxer-button.fluxer-button.select"

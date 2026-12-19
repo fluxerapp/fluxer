@@ -5,7 +5,7 @@ import {UserSettingsModal} from '@app/features/app/components/dialogs/LoadableSe
 import {switchToSavedAccount} from '@app/features/auth/utils/AccountSwitcherModalUtils';
 import * as PrivateChannelCommands from '@app/features/channel/commands/PrivateChannelCommands';
 import {openRouteInLocationTab, takeNewLocationTabIntent} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
-import {isDesktopTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {isDesktopTabsActive, isLocationTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import TabsOtherAccounts from '@app/features/desktop_tabs/state/TabsOtherAccounts';
 import {focusChannelTextareaAfterNavigation} from '@app/features/messaging/utils/ChannelTextareaFocusUtils';
 import {goToMessage, parseMessagePath} from '@app/features/messaging/utils/MessageNavigator';
@@ -42,6 +42,20 @@ export function moveSelection(direction: 'up' | 'down'): void {
 export async function confirmSelection(): Promise<void> {
 	const result = QuickSwitcher.getSelectedResult();
 	if (!result) return;
+	await switchTo(result);
+}
+
+export async function confirmSelectionInNewTab(): Promise<void> {
+	const result = QuickSwitcher.getSelectedResult();
+	if (!result) return;
+	await switchToInNewTab(result);
+}
+
+export async function switchToInNewTab(result: QuickSwitcherExecutableResult): Promise<void> {
+	if (isLocationTabsActive() && (await openInNewTab(result))) {
+		hide();
+		return;
+	}
 	await switchTo(result);
 }
 

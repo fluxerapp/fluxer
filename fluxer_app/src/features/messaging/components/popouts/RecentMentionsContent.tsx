@@ -9,6 +9,7 @@ import {
 import {Message} from '@app/features/channel/components/ChannelMessage';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
+import {locationTabLinkProps} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
 import {MARK_AS_READ_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import * as InboxCommands from '@app/features/inbox/commands/InboxCommands';
 import {ensureMembersForMessages} from '@app/features/messaging/commands/MessageCommands';
@@ -19,7 +20,7 @@ import {useMessageListKeyboardNavigation} from '@app/features/messaging/hooks/us
 import {useMessageSelectionCopyForMessages} from '@app/features/messaging/hooks/useMessageSelectionCopy';
 import {NearViewportSurfaceContext} from '@app/features/messaging/hooks/useNearViewport';
 import type {Message as MessagingMessage} from '@app/features/messaging/models/MessagingMessage';
-import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
+import {goToMessage, messageRoute} from '@app/features/messaging/utils/MessageNavigator';
 import * as RecentMentionCommands from '@app/features/notification/commands/RecentMentionCommands';
 import MentionFeed from '@app/features/notification/state/MentionFeed';
 import {CheckboxItem} from '@app/features/ui/action_menu/ContextMenu';
@@ -190,6 +191,7 @@ const MentionMessageCard = observer(function MentionMessageCard({
 							type="button"
 							className={previewStyles.actionButton}
 							onClick={() => onJump(message.channelId, message.id)}
+							{...locationTabLinkProps(messageRoute(message.channelId, message.id))}
 							data-flx="messaging.recent-mentions-content.button.jump-to-message"
 						>
 							<Trans>Jump</Trans>

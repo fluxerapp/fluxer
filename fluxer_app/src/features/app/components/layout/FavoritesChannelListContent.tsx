@@ -344,6 +344,7 @@ const FavoriteChannelResolvedItem = observer(
 				)}
 				isSelected={shouldShowSelectedState}
 				onClick={handleClick}
+				tabRoute={Routes.favoritesChannel(favoriteChannel.channelId)}
 				onContextMenu={handleContextMenu}
 				onKeyDown={(e) => {
 					if (!isKeyboardActivationKey(e.key)) return;

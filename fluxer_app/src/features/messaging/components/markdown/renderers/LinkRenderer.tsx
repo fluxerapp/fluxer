@@ -5,6 +5,7 @@ import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import {getDMDisplayName, getName} from '@app/features/channel/utils/ChannelUtils';
+import {openInLocationTabFromEvent} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
 import {joinDiscoveryGuild} from '@app/features/discovery/commands/DiscoveryJoinCommands';
 import DiscoveryChannelPreviews from '@app/features/discovery/state/DiscoveryChannelPreviews';
 import {favoriteLinkFilename} from '@app/features/favorites/utils/FavoriteLink';
@@ -26,6 +27,7 @@ import AttachmentUrlRefresher from '@app/features/messaging/state/AttachmentUrlR
 import {MIDDLE_MOUSE_BUTTON} from '@app/features/messaging/utils/ExternalLinkUtils';
 import {
 	getInAppLinkAction,
+	getInAppLinkRoute,
 	promptForJumpGate,
 	showChannelAccessDeniedModal,
 } from '@app/features/messaging/utils/InAppLinkUtils';
@@ -154,6 +156,7 @@ function useJumpLinkAuxClick(url: string, interactive: boolean) {
 		(event: React.MouseEvent<HTMLButtonElement | HTMLSpanElement>) => {
 			if (!interactive) return;
 			if (event.button !== MIDDLE_MOUSE_BUTTON) return;
+			if (openInLocationTabFromEvent(event, getInAppLinkRoute(url))) return;
 			event.preventDefault();
 			event.stopPropagation();
 			if (url) void openExternalUrl(url);
@@ -286,6 +289,7 @@ const JumpLinkMention = observer(function JumpLinkMention({
 	const handleClick = useCallback(
 		(event: React.MouseEvent<HTMLButtonElement | HTMLSpanElement>) => {
 			if (!interactive) return;
+			if (openInLocationTabFromEvent(event, getInAppLinkRoute(url))) return;
 			event.preventDefault();
 			event.stopPropagation();
 			if (promptForJumpGate(channel, guild?.id ?? null, navigateToJumpTarget)) {
@@ -911,6 +915,7 @@ export const LinkRenderer = observer(function LinkRenderer({
 		returnChannelId: options.channelId,
 	});
 	const isInternal = openInApp !== null;
+	const tabRoute = isInternal ? getInAppLinkRoute(url) : null;
 	let handleClick: ((e: React.MouseEvent) => void) | undefined;
 	let isUntrustedExternalDestination = false;
 	if (!isInternal) {
@@ -946,6 +951,7 @@ export const LinkRenderer = observer(function LinkRenderer({
 				onFocus={warmAttachmentUrl}
 				onClick={(e) => {
 					e.stopPropagation();
+					if (openInLocationTabFromEvent(e, tabRoute)) return;
 					if (openInApp) {
 						e.preventDefault();
 						openInApp();
@@ -960,7 +966,7 @@ export const LinkRenderer = observer(function LinkRenderer({
 						void openExternalUrl(url);
 					}
 				}}
-				onAuxClick={isInternal ? undefined : openInBrowser.onAuxClick}
+				onAuxClick={isInternal ? (e) => openInLocationTabFromEvent(e, tabRoute) : openInBrowser.onAuxClick}
 				className={
 					favoritePill
 						? clsx(markupStyles.mention, markupStyles.interactive, jumpLinkStyles.jumpLinkButton)

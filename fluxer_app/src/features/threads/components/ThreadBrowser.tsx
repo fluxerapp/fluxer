@@ -3,6 +3,7 @@
 import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
+import {locationTabLinkProps} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
 import {
 	CLEAR_SEARCH_DESCRIPTOR,
 	MESSAGE_COUNT_DESCRIPTOR as D_MESSAGE_COUNT_DESCRIPTOR,
@@ -16,6 +17,7 @@ import {
 	openThreadFromEvent,
 	preventShiftSelection,
 	type ThreadOpenEvent,
+	threadRoute,
 } from '@app/features/threads/commands/ThreadNavigation';
 import styles from '@app/features/threads/components/ThreadBrowser.module.css';
 import {ThreadContextMenu} from '@app/features/threads/components/ThreadContextMenu';
@@ -59,6 +61,7 @@ const ThreadBrowserItem = observer(({thread, onOpen}: {thread: Channel; onOpen: 
 				className={styles.item}
 				onMouseDown={preventShiftSelection}
 				onClick={(event) => onOpen(thread, event)}
+				{...locationTabLinkProps(threadRoute(thread))}
 				onContextMenu={(event) =>
 					ContextMenuCommands.openFromEvent(event, ({onClose}) => (
 						<ThreadContextMenu

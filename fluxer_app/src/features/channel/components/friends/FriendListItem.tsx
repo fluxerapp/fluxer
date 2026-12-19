@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {Routes} from '@app/app/Routes';
 import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import {CustomStatusDisplay} from '@app/features/app/components/shared/custom_status_display/CustomStatusDisplay';
 import {getStatusTypeLabel} from '@app/features/app/constants/AppConstants';
@@ -7,6 +8,7 @@ import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import * as PrivateChannelCommands from '@app/features/channel/commands/PrivateChannelCommands';
 import {ActionButton} from '@app/features/channel/components/friends/ActionButton';
 import styles from '@app/features/channel/components/friends/FriendListItem.module.css';
+import {openInLocationTabFromEvent} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
 import {CANCEL_DESCRIPTOR, MORE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {isKeyboardActivationKey, stopPropagationOnEnterSpace} from '@app/features/input/utils/KeyboardUtils';
 import {Logger} from '@app/features/platform/utils/AppLogger';
@@ -347,7 +349,11 @@ export const FriendListItem: React.FC<FriendListItemProps> = observer((props) =>
 			<div
 				ref={itemRef}
 				className={clsx(styles.friendListItem, contextMenuOpen && styles.contextMenuActive)}
-				onClick={() => openProfile(userId)}
+				onClick={(event) => {
+					if (openInLocationTabFromEvent(event, Routes.userProfile(userId))) return;
+					openProfile(userId);
+				}}
+				onAuxClick={(event) => openInLocationTabFromEvent(event, Routes.userProfile(userId))}
 				onContextMenu={handleUserContextMenu}
 				role="button"
 				tabIndex={0}

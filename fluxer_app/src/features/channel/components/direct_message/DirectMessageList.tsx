@@ -16,6 +16,7 @@ import {DMListItem} from '@app/features/channel/components/direct_message/DMList
 import {CreateDMModal} from '@app/features/channel/components/modals/CreateDMModal';
 import Channels from '@app/features/channel/state/Channels';
 import {getCreateDmRestriction} from '@app/features/channel/utils/CreateDMModalUtils';
+import {locationTabLinkProps} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
 import {PERSONAL_NOTES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import * as MessageCommands from '@app/features/messaging/commands/MessageCommands';
@@ -122,11 +123,13 @@ const ClickableItem = observer(
 	({
 		isSelected,
 		onClick,
+		tabRoute,
 		onContextMenu,
 		children,
 	}: {
 		isSelected?: boolean;
 		onClick: () => void;
+		tabRoute?: string;
 		onContextMenu?: (event: React.MouseEvent) => void;
 		children: React.ReactNode;
 	}) => (
@@ -135,6 +138,7 @@ const ClickableItem = observer(
 				type="button"
 				className={isSelected ? styles.clickableItemSelected : styles.clickableItem}
 				onClick={onClick}
+				{...locationTabLinkProps(tabRoute)}
 				onContextMenu={onContextMenu}
 				aria-current={isSelected ? 'page' : undefined}
 				data-flx="channel.direct-message.dm-list.clickable-item.clickable-item.button"
@@ -585,6 +589,7 @@ export const DMList = observer(() => {
 						<ClickableItem
 							isSelected={isFriendsTab}
 							onClick={navigateTo(Routes.ME)}
+							tabRoute={Routes.ME}
 							data-flx="channel.direct-message.dm-list.clickable-item.navigate-to"
 						>
 							<div className={styles.clickableItemInner} data-flx="channel.direct-message.dm-list.clickable-item-inner">
@@ -617,6 +622,7 @@ export const DMList = observer(() => {
 						<ClickableItem
 							isSelected={shouldHighlightPersonalNotes}
 							onClick={navigateTo(personalNotesPath)}
+							tabRoute={personalNotesPath || undefined}
 							onContextMenu={handlePersonalNotesContextMenu}
 							data-flx="channel.direct-message.dm-list.clickable-item.navigate-to--2"
 						>

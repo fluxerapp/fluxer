@@ -9,6 +9,7 @@ import type {GuildListItemDragAndDrop} from '@app/features/app/components/layout
 import {useGuildListItemInteraction} from '@app/features/app/components/layout/sidebar_nav/UseGuildListItemInteraction';
 import {useGuildListItemState} from '@app/features/app/components/layout/sidebar_nav/UseGuildListItemState';
 import {useMergeRefs} from '@app/features/app/hooks/useMergeRefs';
+import {locationTabLinkProps} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
 import {GuildHeaderBottomSheet} from '@app/features/guild/components/bottomsheets/GuildHeaderBottomSheet';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
@@ -135,6 +136,7 @@ export const GuildListItemContent = observer((props: GuildListItemContentProps) 
 						surfaceRef={surfaceRef}
 						dragAndDrop={props.dragAndDrop}
 						onClick={interaction.handleSelect}
+						{...locationTabLinkProps(interaction.tabRoute)}
 						onContextMenu={interaction.handleContextMenu}
 						onKeyDown={interaction.handleKeyDown}
 						onLongPress={interaction.handleLongPress}

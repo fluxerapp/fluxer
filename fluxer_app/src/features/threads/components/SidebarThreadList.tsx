@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {Routes} from '@app/app/Routes';
 import channelItemStyles from '@app/features/app/components/layout/ChannelItem.module.css';
 import {ChannelItemContent} from '@app/features/app/components/layout/ChannelItemContent';
 import channelItemSurfaceStyles from '@app/features/app/components/layout/ChannelItemSurface.module.css';
@@ -98,6 +99,7 @@ const SidebarThreadRow = observer(({thread, isLast, isSelected}: SidebarThreadRo
 				aria-current={isSelected ? 'page' : undefined}
 				aria-label={thread.name ?? ''}
 				onClick={handleClick}
+				tabRoute={thread.guildId ? Routes.guildChannel(thread.guildId, thread.id) : null}
 				onContextMenu={handleContextMenu}
 				onLongPress={MobileLayout.enabled ? () => setMenuOpen(true) : undefined}
 				data-flx="threads.sidebar-thread-list.sidebar-thread-row.generic-channel-item.click"

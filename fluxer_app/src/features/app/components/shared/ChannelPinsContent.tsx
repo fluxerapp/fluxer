@@ -10,6 +10,7 @@ import {SearchResultMessageList} from '@app/features/channel/components/SearchRe
 import type {Channel} from '@app/features/channel/models/Channel';
 import ChannelPins from '@app/features/channel/state/ChannelPins';
 import Channels from '@app/features/channel/state/Channels';
+import {locationTabLinkProps} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
 import {JUMP_DESCRIPTOR, UNPIN_MESSAGE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import {ensureMembersForMessages} from '@app/features/messaging/commands/MessageCommands';
@@ -19,7 +20,7 @@ import {NearViewportSurfaceContext} from '@app/features/messaging/hooks/useNearV
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import {focusMessageAfterJump} from '@app/features/messaging/utils/ChannelTextareaFocusUtils';
 import {getCollapsedGroupVersion} from '@app/features/messaging/utils/MessageGroupingUtils';
-import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
+import {goToMessage, messageRoute} from '@app/features/messaging/utils/MessageNavigator';
 import Permission from '@app/features/permissions/state/Permission';
 import {formatPermissionLabel} from '@app/features/permissions/utils/PermissionUtils';
 import ReadStates from '@app/features/read_state/state/ReadStates';
@@ -185,6 +186,7 @@ export const ChannelPinsContent = observer(({channel, onJump}: ChannelPinsConten
 					type="button"
 					className={previewStyles.actionButton}
 					onClick={() => handleJump(message.channelId, message.id)}
+					{...locationTabLinkProps(messageRoute(message.channelId, message.id))}
 					data-flx="app.channel-pins-content.button.jump"
 				>
 					{i18n._(JUMP_DESCRIPTOR)}
