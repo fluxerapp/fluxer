@@ -15,43 +15,34 @@ import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import {FavoriteToggleMenuItem} from '@app/features/favorites/components/FavoriteItemMenu';
 import {autoFavoriteName} from '@app/features/favorites/utils/FavoriteAutofill';
 import {embedFavoriteTarget} from '@app/features/favorites/utils/FavoriteTargets';
-import {
-	COPY_LINK_DESCRIPTOR,
-	COPY_TEXT_DESCRIPTOR,
-	OPEN_LINK_DESCRIPTOR,
-} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {COPY_TEXT_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {getCachedNumberFormat} from '@app/features/i18n/utils/IntlCache';
 import * as ReactionCommands from '@app/features/messaging/commands/ReactionCommands';
 import {MessageReactionsModal} from '@app/features/messaging/components/modals/MessageReactionsModal';
 import {ReactionImage} from '@app/features/messaging/components/ReactionImage';
 import {useMessageReactions as useMessageReactionsSnapshot} from '@app/features/messaging/hooks/useMessageReactionStore';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
-import AttachmentUrlRefresher from '@app/features/messaging/state/AttachmentUrlRefresher';
 import MessagesState from '@app/features/messaging/state/MessagingMessages';
-import {refreshAttachmentUrlsInText} from '@app/features/messaging/utils/MessageCopyTextUtils';
 import {buildMessagePlaintextCopyText} from '@app/features/messaging/utils/MessagePlaintextCopyUtils';
 import {
 	buildMessageSelectionCopyTextForRange,
 	getMessageSelectionRoot,
 } from '@app/features/messaging/utils/MessageSelectionCopyUtils';
 import {getEmojiNameWithColons, toReactionEmoji, useEmojiURL} from '@app/features/messaging/utils/ReactionUtils';
-import {isApplePlatform as isMacPlatform} from '@app/features/platform/utils/PlatformHelpers';
 import {SubMenu as MenuItemSubmenu, useContextMenuClose} from '@app/features/ui/action_menu/ContextMenu';
 import contextMenuStyles from '@app/features/ui/action_menu/ContextMenu.module.css';
-import {CopyIdIcon, CopyLinkIcon, CopyTextIcon, OpenLinkIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
-import {SelectedIdAdminPanelMenuItems} from '@app/features/ui/action_menu/items/AdminPanelMenuItems';
+import {CopyIdIcon, CopyLinkIcon, OpenLinkIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
+import {LinkMenuItems} from '@app/features/ui/action_menu/items/LinkMenuItems';
 import type {MediaMenuHandlers} from '@app/features/ui/action_menu/items/MediaMenuData';
+import {SelectedTextMenuItems} from '@app/features/ui/action_menu/items/SelectedTextMenuItems';
 import {TranslateMenuItems} from '@app/features/ui/action_menu/items/TranslateMenuItems';
-import {WebSearchMenuItems} from '@app/features/ui/action_menu/items/WebSearchMenuItems';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
-import {CTRL_DESCRIPTOR} from '@app/features/ui/keybind_hint/KeybindHint';
 import type {MenuGroupType, MenuItemType} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
-import {openExternalUrl} from '@app/features/ui/utils/NativeUtils';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {ContextMenu as BaseContextMenu} from '@base-ui/react/context-menu';
 import type {MessageReaction} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
@@ -76,10 +67,6 @@ const MORE_MEDIA_ACTIONS_DESCRIPTOR = msg({
 const COPY_ATTACHMENT_ID_DESCRIPTOR = msg({
 	message: 'Copy attachment ID',
 	comment: 'Developer-mode action that copies the attachment ID to the clipboard.',
-});
-const COPY_DESCRIPTOR = msg({
-	message: 'Copy',
-	comment: 'Action label that copies the selected content to the clipboard.',
 });
 const PRESS_SHORTCUT_TO_REACT_DESCRIPTOR = msg({
 	message: 'Press {shortcut} to react',
@@ -395,24 +382,6 @@ export const MessageContextMenu: React.FC<MessageContextMenuProps> = observer(
 			document.addEventListener('selectionchange', handleSelectionChange);
 			return () => document.removeEventListener('selectionchange', handleSelectionChange);
 		}, [restoreSelection, normalizeSelectionText]);
-		const copyShortcut = useMemo(() => {
-			return isMacPlatform() ? '⌘C' : `${i18n._(CTRL_DESCRIPTOR)}+C`;
-		}, [i18n.locale]);
-		const handleCopySelection = useCallback(async () => {
-			if (!selectionText) return;
-			await TextCopyCommands.copy(i18n, await refreshAttachmentUrlsInText(selectionText), true);
-			onClose();
-		}, [selectionText, onClose, i18n]);
-		const handleCopyLink = useCallback(async () => {
-			if (!linkUrl) return;
-			await TextCopyCommands.copy(i18n, await AttachmentUrlRefresher.refresh(linkUrl), true);
-			onClose();
-		}, [linkUrl, onClose, i18n]);
-		const handleOpenLink = useCallback(() => {
-			if (!linkUrl) return;
-			void openExternalUrl(linkUrl);
-			onClose();
-		}, [linkUrl, onClose]);
 		const reactions = useMessageReactionsSnapshot(message.id);
 		const handleOpenReactionsModal = useCallback(() => {
 			if (reactions.length === 0) return;
@@ -830,7 +799,11 @@ export const MessageContextMenu: React.FC<MessageContextMenuProps> = observer(
 				altText: linkEmbed?.description ? linkEmbed.description.slice(0, 500) : null,
 			});
 			return (
-				<MenuGroup data-flx="ui.action-menu.message-context-menu.render-embedded-link-group.menu-group">
+				<LinkMenuItems
+					url={linkUrl}
+					onClose={onClose}
+					data-flx="ui.action-menu.message-context-menu.render-embedded-link-group.link-menu-items"
+				>
 					{linkTarget && (
 						<FavoriteToggleMenuItem
 							target={linkTarget}
@@ -838,31 +811,7 @@ export const MessageContextMenu: React.FC<MessageContextMenuProps> = observer(
 							data-flx="ui.action-menu.message-context-menu.render-embedded-link-group.favorite"
 						/>
 					)}
-					<MenuItem
-						icon={
-							<OpenLinkIcon
-								size={20}
-								data-flx="ui.action-menu.message-context-menu.render-embedded-link-group.open-link-icon"
-							/>
-						}
-						onClick={handleOpenLink}
-						data-flx="ui.action-menu.message-context-menu.render-embedded-link-group.menu-item.open-link"
-					>
-						{i18n._(OPEN_LINK_DESCRIPTOR)}
-					</MenuItem>
-					<MenuItem
-						icon={
-							<CopyLinkIcon
-								size={20}
-								data-flx="ui.action-menu.message-context-menu.render-embedded-link-group.copy-link-icon"
-							/>
-						}
-						onClick={handleCopyLink}
-						data-flx="ui.action-menu.message-context-menu.render-embedded-link-group.menu-item.copy-link"
-					>
-						{i18n._(COPY_LINK_DESCRIPTOR)}
-					</MenuItem>
-				</MenuGroup>
+				</LinkMenuItems>
 			);
 		};
 		return (
@@ -893,29 +842,10 @@ export const MessageContextMenu: React.FC<MessageContextMenuProps> = observer(
 					</>
 				)}
 				{hasSelectionGroup && (
-					<MenuGroup data-flx="ui.action-menu.message-context-menu.menu-group--2">
-						<MenuItem
-							icon={<CopyTextIcon size={20} data-flx="ui.action-menu.message-context-menu.copy-text-icon" />}
-							onClick={handleCopySelection}
-							shortcut={copyShortcut}
-							data-flx="ui.action-menu.message-context-menu.menu-item.copy-selection"
-						>
-							{i18n._(COPY_DESCRIPTOR)}
-						</MenuItem>
-					</MenuGroup>
-				)}
-				{hasSelectionGroup && (
-					<WebSearchMenuItems
+					<SelectedTextMenuItems
 						selectionText={selectionText}
 						onClose={onClose}
-						data-flx="ui.action-menu.message-context-menu.web-search-menu-items"
-					/>
-				)}
-				{hasSelectionGroup && (
-					<SelectedIdAdminPanelMenuItems
-						selectionText={selectionText}
-						onClose={onClose}
-						data-flx="ui.action-menu.message-context-menu.selected-id-admin-panel-menu-items"
+						data-flx="ui.action-menu.message-context-menu.selected-text-menu-items"
 					/>
 				)}
 				{translateText && (

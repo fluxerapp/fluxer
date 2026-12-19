@@ -48,6 +48,7 @@ import ContextMenu from '@app/features/ui/state/ContextMenu';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import userProfileModalStyles from '@app/features/user/components/modals/UserProfileModal.module.css';
 import {ProfileModalContent} from '@app/features/user/components/modals/user_profile_modal/ProfileModalContent';
+import {openProfileContextMenu} from '@app/features/user/components/profile/ProfileContextMenu';
 import {UserProfileLoadingSkeleton} from '@app/features/user/components/profile/UserProfileLoadingSkeleton';
 import {useUserProfileSurfaceState} from '@app/features/user/hooks/useUserProfileSurfaceState';
 import type {Profile} from '@app/features/user/models/Profile';
@@ -762,6 +763,9 @@ export const UserProfileModal: UserProfileModalComponent = observer(
 				</div>
 			);
 		};
+		const handleProfileContextMenu = (event: React.MouseEvent<HTMLElement>) => {
+			openProfileContextMenu(event, user && !isPreview ? {user, guildId, member: displayMembership.member} : null);
+		};
 		const borderProfile = resolvedProfile.getEffectiveProfile() ?? null;
 		const borderAccentColor =
 			previewOverrides?.previewAccentColor !== undefined
@@ -783,6 +787,8 @@ export const UserProfileModal: UserProfileModalComponent = observer(
 				<div
 					className={userProfileModalStyles.modalContainer}
 					style={{borderColor}}
+					role="group"
+					onContextMenu={handleProfileContextMenu}
 					data-flx="user.user-profile-modal.div"
 				>
 					{showProfileSkeleton ? (
