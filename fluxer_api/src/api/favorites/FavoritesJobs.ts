@@ -122,3 +122,12 @@ export async function noteFavoriteSourcesGone(storageKeys: Iterable<string>): Pr
 		Logger.warn({error}, 'Failed to mark favorites whose source was deleted');
 	}
 }
+
+export async function keepOwnFavoritesBeforeDelete(userId: UserID, storageKeys: Iterable<string>): Promise<void> {
+	try {
+		const {getFavorites} = await import('@app/api/favorites/FavoritesModule');
+		await getFavorites().service.keepOwnCopiesBeforeDelete(userId, storageKeys);
+	} catch (error) {
+		Logger.warn({error}, 'Failed to keep favorites before deleting their message');
+	}
+}

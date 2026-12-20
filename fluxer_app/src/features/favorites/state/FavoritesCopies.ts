@@ -129,8 +129,9 @@ class FavoritesCopiesState {
 	}
 
 	canUploadAgain(item: FavoriteItem): boolean {
-		if (!item.isUnavailable || item.kind === 'link') return false;
-		return item.copyExpired ? !this.sendsFromLocalCopy(item) : !this.hasLocalCopy(item.id);
+		return (
+			item.isUnavailable && item.kind !== 'link' && (!this.hasLocalCopy(item.id) || this.restoreFailedIds.has(item.id))
+		);
 	}
 
 	isSending(itemId: string): boolean {
@@ -343,8 +344,14 @@ class FavoritesCopiesState {
 
 	async restore(i18n: I18n, item: FavoriteItem, quiet = false): Promise<FavoriteItemCommands.RestoreOutcome> {
 		const file = await bridge()?.readFile(item.id);
-		if (!file) return 'failed';
-		return FavoriteItemCommands.restoreFile(i18n, item, file, {maxBytes: maxUploadBytes(), quiet});
+		const outcome = file
+			? await FavoriteItemCommands.restoreFile(i18n, item, file, {maxBytes: maxUploadBytes(), quiet})
+			: 'failed';
+		runInAction(() => {
+			if (outcome === 'restored' || outcome === 'unchanged') this.restoreFailedIds.delete(item.id);
+			else this.restoreFailedIds.add(item.id);
+		});
+		return outcome;
 	}
 
 	async restoreAll(i18n: I18n): Promise<number> {
