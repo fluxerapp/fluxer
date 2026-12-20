@@ -58,6 +58,7 @@ const (
 	containerProxy       = 8080
 	previousSuffix       = "-previous"
 	volumeSuffix         = "-data"
+	containerOpenFiles   = 524288
 	configDirName        = "config"
 	proxyContainerTCP    = "tcp"
 )
@@ -171,6 +172,9 @@ func ContainerSpec(inst *instance.Instance, set *stack.Set, version string, env 
 		s.Address = strings.TrimSpace(inst.State.Settings[settings.NetworkAddress])
 		s.Aliases = settings.Aliases(inst.State.Settings)
 	}
+	if inst.State.Engine.Kind != string(engine.Podman) {
+		s.OpenFiles = containerOpenFiles
+	}
 	if inst.State.BootService == instance.BootServiceOff {
 		s.Restart = restartNever
 	}
@@ -197,6 +201,9 @@ func specHash(s engine.SingleSpec) string {
 	}
 	if len(s.ExtraHosts) > 0 {
 		fmt.Fprintf(h, "%q\x00", s.ExtraHosts)
+	}
+	if s.OpenFiles > 0 {
+		fmt.Fprintf(h, "nofile %d\x00", s.OpenFiles)
 	}
 	for _, k := range slices.Sorted(maps.Keys(s.Tmpfs)) {
 		fmt.Fprintf(h, "tmpfs %s=%s\x00", k, s.Tmpfs[k])
