@@ -587,6 +587,22 @@ export class RpcService {
 					data: {success: true},
 				};
 			}
+			case 'prune_missing_guild_member': {
+				const pruned = await this.guildRepository.deleteMemberOfMissingGuild(
+					createGuildID(request.guild_id),
+					createUserID(request.user_id),
+				);
+				if (pruned) {
+					Logger.info(
+						{guildId: request.guild_id, userId: request.user_id},
+						'Removed a membership of a guild that no longer exists',
+					);
+				}
+				return {
+					type: 'prune_missing_guild_member',
+					data: {pruned},
+				};
+			}
 			case 'kick_temporary_member': {
 				const success = await this.kickTemporaryMember({
 					userId: createUserID(request.user_id),

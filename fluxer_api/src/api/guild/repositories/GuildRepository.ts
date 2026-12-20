@@ -851,6 +851,25 @@ export class GuildRepository {
 		}
 		await this.deleteAllBansForGuild(guildId);
 		await this.deleteGuildRow(guildId, actualOwnerId);
+		const lateMembers = await this.listMembers(guildId);
+		for (let i = 0; i < lateMembers.length; i += BATCH_SIZE) {
+			const memberBatch = lateMembers.slice(i, i + BATCH_SIZE);
+			await Promise.all(memberBatch.map((member) => this.deleteMemberRows(guildId, member.userId)));
+		}
+	}
+
+	async deleteMemberOfMissingGuild(guildId: GuildID, userId: UserID): Promise<boolean> {
+		this.requestCache?.guilds.delete(guildId);
+		const [guild] = await fetchMany<GuildRow>(
+			FETCH_GUILD_BY_ID_QUERY,
+			{guild_id: guildId},
+			{consistency: 'localQuorum'},
+		);
+		if (guild) {
+			return false;
+		}
+		await this.deleteMemberRows(guildId, userId);
+		return true;
 	}
 
 	async deleteMember(guildId: GuildID, userId: UserID): Promise<void> {
