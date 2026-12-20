@@ -836,6 +836,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 				log.warn('The tab strip could not read the saved tabs, going back to tabs per account');
 				void this.dropGlobalStrip();
 			},
+			capReached: () => this.notice(this.active, DesktopTabsNotice.CAP_REACHED),
 		});
 		frame.setStripEnabled(true);
 	}

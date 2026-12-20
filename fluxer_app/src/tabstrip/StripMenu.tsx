@@ -9,6 +9,7 @@ import type React from 'react';
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 
 const SUBMENU_INSET_PX = 7;
+const SUBMENU_OFFSET_PX = 10;
 
 export interface StripMenuItem {
 	readonly id: string;
@@ -110,7 +111,14 @@ export function StripMenu({
 	const openSubmenu = (item: StripMenuItem, element: HTMLElement, byKey: boolean) => {
 		const rect = element.getBoundingClientRect();
 		setSubmenuByKey(byKey);
-		setSubmenu({id: item.id, placement: {x: rect.left, y: rect.top, side: {start: rect.left, end: rect.right}}});
+		setSubmenu({
+			id: item.id,
+			placement: {
+				x: rect.left,
+				y: rect.top,
+				side: {start: rect.left - SUBMENU_OFFSET_PX, end: rect.right + SUBMENU_OFFSET_PX},
+			},
+		});
 	};
 	const activate = (item: StripMenuItem, element: HTMLElement, byKey: boolean) => {
 		if (item.disabled === true) return;

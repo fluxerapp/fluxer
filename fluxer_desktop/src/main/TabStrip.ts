@@ -259,6 +259,7 @@ export interface TabStripActions {
 	readonly setTabList: (accountRef: string, list: DesktopTabsTabList) => void;
 	readonly openQuickSwitcher: (accountRef: string) => void;
 	readonly loadFailed: () => void;
+	readonly capReached: () => void;
 }
 
 type StripListener = (event: Electron.IpcMainEvent, ...args: Array<unknown>) => void;
@@ -370,6 +371,7 @@ export class TabStrip {
 				},
 			],
 			[DESKTOP_STRIP_CHANNELS.loadFailed, () => this.actions.loadFailed()],
+			[DESKTOP_STRIP_CHANNELS.capReached, () => this.actions.capReached()],
 			[
 				DESKTOP_STRIP_CHANNELS.quickSwitcher,
 				(_event, accountRef) => {

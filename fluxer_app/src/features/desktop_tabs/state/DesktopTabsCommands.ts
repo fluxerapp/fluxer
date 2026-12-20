@@ -107,6 +107,11 @@ export function openRouteInLocationTab(route: string, {background}: {readonly ba
 	if (LocationTabs.openTab(route, {background}) === 'cap_reached') toastCapReached();
 }
 
+export function openAccountRouteInNewTab(railId: string, route: string): void {
+	if (globalTabList.atCap) toastCapReached();
+	else TabsOtherAccounts.open(railId, route, {newTab: true});
+}
+
 export function closeActiveLocationTab(): void {
 	if (isGlobalStripActive()) {
 		sendGlobalTabCommand({name: 'tabs_close'});
@@ -135,6 +140,9 @@ function handleNotice(notice: DesktopTabsNotice): void {
 			return;
 		case DesktopTabsNotice.MENTION_UNAVAILABLE:
 			ToastCommands.createToast({type: 'info', children: i18n._(NO_MENTIONS_ON_OTHER_ACCOUNTS_DESCRIPTOR)});
+			return;
+		case DesktopTabsNotice.CAP_REACHED:
+			toastCapReached();
 			return;
 	}
 }

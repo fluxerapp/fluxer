@@ -231,10 +231,8 @@ export class StripStore {
 				},
 			),
 			reaction(
-				() => this.model.activeTab,
-				(tab) => {
-					if (tab?.accountRef != null) this.lastActiveByAccount.set(tab.accountRef, tab.id);
-				},
+				() => this.model.capRefusals,
+				() => this.api.reportCapReached(),
 			),
 			reaction(
 				() => {
@@ -536,6 +534,7 @@ export class StripStore {
 		const tab = tabId === null ? undefined : this.model.tabs.find((candidate) => candidate.id === tabId);
 		if (tab !== undefined && tab.accountRef === accountRef) {
 			this.lastShownTabId = tab.id;
+			this.lastActiveByAccount.set(accountRef, tab.id);
 			this.model.adopt(tab.id);
 			return;
 		}
@@ -564,6 +563,7 @@ export class StripStore {
 		if (!this.loaded || tab === null || tab.accountRef === null) return;
 		if (tab.id !== this.quickSwitcherTabId) this.quickSwitcherTabId = null;
 		this.lastShownTabId = tab.id;
+		this.lastActiveByAccount.set(tab.accountRef, tab.id);
 		this.lastShowFocus = this.focus;
 		this.api.show({accountRef: tab.accountRef, tabId: tab.id, route: tab.route, split: null, focus: this.focus, adopt});
 	}
@@ -670,7 +670,8 @@ export class StripStore {
 		const activeId = this.model.activeId;
 		switch (command.name) {
 			case 'tabs_new':
-				this.newTab();
+				if (this.model.atCap) this.api.reportCapReached();
+				else this.newTab();
 				return;
 			case 'tabs_close': {
 				const tab = this.model.activeTab;
@@ -698,10 +699,13 @@ export class StripStore {
 				if (command.slot === LAST_SLOT) this.model.goToLast();
 				else if (command.slot !== undefined) this.model.goTo(command.slot);
 				return;
-			case 'tabs_open':
+			case 'tabs_open': {
 				if (command.accountRef === null || command.route === undefined) return;
-				this.model.openTab(command.route, {background: command.background === true, accountRef: command.accountRef});
+				const background = command.background === true;
+				const outcome = this.model.openTab(command.route, {background, accountRef: command.accountRef});
+				if (outcome === 'cap_reached') this.api.reportCapReached();
 				return;
+			}
 			case 'tabs_back':
 				this.model.goBack();
 				return;

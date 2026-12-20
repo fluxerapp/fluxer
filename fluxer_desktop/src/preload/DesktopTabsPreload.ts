@@ -172,6 +172,7 @@ function readTabList(value: unknown): DesktopTabsTabList | null {
 			return tab === null ? [] : [tab];
 		}),
 		newTabTarget: record.newTabTarget,
+		atCap: record.atCap === true,
 	};
 }
 

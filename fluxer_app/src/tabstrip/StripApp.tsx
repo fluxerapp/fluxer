@@ -89,7 +89,6 @@ const STRIP_TAB_STOP_SELECTOR = 'button:not([tabindex="-1"]):not(:disabled), [ro
 const RING_OFFSET = 2;
 const CUT_MIN_VISIBLE_PX = 32;
 const CUT_HIDDEN_PX = 16;
-const LAST_SLOT = 9;
 
 function initialOf(text: string): string {
 	return (splitGraphemes(text.trim())[0] ?? '').toUpperCase();
@@ -840,8 +839,7 @@ export const StripApp = observer(function StripApp({
 					const command = store.loaded ? shortcutCommand(event, mac) : null;
 					if (command !== null || (store.loaded && moveFocusedItem(store, event, state.direction === 'rtl'))) {
 						event.preventDefault();
-						if (command?.name === 'tabs_slot' && command.slot === LAST_SLOT) store.model.goToLast();
-						else if (command !== null) store.runCommand(command);
+						if (command !== null) store.runCommand(command);
 						return;
 					}
 					const leaves =

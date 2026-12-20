@@ -4,7 +4,11 @@ import {Routes} from '@app/app/Routes';
 import {UserSettingsModal} from '@app/features/app/components/dialogs/LoadableSettingsModals';
 import {switchToSavedAccount} from '@app/features/auth/utils/AccountSwitcherModalUtils';
 import * as PrivateChannelCommands from '@app/features/channel/commands/PrivateChannelCommands';
-import {openRouteInLocationTab, takeNewLocationTabIntent} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
+import {
+	openAccountRouteInNewTab,
+	openRouteInLocationTab,
+	takeNewLocationTabIntent,
+} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
 import {
 	isDesktopTabsActive,
 	isGlobalStripActive,
@@ -122,10 +126,9 @@ async function newTabTarget(result: QuickSwitcherExecutableResult): Promise<NewT
 async function openInNewTab(result: QuickSwitcherExecutableResult): Promise<boolean> {
 	if (result.type === QuickSwitcherResultTypes.ACCOUNT_CHANNEL) {
 		if (!isGlobalStripActive()) return false;
-		TabsOtherAccounts.open(
+		openAccountRouteInNewTab(
 			result.accountKey,
 			Routes.guildChannel(result.guildId ?? ME, result.channelId ?? undefined),
-			{newTab: true},
 		);
 		return true;
 	}

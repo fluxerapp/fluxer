@@ -105,6 +105,7 @@ export const DESKTOP_STRIP_CHANNELS = Object.freeze({
 	tabList: 'desktop-strip:tab-list',
 	quickSwitcher: 'desktop-strip:quick-switcher',
 	loadFailed: 'desktop-strip:load-failed',
+	capReached: 'desktop-strip:cap-reached',
 } as const);
 
 export const DESKTOP_OVERLAY_CHANNELS = Object.freeze({
@@ -134,6 +135,7 @@ export const DesktopTabsNotice = Object.freeze({
 	SIGN_OUT: 'sign_out',
 	CLOSE_TAB: 'close_tab',
 	MENTION_UNAVAILABLE: 'mention_unavailable',
+	CAP_REACHED: 'cap_reached',
 } as const);
 
 export type DesktopTabsNotice = (typeof DesktopTabsNotice)[keyof typeof DesktopTabsNotice];
@@ -614,6 +616,7 @@ export interface DesktopStripAPI {
 	setTabList: (accountRef: string, list: DesktopTabsTabList) => void;
 	openQuickSwitcher: (accountRef: string) => void;
 	reportLoadFailed: () => void;
+	reportCapReached: () => void;
 }
 
 export interface DesktopOverlayMenuItem {

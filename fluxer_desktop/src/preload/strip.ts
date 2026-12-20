@@ -113,6 +113,9 @@ const api: DesktopStripAPI = {
 	reportLoadFailed: (): void => {
 		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.loadFailed);
 	},
+	reportCapReached: (): void => {
+		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.capReached);
+	},
 };
 
 contextBridge.exposeInMainWorld('fluxerStrip', api);

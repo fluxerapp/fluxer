@@ -124,7 +124,7 @@ export function tooltipHandlers(store: StripStore, lines: () => ReadonlyArray<st
 }
 
 export function anchorFromEvent(event: React.MouseEvent<HTMLElement>): PopoverAnchor {
-	return {x: event.clientX, y: event.clientY, keyboard: false, opener: event.currentTarget};
+	return {x: event.clientX, y: event.clientY + POPOVER_GAP_PX, keyboard: false, opener: event.currentTarget};
 }
 
 export function anchorBelow(element: HTMLElement, keyboard: boolean, end = false): PopoverAnchor {
@@ -363,7 +363,12 @@ const GroupEditor = observer(function GroupEditor({
 		const panel = panelRef.current;
 		if (panel === null || viewport === null) return;
 		const chip = document.querySelector<HTMLElement>(`[data-group-chip-id="${CSS.escape(group.id)}"]`);
-		setStyle(panelPosition(placeBelow(anchor, chip, rtl), panel.offsetWidth, viewport, rtl, false));
+		const place = () => setStyle(panelPosition(placeBelow(anchor, chip, rtl), panel.offsetWidth, viewport, rtl, false));
+		place();
+		if (chip === null) return;
+		const observer = new ResizeObserver(place);
+		observer.observe(chip);
+		return () => observer.disconnect();
 	}, [anchor, viewport, rtl, group.id]);
 	const shown = style !== null;
 	useEffect(() => {
