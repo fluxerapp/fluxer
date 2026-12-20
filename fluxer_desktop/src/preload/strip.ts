@@ -110,6 +110,9 @@ const api: DesktopStripAPI = {
 	openQuickSwitcher: (accountRef: string): void => {
 		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.quickSwitcher, accountRef);
 	},
+	reportLoadFailed: (): void => {
+		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.loadFailed);
+	},
 };
 
 contextBridge.exposeInMainWorld('fluxerStrip', api);

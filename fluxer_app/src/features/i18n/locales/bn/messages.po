@@ -2309,15 +2309,20 @@ msgstr "{label} ফাইলটি অনেক বড়। {maxSizeLabel}-এ�
 msgid "{label} images cannot be animated. Use a static image."
 msgstr "{label} ছবি অ্যানিমেটেড হতে পারে না। একটি স্থির ছবি ব্যবহার করুন।"
 
+#. Desktop tabs. Name of a tab when tabs of several accounts share the tab bar. {label} is the tab name, {account} says which account the tab belongs to, for example "alex on fluxer.app".
+#: src/tabstrip/StripMessages.ts
+msgid "{label}, {account}"
+msgstr ""
+
 #. Desktop tabs. Accessible name of a collapsed tab group whose hidden tabs have unread mentions. {label} is the group name and tab count.
 #. Desktop tabs. Accessible name of a tab with unread mentions. {label} is the tab name such as a channel name.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/desktop_tabs/components/TabGroupChip.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "{label}, {count, plural, one {# mention} other {# mentions}}"
 msgstr "{label}, {count, plural, one {#টি মেনশন} other {#টি মেনশন}}"
 
 #. Desktop tabs. Accessible name of a tab whose channel has your ongoing call. {label} is the tab name, possibly followed by its unread state.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "{label}, in a call"
 msgstr "{label}, কলে আছেন"
 
@@ -2333,8 +2338,8 @@ msgstr ""
 
 #. Desktop tabs. Accessible name of a collapsed tab group whose hidden tabs have unread messages. {label} is the group name and tab count.
 #. Desktop tabs. Accessible name of a tab with unread messages. {label} is the tab name.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/desktop_tabs/components/TabGroupChip.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "{label}, unread messages"
 msgstr "{label}, না-পড়া বার্তা"
 
@@ -2540,7 +2545,9 @@ msgid "{name} is waiting"
 msgstr "{name} অপেক্ষা করছেন"
 
 #. Desktop tabs. Accessible name of a tab group in the tab strip. {name} is the group name, or "Unnamed group". {count} is how many tabs the group holds.
+#. Desktop tabs. Accessible name of a tab group in the tab strip. {name} is the group name, or "Unnamed group". {count} is how many tabs the group holds.
 #: src/features/desktop_tabs/components/TabGroupChip.tsx
+#: src/tabstrip/StripMessages.ts
 msgid "{name}, {count, plural, one {# tab} other {# tabs}}"
 msgstr "{name}, {count, plural, one {#টি ট্যাব} other {#টি ট্যাব}}"
 
@@ -7396,7 +7403,7 @@ msgstr "দূরে"
 #. Desktop tabs. Button that goes back in the history of the current tab.
 #: src/features/auth/flow/IpAuthorizationScreen.tsx
 #: src/features/connection/components/modals/AddConnectionModal.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 #: src/features/guild/components/modals/add_guild_modal/GuildCreateForm.tsx
 #: src/features/guild/components/modals/add_guild_modal/GuildJoinForm.tsx
 #: src/features/guild/components/modals/add_guild_modal/TemplateImportForm.tsx
@@ -7993,7 +8000,7 @@ msgstr "বুকমার্ক করা হয়েছে।"
 #. Short label in the saved messages page. Keep it concise.
 #. Tab label in the inbox popout listing the user bookmarks.
 #: src/features/channel/components/modals/BookmarksBottomSheet.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 #: src/features/messaging/components/pages/SavedMessagesPage.tsx
 #: src/features/messaging/components/popouts/InboxPopout.tsx
 msgid "Bookmarks"
@@ -8732,9 +8739,11 @@ msgid "Cancel scheduled switch"
 msgstr "নির্ধারিত পরিবর্তন বাতিল করুন"
 
 #. Desktop tabs. Button in the window title bar while adding another account. Closes the sign-in screen and goes back to the account that was open before.
+#. Desktop tabs. Button on the sign-in tab that stops adding an account and closes the tab.
 #. Desktop tabs. Menu item on the account being signed in that stops the sign-in and removes it from the rail.
 #: src/features/desktop_tabs/components/PendingSignInCancel.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
+#: src/tabstrip/StripMessages.ts
 msgid "Cancel sign-in"
 msgstr "সাইন-ইন বাতিল করুন"
 
@@ -10577,8 +10586,8 @@ msgstr "অন্য ট্যাবগুলো বন্ধ করুন"
 #. Keyboard shortcut label for desktop tabs. Closes the current tab.
 #. macOS File menu item in desktop tabs mode. Closes the current tab.
 #: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/desktop_tabs/components/SplitViewMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 #: src/features/input/state/InputKeybind.ts
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Close tab"
@@ -18168,7 +18177,7 @@ msgstr "অশ্লীল কনটেন্ট ফিল্টারের স
 #. Short label in the Explore page header.
 #: src/features/app/components/layout/DiscoveryGuildHeader.tsx
 #: src/features/channel/components/guild_members_page/MemberTableRow.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 #: src/features/navigation/utils/AppPageLinks.ts
 msgid "Explore"
 msgstr "এক্সপ্লোর"
@@ -18632,7 +18641,7 @@ msgstr "ফেভারিট {gifProviderName} GIF"
 #. Desktop tabs. Label of a tab showing the Favorite channels list.
 #. Name of the list of channels and DMs someone added to it, shown in the community list and its header.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
 msgid "Favorite channels"
@@ -19516,7 +19525,7 @@ msgstr "ফোরাম"
 #. Tooltip on the forward button in the inline message hover action bar.
 #: src/features/channel/components/MessageActionBar.tsx
 #: src/features/channel/components/MessageActionMenu.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "Forward"
 msgstr "ফরোয়ার্ড করুন"
 
@@ -19686,7 +19695,7 @@ msgstr "বন্ধুসুলভ বট"
 #: src/features/app/components/layout/sidebar_nav/FluxerButton.tsx
 #: src/features/channel/components/direct_message/DirectMessageList.tsx
 #: src/features/connection/components/modals/EditConnectionModal.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 #: src/features/search/utils/QuickSwitcherModalUtils.tsx
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -25470,7 +25479,7 @@ msgstr "এই রোল মেনশন করবেন?"
 #. Desktop tabs. Label of a tab showing recent mentions.
 #. Generic section / tab label for the mentions inbox.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 #: src/features/guild/components/modals/GuildNotificationSettingsModal.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -27215,7 +27224,7 @@ msgid "New settings stay here for 30 days."
 msgstr "নতুন সেটিংস এখানে ৩০ দিন থাকে।"
 
 #. Desktop tabs. Button after the last tab that opens a new tab.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "New tab"
 msgstr "নতুন ট্যাব"
 
@@ -28459,7 +28468,7 @@ msgstr "নোটিফিকেশনের ভলিউম"
 #. Desktop tabs. Label of a tab showing notifications.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/app/components/layout/MobileBottomNav.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 #: src/features/notification/components/pages/NotificationsPage.tsx
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Notifications"
@@ -29714,7 +29723,7 @@ msgstr "Operator সার্টিফিকেট"
 
 #. Desktop tabs. Label of a tab showing the Operator Pass page. Operator Pass is a product name.
 #. Product name of the Operator Pass, shown as a link on the Plutonium page that opens the Operator Pass page on the website.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Operator Pass"
 msgstr "Operator Pass"
@@ -31769,7 +31778,7 @@ msgstr "প্রসেস করা হচ্ছে"
 
 #. Desktop tabs. Label of a tab opening the profile of someone whose name is not loaded yet.
 #. User settings tab for editing the current user profile.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 #: src/features/user/components/settings_utils/SettingsConstants.tsx
 msgid "Profile"
 msgstr "প্রোফাইল"
@@ -34426,8 +34435,10 @@ msgstr "অ্যাকাউন্ট ফিরিয়ে আনুন"
 msgid "Restore all"
 msgstr "সব ফিরিয়ে আনুন"
 
+#. Desktop tabs. Window button in the tab bar when the window is maximised.
 #. Short label in the app layout native titlebar.
 #: src/features/app/components/layout/NativeWindowControls.tsx
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Restore window"
 msgstr "উইন্ডো আগের আকারে আনুন"
 
@@ -37907,6 +37918,11 @@ msgstr "এমবেড লুকানোর বাটন দেখান"
 msgid "Show system tray icon"
 msgstr "সিস্টেম ট্রে আইকন দেখান"
 
+#. Settings entry label for the experimental desktop setting that puts the tabs of every signed-in account in one shared tab bar.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Show tabs from all accounts in one bar"
+msgstr ""
+
 #. Desktop setting description under the colored tray icon toggle on Windows and Linux.
 #: src/features/user/components/modals/tabs/DesktopSettingsTab.tsx
 msgid "Show the full-color {productName} icon instead of a monochrome one that matches your taskbar."
@@ -40658,10 +40674,15 @@ msgstr "টেবিল"
 
 #. Desktop tabs. Accessible name of the tab strip in the window title bar.
 #. Settings entry label for the experimental desktop setting that shows tabs in the window title bar.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
 msgid "Tabs"
 msgstr "ট্যাব"
+
+#. Settings entry description for the desktop setting that shows the tabs of every account in one bar.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Tabs from all your signed-in accounts share one bar, and clicking a tab switches to its account. Fluxer restarts to apply this."
+msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -48525,7 +48546,7 @@ msgstr "গতকাল {timeString}-এ"
 #. First-person prefix used in DM list row preview when the current user is the message author.
 #: src/features/app/components/layout/MobileBottomNav.tsx
 #: src/features/channel/components/direct_message/DMListItem.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 msgid "You"
 msgstr "আপনি"
 
@@ -48692,6 +48713,11 @@ msgstr "{date} পর্যন্ত পুরো {amount} ফেরত পে�
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionsEditor.tsx
 msgid "You can have up to {count} sections."
 msgstr "সর্বোচ্চ {count}টি সেকশন রাখতে পারবেন।"
+
+#. Desktop tabs. Tooltip on the disabled new tab button when the most tabs allowed are open. {count} is that number.
+#: src/tabstrip/StripMessages.ts
+msgid "You can have up to {count} tabs open"
+msgstr ""
 
 #. Desktop tabs. Tooltip on the disabled new tab button when 9 tabs are open.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx

@@ -87,7 +87,7 @@ function readStripShowRequest(value: unknown): DesktopStripShowRequest | null {
 	const split = readSplitPair(record.split);
 	const focus = readCount(record.focus);
 	if (accountRef === null || tabId === null || route === null || split === undefined || focus === null) return null;
-	return {accountRef, tabId, route, split, focus};
+	return {accountRef, tabId, route, split, focus, adopt: record.adopt === true};
 }
 
 export function readTabRoute(value: unknown): DesktopTabsTabRoute | null {
@@ -258,6 +258,7 @@ export interface TabStripActions {
 	readonly downloadAction: (action: DesktopStripDownloadAction, id: string | null) => void;
 	readonly setTabList: (accountRef: string, list: DesktopTabsTabList) => void;
 	readonly openQuickSwitcher: (accountRef: string) => void;
+	readonly loadFailed: () => void;
 }
 
 type StripListener = (event: Electron.IpcMainEvent, ...args: Array<unknown>) => void;
@@ -368,6 +369,7 @@ export class TabStrip {
 					if (ref !== null && list !== null) this.actions.setTabList(ref, list);
 				},
 			],
+			[DESKTOP_STRIP_CHANNELS.loadFailed, () => this.actions.loadFailed()],
 			[
 				DESKTOP_STRIP_CHANNELS.quickSwitcher,
 				(_event, accountRef) => {
@@ -417,8 +419,8 @@ export class TabStrip {
 		this.contents()?.send(DESKTOP_STRIP_CHANNELS.accountFocused, focus);
 	}
 
-	public sendFront(): void {
-		this.contents()?.send(DESKTOP_STRIP_CHANNELS.front, this.actions.front());
+	public sendFront(adopt = false): void {
+		this.contents()?.send(DESKTOP_STRIP_CHANNELS.front, {...this.actions.front(), adopt});
 	}
 
 	public accountAdded(accountRef: string): void {

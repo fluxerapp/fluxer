@@ -21,11 +21,13 @@ import {
 	type DesktopStripDescriptors,
 	type DesktopStripFront,
 	type DesktopStripLegacy,
+	type DesktopStripLegacySet,
 	type DesktopStripLoadResult,
 	type DesktopStripState,
 	type DesktopStripTabRoute,
 	type DesktopStripTabShown,
 	type DesktopTabDescriptor,
+	type DesktopTabsNewTabTarget,
 	isDesktopTabsNewTabTarget,
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {i18n} from '@lingui/core';
@@ -33,6 +35,7 @@ import {makeAutoObservable, observable, reaction, runInAction} from 'mobx';
 
 const SAVE_DELAY_MS = 500;
 const LOAD_RETRY_MS = 2000;
+const LOAD_ATTEMPTS = 3;
 const HOME_ROUTE = '/channels/@me';
 const BLOB_VERSION = 1;
 const MIRROR_VERSION = 1;
@@ -50,6 +53,15 @@ interface CachedLook extends TabLook {
 interface PendingFocus {
 	readonly accountRef: string;
 	readonly tabId: string | null;
+	readonly adopt: boolean;
+}
+
+interface LegacyTabs {
+	readonly tabs: Array<LocationTab>;
+	readonly groups: ReadonlyArray<TabGroup>;
+	readonly split: StoredTabSet['split'];
+	readonly activeId: string;
+	readonly newTabTarget: DesktopTabsNewTabTarget | null;
 }
 
 function readCachedLook(value: unknown): CachedLook | null {
@@ -88,6 +100,27 @@ function byteLength(value: string): number {
 	return new TextEncoder().encode(value).byteLength;
 }
 
+function hashText(value: string | null): string {
+	if (value === null) return '';
+	let first = 0xdeadbeef;
+	let second = 0x41c6ce57;
+	for (let index = 0; index < value.length; index++) {
+		const code = value.charCodeAt(index);
+		first = Math.imul(first ^ code, 2654435761);
+		second = Math.imul(second ^ code, 1597334677);
+	}
+	first = Math.imul(first ^ (first >>> 16), 2246822507) ^ Math.imul(second ^ (second >>> 13), 3266489909);
+	second = Math.imul(second ^ (second >>> 16), 2246822507) ^ Math.imul(first ^ (first >>> 13), 3266489909);
+	return `${(second >>> 0).toString(36)}.${(first >>> 0).toString(36)}`;
+}
+
+function readMirrorHashes(value: unknown): ReadonlyMap<string, string> {
+	if (typeof value !== 'object' || value === null) return new Map();
+	return new Map(
+		Object.entries(value).flatMap(([accountRef, hash]) => (typeof hash === 'string' ? [[accountRef, hash]] : [])),
+	);
+}
+
 export class StripStore {
 	state: DesktopStripState | null = null;
 	loaded = false;
@@ -101,6 +134,7 @@ export class StripStore {
 	private lastShownTabId: string | null = null;
 	private pendingFocus: PendingFocus | null = null;
 	private saveTimer: number | null = null;
+	private loadFailures = 0;
 	private readonly mirrored = new Map<string, string>();
 	private readonly tabLists = new Map<string, string>();
 	private readonly emptyTabIds = new Map<string, string>();
@@ -121,6 +155,7 @@ export class StripStore {
 			| 'lastShownTabId'
 			| 'pendingFocus'
 			| 'saveTimer'
+			| 'loadFailures'
 			| 'mirrored'
 			| 'tabLists'
 			| 'emptyTabIds'
@@ -134,6 +169,7 @@ export class StripStore {
 				lastShownTabId: false,
 				pendingFocus: false,
 				saveTimer: false,
+				loadFailures: false,
 				mirrored: false,
 				tabLists: false,
 				emptyTabIds: false,
@@ -259,48 +295,116 @@ export class StripStore {
 	private async load(): Promise<void> {
 		const result: DesktopStripLoadResult = await this.api.load();
 		if (result.status === 'failed') {
-			window.setTimeout(() => void this.load(), LOAD_RETRY_MS);
-			return;
-		}
-		if (result.status === 'found' && runInAction(() => this.restore(result.blob))) {
-			this.finishLoad();
+			this.retryLoad();
 			return;
 		}
 		const legacy = await this.api.readLegacy();
 		if (legacy.sets.some((set) => set.readFailed)) {
-			window.setTimeout(() => void this.load(), LOAD_RETRY_MS);
+			this.retryLoad();
+			return;
+		}
+		if (result.status === 'found' && runInAction(() => this.restore(result.blob, legacy))) {
+			this.finishLoad();
 			return;
 		}
 		runInAction(() => this.migrate(legacy));
 		this.finishLoad();
 	}
 
-	private restore(blob: string): boolean {
+	private retryLoad(): void {
+		this.loadFailures += 1;
+		if (this.loadFailures >= LOAD_ATTEMPTS) {
+			this.api.reportLoadFailed();
+			return;
+		}
+		window.setTimeout(() => void this.load(), LOAD_RETRY_MS);
+	}
+
+	private readLegacySet(set: DesktopStripLegacySet, taken: Set<string>): LegacyTabs {
+		const parsed = set.value === null ? null : parseJson(set.value);
+		const stored = readStoredTabSet(parsed, DESKTOP_TABS_MAX_LOCATION_TABS, () => set.accountRef);
+		const tabs = stored.tabs.filter((tab) => !taken.has(tab.id));
+		if (tabs.length === 0) {
+			tabs.push({
+				id: crypto.randomUUID(),
+				accountRef: set.accountRef,
+				route: set.lastRoute ?? HOME_ROUTE,
+				back: [],
+				forward: [],
+				pinned: false,
+				groupId: null,
+			});
+		}
+		for (const tab of tabs) taken.add(tab.id);
+		const target =
+			parsed !== null && typeof parsed === 'object' ? (parsed as Record<string, unknown>).newTabTarget : null;
+		return {
+			tabs,
+			groups: stored.groups,
+			split: stored.split,
+			activeId: tabs.find((tab) => tab.id === stored.activeId)?.id ?? tabs[0].id,
+			newTabTarget: isDesktopTabsNewTabTarget(target) ? target : null,
+		};
+	}
+
+	private restore(blob: string, legacy: DesktopStripLegacy): boolean {
 		const record = parseJson(blob);
 		if (typeof record !== 'object' || record === null) return false;
 		const data = record as Record<string, unknown>;
 		const signedIn = this.signedIn();
+		const mirrors = readMirrorHashes(data.mirrors);
+		const changed = legacy.sets.filter(
+			(set) => signedIn.has(set.accountRef) && mirrors.get(set.accountRef) !== hashText(set.value),
+		);
+		const changedRefs = new Set(changed.map((set) => set.accountRef));
 		const stored = readStoredTabSet(data, Number.POSITIVE_INFINITY, readAccountRef);
-		const tabs = stored.tabs.filter((tab) => tab.accountRef !== null && signedIn.has(tab.accountRef));
-		const kept = new Set(tabs.map((tab) => tab.id));
-		this.model.load({
-			...stored,
-			tabs,
-			split: stored.split !== null && kept.has(stored.split.leftId) ? stored.split : null,
-		});
-		if (isDesktopTabsNewTabTarget(data.newTabTarget)) this.model.setNewTabTarget(data.newTabTarget);
-		for (const entry of Array.isArray(data.tabs) ? data.tabs : []) {
-			const tabRecord = typeof entry === 'object' && entry !== null ? (entry as Record<string, unknown>) : {};
-			const look = readCachedLook(tabRecord.cached);
-			if (typeof tabRecord.id === 'string' && kept.has(tabRecord.id) && look !== null) {
-				this.cached.set(tabRecord.id, look);
+		const blobTabs = stored.tabs.filter((tab) => tab.accountRef !== null && signedIn.has(tab.accountRef));
+		const unchanged = new Set(
+			blobTabs.flatMap((tab) => (tab.accountRef !== null && changedRefs.has(tab.accountRef) ? [] : [tab.id])),
+		);
+		const taken = new Set(unchanged);
+		const migrated = new Map(changed.map((set) => [set.accountRef, this.readLegacySet(set, taken)]));
+		const placed = new Set<string>();
+		const tabs: Array<LocationTab> = [];
+		for (const tab of blobTabs) {
+			const accountRef = tab.accountRef as string;
+			const replacement = migrated.get(accountRef);
+			if (replacement === undefined) tabs.push(tab);
+			else if (!placed.has(accountRef)) {
+				placed.add(accountRef);
+				tabs.push(...replacement.tabs);
 			}
+		}
+		const groups = [...stored.groups];
+		for (const [accountRef, replacement] of migrated) {
+			if (!placed.has(accountRef)) tabs.push(...replacement.tabs);
+			for (const group of replacement.groups)
+				if (!groups.some((existing) => existing.id === group.id)) groups.push(group);
+			this.lastActiveByAccount.set(accountRef, replacement.activeId);
 		}
 		const lastActive = data.lastActiveByAccount;
 		if (typeof lastActive === 'object' && lastActive !== null) {
 			for (const [accountRef, tabId] of Object.entries(lastActive)) {
 				const tab = tabs.find((candidate) => candidate.id === tabId);
-				if (tab?.accountRef === accountRef) this.lastActiveByAccount.set(accountRef, tab.id);
+				if (!changedRefs.has(accountRef) && tab?.accountRef === accountRef) {
+					this.lastActiveByAccount.set(accountRef, tab.id);
+				}
+			}
+		}
+		const kept = new Set(tabs.map((tab) => tab.id));
+		const focused = legacy.lastFocused === null ? undefined : this.lastActiveByAccount.get(legacy.lastFocused);
+		this.model.load({
+			tabs,
+			groups,
+			split: stored.split !== null && kept.has(stored.split.leftId) ? stored.split : null,
+			activeId: stored.activeId !== null && kept.has(stored.activeId) ? stored.activeId : (focused ?? null),
+		});
+		if (isDesktopTabsNewTabTarget(data.newTabTarget)) this.model.setNewTabTarget(data.newTabTarget);
+		for (const entry of Array.isArray(data.tabs) ? data.tabs : []) {
+			const tabRecord = typeof entry === 'object' && entry !== null ? (entry as Record<string, unknown>) : {};
+			const look = readCachedLook(tabRecord.cached);
+			if (typeof tabRecord.id === 'string' && unchanged.has(tabRecord.id) && look !== null) {
+				this.cached.set(tabRecord.id, look);
 			}
 		}
 		return true;
@@ -308,37 +412,21 @@ export class StripStore {
 
 	private migrate(legacy: DesktopStripLegacy): void {
 		const signedIn = this.signedIn();
+		const taken = new Set<string>();
 		const tabs: Array<LocationTab> = [];
 		const groups: Array<TabGroup> = [];
 		let split: StoredTabSet['split'] = null;
 		let activeId: string | null = null;
 		for (const set of legacy.sets) {
 			if (!signedIn.has(set.accountRef)) continue;
-			const parsed = set.value === null ? null : parseJson(set.value);
-			const stored = readStoredTabSet(parsed, DESKTOP_TABS_MAX_LOCATION_TABS, () => set.accountRef);
-			const fresh = stored.tabs.filter((tab) => !tabs.some((existing) => existing.id === tab.id));
-			if (fresh.length === 0) {
-				const tab: LocationTab = {
-					id: crypto.randomUUID(),
-					accountRef: set.accountRef,
-					route: set.lastRoute ?? HOME_ROUTE,
-					back: [],
-					forward: [],
-					pinned: false,
-					groupId: null,
-				};
-				fresh.push(tab);
-			}
-			tabs.push(...fresh);
-			for (const group of stored.groups) if (!groups.some((existing) => existing.id === group.id)) groups.push(group);
-			const active = fresh.find((tab) => tab.id === stored.activeId)?.id ?? fresh[0].id;
-			this.lastActiveByAccount.set(set.accountRef, active);
+			const migrated = this.readLegacySet(set, taken);
+			tabs.push(...migrated.tabs);
+			for (const group of migrated.groups) if (!groups.some((existing) => existing.id === group.id)) groups.push(group);
+			this.lastActiveByAccount.set(set.accountRef, migrated.activeId);
 			if (set.accountRef !== legacy.lastFocused) continue;
-			activeId = active;
-			split = stored.split;
-			const target =
-				parsed !== null && typeof parsed === 'object' ? (parsed as Record<string, unknown>).newTabTarget : null;
-			if (isDesktopTabsNewTabTarget(target)) this.model.setNewTabTarget(target);
+			activeId = migrated.activeId;
+			split = migrated.split;
+			if (migrated.newTabTarget !== null) this.model.setNewTabTarget(migrated.newTabTarget);
 		}
 		this.model.load({tabs, groups, split, activeId});
 	}
@@ -353,17 +441,17 @@ export class StripStore {
 		this.saveNow();
 	}
 
-	private bringForward({accountRef, tabId}: PendingFocus): void {
+	private bringForward({accountRef, tabId, adopt}: PendingFocus): void {
 		const tab = tabId === null ? undefined : this.model.tabs.find((candidate) => candidate.id === tabId);
 		if (tab !== undefined && tab.accountRef === accountRef) {
 			this.lastShownTabId = tab.id;
 			this.model.adopt(tab.id);
 			return;
 		}
-		this.showAccount(accountRef);
+		this.showAccount(accountRef, adopt);
 	}
 
-	private showAccount(accountRef: string): void {
+	private showAccount(accountRef: string, adopt = false): void {
 		if (this.account(accountRef) === undefined) return;
 		const tabs = this.model.accountTabs(accountRef);
 		const remembered = this.lastActiveByAccount.get(accountRef);
@@ -377,35 +465,36 @@ export class StripStore {
 		if (id === undefined) return;
 		this.lastShownTabId = id;
 		this.model.adopt(id);
-		this.showActive();
+		this.showActive(adopt);
 	}
 
-	private showActive(): void {
+	private showActive(adopt = false): void {
 		const tab = this.model.activeTab;
 		if (!this.loaded || tab === null || tab.accountRef === null) return;
 		this.lastShownTabId = tab.id;
 		this.lastShowFocus = this.focus;
-		this.api.show({accountRef: tab.accountRef, tabId: tab.id, route: tab.route, split: null, focus: this.focus});
+		this.api.show({accountRef: tab.accountRef, tabId: tab.id, route: tab.route, split: null, focus: this.focus, adopt});
 	}
 
 	private accountFocused({accountRef, focus}: DesktopStripAccountFocus): void {
 		this.focus = Math.max(this.focus, focus);
 		if (!this.loaded) {
-			this.pendingFocus = {accountRef, tabId: null};
+			this.pendingFocus = {accountRef, tabId: null, adopt: false};
 			return;
 		}
 		this.showAccount(accountRef);
 	}
 
-	private front({accountRef, tabId, focus}: DesktopStripFront): void {
+	private front({accountRef, tabId, focus, adopt}: DesktopStripFront): void {
 		this.focus = Math.max(this.focus, focus);
 		if (accountRef === null) return;
+		const pending = {accountRef, tabId, adopt: adopt === true};
 		if (!this.loaded) {
-			this.pendingFocus = {accountRef, tabId};
+			this.pendingFocus = pending;
 			return;
 		}
 		if (this.lastShowFocus >= focus) return;
-		this.bringForward({accountRef, tabId});
+		this.bringForward(pending);
 	}
 
 	private accountRemoved(accountRef: string): void {
@@ -519,6 +608,9 @@ export class StripStore {
 			activeId: this.model.activeId,
 			newTabTarget: this.model.newTabTarget,
 			lastActiveByAccount: Object.fromEntries(this.lastActiveByAccount),
+			mirrors: Object.fromEntries(
+				[...this.signedIn()].map((accountRef) => [accountRef, hashText(this.mirrorValue(accountRef))]),
+			),
 		});
 	}
 
@@ -531,14 +623,14 @@ export class StripStore {
 		if (this.saveTimer !== null) window.clearTimeout(this.saveTimer);
 		this.saveTimer = null;
 		if (!this.loaded) return;
-		const blob = this.serialize(true);
-		this.api.save(byteLength(blob) <= DESKTOP_STRIP_BLOB_MAX_BYTES ? blob : this.serialize(false));
 		for (const accountRef of this.signedIn()) {
 			const value = this.mirrorValue(accountRef);
 			if (this.mirrored.get(accountRef) === value) continue;
 			this.mirrored.set(accountRef, value);
 			this.api.mirror(accountRef, value);
 		}
+		const blob = this.serialize(true);
+		this.api.save(byteLength(blob) <= DESKTOP_STRIP_BLOB_MAX_BYTES ? blob : this.serialize(false));
 	}
 
 	private emptyMirrorValue(accountRef: string): string {

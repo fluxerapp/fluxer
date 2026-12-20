@@ -151,7 +151,7 @@ function readShowTab(value: unknown): DesktopTabsShowTab | null {
 	if (typeof record.tabId !== 'string' || typeof record.route !== 'string' || !record.route.startsWith('/')) {
 		return null;
 	}
-	return {tabId: record.tabId, route: record.route, split: readSplitPair(record.split)};
+	return {tabId: record.tabId, route: record.route, split: readSplitPair(record.split), adopt: record.adopt === true};
 }
 
 function readTabListEntry(value: unknown): DesktopTabsTabListEntry | null {

@@ -57,6 +57,14 @@ function reportShown(bridge: DesktopTabsAPI, tabId: string): void {
 
 function showTab(bridge: DesktopTabsAPI, show: DesktopTabsShowTab): void {
 	shownTabId = show.tabId;
+	if (show.adopt === true) {
+		expectedRoute = null;
+		pendingShown = null;
+		const path = RouterUtils.getCurrentPath();
+		if (path !== show.route) bridge.reportTabRoute?.({tabId: show.tabId, path, cause: 'push'});
+		reportShown(bridge, show.tabId);
+		return;
+	}
 	if (RouterUtils.getCurrentPath() === show.route) {
 		expectedRoute = null;
 		pendingShown = null;

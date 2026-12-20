@@ -104,6 +104,7 @@ export const DESKTOP_STRIP_CHANNELS = Object.freeze({
 	flushDone: 'desktop-strip:flush-done',
 	tabList: 'desktop-strip:tab-list',
 	quickSwitcher: 'desktop-strip:quick-switcher',
+	loadFailed: 'desktop-strip:load-failed',
 } as const);
 
 export const DESKTOP_OVERLAY_CHANNELS = Object.freeze({
@@ -288,6 +289,7 @@ export interface DesktopTabsShowTab {
 	readonly tabId: string;
 	readonly route: string;
 	readonly split: DesktopTabsSplitPair | null;
+	readonly adopt?: boolean;
 }
 
 export type DesktopTabsRouteCause = 'expected' | 'pop' | 'push';
@@ -532,6 +534,7 @@ export interface DesktopStripFront {
 	readonly accountRef: string | null;
 	readonly tabId: string | null;
 	readonly focus: number;
+	readonly adopt?: boolean;
 }
 
 export interface DesktopStripDescriptors extends DesktopTabDescriptorBatch {
@@ -609,6 +612,7 @@ export interface DesktopStripAPI {
 	downloadAction: (action: DesktopStripDownloadAction, id: string | null) => void;
 	setTabList: (accountRef: string, list: DesktopTabsTabList) => void;
 	openQuickSwitcher: (accountRef: string) => void;
+	reportLoadFailed: () => void;
 }
 
 export interface DesktopOverlayMenuItem {

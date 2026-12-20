@@ -752,7 +752,12 @@ export class AccountViewRegistry implements TabsViewLookup {
 			(route, delivery) => delivery.route ?? route,
 			null,
 		);
-		const show: DesktopTabsShowTab = {tabId: request.tabId, route: heldRoute ?? request.route, split: request.split};
+		const show: DesktopTabsShowTab = {
+			tabId: request.tabId,
+			route: heldRoute ?? request.route,
+			split: request.split,
+			adopt: heldRoute === null && request.adopt === true,
+		};
 		if (heldRoute !== null) {
 			this.strip?.tabRoute({accountRef: request.accountRef, tabId: request.tabId, path: heldRoute, cause: 'push'});
 		}
@@ -827,6 +832,10 @@ export class AccountViewRegistry implements TabsViewLookup {
 			},
 			setTabList: (accountRef, list) => this.setStripTabList(accountRef, list),
 			openQuickSwitcher: (accountRef) => this.openStripQuickSwitcher(accountRef),
+			loadFailed: () => {
+				log.warn('The tab strip could not read the saved tabs, going back to tabs per account');
+				void this.dropGlobalStrip();
+			},
 		});
 		frame.setStripEnabled(true);
 	}
@@ -2267,11 +2276,11 @@ export class AccountViewRegistry implements TabsViewLookup {
 		if (entry.stripShowWait !== null) clearTimeout(entry.stripShowWait);
 		entry.stripShowWait = setTimeout(() => {
 			log.warn('The tab strip did not show a tab in time, delivering to the account view');
-			const routeHeld = entry.deferredDeliveries.some((delivery) => delivery.route !== null);
+			const delivered = entry.deferredDeliveries.length > 0;
 			this.endStripShowWait(entry);
-			if (!routeHeld || entry !== this.active) return;
+			if (!delivered || entry !== this.active) return;
 			this.stripFocus += 1;
-			this.strip?.sendFront();
+			this.strip?.sendFront(true);
 		}, STRIP_SHOW_WAIT_MS);
 	}
 

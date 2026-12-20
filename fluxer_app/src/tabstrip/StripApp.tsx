@@ -58,7 +58,11 @@ const VOICE_TICK_MS = 1000;
 const MAX_MENTION_COUNT = 99;
 const MAX_CORNER_MENTION_COUNT = 9;
 const BADGED_LABEL_EXTRA_PX = 32;
-const STRIP_FOCUS_SELECTOR = '[role="tab"]';
+const STRIP_FOCUS_SELECTOR = '[role="tab"], [data-group-chip]';
+const STRIP_TAB_STOP_SELECTOR = 'button:not([tabindex="-1"]):not(:disabled), [role="tab"][tabindex="0"]';
+const RING_OFFSET = 2;
+const CUT_MIN_VISIBLE_PX = 32;
+const CUT_HIDDEN_PX = 16;
 
 function fill(template: string, values: Readonly<Record<string, string>>): string {
 	return template.replace(/\{(\w+)\}/gu, (match, name: string) => values[name] ?? match);
@@ -191,7 +195,7 @@ const StripTab = observer(function StripTab({store, tab, position, iconOnly}: St
 	const close = () => store.closeTab(tab.id);
 	const badged = store.showsAccounts && account !== undefined;
 	return (
-		<FocusRing offset={-2} data-flx="tabstrip.strip-app.tab.focus-ring">
+		<FocusRing offset={RING_OFFSET} data-flx="tabstrip.strip-app.tab.focus-ring">
 			<div
 				role="tab"
 				tabIndex={active ? 0 : -1}
@@ -308,31 +312,33 @@ const StripGroupChip = observer(function StripGroupChip({
 	const name = group.name === '' ? i18n._(UNNAMED_GROUP_DESCRIPTOR) : group.name;
 	const count = store.model.groupTabs(group.id).length;
 	return (
-		<button
-			type="button"
-			tabIndex={-1}
-			className={clsx(styles.groupChip, colorStyles.color, group.name === '' && styles.groupChipUnnamed)}
-			aria-expanded={!group.collapsed}
-			aria-label={i18n._(GROUP_LABEL_DESCRIPTOR, {name, count})}
-			onClick={() => store.model.toggleGroupCollapsed(group.id)}
-			data-group-color={group.color}
-			data-group-chip=""
-			data-flx="tabstrip.strip-app.group-chip"
-		>
-			{group.name === '' ? (
-				<span className={styles.groupDot} data-flx="tabstrip.strip-app.group-chip.dot" />
-			) : (
-				<span className={styles.groupName} dir="auto" data-flx="tabstrip.strip-app.group-chip.name">
-					{group.name}
-				</span>
-			)}
-			<CaretDownIcon
-				size={10}
-				weight="bold"
-				className={clsx(styles.groupCaret, group.collapsed && styles.groupCaretCollapsed)}
-				data-flx="tabstrip.strip-app.group-chip.caret"
-			/>
-		</button>
+		<FocusRing offset={RING_OFFSET} data-flx="tabstrip.strip-app.group-chip.focus-ring">
+			<button
+				type="button"
+				tabIndex={-1}
+				className={clsx(styles.groupChip, colorStyles.color, group.name === '' && styles.groupChipUnnamed)}
+				aria-expanded={!group.collapsed}
+				aria-label={i18n._(GROUP_LABEL_DESCRIPTOR, {name, count})}
+				onClick={() => store.model.toggleGroupCollapsed(group.id)}
+				data-group-color={group.color}
+				data-group-chip=""
+				data-flx="tabstrip.strip-app.group-chip"
+			>
+				{group.name === '' ? (
+					<span className={styles.groupDot} data-flx="tabstrip.strip-app.group-chip.dot" />
+				) : (
+					<span className={styles.groupName} dir="auto" data-flx="tabstrip.strip-app.group-chip.name">
+						{group.name}
+					</span>
+				)}
+				<CaretDownIcon
+					size={10}
+					weight="bold"
+					className={clsx(styles.groupCaret, group.collapsed && styles.groupCaretCollapsed)}
+					data-flx="tabstrip.strip-app.group-chip.caret"
+				/>
+			</button>
+		</FocusRing>
 	);
 });
 
@@ -347,7 +353,7 @@ const PendingTab = observer(function PendingTab({
 }) {
 	const label = (store.state as DesktopStripState).labels.signIn;
 	return (
-		<FocusRing offset={-2} data-flx="tabstrip.strip-app.pending.focus-ring">
+		<FocusRing offset={RING_OFFSET} data-flx="tabstrip.strip-app.pending.focus-ring">
 			<div
 				role="tab"
 				tabIndex={account.selected ? 0 : -1}
@@ -441,6 +447,67 @@ function moveFocus(container: HTMLElement | null, move: 1 | -1 | 'first' | 'last
 	if (index !== -1) tabs[(index + move + tabs.length) % tabs.length]?.focus();
 }
 
+function hasTabStop(root: HTMLElement, from: Element, backward: boolean): boolean {
+	const side = backward ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+	return Array.from(root.querySelectorAll(STRIP_TAB_STOP_SELECTOR)).some(
+		(stop) => stop !== from && !stop.contains(from) && (from.compareDocumentPosition(stop) & side) !== 0,
+	);
+}
+
+function keptLabelled(
+	tabs: ReadonlyArray<LocationTab>,
+	activeId: string | null,
+	layout: TabLayout,
+	previous: ReadonlySet<string>,
+): ReadonlySet<string> {
+	const activeIndex = tabs.findIndex((tab) => tab.id === activeId);
+	if (layout.fit === 'full' || activeIndex === -1) return labelledTabIds(tabs, activeId, layout);
+	const kept = tabs.flatMap((tab, index) => (tab.id !== activeId && previous.has(tab.id) ? [{id: tab.id, index}] : []));
+	const dropOrder = [...kept].sort((left, right) => {
+		const leftAfter = left.index > activeIndex;
+		const rightAfter = right.index > activeIndex;
+		if (leftAfter !== rightAfter) return leftAfter ? -1 : 1;
+		return Math.abs(right.index - activeIndex) - Math.abs(left.index - activeIndex);
+	});
+	const labelled = new Set(
+		dropOrder.slice(Math.max(0, kept.length - layout.labelledInactive)).map((entry) => entry.id),
+	);
+	for (const id of labelledTabIds(tabs, activeId, {fit: 'compact', labelledInactive: tabs.length})) {
+		if (labelled.size >= layout.labelledInactive) break;
+		labelled.add(id);
+	}
+	return labelled;
+}
+
+function trimOverflow(tablist: HTMLElement, rtl: boolean): void {
+	tablist.style.maxWidth = '';
+	const width = tablist.clientWidth;
+	if (tablist.scrollWidth <= width + 1) return;
+	const bounds = tablist.getBoundingClientRect();
+	const scrolled = rtl ? -tablist.scrollLeft : tablist.scrollLeft;
+	const edge = scrolled + width;
+	const spans = Array.from(tablist.children).map((item) => {
+		const rect = item.getBoundingClientRect();
+		const start = (rtl ? bounds.right - rect.right : rect.left - bounds.left) + scrolled;
+		return {start, end: start + rect.width};
+	});
+	const cut = spans.findIndex((span) => span.start < edge && span.end > edge);
+	const before = spans[cut - 1];
+	if (cut < 1 || before === undefined || edge - spans[cut].start >= CUT_MIN_VISIBLE_PX) return;
+	const target = Math.min(
+		before.end - CUT_HIDDEN_PX / 2,
+		Math.max(before.start + CUT_MIN_VISIBLE_PX, before.end - CUT_HIDDEN_PX),
+	);
+	if (target <= scrolled) return;
+	tablist.style.maxWidth = `${width - (edge - target)}px`;
+}
+
+function revealItem(target: EventTarget): void {
+	if (target instanceof HTMLElement && target.matches(STRIP_FOCUS_SELECTOR)) {
+		target.scrollIntoView({block: 'nearest', inline: 'nearest'});
+	}
+}
+
 export const StripApp = observer(function StripApp({
 	store,
 	api,
@@ -454,6 +521,7 @@ export const StripApp = observer(function StripApp({
 	const addRef = useRef<HTMLButtonElement>(null);
 	const [layout, setLayout] = useState<TabLayout>({fit: 'full', labelledInactive: 0});
 	const [fade, setFade] = useState<OverflowFade>('none');
+	const labelledRef = useRef<ReadonlySet<string>>(new Set());
 	const state = store.state;
 	const model = store.model;
 	const items = model.stripItems;
@@ -465,6 +533,7 @@ export const StripApp = observer(function StripApp({
 		.join(' ');
 	const tabCount = tabs.length + (pending === undefined ? 0 : 1);
 	const badged = store.showsAccounts;
+	const rtl = state?.direction === 'rtl';
 	useEffect(() => {
 		if (state === null) return;
 		const root = document.documentElement;
@@ -519,27 +588,36 @@ export const StripApp = observer(function StripApp({
 			setLayout((current) =>
 				current.fit === next.fit && current.labelledInactive === next.labelledInactive ? current : next,
 			);
+			trimOverflow(tablist, rtl);
 			setFade(readOverflowFade(tablist));
 		};
+		const onScroll = () => setFade(readOverflowFade(tablist));
 		measure();
 		const observer = new ResizeObserver(measure);
 		observer.observe(root);
-		tablist.addEventListener('scroll', measure, {passive: true});
+		tablist.addEventListener('scroll', onScroll, {passive: true});
 		return () => {
 			observer.disconnect();
-			tablist.removeEventListener('scroll', measure);
+			tablist.removeEventListener('scroll', onScroll);
 		};
-	}, [tabCount, orderKey, badged, store.loaded, state?.navigationBar, state?.windowControls]);
+	}, [tabCount, orderKey, badged, rtl, store.loaded, state?.navigationBar, state?.windowControls]);
 	useLayoutEffect(() => {
 		if (activeId === null) return;
 		tabsRef.current
 			?.querySelector(`[data-tab-id="${CSS.escape(activeId)}"]`)
 			?.scrollIntoView({block: 'nearest', inline: 'nearest'});
 	}, [activeId, layout]);
+	const labelled = keptLabelled(tabs, activeId, layout, labelledRef.current);
+	useLayoutEffect(() => {
+		labelledRef.current = activeId === null ? labelled : new Set([...labelled, activeId]);
+		const tablist = tabsRef.current;
+		if (tablist === null) return;
+		trimOverflow(tablist, rtl);
+		setFade(readOverflowFade(tablist));
+	});
 	if (state === null) {
 		return <div className={styles.strip} data-flx="tabstrip.strip-app.loading" />;
 	}
-	const labelled = labelledTabIds(tabs, activeId, layout);
 	const atCap = model.atCap;
 	const mac = state.platform === 'darwin';
 	return (
@@ -547,6 +625,15 @@ export const StripApp = observer(function StripApp({
 			ref={rootRef}
 			role="group"
 			className={clsx(styles.strip, mac && (state.railVisible ? styles.macBesideRail : styles.macInset))}
+			onKeyDown={(event) => {
+				const root = rootRef.current;
+				if (root === null) return;
+				const leaves =
+					event.key === 'Escape' || (event.key === 'Tab' && !hasTabStop(root, event.target as Element, event.shiftKey));
+				if (!leaves) return;
+				event.preventDefault();
+				api.returnFocus();
+			}}
 			onDoubleClick={(event) => {
 				if (state.platform === 'darwin' || (event.target as Element).closest('button, [role="tab"]') !== null) return;
 				api.windowControl('maximize');
@@ -558,28 +645,30 @@ export const StripApp = observer(function StripApp({
 					<>
 						{state.navigationBar && (
 							<div className={styles.navGroup} data-flx="tabstrip.strip-app.nav">
-								<button
-									type="button"
-									tabIndex={-1}
-									className={styles.navButton}
-									disabled={!model.canGoBack()}
-									aria-label={i18n._(BACK_DESCRIPTOR)}
-									onClick={model.goBack}
-									data-flx="tabstrip.strip-app.back"
-								>
-									<ArrowLeftIcon size={16} weight="bold" data-flx="tabstrip.strip-app.back-icon" />
-								</button>
-								<button
-									type="button"
-									tabIndex={-1}
-									className={styles.navButton}
-									disabled={!model.canGoForward()}
-									aria-label={i18n._(FORWARD_DESCRIPTOR)}
-									onClick={model.goForward}
-									data-flx="tabstrip.strip-app.forward"
-								>
-									<ArrowRightIcon size={16} weight="bold" data-flx="tabstrip.strip-app.forward-icon" />
-								</button>
+								<FocusRing offset={RING_OFFSET} data-flx="tabstrip.strip-app.back.focus-ring">
+									<button
+										type="button"
+										className={styles.navButton}
+										disabled={!model.canGoBack()}
+										aria-label={i18n._(BACK_DESCRIPTOR)}
+										onClick={model.goBack}
+										data-flx="tabstrip.strip-app.back"
+									>
+										<ArrowLeftIcon size={16} weight="bold" data-flx="tabstrip.strip-app.back-icon" />
+									</button>
+								</FocusRing>
+								<FocusRing offset={RING_OFFSET} data-flx="tabstrip.strip-app.forward.focus-ring">
+									<button
+										type="button"
+										className={styles.navButton}
+										disabled={!model.canGoForward()}
+										aria-label={i18n._(FORWARD_DESCRIPTOR)}
+										onClick={model.goForward}
+										data-flx="tabstrip.strip-app.forward"
+									>
+										<ArrowRightIcon size={16} weight="bold" data-flx="tabstrip.strip-app.forward-icon" />
+									</button>
+								</FocusRing>
 							</div>
 						)}
 						<div
@@ -588,6 +677,7 @@ export const StripApp = observer(function StripApp({
 							aria-label={i18n._(TABS_LABEL_DESCRIPTOR)}
 							className={styles.tabs}
 							data-overflow-fade={fade}
+							onFocus={(event) => revealItem(event.target)}
 							onWheel={(event) => {
 								const tablist = event.currentTarget;
 								if (event.deltaX !== 0 || tablist.scrollWidth <= tablist.clientWidth) return;
@@ -599,7 +689,6 @@ export const StripApp = observer(function StripApp({
 								else if (event.key === (rtl ? 'ArrowRight' : 'ArrowLeft')) moveFocus(tabsRef.current, -1);
 								else if (event.key === 'Home') moveFocus(tabsRef.current, 'first');
 								else if (event.key === 'End') moveFocus(tabsRef.current, 'last');
-								else if (event.key === 'Escape' || event.key === 'Tab') api.returnFocus();
 								else return;
 								event.preventDefault();
 							}}
@@ -629,22 +718,23 @@ export const StripApp = observer(function StripApp({
 							)}
 						</div>
 						<span className={styles.addSlot} data-flx="tabstrip.strip-app.add-slot">
-							<button
-								ref={addRef}
-								type="button"
-								tabIndex={-1}
-								className={styles.navButton}
-								disabled={atCap}
-								aria-label={
-									atCap
-										? i18n._(TAB_CAP_TOOLTIP_DESCRIPTOR, {count: DESKTOP_TABS_MAX_GLOBAL_TABS})
-										: i18n._(NEW_TAB_DESCRIPTOR)
-								}
-								onClick={store.newTab}
-								data-flx="tabstrip.strip-app.new-tab"
-							>
-								<PlusIcon size={16} weight="bold" data-flx="tabstrip.strip-app.new-tab-icon" />
-							</button>
+							<FocusRing offset={RING_OFFSET} data-flx="tabstrip.strip-app.new-tab.focus-ring">
+								<button
+									ref={addRef}
+									type="button"
+									className={styles.navButton}
+									disabled={atCap}
+									aria-label={
+										atCap
+											? i18n._(TAB_CAP_TOOLTIP_DESCRIPTOR, {count: DESKTOP_TABS_MAX_GLOBAL_TABS})
+											: i18n._(NEW_TAB_DESCRIPTOR)
+									}
+									onClick={store.newTab}
+									data-flx="tabstrip.strip-app.new-tab"
+								>
+									<PlusIcon size={16} weight="bold" data-flx="tabstrip.strip-app.new-tab-icon" />
+								</button>
+							</FocusRing>
 						</span>
 					</>
 				)}
