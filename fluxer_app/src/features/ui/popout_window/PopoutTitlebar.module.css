@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 
 .titlebar {
+	--native-titlebar-unit: 1px;
 	display: flex;
 	align-items: center;
 	flex: 0 0 auto;
