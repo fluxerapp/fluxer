@@ -42413,7 +42413,7 @@ msgid "This handoff code has expired. Generate a new one to continue."
 msgstr "Ta koda za prenos je potekla. Za nadaljevanje ustvari novo."
 
 #: src/features/messaging/commands/FavoritesCommands.tsx
-msgid "This hides Favorite channels everywhere, including its buttons and menu items. Your favorite channels aren't removed, and you can turn this back on in <0>{favoritesSettingsPath}</0>."
+msgid "This hides the Favorite channels list and its buttons and menu items everywhere. Your favorite channels aren't removed, and you can turn this back on in <0>{favoritesSettingsPath}</0>."
 msgstr ""
 
 #. Error on a branding image field in the setup wizard when the image was uploaded but loading it from the server failed. "Continue" is the label of the button that saves the step.
@@ -50315,7 +50315,7 @@ msgid "Your pending billing change has been canceled."
 msgstr "Načrtovana sprememba obračunavanja je preklicana."
 
 #: src/features/expressions/components/FavoritesWelcomeSection.tsx
-msgid "Your personal space for quick access to channels, DMs, and groups you love. Select the star at the top of any channel to add it here."
+msgid "Your personal space for quick access to channels, DMs and group DMs you love. Select the star at the top of any channel or DM to add it here."
 msgstr ""
 
 #: src/features/expressions/components/FavoritesWelcomeSection.tsx

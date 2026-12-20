@@ -343,7 +343,7 @@ export function buildCandidateSets(i18n: I18n): CandidateSets {
 			title: i18n._(favoriteChannelsDescriptor()),
 			subtitle: undefined,
 			virtualGuildType: 'favorites',
-			searchValues: ['Favorites', 'Fav', 'Starred', FAVORITES_GUILD_ID],
+			searchValues: ['Favorites', 'Fav', FAVORITES_GUILD_ID],
 			sortWeight: Date.now(),
 		});
 	}

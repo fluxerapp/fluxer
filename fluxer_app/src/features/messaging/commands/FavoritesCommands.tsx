@@ -28,7 +28,7 @@ export function confirmHideFavorites(onConfirm: (() => void) | undefined, i18n: 
 				description={
 					<div data-flx="messaging.favorites-commands.confirm-hide-favorites.div">
 						<Trans>
-							This hides Favorite channels everywhere, including its buttons and menu items. Your favorite channels
+							This hides the Favorite channels list and its buttons and menu items everywhere. Your favorite channels
 							aren't removed, and you can turn this back on in{' '}
 							<strong data-flx="messaging.favorites-commands.confirm-hide-favorites.strong">
 								{favoritesSettingsPath}

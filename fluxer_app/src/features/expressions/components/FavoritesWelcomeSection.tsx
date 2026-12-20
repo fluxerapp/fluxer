@@ -38,8 +38,8 @@ export const FavoritesWelcomeSection = observer(() => {
 						</Trans>
 					) : (
 						<Trans>
-							Your personal space for quick access to channels, DMs, and groups you love. Select the star at the top of
-							any channel to add it here.
+							Your personal space for quick access to channels, DMs and group DMs you love. Select the star at the top
+							of any channel or DM to add it here.
 						</Trans>
 					)}
 				</p>
