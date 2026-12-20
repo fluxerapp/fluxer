@@ -86,6 +86,8 @@ html[dir='rtl'] .submenuCaret {
 	color: var(--overlay-text);
 	font: inherit;
 	font-size: 13px;
+	font-weight: 400;
+	line-height: 18px;
 	outline: none;
 }
 
@@ -240,7 +242,7 @@ html[dir='rtl'] .submenuCaret {
 	top: 36px;
 	z-index: 3;
 	box-sizing: border-box;
-	max-width: 280px;
+	max-width: 190px;
 	padding: 7px 10px;
 	background: var(--overlay-surface);
 	border: 1px solid var(--overlay-separator);
@@ -249,14 +251,11 @@ html[dir='rtl'] .submenuCaret {
 	color: var(--overlay-text);
 	font-size: 13px;
 	font-weight: 500;
-	line-height: 16px;
+	line-height: 18px;
+	text-align: center;
+	white-space: normal;
+	word-break: break-word;
 	pointer-events: none;
-}
-
-.tooltipLine {
-	overflow: hidden;
-	white-space: nowrap;
-	text-overflow: ellipsis;
 }
 
 .tooltipSecondary {

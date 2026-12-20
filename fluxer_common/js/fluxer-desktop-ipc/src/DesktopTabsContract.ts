@@ -605,7 +605,7 @@ export interface DesktopStripAPI {
 	load: () => Promise<DesktopStripLoadResult>;
 	save: (blob: string) => void;
 	readLegacy: () => Promise<DesktopStripLegacy>;
-	mirror: (accountRef: string, value: string) => void;
+	mirror: (accountRef: string, value: string) => Promise<boolean>;
 	reportClosable: (closable: boolean) => void;
 	windowControl: (control: DesktopStripWindowControl) => void;
 	focusAccount: (railId: string) => void;

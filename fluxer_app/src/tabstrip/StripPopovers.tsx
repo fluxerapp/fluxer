@@ -586,7 +586,7 @@ function TooltipView({
 			{tooltip.lines.map((line, index) => (
 				<div
 					key={`${index.toString()}-${line}`}
-					className={clsx(styles.tooltipLine, index > 0 && styles.tooltipSecondary)}
+					className={index > 0 ? styles.tooltipSecondary : undefined}
 					dir="auto"
 					data-flx="tabstrip.strip-popovers.tooltip.line"
 				>

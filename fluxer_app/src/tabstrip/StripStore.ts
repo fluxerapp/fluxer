@@ -136,10 +136,14 @@ function hashText(value: string | null): string {
 	return `${(second >>> 0).toString(36)}.${(first >>> 0).toString(36)}`;
 }
 
-function readMirrorHashes(value: unknown): ReadonlyMap<string, string> {
+function readMirrorHashes(value: unknown): ReadonlyMap<string, ReadonlySet<string>> {
 	if (typeof value !== 'object' || value === null) return new Map();
 	return new Map(
-		Object.entries(value).flatMap(([accountRef, hash]) => (typeof hash === 'string' ? [[accountRef, hash]] : [])),
+		Object.entries(value).flatMap(([accountRef, hashes]) =>
+			Array.isArray(hashes)
+				? [[accountRef, new Set(hashes.filter((hash): hash is string => typeof hash === 'string'))]]
+				: [],
+		),
 	);
 }
 
@@ -162,7 +166,8 @@ export class StripStore {
 	private quickSwitcherTabId: string | null = null;
 	private saveTimer: number | null = null;
 	private loadFailures = 0;
-	private readonly mirrored = new Map<string, string>();
+	private readonly mirrored = new Map<string, string | null>();
+	private readonly mirroring = new Map<string, Set<string>>();
 	private readonly tabLists = new Map<string, string>();
 	private readonly emptyTabIds = new Map<string, string>();
 
@@ -185,6 +190,7 @@ export class StripStore {
 			| 'saveTimer'
 			| 'loadFailures'
 			| 'mirrored'
+			| 'mirroring'
 			| 'tabLists'
 			| 'emptyTabIds'
 		>(
@@ -203,6 +209,7 @@ export class StripStore {
 				saveTimer: false,
 				loadFailures: false,
 				mirrored: false,
+				mirroring: false,
 				tabLists: false,
 				emptyTabIds: false,
 			},
@@ -392,6 +399,7 @@ export class StripStore {
 			this.retryLoad();
 			return;
 		}
+		for (const set of legacy.sets) this.mirrored.set(set.accountRef, set.value);
 		if (result.status === 'found' && runInAction(() => this.restore(result.blob, legacy))) {
 			this.finishLoad();
 			return;
@@ -443,7 +451,7 @@ export class StripStore {
 		const signedIn = this.signedIn();
 		const mirrors = readMirrorHashes(data.mirrors);
 		const changed = legacy.sets.filter(
-			(set) => signedIn.has(set.accountRef) && mirrors.get(set.accountRef) !== hashText(set.value),
+			(set) => signedIn.has(set.accountRef) && mirrors.get(set.accountRef)?.has(hashText(set.value)) !== true,
 		);
 		const changedRefs = new Set(changed.map((set) => set.accountRef));
 		const stored = readStoredTabSet(data, Number.POSITIVE_INFINITY, readAccountRef);
@@ -624,6 +632,7 @@ export class StripStore {
 		this.lastActiveByAccount.delete(accountRef);
 		this.offline.delete(accountRef);
 		this.mirrored.delete(accountRef);
+		this.mirroring.delete(accountRef);
 		this.tabLists.delete(accountRef);
 		this.emptyTabIds.delete(accountRef);
 		this.saveNow();
@@ -737,7 +746,7 @@ export class StripStore {
 			newTabTarget: this.model.newTabTarget,
 			lastActiveByAccount: Object.fromEntries(this.lastActiveByAccount),
 			mirrors: Object.fromEntries(
-				[...this.signedIn()].map((accountRef) => [accountRef, hashText(this.mirrorValue(accountRef))]),
+				[...this.signedIn()].map((accountRef) => [accountRef, this.mirrorHashes(accountRef)]),
 			),
 		});
 	}
@@ -751,14 +760,32 @@ export class StripStore {
 		if (this.saveTimer !== null) window.clearTimeout(this.saveTimer);
 		this.saveTimer = null;
 		if (!this.loaded) return;
+		const writes: Array<readonly [string, string]> = [];
 		for (const accountRef of this.signedIn()) {
 			const value = this.mirrorValue(accountRef);
-			if (this.mirrored.get(accountRef) === value) continue;
-			this.mirrored.set(accountRef, value);
-			this.api.mirror(accountRef, value);
+			const pending = this.mirroring.get(accountRef) ?? new Set<string>();
+			if (this.mirrored.get(accountRef) === value || pending.has(value)) continue;
+			pending.add(value);
+			this.mirroring.set(accountRef, pending);
+			writes.push([accountRef, value]);
 		}
 		const blob = this.serialize(true);
 		this.api.save(byteLength(blob) <= DESKTOP_STRIP_BLOB_MAX_BYTES ? blob : this.serialize(false));
+		for (const [accountRef, value] of writes) {
+			void this.api.mirror(accountRef, value).then((written) => this.mirrorDone(accountRef, value, written));
+		}
+	}
+
+	private mirrorDone(accountRef: string, value: string, written: boolean): void {
+		const pending = this.mirroring.get(accountRef);
+		if (pending === undefined || !pending.delete(value)) return;
+		if (written) this.mirrored.set(accountRef, value);
+	}
+
+	private mirrorHashes(accountRef: string): ReadonlyArray<string> {
+		const confirmed = this.mirrored.get(accountRef);
+		const hashes = [...(this.mirroring.get(accountRef) ?? [])].map(hashText);
+		return confirmed === undefined ? hashes : [hashText(confirmed), ...hashes];
 	}
 
 	private emptyMirrorValue(accountRef: string): string {

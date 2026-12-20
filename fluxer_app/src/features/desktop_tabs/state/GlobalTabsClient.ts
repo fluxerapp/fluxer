@@ -23,6 +23,7 @@ class GlobalTabList {
 	tabs: ReadonlyArray<DesktopTabsTabListEntry> = [];
 	newTabTarget: NewTabTarget = 'quick_switcher';
 	atCap = false;
+	revision = 0;
 
 	constructor() {
 		makeAutoObservable(this, {}, {autoBind: true});
@@ -32,6 +33,7 @@ class GlobalTabList {
 		this.tabs = list.tabs;
 		this.newTabTarget = list.newTabTarget;
 		this.atCap = list.atCap === true;
+		this.revision += 1;
 	}
 }
 
@@ -128,8 +130,11 @@ export function startGlobalTabsClient(openQuickSwitcher: () => void): void {
 	bridge.onShowTab?.((show) => showTab(bridge, show));
 	bridge.onQuickSwitcher?.(openQuickSwitcher);
 	reaction(
-		() => describeTabs(globalTabList.tabs, namedRouteLabels(i18n)),
-		(batch) => sendDescriptors(bridge, batch),
+		() => ({
+			revision: globalTabList.revision,
+			batch: describeTabs(globalTabList.tabs, namedRouteLabels(i18n)),
+		}),
+		({batch}) => sendDescriptors(bridge, batch),
 		{equals: compareStructural, fireImmediately: true},
 	);
 }

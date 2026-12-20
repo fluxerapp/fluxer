@@ -899,22 +899,26 @@ export class AccountViewRegistry implements TabsViewLookup {
 		return {sets, lastFocused: focused === null ? null : accountRefFor(focused.accountKey as string)};
 	}
 
-	private mirrorLocationTabs(accountRef: string, value: string): void {
+	private mirrorLocationTabs(accountRef: string, value: string): Promise<boolean> {
 		const entry = this.entryByAccountRef(accountRef);
-		if (entry === null || entry.signingOut || this.stripLoadFailed) return;
+		if (entry === null || entry.signingOut || this.stripLoadFailed) return Promise.resolve(false);
 		const accountKey = entry.accountKey as string;
 		if (this.legacyReadFailed.has(accountKey)) {
 			log.warn('Refused to copy tabs over an account set that could not be read');
-			return;
+			return Promise.resolve(false);
 		}
-		this.stripSaveTail = this.stripSaveTail
+		const written = this.stripSaveTail
 			.then(async () => {
-				if (entry.removed || entry.signingOut) return;
+				if (entry.removed || entry.signingOut) return false;
 				await this.storage.setEntry(accountKey, DESKTOP_TABS_LOCATION_TABS_STORAGE_KEY, value);
+				return true;
 			})
 			.catch((error: unknown) => {
 				log.warn('Failed to copy the tabs of an account back to its own store', {error});
+				return false;
 			});
+		this.stripSaveTail = written.then(() => undefined);
+		return written;
 	}
 
 	public async globalStripChangesWith(features: DesktopTabsFeatures): Promise<boolean> {

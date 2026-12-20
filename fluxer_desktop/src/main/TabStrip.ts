@@ -249,7 +249,7 @@ export interface TabStripActions {
 	readonly loadBlob: () => Promise<DesktopStripLoadResult>;
 	readonly saveBlob: (blob: string) => void;
 	readonly readLegacy: () => Promise<DesktopStripLegacy>;
-	readonly mirror: (accountRef: string, value: string) => void;
+	readonly mirror: (accountRef: string, value: string) => Promise<boolean>;
 	readonly noteClosable: (closable: boolean) => void;
 	readonly focusAccount: (railId: string) => void;
 	readonly addAccount: () => void;
@@ -274,6 +274,16 @@ export class TabStrip {
 		if (!this.isStripSender(event)) return {sets: [], lastFocused: null};
 		return this.actions.readLegacy();
 	};
+	private readonly onMirror = async (
+		event: Electron.IpcMainInvokeEvent,
+		accountRef: unknown,
+		value: unknown,
+	): Promise<boolean> => {
+		if (!this.isStripSender(event)) return false;
+		const ref = readId(accountRef);
+		const blob = readBlob(value, DESKTOP_STRIP_MIRROR_MAX_BYTES);
+		return ref !== null && blob !== null && this.actions.mirror(ref, blob);
+	};
 
 	public constructor(private readonly actions: TabStripActions) {
 		this.listeners = this.routes().map(([channel, listener]) => [
@@ -285,6 +295,7 @@ export class TabStrip {
 		for (const [channel, listener] of this.listeners) ipcMain.on(channel, listener);
 		ipcMain.handle(DESKTOP_STRIP_CHANNELS.load, this.onLoad);
 		ipcMain.handle(DESKTOP_STRIP_CHANNELS.readLegacy, this.onReadLegacy);
+		ipcMain.handle(DESKTOP_STRIP_CHANNELS.mirror, this.onMirror);
 	}
 
 	private routes(): ReadonlyArray<readonly [string, StripListener]> {
@@ -323,14 +334,6 @@ export class TabStrip {
 				(_event, value) => {
 					const blob = readBlob(value, DESKTOP_STRIP_BLOB_MAX_BYTES);
 					if (blob !== null) this.actions.saveBlob(blob);
-				},
-			],
-			[
-				DESKTOP_STRIP_CHANNELS.mirror,
-				(_event, accountRef, value) => {
-					const ref = readId(accountRef);
-					const blob = readBlob(value, DESKTOP_STRIP_MIRROR_MAX_BYTES);
-					if (ref !== null && blob !== null) this.actions.mirror(ref, blob);
 				},
 			],
 			[DESKTOP_STRIP_CHANNELS.closable, (_event, closable) => this.actions.noteClosable(closable === true)],
@@ -461,6 +464,7 @@ export class TabStrip {
 		for (const [channel, listener] of this.listeners) ipcMain.removeListener(channel, listener);
 		ipcMain.removeHandler(DESKTOP_STRIP_CHANNELS.load);
 		ipcMain.removeHandler(DESKTOP_STRIP_CHANNELS.readLegacy);
+		ipcMain.removeHandler(DESKTOP_STRIP_CHANNELS.mirror);
 	}
 
 	private isStripSender(event: Pick<Electron.IpcMainEvent, 'sender' | 'senderFrame'>): boolean {

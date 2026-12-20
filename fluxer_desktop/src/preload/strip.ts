@@ -83,9 +83,8 @@ const api: DesktopStripAPI = {
 	},
 	readLegacy: async (): Promise<DesktopStripLegacy> =>
 		(await ipcRenderer.invoke(DESKTOP_STRIP_CHANNELS.readLegacy)) as DesktopStripLegacy,
-	mirror: (accountRef: string, value: string): void => {
-		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.mirror, accountRef, value);
-	},
+	mirror: async (accountRef: string, value: string): Promise<boolean> =>
+		(await ipcRenderer.invoke(DESKTOP_STRIP_CHANNELS.mirror, accountRef, value)) === true,
 	reportClosable: (closable: boolean): void => {
 		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.closable, closable === true);
 	},
