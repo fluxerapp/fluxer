@@ -1029,7 +1029,10 @@ export class AccountViewRegistry implements TabsViewLookup {
 	public reportTheme(contents: Electron.WebContents, theme: string): boolean {
 		const entry = this.byContentsId.get(contents.id) ?? this.childOwners.get(contents.id);
 		if (entry === undefined || !PREBOOT_THEME_PATTERN.test(theme)) return false;
-		entry.theme = theme;
+		if (entry.theme !== theme) {
+			entry.theme = theme;
+			entry.view?.setBackgroundColor(getAppViewBackgroundColor(theme));
+		}
 		if (entry === this.active) this.applyActiveTheme();
 		return true;
 	}
@@ -1870,10 +1873,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 	private applyActiveTheme(): void {
 		const theme = this.active?.theme ?? null;
 		if (theme !== null) setPrebootTheme(theme);
-		if (this.window !== null && !this.window.isDestroyed() && !this.window.isFullScreen()) {
-			this.window.setBackgroundColor(getAppViewBackgroundColor(this.theme()));
-		}
-		this.frame?.refreshCrashPanel();
+		this.frame?.applyTheme();
 		this.publishRail();
 	}
 
