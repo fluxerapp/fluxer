@@ -33,6 +33,7 @@ export const DESKTOP_TABS_CHANNELS = Object.freeze({
 	ackChannel: 'desktop-tabs:ack-channel',
 	ackChannelAnswer: 'desktop-tabs:ack-channel-answer',
 	accountsChanged: 'desktop-tabs:accounts-changed',
+	markAccountRead: 'desktop-tabs:mark-account-read',
 	sharedStorageChanged: 'desktop-tabs:shared-storage-changed',
 	storageImportCommitted: 'desktop-tabs:storage-import-committed',
 	showTab: 'desktop-tabs:show-tab',
@@ -424,6 +425,7 @@ export interface DesktopTabsAPI {
 	ackAccountChannel: (railId: string, channelId: string, messageId: string) => Promise<boolean>;
 	onAckChannel: (answer: (ack: DesktopTabsChannelAck) => boolean | Promise<boolean>) => () => void;
 	onAccountsChanged: (callback: () => void) => () => void;
+	onMarkAccountRead?: (callback: () => void) => () => void;
 	onSharedStorageChanged: (callback: (key: string) => void) => () => void;
 	storageImportCommitted: () => void;
 	onShowTab?: (callback: (show: DesktopTabsShowTab) => void) => () => void;

@@ -24718,8 +24718,10 @@ msgid "Mark {channelName} as read on {accountName}"
 msgstr "وضع علامة على {channelName} كمقروءة في {accountName}"
 
 #. Action label in the inbox popout overflow menu. Marks every inbox channel as read.
+#. Desktop tabs. Account bar menu item that marks every community, channel and direct message of this account as read.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/messaging/components/popouts/InboxPopout.tsx
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Mark all as read"
 msgstr "وضع علامة على الكل كمقروء"

@@ -2,6 +2,7 @@
 
 import {Routes} from '@app/app/Routes';
 import Accounts from '@app/features/auth/state/Accounts';
+import Channels from '@app/features/channel/state/Channels';
 import {TAB_CAP_TOAST_DESCRIPTOR} from '@app/features/desktop_tabs/components/TabStripMessages';
 import type {SplitSide} from '@app/features/desktop_tabs/model/TabStripModel';
 import {
@@ -18,11 +19,13 @@ import {
 import LocationTabs, {startLocationTabs} from '@app/features/desktop_tabs/state/LocationTabs';
 import TabsOtherAccounts from '@app/features/desktop_tabs/state/TabsOtherAccounts';
 import {answerTabsSearch} from '@app/features/desktop_tabs/state/TabsSearchAnswer';
+import Guilds from '@app/features/guild/state/Guilds';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import * as ReadStateCommands from '@app/features/read_state/commands/ReadStateCommands';
 import ReadStates from '@app/features/read_state/state/ReadStates';
 import QuickSwitcher from '@app/features/search/state/QuickSwitcher';
+import {getUnreadThreadIds} from '@app/features/threads/utils/ThreadViewUtils';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import Users from '@app/features/user/state/Users';
 import {
@@ -187,6 +190,19 @@ function ackSeenChannel({channelId, messageId}: DesktopTabsChannelAck): boolean 
 	return true;
 }
 
+function markAccountRead(): void {
+	const channelIds = Channels.dmChannels
+		.filter((channel) => ReadStates.isUnreadOrMentioned(channel.id))
+		.map((channel) => channel.id);
+	for (const guild of Guilds.getGuilds()) {
+		for (const channel of Channels.getGuildChannels(guild.id)) {
+			if (ReadStates.isUnreadOrMentioned(channel.id)) channelIds.push(channel.id);
+		}
+		channelIds.push(...getUnreadThreadIds(guild.id));
+	}
+	void ReadStateCommands.bulkAckChannels(channelIds);
+}
+
 function activeTabClosable(): boolean {
 	const focused = LocationTabs.focusedTabId;
 	return isLocationTabsActive() && focused !== null && LocationTabs.canClose(focused, {evenIfPinned: false});
@@ -203,6 +219,7 @@ export function startDesktopTabs(): void {
 	bridge.onRoute(({path}) => RouterUtils.transitionTo(path));
 	bridge.onAckChannel(ackSeenChannel);
 	bridge.onAccountsChanged(TabsOtherAccounts.noteAccountsChanged);
+	bridge.onMarkAccountRead?.(markAccountRead);
 	reaction(
 		() => QuickSwitcher.isOpen,
 		(open) => {
