@@ -3,7 +3,7 @@
 import {chmod, mkdir, rm} from 'node:fs/promises';
 import {createServer, type Server} from 'node:http';
 import path from 'node:path';
-import {isOperatorPath, markOperatorMessage} from '@app/api/admin/operator/OperatorRequests';
+import {isAdminPath, markOperatorMessage} from '@app/api/admin/operator/OperatorRequests';
 import type {HonoApp} from '@app/api/types/HonoEnv';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import type {LoggerInterface} from '@fluxer/logger/src/LoggerInterface';
@@ -11,7 +11,7 @@ import {getRequestListener, type Http2Bindings, type HttpBindings} from '@hono/n
 
 function createOperatorFetch(app: HonoApp) {
 	return async (request: Request, env: HttpBindings | Http2Bindings): Promise<Response> => {
-		if (!isOperatorPath(new URL(request.url).pathname)) {
+		if (!isAdminPath(new URL(request.url).pathname)) {
 			return Response.json(
 				{code: APIErrorCodes.NOT_FOUND, message: 'Only admin routes are served here.'},
 				{status: 404},

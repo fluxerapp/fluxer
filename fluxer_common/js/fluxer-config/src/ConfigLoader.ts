@@ -151,6 +151,7 @@ function defaultConfig(): MasterConfig {
 				discovery_transport_endpoint: '',
 				admin_access: {
 					session_tokens: 'allow',
+					public_port: 'allow',
 					api_key_max_days: 0,
 					service_api_key_ids: [],
 					operator_socket_enabled: true,
@@ -616,6 +617,21 @@ function validateAdminSsoPins(config: MasterConfig): void {
 	assertIntegerInRange(max_auth_age_seconds, 'FLUXER_ADMIN_SSO_MAX_AUTH_AGE_SECONDS', 0, 3600);
 }
 
+function validateApiAdminPort(config: MasterConfig): void {
+	const {port, metrics_port, admin_port, admin_access} = config.services.api;
+	assertOneOf(admin_access.public_port, ADMIN_ACCESS_MODE_NAMES, 'FLUXER_API_ADMIN_ON_PUBLIC_PORT');
+	if (admin_port === undefined) {
+		if (admin_access.public_port !== 'allow') {
+			throw new Error('FLUXER_API_ADMIN_ON_PUBLIC_PORT other than allow needs FLUXER_API_ADMIN_PORT');
+		}
+		return;
+	}
+	assertIntegerInRange(admin_port, 'FLUXER_API_ADMIN_PORT', 1, 65_535);
+	if (admin_port === port || admin_port === metrics_port) {
+		throw new Error('FLUXER_API_ADMIN_PORT must differ from FLUXER_API_PORT and FLUXER_API_METRICS_PORT');
+	}
+}
+
 function validateApiMetricsPort(config: MasterConfig): void {
 	const metricsPort = config.services.api.metrics_port;
 	if (metricsPort === undefined) {
@@ -957,6 +973,7 @@ function normalizeConfig(config: MasterConfig): MasterConfig {
 	);
 	validateAdminApiKeyLimits(config);
 	assertBoolean(config.services.api.admin_access.operator_socket_enabled, 'FLUXER_OPERATOR_SOCKET_ENABLED');
+	validateApiAdminPort(config);
 	if (config.instance.tag_style !== null) {
 		assertOneOf(config.instance.tag_style, TAG_STYLE_NAMES, 'FLUXER_TAG_STYLE');
 	}

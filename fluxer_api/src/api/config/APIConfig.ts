@@ -61,6 +61,7 @@ export interface APIConfig {
 	port: number;
 	host?: string;
 	metricsPort?: number;
+	adminPort?: number;
 	headersTimeoutMs: number;
 	requestTimeoutMs: number;
 	maxInflightRequests: number;
@@ -283,6 +284,7 @@ export interface APIConfig {
 	};
 	adminAccess: {
 		sessionTokens: AdminAccessMode;
+		publicPort: AdminAccessMode;
 		apiKeyMaxDays: number;
 		serviceApiKeyIds: ReadonlySet<string>;
 		operatorSocketEnabled: boolean;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createAPIApp} from '@app/api/App';
+import {createAdminPortApp} from '@app/api/admin/AdminPort';
 import {OPERATOR_SOCKET_PATH} from '@app/api/admin/operator/OperatorRequests';
 import {listenOperatorSocket} from '@app/api/admin/operator/OperatorSocket';
 import {API_HTTP_DRAIN_MS, API_SHUTDOWN_TIMEOUT_MS, closeHttpServers} from '@app/api/app/APIShutdown';
@@ -43,10 +44,18 @@ async function main(): Promise<void> {
 					hostname: Config.host,
 					onListen: (info) => Logger.info({port: info.port}, 'API metrics listening'),
 				});
+	const adminServer =
+		Config.adminPort === undefined
+			? null
+			: createServer(createAdminPortApp(app), {
+					...buildAPIServerOptions(Config),
+					port: Config.adminPort,
+					onListen: (info) => Logger.info({port: info.port}, 'API admin port listening'),
+				});
 	let stopping: Promise<void> | null = null;
 	const stop = (): Promise<void> => (stopping ??= stopServices());
 	const stopServices = async (): Promise<void> => {
-		const servers = [server, operatorServer, metricsServer].filter((entry) => entry !== null);
+		const servers = [server, operatorServer, metricsServer, adminServer].filter((entry) => entry !== null);
 		await Promise.all([closeHttpServers(servers, API_HTTP_DRAIN_MS, Logger), stopEmbeddedWorker()]);
 		await shutdown();
 	};

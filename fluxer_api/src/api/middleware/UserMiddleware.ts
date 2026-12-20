@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {isOperatorPath, isOperatorRequest} from '@app/api/admin/operator/OperatorRequests';
+import {isAdminPath, isOperatorRequest} from '@app/api/admin/operator/OperatorRequests';
 import {openAttachmentMediaToken} from '@app/api/attachment/AttachmentMediaToken';
 import {isAttachmentMediaRequest} from '@app/api/attachment/AttachmentPublicUrl';
 import * as AuthSession from '@app/api/auth/AuthSession';
@@ -117,7 +117,7 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 	ctx.set('authToken', undefined);
 	ctx.set('adminApiKeyId', null);
 	if (isOperatorRequest(ctx)) {
-		if (isOperatorPath(path)) {
+		if (isAdminPath(path)) {
 			const operator = await ctx.get('apiContext').services.users.findUnique(SYSTEM_USER_ID);
 			if (operator) {
 				ctx.set('authTokenType', 'operator');
