@@ -7,6 +7,7 @@ import Navigation from '@app/features/navigation/state/Navigation';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import type {
 	DesktopTabCommand,
+	DesktopTabDescriptorBatch,
 	DesktopTabsAPI,
 	DesktopTabsRouteCause,
 	DesktopTabsShowTab,
@@ -39,6 +40,8 @@ let pendingShown: string | null = null;
 let expectedRoute: string | null = null;
 let poppedRoute: string | null = null;
 let started = false;
+let descriptorTimer: number | null = null;
+let heldDescriptors: DesktopTabDescriptorBatch | null = null;
 
 export function sendGlobalTabCommand(command: DesktopTabCommand): void {
 	getDesktopTabsBridge()?.sendTabCommand?.(command);
@@ -85,6 +88,20 @@ function routeChanged(bridge: DesktopTabsAPI, path: string): void {
 	bridge.reportTabRoute?.({tabId, path, cause});
 }
 
+function sendDescriptors(bridge: DesktopTabsAPI, batch: DesktopTabDescriptorBatch): void {
+	if (descriptorTimer !== null) {
+		heldDescriptors = batch;
+		return;
+	}
+	bridge.reportTabDescriptors?.(batch);
+	descriptorTimer = window.setTimeout(() => {
+		descriptorTimer = null;
+		const held = heldDescriptors;
+		heldDescriptors = null;
+		if (held !== null) sendDescriptors(bridge, held);
+	}, DESCRIPTOR_DELAY_MS);
+}
+
 export function startGlobalTabsClient(openQuickSwitcher: () => void): void {
 	const bridge = getDesktopTabsBridge();
 	if (started || bridge === null) return;
@@ -102,7 +119,7 @@ export function startGlobalTabsClient(openQuickSwitcher: () => void): void {
 	bridge.onQuickSwitcher?.(openQuickSwitcher);
 	reaction(
 		() => describeTabs(globalTabList.tabs, namedRouteLabels(i18n)),
-		(batch) => bridge.reportTabDescriptors?.(batch),
-		{delay: DESCRIPTOR_DELAY_MS, equals: compareStructural, fireImmediately: true},
+		(batch) => sendDescriptors(bridge, batch),
+		{equals: compareStructural, fireImmediately: true},
 	);
 }

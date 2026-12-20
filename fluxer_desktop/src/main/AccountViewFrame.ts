@@ -168,6 +168,7 @@ export interface AccountViewFrameDependencies {
 	readonly onRailReady: (contents: Electron.WebContents) => void;
 	readonly onStripReady: (contents: Electron.WebContents) => void;
 	readonly onStripGone: () => void;
+	readonly onStripGaveUp: () => void;
 	readonly onWindowState: () => void;
 	readonly onLayout: (railVisible: boolean) => void;
 	readonly backgroundViews: () => ReadonlyArray<WebContentsView>;
@@ -299,7 +300,8 @@ export class AccountViewFrame {
 			this.layout();
 			this.deps.onStripGone();
 			if (this.stripCrashTimes.length > RAIL_CRASH_RELOAD_LIMIT) {
-				log.error('The tab strip renderer keeps stopping, leaving it unloaded', {reason: details.reason});
+				log.error('The tab strip renderer keeps stopping, leaving global tabs', {reason: details.reason});
+				this.deps.onStripGaveUp();
 				return;
 			}
 			log.warn('The tab strip renderer stopped, reloading only the strip', {reason: details.reason});

@@ -533,6 +533,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 			onStripGone: () => {
 				this.stripClosable = false;
 			},
+			onStripGaveUp: () => void this.dropGlobalStrip(),
 			onWindowState: () => this.strip?.publish(),
 			onLayout: () => this.broadcastLayout(),
 			backgroundViews: () =>
@@ -2188,18 +2189,39 @@ export class AccountViewRegistry implements TabsViewLookup {
 		else this.frame?.overlay.setSupported(this.overlaySupported);
 		if (wasGlobal && this.globalStrip) this.frame?.reloadStrip();
 		this.syncStrip();
+		this.reloadViews('module-update');
+		return true;
+	}
+
+	private reloadViews(reason: string): void {
 		this.warmed = false;
 		for (const entry of this.entries) {
 			if (entry.view === null) continue;
-			this.releaseView(entry, 'module-update');
+			this.releaseView(entry, reason);
 			entry.phase = 'unloaded';
 			if (entry === this.active) this.loadEntry(entry);
 		}
 		const active = this.active;
-		if (active === null) return true;
+		if (active === null) return;
 		if (active.phase === 'crashed') this.loadEntry(active);
 		this.frame?.show(active.view, active.phase === 'crashed');
-		return true;
+	}
+
+	private async dropGlobalStrip(): Promise<void> {
+		if (!this.globalStrip) return;
+		this.globalStrip = false;
+		this.stripSaveTail = this.stripSaveTail.then(() => markStoredTabStripStale(this.storage));
+		this.syncStrip();
+		this.pendingSwap?.resolve();
+		this.pendingSwap = null;
+		for (const entry of this.entries) {
+			if (entry.stripShowWait !== null) clearTimeout(entry.stripShowWait);
+			entry.stripShowWait = null;
+		}
+		await Promise.all([this.flushAll(), this.stripSaveTail, this.captureAllDirectories()]);
+		if (this.frame === null) return;
+		this.reloadViews('strip-gave-up');
+		this.broadcastLayout();
 	}
 
 	private whenReady(

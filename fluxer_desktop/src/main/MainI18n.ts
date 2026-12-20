@@ -204,6 +204,7 @@ const FALLBACK_STRINGS: Readonly<Record<string, string>> = Object.freeze({
 	'desktop.tabs.switchCall': 'Switch call',
 	'desktop.tabs.windowMinimize': 'Minimize window',
 	'desktop.tabs.windowMaximize': 'Maximize window',
+	'desktop.tabs.windowRestore': 'Restore window',
 	'desktop.tabs.windowClose': 'Close window',
 	'desktop.tabs.crashTitle': 'This account stopped working',
 	'desktop.tabs.crashBody': 'Your other accounts are fine.',

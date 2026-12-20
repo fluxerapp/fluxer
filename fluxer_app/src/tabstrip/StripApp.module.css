@@ -9,6 +9,7 @@
 	--strip-selected: hsla(258, 10%, 100%, 0.1);
 	--strip-online: hsl(152, 72%, 40%);
 	--strip-close-hover: #e81123;
+	--strip-close-active: #b50d1a;
 	--focus-primary: #00b0f4;
 	--brand-primary: #4641d9;
 	--brand-primary-fill: #ffffff;
@@ -165,21 +166,23 @@
 	height: 28px;
 	padding: 0 8px;
 	border-radius: 6px;
+	--tab-layer: none;
 	background-color: color-mix(in srgb, var(--tab-group-color, transparent) 12%, transparent);
+	background-image: var(--tab-layer);
 	color: var(--strip-text-secondary);
 	cursor: pointer;
 	outline: none;
 }
 
 .tab:hover {
-	background-image: linear-gradient(var(--strip-hover), var(--strip-hover));
+	--tab-layer: linear-gradient(var(--strip-hover), var(--strip-hover));
 	color: var(--strip-text);
 }
 
 .tabActive,
 .tabActive:hover {
+	--tab-layer: linear-gradient(var(--strip-selected), var(--strip-selected));
 	min-width: 128px;
-	background-image: linear-gradient(var(--strip-selected), var(--strip-selected));
 	color: var(--strip-text);
 }
 
@@ -210,7 +213,7 @@
 }
 
 .iconBadged {
-	margin-inline-end: 4px;
+	margin-inline-end: 9px;
 }
 
 .iconImage {
@@ -241,9 +244,18 @@
 
 .badge {
 	position: absolute;
-	inset-inline-end: -6px;
-	bottom: -4px;
+	inset-inline-end: -12.5px;
+	bottom: -5px;
 	box-sizing: border-box;
+	width: 17px;
+	height: 17px;
+	padding: 1.5px;
+	border-radius: 50%;
+	background-color: color-mix(in srgb, var(--tab-group-color, var(--strip-background)) 12%, var(--strip-background));
+	background-image: var(--tab-layer);
+}
+
+.badgeFace {
 	display: grid;
 	place-items: center;
 	width: 14px;
@@ -251,16 +263,10 @@
 	overflow: hidden;
 	border-radius: 50%;
 	background: var(--strip-selected);
-	box-shadow: 0 0 0 2px var(--strip-background);
 	color: var(--strip-text);
 	font-size: 8px;
 	font-weight: 600;
 	line-height: 1;
-}
-
-.tab:hover .badge,
-.tabActive .badge {
-	box-shadow: 0 0 0 2px color-mix(in srgb, var(--strip-background) 100%, var(--strip-text) 8%);
 }
 
 .badgeImage {
@@ -269,11 +275,11 @@
 	object-fit: cover;
 }
 
-.badgeDimmed {
+.badgeDimmed .badgeFace {
 	opacity: 0.5;
 }
 
-.badgeLoading {
+.badgeLoading .badgeFace {
 	animation: badgePulse 1.2s ease-in-out infinite;
 }
 
@@ -284,7 +290,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.badgeLoading {
+	.badgeLoading .badgeFace {
 		animation: none;
 	}
 }
@@ -360,17 +366,35 @@
 	unicode-bidi: isolate;
 }
 
+.tabBadged .cornerMark {
+	inset-inline: 6px auto;
+}
+
+.tabBadged .cornerCount {
+	inset-inline: 2px auto;
+}
+
 .voice {
 	flex: 0 1 auto;
 	min-width: 0;
 	height: 16px;
 	overflow: hidden;
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	gap: 6px;
+	align-content: flex-start;
+	column-gap: 6px;
 	color: color-mix(in srgb, var(--strip-online) 65%, var(--strip-text-secondary));
 	font-size: 12px;
 	font-variant-numeric: tabular-nums;
+}
+
+.voice > * {
+	height: 16px;
+}
+
+.voiceTimer {
+	line-height: 16px;
 }
 
 .actionSlot {
@@ -480,11 +504,14 @@
 	width: 48px;
 	height: 100%;
 	border-radius: 0;
+	transition:
+		background-color 120ms ease,
+		color 120ms ease;
 }
 
 .windowControl svg {
-	width: 14px;
-	height: 14px;
+	width: 17px;
+	height: 17px;
 }
 
 .windowControl:hover {
@@ -492,7 +519,15 @@
 	color: var(--strip-text);
 }
 
+.windowControl:active {
+	background: var(--strip-selected);
+}
+
 .windowClose:hover {
 	background: var(--strip-close-hover);
 	color: #ffffff;
+}
+
+.windowClose:active {
+	background: var(--strip-close-active);
 }

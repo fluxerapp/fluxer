@@ -46,7 +46,7 @@ const GLOBAL_TABS_DESCRIPTOR = msg({
 });
 const GLOBAL_TABS_DESCRIPTION_DESCRIPTOR = msg({
 	message:
-		'Tabs from all your signed-in accounts share one bar, so a tab can switch accounts. Fluxer restarts to apply this.',
+		'Tabs from all your signed-in accounts share one bar, and clicking a tab switches to its account. Fluxer restarts to apply this.',
 	comment: 'Settings entry description for the desktop setting that shows the tabs of every account in one bar.',
 });
 const NEW_TABS_OPEN_DESCRIPTOR = msg({

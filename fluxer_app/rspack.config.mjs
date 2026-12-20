@@ -838,6 +838,8 @@ export default () => {
 								messageModules: [
 									path.join(SRC_DIR, 'tabstrip', 'StripMessages.ts'),
 									path.join(SRC_DIR, 'features', 'desktop_tabs', 'components', 'TabGroupMessages.ts'),
+									path.join(SRC_DIR, 'features', 'desktop_tabs', 'components', 'TabStripMessages.ts'),
+									path.join(SRC_DIR, 'features', 'desktop_tabs', 'model', 'NamedTabRoutes.ts'),
 								],
 							},
 						},

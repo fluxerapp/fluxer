@@ -17,6 +17,16 @@ import {
 	readOverflowFade,
 	type TabLayout,
 } from '@app/features/desktop_tabs/components/TabStripLayout';
+import {
+	BACK_DESCRIPTOR,
+	CLOSE_TAB_DESCRIPTOR,
+	FORWARD_DESCRIPTOR,
+	NEW_TAB_DESCRIPTOR,
+	TAB_IN_CALL_DESCRIPTOR,
+	TAB_WITH_MENTIONS_DESCRIPTOR,
+	TAB_WITH_UNREAD_DESCRIPTOR,
+	TABS_LABEL_DESCRIPTOR,
+} from '@app/features/desktop_tabs/components/TabStripMessages';
 import {type TabStripDragRules, useTabStripMotion} from '@app/features/desktop_tabs/components/useTabStripMotion';
 import {
 	groupIdOfStripItem,
@@ -70,26 +80,6 @@ const MAX_CORNER_MENTION_COUNT = 9;
 const CHANNEL_ROUTE_PREFIX = '/channels/';
 const ME_SEGMENT = '@me';
 
-const TABS_LABEL_DESCRIPTOR = msg({
-	message: 'Tabs',
-	comment: 'Desktop tabs. Accessible name of the tab strip in the window title bar.',
-});
-const NEW_TAB_DESCRIPTOR = msg({
-	message: 'New tab',
-	comment: 'Desktop tabs. Button after the last tab that opens a new tab.',
-});
-const BACK_DESCRIPTOR = msg({
-	message: 'Back',
-	comment: 'Desktop tabs. Button that goes back in the history of the current tab.',
-});
-const FORWARD_DESCRIPTOR = msg({
-	message: 'Forward',
-	comment: 'Desktop tabs. Button that goes forward in the history of the current tab.',
-});
-const CLOSE_TAB_DESCRIPTOR = msg({
-	message: 'Close tab',
-	comment: 'Desktop tabs. Button on a tab that closes it.',
-});
 const TAB_OPTIONS_DESCRIPTOR = msg({
 	message: 'Tab options',
 	comment: 'Desktop tabs. Button on a pinned tab that opens its menu with pin and close actions.',
@@ -98,24 +88,10 @@ const TAB_CAP_TOOLTIP_DESCRIPTOR = msg({
 	message: 'You can have up to 9 tabs open',
 	comment: 'Desktop tabs. Tooltip on the disabled new tab button when 9 tabs are open.',
 });
-const TAB_IN_CALL_DESCRIPTOR = msg({
-	message: '{label}, in a call',
-	comment:
-		'Desktop tabs. Accessible name of a tab whose channel has your ongoing call. {label} is the tab name, possibly followed by its unread state.',
-});
-const TAB_WITH_MENTIONS_DESCRIPTOR = msg({
-	message: '{label}, {count, plural, one {# mention} other {# mentions}}',
-	comment:
-		'Desktop tabs. Accessible name of a tab with unread mentions. {label} is the tab name such as a channel name.',
-});
 const TAB_IN_SPLIT_VIEW_DESCRIPTOR = msg({
 	message: '{name}, in split view',
 	comment:
 		'Desktop tabs. Accessible name of a tab that is one half of split view. {name} is the tab name, possibly followed by its unread or call state.',
-});
-const TAB_WITH_UNREAD_DESCRIPTOR = msg({
-	message: '{label}, unread messages',
-	comment: 'Desktop tabs. Accessible name of a tab with unread messages. {label} is the tab name.',
 });
 
 const STRIP_FOCUS_SELECTOR = '[role="tab"], [data-tab-group-chip]';

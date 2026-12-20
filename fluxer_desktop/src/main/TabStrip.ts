@@ -402,6 +402,7 @@ export class TabStrip {
 				addAccount: t('desktop.tabs.addAccount'),
 				windowMinimize: t('desktop.tabs.windowMinimize'),
 				windowMaximize: t('desktop.tabs.windowMaximize'),
+				windowRestore: t('desktop.tabs.windowRestore'),
 				windowClose: t('desktop.tabs.windowClose'),
 			},
 		};

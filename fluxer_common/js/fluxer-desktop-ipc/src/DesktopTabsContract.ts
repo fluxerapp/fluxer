@@ -501,6 +501,7 @@ export interface DesktopStripLabels {
 	readonly addAccount: string;
 	readonly windowMinimize: string;
 	readonly windowMaximize: string;
+	readonly windowRestore: string;
 	readonly windowClose: string;
 }
 

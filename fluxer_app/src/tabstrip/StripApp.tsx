@@ -11,6 +11,16 @@ import {
 	readOverflowFade,
 	type TabLayout,
 } from '@app/features/desktop_tabs/components/TabStripLayout';
+import {
+	BACK_DESCRIPTOR,
+	CLOSE_TAB_DESCRIPTOR,
+	FORWARD_DESCRIPTOR,
+	NEW_TAB_DESCRIPTOR,
+	TAB_IN_CALL_DESCRIPTOR,
+	TAB_WITH_MENTIONS_DESCRIPTOR,
+	TAB_WITH_UNREAD_DESCRIPTOR,
+	TABS_LABEL_DESCRIPTOR,
+} from '@app/features/desktop_tabs/components/TabStripMessages';
 import type {LocationTab, TabGroup} from '@app/features/desktop_tabs/model/TabStripModel';
 import {isolateBidi} from '@app/features/i18n/utils/BidiIsolate';
 import {FluxerIconMark} from '@app/features/ui/components/icons/FluxerIconMark';
@@ -19,18 +29,10 @@ import FocusRingManager from '@app/features/ui/focus_ring/FocusRingManager';
 import FocusRingScope from '@app/features/ui/focus_ring/FocusRingScope';
 import styles from '@app/tabstrip/StripApp.module.css';
 import {
-	BACK_DESCRIPTOR,
 	CANCEL_SIGN_IN_DESCRIPTOR,
-	CLOSE_TAB_DESCRIPTOR,
-	FORWARD_DESCRIPTOR,
 	GROUP_LABEL_DESCRIPTOR,
-	NEW_TAB_DESCRIPTOR,
 	TAB_CAP_TOOLTIP_DESCRIPTOR,
-	TAB_IN_CALL_DESCRIPTOR,
 	TAB_OF_ACCOUNT_DESCRIPTOR,
-	TAB_WITH_MENTIONS_DESCRIPTOR,
-	TAB_WITH_UNREAD_DESCRIPTOR,
-	TABS_LABEL_DESCRIPTOR,
 } from '@app/tabstrip/StripMessages';
 import type {StripStore, TabLook} from '@app/tabstrip/StripStore';
 import {splitGraphemes} from '@fluxer/constants/src/GraphemeUtils';
@@ -148,7 +150,9 @@ function AccountBadge({
 			aria-hidden
 			data-flx="tabstrip.strip-app.badge"
 		>
-			{content}
+			<span className={styles.badgeFace} data-flx="tabstrip.strip-app.badge.face">
+				{content}
+			</span>
 		</span>
 	);
 }
@@ -188,6 +192,7 @@ const StripTab = observer(function StripTab({store, tab, position, iconOnly}: St
 	else if (account?.state === 'crashed') accountState = state.labels.crashed;
 	const accessibleName = accountState === null ? baseName : `${baseName}, ${accountState}`;
 	const close = () => store.closeTab(tab.id);
+	const badged = store.showsAccounts && account !== undefined;
 	return (
 		<FocusRing offset={-2} data-flx="tabstrip.strip-app.tab.focus-ring">
 			<div
@@ -202,6 +207,7 @@ const StripTab = observer(function StripTab({store, tab, position, iconOnly}: St
 					active && styles.tabActive,
 					voiceSince !== null && styles.tabInCall,
 					iconOnly && styles.tabIconOnly,
+					badged && styles.tabBadged,
 				)}
 				onClick={() => store.selectTab(tab.id)}
 				onAuxClick={(event) => {
@@ -223,12 +229,9 @@ const StripTab = observer(function StripTab({store, tab, position, iconOnly}: St
 				data-group-color={tab.groupId === null ? undefined : store.model.group(tab.groupId)?.color}
 				data-flx="tabstrip.strip-app.tab"
 			>
-				<span
-					className={clsx(styles.icon, store.showsAccounts && account !== undefined && styles.iconBadged)}
-					data-flx="tabstrip.strip-app.tab.icon"
-				>
+				<span className={clsx(styles.icon, badged && styles.iconBadged)} data-flx="tabstrip.strip-app.tab.icon">
 					<TabIcon look={look} data-flx="tabstrip.strip-app.tab.tab-icon" />
-					{store.showsAccounts && account !== undefined && (
+					{badged && (
 						<AccountBadge
 							account={account}
 							instanceIcons={state.instanceIcons}
@@ -251,7 +254,7 @@ const StripTab = observer(function StripTab({store, tab, position, iconOnly}: St
 					{!active && voiceSince !== null && (
 						<span className={styles.voice} aria-hidden data-flx="tabstrip.strip-app.tab.voice">
 							<SpeakerHighIcon size={12} weight="fill" data-flx="tabstrip.strip-app.tab.voice-icon" />
-							<span dir="ltr" data-flx="tabstrip.strip-app.tab.voice-timer">
+							<span className={styles.voiceTimer} dir="ltr" data-flx="tabstrip.strip-app.tab.voice-timer">
 								{formatElapsed(now - voiceSince)}
 							</span>
 						</span>
@@ -393,7 +396,9 @@ function WindowControls({state, api}: {readonly state: DesktopStripState; readon
 		readonly label: string;
 	}> = [
 		{control: 'minimize', icon: 'minimize', label: state.labels.windowMinimize},
-		{control: 'maximize', icon: state.maximized ? 'restore' : 'maximize', label: state.labels.windowMaximize},
+		state.maximized
+			? {control: 'maximize', icon: 'restore', label: state.labels.windowRestore}
+			: {control: 'maximize', icon: 'maximize', label: state.labels.windowMaximize},
 		{control: 'close', icon: 'close', label: state.labels.windowClose},
 	];
 	return (

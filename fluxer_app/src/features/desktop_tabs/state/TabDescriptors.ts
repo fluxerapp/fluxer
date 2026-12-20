@@ -7,6 +7,12 @@ import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import {getDMDisplayName} from '@app/features/channel/utils/ChannelUtils';
 import {type TabIconKind, tabGlyphKindOf} from '@app/features/desktop_tabs/components/TabIcons';
+import {
+	type FixedRouteLabels,
+	fixedNamedRoute,
+	fixedRouteLabels,
+	routePath,
+} from '@app/features/desktop_tabs/model/NamedTabRoutes';
 import {locationTabChannelId} from '@app/features/desktop_tabs/model/TabStripModel';
 import {splitConversationChannel} from '@app/features/desktop_tabs/state/LocationTabs';
 import {desktopVoiceCallSince} from '@app/features/desktop_tabs/state/VoiceLeaseClient';
@@ -24,7 +30,6 @@ import type {
 	DesktopTabsTabListEntry,
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import type {I18n} from '@lingui/core';
-import {msg} from '@lingui/core/macro';
 import {observable, runInAction} from 'mobx';
 
 const CHANNEL_ROUTE_PREFIX = '/channels/';
@@ -33,103 +38,20 @@ const ME_SEGMENT = '@me';
 const ICON_EDGE_PX = 48;
 const ICON_IMAGE_SIZE = 64;
 
-const FRIENDS_DESCRIPTOR = msg({
-	message: 'Friends',
-	comment: 'Desktop tabs. Label of a tab showing the friends list.',
-});
-const FAVORITES_DESCRIPTOR = msg({
-	message: 'Favorite channels',
-	comment: 'Desktop tabs. Label of a tab showing the Favorite channels list.',
-});
-const EXPLORE_DESCRIPTOR = msg({
-	message: 'Explore',
-	comment: 'Desktop tabs. Label of a tab showing the Explore page where people find communities.',
-});
-const BOOKMARKS_DESCRIPTOR = msg({
-	message: 'Bookmarks',
-	comment: 'Desktop tabs. Label of a tab showing saved messages.',
-});
-const MENTIONS_DESCRIPTOR = msg({
-	message: 'Mentions',
-	comment: 'Desktop tabs. Label of a tab showing recent mentions.',
-});
-const NOTIFICATIONS_DESCRIPTOR = msg({
-	message: 'Notifications',
-	comment: 'Desktop tabs. Label of a tab showing notifications.',
-});
-const YOU_DESCRIPTOR = msg({
-	message: 'You',
-	comment: 'Desktop tabs. Label of a tab showing the You page with your own profile and status.',
-});
-const OPERATOR_PASS_DESCRIPTOR = msg({
-	message: 'Operator Pass',
-	comment: 'Desktop tabs. Label of a tab showing the Operator Pass page. Operator Pass is a product name.',
-});
-const PROFILE_DESCRIPTOR = msg({
-	message: 'Profile',
-	comment: 'Desktop tabs. Label of a tab opening the profile of someone whose name is not loaded yet.',
-});
+export type NamedRouteLabels = FixedRouteLabels & Readonly<Record<'plutonium' | 'product', string>>;
 
-type NamedRouteLabel =
-	| 'friends'
-	| 'favorites'
-	| 'explore'
-	| 'bookmarks'
-	| 'mentions'
-	| 'notifications'
-	| 'you'
-	| 'plutonium'
-	| 'operatorPass';
-
-export type NamedRouteLabels = Readonly<Record<NamedRouteLabel | 'profile' | 'product', string>>;
-
-const NAMED_ROUTES: ReadonlyArray<{
-	readonly paths: ReadonlyArray<string>;
-	readonly label: NamedRouteLabel;
-	readonly kind: () => TabIconKind;
-}> = [
-	{paths: [Routes.ME], label: 'friends', kind: () => 'friends'},
-	{paths: [Routes.FAVORITES], label: 'favorites', kind: () => 'favorites'},
-	{paths: [Routes.DISCOVER, Routes.LEGACY_DISCOVER], label: 'explore', kind: () => 'explore'},
-	{paths: [Routes.BOOKMARKS], label: 'bookmarks', kind: () => 'bookmarks'},
-	{paths: [Routes.MENTIONS], label: 'mentions', kind: () => 'mentions'},
-	{paths: [Routes.NOTIFICATIONS], label: 'notifications', kind: () => 'notifications'},
-	{paths: [Routes.YOU], label: 'you', kind: () => 'you'},
-	{
-		paths: [Routes.PLUTONIUM, Routes.LEGACY_PLUTONIUM],
-		label: 'plutonium',
-		kind: () => (shouldShowFluxerPremiumIcon() ? 'premium_atom' : 'premium_crown'),
-	},
-	{paths: [Routes.OPERATOR_PASS], label: 'operatorPass', kind: () => 'operator_pass'},
-];
+const PLUTONIUM_PATHS: ReadonlyArray<string> = [Routes.PLUTONIUM, Routes.LEGACY_PLUTONIUM];
 
 export function namedRouteLabels(i18n: I18n): NamedRouteLabels {
-	return {
-		friends: i18n._(FRIENDS_DESCRIPTOR),
-		favorites: i18n._(FAVORITES_DESCRIPTOR),
-		explore: i18n._(EXPLORE_DESCRIPTOR),
-		bookmarks: i18n._(BOOKMARKS_DESCRIPTOR),
-		mentions: i18n._(MENTIONS_DESCRIPTOR),
-		notifications: i18n._(NOTIFICATIONS_DESCRIPTOR),
-		you: i18n._(YOU_DESCRIPTOR),
-		plutonium: getPremiumProductName(),
-		operatorPass: i18n._(OPERATOR_PASS_DESCRIPTOR),
-		profile: i18n._(PROFILE_DESCRIPTOR),
-		product: RuntimeConfig.productName,
-	};
-}
-
-function routePath(route: string): string {
-	return route.split(/[?#]/u)[0] ?? route;
+	return {...fixedRouteLabels(i18n), plutonium: getPremiumProductName(), product: RuntimeConfig.productName};
 }
 
 export function namedTabRoute(
 	route: string,
 	labels: NamedRouteLabels,
 ): {readonly label: string; readonly kind: TabIconKind} | null {
-	const path = routePath(route);
-	const named = NAMED_ROUTES.find((candidate) => candidate.paths.includes(path));
-	return named === undefined ? null : {label: labels[named.label], kind: named.kind()};
+	if (!PLUTONIUM_PATHS.includes(routePath(route))) return fixedNamedRoute(route, labels);
+	return {label: labels.plutonium, kind: shouldShowFluxerPremiumIcon() ? 'premium_atom' : 'premium_crown'};
 }
 
 export function profileUserId(route: string): string | null {

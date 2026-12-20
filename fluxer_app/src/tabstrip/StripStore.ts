@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {fixedNamedRoute, fixedRouteLabels} from '@app/features/desktop_tabs/model/NamedTabRoutes';
 import {
 	type LocationTab,
 	readStoredTabSet,
@@ -26,6 +27,7 @@ import {
 	type DesktopTabDescriptor,
 	isDesktopTabsNewTabTarget,
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
+import {i18n} from '@lingui/core';
 import {makeAutoObservable, observable, reaction, runInAction} from 'mobx';
 
 const SAVE_DELAY_MS = 500;
@@ -92,6 +94,7 @@ export class StripStore {
 	private saveTimer: number | null = null;
 	private readonly mirrored = new Map<string, string>();
 	private readonly tabLists = new Map<string, string>();
+	private readonly emptyTabIds = new Map<string, string>();
 
 	constructor(api: DesktopStripAPI) {
 		this.api = api;
@@ -103,7 +106,15 @@ export class StripStore {
 		});
 		makeAutoObservable<
 			StripStore,
-			'api' | 'focus' | 'lastShowFocus' | 'lastShownTabId' | 'pendingFocus' | 'saveTimer' | 'mirrored' | 'tabLists'
+			| 'api'
+			| 'focus'
+			| 'lastShowFocus'
+			| 'lastShownTabId'
+			| 'pendingFocus'
+			| 'saveTimer'
+			| 'mirrored'
+			| 'tabLists'
+			| 'emptyTabIds'
 		>(
 			this,
 			{
@@ -116,6 +127,7 @@ export class StripStore {
 				saveTimer: false,
 				mirrored: false,
 				tabLists: false,
+				emptyTabIds: false,
 			},
 			{autoBind: true},
 		);
@@ -188,6 +200,8 @@ export class StripStore {
 	look(tab: LocationTab): TabLook {
 		const look = this.descriptors.get(tab.id) ?? this.cached.get(tab.id);
 		if (look !== undefined) return look;
+		const named = fixedNamedRoute(tab.route, fixedRouteLabels(i18n));
+		if (named !== null) return {label: named.label, iconKind: named.kind, iconUrl: null};
 		const account = this.account(tab.accountRef);
 		return {label: account?.displayName || account?.username || '', iconKind: 'fallback', iconUrl: null};
 	}
@@ -254,7 +268,7 @@ export class StripStore {
 		if (typeof record !== 'object' || record === null) return false;
 		const data = record as Record<string, unknown>;
 		const signedIn = this.signedIn();
-		const stored = readStoredTabSet(data, DESKTOP_TABS_MAX_GLOBAL_TABS, readAccountRef);
+		const stored = readStoredTabSet(data, Number.POSITIVE_INFINITY, readAccountRef);
 		const tabs = stored.tabs.filter((tab) => tab.accountRef !== null && signedIn.has(tab.accountRef));
 		const kept = new Set(tabs.map((tab) => tab.id));
 		this.model.load({
@@ -393,6 +407,7 @@ export class StripStore {
 		this.lastActiveByAccount.delete(accountRef);
 		this.mirrored.delete(accountRef);
 		this.tabLists.delete(accountRef);
+		this.emptyTabIds.delete(accountRef);
 		this.saveNow();
 	}
 
@@ -506,15 +521,29 @@ export class StripStore {
 		this.api.save(byteLength(blob) <= DESKTOP_STRIP_BLOB_MAX_BYTES ? blob : this.serialize(false));
 		for (const accountRef of this.signedIn()) {
 			const value = this.mirrorValue(accountRef);
-			if (value === null || this.mirrored.get(accountRef) === value) continue;
+			if (this.mirrored.get(accountRef) === value) continue;
 			this.mirrored.set(accountRef, value);
 			this.api.mirror(accountRef, value);
 		}
 	}
 
-	private mirrorValue(accountRef: string): string | null {
+	private emptyMirrorValue(accountRef: string): string {
+		const id = this.emptyTabIds.get(accountRef) ?? crypto.randomUUID();
+		this.emptyTabIds.set(accountRef, id);
+		const route = this.account(accountRef)?.lastRoute ?? HOME_ROUTE;
+		return JSON.stringify({
+			tabs: [{id, accountRef: null, route, back: [], forward: [], pinned: false, groupId: null}],
+			groups: [],
+			activeId: id,
+			newTabTarget: this.model.newTabTarget,
+			split: null,
+			__mps__: {version: MIRROR_VERSION},
+		});
+	}
+
+	private mirrorValue(accountRef: string): string {
 		const tabs = this.model.accountTabs(accountRef);
-		if (tabs.length === 0) return null;
+		if (tabs.length === 0) return this.emptyMirrorValue(accountRef);
 		const active = this.lastActiveByAccount.get(accountRef) ?? null;
 		const chosen = new Set<string>();
 		const choose = (id: string) => {

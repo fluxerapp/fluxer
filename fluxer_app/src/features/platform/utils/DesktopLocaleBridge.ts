@@ -157,6 +157,10 @@ const TABS_WINDOW_MAXIMIZE_DESCRIPTOR = msg({
 	message: 'Maximize window',
 	comment: 'Desktop tabs. Window button above an account that crashed.',
 });
+const TABS_WINDOW_RESTORE_DESCRIPTOR = msg({
+	message: 'Restore window',
+	comment: 'Desktop tabs. Window button in the tab bar when the window is maximised.',
+});
 const TABS_WINDOW_CLOSE_DESCRIPTOR = msg({
 	message: 'Close window',
 	comment: 'Desktop tabs. Window button above an account that crashed.',
@@ -929,6 +933,7 @@ const NATIVE_MESSAGES: Record<string, NativeMessage> = {
 	'desktop.tabs.switchCall': TABS_SWITCH_CALL_DESCRIPTOR,
 	'desktop.tabs.windowMinimize': TABS_WINDOW_MINIMIZE_DESCRIPTOR,
 	'desktop.tabs.windowMaximize': TABS_WINDOW_MAXIMIZE_DESCRIPTOR,
+	'desktop.tabs.windowRestore': TABS_WINDOW_RESTORE_DESCRIPTOR,
 	'desktop.tabs.windowClose': TABS_WINDOW_CLOSE_DESCRIPTOR,
 	'desktop.tabs.crashTitle': TABS_CRASH_TITLE_DESCRIPTOR,
 	'desktop.tabs.crashBody': TABS_CRASH_BODY_DESCRIPTOR,
