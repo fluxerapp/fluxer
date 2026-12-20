@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import * as Modal from '@app/features/app/components/dialogs/Modal';
+import {
+	ClearableSearchInput,
+	matchesSearchQuery,
+} from '@app/features/app/components/dialogs/shared/ClearableSearchInput';
 import styles from '@app/features/input/components/modals/KeyboardShortcutsCheatsheetModal.module.css';
 import Keybind, {type KeybindConfig, type KeybindSection} from '@app/features/input/state/InputKeybind';
 import {getSuppressedBuiltinActions} from '@app/features/input/state/KeybindResolution';
@@ -17,7 +21,7 @@ import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useMemo, useRef} from 'react';
+import {useMemo, useRef, useState} from 'react';
 
 const KEYBOARD_SHORTCUTS_DESCRIPTOR = msg({
 	message: 'Keybinds',
@@ -51,6 +55,14 @@ const ACCOUNTS_DESCRIPTOR = msg({
 	message: 'Accounts',
 	comment: 'Short heading in the keyboard shortcuts cheatsheet for shortcuts that switch between signed-in accounts.',
 });
+const SEARCH_KEYBINDS_DESCRIPTOR = msg({
+	message: 'Search keybinds',
+	comment: 'Placeholder for the search field in the keyboard shortcuts cheatsheet. Filters by action or key.',
+});
+const NO_KEYBINDS_FOUND_DESCRIPTOR = msg({
+	message: 'No keybinds found',
+	comment: 'Shown in the keyboard shortcuts cheatsheet when no shortcut matches the search.',
+});
 const MISCELLANEOUS_DESCRIPTOR = msg({
 	message: 'Miscellaneous',
 	comment: 'Short heading in the keyboard shortcuts cheatsheet.',
@@ -60,6 +72,32 @@ interface CheatsheetShortcut {
 	action: string;
 	label: string;
 	chipGroups: Array<Array<string>>;
+}
+
+const MAC_KEY_NAMES: Readonly<Record<string, ReadonlyArray<string>>> = {
+	'⌘': ['cmd', 'command'],
+	'⌥': ['alt', 'option', 'opt'],
+	'⇧': ['shift'],
+	'⌃': ['ctrl', 'control'],
+};
+
+function chipNames(chip: string): Array<string> {
+	return [chip.toLocaleLowerCase(), ...(MAC_KEY_NAMES[chip] ?? [])];
+}
+
+function matchesShortcut(query: string, shortcut: CheatsheetShortcut): boolean {
+	if (matchesSearchQuery(query, shortcut.label)) return true;
+	const keys = query
+		.toLocaleLowerCase()
+		.split(/[\s+]+/)
+		.filter((key) => key !== '');
+	return (
+		keys.length > 0 &&
+		shortcut.chipGroups.some((chips) => {
+			const names = new Set(chips.flatMap(chipNames));
+			return keys.every((key) => names.has(key));
+		})
+	);
 }
 
 function getShortcutChipGroups(i18n: I18n, entry: KeybindConfig, hasCustomBinding: boolean): Array<Array<string>> {
@@ -110,6 +148,7 @@ export const KeyboardShortcutsCheatsheetModal = observer(() => {
 	const {i18n} = useLingui();
 	const defaults = Keybind.getDefaults();
 	const customKeybinds = Keybind.getCustomKeybinds();
+	const [query, setQuery] = useState('');
 	const suppressedActions = useMemo(() => getSuppressedBuiltinActions(customKeybinds), [customKeybinds]);
 	const sectionLabels: Record<KeybindSection, string> = {
 		defaults: i18n._(DEFAULT_SHORTCUTS_DESCRIPTOR),
@@ -146,6 +185,14 @@ export const KeyboardShortcutsCheatsheetModal = observer(() => {
 		}
 		return result;
 	}, [suppressedActions, defaults, i18n, i18n.locale]);
+	const visibleSections = useMemo(
+		() =>
+			DEFAULT_KEYBIND_SECTIONS.map((sectionId) => ({
+				sectionId,
+				entries: sections[sectionId].filter((entry) => matchesShortcut(query, entry)),
+			})).filter((section) => section.entries.length > 0),
+		[sections, query],
+	);
 	return (
 		<Modal.Root size="xlarge" data-flx="input.keyboard-shortcuts-cheatsheet-modal.modal-root">
 			<Modal.ScreenReaderLabel
@@ -157,11 +204,23 @@ export const KeyboardShortcutsCheatsheetModal = observer(() => {
 				className={styles.content}
 				data-flx="input.keyboard-shortcuts-cheatsheet-modal.modal-content"
 			>
-				<div className={styles.sections} data-flx="input.keyboard-shortcuts-cheatsheet-modal.sections">
-					{DEFAULT_KEYBIND_SECTIONS.map((sectionId) => {
-						const entries = sections[sectionId];
-						if (entries.length === 0) return null;
-						return (
+				<div className={styles.search} data-flx="input.keyboard-shortcuts-cheatsheet-modal.search">
+					<ClearableSearchInput
+						value={query}
+						onChange={setQuery}
+						placeholder={i18n._(SEARCH_KEYBINDS_DESCRIPTOR)}
+						className={styles.searchInput}
+						autoFocus
+						data-flx="input.keyboard-shortcuts-cheatsheet-modal.clearable-search-input.set-query"
+					/>
+				</div>
+				{visibleSections.length === 0 ? (
+					<p className={styles.empty} data-flx="input.keyboard-shortcuts-cheatsheet-modal.empty">
+						{i18n._(NO_KEYBINDS_FOUND_DESCRIPTOR)}
+					</p>
+				) : (
+					<div className={styles.sections} data-flx="input.keyboard-shortcuts-cheatsheet-modal.sections">
+						{visibleSections.map(({sectionId, entries}) => (
 							<section
 								className={styles.section}
 								key={sectionId}
@@ -189,9 +248,9 @@ export const KeyboardShortcutsCheatsheetModal = observer(() => {
 									))}
 								</div>
 							</section>
-						);
-					})}
-				</div>
+						))}
+					</div>
+				)}
 			</Modal.Content>
 		</Modal.Root>
 	);

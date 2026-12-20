@@ -105,6 +105,7 @@ const SECTION_DISPLAY_ORDER: Partial<Record<KeybindSection, ReadonlyArray<Keybin
 	],
 	accounts: [
 		'system_open_account_switcher',
+		'tabs_toggle_account_bar',
 		'system_switch_account_recent',
 		'system_switch_account_prev',
 		'system_switch_account_next',

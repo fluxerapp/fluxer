@@ -10,21 +10,27 @@ import {InstanceBrandMark} from '@app/features/auth/components/InstanceBrandMark
 import {resolveInstanceLabel} from '@app/features/auth/flow/instance_selector/InstanceDirectoryStorage';
 import {resolveInstanceBrandIconUrl, resolveInstanceProductName} from '@app/features/auth/InstanceBranding';
 import {getAccountKey} from '@app/features/auth/state/AccountStorageKey';
+import {desktopTabsLayout, getDesktopTabsBridge} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import TabsOtherAccounts from '@app/features/desktop_tabs/state/TabsOtherAccounts';
 import {ACTIVE_ACCOUNT_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import Keybind from '@app/features/input/state/InputKeybind';
 import type {Account} from '@app/features/platform/state/AuthSession';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as PopoutCommands from '@app/features/ui/commands/PopoutCommands';
 import {MentionBadge} from '@app/features/ui/components/MentionBadge';
 import {MockAvatar} from '@app/features/ui/components/MockAvatar';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
+import {formatKeyHintText} from '@app/features/ui/keybind_hint/KeybindHint';
 import {flxElementClassName} from '@app/lib/react';
+import type {DesktopTabsSearchAccount} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {isOfficialInstanceHost} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 import {Trans, useLingui} from '@lingui/react/macro';
-import {CheckIcon, GearIcon} from '@phosphor-icons/react';
+import {CheckIcon, GearIcon, PlusIcon, SidebarSimpleIcon} from '@phosphor-icons/react';
 import clsx from 'clsx';
+import {reaction} from 'mobx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useMemo} from 'react';
+import {useEffect, useMemo} from 'react';
 
 const UNKNOWN_INSTANCE_GROUP_KEY = 'unknown';
 
@@ -289,3 +295,166 @@ export const UserAreaAccountSwitchMenu = observer(
 		);
 	},
 );
+
+interface TabsAccountMenuItemProps {
+	readonly account: DesktopTabsSearchAccount;
+	readonly showHost: boolean;
+	readonly onClose: () => void;
+}
+
+const TabsAccountMenuItem = ({account, showHost, onClose}: TabsAccountMenuItemProps): React.ReactElement => (
+	<FocusRing offset={-2} data-flx="app.floating.user-area-account-switch-menu.tabs-account.focus-ring">
+		<button
+			type="button"
+			className={styles.accountMenuItem}
+			onClick={() => {
+				onClose();
+				PopoutCommands.close();
+				TabsOtherAccounts.open(account.railId, null);
+			}}
+			data-flx="app.floating.user-area-account-switch-menu.tabs-account.account-menu-item.select.button"
+		>
+			<flx-app-account-switch-item-avatar
+				className={flxElementClassName(styles.accountMenuAvatar)}
+				data-flx="app.floating.user-area-account-switch-menu.tabs-account.account-menu-avatar"
+			>
+				<MockAvatar
+					size={24}
+					avatarUrl={account.avatarDataUrl ?? undefined}
+					userTag={account.username}
+					data-flx="app.floating.user-area-account-switch-menu.tabs-account.mock-avatar"
+				/>
+			</flx-app-account-switch-item-avatar>
+			<flx-app-account-switch-item-info
+				className={flxElementClassName(styles.accountMenuInfo)}
+				data-flx="app.floating.user-area-account-switch-menu.tabs-account.account-menu-info"
+			>
+				<span
+					className={styles.accountMenuTag}
+					data-flx="app.floating.user-area-account-switch-menu.tabs-account.account-menu-tag"
+				>
+					<span
+						className={styles.accountMenuNameText}
+						dir="auto"
+						data-flx="app.floating.user-area-account-switch-menu.tabs-account.account-menu-name-text"
+					>
+						{account.displayName}
+					</span>
+					<MentionBadge
+						mentionCount={account.mentions}
+						size="small"
+						data-flx="app.floating.user-area-account-switch-menu.tabs-account.mention-badge"
+					/>
+				</span>
+				{showHost ? (
+					<span
+						className={styles.accountMenuHost}
+						dir="auto"
+						data-flx="app.floating.user-area-account-switch-menu.tabs-account.account-menu-host"
+					>
+						{account.host}
+					</span>
+				) : null}
+			</flx-app-account-switch-item-info>
+		</button>
+	</FocusRing>
+);
+
+interface UserAreaTabsAccountMenuProps {
+	readonly currentAccount: Account | null;
+	readonly onClose: () => void;
+	readonly 'data-flx'?: string;
+}
+
+export const UserAreaTabsAccountMenu = observer(({currentAccount, onClose}: UserAreaTabsAccountMenuProps) => {
+	const {i18n} = useLingui();
+	useEffect(
+		() => reaction(() => TabsOtherAccounts.revision, TabsOtherAccounts.refreshAccounts, {fireImmediately: true}),
+		[],
+	);
+	const showHost = TabsOtherAccounts.spanSeveralHosts;
+	const accountBarShortcut = formatKeyHintText(i18n, Keybind.getByAction('tabs_toggle_account_bar').combo);
+	const runAndClose = (action: () => void) => {
+		onClose();
+		PopoutCommands.close();
+		action();
+	};
+	return (
+		<flx-app-account-switch-menu
+			className={flxElementClassName(styles.switchMenu)}
+			data-flx="app.floating.user-area-account-switch-menu.tabs.switch-menu"
+		>
+			<flx-app-account-switch-menu-list
+				className={flxElementClassName(styles.switchMenuList)}
+				data-flx="app.floating.user-area-account-switch-menu.tabs.switch-menu-list"
+			>
+				{currentAccount == null ? null : (
+					<SwitchAccountMenuItem
+						account={currentAccount}
+						currentAccountKey={getAccountKey(currentAccount)}
+						onSelect={() => {}}
+						onClose={onClose}
+						data-flx="app.floating.user-area-account-switch-menu.tabs.current-account"
+					/>
+				)}
+				{TabsOtherAccounts.accounts.map((account) => (
+					<TabsAccountMenuItem
+						key={account.railId}
+						account={account}
+						showHost={showHost}
+						onClose={onClose}
+						data-flx="app.floating.user-area-account-switch-menu.tabs.tabs-account-menu-item"
+					/>
+				))}
+			</flx-app-account-switch-menu-list>
+			<flx-app-account-switch-menu-footer
+				className={flxElementClassName(styles.switchMenuFooter)}
+				data-flx="app.floating.user-area-account-switch-menu.tabs.switch-menu-footer"
+			>
+				<FocusRing offset={-2} data-flx="app.floating.user-area-account-switch-menu.tabs.add-account.focus-ring">
+					<button
+						type="button"
+						className={styles.manageAccountsButton}
+						onClick={() => runAndClose(() => getDesktopTabsBridge()?.addAccount())}
+						data-flx="app.floating.user-area-account-switch-menu.tabs.add-account.button"
+					>
+						<PlusIcon
+							size={remFromPx(16)}
+							weight="bold"
+							data-flx="app.floating.user-area-account-switch-menu.tabs.plus-icon"
+						/>
+						<Trans>Add an account</Trans>
+					</button>
+				</FocusRing>
+				{desktopTabsLayout.hasAccountsMenu ? (
+					<FocusRing
+						offset={-2}
+						data-flx="app.floating.user-area-account-switch-menu.tabs.toggle-account-bar.focus-ring"
+					>
+						<button
+							type="button"
+							className={styles.manageAccountsButton}
+							onClick={() => runAndClose(() => getDesktopTabsBridge()?.toggleRail())}
+							data-flx="app.floating.user-area-account-switch-menu.tabs.toggle-account-bar.button"
+						>
+							<SidebarSimpleIcon
+								size={remFromPx(16)}
+								weight="bold"
+								data-flx="app.floating.user-area-account-switch-menu.tabs.sidebar-simple-icon"
+							/>
+							{desktopTabsLayout.railHidden ? <Trans>Show account bar</Trans> : <Trans>Hide account bar</Trans>}
+							{accountBarShortcut === '' ? null : (
+								<span
+									className={styles.footerShortcut}
+									data-flx="app.floating.user-area-account-switch-menu.tabs.footer-shortcut"
+								>
+									{accountBarShortcut}
+								</span>
+							)}
+						</button>
+					</FocusRing>
+				) : null}
+			</flx-app-account-switch-menu-footer>
+		</flx-app-account-switch-menu>
+	);
+});
