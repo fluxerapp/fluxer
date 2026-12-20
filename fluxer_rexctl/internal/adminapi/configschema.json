@@ -1047,6 +1047,31 @@
     "help": "Window that coalesces speaker voice state updates to stage watchers in large guilds"
   },
   {
+    "key": "token_send_warning.enabled",
+    "type": "boolean",
+    "help": "Whether people picked by the rollout get a warning before sending a message with a sign-in token"
+  },
+  {
+    "key": "token_send_warning.excluded_user_ids",
+    "type": "list",
+    "help": "People who never get the token warning, checked before the included list"
+  },
+  {
+    "key": "token_send_warning.included_user_ids",
+    "type": "list",
+    "help": "People who always get the token warning"
+  },
+  {
+    "key": "token_send_warning.user_basis_points",
+    "type": "integer",
+    "help": "Share of people who get the token warning, in basis points where 10000 is everyone"
+  },
+  {
+    "key": "token_send_warning.user_salt",
+    "type": "string",
+    "help": "Text mixed into the rollout pick, where a new value picks a different set of people"
+  },
+  {
     "key": "voice_p2p.enabled",
     "type": "boolean",
     "help": "Whether people picked by the rollout can start calls that connect them directly to each other"
