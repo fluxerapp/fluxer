@@ -101,6 +101,7 @@ import ReadStates from '@app/features/read_state/state/ReadStates';
 import {getRemScaleForDocument} from '@app/features/theme/layout/RemFromPx';
 import type {VerticalEdge} from '@app/features/ui/AxisOrientation';
 import * as DimensionCommands from '@app/features/ui/commands/DimensionCommands';
+import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
 import {useHoverDeferredOrderedItems} from '@app/features/ui/hooks/UseHoverDeferredOrderedItems';
 import {useDragAutoScroll} from '@app/features/ui/hooks/useDragAutoScroll';
@@ -120,6 +121,7 @@ import Users from '@app/features/user/state/Users';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import CallState from '@app/features/voice/state/CallState';
 import VoiceCallFullscreen from '@app/features/voice/state/VoiceCallFullscreen';
+import * as FormUtils from '@app/lib/forms';
 import {flxElementClassName} from '@app/lib/react';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {
@@ -1742,9 +1744,11 @@ const GuildList = observer(({inert}: {inert: boolean}) => {
 		(item: GuildDragItem, result: GuildDropResult) => {
 			const guildFolders = applyGuildFolderDrop({item, organizedItems, result});
 			if (guildFolders == null) return;
-			UserSettingsCommands.update({guildFolders});
+			UserSettingsCommands.update({guildFolders}).catch((error: unknown) => {
+				ToastCommands.createToast({type: 'error', children: FormUtils.extractErrorMessage(i18n, error)});
+			});
 		},
-		[organizedItems],
+		[organizedItems, i18n],
 	);
 	const guildNavigationRows = useMemo(
 		() =>

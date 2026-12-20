@@ -160,7 +160,7 @@ export class AdminUserProfileService {
 		if (!current || current.isExpired()) return {...customStatusResponse(current), cleared: false};
 		const value = customStatusValue(current);
 		const clear = async () => {
-			await settingsService.updateSettings({userId, data: {custom_status: null}, ageUser: user, flags: user.flags});
+			await settingsService.updateSettings({userId, data: {custom_status: null}, user, flags: user.flags});
 		};
 		let decision: EnforcementDecisionRow | null = null;
 		if (basis.type === 'enforcement') {
