@@ -24,6 +24,7 @@ import {
 	NEW_TAB_DESCRIPTOR,
 	TAB_CAP_TOOLTIP_DESCRIPTOR,
 	TAB_IN_CALL_DESCRIPTOR,
+	TAB_IN_SPLIT_VIEW_DESCRIPTOR,
 	TAB_WITH_MENTIONS_DESCRIPTOR,
 	TAB_WITH_UNREAD_DESCRIPTOR,
 	TABS_LABEL_DESCRIPTOR,
@@ -85,11 +86,6 @@ const ME_SEGMENT = '@me';
 const TAB_OPTIONS_DESCRIPTOR = msg({
 	message: 'Tab options',
 	comment: 'Desktop tabs. Button on a pinned tab that opens its menu with pin and close actions.',
-});
-const TAB_IN_SPLIT_VIEW_DESCRIPTOR = msg({
-	message: '{name}, in split view',
-	comment:
-		'Desktop tabs. Accessible name of a tab that is one half of split view. {name} is the tab name, possibly followed by its unread or call state.',
 });
 
 const STRIP_FOCUS_SELECTOR = '[role="tab"], [data-tab-group-chip]';

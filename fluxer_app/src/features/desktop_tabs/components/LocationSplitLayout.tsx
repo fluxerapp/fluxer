@@ -3,7 +3,9 @@
 import styles from '@app/features/desktop_tabs/components/LocationSplitLayout.module.css';
 import {channelTitle, SplitConversationPane} from '@app/features/desktop_tabs/components/SplitConversationPane';
 import {type SplitPane, SplitPaneContext} from '@app/features/desktop_tabs/components/SplitPaneContext';
+import {DROP_TO_SPLIT_DESCRIPTOR} from '@app/features/desktop_tabs/components/TabStripMessages';
 import type {SplitSide} from '@app/features/desktop_tabs/model/TabStripModel';
+import {focusLocationSplitSide, resizeLocationSplit} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
 import LocationTabs, {splitConversationChannel} from '@app/features/desktop_tabs/state/LocationTabs';
 import {isolateBidi} from '@app/features/i18n/utils/BidiIsolate';
 import LocationSplit from '@app/features/navigation/state/LocationSplit';
@@ -37,11 +39,6 @@ const SPLIT_PANE_DESCRIPTOR = msg({
 const RESIZE_SPLIT_VIEW_DESCRIPTOR = msg({
 	message: 'Resize split view',
 	comment: 'Desktop tabs. Accessible name of the divider between the two panes of split view. The arrow keys move it.',
-});
-const DROP_TO_SPLIT_DESCRIPTOR = msg({
-	message: 'Open in split view',
-	comment:
-		'Desktop tabs. Label on the highlighted half of the window while a tab is dragged to its edge, showing where the tab will open in split view.',
 });
 
 interface SplitBounds {
@@ -114,7 +111,7 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 			const right = rightRef.current?.getBoundingClientRect();
 			if (right === undefined) return;
 			const overRight = event.clientX >= right.left && event.clientX <= right.right;
-			LocationTabs.focusSplitSide(overRight ? 'right' : 'left');
+			focusLocationSplitSide(overRight ? 'right' : 'left');
 		};
 		window.addEventListener('dragover', followDrag, {capture: true});
 		return () => window.removeEventListener('dragover', followDrag, {capture: true});
@@ -131,11 +128,11 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 		else moveFocus(rightRef.current, leftRef.current, visibleChannelId);
 	}, [showing, focus, visibleChannelId]);
 	const focusSide = (side: SplitSide) => () => {
-		if (showing) LocationTabs.focusSplitSide(side);
+		if (showing) focusLocationSplitSide(side);
 	};
 	const resize = (designWidth: number) => {
 		if (narrow) return;
-		LocationTabs.setSplitRatio(rightWidthPx((designWidth * scale) / bounds.available, bounds) / bounds.available);
+		resizeLocationSplit(rightWidthPx((designWidth * scale) / bounds.available, bounds) / bounds.available);
 	};
 	return (
 		<div

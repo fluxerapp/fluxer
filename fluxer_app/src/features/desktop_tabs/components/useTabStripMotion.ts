@@ -47,6 +47,7 @@ export interface TabStripDragRules {
 	readonly canSplit: (id: string, side: SplitSide) => boolean;
 	readonly split: (id: string, side: SplitSide) => void;
 	readonly showSplitDrop: (side: SplitSide | null) => void;
+	readonly dragging?: (id: string | null) => void;
 }
 
 function readBoxes(tablist: HTMLElement): Array<ItemBox> {
@@ -158,6 +159,7 @@ export function useTabStripMotion(
 		for (const member of drag.members) delete member.element.dataset.dragMember;
 		markDropTarget(drag, null);
 		if (drag.splitSide !== null) rules.showSplitDrop(null);
+		if (drag.active) rules.dragging?.(null);
 		const tablist = tablistRef.current;
 		if (tablist?.hasPointerCapture(drag.pointerId)) tablist.releasePointerCapture(drag.pointerId);
 	};
@@ -236,6 +238,7 @@ export function useTabStripMotion(
 			if (member.element !== drag.dragged.element) member.element.dataset.dragMember = '';
 		}
 		tablist.setPointerCapture(drag.pointerId);
+		rules.dragging?.(drag.dragged.id);
 	};
 
 	const followSplit = (drag: DragSession, tablist: HTMLElement, clientX: number, clientY: number): boolean => {

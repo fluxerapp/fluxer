@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {NewTabTarget} from '@app/features/desktop_tabs/model/TabStripModel';
+import type {LocationTab, NewTabTarget} from '@app/features/desktop_tabs/model/TabStripModel';
 import {getDesktopTabsBridge} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
 import {describeTabs, namedRouteLabels} from '@app/features/desktop_tabs/state/TabDescriptors';
 import Navigation from '@app/features/navigation/state/Navigation';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
@@ -15,7 +16,7 @@ import type {
 	DesktopTabsTabListEntry,
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {i18n} from '@lingui/core';
-import {compareStructural, makeAutoObservable, reaction} from 'mobx';
+import {compareStructural, makeAutoObservable, reaction, runInAction} from 'mobx';
 
 const DESCRIPTOR_DELAY_MS = 250;
 
@@ -59,8 +60,30 @@ function reportShown(bridge: DesktopTabsAPI, tabId: string): void {
 	});
 }
 
+function splitTab(id: string, route: string): LocationTab {
+	return {id, accountRef: null, route, back: [], forward: [], pinned: false, groupId: null};
+}
+
+function applySplit(show: DesktopTabsShowTab): void {
+	const split = show.split;
+	if (split === null) {
+		if (LocationTabs.tabs.length > 0) LocationTabs.load({tabs: [], groups: [], split: null, activeId: null});
+		return;
+	}
+	runInAction(() => {
+		LocationTabs.load({
+			tabs: [splitTab(show.tabId, show.route), splitTab(split.rightTabId, split.rightRoute)],
+			groups: [],
+			split: {leftId: show.tabId, rightId: split.rightTabId, ratio: split.ratio},
+			activeId: show.tabId,
+		});
+		LocationTabs.focusSplitSide(split.focus);
+	});
+}
+
 function showTab(bridge: DesktopTabsAPI, show: DesktopTabsShowTab): void {
 	shownTabId = show.tabId;
+	applySplit(show);
 	if (show.adopt === true) {
 		expectedRoute = null;
 		pendingShown = null;
@@ -89,6 +112,7 @@ function routeChanged(bridge: DesktopTabsAPI, path: string): void {
 	poppedRoute = null;
 	const tabId = shownTabId;
 	if (tabId === null || path.length === 0) return;
+	LocationTabs.setTabRoute(tabId, path);
 	let cause: DesktopTabsRouteCause = popped ? 'pop' : 'push';
 	if (expectedRoute === path) cause = 'expected';
 	expectedRoute = null;

@@ -10,7 +10,7 @@ import type {Channel} from '@app/features/channel/models/Channel';
 import {getDMDisplayName} from '@app/features/channel/utils/ChannelUtils';
 import styles from '@app/features/desktop_tabs/components/SplitConversationPane.module.css';
 import {SplitViewMenu} from '@app/features/desktop_tabs/components/SplitViewMenu';
-import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
+import {exitLocationSplit, openLocationSplitRightAsMain} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
 import {ThreadComposerArea} from '@app/features/threads/components/ThreadComposerArea';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
 import {msg} from '@lingui/core/macro';
@@ -83,7 +83,7 @@ export const SplitConversationPane = observer(function SplitConversationPane({
 					<ChannelHeaderIcon
 						icon={ArrowsOutSimpleIcon}
 						label={i18n._(OPEN_AS_MAIN_VIEW_DESCRIPTOR)}
-						onClick={LocationTabs.openSplitRightAsMain}
+						onClick={openLocationSplitRightAsMain}
 						data-flx="desktop-tabs.split-conversation-pane.open-as-main"
 					/>
 					<ChannelHeaderIcon
@@ -99,7 +99,7 @@ export const SplitConversationPane = observer(function SplitConversationPane({
 						iconWeight="bold"
 						label={i18n._(EXIT_SPLIT_VIEW_DESCRIPTOR)}
 						keybindAction="tabs_toggle_split"
-						onClick={LocationTabs.exitSplit}
+						onClick={exitLocationSplit}
 						data-flx="desktop-tabs.split-conversation-pane.exit"
 					/>
 				</div>

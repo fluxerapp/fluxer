@@ -2,8 +2,10 @@
 
 import {fixedNamedRoute, fixedRouteLabels, routePath} from '@app/features/desktop_tabs/model/NamedTabRoutes';
 import {
+	groupIdOfStripItem,
 	type LocationTab,
 	readStoredTabSet,
+	type SplitSide,
 	type StoredTabSet,
 	type TabGroup,
 	TabStripModel,
@@ -29,6 +31,7 @@ import {
 	type DesktopStripTabShown,
 	type DesktopTabDescriptor,
 	type DesktopTabsNewTabTarget,
+	type DesktopTabsSplitPair,
 	isDesktopTabsNewTabTarget,
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {i18n} from '@lingui/core';
@@ -153,6 +156,7 @@ export class StripStore {
 	popover: StripPopover | null = null;
 	tooltip: StripTooltip | null = null;
 	downloads: ReadonlyArray<DesktopStripDownload> = [];
+	splitDrag = false;
 	readonly offline = observable.map<string, boolean>();
 	readonly descriptors = observable.map<string, DesktopTabDescriptor>({}, {deep: false});
 	readonly cached = observable.map<string, CachedLook>({}, {deep: false});
@@ -162,6 +166,7 @@ export class StripStore {
 	private focus = 0;
 	private lastShowFocus = -1;
 	private lastShownTabId: string | null = null;
+	private lastShownSplit: string | null = null;
 	private pendingFocus: PendingFocus | null = null;
 	private quickSwitcherTabId: string | null = null;
 	private saveTimer: number | null = null;
@@ -176,7 +181,7 @@ export class StripStore {
 		this.model = new TabStripModel({
 			maxTabs: DESKTOP_TABS_MAX_GLOBAL_TABS,
 			navigate: () => this.showActive(),
-			isConversation: () => false,
+			isConversation: (tab) => (this.descriptors.get(tab.id) ?? this.cached.get(tab.id))?.conversation === true,
 			locationTabsActive: () => true,
 		});
 		makeAutoObservable<
@@ -185,6 +190,7 @@ export class StripStore {
 			| 'focus'
 			| 'lastShowFocus'
 			| 'lastShownTabId'
+			| 'lastShownSplit'
 			| 'pendingFocus'
 			| 'quickSwitcherTabId'
 			| 'saveTimer'
@@ -201,6 +207,7 @@ export class StripStore {
 				focus: false,
 				lastShowFocus: false,
 				lastShownTabId: false,
+				lastShownSplit: false,
 				pendingFocus: false,
 				quickSwitcherTabId: false,
 				popover: observableRef,
@@ -238,13 +245,20 @@ export class StripStore {
 				},
 			),
 			reaction(
+				() => this.splitKey(),
+				(key) => {
+					const tab = this.model.activeTab;
+					if (key !== this.lastShownSplit && tab !== null && this.isShown(tab)) this.showActive();
+				},
+			),
+			reaction(
 				() => this.model.capRefusals,
 				() => this.api.reportCapReached(),
 			),
 			reaction(
 				() => {
-					const tab = this.model.activeTab;
-					return this.loaded && tab !== null && this.isShown(tab) && this.model.canClose(tab.id, {evenIfPinned: false});
+					const tab = this.shownFocusedTab;
+					return this.loaded && tab !== null && this.model.canClose(tab.id, {evenIfPinned: false});
 				},
 				(closable) => this.api.reportClosable(closable),
 				{fireImmediately: true},
@@ -283,6 +297,29 @@ export class StripStore {
 		return tab.id === this.model.activeId && this.frontAccount?.accountRef === tab.accountRef;
 	}
 
+	get shownFocusedTab(): LocationTab | null {
+		const active = this.model.activeTab;
+		if (active === null || !this.isShown(active)) return null;
+		return this.model.tabs.find((tab) => tab.id === this.model.focusedTabId) ?? null;
+	}
+
+	inShownSplit(tab: LocationTab): boolean {
+		const split = this.model.shownSplit;
+		const active = this.model.activeTab;
+		return split !== null && active !== null && this.isShown(active) && [split.leftId, split.rightId].includes(tab.id);
+	}
+
+	canDropToSplit(id: string, side: SplitSide): boolean {
+		const active = this.model.activeTab;
+		return (
+			groupIdOfStripItem(id) === null && active !== null && this.isShown(active) && this.model.canDropToSplit(id, side)
+		);
+	}
+
+	setDragging(id: string | null): void {
+		this.splitDrag = id !== null && (this.canDropToSplit(id, 'left') || this.canDropToSplit(id, 'right'));
+	}
+
 	look(tab: LocationTab): TabLook {
 		const look = this.descriptors.get(tab.id) ?? this.cached.get(tab.id);
 		if (look !== undefined) return look;
@@ -315,6 +352,7 @@ export class StripStore {
 	private dismissOverlay(): void {
 		this.popover = null;
 		this.tooltip = null;
+		this.splitDrag = false;
 	}
 
 	private applyDownloads(downloads: ReadonlyArray<DesktopStripDownload>): void {
@@ -566,14 +604,39 @@ export class StripStore {
 		this.showActive(adopt);
 	}
 
+	private shownSplitPair(): DesktopTabsSplitPair | null {
+		const split = this.model.shownSplit;
+		const right = split === null ? undefined : this.model.tabs.find((tab) => tab.id === split.rightId);
+		if (split === null || right === undefined) return null;
+		return {rightTabId: right.id, rightRoute: right.route, ratio: split.ratio, focus: this.model.splitFocus};
+	}
+
+	private splitKey(): string | null {
+		const pair = this.shownSplitPair();
+		return pair === null ? null : `${pair.rightTabId} ${pair.focus} ${pair.rightRoute}`;
+	}
+
 	private showActive(adopt = false): void {
 		const tab = this.model.activeTab;
 		if (!this.loaded || tab === null || tab.accountRef === null) return;
 		if (tab.id !== this.quickSwitcherTabId) this.quickSwitcherTabId = null;
 		this.lastShownTabId = tab.id;
+		this.lastShownSplit = this.splitKey();
 		this.lastActiveByAccount.set(tab.accountRef, tab.id);
 		this.lastShowFocus = this.focus;
-		this.api.show({accountRef: tab.accountRef, tabId: tab.id, route: tab.route, split: null, focus: this.focus, adopt});
+		this.api.show({
+			accountRef: tab.accountRef,
+			tabId: tab.id,
+			route: tab.route,
+			split: this.shownSplitPair(),
+			focus: this.focus,
+			adopt,
+		});
+	}
+
+	private ownsShownTab(accountRef: string | null): boolean {
+		const tab = this.model.activeTab;
+		return tab !== null && this.isShown(tab) && (accountRef === null || accountRef === tab.accountRef);
 	}
 
 	private accountFocused({accountRef, focus}: DesktopStripAccountFocus): void {
@@ -683,8 +746,8 @@ export class StripStore {
 				else this.newTab();
 				return;
 			case 'tabs_close': {
-				const tab = this.model.activeTab;
-				if (tab !== null && this.isShown(tab)) this.closeTab(tab.id);
+				const tab = this.shownFocusedTab;
+				if (tab !== null) this.closeTab(tab.id);
 				return;
 			}
 			case 'tabs_next':
@@ -725,7 +788,38 @@ export class StripStore {
 				if (command.target !== undefined) this.model.setNewTabTarget(command.target);
 				return;
 			case 'tabs_toggle_split':
+				if (this.ownsShownTab(command.accountRef)) this.model.toggleSplit();
+				return;
 			case 'tabs_focus_strip':
+				return;
+			default:
+				this.runSplitCommand(command);
+		}
+	}
+
+	private runSplitCommand(command: DesktopStripCommand): void {
+		const split = this.model.shownSplit;
+		if (split === null || !this.ownsShownTab(command.accountRef)) return;
+		switch (command.name) {
+			case 'tabs_split_focus':
+				if (command.side === undefined) return;
+				this.model.focusSplitSide(command.side);
+				this.lastShownSplit = this.splitKey();
+				return;
+			case 'tabs_split_ratio':
+				if (command.ratio !== undefined) this.model.setSplitRatio(command.ratio);
+				return;
+			case 'tabs_split_exit':
+				this.model.exitSplit();
+				return;
+			case 'tabs_split_reverse':
+				this.model.reverseSplit();
+				return;
+			case 'tabs_split_main':
+				this.model.openSplitRightAsMain();
+				return;
+			case 'tabs_split_close':
+				this.model.close(split.rightId, {evenIfPinned: true});
 				return;
 		}
 	}

@@ -181,6 +181,12 @@ export function readTabCommand(value: unknown): DesktopTabCommand | null {
 		}
 		case 'tabs_new_tab_target':
 			return isDesktopTabsNewTabTarget(record.target) ? {name, target: record.target} : null;
+		case 'tabs_split_focus':
+			return record.side === 'left' || record.side === 'right' ? {name, side: record.side} : null;
+		case 'tabs_split_ratio':
+			return typeof record.ratio === 'number' && Number.isFinite(record.ratio)
+				? {name, ratio: Math.max(SPLIT_RATIO_MIN, Math.min(SPLIT_RATIO_MAX, record.ratio))}
+				: null;
 		default:
 			return {name};
 	}

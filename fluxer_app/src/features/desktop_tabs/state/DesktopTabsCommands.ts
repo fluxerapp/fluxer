@@ -3,6 +3,7 @@
 import {Routes} from '@app/app/Routes';
 import Accounts from '@app/features/auth/state/Accounts';
 import {TAB_CAP_TOAST_DESCRIPTOR} from '@app/features/desktop_tabs/components/TabStripMessages';
+import type {SplitSide} from '@app/features/desktop_tabs/model/TabStripModel';
 import {
 	getDesktopTabsBridge,
 	isDesktopTabsActive,
@@ -119,6 +120,38 @@ export function closeActiveLocationTab(): void {
 	}
 	const focused = LocationTabs.focusedTabId;
 	if (focused !== null) LocationTabs.close(focused, {evenIfPinned: false});
+}
+
+export function focusLocationSplitSide(side: SplitSide): void {
+	if (LocationTabs.shownSplit === null || LocationTabs.splitFocus === side) return;
+	LocationTabs.focusSplitSide(side);
+	if (isGlobalStripActive()) sendGlobalTabCommand({name: 'tabs_split_focus', side});
+}
+
+export function resizeLocationSplit(ratio: number): void {
+	LocationTabs.setSplitRatio(ratio);
+	const split = LocationTabs.split;
+	if (isGlobalStripActive() && split !== null) sendGlobalTabCommand({name: 'tabs_split_ratio', ratio: split.ratio});
+}
+
+export function exitLocationSplit(): void {
+	if (isGlobalStripActive()) sendGlobalTabCommand({name: 'tabs_split_exit'});
+	else LocationTabs.exitSplit();
+}
+
+export function reverseLocationSplit(): void {
+	if (isGlobalStripActive()) sendGlobalTabCommand({name: 'tabs_split_reverse'});
+	else LocationTabs.reverseSplit();
+}
+
+export function openLocationSplitRightAsMain(): void {
+	if (isGlobalStripActive()) sendGlobalTabCommand({name: 'tabs_split_main'});
+	else LocationTabs.openSplitRightAsMain();
+}
+
+export function closeSplitPaneTab(tabId: string): void {
+	if (isGlobalStripActive()) sendGlobalTabCommand({name: 'tabs_split_close'});
+	else LocationTabs.close(tabId, {evenIfPinned: true});
 }
 
 function handleNotice(notice: DesktopTabsNotice): void {

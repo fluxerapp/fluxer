@@ -231,6 +231,42 @@
 	color: var(--strip-text);
 }
 
+.tab.tabSplitStart {
+	margin-inline-end: -2px;
+	border-start-end-radius: 0;
+	border-end-end-radius: 0;
+}
+
+.tab.tabSplitEnd {
+	border-start-start-radius: 0;
+	border-end-start-radius: 0;
+}
+
+.tab.tabSplitEnd::after {
+	content: '';
+	position: absolute;
+	inset-block: 7px;
+	inset-inline-start: 0;
+	width: 1px;
+	background: var(--overlay-separator);
+}
+
+.tabSplitPartner,
+.tabSplitPartner:hover {
+	--tab-layer: linear-gradient(
+		color-mix(in srgb, var(--strip-selected) 45%, transparent),
+		color-mix(in srgb, var(--strip-selected) 45%, transparent)
+	);
+	color: var(--strip-text);
+}
+
+.splitMark {
+	flex: 0 0 12px;
+	display: grid;
+	place-items: center;
+	color: var(--strip-muted);
+}
+
 .tab.tabBadged {
 	min-width: 128px;
 }
@@ -248,6 +284,7 @@
 }
 
 .tabIconOnly .label,
+.tabIconOnly .splitMark,
 .tabIconOnly .trailing {
 	display: none;
 }

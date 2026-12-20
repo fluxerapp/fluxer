@@ -333,6 +333,12 @@ export const DESKTOP_TAB_COMMANDS = Object.freeze([
 	'tabs_back',
 	'tabs_forward',
 	'tabs_new_tab_target',
+	'tabs_split_focus',
+	'tabs_split_ratio',
+	'tabs_split_exit',
+	'tabs_split_reverse',
+	'tabs_split_main',
+	'tabs_split_close',
 ] as const);
 
 export type DesktopTabCommandName = (typeof DESKTOP_TAB_COMMANDS)[number];
@@ -351,6 +357,8 @@ export interface DesktopTabCommand {
 	readonly route?: string;
 	readonly background?: boolean;
 	readonly target?: DesktopTabsNewTabTarget;
+	readonly side?: DesktopTabsSplitPair['focus'];
+	readonly ratio?: number;
 }
 
 export interface DesktopStripCommand extends DesktopTabCommand {

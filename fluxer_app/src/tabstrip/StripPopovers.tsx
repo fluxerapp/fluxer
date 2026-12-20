@@ -26,12 +26,17 @@ import {
 	CLOSE_OTHER_TABS_DESCRIPTOR,
 	CLOSE_TAB_DESCRIPTOR,
 	CLOSE_TABS_TO_THE_RIGHT_DESCRIPTOR,
+	DROP_TO_SPLIT_DESCRIPTOR,
+	EXIT_SPLIT_VIEW_DESCRIPTOR,
+	OPEN_IN_SPLIT_VIEW_DESCRIPTOR,
 	PIN_TAB_DESCRIPTOR,
 	REMOVE_FROM_GROUP_DESCRIPTOR,
+	REVERSE_VIEWS_DESCRIPTOR,
 	UNPIN_TAB_DESCRIPTOR,
 } from '@app/features/desktop_tabs/components/TabStripMessages';
 import {
 	type LocationTab,
+	type SplitSide,
 	TAB_GROUP_COLORS,
 	type TabGroup,
 	type TabGroupColor,
@@ -56,6 +61,7 @@ import type {
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {i18n} from '@lingui/core';
 import {
+	ArrowsLeftRightIcon,
 	CaretDownIcon,
 	CaretUpIcon,
 	CheckIcon,
@@ -65,6 +71,7 @@ import {
 	PencilSimpleIcon,
 	PushPinIcon,
 	PushPinSlashIcon,
+	SquareSplitHorizontalIcon,
 	UserPlusIcon,
 	XIcon,
 } from '@phosphor-icons/react';
@@ -177,11 +184,53 @@ function groupName(group: TabGroup): string {
 	return group.name === '' ? i18n._(UNNAMED_GROUP_DESCRIPTOR) : group.name;
 }
 
+function splitEntries(store: StripStore, tab: LocationTab): Array<StripMenuEntry> {
+	const model = store.model;
+	const activeId = model.activeId;
+	const split = model.pairedSplit;
+	const entries: Array<StripMenuEntry> = [];
+	if (activeId !== null && model.shownSplit?.rightId !== tab.id && model.canPair(activeId, tab.id)) {
+		entries.push({
+			id: 'openSplit',
+			label: i18n._(OPEN_IN_SPLIT_VIEW_DESCRIPTOR),
+			icon: (
+				<SquareSplitHorizontalIcon size={ICON_SIZE_PX} weight="fill" data-flx="tabstrip.strip-popovers.split-icon" />
+			),
+			onSelect: () => model.openSplit(activeId, tab.id),
+		});
+	}
+	if (split !== null && (split.leftId === tab.id || split.rightId === tab.id)) {
+		if (model.canReverseSplit()) {
+			entries.push({
+				id: 'reverseSplit',
+				label: i18n._(REVERSE_VIEWS_DESCRIPTOR),
+				icon: <ArrowsLeftRightIcon size={ICON_SIZE_PX} weight="bold" data-flx="tabstrip.strip-popovers.reverse-icon" />,
+				onSelect: model.reverseSplit,
+			});
+		}
+		entries.push({
+			id: 'exitSplit',
+			label: i18n._(EXIT_SPLIT_VIEW_DESCRIPTOR),
+			icon: (
+				<SquareSplitHorizontalIcon
+					size={ICON_SIZE_PX}
+					weight="fill"
+					data-flx="tabstrip.strip-popovers.exit-split-icon"
+				/>
+			),
+			onSelect: model.exitSplit,
+		});
+	}
+	if (entries.length > 0) entries.push('separator');
+	return entries;
+}
+
 function tabMenu(store: StripStore, tab: LocationTab): ReadonlyArray<StripMenuEntry> {
 	const model = store.model;
 	const index = model.tabs.indexOf(tab);
 	const otherGroups = model.groups.filter((group) => group.id !== tab.groupId);
 	const entries: Array<StripMenuEntry> = [
+		...splitEntries(store, tab),
 		{
 			id: 'newGroup',
 			label: i18n._(ADD_TO_NEW_GROUP_DESCRIPTOR),
@@ -555,6 +604,23 @@ const DownloadsPanel = observer(function DownloadsPanel({
 	);
 });
 
+function SplitDropZones({side}: {readonly side: SplitSide | null}) {
+	return (
+		<div className={styles.splitDropRoot} data-split-drop-root="" data-flx="tabstrip.strip-popovers.split-drop-root">
+			{side !== null && (
+				<div
+					className={clsx(styles.dropPreview, side === 'left' ? styles.dropPreviewLeft : styles.dropPreviewRight)}
+					aria-hidden
+					data-flx="tabstrip.strip-popovers.drop-preview"
+				>
+					<SquareSplitHorizontalIcon size={28} weight="fill" data-flx="tabstrip.strip-popovers.drop-icon" />
+					<span data-flx="tabstrip.strip-popovers.drop-label">{i18n._(DROP_TO_SPLIT_DESCRIPTOR)}</span>
+				</div>
+			)}
+		</div>
+	);
+}
+
 function TooltipView({
 	tooltip,
 	viewport,
@@ -634,7 +700,7 @@ export const StripOverlayLayer = observer(function StripOverlayLayer({
 	const [tooltipHeight, setTooltipHeight] = useState(0);
 	const grown = viewport.height > STRIP_HEIGHT_PX;
 	let wanted = 0;
-	if (popover !== null) wanted = Math.max(window.screen.height, window.innerHeight);
+	if (popover !== null || store.splitDrag) wanted = Math.max(window.screen.height, window.innerHeight);
 	else if (tooltip !== null && tooltipHeight > 0) wanted = POPOVER_GAP_PX + tooltipHeight + TOOLTIP_SHADOW_PX;
 	useEffect(() => {
 		const onResize = () => setViewport(readViewport());
@@ -689,6 +755,9 @@ export const StripOverlayLayer = observer(function StripOverlayLayer({
 		};
 	}, [api, store, popover]);
 	const shownViewport = grown ? viewport : null;
+	if (store.splitDrag) {
+		return <SplitDropZones side={store.model.splitDropSide} data-flx="tabstrip.strip-popovers.split-drop-zones" />;
+	}
 	if (popover === null) {
 		if (tooltip === null) return null;
 		return (

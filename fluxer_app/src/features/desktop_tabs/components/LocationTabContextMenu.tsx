@@ -11,6 +11,7 @@ import {
 	CLOSE_OTHER_TABS_DESCRIPTOR,
 	CLOSE_TAB_DESCRIPTOR,
 	CLOSE_TABS_TO_THE_RIGHT_DESCRIPTOR,
+	OPEN_IN_SPLIT_VIEW_DESCRIPTOR,
 	PIN_TAB_DESCRIPTOR,
 	REMOVE_FROM_GROUP_DESCRIPTOR,
 	UNPIN_TAB_DESCRIPTOR,
@@ -20,7 +21,6 @@ import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
 import {SubMenu} from '@app/features/ui/action_menu/ContextMenu';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
-import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {
 	FolderSimpleMinusIcon,
@@ -32,12 +32,6 @@ import {
 } from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
-
-const OPEN_IN_SPLIT_VIEW_DESCRIPTOR = msg({
-	message: 'Open in split view',
-	comment:
-		'Desktop tabs. Tab menu item that shows this conversation next to the current tab, with the current tab on the left and this one on the right.',
-});
 
 interface LocationTabContextMenuProps {
 	readonly tab: LocationTab;

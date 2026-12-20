@@ -73,3 +73,26 @@ export const TAB_CAP_TOAST_DESCRIPTOR = msg({
 	message: 'You can have up to {count} tabs open. Close one to open another.',
 	comment: 'Desktop tabs. Toast shown when opening a tab while the most tabs allowed are open. {count} is that number.',
 });
+export const OPEN_IN_SPLIT_VIEW_DESCRIPTOR = msg({
+	message: 'Open in split view',
+	comment:
+		'Desktop tabs. Tab menu item that shows this conversation next to the current tab, with the current tab on the left and this one on the right.',
+});
+export const DROP_TO_SPLIT_DESCRIPTOR = msg({
+	message: 'Open in split view',
+	comment:
+		'Desktop tabs. Label on the highlighted half of the window while a tab is dragged to its edge, showing where the tab will open in split view.',
+});
+export const REVERSE_VIEWS_DESCRIPTOR = msg({
+	message: 'Reverse views',
+	comment: 'Desktop tabs. Menu item that swaps the left and right panes of split view.',
+});
+export const EXIT_SPLIT_VIEW_DESCRIPTOR = msg({
+	message: 'Exit split view',
+	comment: 'Desktop tabs. Menu item that ends split view and keeps both tabs open.',
+});
+export const TAB_IN_SPLIT_VIEW_DESCRIPTOR = msg({
+	message: '{name}, in split view',
+	comment:
+		'Desktop tabs. Accessible name of a tab that is one half of split view. {name} is the tab name, possibly followed by its unread or call state.',
+});

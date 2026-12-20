@@ -2583,7 +2583,7 @@ msgstr "{name}, har rukket opp hånden"
 #. Desktop tabs. Accessible name of a tab that is one half of split view. {name} is the tab name, possibly followed by its unread or call state.
 #. Desktop tabs. Accessible name of the right-hand pane of split view. {name} is the name of the conversation shown in it.
 #: src/features/desktop_tabs/components/LocationSplitLayout.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "{name}, in split view"
 msgstr "{name}, i delt visning"
 
@@ -18032,7 +18032,7 @@ msgstr "Avslutt forhåndsvisning"
 #. Desktop tabs. Button in the header of the right-hand split view pane that ends split view.
 #. Desktop tabs. Menu item that ends split view and keeps both tabs open.
 #: src/features/desktop_tabs/components/SplitConversationPane.tsx
-#: src/features/desktop_tabs/components/SplitViewMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "Exit split view"
 msgstr "Avslutt delt visning"
 
@@ -29434,8 +29434,7 @@ msgstr "Åpne i ny fane"
 
 #. Desktop tabs. Label on the highlighted half of the window while a tab is dragged to its edge, showing where the tab will open in split view.
 #. Desktop tabs. Tab menu item that shows this conversation next to the current tab, with the current tab on the left and this one on the right.
-#: src/features/desktop_tabs/components/LocationSplitLayout.tsx
-#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "Open in split view"
 msgstr "Åpne i delt visning"
 
@@ -34601,7 +34600,7 @@ msgid "Reverse search banner"
 msgstr "Søk med bannerbildet"
 
 #. Desktop tabs. Menu item that swaps the left and right panes of split view.
-#: src/features/desktop_tabs/components/SplitViewMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "Reverse views"
 msgstr "Bytt om visningene"
 

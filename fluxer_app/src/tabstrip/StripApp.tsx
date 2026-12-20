@@ -24,6 +24,7 @@ import {
 	NEW_TAB_DESCRIPTOR,
 	TAB_CAP_TOOLTIP_DESCRIPTOR,
 	TAB_IN_CALL_DESCRIPTOR,
+	TAB_IN_SPLIT_VIEW_DESCRIPTOR,
 	TAB_WITH_MENTIONS_DESCRIPTOR,
 	TAB_WITH_UNREAD_DESCRIPTOR,
 	TABS_LABEL_DESCRIPTOR,
@@ -32,6 +33,7 @@ import {type TabStripDragRules, useTabStripMotion} from '@app/features/desktop_t
 import {
 	groupIdOfStripItem,
 	groupStripItemId,
+	type LocationSplit,
 	type LocationTab,
 	type TabGroup,
 } from '@app/features/desktop_tabs/model/TabStripModel';
@@ -73,6 +75,7 @@ import {
 	PushPinIcon,
 	SignInIcon,
 	SpeakerHighIcon,
+	SquareSplitHorizontalIcon,
 	XIcon,
 } from '@phosphor-icons/react';
 import {clsx} from 'clsx';
@@ -210,6 +213,11 @@ function AccountBadge({
 	);
 }
 
+function splitHalfOf(id: string, split: LocationSplit | null): 'start' | 'end' | null {
+	if (split?.leftId === id) return 'start';
+	return split?.rightId === id ? 'end' : null;
+}
+
 interface StripTabProps {
 	readonly store: StripStore;
 	readonly tab: LocationTab;
@@ -221,12 +229,15 @@ const StripTab = observer(function StripTab({store, tab, position, iconOnly}: St
 	const state = store.state as DesktopStripState;
 	const look = store.look(tab);
 	const descriptor = store.descriptors.get(tab.id);
-	const active = store.isShown(tab);
+	const active = store.shownFocusedTab?.id === tab.id;
+	const split = store.model.pairedSplit;
+	const splitHalf = splitHalfOf(tab.id, split);
+	const splitShown = store.inShownSplit(tab);
 	const account = store.account(tab.accountRef);
 	const voiceSince = descriptor?.voiceSince ?? null;
 	const now = useNow(voiceSince !== null);
-	const mentions = active ? 0 : (descriptor?.mentions ?? 0);
-	const unread = !active && mentions === 0 && descriptor?.unread === true;
+	const mentions = active || splitShown ? 0 : (descriptor?.mentions ?? 0);
+	const unread = !active && !splitShown && mentions === 0 && descriptor?.unread === true;
 	const closable = store.model.canClose(tab.id, {evenIfPinned: false});
 	const withAccount =
 		store.showsAccounts && account !== undefined
@@ -236,10 +247,11 @@ const StripTab = observer(function StripTab({store, tab, position, iconOnly}: St
 	if (mentions > 0)
 		stateName = i18n._(TAB_WITH_MENTIONS_DESCRIPTOR, {label: isolateBidi(withAccount), count: mentions});
 	else if (unread) stateName = i18n._(TAB_WITH_UNREAD_DESCRIPTOR, {label: isolateBidi(withAccount)});
-	const baseName =
+	const callName =
 		voiceSince !== null
 			? i18n._(TAB_IN_CALL_DESCRIPTOR, {label: stateName ?? isolateBidi(withAccount)})
 			: (stateName ?? withAccount);
+	const baseName = splitHalf === null ? callName : i18n._(TAB_IN_SPLIT_VIEW_DESCRIPTOR, {name: isolateBidi(callName)});
 	let accessibleName = baseName;
 	if (account !== undefined && store.isOffline(account.accountRef)) {
 		accessibleName = i18n._(TAB_ACCOUNT_OFFLINE_DESCRIPTOR, {
@@ -273,6 +285,9 @@ const StripTab = observer(function StripTab({store, tab, position, iconOnly}: St
 					styles.tab,
 					colorStyles.color,
 					active && styles.tabActive,
+					splitHalf === 'start' && styles.tabSplitStart,
+					splitHalf === 'end' && styles.tabSplitEnd,
+					splitShown && !active && styles.tabSplitPartner,
 					voiceSince !== null && styles.tabInCall,
 					iconOnly && styles.tabIconOnly,
 					badged && styles.tabBadged,
@@ -337,6 +352,11 @@ const StripTab = observer(function StripTab({store, tab, position, iconOnly}: St
 				<span className={styles.label} dir="auto" data-flx="tabstrip.strip-app.tab.label">
 					{look.label}
 				</span>
+				{splitHalf === 'start' && (
+					<span className={styles.splitMark} aria-hidden data-flx="tabstrip.strip-app.tab.split-mark">
+						<SquareSplitHorizontalIcon size={12} weight="fill" data-flx="tabstrip.strip-app.tab.split-icon" />
+					</span>
+				)}
 				<span className={styles.trailing} data-flx="tabstrip.strip-app.tab.trailing">
 					{!active && voiceSince !== null && (
 						<span className={styles.voice} aria-hidden data-flx="tabstrip.strip-app.tab.voice">
@@ -638,9 +658,10 @@ function dragRules(store: StripStore): TabStripDragRules {
 			if (groupId === null) model.placeTab(id, slot);
 			else model.placeGroup(groupId, slot);
 		},
-		canSplit: () => false,
-		split: () => undefined,
-		showSplitDrop: () => undefined,
+		canSplit: store.canDropToSplit,
+		split: model.dropToSplit,
+		showSplitDrop: model.showSplitDrop,
+		dragging: store.setDragging,
 	};
 }
 
@@ -651,6 +672,7 @@ function shortcutCommand(event: React.KeyboardEvent, mac: boolean): DesktopStrip
 	if (mod && !event.shiftKey && key === 't') return {name: 'tabs_new', accountRef: null};
 	if (mod && !event.shiftKey && key === 'w') return {name: 'tabs_close', accountRef: null};
 	if (mod && event.shiftKey && key === 'p') return {name: 'tabs_toggle_pin', accountRef: null};
+	if (mod && event.shiftKey && event.code === 'Backslash') return {name: 'tabs_toggle_split', accountRef: null};
 	if (!event.ctrlKey || event.metaKey) return null;
 	if (event.key === 'Tab') return {name: event.shiftKey ? 'tabs_prev' : 'tabs_next', accountRef: null};
 	const digit = /^Digit([1-9])$/u.exec(event.code);
@@ -697,7 +719,7 @@ export const StripApp = observer(function StripApp({
 	const items = model.stripItems;
 	const tabs = model.visibleTabs;
 	const pending = store.pendingAccount;
-	const activeId = pending?.selected === true ? null : model.activeId;
+	const activeId = pending?.selected === true ? null : model.focusedTabId;
 	const orderKey = items
 		.map((item) =>
 			item.kind === 'group'
