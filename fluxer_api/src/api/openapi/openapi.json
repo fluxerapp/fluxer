@@ -31363,7 +31363,6 @@
 					"theme": {"$ref": "#/components/schemas/UserThemeType"},
 					"guild_positions": {
 						"description": "Ordered array of guild IDs for sidebar positioning",
-						"maxItems": 10000,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/SnowflakeType"}
 					},
@@ -31374,13 +31373,11 @@
 					},
 					"restricted_guilds": {
 						"description": "Guilds with DM restrictions",
-						"maxItems": 10000,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/SnowflakeType"}
 					},
 					"bot_restricted_guilds": {
 						"description": "Guilds with bot DM restrictions",
-						"maxItems": 10000,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/SnowflakeType"}
 					},
@@ -31411,7 +31408,6 @@
 						"description": "Group DM add permissions"
 					},
 					"guild_folders": {
-						"maxItems": 100,
 						"type": "array",
 						"items": {
 							"type": "object",
@@ -31436,7 +31432,6 @@
 								},
 								"guild_ids": {
 									"description": "Guild IDs in this folder",
-									"maxItems": 10000,
 									"type": "array",
 									"items": {"$ref": "#/components/schemas/SnowflakeType"}
 								}

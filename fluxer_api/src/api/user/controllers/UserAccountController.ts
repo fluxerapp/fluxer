@@ -740,7 +740,7 @@ export function UserAccountController(app: HonoApp) {
 			const updatedSettings = await ctx.get('userService').accountService.settingsService.updateSettings({
 				userId: user.id,
 				data: ctx.req.valid('json'),
-				ageUser: user,
+				user,
 				flags: user.flags,
 			});
 			return ctx.json(mapUserSettingsToResponse({settings: updatedSettings}));

@@ -21,6 +21,8 @@ import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import {Logger} from '@app/api/Logger';
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
+import {resolveLimitSafe} from '@app/api/limits/LimitConfigUtils';
+import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {GuildChannelOverride} from '@app/api/models/GuildChannelOverride';
 import type {User} from '@app/api/models/User';
@@ -47,10 +49,12 @@ import {
 } from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
+import {MaxGuildsError} from '@fluxer/errors/src/domains/guild/MaxGuildsError';
 import {UnknownGuildError} from '@fluxer/errors/src/domains/guild/UnknownGuildError';
 import {SyncedPreferencesConflictError} from '@fluxer/errors/src/domains/user/SyncedPreferencesConflictError';
 import {UnknownUserError} from '@fluxer/errors/src/domains/user/UnknownUserError';
 import {ValidationError} from '@fluxer/errors/src/ValidationError';
+import {DEFAULT_STOCK_LIMITS} from '@fluxer/limits/src/LimitDefaults';
 import {
 	decodeSyncedPreferences,
 	encodedSyncedPreferencesByteLength,
@@ -88,6 +92,27 @@ export class UserAccountSettingsService {
 		);
 	}
 
+	private async assertGuildListsWithinLimit(user: User, data: UserSettingsUpdateRequest): Promise<void> {
+		const folders = data.guild_folders ?? [];
+		const folderGuildCount = new Set(folders.flatMap((folder) => folder.guild_ids)).size;
+		const largestList = Math.max(
+			data.guild_positions?.length ?? 0,
+			data.restricted_guilds?.length ?? 0,
+			data.bot_restricted_guilds?.length ?? 0,
+			folderGuildCount,
+			folders.length - 1,
+		);
+		const maxGuilds = resolveLimitSafe(
+			this.deps.limitConfigService.getConfigSnapshot(),
+			createLimitMatchContext({user}),
+			'max_guilds',
+			DEFAULT_STOCK_LIMITS.max_guilds,
+		);
+		if (largestList <= maxGuilds) return;
+		const joinedGuildCount = await this.deps.guildRepository.countUserGuilds(user.id);
+		if (largestList > Math.max(maxGuilds, joinedGuildCount)) throw new MaxGuildsError(maxGuilds);
+	}
+
 	async findSettings(userId: UserID): Promise<UserSettings> {
 		const userSettings = await this.deps.userAccountRepository.findSettings(userId);
 		if (!userSettings) throw new UnknownUserError();
@@ -97,14 +122,15 @@ export class UserAccountSettingsService {
 	async updateSettings(params: {
 		userId: UserID;
 		data: UserSettingsUpdateRequest;
-		ageUser: Pick<User, 'dateOfBirth' | 'traits'>;
+		user: User;
 		flags?: bigint;
 	}): Promise<UserSettings> {
-		const {userId, data, ageUser, flags = 0n} = params;
+		const {userId, data, user, flags = 0n} = params;
 		const currentSettings = await this.deps.userAccountRepository.findSettings(userId);
 		if (!currentSettings) {
 			throw new UnknownUserError();
 		}
+		await this.assertGuildListsWithinLimit(user, data);
 		const updatedRowData = {...currentSettings.toRow(), user_id: userId};
 		const localeChanged = data.locale !== undefined && data.locale !== currentSettings.locale;
 		const isStaffUser = (flags & UserFlags.STAFF) === UserFlags.STAFF;
@@ -221,8 +247,8 @@ export class UserAccountSettingsService {
 		}
 		const userIsAdult = canUserAccessNsfwContent({
 			isBot: false,
-			dateOfBirth: ageUser.dateOfBirth,
-			traits: ageUser.traits,
+			dateOfBirth: user.dateOfBirth,
+			traits: user.traits,
 		});
 		if (userIsAdult) {
 			if (data.sensitive_content_friend_dm_filter !== undefined) {
