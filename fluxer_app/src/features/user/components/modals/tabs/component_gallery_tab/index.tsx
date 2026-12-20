@@ -2,6 +2,7 @@
 
 import {SettingsTabContainer, SettingsTabContent} from '@app/features/app/components/dialogs/shared/SettingsTabLayout';
 import {StatusSlate} from '@app/features/app/components/dialogs/shared/StatusSlate';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Accordion} from '@app/features/ui/accordion/Accordion';
 import {CheckboxItem, SubMenu as MenuItemSubmenu} from '@app/features/ui/action_menu/ContextMenu';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
@@ -114,14 +115,19 @@ const ComponentGalleryTab: React.FC = () => {
 				<MenuGroups data-flx="user.component-gallery-tab.open-context-menu.menu-groups">
 					<MenuGroup data-flx="user.component-gallery-tab.open-context-menu.menu-group">
 						<MenuItem
-							icon={<GearIcon size={16} data-flx="user.component-gallery-tab.open-context-menu.gear-icon" />}
+							icon={<GearIcon size={remFromPx(16)} data-flx="user.component-gallery-tab.open-context-menu.gear-icon" />}
 							onClick={() => onClose()}
 							data-flx="user.component-gallery-tab.open-context-menu.menu-item.close"
 						>
 							<Trans>Settings</Trans>
 						</MenuItem>
 						<MenuItem
-							icon={<ShareFatIcon size={16} data-flx="user.component-gallery-tab.open-context-menu.share-fat-icon" />}
+							icon={
+								<ShareFatIcon
+									size={remFromPx(16)}
+									data-flx="user.component-gallery-tab.open-context-menu.share-fat-icon"
+								/>
+							}
 							onClick={() => onClose()}
 							data-flx="user.component-gallery-tab.open-context-menu.menu-item.close--2"
 						>
@@ -130,7 +136,7 @@ const ComponentGalleryTab: React.FC = () => {
 						<MenuItem
 							icon={
 								<LinkSimpleIcon
-									size={16}
+									size={remFromPx(16)}
 									weight="bold"
 									data-flx="user.component-gallery-tab.open-context-menu.link-simple-icon"
 								/>
@@ -144,7 +150,11 @@ const ComponentGalleryTab: React.FC = () => {
 					<MenuGroup data-flx="user.component-gallery-tab.open-context-menu.menu-group--2">
 						<CheckboxItem
 							icon={
-								<PlusIcon size={16} weight="bold" data-flx="user.component-gallery-tab.open-context-menu.plus-icon" />
+								<PlusIcon
+									size={remFromPx(16)}
+									weight="bold"
+									data-flx="user.component-gallery-tab.open-context-menu.plus-icon"
+								/>
 							}
 							checked={checkOne}
 							onCheckedChange={setCheckOne}
@@ -155,7 +165,7 @@ const ComponentGalleryTab: React.FC = () => {
 						<CheckboxItem
 							icon={
 								<PlusIcon
-									size={16}
+									size={remFromPx(16)}
 									weight="bold"
 									data-flx="user.component-gallery-tab.open-context-menu.plus-icon--2"
 								/>
@@ -169,7 +179,7 @@ const ComponentGalleryTab: React.FC = () => {
 					</MenuGroup>
 					<MenuGroup data-flx="user.component-gallery-tab.open-context-menu.menu-group--3">
 						<MenuItemRadio
-							icon={<PlayIcon size={16} data-flx="user.component-gallery-tab.open-context-menu.play-icon" />}
+							icon={<PlayIcon size={remFromPx(16)} data-flx="user.component-gallery-tab.open-context-menu.play-icon" />}
 							selected={radioValue === 'a'}
 							onSelect={() => setRadioValue('a')}
 							data-flx="user.component-gallery-tab.open-context-menu.menu-item-radio.set-radio-value"
@@ -177,7 +187,9 @@ const ComponentGalleryTab: React.FC = () => {
 							Mode A
 						</MenuItemRadio>
 						<MenuItemRadio
-							icon={<PlayIcon size={16} data-flx="user.component-gallery-tab.open-context-menu.play-icon--2" />}
+							icon={
+								<PlayIcon size={remFromPx(16)} data-flx="user.component-gallery-tab.open-context-menu.play-icon--2" />
+							}
 							selected={radioValue === 'b'}
 							onSelect={() => setRadioValue('b')}
 							data-flx="user.component-gallery-tab.open-context-menu.menu-item-radio.set-radio-value--2"
@@ -185,7 +197,9 @@ const ComponentGalleryTab: React.FC = () => {
 							Mode B
 						</MenuItemRadio>
 						<MenuItemRadio
-							icon={<PlayIcon size={16} data-flx="user.component-gallery-tab.open-context-menu.play-icon--3" />}
+							icon={
+								<PlayIcon size={remFromPx(16)} data-flx="user.component-gallery-tab.open-context-menu.play-icon--3" />
+							}
 							selected={radioValue === 'c'}
 							onSelect={() => setRadioValue('c')}
 							data-flx="user.component-gallery-tab.open-context-menu.menu-item-radio.set-radio-value--3"
@@ -226,7 +240,9 @@ const ComponentGalleryTab: React.FC = () => {
 							data-flx="user.component-gallery-tab.open-context-menu.menu-item-submenu"
 						/>
 						<MenuItem
-							icon={<TrashIcon size={16} data-flx="user.component-gallery-tab.open-context-menu.trash-icon" />}
+							icon={
+								<TrashIcon size={remFromPx(16)} data-flx="user.component-gallery-tab.open-context-menu.trash-icon" />
+							}
 							danger
 							onClick={() => onClose()}
 							data-flx="user.component-gallery-tab.open-context-menu.menu-item.close--6"

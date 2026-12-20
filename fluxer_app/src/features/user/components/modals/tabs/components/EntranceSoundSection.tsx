@@ -19,6 +19,7 @@ import {
 } from '@app/features/notification/utils/EntranceSoundScopes';
 import * as PremiumModalCommands from '@app/features/premium/commands/PremiumModalCommands';
 import {getPremiumProductName, shouldShowPremiumFeatures} from '@app/features/premium/utils/PremiumUtils';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import type {ComboboxOption} from '@app/features/ui/components/form/FormCombobox';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
@@ -216,7 +217,7 @@ function ScopeArtwork({option, selected, compact}: ScopeArtworkProps): React.Rea
 			data-flx="user.entrance-sound-section.scope-artwork.scope-icon-wrap"
 		>
 			<IconComponent
-				size={compact ? 16 : 18}
+				size={compact ? remFromPx(16) : remFromPx(18)}
 				weight={selected ? 'fill' : 'regular'}
 				data-flx="user.entrance-sound-section.scope-artwork.icon"
 			/>
@@ -260,7 +261,7 @@ function ScopeTileButton({option, selected, onSelect, compact, dataFlx}: ScopeTi
 			</span>
 			{selected ? (
 				<span className={styles.scopeTileCheck} aria-hidden data-flx={`${dataFlx}.check`}>
-					<CheckIcon size={12} weight="bold" data-flx={`${dataFlx}.check-icon`} />
+					<CheckIcon size={remFromPx(12)} weight="bold" data-flx={`${dataFlx}.check-icon`} />
 				</span>
 			) : null}
 		</button>
@@ -529,7 +530,7 @@ export const EntranceSoundSection: React.FC = observer(() => {
 										data-flx="user.entrance-sound-section.preview-button"
 									>
 										<SpeakerHighIcon
-											size={20}
+											size={remFromPx(20)}
 											weight="fill"
 											className={styles.previewIcon}
 											data-flx="user.entrance-sound-section.preview-icon"
@@ -580,7 +581,7 @@ export const EntranceSoundSection: React.FC = observer(() => {
 						data-flx="user.entrance-sound-section.action-button.open-upload-dialog"
 					>
 						<div className={styles.uploadButtonContent} data-flx="user.entrance-sound-section.upload-button-content">
-							<UploadIcon size={16} data-flx="user.entrance-sound-section.upload-icon" />
+							<UploadIcon size={remFromPx(16)} data-flx="user.entrance-sound-section.upload-icon" />
 							<span data-flx="user.entrance-sound-section.span">{i18n._(UPLOAD_NEW_DESCRIPTOR)}</span>
 						</div>
 					</Button>
@@ -609,7 +610,7 @@ export const EntranceSoundSection: React.FC = observer(() => {
 													data-flx="user.entrance-sound-section.library-preview"
 												>
 													<SpeakerHighIcon
-														size={18}
+														size={remFromPx(18)}
 														weight="fill"
 														className={styles.previewIcon}
 														data-flx="user.entrance-sound-section.preview-icon"
@@ -637,7 +638,7 @@ export const EntranceSoundSection: React.FC = observer(() => {
 												data-flx="user.entrance-sound-section.library-delete"
 											>
 												<TrashIcon
-													size={16}
+													size={remFromPx(16)}
 													className={styles.deleteIcon}
 													data-flx="user.entrance-sound-section.delete-icon"
 												/>
@@ -657,7 +658,7 @@ export const EntranceSoundSection: React.FC = observer(() => {
 				<div className={styles.premiumCardHeader} data-flx="user.entrance-sound-section.premium-card-header">
 					<AtomIcon
 						weight="fill"
-						size={18}
+						size={remFromPx(18)}
 						className={styles.premiumCardIcon}
 						data-flx="user.entrance-sound-section.premium-card-icon"
 					/>

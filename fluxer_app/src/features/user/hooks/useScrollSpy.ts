@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {useCallback, useEffect, useRef, useState} from 'react';
 
 export interface UseScrollSpyOptions {
@@ -146,7 +147,10 @@ export function useScrollSpy({sectionIds, container}: UseScrollSpyOptions): UseS
 			if (top === undefined) {
 				return;
 			}
-			const target = clampScrollTop(top - SCROLL_OFFSET, getMaxScrollTop(container));
+			const target = clampScrollTop(
+				top - appZoomPx(SCROLL_OFFSET, container.ownerDocument),
+				getMaxScrollTop(container),
+			);
 			if (Math.abs(target - pinned.expectedScrollTop) > SCROLL_EPSILON) {
 				pinned.expectedScrollTop = target;
 				container.scrollTo({top: target, behavior: 'auto'});
@@ -170,7 +174,7 @@ export function useScrollSpy({sectionIds, container}: UseScrollSpyOptions): UseS
 				measured,
 				getMaxScrollTop(container),
 				container.clientHeight,
-				SCROLL_OFFSET,
+				appZoomPx(SCROLL_OFFSET, container.ownerDocument),
 			);
 			pruneObservedElements();
 			reanchorPinnedSection();
@@ -222,7 +226,10 @@ export function useScrollSpy({sectionIds, container}: UseScrollSpyOptions): UseS
 			const containerRect = container.getBoundingClientRect();
 			const elementRect = element.getBoundingClientRect();
 			const top = container.scrollTop + (elementRect.top - containerRect.top);
-			const target = clampScrollTop(top - SCROLL_OFFSET, getMaxScrollTop(container));
+			const target = clampScrollTop(
+				top - appZoomPx(SCROLL_OFFSET, container.ownerDocument),
+				getMaxScrollTop(container),
+			);
 			pinnedRef.current = {id: sectionId, expectedScrollTop: target};
 			container.scrollTo({top: target, behavior: 'auto'});
 			setActiveSectionId(sectionId);

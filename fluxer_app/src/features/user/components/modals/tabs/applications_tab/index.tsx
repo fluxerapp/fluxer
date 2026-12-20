@@ -6,6 +6,7 @@ import {StatusSlate} from '@app/features/app/components/dialogs/shared/StatusSla
 import {FLUXER_DOCS_DOMAIN, FLUXER_DOCS_URL} from '@app/features/app/config/I18nDisplayConstants';
 import type {DeveloperApplication} from '@app/features/devtools/models/DeveloperApplication';
 import {TRY_AGAIN_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -162,7 +163,7 @@ const ApplicationsTab: React.FC = observer(() => {
 						>
 							<BookOpenIcon
 								weight="fill"
-								size={18}
+								size={remFromPx(18)}
 								className={styles.documentationIcon}
 								data-flx="user.applications-tab.documentation-icon"
 							/>
