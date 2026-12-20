@@ -3,6 +3,7 @@
 import {createHash, randomUUID} from 'node:crypto';
 import {ArchiveAttemptSupersededError} from '@app/api/archive/ArchiveAttemptSupersededError';
 import {ArchiveTaskDeferredError, ArchiveTerminalFailureError, isArchiveTask} from '@app/api/archive/ArchiveTask';
+import {GatewayRpcValidationError} from '@app/api/infrastructure/GatewayRpcError';
 import type {JobLedgerRepository} from '@app/api/jobs/JobLedgerRepository';
 import {Logger} from '@app/api/Logger';
 import {getWorkerService} from '@app/api/middleware/ServiceRegistry';
@@ -490,7 +491,10 @@ export class WorkerRunner {
 				return false;
 			}
 			const deliveryCount = msg.info.deliveryCount;
-			const isLastDelivery = deliveryCount >= this.maxDeliver || error instanceof JobFailedError;
+			const isLastDelivery =
+				deliveryCount >= this.maxDeliver ||
+				error instanceof JobFailedError ||
+				error instanceof GatewayRpcValidationError;
 			const errorMessage = error instanceof Error ? error.message : String(error);
 			if (archiveTask || isLastDelivery) {
 				Logger.error(

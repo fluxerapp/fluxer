@@ -2,7 +2,7 @@
 
 import fluxer_gateway/core/error.{type RpcError, RpcFailed}
 import fluxer_gateway/core/guild as core_guild
-import fluxer_gateway/core/id
+import fluxer_gateway/core/id.{type UserId}
 import fluxer_gateway/guild/data
 import fluxer_gateway/guild/inbox
 import fluxer_gateway/guild/members/search
@@ -78,12 +78,11 @@ fn parse(params: Params) -> Result(Request, Nil) {
   }
   use guild_int <- result.try(snowflake("guild_id"))
   use channel_int <- result.try(snowflake("channel_id"))
-  use author_int <- result.try(snowflake("author_id"))
   use guild <- result.try(id.guild_id(guild_int) |> result.replace_error(Nil))
   use channel <- result.try(
     id.channel_id(channel_int) |> result.replace_error(Nil),
   )
-  use author <- result.try(id.user_id(author_int) |> result.replace_error(Nil))
+  use author <- result.try(author(params))
   use roles <- result.try(id_list(params, "role_ids", id.role_id))
   use users <- result.try(id_list(params, "user_ids", id.user_id))
   use cursor <- result.try(case rpc_params.optional(params, "cursor") {
@@ -117,6 +116,19 @@ fn parse(params: Params) -> Result(Request, Nil) {
       max_joined_at: rpc_params.optional_int(params, "max_joined_at"),
     ),
   ))
+}
+
+fn author(params: Params) -> Result(UserId, Nil) {
+  use value <- result.try(
+    rpc_params.field(params, "author_id") |> result.replace_error(Nil),
+  )
+  case rpc_params.flexible_int(value) {
+    Ok(0) -> Ok(id.system_user_id())
+    _ ->
+      rpc_params.validate_snowflake(value)
+      |> result.replace_error(Nil)
+      |> result.try(fn(found) { id.user_id(found) |> result.replace_error(Nil) })
+  }
 }
 
 fn id_list(

@@ -5,7 +5,12 @@ import {createChannelID, createUserID} from '@app/api/BrandedTypes';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import type {GatewayDispatchEvent} from '@app/api/constants/Gateway';
 import {GatewayRpcClient} from '@app/api/infrastructure/GatewayRpcClient';
-import {GatewayRpcMethodError, GatewayRpcMethodErrorCodes} from '@app/api/infrastructure/GatewayRpcError';
+import {
+	GatewayRpcMethodError,
+	GatewayRpcMethodErrorCodes,
+	GatewayRpcValidationError,
+	isGatewayValidationCode,
+} from '@app/api/infrastructure/GatewayRpcError';
 import {
 	type CallCaller,
 	type CallData,
@@ -60,7 +65,6 @@ const GATEWAY_ERROR_TO_DOMAIN_ERROR: Record<string, () => Error> = {
 	[GatewayRpcMethodErrorCodes.CONNECTION_NOT_FOUND]: () => new UserNotInVoiceError(),
 	[GatewayRpcMethodErrorCodes.MODERATOR_MISSING_CONNECT]: () => new MissingPermissionsError(),
 	[GatewayRpcMethodErrorCodes.TARGET_MISSING_CONNECT]: () => new MissingPermissionsError(),
-	[GatewayRpcMethodErrorCodes.INVALID_PARAMS]: () => new BadRequestError({code: APIErrorCodes.INVALID_FORM_BODY}),
 	[GatewayRpcMethodErrorCodes.BATCH_TOO_LARGE]: () => new BadRequestError({code: APIErrorCodes.INVALID_FORM_BODY}),
 	[GatewayRpcMethodErrorCodes.TIMEOUT]: () => new GatewayTimeoutError(),
 	[GatewayRpcMethodErrorCodes.GUILD_OVERLOADED]: () => new ServiceUnavailableError({headers: {'Retry-After': '1'}}),
@@ -78,6 +82,11 @@ const GATEWAY_ERROR_TO_DOMAIN_ERROR: Record<string, () => Error> = {
 };
 
 const UNKNOWN_METHOD_PREFIX = 'Unknown method';
+
+function gatewayCodeError(code: string): Error {
+	if (isGatewayValidationCode(code)) return new GatewayRpcValidationError(code);
+	return GATEWAY_ERROR_TO_DOMAIN_ERROR[code]?.() ?? new BadGatewayError();
+}
 
 export interface StageInstanceWire {
 	id: string;
@@ -324,11 +333,7 @@ export class GatewayService {
 
 	private transformGatewayError(error: unknown): Error {
 		if (error instanceof GatewayRpcMethodError) {
-			const createError = GATEWAY_ERROR_TO_DOMAIN_ERROR[error.code];
-			if (createError) {
-				return createError();
-			}
-			return new BadGatewayError();
+			return gatewayCodeError(error.code);
 		}
 		if (error instanceof Error && error.name === 'TimeoutError') {
 			return new GatewayTimeoutError();
@@ -1170,8 +1175,7 @@ export class GatewayService {
 			error?: string;
 		}>('guild.voice_stage_update', body);
 		if (!result.success) {
-			const createError = GATEWAY_ERROR_TO_DOMAIN_ERROR[result.error ?? ''];
-			throw createError ? createError() : new BadGatewayError();
+			throw gatewayCodeError(result.error ?? '');
 		}
 		return {transition: result.transition ?? 'none'};
 	}

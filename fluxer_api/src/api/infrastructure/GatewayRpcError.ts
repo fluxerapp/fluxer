@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
+import {BadRequestError} from '@fluxer/errors/src/domains/core/BadRequestError';
+
 export const GatewayRpcMethodErrorCodes = {
 	OVERLOADED: 'overloaded',
 	GUILD_OVERLOADED: 'guild_overloaded',
@@ -38,4 +41,19 @@ export class GatewayRpcMethodError extends Error {
 		this.name = 'GatewayRpcMethodError';
 		this.code = code;
 	}
+}
+
+export class GatewayRpcValidationError extends BadRequestError {
+	constructor(gatewayCode: string) {
+		super({code: APIErrorCodes.INVALID_FORM_BODY, message: gatewayCode});
+		this.name = 'GatewayRpcValidationError';
+	}
+}
+
+export function isGatewayValidationCode(code: string): boolean {
+	return (
+		code === GatewayRpcMethodErrorCodes.INVALID_PARAMS ||
+		code.startsWith('validation_') ||
+		code.endsWith('_validation_error')
+	);
 }
