@@ -3,6 +3,7 @@
 use crate::media_proxy::MediaProxyUrlBuilder;
 use crate::types::{GifCategoryTag, GifItem, GifMediaFormat};
 use anyhow::Context;
+use fluxer_common::metrics::OutboundResults;
 use futures::stream::{self, StreamExt};
 use reqwest::Url;
 use serde::Deserialize;
@@ -54,6 +55,8 @@ const MEDIA_FORMAT_PREFERENCE: [&str; 17] = [
     "nanowebp",
     "tinywebp",
 ];
+pub static EXTERNAL_FETCHES: OutboundResults = OutboundResults::new();
+
 static MEDIA_FILTER: LazyLock<String> = LazyLock::new(|| MEDIA_FORMAT_PREFERENCE.join(","));
 
 #[derive(Clone)]
@@ -250,8 +253,10 @@ impl KlipyClient {
             .get(url)
             .send()
             .await
+            .inspect_err(|_| EXTERNAL_FETCHES.record_error())
             .map_err(reqwest::Error::without_url)
             .context("KLIPY registershare request failed")?;
+        EXTERNAL_FETCHES.record_status(response.status().as_u16());
         if !response.status().is_success() {
             anyhow::bail!(
                 "KLIPY registershare failed with status {}",
@@ -435,8 +440,10 @@ impl KlipyClient {
             .get(url)
             .send()
             .await
+            .inspect_err(|_| EXTERNAL_FETCHES.record_error())
             .map_err(reqwest::Error::without_url)
             .with_context(|| format!("KLIPY {label} request failed"))?;
+        EXTERNAL_FETCHES.record_status(response.status().as_u16());
         if response.status() == reqwest::StatusCode::NOT_FOUND {
             return Ok(KlipyJsonFetch::NotFound);
         }

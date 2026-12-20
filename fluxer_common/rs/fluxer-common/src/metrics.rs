@@ -99,6 +99,54 @@ pub fn render_gauge(out: &mut String, name: &str, gauge: &AtomicU64) -> fmt::Res
     writeln!(out, "{name} {}", gauge.load(Ordering::Relaxed))
 }
 
+const OUTBOUND_RESULTS: [&str; 6] = ["1xx", "2xx", "3xx", "4xx", "5xx", "error"];
+
+pub struct OutboundResults([AtomicU64; 6]);
+
+impl OutboundResults {
+    pub const fn new() -> Self {
+        Self([const { AtomicU64::new(0) }; 6])
+    }
+
+    pub fn record_status(&self, status: u16) {
+        let index = match status / 100 {
+            class @ 1..=5 => usize::from(class - 1),
+            _ => 5,
+        };
+        self.0[index].fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub fn record_error(&self) {
+        self.0[5].fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub fn render(&self, out: &mut String, name: &str) -> fmt::Result {
+        writeln!(out, "# TYPE {name} counter")?;
+        for (result, count) in OUTBOUND_RESULTS.iter().zip(&self.0) {
+            writeln!(
+                out,
+                "{name}{{result=\"{result}\"}} {}",
+                count.load(Ordering::Relaxed)
+            )?;
+        }
+        Ok(())
+    }
+}
+
+impl Default for OutboundResults {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl std::fmt::Debug for OutboundResults {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_list()
+            .entries(self.0.iter().map(|count| count.load(Ordering::Relaxed)))
+            .finish()
+    }
+}
+
 pub fn is_loopback_peer(peer: &SocketAddr) -> bool {
     peer.ip().to_canonical().is_loopback()
 }

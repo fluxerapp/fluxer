@@ -7,6 +7,7 @@ use crate::cache_policy::{
 };
 use crate::embed_normalizer::normalize_embeds;
 use crate::host_rewrites::{self, HostRewrites};
+use crate::http_fetch;
 use crate::media_proxy::MediaProxyClient;
 use crate::resolvers::{self, ResolveContext, ResolverResult};
 use crate::types::{NsfwMode, UnfurlRequest, UnfurlResponse, UnfurlResult};
@@ -340,6 +341,10 @@ impl ShardService for UnfurlShard {
 
     fn service_name(&self) -> &str {
         "unfurl"
+    }
+
+    fn render_prometheus_metrics(&self, output: &mut String) {
+        let _ = http_fetch::EXTERNAL_FETCHES.render(output, "fluxer_unfurl_external_fetches_total");
     }
 
     async fn handle(&self, request: UnfurlRequest) -> anyhow::Result<UnfurlResponse> {

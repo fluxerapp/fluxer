@@ -104,9 +104,13 @@ pub(super) async fn send_external_request(
             }
             warn!(url = %public_net_policy::external_url_for_log(&current_url), %err, "external send failed");
             external_metrics.fetch_failures.inc();
+            external_metrics.external_fetches.record_error();
             ExternalFetchError::FetchFailed
         })?;
         let status = response.status();
+        external_metrics
+            .external_fetches
+            .record_status(status.as_u16());
         if is_redirect_status(status) {
             let location = match bounded_single_visible_header(
                 response.headers(),

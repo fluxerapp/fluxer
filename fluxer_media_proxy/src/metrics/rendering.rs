@@ -200,6 +200,10 @@ pub(super) fn render_metrics(out: &mut String, metrics: &Metrics) -> fmt::Result
         "fluxer_media_proxy_external_stream_overruns_total",
         &metrics.external.external_stream_overruns,
     )?;
+    metrics
+        .external
+        .external_fetches
+        .render(out, "fluxer_media_proxy_external_fetches_total")?;
     render_counter(
         out,
         "fluxer_media_proxy_relay_upstream_success_total",
