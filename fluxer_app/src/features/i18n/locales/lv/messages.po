@@ -2312,7 +2312,7 @@ msgstr "{label}: attēli nevar būt animēti. Izmanto statisku attēlu."
 #. Desktop tabs. Name of a tab when tabs of several accounts share the tab bar. {label} is the tab name, {account} says which account the tab belongs to, for example "alex on fluxer.app".
 #: src/tabstrip/StripMessages.ts
 msgid "{label}, {account}"
-msgstr ""
+msgstr "{label}, {account}"
 
 #. Desktop tabs. Accessible name of a collapsed tab group whose hidden tabs have unread mentions. {label} is the group name and tab count.
 #. Desktop tabs. Accessible name of a tab with unread mentions. {label} is the tab name such as a channel name.
@@ -2324,7 +2324,7 @@ msgstr "{label}, {count, plural, zero {# pieminējumi} one {# pieminējums} othe
 #. Desktop tabs. Accessible name of a tab whose account cannot connect to its server. {label} is the tab name with its account and unread state. {host} is the server address.
 #: src/tabstrip/StripMessages.ts
 msgid "{label}, can't connect to {host}"
-msgstr ""
+msgstr "{label}, nevar izveidot savienojumu ar {host}"
 
 #. Desktop tabs. Accessible name of a tab whose channel has your ongoing call. {label} is the tab name, possibly followed by its unread state.
 #: src/features/desktop_tabs/components/TabStripMessages.ts
@@ -2334,12 +2334,12 @@ msgstr "{label}, notiek zvans"
 #. Desktop tabs. Accessible name of a tab whose account is not loaded yet. {label} is the tab name with its account and unread state.
 #: src/tabstrip/StripMessages.ts
 msgid "{label}, not loaded"
-msgstr ""
+msgstr "{label}, konts nav ielādēts"
 
 #. Desktop tabs. Accessible name of a tab whose account stopped working and needs a reload. {label} is the tab name with its account and unread state.
 #: src/tabstrip/StripMessages.ts
 msgid "{label}, stopped working"
-msgstr ""
+msgstr "{label}, konts pārstāja darboties"
 
 #. Desktop tabs. Accessible name of a collapsed tab group whose hidden tabs have unread messages. {label} is the group name and tab count.
 #. Desktop tabs. Accessible name of a tab with unread messages. {label} is the tab name.
@@ -8622,7 +8622,7 @@ msgstr "Nevar izveidot savienojumu"
 #. Desktop tabs. Tooltip line on a tab whose account cannot connect to its server. {host} is the server address, for example chat.example.com.
 #: src/tabstrip/StripMessages.ts
 msgid "Can't connect to {host}"
-msgstr ""
+msgstr "Nevar izveidot savienojumu ar {host}"
 
 #. Shown for a linked theme in Settings > Themes when its CSS file was moved or deleted. {path} is the full path of the CSS file.
 #: src/features/theme_settings/utils/LinkedThemeFile.ts
@@ -9923,7 +9923,7 @@ msgstr "Izvēlies kontu"
 #. Desktop tabs. Small arrow button next to the new tab button, shown with two or more accounts. It opens a menu with a new tab item for each account.
 #: src/tabstrip/StripMessages.ts
 msgid "Choose an account for a new tab"
-msgstr ""
+msgstr "Izvēlēties kontu jaunai cilnei"
 
 #. Hint under the account switcher heading while manage mode is on. The order of accounts also sets which number key switches to each one.
 #: src/features/auth/components/accounts/account_switcher/AccountSwitcherMessages.ts
@@ -26347,7 +26347,7 @@ msgstr "Pārvietot uz leju"
 #. Keyboard shortcut label for desktop tabs when tabs from all accounts share one bar. Moves keyboard focus from the page to the tab bar at the top of the window.
 #: src/features/input/state/InputKeybind.ts
 msgid "Move focus to the tab bar"
-msgstr ""
+msgstr "Fokusēt ciļņu joslu"
 
 #. Label in the keybinds tab.
 #: src/features/user/components/modals/tabs/keybinds_tab/AssignableActionOptions.ts
@@ -27245,7 +27245,7 @@ msgstr "Jauna cilne"
 #. Desktop tabs. Item in the new tab menu that opens a tab for one signed-in account. {account} says which account, for example "alex on fluxer.app".
 #: src/tabstrip/StripMessages.ts
 msgid "New tab in {account}"
-msgstr ""
+msgstr "Jauna cilne kontam {account}"
 
 #. Accessible name of the menu that chooses what a new desktop tab shows when it opens.
 #. Settings entry label for choosing what a new desktop tab shows when it opens.
@@ -37941,7 +37941,7 @@ msgstr "Rādīt sistēmas paplātes ikonu"
 #. Settings entry label for the experimental desktop setting that puts the tabs of every signed-in account in one shared tab bar.
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
 msgid "Show tabs from all accounts in one bar"
-msgstr ""
+msgstr "Rādīt visu kontu cilnes vienā joslā"
 
 #. Desktop setting description under the colored tray icon toggle on Windows and Linux.
 #: src/features/user/components/modals/tabs/DesktopSettingsTab.tsx
@@ -40704,7 +40704,7 @@ msgstr "Cilnes"
 #. Settings entry description for the desktop setting that shows the tabs of every account in one bar.
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
 msgid "Tabs from all your signed-in accounts share one bar, and clicking a tab switches to its account. Fluxer restarts to apply this."
-msgstr ""
+msgstr "Visu pierakstīto kontu cilnes ir vienā joslā, un, noklikšķinot uz cilnes, notiek pārslēgšanās uz tās kontu. Fluxer tiek restartēts, lai lietotu šīs izmaiņas."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -48739,12 +48739,12 @@ msgstr "Tev var būt līdz {count} sadaļām."
 #. Desktop tabs. Tooltip on the disabled new tab button when the most tabs allowed are open. {count} is that number.
 #: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "You can have up to {count} tabs open"
-msgstr ""
+msgstr "Maksimālais atvērto ciļņu skaits: {count}"
 
 #. Desktop tabs. Toast shown when opening a tab while the most tabs allowed are open. {count} is that number.
 #: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "You can have up to {count} tabs open. Close one to open another."
-msgstr ""
+msgstr "Maksimālais atvērto ciļņu skaits: {count}. Aizver kādu, lai atvērtu citu."
 
 #. Shown to listeners on a stage that has not started yet, above the Join button.
 #: src/features/voice/utils/StageMessageDescriptors.ts
