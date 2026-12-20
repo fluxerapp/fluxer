@@ -145,13 +145,13 @@ function downloadVelopackUpdateOnce(
 function launchVelopackApply(
 	manager: VelopackUpdateManager,
 	update: UpdateInfo | VelopackAsset,
-	restart: boolean,
+	restartArgs: Array<string> | null,
 ): void {
 	const version = getStagedVelopackVersion(update);
 	if (version != null) {
 		recordShellApplyAttempt(version);
 	}
-	manager.waitExitThenApplyUpdate(update, true, restart);
+	manager.waitExitThenApplyUpdate(update, true, restartArgs !== null, restartArgs ?? []);
 }
 
 function armVelopackApplyOnQuit(): void {
@@ -160,7 +160,7 @@ function armVelopackApplyOnQuit(): void {
 		if (applyingShell || staged?.updater !== 'velopack') return;
 		applyingShell = true;
 		try {
-			launchVelopackApply(staged.manager, staged.update, false);
+			launchVelopackApply(staged.manager, staged.update, null);
 			logger.info('Applying the staged shell update while the app quits');
 		} catch (error) {
 			logger.warn('Failed to apply the staged shell update on quit', error);
@@ -632,7 +632,7 @@ export function applyStagedShellUpdate(): ShellSelfUpdateFailure | null {
 	try {
 		switch (staged.updater) {
 			case 'velopack':
-				launchVelopackApply(staged.manager, staged.update, true);
+				launchVelopackApply(staged.manager, staged.update, []);
 				app.quit();
 				break;
 			case 'appimage':
@@ -663,6 +663,21 @@ export function applyStagedShellUpdate(): ShellSelfUpdateFailure | null {
 		return {reason: 'install-failed', detail: errorDetail(error)};
 	}
 	return null;
+}
+
+export function relaunchApp(): void {
+	const staged = stagedShell;
+	if (!applyingShell && staged?.updater === 'velopack') {
+		applyingShell = true;
+		try {
+			launchVelopackApply(staged.manager, staged.update, process.argv.slice(1));
+			logger.info('Relaunching through the staged shell update');
+			return;
+		} catch (error) {
+			logger.warn('Failed to relaunch through the staged shell update', error);
+		}
+	}
+	relaunchStableLaunchPath();
 }
 
 export async function runShellSelfUpdate(

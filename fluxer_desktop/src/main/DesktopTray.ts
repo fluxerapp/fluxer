@@ -26,9 +26,9 @@ import {
 	startDesktopUpdateFromShell,
 } from '@electron/main/DesktopUpdatePrompt';
 import {readKdePanelDark, readKdePanelDarkSync, watchKdePanelTheme} from '@electron/main/KdePanelTheme';
-import {relaunchStableLaunchPath} from '@electron/main/LinuxLaunchPath';
 import {getLinuxDesktop} from '@electron/main/LinuxSession';
 import {onLocaleChange, t} from '@electron/main/MainI18n';
+import {relaunchApp} from '@electron/main/ShellSelfUpdate';
 import {getTabsViewLookup} from '@electron/main/TabsViewLookup';
 import {renderTrayIcon, resolveTrayIconAppearance, trayIconFollowsSystemTheme} from '@electron/main/TrayIconImage';
 import {describeUnreadBadge} from '@electron/main/UnreadBadge';
@@ -498,7 +498,7 @@ function restartFromTray(): void {
 	trayRestartRequested = true;
 	controller?.setQuitting(true);
 	destroyDesktopTray();
-	relaunchStableLaunchPath();
+	relaunchApp();
 	app.quit();
 	armTrayForcedExit('restart');
 }
