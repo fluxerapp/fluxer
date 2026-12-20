@@ -12,6 +12,7 @@ import {TabGlyph} from '@app/features/desktop_tabs/components/TabIcons';
 import {
 	formatElapsed,
 	labelledTabIds,
+	labelledWithPartner,
 	layoutTabs,
 	type OverflowFade,
 	readOverflowFade,
@@ -514,6 +515,8 @@ export const LocationTabStrip = observer(function LocationTabStrip() {
 	const activeId = LocationTabs.focusedTabId;
 	const split = LocationTabs.pairedSplit;
 	const splitShown = LocationTabs.shownSplit !== null;
+	const anchorId = LocationTabs.activeId;
+	const partnerId = LocationTabs.shownSplit?.rightId ?? null;
 	const orderKey = stripKey(items);
 	const showTabs = isLocationTabsActive();
 	const showNav = isNavigationBarActive();
@@ -544,7 +547,14 @@ export const LocationTabStrip = observer(function LocationTabStrip() {
 				gap -
 				controlsGap -
 				chipsWidth;
-			const next = layoutTabs(tabs.length, available, tabGap, getAppRemScale(strip.ownerDocument));
+			const next = layoutTabs(
+				tabs.length,
+				available,
+				tabGap,
+				getAppRemScale(strip.ownerDocument),
+				0,
+				partnerId !== null,
+			);
 			setLayout((current) =>
 				current.fit === next.fit && current.labelledInactive === next.labelledInactive ? current : next,
 			);
@@ -566,7 +576,7 @@ export const LocationTabStrip = observer(function LocationTabStrip() {
 			tablist.removeEventListener('scroll', measureFade);
 			tablist.removeEventListener('transitionend', measureFade);
 		};
-	}, [tabs.length, orderKey, showNav]);
+	}, [tabs.length, orderKey, showNav, partnerId]);
 	useLayoutEffect(() => {
 		const tablist = tabsRef.current;
 		if (tablist === null) return;
@@ -575,7 +585,7 @@ export const LocationTabStrip = observer(function LocationTabStrip() {
 	}, [activeId, layout]);
 	const motion = useTabStripMotion(tabsRef, orderKey, DRAG_RULES);
 	const atCap = LocationTabs.atCap;
-	const labelled = labelledTabIds(tabs, activeId, layout);
+	const labelled = labelledWithPartner(tabs, anchorId, partnerId, layout, labelledTabIds);
 	const newTabButton = (
 		<FocusRing offset={-2} data-flx="desktop-tabs.location-tab-strip.new-tab.focus-ring">
 			<button
@@ -679,7 +689,7 @@ export const LocationTabStrip = observer(function LocationTabStrip() {
 								splitHalf={splitHalfOf(item.tab.id, split)}
 								splitShown={splitShown && splitHalfOf(item.tab.id, split) !== null}
 								position={tabs.indexOf(item.tab) + 1}
-								iconOnly={layout.fit === 'compact' && item.tab.id !== activeId && !labelled.has(item.tab.id)}
+								iconOnly={layout.fit === 'compact' && item.tab.id !== anchorId && !labelled.has(item.tab.id)}
 								data-flx="desktop-tabs.location-tab-strip.tab"
 							/>
 						),

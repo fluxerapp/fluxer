@@ -12,6 +12,7 @@ import {TabGlyph} from '@app/features/desktop_tabs/components/TabIcons';
 import {
 	formatElapsed,
 	labelledTabIds,
+	labelledWithPartner,
 	layoutTabs,
 	type OverflowFade,
 	readOverflowFade,
@@ -720,6 +721,13 @@ export const StripApp = observer(function StripApp({
 	const tabs = model.visibleTabs;
 	const pending = store.pendingAccount;
 	const activeId = pending?.selected === true ? null : model.focusedTabId;
+	const anchorId = pending?.selected === true ? null : model.activeId;
+	const shownSplit = model.shownSplit;
+	const activeTab = model.activeTab;
+	const partnerId =
+		anchorId !== null && shownSplit !== null && activeTab !== null && store.isShown(activeTab)
+			? shownSplit.rightId
+			: null;
 	const orderKey = items
 		.map((item) =>
 			item.kind === 'group'
@@ -780,7 +788,7 @@ export const StripApp = observer(function StripApp({
 				(add.parentElement ?? add).getBoundingClientRect().width -
 				gap -
 				reserved;
-			const next = layoutTabs(tabCount, available, tabGap, 1, badged ? BADGED_LABEL_EXTRA_PX : 0);
+			const next = layoutTabs(tabCount, available, tabGap, 1, badged ? BADGED_LABEL_EXTRA_PX : 0, partnerId !== null);
 			setLayout((current) =>
 				current.fit === next.fit && current.labelledInactive === next.labelledInactive ? current : next,
 			);
@@ -806,6 +814,7 @@ export const StripApp = observer(function StripApp({
 		state?.windowControls,
 		store.signedInAccounts.length > 1,
 		store.downloads.length > 0,
+		partnerId,
 	]);
 	useLayoutEffect(() => {
 		if (activeId === null) return;
@@ -813,9 +822,11 @@ export const StripApp = observer(function StripApp({
 			?.querySelector(`[data-tab-id="${CSS.escape(activeId)}"]`)
 			?.scrollIntoView({block: 'nearest', inline: 'nearest'});
 	}, [activeId, layout]);
-	const labelled = keptLabelled(tabs, activeId, layout, labelledRef.current);
+	const labelled = labelledWithPartner(tabs, anchorId, partnerId, layout, (kept, id, fit) =>
+		keptLabelled(kept, id, fit, labelledRef.current),
+	);
 	useLayoutEffect(() => {
-		labelledRef.current = activeId === null ? labelled : new Set([...labelled, activeId]);
+		labelledRef.current = anchorId === null ? labelled : new Set([...labelled, anchorId]);
 		const tablist = tabsRef.current;
 		if (tablist === null) return;
 		trimOverflow(tablist, rtl);
@@ -957,7 +968,7 @@ export const StripApp = observer(function StripApp({
 											store={store}
 											tab={item.tab}
 											position={tabs.indexOf(item.tab) + 1}
-											iconOnly={layout.fit === 'compact' && item.tab.id !== activeId && !labelled.has(item.tab.id)}
+											iconOnly={layout.fit === 'compact' && item.tab.id !== anchorId && !labelled.has(item.tab.id)}
 											data-flx="tabstrip.strip-app.tab-item"
 										/>
 									),

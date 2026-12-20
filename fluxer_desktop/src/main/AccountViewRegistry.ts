@@ -108,6 +108,7 @@ import {
 	DesktopTabsNotice,
 	type DesktopTabsSearchAccount,
 	type DesktopTabsShowTab,
+	type DesktopTabsSplitPair,
 	type DesktopTabsTabList,
 	type DesktopTabsVoiceAcquireResult,
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
@@ -715,6 +716,12 @@ export class AccountViewRegistry implements TabsViewLookup {
 		this.contentsOf(entry)?.send(DESKTOP_TABS_CHANNELS.quickSwitcher);
 	}
 
+	private showStripSplitDrop(accountRef: string, side: DesktopTabsSplitPair['focus'] | null): void {
+		const entry = this.entryByAccountRef(accountRef);
+		if (entry === null || entry !== this.active || entry.phase !== 'ready') return;
+		this.contentsOf(entry)?.send(DESKTOP_TABS_CHANNELS.splitDrop, side);
+	}
+
 	private stripSenderEntry(contents: Electron.WebContents): AccountEntry | null {
 		if (this.strip === null) return null;
 		const entry = this.byContentsId.get(contents.id) ?? null;
@@ -819,6 +826,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 			},
 			setTabList: (accountRef, list) => this.setStripTabList(accountRef, list),
 			openQuickSwitcher: (accountRef) => this.openStripQuickSwitcher(accountRef),
+			showSplitDrop: (accountRef, side) => this.showStripSplitDrop(accountRef, side),
 			loadFailed: () => {
 				log.warn('The tab strip could not read the saved tabs, going back to tabs per account');
 				void this.dropGlobalStrip();

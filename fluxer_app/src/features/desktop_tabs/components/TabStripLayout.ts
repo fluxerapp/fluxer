@@ -20,11 +20,19 @@ export interface TabLayout {
 	readonly labelledInactive: number;
 }
 
-export function layoutTabs(count: number, available: number, tabGap: number, scale: number, labelExtra = 0): TabLayout {
+export function layoutTabs(
+	count: number,
+	available: number,
+	tabGap: number,
+	scale: number,
+	labelExtra = 0,
+	paired = false,
+): TabLayout {
 	const inactive = Math.max(0, count - 1);
 	const minWidth = (TAB_MIN_WIDTH_PX + labelExtra) * scale;
 	const iconOnlyWidth = TAB_ICON_ONLY_WIDTH_PX * scale;
-	const spare = available - inactive * tabGap - (TAB_ACTIVE_MIN_WIDTH_PX + labelExtra) * scale;
+	const pairExtra = paired ? (TAB_ACTIVE_MIN_WIDTH_PX - TAB_MIN_WIDTH_PX) * scale : 0;
+	const spare = available - inactive * tabGap - (TAB_ACTIVE_MIN_WIDTH_PX + labelExtra) * scale - pairExtra;
 	if (inactive * minWidth <= spare) return {fit: 'full', labelledInactive: inactive};
 	const labelCost = minWidth - iconOnlyWidth;
 	const labelled = Math.floor((spare - inactive * iconOnlyWidth) / labelCost);
@@ -45,6 +53,26 @@ export function labelledTabIds(
 		.filter((entry) => entry.id !== activeId)
 		.sort((left, right) => left.distance - right.distance || left.index - right.index);
 	return new Set(byDistance.slice(0, layout.labelledInactive).map((entry) => entry.id));
+}
+
+export function labelledWithPartner<T extends {readonly id: string}>(
+	tabs: ReadonlyArray<T>,
+	activeId: string | null,
+	partnerId: string | null,
+	layout: TabLayout,
+	pick: (tabs: ReadonlyArray<T>, activeId: string | null, layout: TabLayout) => ReadonlySet<string>,
+): ReadonlySet<string> {
+	if (partnerId === null || layout.fit === 'full') return pick(tabs, activeId, layout);
+	const budget: TabLayout = {fit: 'compact', labelledInactive: Math.max(0, layout.labelledInactive - 1)};
+	const labelled = new Set(
+		pick(
+			tabs.filter((tab) => tab.id !== partnerId),
+			activeId,
+			budget,
+		),
+	);
+	labelled.add(partnerId);
+	return labelled;
 }
 
 export type OverflowFade = 'none' | 'left' | 'right' | 'both';

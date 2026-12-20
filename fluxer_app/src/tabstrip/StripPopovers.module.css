@@ -263,35 +263,12 @@ html[dir='rtl'] .submenuCaret {
 	font-size: 12px;
 }
 
-.splitDropRoot {
+.splitDropArea {
 	position: fixed;
 	inset: 32px 0 0;
 	pointer-events: none;
 }
 
-.dropPreview {
+.splitDropRoot {
 	position: absolute;
-	inset-block: 8px;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	gap: 8px;
-	border-radius: 8px;
-	background: color-mix(in srgb, var(--overlay-surface) 88%, transparent);
-	box-shadow: inset 0 0 0 2px var(--strip-selected);
-	color: var(--strip-muted);
-	font-size: 14px;
-	font-weight: 500;
-	line-height: 18px;
-}
-
-.dropPreviewLeft {
-	inset-inline-start: 8px;
-	width: calc(50% - 12px);
-}
-
-.dropPreviewRight {
-	inset-inline-end: 8px;
-	width: calc(50% - 12px);
 }

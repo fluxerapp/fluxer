@@ -26,7 +26,6 @@ import {
 	CLOSE_OTHER_TABS_DESCRIPTOR,
 	CLOSE_TAB_DESCRIPTOR,
 	CLOSE_TABS_TO_THE_RIGHT_DESCRIPTOR,
-	DROP_TO_SPLIT_DESCRIPTOR,
 	EXIT_SPLIT_VIEW_DESCRIPTOR,
 	OPEN_IN_SPLIT_VIEW_DESCRIPTOR,
 	PIN_TAB_DESCRIPTOR,
@@ -36,7 +35,6 @@ import {
 } from '@app/features/desktop_tabs/components/TabStripMessages';
 import {
 	type LocationTab,
-	type SplitSide,
 	TAB_GROUP_COLORS,
 	type TabGroup,
 	type TabGroupColor,
@@ -58,6 +56,7 @@ import type {
 	DesktopStripAccount,
 	DesktopStripAPI,
 	DesktopStripState,
+	DesktopTabsSplitArea,
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {i18n} from '@lingui/core';
 import {
@@ -604,19 +603,20 @@ const DownloadsPanel = observer(function DownloadsPanel({
 	);
 });
 
-function SplitDropZones({side}: {readonly side: SplitSide | null}) {
+function SplitDropZones({area}: {readonly area: DesktopTabsSplitArea}) {
 	return (
-		<div className={styles.splitDropRoot} data-split-drop-root="" data-flx="tabstrip.strip-popovers.split-drop-root">
-			{side !== null && (
-				<div
-					className={clsx(styles.dropPreview, side === 'left' ? styles.dropPreviewLeft : styles.dropPreviewRight)}
-					aria-hidden
-					data-flx="tabstrip.strip-popovers.drop-preview"
-				>
-					<SquareSplitHorizontalIcon size={28} weight="fill" data-flx="tabstrip.strip-popovers.drop-icon" />
-					<span data-flx="tabstrip.strip-popovers.drop-label">{i18n._(DROP_TO_SPLIT_DESCRIPTOR)}</span>
-				</div>
-			)}
+		<div className={styles.splitDropArea} data-flx="tabstrip.strip-popovers.split-drop-area">
+			<div
+				className={styles.splitDropRoot}
+				style={{
+					left: `${area.left * 100}%`,
+					top: `${area.top * 100}%`,
+					width: `${(area.right - area.left) * 100}%`,
+					height: `${(area.bottom - area.top) * 100}%`,
+				}}
+				data-split-drop-root=""
+				data-flx="tabstrip.strip-popovers.split-drop-root"
+			/>
 		</div>
 	);
 }
@@ -755,8 +755,9 @@ export const StripOverlayLayer = observer(function StripOverlayLayer({
 		};
 	}, [api, store, popover]);
 	const shownViewport = grown ? viewport : null;
-	if (store.splitDrag) {
-		return <SplitDropZones side={store.model.splitDropSide} data-flx="tabstrip.strip-popovers.split-drop-zones" />;
+	const splitArea = store.shownSplitArea;
+	if (store.splitDrag && splitArea !== null) {
+		return <SplitDropZones area={splitArea} data-flx="tabstrip.strip-popovers.split-drop-zones" />;
 	}
 	if (popover === null) {
 		if (tooltip === null) return null;

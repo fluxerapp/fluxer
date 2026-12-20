@@ -271,7 +271,12 @@
 	min-width: 128px;
 }
 
-.tab.tabBadged.tabActive {
+.tab.tabSplitPartner {
+	min-width: 128px;
+}
+
+.tab.tabBadged.tabActive,
+.tab.tabBadged.tabSplitPartner {
 	min-width: 160px;
 }
 

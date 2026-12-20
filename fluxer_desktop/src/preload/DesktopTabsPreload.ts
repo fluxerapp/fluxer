@@ -347,6 +347,14 @@ export function createDesktopTabsPreloadAPI(renderer: IpcRenderer): {tabs: Deskt
 					() => true,
 					() => callback(),
 				),
+			onSplitDrop: (callback: (side: DesktopTabsSplitPair['focus'] | null) => void): (() => void) =>
+				subscribe(
+					renderer,
+					DESKTOP_TABS_CHANNELS.splitDrop,
+					(value): {side: DesktopTabsSplitPair['focus'] | null} | null =>
+						value === null || value === 'left' || value === 'right' ? {side: value} : null,
+					({side}) => callback(side),
+				),
 			reportTabShown: (tabId: string, path: string): void => {
 				renderer.send(DESKTOP_TABS_CHANNELS.tabShown, tabId, path);
 			},

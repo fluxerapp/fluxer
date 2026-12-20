@@ -31,6 +31,7 @@ import {
 	type DesktopStripTabShown,
 	type DesktopTabDescriptor,
 	type DesktopTabsNewTabTarget,
+	type DesktopTabsSplitArea,
 	type DesktopTabsSplitPair,
 	isDesktopTabsNewTabTarget,
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
@@ -159,6 +160,7 @@ export class StripStore {
 	splitDrag = false;
 	readonly offline = observable.map<string, boolean>();
 	readonly descriptors = observable.map<string, DesktopTabDescriptor>({}, {deep: false});
+	readonly splitAreas = observable.map<string, DesktopTabsSplitArea>({}, {deep: false});
 	readonly cached = observable.map<string, CachedLook>({}, {deep: false});
 	readonly lastActiveByAccount = observable.map<string, string>();
 	readonly model: TabStripModel;
@@ -167,6 +169,7 @@ export class StripStore {
 	private lastShowFocus = -1;
 	private lastShownTabId: string | null = null;
 	private lastShownSplit: string | null = null;
+	private splitDropAccount: string | null = null;
 	private pendingFocus: PendingFocus | null = null;
 	private quickSwitcherTabId: string | null = null;
 	private saveTimer: number | null = null;
@@ -191,6 +194,7 @@ export class StripStore {
 			| 'lastShowFocus'
 			| 'lastShownTabId'
 			| 'lastShownSplit'
+			| 'splitDropAccount'
 			| 'pendingFocus'
 			| 'quickSwitcherTabId'
 			| 'saveTimer'
@@ -208,6 +212,7 @@ export class StripStore {
 				lastShowFocus: false,
 				lastShownTabId: false,
 				lastShownSplit: false,
+				splitDropAccount: false,
 				pendingFocus: false,
 				quickSwitcherTabId: false,
 				popover: observableRef,
@@ -251,6 +256,7 @@ export class StripStore {
 					if (key !== this.lastShownSplit && tab !== null && this.isShown(tab)) this.showActive();
 				},
 			),
+			reaction(() => this.model.splitDropSide, this.sendSplitDrop),
 			reaction(
 				() => this.model.capRefusals,
 				() => this.api.reportCapReached(),
@@ -316,8 +322,23 @@ export class StripStore {
 		);
 	}
 
+	get shownSplitArea(): DesktopTabsSplitArea | null {
+		const active = this.model.activeTab;
+		if (active === null || active.accountRef === null || !this.isShown(active)) return null;
+		return this.splitAreas.get(active.accountRef) ?? null;
+	}
+
 	setDragging(id: string | null): void {
-		this.splitDrag = id !== null && (this.canDropToSplit(id, 'left') || this.canDropToSplit(id, 'right'));
+		this.splitDrag =
+			id !== null &&
+			this.shownSplitArea !== null &&
+			(this.canDropToSplit(id, 'left') || this.canDropToSplit(id, 'right'));
+	}
+
+	private sendSplitDrop(side: SplitSide | null): void {
+		const accountRef = side === null ? this.splitDropAccount : (this.model.activeTab?.accountRef ?? null);
+		if (accountRef !== null) this.api.showSplitDrop(accountRef, side);
+		this.splitDropAccount = side === null ? null : accountRef;
 	}
 
 	look(tab: LocationTab): TabLook {
@@ -353,6 +374,7 @@ export class StripStore {
 		this.popover = null;
 		this.tooltip = null;
 		this.splitDrag = false;
+		this.model.showSplitDrop(null);
 	}
 
 	private applyDownloads(downloads: ReadonlyArray<DesktopStripDownload>): void {
@@ -582,6 +604,7 @@ export class StripStore {
 			this.lastShownTabId = tab.id;
 			this.lastActiveByAccount.set(accountRef, tab.id);
 			this.model.adopt(tab.id);
+			if (this.splitKey() !== this.lastShownSplit) this.showActive(true);
 			return;
 		}
 		this.showAccount(accountRef, adopt);
@@ -680,6 +703,7 @@ export class StripStore {
 	private dropLiveState(accountRefs: ReadonlyArray<string>): void {
 		for (const accountRef of accountRefs) {
 			this.offline.delete(accountRef);
+			this.splitAreas.delete(accountRef);
 			for (const tab of this.model.accountTabs(accountRef)) this.descriptors.delete(tab.id);
 		}
 	}
@@ -694,6 +718,7 @@ export class StripStore {
 		}
 		this.lastActiveByAccount.delete(accountRef);
 		this.offline.delete(accountRef);
+		this.splitAreas.delete(accountRef);
 		this.mirrored.delete(accountRef);
 		this.mirroring.delete(accountRef);
 		this.tabLists.delete(accountRef);
@@ -701,9 +726,11 @@ export class StripStore {
 		this.saveNow();
 	}
 
-	private applyDescriptors({accountRef, tabs, offline}: DesktopStripDescriptors): void {
+	private applyDescriptors({accountRef, tabs, offline, splitArea}: DesktopStripDescriptors): void {
 		if (this.account(accountRef) === undefined) return;
 		this.offline.set(accountRef, offline);
+		if (splitArea === undefined || splitArea === null) this.splitAreas.delete(accountRef);
+		else this.splitAreas.set(accountRef, splitArea);
 		for (const descriptor of tabs) {
 			const tab = this.model.tabs.find((candidate) => candidate.id === descriptor.tabId);
 			if (tab === undefined || tab.accountRef !== accountRef) continue;

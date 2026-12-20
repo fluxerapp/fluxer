@@ -26,6 +26,7 @@ import type React from 'react';
 import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
 const PANE_MIN_PX = 360;
+const AREA_PRECISION = 10000;
 
 const MAIN_VIEW_DESCRIPTOR = msg({
 	message: 'Main view',
@@ -48,6 +49,21 @@ interface SplitBounds {
 
 function rightWidthPx(ratio: number, {available, paneMin}: SplitBounds): number {
 	return Math.min(available - paneMin, Math.max(paneMin, ratio * available));
+}
+
+function fraction(value: number, size: number): number {
+	return size > 0 ? Math.round(Math.min(1, Math.max(0, value / size)) * AREA_PRECISION) / AREA_PRECISION : 0;
+}
+
+function measureArea(container: HTMLElement): void {
+	const rect = container.getBoundingClientRect();
+	const left = fraction(rect.left, window.innerWidth);
+	const top = fraction(rect.top, window.innerHeight);
+	const right = fraction(rect.right, window.innerWidth);
+	const bottom = fraction(rect.bottom, window.innerHeight);
+	const current = LocationSplit.area;
+	if (current?.left === left && current.top === top && current.right === right && current.bottom === bottom) return;
+	LocationSplit.setArea(left < right && top < bottom ? {left, top, right, bottom} : null);
 }
 
 function moveFocus(pane: HTMLElement | null, otherPane: HTMLElement | null, channelId: string | null): void {
@@ -94,11 +110,19 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 	useLayoutEffect(() => {
 		const container = containerRef.current;
 		if (container === null) return;
-		const measure = () => setContainerWidth(container.getBoundingClientRect().width);
+		const measure = () => {
+			setContainerWidth(container.getBoundingClientRect().width);
+			measureArea(container);
+		};
 		measure();
 		const observer = new ResizeObserver(measure);
 		observer.observe(container);
-		return () => observer.disconnect();
+		window.addEventListener('resize', measure);
+		return () => {
+			observer.disconnect();
+			window.removeEventListener('resize', measure);
+			LocationSplit.setArea(null);
+		};
 	}, []);
 	useEffect(() => {
 		LocationSplit.setPanes({visibleChannelId, mainHidden: leftHidden, mainCovered, rightFocused});

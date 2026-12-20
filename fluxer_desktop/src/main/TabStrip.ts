@@ -28,6 +28,7 @@ import {
 	type DesktopTabDescriptor,
 	type DesktopTabDescriptorBatch,
 	type DesktopTabsRouteCause,
+	type DesktopTabsSplitArea,
 	type DesktopTabsSplitPair,
 	type DesktopTabsTabList,
 	type DesktopTabsTabListEntry,
@@ -141,6 +142,25 @@ function readDescriptor(value: unknown): DesktopTabDescriptor | null {
 	};
 }
 
+function readSplitSide(value: unknown): DesktopTabsSplitPair['focus'] | null {
+	return value === 'left' || value === 'right' ? value : null;
+}
+
+function readFraction(value: unknown): number | null {
+	return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1 ? value : null;
+}
+
+function readSplitArea(value: unknown): DesktopTabsSplitArea | null {
+	if (typeof value !== 'object' || value === null) return null;
+	const record = value as Record<string, unknown>;
+	const left = readFraction(record.left);
+	const top = readFraction(record.top);
+	const right = readFraction(record.right);
+	const bottom = readFraction(record.bottom);
+	if (left === null || top === null || right === null || bottom === null || left >= right || top >= bottom) return null;
+	return {left, top, right, bottom};
+}
+
 export function readTabDescriptorBatch(value: unknown): DesktopTabDescriptorBatch | null {
 	if (typeof value !== 'object' || value === null) return null;
 	const record = value as Record<string, unknown>;
@@ -157,7 +177,7 @@ export function readTabDescriptorBatch(value: unknown): DesktopTabDescriptorBatc
 		if (descriptor === null) return null;
 		tabs.push(descriptor);
 	}
-	return {tabs, offline: record.offline};
+	return {tabs, offline: record.offline, splitArea: readSplitArea(record.splitArea)};
 }
 
 export function readTabCommand(value: unknown): DesktopTabCommand | null {
@@ -264,6 +284,7 @@ export interface TabStripActions {
 	readonly downloadAction: (action: DesktopStripDownloadAction, id: string | null) => void;
 	readonly setTabList: (accountRef: string, list: DesktopTabsTabList) => void;
 	readonly openQuickSwitcher: (accountRef: string) => void;
+	readonly showSplitDrop: (accountRef: string, side: DesktopTabsSplitPair['focus'] | null) => void;
 	readonly loadFailed: () => void;
 	readonly capReached: () => void;
 }
@@ -386,6 +407,14 @@ export class TabStrip {
 				(_event, accountRef) => {
 					const ref = readId(accountRef);
 					if (ref !== null) this.actions.openQuickSwitcher(ref);
+				},
+			],
+			[
+				DESKTOP_STRIP_CHANNELS.splitDrop,
+				(_event, accountRef, side) => {
+					const ref = readId(accountRef);
+					const drop = readSplitSide(side);
+					if (ref !== null && (side === null || drop !== null)) this.actions.showSplitDrop(ref, drop);
 				},
 			],
 		];

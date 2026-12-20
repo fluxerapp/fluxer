@@ -42,6 +42,7 @@ export const DESKTOP_TABS_CHANNELS = Object.freeze({
 	tabCommand: 'desktop-tabs:tab-command',
 	tabList: 'desktop-tabs:tab-list',
 	quickSwitcher: 'desktop-tabs:quick-switcher',
+	splitDrop: 'desktop-tabs:split-drop',
 } as const);
 
 export const DESKTOP_TABS_SEARCH_LIMITS = Object.freeze({
@@ -106,6 +107,7 @@ export const DESKTOP_STRIP_CHANNELS = Object.freeze({
 	quickSwitcher: 'desktop-strip:quick-switcher',
 	loadFailed: 'desktop-strip:load-failed',
 	capReached: 'desktop-strip:cap-reached',
+	splitDrop: 'desktop-strip:split-drop',
 } as const);
 
 export const DESKTOP_OVERLAY_CHANNELS = Object.freeze({
@@ -313,9 +315,17 @@ export interface DesktopTabDescriptor {
 	readonly conversation: boolean;
 }
 
+export interface DesktopTabsSplitArea {
+	readonly left: number;
+	readonly top: number;
+	readonly right: number;
+	readonly bottom: number;
+}
+
 export interface DesktopTabDescriptorBatch {
 	readonly tabs: ReadonlyArray<DesktopTabDescriptor>;
 	readonly offline: boolean;
+	readonly splitArea?: DesktopTabsSplitArea | null;
 }
 
 export const DESKTOP_TAB_COMMANDS = Object.freeze([
@@ -423,6 +433,7 @@ export interface DesktopTabsAPI {
 	sendTabCommand?: (command: DesktopTabCommand) => void;
 	onTabList?: (callback: (list: DesktopTabsTabList) => void) => () => void;
 	onQuickSwitcher?: (callback: () => void) => () => void;
+	onSplitDrop?: (callback: (side: DesktopTabsSplitPair['focus'] | null) => void) => () => void;
 	voice: {
 		acquire: (request: DesktopTabsVoiceAcquireRequest) => Promise<DesktopTabsVoiceAcquireResult>;
 		release: (gen: number) => void;
@@ -622,6 +633,7 @@ export interface DesktopStripAPI {
 	downloadAction: (action: DesktopStripDownloadAction, id: string | null) => void;
 	setTabList: (accountRef: string, list: DesktopTabsTabList) => void;
 	openQuickSwitcher: (accountRef: string) => void;
+	showSplitDrop: (accountRef: string, side: DesktopTabsSplitPair['focus'] | null) => void;
 	reportLoadFailed: () => void;
 	reportCapReached: () => void;
 }

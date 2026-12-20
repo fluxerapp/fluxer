@@ -2,6 +2,7 @@
 
 import Channels from '@app/features/channel/state/Channels';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
+import type {DesktopTabsSplitArea} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {makeAutoObservable} from 'mobx';
 
 interface SplitPanes {
@@ -16,6 +17,7 @@ class LocationSplit {
 	mainHidden = false;
 	mainCovered = false;
 	rightFocused = false;
+	area: DesktopTabsSplitArea | null = null;
 
 	constructor() {
 		makeAutoObservable(this, {}, {autoBind: true});
@@ -35,6 +37,10 @@ class LocationSplit {
 		this.mainHidden = mainHidden;
 		this.mainCovered = mainCovered;
 		this.rightFocused = rightFocused;
+	}
+
+	setArea(area: DesktopTabsSplitArea | null): void {
+		this.area = area;
 	}
 }
 

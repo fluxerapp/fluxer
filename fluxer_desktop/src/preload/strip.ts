@@ -16,6 +16,7 @@ import {
 	type DesktopStripTabRoute,
 	type DesktopStripTabShown,
 	type DesktopStripWindowControl,
+	type DesktopTabsSplitPair,
 	type DesktopTabsTabList,
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {contextBridge, type IpcRendererEvent, ipcRenderer} from 'electron';
@@ -108,6 +109,9 @@ const api: DesktopStripAPI = {
 	},
 	openQuickSwitcher: (accountRef: string): void => {
 		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.quickSwitcher, accountRef);
+	},
+	showSplitDrop: (accountRef: string, side: DesktopTabsSplitPair['focus'] | null): void => {
+		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.splitDrop, accountRef, side);
 	},
 	reportLoadFailed: (): void => {
 		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.loadFailed);

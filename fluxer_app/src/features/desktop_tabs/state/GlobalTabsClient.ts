@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {LocationTab, NewTabTarget} from '@app/features/desktop_tabs/model/TabStripModel';
+import type {LocationTab, NewTabTarget, SplitSide} from '@app/features/desktop_tabs/model/TabStripModel';
 import {getDesktopTabsBridge} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
 import {describeTabs, namedRouteLabels} from '@app/features/desktop_tabs/state/TabDescriptors';
+import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import Navigation from '@app/features/navigation/state/Navigation';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import type {
@@ -77,8 +78,18 @@ function applySplit(show: DesktopTabsShowTab): void {
 			split: {leftId: show.tabId, rightId: split.rightTabId, ratio: split.ratio},
 			activeId: show.tabId,
 		});
-		LocationTabs.focusSplitSide(split.focus);
+		LocationTabs.splitFocus = split.focus;
 	});
+}
+
+function clearSplitDrop(): void {
+	LocationTabs.showSplitDrop(null);
+}
+
+function showSplitDrop(side: SplitSide | null): void {
+	LocationTabs.showSplitDrop(side);
+	if (side === null) window.removeEventListener('pointermove', clearSplitDrop);
+	else window.addEventListener('pointermove', clearSplitDrop, {once: true});
 }
 
 function showTab(bridge: DesktopTabsAPI, show: DesktopTabsShowTab): void {
@@ -153,10 +164,11 @@ export function startGlobalTabsClient(openQuickSwitcher: () => void): void {
 	bridge.onTabList?.(globalTabList.apply);
 	bridge.onShowTab?.((show) => showTab(bridge, show));
 	bridge.onQuickSwitcher?.(openQuickSwitcher);
+	bridge.onSplitDrop?.(showSplitDrop);
 	reaction(
 		() => ({
 			revision: globalTabList.revision,
-			batch: describeTabs(globalTabList.tabs, namedRouteLabels(i18n)),
+			batch: {...describeTabs(globalTabList.tabs, namedRouteLabels(i18n)), splitArea: LocationSplit.area},
 		}),
 		({batch}) => sendDescriptors(bridge, batch),
 		{equals: compareStructural, fireImmediately: true},
