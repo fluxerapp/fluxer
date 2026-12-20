@@ -20,8 +20,8 @@ pub const request_types = [
   "get_read_state", "get_stage_channels_config", "get_user_blocked_ids",
   "get_user_guild_settings", "get_users_adult_content_allowed",
   "guild_collection", "guild_member", "guild_thread_flip_data",
-  "kick_temporary_member", "list_thread_members", "session",
-  "validate_custom_status", "voice_force_disconnect_participant",
+  "kick_temporary_member", "list_thread_members", "prune_missing_guild_member",
+  "session", "validate_custom_status", "voice_force_disconnect_participant",
   "voice_get_token", "voice_state_remove", "voice_state_upsert",
   "voice_update_participant",
 ]
