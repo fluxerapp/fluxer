@@ -23,7 +23,7 @@ const author = 1
 
 const channel = 10
 
-const recheck_ms = 1500
+const recheck_ms = 500
 
 const settle_ms = 10_000
 
@@ -158,7 +158,7 @@ pub fn a_session_moved_during_the_grace_window_still_holds_test() {
   fixture.sync(handle)
   fake.stop(member)
   fixture.sync(handle)
-  process.sleep(recheck_ms + 1500)
+  process.sleep(recheck_ms * 3)
   assert !pushed_to(api, user)
   fake.stop(target)
   fixture.stop(found)

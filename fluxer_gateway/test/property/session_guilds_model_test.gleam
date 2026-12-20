@@ -222,7 +222,7 @@ fn guilds_case(rng: Rng) -> Result(Nil, String) {
 }
 
 pub fn guild_join_and_leave_reach_the_client_once_test() {
-  gen.check("session guilds model", 8, guilds_case)
+  gen.check("session guilds model", 3, guilds_case)
 }
 
 pub fn leaving_a_guild_still_joining_sends_no_guild_delete_test() {

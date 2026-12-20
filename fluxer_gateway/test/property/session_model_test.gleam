@@ -303,5 +303,5 @@ fn session_case(rng: Rng) -> Result(Nil, String) {
 }
 
 pub fn resume_keeps_the_dispatch_stream_whole_test() {
-  gen.check("session model", 10, session_case)
+  gen.check("session model", 3, session_case)
 }

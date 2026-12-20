@@ -101,7 +101,7 @@ pub fn concurrent_requests_are_answered_up_to_the_guild_window_test() {
   let answered =
     list.map(sessions, fn(session) {
       let user = int.to_string(id.user_id_to_int(session.ref.user))
-      let got = chunks(session, 100)
+      let got = chunks(session, 20)
       list.each(got, fn(chunk) {
         assert fake.text_at(chunk, ["nonce"]) == Some("n" <> user)
         assert member_ids(chunk) == [user]
@@ -217,6 +217,22 @@ pub fn search_follows_member_edits_between_requests_test() {
   fixture.stop(found)
 }
 
+fn counts_replies(
+  session: fake.FakeSession,
+  wanted: Int,
+  tries: Int,
+  acc: List(#(String, Dynamic)),
+) -> List(#(String, Dynamic)) {
+  let acc =
+    fake.dispatches(session, 10)
+    |> list.filter(fn(pair) { pair.0 == "CHANNEL_MEMBER_COUNTS_UPDATE" })
+    |> list.append(acc, _)
+  case list.length(acc) >= wanted || tries <= 0 {
+    True -> acc
+    False -> counts_replies(session, wanted, tries - 1, acc)
+  }
+}
+
 pub fn channel_counts_requests_under_load_each_get_one_reply_test() {
   use api <- guild_api.with_api
   let found = crowd(40)
@@ -248,9 +264,7 @@ pub fn channel_counts_requests_under_load_each_get_one_reply_test() {
   process.sleep(300)
   fixture.sync(handle)
   list.each(sessions, fn(session) {
-    let replies =
-      fake.dispatches(session, 100)
-      |> list.filter(fn(pair) { pair.0 == "CHANNEL_MEMBER_COUNTS_UPDATE" })
+    let replies = counts_replies(session, 5, 200, [])
     let nonces = list.map(replies, fn(pair) { fake.text_at(pair.1, ["nonce"]) })
     assert list.length(replies) == 5
     assert set.size(set.from_list(nonces)) == 5

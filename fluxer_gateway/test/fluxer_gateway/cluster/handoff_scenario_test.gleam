@@ -13,6 +13,7 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/otp/actor
 import support/cluster_app
+import support/isolation
 
 type Gate {
   Started(targets: List(Node), resume: Subject(Bool))
@@ -85,8 +86,19 @@ fn next_worker(
   }
 }
 
+const quiet_ms = 400
+
+fn short_debounce() -> Nil {
+  isolation.set_durations(fn(d) {
+    settings.Durations(
+      ..d,
+      cluster: settings.ClusterDurations(..d.cluster, handoff_debounce_ms: 150),
+    )
+  })
+}
+
 fn settle(gate: Subject(Gate)) -> Nil {
-  case next_worker(gate, 2600) {
+  case next_worker(gate, quiet_ms) {
     Some(#(_, resume)) -> {
       process.send(resume, True)
       settle(gate)
@@ -114,6 +126,7 @@ fn start_membership() -> Pid {
 }
 
 fn with_cluster(run: fn(Subject(Gate)) -> Nil) -> Nil {
+  short_debounce()
   let gate = start_gate()
   let configured = settings.Settings(..settings.get(), cluster_enabled: True)
   start_membership()
@@ -136,11 +149,11 @@ pub fn second_worker_waits_for_the_first_and_undrain_is_refused_meanwhile_test()
   assert drain.undrain() == Error(drain.HandoffInFlight)
   assert draining.is_draining()
   drain.start()
-  assert next_worker(gate, 2600) == None
+  assert next_worker(gate, quiet_ms) == None
   process.send(first, True)
   let assert Some(#(_, second)) = next_worker(gate, 4000)
   process.send(second, True)
-  assert next_worker(gate, 2600) == None
+  assert next_worker(gate, quiet_ms) == None
   assert drain.undrain() == Ok(Nil)
   assert !draining.is_draining()
 }
@@ -152,7 +165,7 @@ pub fn crashed_worker_is_retried_test() {
   process.send(first, False)
   let assert Some(#(_, retry)) = next_worker(gate, 4000)
   process.send(retry, True)
-  assert next_worker(gate, 2600) == None
+  assert next_worker(gate, quiet_ms) == None
   assert drain.undrain() == Ok(Nil)
 }
 
@@ -179,7 +192,7 @@ pub fn one_drain_runs_the_handoff_once_test() {
   let assert Some(#(_, first)) = next_worker(gate, 3000)
   process.sleep(300)
   process.send(first, True)
-  assert next_worker(gate, 3000) == None
+  assert next_worker(gate, quiet_ms) == None
   assert drain.undrain() == Ok(Nil)
 }
 
@@ -190,24 +203,25 @@ pub fn drain_without_membership_still_hands_off_once_test() {
   drain.start()
   let assert Some(#(_, first)) = next_worker(gate, 1000)
   process.send(first, True)
-  assert next_worker(gate, 2600) == None
+  assert next_worker(gate, quiet_ms) == None
   assert drain.undrain() == Ok(Nil)
   assert !draining.is_draining()
 }
 
 pub fn timers_of_a_stopped_handoff_never_reach_its_successor_test() {
+  short_debounce()
   let gate = start_gate()
   let configured = settings.Settings(..settings.get(), cluster_enabled: True)
   let assert Ok(orphan) =
     handoff.supervised_with(configured, exporter(gate)).start()
-  process.sleep(700)
+  process.sleep(50)
   cluster_app.stop_linked(orphan.pid)
   use gate <- with_cluster
-  process.sleep(1200)
+  process.sleep(250)
   drain.start()
   let assert Some(#(_, first)) = next_worker(gate, 3000)
   process.send(first, True)
-  assert next_worker(gate, 2600) == None
+  assert next_worker(gate, quiet_ms) == None
   assert drain.undrain() == Ok(Nil)
 }
 
@@ -216,7 +230,7 @@ pub fn undrain_right_after_a_drain_leaves_nothing_pending_test() {
   drain.start()
   let assert Some(#(_, first)) = next_worker(gate, 3000)
   process.send(first, True)
-  assert next_worker(gate, 2600) == None
+  assert next_worker(gate, quiet_ms) == None
   assert drain.undrain() == Ok(Nil)
-  assert next_worker(gate, 2600) == None
+  assert next_worker(gate, quiet_ms) == None
 }

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import fluxer_gateway/api/http
 import fluxer_gateway/config/settings.{type Settings}
 import gleam/dict.{type Dict}
 import gleam/dynamic.{type Dynamic}
 import gleam/dynamic/decode
+import gleam/erlang/atom.{type Atom}
 import gleam/erlang/process.{type Subject}
 import gleam/int
 import gleam/json.{type Json}
@@ -46,6 +48,7 @@ pub opaque type Message {
     reply: Subject(Bool),
   )
   HeldCount(kind: String, reply: Subject(Int))
+  HeldTotal(reply: Subject(Int))
   Stop
 }
 
@@ -56,6 +59,22 @@ type State {
     held: List(#(Call, Subject(Response))),
     counter: Int,
   )
+}
+
+@external(erlang, "persistent_term", "put")
+fn remember(key: Atom, api: Option(Subject(Message))) -> Dynamic
+
+@external(erlang, "persistent_term", "get")
+fn remembered(
+  key: Atom,
+  default: Option(Subject(Message)),
+) -> Option(Subject(Message))
+
+@external(erlang, "persistent_term", "erase")
+fn forget(key: Atom) -> Dynamic
+
+fn stub_key() -> Atom {
+  atom.create("fluxer_gateway_voice_api_stub")
 }
 
 pub fn start() -> Api {
@@ -80,10 +99,12 @@ pub fn start() -> Api {
     ),
   )
   let _ = api_breaker.reset()
+  let _ = remember(stub_key(), Some(api))
   Api(subject: api, route:, previous:)
 }
 
 pub fn stop(api: Api) -> Nil {
+  let _ = forget(stub_key())
   settings.store(api.previous)
   fake_http.unroute(api.route)
   process.send(api.subject, Stop)
@@ -135,8 +156,23 @@ pub fn eventually(check: fn() -> Bool) -> Bool {
 }
 
 pub fn settle() -> Nil {
-  let _ = wait.until(1500, fn() { False })
-  Nil
+  let _ = wait.until(2000, fn() { http.in_flight() <= held_now() })
+  process.sleep(100)
+}
+
+fn held_now() -> Int {
+  case remembered(stub_key(), None) {
+    Some(api) ->
+      case process.subject_owner(api) {
+        Ok(owner) ->
+          case process.is_alive(owner) {
+            True -> process.call(api, 5000, HeldTotal)
+            False -> 0
+          }
+        Error(Nil) -> 0
+      }
+    None -> 0
+  }
 }
 
 pub fn field(call: Call, key: String) -> Option(String) {
@@ -251,6 +287,10 @@ fn handle(state: State, message: Message) -> actor.Next(State, Message) {
         reply,
         list.count(state.held, fn(pair) { { pair.0 }.kind == kind }),
       )
+      actor.continue(state)
+    }
+    HeldTotal(reply) -> {
+      process.send(reply, list.length(state.held))
       actor.continue(state)
     }
     Stop -> {

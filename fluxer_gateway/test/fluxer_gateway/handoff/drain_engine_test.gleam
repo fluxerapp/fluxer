@@ -311,11 +311,10 @@ pub fn a_drain_stops_retrying_at_its_deadline_test() {
   let fleet = start_fleet([busy])
   process.send(fleet, SetStatus(busy, Busy))
   let engine = start_engine(fleet, buckets_of([busy]), [])
-  let started = now_ms()
-  let _ = spawn_drain(engine, 1000)
-  process.sleep(int.max(0, started + 2500 - now_ms()))
+  let reply = spawn_drain(engine, 300)
+  let assert Ok(_) = process.receive(reply, 5000)
   let at_deadline = attempts(fleet, busy)
-  process.sleep(int.max(0, started + 4600 - now_ms()))
+  process.sleep(1200)
   assert at_deadline >= 1
   assert attempts(fleet, busy) == at_deadline
   stop_engine(engine)

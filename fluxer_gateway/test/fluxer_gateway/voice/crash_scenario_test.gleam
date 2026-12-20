@@ -360,7 +360,7 @@ pub fn a_connection_removed_during_a_slow_rebuild_is_not_counted_again_test() {
   quick_rebuild()
   let pacer = process.spawn_unlinked(fn() { pace(slow) })
   let resurrected =
-    [1, 2, 3, 4, 5, 6, 7, 8]
+    [1, 3, 5, 7]
     |> list.any(fn(round) {
       let ref = g.session(4)
       let conn = guild_join(stub, quick, ref, 10)

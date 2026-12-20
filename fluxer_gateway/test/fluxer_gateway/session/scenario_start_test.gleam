@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import fluxer_gateway/config/settings
 import fluxer_gateway/core/id
 import fluxer_gateway/core/session
 import fluxer_gateway/gateway/abuse_protection
@@ -12,6 +13,7 @@ import gleam/int
 import gleam/json
 import gleam/list
 import gleeunit/should
+import support/isolation
 import support/session_fake_guild as fake_guild
 import support/session_harness.{Frame} as h
 
@@ -121,6 +123,15 @@ pub fn socket_gone_during_fetch_starts_nothing_test() {
 }
 
 pub fn api_outage_reports_unavailable_test() {
+  isolation.set_durations(fn(d) {
+    settings.Durations(
+      ..d,
+      session: settings.SessionDurations(
+        ..d.session,
+        shard_fetch_timeout_ms: 800,
+      ),
+    )
+  })
   use <- h.with_api(fn(_, _) { h.Reply(503, "{}") })
   let assert Error(session.StartUnavailable(_)) =
     h.start_session(h.identify("tok-503"), h.fake_socket())

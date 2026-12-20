@@ -330,6 +330,12 @@ pub fn a_fenced_push_move_gives_its_jobs_back_and_keeps_the_bucket_open_test() {
 
 pub fn a_slow_outbox_keeps_its_jobs_and_never_reads_as_idle_test() {
   long_retries()
+  isolation.set_durations(fn(d) {
+    Durations(
+      ..d,
+      push: PushDurations(..d.push, outbox_enqueue_timeout_ms: 200),
+    )
+  })
   let source = start_side("push_slow_source")
   let bucket = key.bucket(moving_channel)
   enqueue(source, moving_channel, 4)

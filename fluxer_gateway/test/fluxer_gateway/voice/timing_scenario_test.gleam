@@ -133,7 +133,7 @@ pub fn stuck_token_fetch_expires_and_its_late_answer_is_dropped_test() {
   let s1 = g.session(1)
   g.client(host, s1, g.join(10))
   assert api.await_held(stub, "voice_get_token", 1)
-  api.settle()
+  assert api.eventually(fn() { g.errors_to(g.effects(host), s1) != [] })
   assert api.release(stub, "voice_get_token", api.token("too-late"))
   api.settle()
   assert server_updates(host, s1) == []

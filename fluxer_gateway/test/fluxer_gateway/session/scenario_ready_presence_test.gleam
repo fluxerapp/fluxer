@@ -25,7 +25,7 @@ import support/presence_scenario as scn
 import support/session_fake_guild as fake_guild
 import support/session_harness.{type Frame, Frame} as h
 
-const quiet_ms = 400
+const quiet_ms = 150
 
 fn online(user: Int, friends: List(Int)) -> PresenceLink {
   let fake = scn.fake_session(user, int.random(1_000_000_000))

@@ -62,8 +62,10 @@ pub fn shard_killed_during_the_start_fetch_answers_unavailable_at_once_test() {
   use <- h.with_api(fn(kind, body) {
     case kind, token_of(body) {
       "session", "tok-r3-slow" -> {
-        process.send(fetching, Nil)
-        process.sleep(3000)
+        let go = process.new_subject()
+        process.send(fetching, go)
+        let _ = process.receive(go, 30_000)
+        Nil
       }
       _, _ -> Nil
     }
@@ -72,14 +74,13 @@ pub fn shard_killed_during_the_start_fetch_answers_unavailable_at_once_test() {
   let socket = h.fake_socket()
   let reply = process.new_subject()
   manager.start(h.identify("tok-r3-slow"), peer(), socket.ref, reply)
-  process.receive(fetching, 3000) |> should.equal(Ok(Nil))
+  let assert Ok(go) = process.receive(fetching, 3000)
   let assert Ok(shard) = shard_with_a_pending_start()
-  let started = h.now_ms()
   process.kill(shard)
   let assert Ok(Error(session.StartUnavailable(_))) =
-    process.receive(reply, 1500)
-  { h.now_ms() - started < 1500 } |> should.be_true
-  process.receive(reply, 3500) |> should.equal(Error(Nil))
+    process.receive(reply, 10_000)
+  process.send(go, Nil)
+  process.receive(reply, 500) |> should.equal(Error(Nil))
   h.wait_until(fn() { h.user_sessions(user) == 0 }, 2000) |> should.be_true
   let #(again, _, _) = h.ready_session("tok-r3-fast")
   h.terminate(again)

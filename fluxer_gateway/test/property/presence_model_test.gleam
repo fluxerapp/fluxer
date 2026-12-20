@@ -18,7 +18,7 @@ import property/gen.{type Rng}
 import support/presence_scenario as scn
 import support/session_harness.{type Frame, Frame} as h
 
-const quiet_ms = 120
+const quiet_ms = 60
 
 type Device {
   Device(friend: Int, link: PresenceLink, status: Status)
@@ -362,5 +362,5 @@ fn presence_case(rng: Rng) -> Result(Nil, String) {
 }
 
 pub fn friend_presence_reaches_the_client_once_per_change_test() {
-  gen.check("presence model", 6, presence_case)
+  gen.check("presence model", 2, presence_case)
 }

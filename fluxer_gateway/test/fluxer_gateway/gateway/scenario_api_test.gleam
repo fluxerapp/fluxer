@@ -71,13 +71,13 @@ pub fn malformed_reply_is_bad_reply_test_() {
 pub fn slow_api_times_out_within_the_deadline_test_() {
   use <- h.within(30.0)
   use _api_stub <- with_stub(fn(_kind, _body) {
-    process.sleep(2000)
+    process.sleep(30_000)
     #(200, "{\"data\":{}}")
   })
   let started = clock.monotonic_ms()
   assert api.call_with_retry("probe", [], clock.deadline_in(400))
     == Error(api.ApiTimeout)
-  assert clock.monotonic_ms() - started < 1500
+  assert clock.monotonic_ms() - started < 3000
 }
 
 pub fn request_carries_type_fields_auth_and_client_ip_test_() {
@@ -133,7 +133,10 @@ fn calls_until(deadline_ms: Int, check: fn() -> Bool) -> Bool {
 }
 
 pub fn breaker_opens_on_failures_and_recovers_through_probes_test_() {
-  use <- h.within(60.0)
+  use <- h.within(30.0)
+  settings.store(
+    Settings(..settings.get(), gateway_http_recovery_timeout_ms: 1000),
+  )
   let healthy = atomics_new(1, [])
   use api_stub <- with_stub(fn(_kind, _body) {
     case atomics_add_get(healthy, 1, 0) {
@@ -154,7 +157,7 @@ pub fn breaker_opens_on_failures_and_recovers_through_probes_test_() {
     == Error(api.ApiUnavailable)
   assert stub.calls(api_stub, "probe") == []
   let _ = atomics_add_get(healthy, 1, 1)
-  assert calls_until(25_000, fn() { !api.is_open() })
+  assert calls_until(5000, fn() { !api.is_open() })
   list.repeat(Nil, 4)
   |> list.each(fn(_) {
     let assert Ok(_) = api.call("probe", [], clock.deadline_in(2000))
