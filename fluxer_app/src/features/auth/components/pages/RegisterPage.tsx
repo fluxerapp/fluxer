@@ -16,6 +16,7 @@ import {useAuthPresentation} from '@app/features/auth/flow/useAuthPresentation';
 import {AuthCardVariant} from '@app/features/auth/state/AuthLayoutContext';
 import {useAuthRuntimeTarget} from '@app/features/auth/state/AuthRuntimeTarget';
 import {safeRedirectTarget} from '@app/features/auth/utils/SafeRedirect';
+import {isDesktopTabsAddAccountView} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {REGISTER_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {setPathQueryParams} from '@app/features/messaging/utils/MessagingUrlUtils';
 import type {PermissionKind} from '@app/features/permissions/system/utils/NativePermissions';
@@ -74,7 +75,7 @@ const RegisterPageContent = observer(function RegisterPageContent({runtimeSnapsh
 		redirect_to: safeRedirect,
 		[AUTH_LOGIN_METHOD_QUERY_PARAM.name]: AUTH_LOGIN_METHOD_QUERY_PARAM.value,
 	});
-	const clientIntro = useDesktopClientIntroFlow(isDesktop(), {skipWelcome: true});
+	const clientIntro = useDesktopClientIntroFlow(isDesktop() && !isDesktopTabsAddAccountView(), {skipWelcome: true});
 	const registerStep = selectRegisterPageStep(clientIntro.showPreferences, clientIntro.permission);
 	const usernameSignIn = usesUsernameSignIn(runtimeSnapshot.features);
 	if (isSsoEnforcedForSnapshot(runtimeSnapshot)) {

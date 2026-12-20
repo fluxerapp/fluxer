@@ -13,6 +13,7 @@ import {DesktopHandoffMfaStep} from '@app/features/auth/flow/DesktopHandoffMfaSt
 import Authentication, {LoginState} from '@app/features/auth/state/Authentication';
 import {type AuthRuntimeTarget, useAuthRuntimeTarget} from '@app/features/auth/state/AuthRuntimeTarget';
 import {safeRedirectTarget} from '@app/features/auth/utils/SafeRedirect';
+import {isDesktopTabsAddAccountView} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {
 	GO_BACK_DESCRIPTOR,
 	REGISTER_DESCRIPTOR,
@@ -91,7 +92,7 @@ const LoginPage = observer(function LoginPage({onBackActionChange}: LoginPagePro
 			onLoginComplete={runtimeTarget.reset}
 			onBackActionChange={onBackActionChange}
 			completeLoginRedirectPath={Routes.ME}
-			startWithAddAccount={false}
+			startWithAddAccount={isDesktopTabsAddAccountView()}
 			runtimeTarget={runtimeTarget}
 			ssoRedirectPath={null}
 			suppressInlineBackButtons={true}

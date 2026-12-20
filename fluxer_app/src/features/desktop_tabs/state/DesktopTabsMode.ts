@@ -50,6 +50,11 @@ export function isDesktopTabsView(): boolean {
 	return getDesktopTabsMode().enabled;
 }
 
+export function isDesktopTabsAddAccountView(): boolean {
+	const mode = getDesktopTabsMode();
+	return mode.enabled && mode.binding.state === 'pending';
+}
+
 export function isGlobalStripView(): boolean {
 	const mode = getDesktopTabsMode();
 	return mode.enabled && mode.globalStrip === true;

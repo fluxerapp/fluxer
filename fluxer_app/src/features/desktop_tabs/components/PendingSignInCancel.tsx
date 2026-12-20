@@ -4,7 +4,7 @@ import styles from '@app/features/desktop_tabs/components/PendingSignInCancel.mo
 import {
 	desktopTabsLayout,
 	getDesktopTabsBridge,
-	getDesktopTabsMode,
+	isDesktopTabsAddAccountView,
 } from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {msg} from '@lingui/core/macro';
@@ -18,8 +18,7 @@ const CANCEL_SIGN_IN_DESCRIPTOR = msg({
 });
 
 export function showsPendingSignInCancel(): boolean {
-	const mode = getDesktopTabsMode();
-	return mode.enabled && mode.binding.state === 'pending' && desktopTabsLayout.hasAccountsMenu;
+	return isDesktopTabsAddAccountView() && desktopTabsLayout.hasAccountsMenu;
 }
 
 export const PendingSignInCancel = observer(function PendingSignInCancel() {
