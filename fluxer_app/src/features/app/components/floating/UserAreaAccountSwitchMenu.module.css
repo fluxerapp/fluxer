@@ -118,6 +118,20 @@
 	line-height: 0.875rem;
 }
 
+.accountMenuHost {
+	overflow: hidden;
+	color: var(--text-tertiary);
+	font-size: 0.6875rem;
+	line-height: 0.875rem;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.footerShortcut {
+	composes: itemShortcut from '@app/features/ui/action_menu/ContextMenu.module.css';
+	margin-inline-start: auto;
+}
+
 .accountMenuMetaExpired {
 	color: var(--status-danger);
 }

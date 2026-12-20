@@ -4,10 +4,31 @@
 	min-height: 0;
 }
 
+.search {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	padding: 0.875rem;
+	background-color: var(--background-secondary);
+}
+
+.search .searchInput {
+	border-color: transparent;
+	background-color: var(--background-secondary-alt);
+}
+
+.empty {
+	margin: 0;
+	padding: 1.125rem 0.875rem 2rem;
+	color: var(--text-tertiary);
+	font-size: 0.875rem;
+	text-align: center;
+}
+
 .sections {
 	column-width: 18rem;
 	column-gap: 0.75rem;
-	padding: 0.875rem;
+	padding: 0 0.875rem 0.875rem;
 }
 
 .section {
@@ -98,10 +119,14 @@
 }
 
 @container app-viewport (max-width: 45rem) {
+	.search {
+		padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 0.75rem 0.75rem;
+	}
+
 	.sections {
 		column-width: auto;
 		column-count: 1;
-		padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 0.75rem 0.75rem;
+		padding: 0 0.75rem 0.75rem;
 	}
 
 	.shortcutRow {

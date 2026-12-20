@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {UserSettingsModal} from '@app/features/app/components/dialogs/LoadableSettingsModals';
-import {UserAreaAccountSwitchMenu} from '@app/features/app/components/floating/UserAreaAccountSwitchMenu';
+import {
+	UserAreaAccountSwitchMenu,
+	UserAreaTabsAccountMenu,
+} from '@app/features/app/components/floating/UserAreaAccountSwitchMenu';
 import styles from '@app/features/app/components/floating/UserAreaPopout.module.css';
 import {CustomStatusDisplay} from '@app/features/app/components/shared/custom_status_display/CustomStatusDisplay';
 import {
@@ -551,7 +554,7 @@ export const UserAreaPopout = observer(() => {
 									/>
 								</Popout>
 								<div className={styles.actionDivider} data-flx="app.floating.user-area-popout.action-divider" />
-								{isDesktopTabsActive() ? (
+								{isDesktopTabsActive() && !desktopTabsLayout.hasAccountsMenu ? (
 									<ActionButton
 										icon={
 											<UsersThreeIcon
@@ -560,9 +563,7 @@ export const UserAreaPopout = observer(() => {
 												data-flx="app.floating.user-area-popout.desktop-tabs.users-three-icon"
 											/>
 										}
-										label={
-											desktopTabsLayout.hasAccountsMenu ? <Trans>Switch accounts</Trans> : <Trans>Add an account</Trans>
-										}
+										label={<Trans>Add an account</Trans>}
 										onClick={openManageAccounts}
 										data-flx="app.floating.user-area-popout.action-button.desktop-tabs-accounts"
 									/>
@@ -573,18 +574,30 @@ export const UserAreaPopout = observer(() => {
 										position="right-start"
 										preventInvert
 										offsetMainAxis={8}
-										render={({onClose}) => (
-											<UserAreaAccountSwitchMenu
-												accounts={accountLogic.accounts}
-												currentAccountKey={accountLogic.currentAccountKey}
-												onSelect={(account) => {
-													void accountLogic.handleSwitchAccount(getAccountKey(account));
-												}}
-												onManage={openManageAccounts}
-												onClose={onClose}
-												data-flx="app.floating.user-area-popout.user-area-account-switch-menu"
-											/>
-										)}
+										render={({onClose}) =>
+											isDesktopTabsActive() ? (
+												<UserAreaTabsAccountMenu
+													currentAccount={
+														accountLogic.accounts.find(
+															(account) => getAccountKey(account) === accountLogic.currentAccountKey,
+														) ?? null
+													}
+													onClose={onClose}
+													data-flx="app.floating.user-area-popout.user-area-tabs-account-menu"
+												/>
+											) : (
+												<UserAreaAccountSwitchMenu
+													accounts={accountLogic.accounts}
+													currentAccountKey={accountLogic.currentAccountKey}
+													onSelect={(account) => {
+														void accountLogic.handleSwitchAccount(getAccountKey(account));
+													}}
+													onManage={openManageAccounts}
+													onClose={onClose}
+													data-flx="app.floating.user-area-popout.user-area-account-switch-menu"
+												/>
+											)
+										}
 										data-flx="app.floating.user-area-popout.popout--2"
 									>
 										<ActionButton
@@ -596,7 +609,7 @@ export const UserAreaPopout = observer(() => {
 												/>
 											}
 											label={<Trans>Switch accounts</Trans>}
-											onClick={openManageAccounts}
+											onClick={isDesktopTabsActive() ? undefined : openManageAccounts}
 											chevron
 											data-flx="app.floating.user-area-popout.action-button.open-manage-accounts"
 										/>

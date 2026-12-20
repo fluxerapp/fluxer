@@ -373,7 +373,7 @@ const getDesktopTabsKeybindConfigs = (i18n: KeybindLabelI18n): ReadonlyArray<Key
 			action: 'tabs_toggle_account_bar',
 			label: i18n._(SHOW_OR_HIDE_ACCOUNT_BAR_DESCRIPTOR),
 			combo: {key: 'b', ctrlOrMeta: true, alt: true},
-			section: 'navigation',
+			section: 'accounts',
 		},
 		...TAB_SLOT_ACTIONS.map(
 			(action, index): KeybindConfig => ({
