@@ -22,7 +22,7 @@ import type {
 	DesktopTabsTabListEntry,
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {i18n} from '@lingui/core';
-import {compareStructural, makeAutoObservable, reaction, runInAction} from 'mobx';
+import {compareStructural, makeAutoObservable, reaction, runInAction, toJS} from 'mobx';
 
 const DESCRIPTOR_DELAY_MS = 250;
 
@@ -145,7 +145,7 @@ function sendDescriptors(bridge: DesktopTabsAPI, batch: DesktopTabDescriptorBatc
 		heldDescriptors = batch;
 		return;
 	}
-	bridge.reportTabDescriptors?.(batch);
+	bridge.reportTabDescriptors?.(toJS(batch));
 	descriptorTimer = window.setTimeout(() => {
 		descriptorTimer = null;
 		const held = heldDescriptors;
