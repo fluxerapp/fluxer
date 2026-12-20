@@ -1011,7 +1011,9 @@ export const StripApp = observer(function StripApp({
 										aria-disabled={atCap}
 										aria-label={newTabLabel}
 										onClick={() => {
-											if (!atCap) store.newTab();
+											if (atCap) return;
+											store.newTab();
+											api.returnFocus();
 										}}
 										onContextMenu={(event) => {
 											event.preventDefault();
