@@ -36359,6 +36359,11 @@ msgstr "Адправіць яшчэ адзін"
 msgid "Send another report"
 msgstr "Адправіць яшчэ адну скаргу"
 
+#. Action label for sending a message that looks like it contains a Fluxer token.
+#: src/features/channel/components/MentionEveryonePopout.tsx
+msgid "Send anyway"
+msgstr "Усё роўна адправіць"
+
 #. Button in the gift send dialog that sends the gift to the chosen person in a direct message.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Send as DM"
@@ -36509,6 +36514,11 @@ msgstr "Адпраўляць паведамленні з агучваннем т
 #: src/features/app/components/shared/ChannelPinsContent.tsx
 msgid "Send this pin back in time?"
 msgstr "Адправіць гэта замацаванае паведамленне назад у мінулае?"
+
+#. Warning title before sending a message that looks like it contains a Fluxer token.
+#: src/features/channel/components/MentionEveryonePopout.tsx
+msgid "Send this token?"
+msgstr "Адправіць гэты токен?"
 
 #. Permission name: allows sending text-to-speech messages.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
@@ -42808,6 +42818,21 @@ msgstr "Гэта паведамленне ўжо апублікавана"
 #: src/features/messaging/components/alerts/PublishedMessageEditLimitModal.tsx
 msgid "This message is at its editing limit"
 msgstr "Ліміт рэдагаванняў гэтага паведамлення вычарпаны"
+
+#. Warning text before sending a message that looks like it contains an access token that Fluxer gave to a third-party app.
+#: src/features/channel/components/MentionEveryonePopout.tsx
+msgid "This message looks like it contains a Fluxer app access token. Anyone who sees it could use your account through that app. Send it anyway?"
+msgstr "Падобна, у гэтым паведамленні ёсць токен доступу праграмы Fluxer. Кожны, хто яго ўбачыць, зможа карыстацца вашым акаўнтам праз гэтую праграму. Усё роўна адправіць?"
+
+#. Warning text before sending a message that looks like it contains a Fluxer bot token.
+#: src/features/channel/components/MentionEveryonePopout.tsx
+msgid "This message looks like it contains a Fluxer bot token. Anyone who sees it could control your bot. Send it anyway?"
+msgstr "Падобна, у гэтым паведамленні ёсць токен бота Fluxer. Кожны, хто яго ўбачыць, зможа кіраваць вашым ботам. Усё роўна адправіць?"
+
+#. Warning text before sending a message that looks like it contains a Fluxer login token.
+#: src/features/channel/components/MentionEveryonePopout.tsx
+msgid "This message looks like it contains a Fluxer login token. Anyone who sees it could sign in as you. Send it anyway?"
+msgstr "Падобна, у гэтым паведамленні ёсць токен уваходу Fluxer. Кожны, хто яго ўбачыць, зможа ўвайсці як вы. Усё роўна адправіць?"
 
 #. Shown instead of the message text in a desktop notification or inbox preview for another signed-in account, when the channel is marked as mature or has a content warning.
 #: src/features/account_engine/state/AccountEngineMessages.ts

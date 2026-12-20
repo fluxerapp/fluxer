@@ -2,14 +2,16 @@
 
 import {EVERYONE_MENTION, HERE_MENTION} from '@app/features/app/config/I18nDisplayConstants';
 import styles from '@app/features/channel/components/MentionEveryonePopout.module.css';
+import type {MentionType} from '@app/features/messaging/state/MentionConfirmationStateMachine';
 import {isIMEComposing} from '@app/features/messaging/utils/IMECompositionUtils';
 import {isApplePlatform as isMacPlatform} from '@app/features/platform/utils/PlatformHelpers';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
+import type {AuthTokenKind} from '@fluxer/constants/src/AuthTokenPatterns';
 import type {I18n} from '@lingui/core';
 import {msg, ph} from '@lingui/core/macro';
 import {Plural, Trans, useLingui} from '@lingui/react/macro';
 import {WarningIcon} from '@phosphor-icons/react';
-import {useCallback, useEffect} from 'react';
+import {type ReactNode, useCallback, useEffect} from 'react';
 
 const MENTION_THIS_ROLE_DESCRIPTOR = msg({
 	message: 'Mention this role?',
@@ -25,18 +27,14 @@ const ESC_DESCRIPTOR = msg({
 });
 
 interface MentionEveryonePopoutProps {
-	mentionType: '@everyone' | '@here' | 'role';
-	memberCount: number;
+	title: ReactNode;
+	description: ReactNode;
+	confirmLabel: ReactNode;
 	onConfirm: () => void;
 	onCancel: () => void;
-	roleName?: string;
 }
 
-export const getMentionTitle = (
-	i18n: I18n,
-	mentionType: MentionEveryonePopoutProps['mentionType'],
-	roleName?: string,
-) => {
+export const getMentionTitle = (i18n: I18n, mentionType: MentionType, roleName?: string) => {
 	if (mentionType === 'role') {
 		if (roleName == null) {
 			return i18n._(MENTION_THIS_ROLE_DESCRIPTOR);
@@ -61,11 +59,7 @@ export const getMentionTitle = (
 		</Trans>
 	);
 };
-export const getMentionDescription = (
-	mentionType: MentionEveryonePopoutProps['mentionType'],
-	memberCount: number,
-	roleName?: string,
-) => {
+export const getMentionDescription = (mentionType: MentionType, memberCount: number, roleName?: string) => {
 	if (mentionType === 'role') {
 		if (roleName == null) {
 			return (
@@ -134,12 +128,46 @@ export const getMentionDescription = (
 		</Trans>
 	);
 };
+export const getMentionConfirmLabel = () => (
+	<Trans comment="Action label for confirming a mass mention that may notify many people.">Confirm</Trans>
+);
+export const getTokenWarningTitle = () => (
+	<Trans comment="Warning title before sending a message that looks like it contains a Fluxer token.">
+		Send this token?
+	</Trans>
+);
+export const getTokenWarningDescription = (tokenKind: AuthTokenKind) => {
+	if (tokenKind === 'bot') {
+		return (
+			<Trans comment="Warning text before sending a message that looks like it contains a Fluxer bot token.">
+				This message looks like it contains a Fluxer bot token. Anyone who sees it could control your bot. Send it
+				anyway?
+			</Trans>
+		);
+	}
+	if (tokenKind === 'oauth2') {
+		return (
+			<Trans comment="Warning text before sending a message that looks like it contains an access token that Fluxer gave to a third-party app.">
+				This message looks like it contains a Fluxer app access token. Anyone who sees it could use your account through
+				that app. Send it anyway?
+			</Trans>
+		);
+	}
+	return (
+		<Trans comment="Warning text before sending a message that looks like it contains a Fluxer login token.">
+			This message looks like it contains a Fluxer login token. Anyone who sees it could sign in as you. Send it anyway?
+		</Trans>
+	);
+};
+export const getTokenWarningConfirmLabel = () => (
+	<Trans comment="Action label for sending a message that looks like it contains a Fluxer token.">Send anyway</Trans>
+);
 export const MentionEveryonePopout = ({
-	mentionType,
-	memberCount,
+	title,
+	description,
+	confirmLabel,
 	onConfirm,
 	onCancel,
-	roleName,
 }: MentionEveryonePopoutProps) => {
 	const {i18n} = useLingui();
 	const handleKeyDown = useCallback(
@@ -182,11 +210,11 @@ export const MentionEveryonePopout = ({
 					data-flx="channel.mention-everyone-popout.warning-icon"
 				/>
 				<span className={styles.title} data-flx="channel.mention-everyone-popout.title">
-					{getMentionTitle(i18n, mentionType, roleName)}
+					{title}
 				</span>
 			</div>
 			<p className={styles.description} data-flx="channel.mention-everyone-popout.description">
-				{getMentionDescription(mentionType, memberCount, roleName)}
+				{description}
 			</p>
 			<div className={styles.keybinds} data-flx="channel.mention-everyone-popout.keybinds">
 				<div className={styles.keybind} data-flx="channel.mention-everyone-popout.keybind">
@@ -201,9 +229,7 @@ export const MentionEveryonePopout = ({
 					<kbd className={styles.keybindHint} data-flx="channel.mention-everyone-popout.keybind-hint--2">
 						{enterKeySymbol}
 					</kbd>
-					<span data-flx="channel.mention-everyone-popout.span--2">
-						<Trans comment="Action label for confirming a mass mention that may notify many people.">Confirm</Trans>
-					</span>
+					<span data-flx="channel.mention-everyone-popout.span--2">{confirmLabel}</span>
 				</div>
 			</div>
 		</div>

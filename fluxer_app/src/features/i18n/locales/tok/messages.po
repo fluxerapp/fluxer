@@ -36359,6 +36359,11 @@ msgstr ""
 msgid "Send another report"
 msgstr ""
 
+#. Action label for sending a message that looks like it contains a Fluxer token.
+#: src/features/channel/components/MentionEveryonePopout.tsx
+msgid "Send anyway"
+msgstr ""
+
 #. Button in the gift send dialog that sends the gift to the chosen person in a direct message.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Send as DM"
@@ -36508,6 +36513,11 @@ msgstr ""
 #. Unpin confirmation body. Keep the time-travel quip.
 #: src/features/app/components/shared/ChannelPinsContent.tsx
 msgid "Send this pin back in time?"
+msgstr ""
+
+#. Warning title before sending a message that looks like it contains a Fluxer token.
+#: src/features/channel/components/MentionEveryonePopout.tsx
+msgid "Send this token?"
 msgstr ""
 
 #. Permission name: allows sending text-to-speech messages.
@@ -42807,6 +42817,21 @@ msgstr ""
 #. Title of the alert shown when edits to a published announcement message are rate limited.
 #: src/features/messaging/components/alerts/PublishedMessageEditLimitModal.tsx
 msgid "This message is at its editing limit"
+msgstr ""
+
+#. Warning text before sending a message that looks like it contains an access token that Fluxer gave to a third-party app.
+#: src/features/channel/components/MentionEveryonePopout.tsx
+msgid "This message looks like it contains a Fluxer app access token. Anyone who sees it could use your account through that app. Send it anyway?"
+msgstr ""
+
+#. Warning text before sending a message that looks like it contains a Fluxer bot token.
+#: src/features/channel/components/MentionEveryonePopout.tsx
+msgid "This message looks like it contains a Fluxer bot token. Anyone who sees it could control your bot. Send it anyway?"
+msgstr ""
+
+#. Warning text before sending a message that looks like it contains a Fluxer login token.
+#: src/features/channel/components/MentionEveryonePopout.tsx
+msgid "This message looks like it contains a Fluxer login token. Anyone who sees it could sign in as you. Send it anyway?"
 msgstr ""
 
 #. Shown instead of the message text in a desktop notification or inbox preview for another signed-in account, when the channel is marked as mature or has a content warning.

@@ -8,6 +8,7 @@ import {
 import {GuildVisitsAssignmentResponse} from '@fluxer/schema/src/domains/admin/GuildVisitsSchemas';
 import {PlutoniumPageAssignmentResponse} from '@fluxer/schema/src/domains/admin/PlutoniumPageSchemas';
 import {SelfAssignableRolesAssignmentResponse} from '@fluxer/schema/src/domains/admin/SelfAssignableRolesSchemas';
+import {TokenSendWarningAssignmentResponse} from '@fluxer/schema/src/domains/admin/TokenSendWarningSchemas';
 import {INERT_VOICE_P2P_ASSIGNMENT, VoiceP2pAssignmentResponse} from '@fluxer/schema/src/domains/admin/VoiceP2pSchemas';
 
 import {z} from 'zod';
@@ -67,6 +68,7 @@ const ExperimentAssignmentsSchema = z.object({
 	voice_p2p: VoiceP2pAssignmentResponse.optional(),
 	guild_visits: GuildVisitsAssignmentResponse.optional(),
 	self_assignable_roles: SelfAssignableRolesAssignmentResponse.optional(),
+	token_send_warning: TokenSendWarningAssignmentResponse.optional(),
 	polls: PollsAssignmentResponse.optional(),
 	favorites: FavoritesAssignmentResponse.optional(),
 });

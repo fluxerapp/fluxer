@@ -250,6 +250,9 @@ pub async fn instance_config_post(
             "update_guild_visits" => {
                 experiments::build_guild_visits_update(&form).map_err(FlashData::error)
             }
+            "update_token_send_warning" => {
+                experiments::build_token_send_warning_update(&form).map_err(FlashData::error)
+            }
             "update_self_assignable_roles" => {
                 experiments::build_self_assignable_roles_update(&form).map_err(FlashData::error)
             }

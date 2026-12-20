@@ -13,6 +13,7 @@ import {Headers as HttpHeaders} from '@fluxer/constants/src/Headers';
 import {resolveDomainMigrationAssignment} from '@fluxer/schema/src/domains/admin/DomainMigrationSchemas';
 import {guildVisitsUserActive} from '@fluxer/schema/src/domains/admin/GuildVisitsSchemas';
 import {selfAssignableRolesAccountActive} from '@fluxer/schema/src/domains/admin/SelfAssignableRolesSchemas';
+import {tokenSendWarningUserActive} from '@fluxer/schema/src/domains/admin/TokenSendWarningSchemas';
 import {resolveVoiceP2pAssignment} from '@fluxer/schema/src/domains/admin/VoiceP2pSchemas';
 import {ExperimentAssignmentsResponse} from '@fluxer/schema/src/domains/experiment/ExperimentSchemas';
 
@@ -40,6 +41,7 @@ export function ExperimentController(app: HonoApp) {
 				geoip,
 				guildVisitsConfig,
 				selfAssignableRolesConfig,
+				tokenSendWarningConfig,
 			] = await Promise.all([
 				instanceConfigRepository.getExperimentDeliveryConfig(),
 				instanceConfigRepository.getDomainMigrationConfig(),
@@ -48,6 +50,7 @@ export function ExperimentController(app: HonoApp) {
 				lookupGeoip(ctx.req.raw),
 				instanceConfigRepository.getGuildVisitsConfig(),
 				instanceConfigRepository.getSelfAssignableRolesConfig(),
+				instanceConfigRepository.getTokenSendWarningConfig(),
 			]);
 			const user = ctx.get('user');
 			const userId = user.id.toString();
@@ -72,6 +75,7 @@ export function ExperimentController(app: HonoApp) {
 						),
 						experiment_enabled: selfAssignableRolesConfig.enabled,
 					},
+					token_send_warning: {enabled: tokenSendWarningUserActive(tokenSendWarningConfig, userId)},
 					polls: {enabled: true, experiment_enabled: true},
 					favorites: {enabled: true, experiment_enabled: true},
 				},

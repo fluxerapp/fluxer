@@ -10,7 +10,8 @@ use crate::{
         GuildVisitsConfigResponse, IdentifierFirstMode, InstanceConfigResponse,
         InstanceNoticeResponse, InteractionTierMode, LastSessionCleanupMode, LimitConfigResponse,
         PremiumMode, PushRelayConfigResponse, SELF_ASSIGNABLE_ROLES_DEFAULT_SALT,
-        SelfAssignableRolesConfigResponse, TagStyleJob, VerificationBasis,
+        SelfAssignableRolesConfigResponse, TOKEN_SEND_WARNING_DEFAULT_SALT, TagStyleJob,
+        TokenSendWarningConfigResponse, VerificationBasis,
     },
     config::AdminConfig,
     middleware::auth::AuthContext,
@@ -331,6 +332,7 @@ pub fn instance_config_page(
                         (voice_p2p_section(base, config_form, &instance_config.voice_p2p))
                         (stage_channels_section(base, config_form, &instance_config.stage_channels))
                         (self_assignable_roles_section(base, config_form, &instance_config.self_assignable_roles))
+                        (token_send_warning_section(base, config_form, &instance_config.token_send_warning))
                         (experiment_delivery_section(base, config_form, &instance_config.experiment_delivery))
                         @if let Some(limit_config) = limit_config {
                             (limit_config_section(base, limit_config))
@@ -834,6 +836,87 @@ fn guild_visits_section(
                         ))
                         (entry_count_hint(
                             guild_visits.excluded_user_ids.len(),
+                            EXPERIMENT_MAX_TARGETED_USERS,
+                        ))
+                    }
+                    (form_actions(html! {
+                        (submit_button("Save"))
+                    }))
+                }
+            }
+        },
+    )
+}
+
+fn token_send_warning_section(
+    base: &str,
+    config_form: ConfigForm<'_>,
+    token_send_warning: &TokenSendWarningConfigResponse,
+) -> Markup {
+    let status = if token_send_warning.enabled {
+        ("On", BadgeVariant::Success)
+    } else {
+        ("Off", BadgeVariant::Default)
+    };
+    section_card_with_description(
+        "Token send warning",
+        "Warns assigned people before they send a message that looks like it holds a Fluxer \
+         sign-in, bot or app access token.",
+        html! {
+            form method="post" action={(base) "/instance-config?action=update_token_send_warning"} {
+                (config_form.fields())
+                div class="space-y-6" {
+                    div class="flex flex-wrap items-center gap-2" {
+                        (badge(status.0, status.1))
+                    }
+                    (Checkbox {
+                        name: "token_send_warning_enabled",
+                        value: "true",
+                        label: "Warn before sending tokens",
+                        checked: token_send_warning.enabled,
+                        enabled: true,
+                    }.render())
+                    (NumberField {
+                        name: "token_send_warning_user_basis_points",
+                        label: "Rollout (basis points)",
+                        value: &token_send_warning.user_basis_points.to_string(),
+                        min: Some(0),
+                        max: Some(10000),
+                        step: "1",
+                        helper: Some("Share of people assigned: 0 is nobody, 100 is 1%, 10000 is everybody."),
+                        placeholder: None,
+                    }.render())
+                    (text_input(
+                        "token_send_warning_user_salt",
+                        "Rollout Salt",
+                        &token_send_warning.user_salt,
+                        TOKEN_SEND_WARNING_DEFAULT_SALT,
+                    ))
+                    div class="flex flex-col gap-2" {
+                        (textarea_input(
+                            "token_send_warning_included_user_ids",
+                            "Always-on User IDs",
+                            "1500000000000000001\n1500000000000000002",
+                            &token_send_warning.included_user_ids.join("\n"),
+                            4,
+                            false,
+                        ))
+                        (entry_count_hint(
+                            token_send_warning.included_user_ids.len(),
+                            EXPERIMENT_MAX_TARGETED_USERS,
+                        ))
+                    }
+                    div class="flex flex-col gap-2" {
+                        (textarea_input(
+                            "token_send_warning_excluded_user_ids",
+                            "Never-on User IDs",
+                            "1500000000000000003",
+                            &token_send_warning.excluded_user_ids.join("\n"),
+                            4,
+                            false,
+                        ))
+                        (entry_count_hint(
+                            token_send_warning.excluded_user_ids.len(),
                             EXPERIMENT_MAX_TARGETED_USERS,
                         ))
                     }

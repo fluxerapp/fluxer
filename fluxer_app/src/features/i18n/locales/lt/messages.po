@@ -36361,6 +36361,11 @@ msgstr "Siųsti dar vieną"
 msgid "Send another report"
 msgstr "Siųsti kitą pranešimą"
 
+#. Action label for sending a message that looks like it contains a Fluxer token.
+#: src/features/channel/components/MentionEveryonePopout.tsx
+msgid "Send anyway"
+msgstr "Vis tiek siųsti"
+
 #. Button in the gift send dialog that sends the gift to the chosen person in a direct message.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Send as DM"
@@ -36511,6 +36516,11 @@ msgstr "Siųsti teksto į kalbą žinutes komanda /tts. Nariai, įjungę teksto 
 #: src/features/app/components/shared/ChannelPinsContent.tsx
 msgid "Send this pin back in time?"
 msgstr "Išsiųsti šį prisegimą atgal į praeitį?"
+
+#. Warning title before sending a message that looks like it contains a Fluxer token.
+#: src/features/channel/components/MentionEveryonePopout.tsx
+msgid "Send this token?"
+msgstr "Siųsti šį prieigos raktą?"
 
 #. Permission name: allows sending text-to-speech messages.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
@@ -42810,6 +42820,21 @@ msgstr "Ši žinutė jau buvo paskelbta"
 #: src/features/messaging/components/alerts/PublishedMessageEditLimitModal.tsx
 msgid "This message is at its editing limit"
 msgstr "Pasiektas redagavimo apribojimas"
+
+#. Warning text before sending a message that looks like it contains an access token that Fluxer gave to a third-party app.
+#: src/features/channel/components/MentionEveryonePopout.tsx
+msgid "This message looks like it contains a Fluxer app access token. Anyone who sees it could use your account through that app. Send it anyway?"
+msgstr "Atrodo, kad šioje žinutėje yra Fluxer programėlės prieigos raktas. Bet kas, kas jį pamatys, galės naudotis jūsų paskyra per tą programėlę. Vis tiek siųsti?"
+
+#. Warning text before sending a message that looks like it contains a Fluxer bot token.
+#: src/features/channel/components/MentionEveryonePopout.tsx
+msgid "This message looks like it contains a Fluxer bot token. Anyone who sees it could control your bot. Send it anyway?"
+msgstr "Atrodo, kad šioje žinutėje yra Fluxer roboto prieigos raktas. Bet kas, kas jį pamatys, galės valdyti jūsų robotą. Vis tiek siųsti?"
+
+#. Warning text before sending a message that looks like it contains a Fluxer login token.
+#: src/features/channel/components/MentionEveryonePopout.tsx
+msgid "This message looks like it contains a Fluxer login token. Anyone who sees it could sign in as you. Send it anyway?"
+msgstr "Atrodo, kad šioje žinutėje yra Fluxer prisijungimo raktas. Bet kas, kas jį pamatys, galės prisijungti jūsų vardu. Vis tiek siųsti?"
 
 #. Shown instead of the message text in a desktop notification or inbox preview for another signed-in account, when the channel is marked as mature or has a content warning.
 #: src/features/account_engine/state/AccountEngineMessages.ts

@@ -3,6 +3,7 @@
 import modalI18n from '@app/app/I18n';
 import {showDmActionErrorModal} from '@app/features/app/components/alerts/DmActionErrorModal';
 import {showGenericErrorModal} from '@app/features/app/components/alerts/GenericErrorModalCommands';
+import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import * as Modal from '@app/features/app/components/dialogs/Modal';
 import type {ForwardDestination} from '@app/features/app/components/dialogs/shared/ForwardDefaultDestinations';
 import {MAX_FORWARD_DESTINATIONS} from '@app/features/app/components/dialogs/shared/ForwardDestinationSelection';
@@ -13,6 +14,11 @@ import {
 } from '@app/features/app/components/dialogs/shared/UseForwardDestinations';
 import {Limits} from '@app/features/app/utils/UserLimits';
 import * as PrivateChannelCommands from '@app/features/channel/commands/PrivateChannelCommands';
+import {
+	getTokenWarningConfirmLabel,
+	getTokenWarningDescription,
+	getTokenWarningTitle,
+} from '@app/features/channel/components/MentionEveryonePopout';
 import {MessageCharacterCounter} from '@app/features/channel/components/MessageCharacterCounter';
 import type {Channel} from '@app/features/channel/models/Channel';
 import ChannelChatReveal from '@app/features/channel/state/ChannelChatReveal';
@@ -20,6 +26,7 @@ import Channels from '@app/features/channel/state/Channels';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import {ExpressionPickerSheet} from '@app/features/expressions/components/modals/ExpressionPickerSheet';
 import {ExpressionPickerPopout} from '@app/features/expressions/components/popouts/ExpressionPickerPopout';
+import {CANCEL_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {dropTrailingEmptyBlockquoteLines} from '@app/features/lexical/composer/blockquoteLines';
 import {LexicalRichInput, type LexicalRichInputHandle} from '@app/features/lexical/composer/LexicalRichInput';
 import * as MessageCommands from '@app/features/messaging/commands/MessageCommands';
@@ -28,6 +35,7 @@ import {ForwardMessagePreview} from '@app/features/messaging/components/modals/F
 import modalStyles from '@app/features/messaging/components/modals/ForwardModal.module.css';
 import {shouldNavigateAfterForward} from '@app/features/messaging/components/modals/ForwardModalUtils';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
+import TokenSendWarningRollout from '@app/features/messaging/state/TokenSendWarningRollout';
 import {focusChannelTextareaAfterNavigation} from '@app/features/messaging/utils/ChannelTextareaFocusUtils';
 import type {MentionSegment} from '@app/features/messaging/utils/TextareaSegmentManager';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
@@ -46,6 +54,7 @@ import MobileLayout from '@app/features/ui/state/MobileLayout';
 import type {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
 import {blockIfAccountLimited, showAccountLimitedModal} from '@app/features/user/utils/AccountLimitUtils';
+import {detectAuthTokenKind} from '@fluxer/constants/src/AuthTokenPatterns';
 import {MAX_MESSAGE_LENGTH_PREMIUM} from '@fluxer/constants/src/LimitConstants';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
@@ -280,7 +289,7 @@ export const ForwardModal = observer(
 			commentPlaceholder = i18n._(COMMENTS_ARE_UNAVAILABLE_WHILE_SLOWMODE_IS_ON_DESCRIPTOR);
 		}
 		const isCommentCounterVisible = actualOptionalMessage.length > user.maxMessageLength * 0.8;
-		const handleForward = async (skipNavigation = false) => {
+		const sendForward = async (skipNavigation: boolean) => {
 			if (selected.length === 0) return;
 			if (blockIfAccountLimited()) return;
 			if (isForwarding) return;
@@ -358,6 +367,35 @@ export const ForwardModal = observer(
 			} finally {
 				setIsForwarding(false);
 			}
+		};
+		const handleForward = (skipNavigation = false) => {
+			const onlyPersonalNotes = selected.every(
+				(destination) => destination.type === 'channel' && Channels.getChannel(destination.id)?.isPersonalNotes(),
+			);
+			const forwardedText = [
+				mediaSelection === undefined ? message.content : '',
+				isCommentComposerDisabled ? '' : actualOptionalMessage,
+			].join('\n');
+			const tokenKind =
+				TokenSendWarningRollout.enabled && !onlyPersonalNotes ? detectAuthTokenKind(forwardedText) : null;
+			if (tokenKind === null || isForwarding) {
+				void sendForward(skipNavigation);
+				return;
+			}
+			ModalCommands.push(
+				ModalCommands.modal(() => (
+					<ConfirmModal
+						title={getTokenWarningTitle()}
+						description={getTokenWarningDescription(tokenKind)}
+						primaryText={getTokenWarningConfirmLabel()}
+						secondaryText={i18n._(CANCEL_DESCRIPTOR)}
+						onPrimary={() => {
+							void sendForward(skipNavigation);
+						}}
+						data-flx="messaging.forward-modal.handle-forward.confirm-modal"
+					/>
+				)),
+			);
 		};
 		return (
 			<Modal.Root
@@ -509,7 +547,7 @@ export const ForwardModal = observer(
 								placeholder={commentPlaceholder}
 								onChange={handleCommentChange}
 								onSubmit={() => {
-									void handleForward(false);
+									handleForward(false);
 								}}
 								i18n={i18n}
 								data-flx="messaging.forward-modal.lexical-rich-input.comment-change"
