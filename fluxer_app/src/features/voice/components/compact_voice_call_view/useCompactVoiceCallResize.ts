@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {appZoomLayoutPx} from '@app/features/ui/utils/AppZoomUtils';
 import {
 	COMPACT_HEIGHT_MESSAGES_SLIVER,
 	getCompactHeightMax,
@@ -166,7 +165,7 @@ export function useCompactVoiceCallResize({
 		if (!pendingMove || !isResizable) return;
 		const state = resizeStateRef.current;
 		if (!state || state.pointerId !== pendingMove.pointerId) return;
-		const deltaY = appZoomLayoutPx(pendingMove.clientY - state.startY);
+		const deltaY = pendingMove.clientY - state.startY;
 		if (!state.dragging) {
 			if (deltaY * deltaY <= COMPACT_HEIGHT_DRAG_THRESHOLD_SQ) return;
 			state.dragging = true;

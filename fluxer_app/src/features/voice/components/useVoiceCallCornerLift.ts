@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {appZoomLayoutPx} from '@app/features/ui/utils/AppZoomUtils';
 import type React from 'react';
 import {useLayoutEffect, useState} from 'react';
 
@@ -19,7 +18,7 @@ function getVoiceCallCornerLift(bar: HorizontalRect | null, corners: ReadonlyArr
 	const crowded = corners.some(
 		(corner) => corner.width > 0 && corner.left < bar.right + CORNER_GAP_PX && bar.left - CORNER_GAP_PX < corner.right,
 	);
-	return crowded ? Math.ceil(appZoomLayoutPx(bar.height + CORNER_STACK_GAP_PX)) : 0;
+	return crowded ? Math.ceil(bar.height + CORNER_STACK_GAP_PX) : 0;
 }
 
 export function useVoiceCallCornerLift(rootRef: React.RefObject<HTMLElement | null>): number {

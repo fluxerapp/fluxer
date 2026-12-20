@@ -3,7 +3,6 @@
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {getFullscreenOverflowBoundary, useTooltipPortalRoot} from '@app/features/ui/tooltip/Tooltip';
-import {appZoomCssPx, appZoomLayoutPx} from '@app/features/ui/utils/AppZoomUtils';
 import {
 	getReducedMotionProps,
 	type MotionAnimation,
@@ -115,13 +114,13 @@ export function useSliderTooltip({
 				middleware,
 			});
 			Object.assign(tooltip.style, {
-				left: appZoomCssPx(x),
-				top: appZoomCssPx(y),
+				left: `${x}px`,
+				top: `${y}px`,
 			});
 			setTooltipPosition({
-				x: appZoomLayoutPx(x),
-				y: appZoomLayoutPx(y),
-				arrowX: appZoomLayoutPx(middlewareData.arrow?.x ?? 0),
+				x: x,
+				y: y,
+				arrowX: middlewareData.arrow?.x ?? 0,
 				arrowY: middlewareData.arrow?.y ?? 0,
 				isReady: true,
 			});

@@ -7,7 +7,7 @@ import {useShouldAnimate} from '@app/features/app/hooks/useShouldAnimate';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import * as ImageCacheUtils from '@app/features/messaging/utils/ImageCacheUtils';
 import {BaseAvatar} from '@app/features/ui/components/BaseAvatar';
-import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import type {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
@@ -70,7 +70,7 @@ const AvatarComponent = React.forwardRef<HTMLDivElement, AvatarProps>(
 		const hasGuildMemberAvatarSource = Boolean(guildId) && guildMember != null;
 		const memberAvatar = guildMember?.avatar ?? null;
 		const memberAvatarUnset = guildMember?.isAvatarUnset() ?? false;
-		const requestSize = mediaSize ?? size * getAppRemScale();
+		const requestSize = mediaSize ?? appZoomPx(size);
 		const avatarUrl = useMemo(() => {
 			if (customAvatarUrl !== undefined) return customAvatarUrl;
 			if (systemAvatarUrl !== null) return systemAvatarUrl;

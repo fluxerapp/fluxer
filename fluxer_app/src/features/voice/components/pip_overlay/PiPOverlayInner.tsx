@@ -9,7 +9,7 @@ import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuComma
 import {FloatingPaneResizeHandles} from '@app/features/ui/floating_pane';
 import FocusRingScope from '@app/features/ui/focus_ring/FocusRingScope';
 import PiP, {PIP_DEFAULT_WIDTH} from '@app/features/ui/state/PiP';
-import {appZoomClientPoint, getAppZoomViewportSize} from '@app/features/ui/utils/AppZoomUtils';
+import {getAppZoomViewportSize} from '@app/features/ui/utils/AppZoomUtils';
 import {canUseWindowFocusedHoverControls} from '@app/features/ui/utils/WindowFocusInteractionGuard';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
@@ -349,7 +349,7 @@ const PiPOverlayInnerBase = observer(function PiPOverlayInnerBase({content, room
 		const state = resizeStateRef.current;
 		if (!state || !pendingMove || state.pointerId !== pendingMove.pointerId) return;
 		const viewport = viewportSizeRef.current;
-		const pointer = appZoomClientPoint(pendingMove.clientX, pendingMove.clientY);
+		const pointer = {x: pendingMove.clientX, y: pendingMove.clientY};
 		const resize = computePiPResize(
 			state,
 			pointer.x,
@@ -412,7 +412,7 @@ const PiPOverlayInnerBase = observer(function PiPOverlayInnerBase({content, room
 			stopSnapAnimations();
 			isResizingRef.current = true;
 			setResizeEdge(edge);
-			const pointer = appZoomClientPoint(event.clientX, event.clientY);
+			const pointer = {x: event.clientX, y: event.clientY};
 			resizeStateRef.current = {
 				pointerId: event.pointerId,
 				edge,
@@ -495,7 +495,7 @@ const PiPOverlayInnerBase = observer(function PiPOverlayInnerBase({content, room
 		pendingDragMoveRef.current = null;
 		const state = dragStateRef.current;
 		if (!state || !pendingMove || state.pointerId !== pendingMove.pointerId) return;
-		const pointer = appZoomClientPoint(pendingMove.clientX, pendingMove.clientY);
+		const pointer = {x: pendingMove.clientX, y: pendingMove.clientY};
 		const deltaX = pointer.x - state.startX;
 		const deltaY = pointer.y - state.startY;
 		if (!state.dragging) {
@@ -595,7 +595,7 @@ const PiPOverlayInnerBase = observer(function PiPOverlayInnerBase({content, room
 			const targetElement = event.target as HTMLElement | null;
 			if (targetElement?.closest('button, [data-pip-no-drag="true"]')) return;
 			cleanupDragListeners();
-			const pointer = appZoomClientPoint(event.clientX, event.clientY);
+			const pointer = {x: event.clientX, y: event.clientY};
 			dragStateRef.current = {
 				pointerId: event.pointerId,
 				startX: pointer.x,

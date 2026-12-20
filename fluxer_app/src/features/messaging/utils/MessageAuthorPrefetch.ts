@@ -7,7 +7,7 @@ import GuildMembers from '@app/features/member/state/GuildMembers';
 import * as ImageCacheUtils from '@app/features/messaging/utils/ImageCacheUtils';
 import {collectWireMessageGuildMemberUserIds} from '@app/features/messaging/utils/MessageMemberLoadUtils';
 import {parseMessageMarkdownRefs} from '@app/features/messaging/utils/markdown/MarkdownRefs';
-import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import UserSettings from '@app/features/user/state/UserSettings';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 import type {Message as WireMessage} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
@@ -62,7 +62,7 @@ function authorImageUrls(guildId: string | null, message: WireMessage, size: num
 	const author = message.author;
 	const member = guildId === null ? null : GuildMembers.getMember(guildId, author.id);
 	if (size !== null) {
-		const requestSize = size * getAppRemScale();
+		const requestSize = appZoomPx(size);
 		urls.push(
 			guildId !== null && member !== null
 				? AvatarUtils.getGuildMemberDisplayAvatarURL({

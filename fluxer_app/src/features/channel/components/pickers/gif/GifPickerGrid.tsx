@@ -17,7 +17,7 @@ import {FAVORITES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescri
 import AttachmentUrlRefresher from '@app/features/messaging/state/AttachmentUrlRefresher';
 import QuickSwitcher from '@app/features/search/state/QuickSwitcher';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
-import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
@@ -121,7 +121,7 @@ export const GifPickerGrid = observer(
 			},
 			[itemByKey, handleShowFavorites, onClose, selectGif, store, autoSendKlipyGifs],
 		);
-		const suggestionsHeight = store.suggestions.length > 0 ? 60 * getAppRemScale() : 0;
+		const suggestionsHeight = store.suggestions.length > 0 ? appZoomPx(60) : 0;
 		return (
 			<MasonryVirtualGrid
 				data={data}

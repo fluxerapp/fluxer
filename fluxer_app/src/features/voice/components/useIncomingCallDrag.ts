@@ -2,7 +2,7 @@
 
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {clampPoint, type DragBounds, type Point} from '@app/features/ui/floating_pane';
-import {appZoomClientPoint, getAppZoomViewportSize} from '@app/features/ui/utils/AppZoomUtils';
+import {getAppZoomViewportSize} from '@app/features/ui/utils/AppZoomUtils';
 import {
 	getAnchorPoint,
 	getCentredPoint,
@@ -170,7 +170,7 @@ export function useIncomingCallDrag(
 			if (!session || session.pointerId !== event.pointerId) return;
 			pendingRef.current = {
 				pointerId: event.pointerId,
-				point: appZoomClientPoint(event.clientX, event.clientY),
+				point: {x: event.clientX, y: event.clientY},
 				time: event.timeStamp,
 			};
 			if (frameRef.current === null) frameRef.current = requestAnimationFrame(flushMove);
@@ -210,7 +210,7 @@ export function useIncomingCallDrag(
 			const bounds = measureBounds();
 			if (!bounds) return;
 			endSession();
-			const point = appZoomClientPoint(event.clientX, event.clientY);
+			const point = {x: event.clientX, y: event.clientY};
 			sessionRef.current = {
 				pointerId: event.pointerId,
 				startPointer: point,

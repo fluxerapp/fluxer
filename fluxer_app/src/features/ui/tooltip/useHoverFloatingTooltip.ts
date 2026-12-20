@@ -4,7 +4,6 @@ import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import {useExclusiveTooltip} from '@app/features/ui/tooltip/TooltipExclusivity';
 import {isTooltipHandoffWarm, markTooltipOpen} from '@app/features/ui/tooltip/TooltipHandoff';
 import {subscribeTooltipScrollHide} from '@app/features/ui/tooltip/TooltipScrollCoordinator';
-import {appZoomLayoutPx} from '@app/features/ui/utils/AppZoomUtils';
 import type {Placement, ReferenceType} from '@floating-ui/react';
 import {
 	autoUpdate,
@@ -82,8 +81,8 @@ export function useHoverFloatingTooltip(hoverDelay = 500, placement: Placement =
 	const {getReferenceProps, getFloatingProps} = useInteractions([hover, focus]);
 	const state = useMemo(
 		(): HoverFloatingTooltipState => ({
-			x: x == null ? 0 : appZoomLayoutPx(x),
-			y: y == null ? 0 : appZoomLayoutPx(y),
+			x: x == null ? 0 : x,
+			y: y == null ? 0 : y,
 			isOpen,
 			isReady: isOpen && isPositioned && x != null && y != null,
 		}),

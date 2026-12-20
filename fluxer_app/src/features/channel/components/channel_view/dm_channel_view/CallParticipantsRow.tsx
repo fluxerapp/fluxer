@@ -15,7 +15,7 @@ import {UserContextMenu} from '@app/features/ui/action_menu/UserContextMenu';
 import {VoiceParticipantContextMenu} from '@app/features/ui/action_menu/VoiceParticipantContextMenu';
 import {AvatarWithPresence} from '@app/features/ui/avatars/AvatarWithPresence';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
-import {appZoomLayoutPx, getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
+import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import type {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
@@ -107,11 +107,7 @@ export const CallParticipantsRow = observer(
 			if (!rowNode) return;
 			const recomputeLayoutMetrics = () => {
 				const rowRect = rowNode.getBoundingClientRect();
-				const nextMetrics = getCallParticipantLayoutMetrics(
-					participants.length,
-					appZoomLayoutPx(rowRect.width),
-					appZoomLayoutPx(rowRect.height),
-				);
+				const nextMetrics = getCallParticipantLayoutMetrics(participants.length, rowRect.width, rowRect.height);
 				setLayoutMetrics((previousMetrics) => {
 					if (previousMetrics.avatarSize === nextMetrics.avatarSize && previousMetrics.gap === nextMetrics.gap) {
 						return previousMetrics;
