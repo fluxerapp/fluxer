@@ -387,11 +387,9 @@ export class StripStore {
 	selectTab(id: string): void {
 		const tab = this.model.tabs.find((candidate) => candidate.id === id);
 		if (tab === undefined) return;
-		if (id === this.model.activeId && !this.isShown(tab)) {
-			this.showActive();
-			return;
-		}
-		this.model.selectTab(id);
+		if (id === this.model.activeId && !this.isShown(tab)) this.showActive();
+		else this.model.selectTab(id);
+		this.api.returnFocus();
 	}
 
 	closeTab(id: string): void {
