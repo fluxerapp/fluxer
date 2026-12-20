@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import styles from '@app/features/ui/resizable_pane/SidePanelResizeHandle.module.css';
+import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import type React from 'react';
 import {useCallback} from 'react';
 
@@ -26,12 +27,11 @@ export function SidePanelResizeHandle({width, onResize, keyboard, 'data-flx': da
 			const panel = event.currentTarget.parentElement;
 			const ownerDocument = event.currentTarget.ownerDocument;
 			const ownerWindow = ownerDocument.defaultView ?? window;
-			const rootFontSize =
-				Number.parseFloat(ownerWindow.getComputedStyle(ownerDocument.documentElement).fontSize) || 16;
-			const renderedWidth = panel ? (panel.getBoundingClientRect().width * 16) / rootFontSize : width;
+			const remScale = getAppRemScale(ownerDocument);
+			const renderedWidth = panel ? panel.getBoundingClientRect().width / remScale : width;
 			const startWidth = Math.min(width, renderedWidth);
 			const handleMove = (moveEvent: PointerEvent) => {
-				onResize(startWidth + (startX - moveEvent.clientX));
+				onResize(startWidth + (startX - moveEvent.clientX) / remScale);
 			};
 			const handleUp = () => {
 				ownerWindow.removeEventListener('pointermove', handleMove);
