@@ -2,6 +2,7 @@
 
 import {AddOverrideSheet, openAddOverrideMenu} from '@app/features/app/components/dialogs/shared/AddOverrideMenu';
 import {ADD_OVERRIDE} from '@app/features/channel/components/modals/channel_tabs/channel_permissions_tab/ChannelPermissionMessages';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {useLingui} from '@lingui/react/macro';
@@ -41,7 +42,7 @@ export const AddOverrideButton = observer(function AddOverrideButton({
 				aria-haspopup={MobileLayout.enabled ? 'dialog' : 'menu'}
 				leftIcon={
 					<PlusIcon
-						size={18}
+						size={remFromPx(18)}
 						weight="bold"
 						data-flx="channel.channel-tabs.channel-permissions-tab.add-override-button.plus-icon"
 					/>

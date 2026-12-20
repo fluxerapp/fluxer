@@ -17,6 +17,7 @@ import {isEmbeddableImageFile} from '@app/features/messaging/utils/EmbeddableIma
 import {formatFileSize} from '@app/features/messaging/utils/FileUtils';
 import {hasRenderableLocalPreview} from '@app/features/messaging/utils/LocalAttachmentPreviewUtils';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as MediaViewerCommands from '@app/features/ui/commands/MediaViewerCommands';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -369,8 +370,8 @@ const SortableAttachmentItem = observer(
 			}
 		};
 		const containerStyle: React.CSSProperties = {
-			width: '200px',
-			height: '200px',
+			width: remFromPx(200),
+			height: remFromPx(200),
 			position: 'relative',
 			opacity: isDragging ? 0.5 : 1,
 			cursor: isDragging ? 'grabbing' : 'default',

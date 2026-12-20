@@ -10,6 +10,7 @@ import {msg} from '@lingui/core/macro';
 export const logger = new Logger('DMChannelView');
 const CALL_AVATAR_MIN_SIZE = 40;
 export const CALL_AVATAR_DEFAULT_SIZE = 64;
+export const CALL_AVATAR_DEFAULT_GAP = 12;
 const CALL_AVATAR_MAX_SIZE = 88;
 const CALL_AVATAR_MIN_GAP = 8;
 const CALL_AVATAR_MAX_GAP = 16;
@@ -40,7 +41,7 @@ export function getCallParticipantLayoutMetrics(
 	height: number,
 ): CallParticipantLayoutMetrics {
 	if (count <= 0 || width <= 0 || height <= 0) {
-		return {avatarSize: CALL_AVATAR_DEFAULT_SIZE, gap: 12};
+		return {avatarSize: CALL_AVATAR_DEFAULT_SIZE, gap: CALL_AVATAR_DEFAULT_GAP};
 	}
 	const availableWidth = Math.max(CALL_AVATAR_MIN_SIZE, width);
 	const availableHeight = Math.max(CALL_AVATAR_MIN_SIZE, height);

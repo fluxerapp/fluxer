@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import styles from '@app/features/channel/components/ChannelDivider.module.css';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Trans} from '@lingui/react/macro';
 import {clsx} from 'clsx';
 import React from 'react';
@@ -24,7 +25,7 @@ export const Divider = React.forwardRef<
 				<div
 					ref={ref}
 					className={clsx(styles.unreadContainer, styles.unreadDate, className)}
-					style={{marginTop: `${spacing}px`, marginBottom: `${spacing}px`, ...style}}
+					style={{marginTop: remFromPx(spacing), marginBottom: remFromPx(spacing), ...style}}
 					data-flx="channel.divider.unread-container"
 					{...rest}
 				>
@@ -58,7 +59,7 @@ export const Divider = React.forwardRef<
 		<div
 			ref={ref}
 			className={clsx(styles.container, className)}
-			style={{marginTop: `${spacing}px`, marginBottom: `${spacing}px`, ...style}}
+			style={{marginTop: remFromPx(spacing), marginBottom: remFromPx(spacing), ...style}}
 			data-flx="channel.divider.container"
 			{...rest}
 		>

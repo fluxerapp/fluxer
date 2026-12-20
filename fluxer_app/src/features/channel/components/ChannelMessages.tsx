@@ -68,6 +68,7 @@ import FocusRingScope from '@app/features/ui/focus_ring/FocusRingScope';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import MediaViewer from '@app/features/ui/state/MediaViewer';
 import Modal from '@app/features/ui/state/Modal';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import type {User} from '@app/features/user/models/User';
 import AdvancedSettings from '@app/features/user/state/AdvancedSettings';
 import UserSettings from '@app/features/user/state/UserSettings';
@@ -332,7 +333,7 @@ const CachedMessages = observer(function CachedMessages({channel, allowAutoAck =
 			if (isAbove || isBelow) {
 				scrollManager.ref.current?.revealElement({
 					node: targetNode,
-					padding: 80,
+					padding: appZoomPx(80, targetNode.ownerDocument),
 					animate: false,
 				});
 				scrollManager.scrollHandle();

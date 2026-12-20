@@ -30,6 +30,7 @@ import * as UnsavedChangesCommands from '@app/features/ui/commands/UnsavedChange
 import LayerManager from '@app/features/ui/state/LayerManager';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import SettingsSidebar from '@app/features/ui/state/SettingsSidebar';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import type {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
@@ -95,7 +96,11 @@ const ChannelPermissionsTab: React.FC<{channelId: string}> = observer(({channelI
 		open: isAddOverrideOpen,
 		onOpenChange: setIsAddOverrideOpen,
 		placement: 'bottom-start',
-		middleware: [offset(8), flip(), shift({padding: 8})],
+		middleware: [
+			offset(({elements}) => appZoomPx(8, elements.floating.ownerDocument)),
+			flip(),
+			shift(({elements}) => ({padding: appZoomPx(8, elements.floating.ownerDocument)})),
+		],
 	});
 	const {getReferenceProps: getAddOverrideReferenceProps, getFloatingProps: getAddOverrideFloatingProps} =
 		useInteractions([

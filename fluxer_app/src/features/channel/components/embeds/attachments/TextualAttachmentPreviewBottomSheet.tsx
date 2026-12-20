@@ -12,6 +12,7 @@ import {DOWNLOAD_DESCRIPTOR, MORE_OPTIONS_DESCRIPTOR} from '@app/features/i18n/u
 import TextualPreview from '@app/features/messaging/state/TextualPreview';
 import {downloadFile} from '@app/features/messaging/utils/FileDownloadUtils';
 import {formatFileSize} from '@app/features/messaging/utils/FileUtils';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {BottomSheet} from '@app/features/ui/bottom_sheet/BottomSheet';
 import {MenuBottomSheet, type MenuGroupType} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
@@ -74,7 +75,7 @@ export const TextualAttachmentPreviewBottomSheet = observer(function TextualAtta
 			{
 				icon: (
 					<DownloadSimpleIcon
-						size={20}
+						size={remFromPx(20)}
 						data-flx="channel.embeds.attachments.textual-attachment-preview-bottom-sheet.more-options-groups.download-simple-icon"
 					/>
 				),
@@ -181,7 +182,7 @@ export const TextualAttachmentPreviewBottomSheet = observer(function TextualAtta
 								data-flx="channel.embeds.attachments.textual-attachment-preview-bottom-sheet.action-button.download"
 							>
 								<DownloadSimpleIcon
-									size={20}
+									size={remFromPx(20)}
 									weight="regular"
 									data-flx="channel.embeds.attachments.textual-attachment-preview-bottom-sheet.download-simple-icon"
 								/>
@@ -194,7 +195,7 @@ export const TextualAttachmentPreviewBottomSheet = observer(function TextualAtta
 								data-flx="channel.embeds.attachments.textual-attachment-preview-bottom-sheet.action-button.open-more-options"
 							>
 								<DotsThreeIcon
-									size={20}
+									size={remFromPx(20)}
 									weight="bold"
 									data-flx="channel.embeds.attachments.textual-attachment-preview-bottom-sheet.dots-three-icon"
 								/>

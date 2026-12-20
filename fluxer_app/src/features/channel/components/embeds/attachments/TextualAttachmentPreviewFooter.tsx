@@ -8,6 +8,7 @@ import {
 } from '@app/features/channel/components/embeds/attachments/TextualAttachmentPreviewUtils';
 import {MORE_OPTIONS_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {formatFileSize} from '@app/features/messaging/utils/FileUtils';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
@@ -95,7 +96,7 @@ export function TextualAttachmentPreviewFooter({
 							data-flx="channel.embeds.attachments.textual-attachment-preview-footer.expand-button.toggle-expanded"
 						>
 							<CaretDownIcon
-								size={18}
+								size={remFromPx(18)}
 								weight="bold"
 								className={clsx(styles.expandIcon, isExpanded && styles.expandIconExpanded)}
 								data-flx="channel.embeds.attachments.textual-attachment-preview-footer.expand-icon"
@@ -157,7 +158,7 @@ export function TextualAttachmentPreviewFooter({
 								data-flx="channel.embeds.attachments.textual-attachment-preview-footer.control-button.open-fullscreen"
 							>
 								<ArrowsOutIcon
-									size={18}
+									size={remFromPx(18)}
 									weight="regular"
 									data-flx="channel.embeds.attachments.textual-attachment-preview-footer.arrows-out-icon"
 								/>
@@ -178,7 +179,7 @@ export function TextualAttachmentPreviewFooter({
 							data-flx="channel.embeds.attachments.textual-attachment-preview-footer.control-button.more-options"
 						>
 							<DotsThreeIcon
-								size={18}
+								size={remFromPx(18)}
 								weight="bold"
 								data-flx="channel.embeds.attachments.textual-attachment-preview-footer.dots-three-icon"
 							/>

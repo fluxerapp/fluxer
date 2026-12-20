@@ -37,6 +37,7 @@ import {useForwardedMessageContext} from '@app/features/messaging/utils/Forwarde
 import {buildMessageSnapshotCopyText} from '@app/features/messaging/utils/MessageCopyTextUtils';
 import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
 import {canonicalizeMediaUrl, useSpoilerState} from '@app/features/messaging/utils/SpoilerUtils';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import markupStyles from '@app/features/theme/styles/Markup.module.css';
 import messageStyles from '@app/features/theme/styles/Message.module.css';
 import * as ThemeUtils from '@app/features/theme/utils/ThemeUtils';
@@ -240,7 +241,7 @@ const ForwardedFromSource = observer(({message}: {message: Message}) => {
 				<CaretRightIcon
 					className={styles.forwardedSourceChevron}
 					weight="bold"
-					size={12}
+					size={remFromPx(12)}
 					data-flx="channel.message-attachments.forwarded-from-source.forwarded-source-chevron"
 				/>
 				{renderChannelIcon()}

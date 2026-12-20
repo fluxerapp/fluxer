@@ -325,7 +325,7 @@
 	display: inline-flex;
 }
 
-@container (max-height: 260px) {
+@container (max-height: 16.25rem) {
 	.voiceJoinEmptyContent {
 		gap: var(--spacing-3);
 		padding: var(--spacing-3);

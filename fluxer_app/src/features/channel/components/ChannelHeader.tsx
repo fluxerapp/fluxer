@@ -904,7 +904,7 @@ export const ChannelHeader = observer(
 							</div>
 							<PencilIcon
 								className={styles.groupDmEditIcon}
-								size={16}
+								size={remFromPx(16)}
 								weight="bold"
 								data-flx="channel.channel-header.group-dm-edit-icon"
 							/>

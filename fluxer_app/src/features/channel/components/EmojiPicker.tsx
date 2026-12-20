@@ -189,7 +189,7 @@ export const EmojiPicker = observer(
 			return buildRowOffsets(rowKinds, {
 				headerHeightPx: (PICKER_CATEGORY_HEADER_HEIGHT + PICKER_CATEGORY_HEADER_GAP) * remScale,
 				rowHeightPx: EMOJI_ROW_HEIGHT * remScale,
-				sectionGap: EMOJI_SECTION_GAP,
+				sectionGap: EMOJI_SECTION_GAP * remScale,
 			});
 		}, [pickerRows, remScale, zoomLevel]);
 		const {

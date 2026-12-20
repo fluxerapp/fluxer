@@ -505,7 +505,7 @@ const GifEmbedShell = observer(
 									className={styles.thumbHashPlaceholder}
 									alt=""
 									aria-hidden={true}
-									style={{filter: 'blur(40px)'}}
+									style={{filter: 'blur(2.5rem)'}}
 									data-flx="channel.embeds.media.embed-gifv.embed-gif.thumb-hash-placeholder"
 								/>
 							)}

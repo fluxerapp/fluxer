@@ -5,6 +5,7 @@ import styles from '@app/features/channel/components/embeds/ChannelEmbed.module.
 import {
 	buildGalleryAttachments,
 	collectGalleryImages,
+	EMBED_LEFT_BORDER_WIDTH,
 	EMBED_MEDIA_MAX_WIDTH,
 	type EmbedProps,
 	getBorderColor,
@@ -29,6 +30,7 @@ import {
 	embedAllowsMarkdown,
 	formatResponsiveEmbedWidth,
 } from '@app/features/channel/components/embeds/EmbedRenderUtils';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import markupStyles from '@app/features/theme/styles/Markup.module.css';
 import {MessageEmbedTypes} from '@fluxer/constants/src/ChannelConstants';
 import type {EmbedMedia} from '@fluxer/schema/src/domains/message/EmbedSchemas';
@@ -64,7 +66,7 @@ export const RichEmbed: FC<EmbedProps> = observer(
 				className={clsx(styles.embed, styles.embedFull, markupStyles.markup)}
 				data-search-highlight-scope="message"
 				style={{
-					borderInlineStart: `4px solid ${getBorderColor(embed.color)}`,
+					borderInlineStart: `${remFromPx(EMBED_LEFT_BORDER_WIDTH)} solid ${getBorderColor(embed.color)}`,
 					maxWidth: `min(${formatResponsiveEmbedWidth(useNarrowWidth ? EMBED_MEDIA_MAX_WIDTH : EMBED_TEXT_OUTER_WIDTH)}, var(--message-embed-max-width, ${formatResponsiveEmbedWidth(useNarrowWidth ? EMBED_MEDIA_MAX_WIDTH : EMBED_TEXT_OUTER_WIDTH)}))`,
 				}}
 				data-flx="channel.embeds.embed.rich-embed.embed"

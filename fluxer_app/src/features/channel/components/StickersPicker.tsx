@@ -181,7 +181,7 @@ export const StickersPicker = observer(
 			return buildRowOffsets(rowKinds, {
 				headerHeightPx: (PICKER_CATEGORY_HEADER_HEIGHT + PICKER_CATEGORY_HEADER_GAP) * remScale,
 				rowHeightPx: stickerRowHeight,
-				sectionGap: STICKER_SECTION_GAP,
+				sectionGap: STICKER_SECTION_GAP * remScale,
 			});
 		}, [pickerRows, remScale, stickerRowHeight, zoomLevel]);
 		const {

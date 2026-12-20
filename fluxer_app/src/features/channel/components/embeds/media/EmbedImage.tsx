@@ -481,7 +481,7 @@ export const EmbedImage: FC<EmbedImageProps> = observer(
 												alt=""
 												aria-hidden={true}
 												loading="eager"
-												style={{filter: 'blur(40px)'}}
+												style={{filter: 'blur(2.5rem)'}}
 												data-flx="channel.embeds.media.embed-image.thumb-hash-image"
 											/>
 										</div>

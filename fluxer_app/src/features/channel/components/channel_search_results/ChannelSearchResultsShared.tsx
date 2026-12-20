@@ -11,6 +11,7 @@ import Guilds from '@app/features/guild/state/Guilds';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import type {MessageSearchParams, MessageSearchScope} from '@app/features/search/utils/SearchUtils';
 import {isIndexing, type SearchContext, searchMessages} from '@app/features/search/utils/SearchUtils';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {TextChannelIcon} from '@app/features/ui/components/icons/TextChannelIcon';
 import * as FormUtils from '@app/lib/forms';
 import {MESSAGE_SEARCH_MAX_PAGE} from '@fluxer/constants/src/LimitConstants';
@@ -144,7 +145,7 @@ export const renderScopeIcon = (scope: MessageSearchScope, size = 16): React.Rea
 	const IconComponent = SCOPE_ICON_COMPONENTS[scope] ?? TextChannelIcon;
 	return (
 		<IconComponent
-			size={size}
+			size={remFromPx(size)}
 			weight="bold"
 			data-flx="channel.channel-search-results.render-scope-icon.icon-component"
 		/>
@@ -154,7 +155,7 @@ export const renderSortIcon = (mode: ChannelSearchSortMode, size = 16): React.Re
 	const IconComponent = SORT_ICON_COMPONENTS[mode];
 	return (
 		<IconComponent
-			size={size}
+			size={remFromPx(size)}
 			weight="bold"
 			data-flx="channel.channel-search-results.render-sort-icon.icon-component"
 		/>

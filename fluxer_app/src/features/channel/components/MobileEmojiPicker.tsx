@@ -40,7 +40,7 @@ import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {usePremiumUpsellData} from '@app/features/premium/hooks/usePremiumUpsellData';
 import {getPremiumProductName, shouldShowPremiumFeatures} from '@app/features/premium/utils/PremiumUtils';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
-import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
+import {appZoomPx, getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import {Plural, Trans, useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 
@@ -159,8 +159,8 @@ export const MobileEmojiPicker = observer(
 			if (effectiveViewportWidth <= 0) {
 				return undefined;
 			}
-			return Math.max(0, effectiveViewportWidth - 24);
-		}, [effectiveViewportWidth]);
+			return Math.max(0, effectiveViewportWidth - appZoomPx(24));
+		}, [effectiveViewportWidth, zoomLevel]);
 		const pickerRows = useVirtualRows(
 			normalizedSearchTerm,
 			renderedEmojis,

@@ -66,7 +66,7 @@ export const CreateDMBottomSheet = observer(({isOpen, onClose}: CreateDMBottomSh
 		if (footerHeight === 0) {
 			return {};
 		}
-		return {'--create-dm-scroll-padding-bottom': `calc(${footerHeight}px + 16px)`};
+		return {'--create-dm-scroll-padding-bottom': `calc(${footerHeight}px + 1rem)`};
 	}, [footerHeight]);
 	const handleCreate = useCallback(async () => {
 		const result = await modalLogic.handleCreate();

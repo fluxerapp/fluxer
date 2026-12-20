@@ -4,6 +4,7 @@ import {AddOverridePopout} from '@app/features/app/components/dialogs/shared/Add
 import styles from '@app/features/channel/components/modals/channel_tabs/ChannelPermissionsTab.module.css';
 import {OverwriteItem} from '@app/features/channel/components/modals/channel_tabs/channel_permissions_tab/OverwriteItem';
 import type {PermissionOverwrite} from '@app/features/channel/components/modals/channel_tabs/channel_permissions_tab/shared';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import type {User} from '@app/features/user/models/User';
 import {type FloatingContext, FloatingFocusManager} from '@floating-ui/react';
@@ -66,7 +67,7 @@ export const ChannelPermissionsSidebar: React.FC<ChannelPermissionsSidebarProps>
 			<div data-flx="channel.channel-tabs.channel-permissions-tab.sidebar-content.div">
 				<div
 					className={styles.leftTitle}
-					style={{padding: '6px 8px'}}
+					style={{padding: '0.375rem 0.5rem'}}
 					data-flx="channel.channel-tabs.channel-permissions-tab.sidebar-content.left-title"
 				>
 					<Trans>Access overrides</Trans>
@@ -75,7 +76,7 @@ export const ChannelPermissionsSidebar: React.FC<ChannelPermissionsSidebarProps>
 					ref={addOverrideReferenceRef}
 					data-flx="channel.channel-tabs.channel-permissions-tab.sidebar-content.div--2"
 					{...getAddOverrideReferenceProps()}
-					style={{padding: '0 8px 8px 8px'}}
+					style={{padding: '0 0.5rem 0.5rem 0.5rem'}}
 				>
 					<Button
 						variant="secondary"
@@ -83,7 +84,7 @@ export const ChannelPermissionsSidebar: React.FC<ChannelPermissionsSidebarProps>
 						disabled={!canManageChannels || !canManageRoles}
 						leftIcon={
 							<PlusIcon
-								size={18}
+								size={remFromPx(18)}
 								weight="bold"
 								data-flx="channel.channel-tabs.channel-permissions-tab.sidebar-content.plus-icon"
 							/>
@@ -122,7 +123,7 @@ export const ChannelPermissionsSidebar: React.FC<ChannelPermissionsSidebarProps>
 					</FloatingFocusManager>
 				)}
 				<div
-					style={{padding: '0 8px 8px 8px'}}
+					style={{padding: '0 0.5rem 0.5rem 0.5rem'}}
 					data-flx="channel.channel-tabs.channel-permissions-tab.sidebar-content.div--4"
 				>
 					{overwritesWithUpdates.map((overwrite) => {
