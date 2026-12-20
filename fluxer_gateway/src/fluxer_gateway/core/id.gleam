@@ -89,6 +89,10 @@ pub fn user_id(value: Int) -> Result(UserId, IdError) {
   check(value) |> result.map(UserId)
 }
 
+pub fn system_user_id() -> UserId {
+  UserId(0)
+}
+
 pub fn channel_id(value: Int) -> Result(ChannelId, IdError) {
   check(value) |> result.map(ChannelId)
 }
