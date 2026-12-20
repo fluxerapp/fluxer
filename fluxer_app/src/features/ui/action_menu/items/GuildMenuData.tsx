@@ -67,7 +67,7 @@ import {
 	SettingsIcon,
 } from '@app/features/ui/action_menu/ContextMenuIcons';
 import {canOpenGuildsInAdminPanel, openGuildInAdminPanel} from '@app/features/ui/action_menu/items/AdminPanelMenuItems';
-import {openInNewTabMenuGroup} from '@app/features/ui/action_menu/items/OpenInNewTabMenuData';
+import {openInNewTabMenuItem} from '@app/features/ui/action_menu/items/OpenInNewTabMenuData';
 import {unreadBadgesSubmenu} from '@app/features/ui/action_menu/items/UnreadBadgesMenuData';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -365,8 +365,6 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 			];
 		}
 		const menuGroups: Array<MenuGroupType> = [];
-		const newTabGroup = openInNewTabMenuGroup(i18n, newTabRoute, onClose);
-		if (newTabGroup !== null) menuGroups.push(newTabGroup);
 		const quickActions: Array<MenuItemType | MenuSubmenuItemType> = [];
 		if (hasGuildUnread) {
 			quickActions.push({
@@ -375,6 +373,8 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 				onClick: handlers.handleMarkAsRead,
 			});
 		}
+		const newTabItem = openInNewTabMenuItem(i18n, newTabRoute, onClose);
+		if (newTabItem !== null) quickActions.push(newTabItem);
 		if (canInvite) {
 			quickActions.push({
 				icon: <InviteIcon size={20} data-flx="ui.action-menu.items.guild-menu-data.groups.invite-icon" />,

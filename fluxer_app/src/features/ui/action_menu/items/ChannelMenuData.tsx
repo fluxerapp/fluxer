@@ -77,7 +77,7 @@ import {
 	SettingsIcon,
 	VoiceCallIcon,
 } from '@app/features/ui/action_menu/ContextMenuIcons';
-import {openInNewTabMenuGroup} from '@app/features/ui/action_menu/items/OpenInNewTabMenuData';
+import {openInNewTabMenuItem} from '@app/features/ui/action_menu/items/OpenInNewTabMenuData';
 import {unreadBadgesSubmenu} from '@app/features/ui/action_menu/items/UnreadBadgesMenuData';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -452,8 +452,6 @@ export function useChannelMenuData(
 		const menuGroups: Array<MenuGroupType> = [];
 
 		if (guild && (state.isTextChannel || state.isVoiceChannel || state.isLinkChannel || channel.isThreadOnly())) {
-			const newTabGroup = openInNewTabMenuGroup(i18n, newTabRoute, onClose);
-			if (newTabGroup !== null) menuGroups.push(newTabGroup);
 			const voiceItems: Array<MenuItemType> = [];
 			if (state.isVoiceChannel) {
 				voiceItems.push({
@@ -482,6 +480,8 @@ export function useChannelMenuData(
 					onClick: handlers.handleMarkAsRead,
 				});
 			}
+			const newTabItem = openInNewTabMenuItem(i18n, newTabRoute, onClose);
+			if (newTabItem !== null) metaItems.push(newTabItem);
 			const previewing = guild?.visiting === true;
 			if (Accessibility.showFavorites && !previewing && !channel.isThread() && !channel.isThreadOnly()) {
 				metaItems.push({
