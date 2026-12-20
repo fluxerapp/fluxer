@@ -118,6 +118,14 @@ function locationTabPlace(route: string): string {
 	return `${CHANNEL_ROUTE_PREFIX}${place.join('/')}`;
 }
 
+function settledTabRoute(route: string): string {
+	return route.startsWith(CHANNEL_ROUTE_PREFIX) ? locationTabPlace(route) : route;
+}
+
+export function showsTabRoute(path: string, route: string): boolean {
+	return path === route || settledTabRoute(path) === route;
+}
+
 export function locationTabChannelId(route: string): string | null {
 	const path = route.split(/[?#]/u)[0] ?? route;
 	if (!path.startsWith(CHANNEL_ROUTE_PREFIX)) return null;
@@ -277,7 +285,7 @@ export class TabStripModel {
 			const tab: LocationTab = {
 				id: newTabId(),
 				accountRef: null,
-				route: fallbackRoute,
+				route: settledTabRoute(fallbackRoute),
 				back: [],
 				forward: [],
 				pinned: false,
@@ -319,7 +327,8 @@ export class TabStripModel {
 
 	setTabRoute(id: string, route: string): void {
 		const tab = this.tabs.find((candidate) => candidate.id === id);
-		if (tab !== undefined && tab.route !== route) tab.route = route;
+		const settled = settledTabRoute(route);
+		if (tab !== undefined && tab.route !== settled) tab.route = settled;
 	}
 
 	removeAccount(accountRef: string): void {
@@ -336,44 +345,45 @@ export class TabStripModel {
 
 	applyRoute(path: string, cause: RouteCause): void {
 		const tab = this.activeTab;
-		if (tab === null || path === tab.route) return;
+		const route = settledTabRoute(path);
+		if (tab === null || route === tab.route) return;
 		if (cause === 'expected') {
-			tab.route = path;
+			tab.route = route;
 			return;
 		}
 		const shown = this.shownSplit;
 		const right = shown === null ? undefined : this.tabs.find((candidate) => candidate.id === shown.rightId);
 		if (right !== undefined && locationTabPlace(path) === locationTabPlace(right.route)) {
-			this.focusHolder(right, path);
+			this.focusHolder(right, route);
 			return;
 		}
 		this.splitFocus = 'left';
-		if (cause === 'pop' && tab.back.at(-1) === path) {
+		if (cause === 'pop' && tab.back.at(-1) === route) {
 			tab.back.pop();
 			pushBounded(tab.forward, tab.route);
-			tab.route = path;
+			tab.route = route;
 			return;
 		}
-		if (cause === 'pop' && tab.forward.at(-1) === path) {
+		if (cause === 'pop' && tab.forward.at(-1) === route) {
 			tab.forward.pop();
 			pushBounded(tab.back, tab.route);
-			tab.route = path;
+			tab.route = route;
 			return;
 		}
 		if (this.host.locationTabsActive()) {
 			const pinnedHolder = this.pinnedTabAt(path, tab);
 			if (pinnedHolder !== undefined) {
-				this.focusHolder(pinnedHolder, path);
+				this.focusHolder(pinnedHolder, route);
 				return;
 			}
 		}
 		if (tab.pinned && this.host.locationTabsActive() && locationTabPlace(path) !== locationTabPlace(tab.route)) {
-			this.redirectFromPinned(tab, path);
+			this.redirectFromPinned(tab, route);
 			return;
 		}
 		pushBounded(tab.back, tab.route);
 		tab.forward = [];
-		tab.route = path;
+		tab.route = route;
 	}
 
 	private pinnedTabAt(path: string, from: LocationTab): LocationTab | undefined {
@@ -384,17 +394,17 @@ export class TabStripModel {
 		);
 	}
 
-	private focusHolder(holder: LocationTab, path: string): void {
-		if (holder.route !== path) {
+	private focusHolder(holder: LocationTab, route: string): void {
+		if (holder.route !== route) {
 			pushBounded(holder.back, holder.route);
 			holder.forward = [];
-			holder.route = path;
+			holder.route = route;
 		}
 		this.activate(holder.id);
 	}
 
-	private redirectFromPinned(pinned: LocationTab, path: string): void {
-		const existing = this.tabs.find((tab) => tab.route === path && tab.accountRef === pinned.accountRef);
+	private redirectFromPinned(pinned: LocationTab, route: string): void {
+		const existing = this.tabs.find((tab) => tab.route === route && tab.accountRef === pinned.accountRef);
 		if (existing !== undefined) {
 			this.activate(existing.id);
 			return;
@@ -407,7 +417,7 @@ export class TabStripModel {
 		const tab: LocationTab = {
 			id: newTabId(),
 			accountRef: pinned.accountRef,
-			route: path,
+			route,
 			back: [...pinned.back, pinned.route],
 			forward: [],
 			pinned: false,

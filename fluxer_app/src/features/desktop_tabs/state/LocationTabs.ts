@@ -3,7 +3,7 @@
 import {Routes} from '@app/app/Routes';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
-import {locationTabChannelId, TabStripModel} from '@app/features/desktop_tabs/model/TabStripModel';
+import {locationTabChannelId, showsTabRoute, TabStripModel} from '@app/features/desktop_tabs/model/TabStripModel';
 import {
 	isGlobalStripView,
 	isLocationTabsActive,
@@ -39,7 +39,7 @@ let poppedRoute: string | null = null;
 let started = false;
 
 function navigateActiveTo(route: string): void {
-	if (RouterUtils.getCurrentPath() === route) {
+	if (showsTabRoute(RouterUtils.getCurrentPath(), route)) {
 		expectedRoute = null;
 		return;
 	}
@@ -73,7 +73,7 @@ function onRouteChanged(path: string): void {
 		LocationTabs.applyRoute(path, 'expected');
 		return;
 	}
-	if (path !== tab.route) expectedRoute = null;
+	if (!showsTabRoute(path, tab.route)) expectedRoute = null;
 	LocationTabs.applyRoute(path, popped ? 'pop' : 'push');
 }
 
@@ -95,7 +95,7 @@ export async function startLocationTabs(): Promise<void> {
 	if (currentPath !== bootPath) {
 		logger.info('Kept a route opened while tabs were loading');
 		onRouteChanged(currentPath);
-	} else if (tab !== null && tab.route !== currentPath) {
+	} else if (tab !== null && !showsTabRoute(currentPath, tab.route)) {
 		navigateActiveTo(tab.route);
 	}
 }

@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {LocationTab, NewTabTarget, SplitSide} from '@app/features/desktop_tabs/model/TabStripModel';
+import {
+	type LocationTab,
+	type NewTabTarget,
+	type SplitSide,
+	showsTabRoute,
+} from '@app/features/desktop_tabs/model/TabStripModel';
 import {getDesktopTabsBridge} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
 import {describeTabs, namedRouteLabels} from '@app/features/desktop_tabs/state/TabDescriptors';
@@ -99,11 +104,11 @@ function showTab(bridge: DesktopTabsAPI, show: DesktopTabsShowTab): void {
 		expectedRoute = null;
 		pendingShown = null;
 		const path = RouterUtils.getCurrentPath();
-		if (path !== show.route) bridge.reportTabRoute?.({tabId: show.tabId, path, cause: 'push'});
+		if (!showsTabRoute(path, show.route)) bridge.reportTabRoute?.({tabId: show.tabId, path, cause: 'push'});
 		reportShown(bridge, show.tabId);
 		return;
 	}
-	if (RouterUtils.getCurrentPath() === show.route) {
+	if (showsTabRoute(RouterUtils.getCurrentPath(), show.route)) {
 		expectedRoute = null;
 		pendingShown = null;
 		reportShown(bridge, show.tabId);
