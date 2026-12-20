@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import Accessibility from '@app/features/accessibility/state/Accessibility';
 import styles from '@app/features/desktop_tabs/components/LocationSplitLayout.module.css';
 import {channelTitle, SplitConversationPane} from '@app/features/desktop_tabs/components/SplitConversationPane';
 import {type SplitPane, SplitPaneContext} from '@app/features/desktop_tabs/components/SplitPaneContext';
@@ -10,10 +9,10 @@ import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
+import {useAppRemScale} from '@app/features/ui/hooks/useAppRemScale';
 import {SidePanelResizeHandle} from '@app/features/ui/resizable_pane/SidePanelResizeHandle';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import SidebarWidth, {SIDEBAR_WIDTH_DEFAULT} from '@app/features/ui/state/SidebarWidth';
-import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import VoiceCallFullscreen from '@app/features/voice/state/VoiceCallFullscreen';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -73,8 +72,7 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 	const rightTab = split === null ? undefined : LocationTabs.tabs.find((tab) => tab.id === split.rightId);
 	const channel = rightTab === undefined ? null : splitConversationChannel(rightTab.route);
 	const showing = split !== null && channel !== null && !MobileLayout.enabled && !VoiceCallFullscreen.isActive;
-	const zoomLevel = Accessibility.zoomLevel;
-	const scale = useMemo(() => getAppRemScale(), [zoomLevel]);
+	const scale = useAppRemScale();
 	const bounds: SplitBounds = {
 		available: containerWidth - (SidebarWidth.width ?? SIDEBAR_WIDTH_DEFAULT) * scale,
 		paneMin: PANE_MIN_PX * scale,

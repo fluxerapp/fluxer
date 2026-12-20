@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import {getAccountDisplayLabels, resolveAccountInstanceLabel} from '@app/features/auth/AccountDisplayUtils';
 import * as AuthenticationCommands from '@app/features/auth/commands/AuthenticationCommands';
@@ -73,11 +72,11 @@ import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
 import {Scroller} from '@app/features/ui/components/Scroller';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
+import {useAppRemScale} from '@app/features/ui/hooks/useAppRemScale';
 import {usePrefersReducedMotion} from '@app/features/ui/hooks/usePrefersReducedMotion';
 import {ArrowLeftIcon} from '@app/features/ui/icons/DirectionalIcons';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
-import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import {ModalStackContext} from '@app/features/ui/utils/ModalStackContext';
 import Window from '@app/features/window/state/Window';
 import {moveKey} from '@app/lib/list/MoveKey';
@@ -259,9 +258,9 @@ const AccountSwitcherModal = observer(
 			!isBusy && pendingKey == null && query.trim().length === 0 && visibleAccounts.length > 1 && authPurpose == null;
 
 		const effectiveActiveKey = activeKey != null && tileKeys.includes(activeKey) ? activeKey : tileKeys[0];
-		const zoomLevel = Accessibility.zoomLevel;
+		const remScale = useAppRemScale();
 		const windowWidth = Window.windowSize.width;
-		const tileSizePx = useMemo(() => switcherTileSizePx(windowWidth, getAppRemScale()), [windowWidth, zoomLevel]);
+		const tileSizePx = useMemo(() => switcherTileSizePx(windowWidth, remScale), [windowWidth, remScale]);
 		const mediaSize = switcherAvatarMediaSize(tileSizePx, globalThis.window?.devicePixelRatio ?? 1);
 		const expiredOthers = useMemo(
 			() => accounts.filter((account) => account.isValid === false && getAccountKey(account) !== currentAccountKey),

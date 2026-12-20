@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {LongPressable} from '@app/features/app/components/LongPressable';
 import Authentication from '@app/features/auth/state/Authentication';
 import styles from '@app/features/channel/components/bottomsheets/ChannelDetailsBottomSheet.module.css';
@@ -30,8 +29,8 @@ import * as PermissionUtils from '@app/features/permissions/utils/PermissionUtil
 import RollingTypingStore from '@app/features/typing/rolling/RollingTypingStore';
 import {OwnerCrownIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
 import {StatusAwareAvatar} from '@app/features/ui/components/StatusAwareAvatar';
+import {useAppZoomPx} from '@app/features/ui/hooks/useAppRemScale';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
-import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
@@ -355,13 +354,13 @@ const LazyGuildMemberList = observer(
 			}
 			return totalMembers;
 		}, [layouts, totalMembers]);
-		const zoomLevel = Accessibility.zoomLevel;
+		const memberRowHeight = useAppZoomPx(MEMBER_ITEM_HEIGHT);
 		const updateSubscribedRange = useCallback(
 			(scrollTop: number, clientHeight: number) => {
 				const nextRanges = buildMemberListRangeWindow({
 					scrollTop,
 					clientHeight,
-					rowHeight: appZoomPx(MEMBER_ITEM_HEIGHT),
+					rowHeight: memberRowHeight,
 					bufferRows: SCROLL_BUFFER_ROWS,
 					overscanPages: SUBSCRIPTION_OVERSCAN_PAGES,
 					totalRows: totalRows > 0 ? totalRows : undefined,
@@ -369,7 +368,7 @@ const LazyGuildMemberList = observer(
 				subscribedRangesRef.current = nextRanges;
 				subscribe(nextRanges);
 			},
-			[subscribe, totalRows, zoomLevel],
+			[subscribe, totalRows, memberRowHeight],
 		);
 		useEffect(() => {
 			if (!enabled || memberListUpdatesDisabled || lacksMemberViewPermission) {

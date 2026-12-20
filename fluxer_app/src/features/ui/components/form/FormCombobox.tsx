@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {PASSWORD_MANAGER_IGNORE_ATTRIBUTES} from '@app/features/platform/utils/PasswordManagerAutocomplete';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import styles from '@app/features/ui/components/form/FormCombobox.module.css';
 import {Scroller} from '@app/features/ui/components/Scroller';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
+import {useAppZoomPositionerSpacing} from '@app/features/ui/hooks/useAppRemScale';
 import {usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
 import LayerManager from '@app/features/ui/state/LayerManager';
-import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {isInsideNonDismissingLayer} from '@app/lib/overlay/DismissGuard';
 import {Combobox as BaseCombobox} from '@base-ui/react/combobox';
 import {msg} from '@lingui/core/macro';
@@ -176,14 +175,10 @@ export const Combobox = observer(function Combobox<
 }: ComboboxProps<V, O>) {
 	const {i18n} = useLingui();
 	const portalHost = usePortalHost();
-	const zoomLevel = Accessibility.zoomLevel;
-	const positionerDocument = portalHost?.ownerDocument ?? document;
-	const positionerSpacing = useMemo(
-		() => ({
-			sideOffset: appZoomPx(COMBOBOX_SIDE_OFFSET_PX, positionerDocument),
-			collisionPadding: appZoomPx(COMBOBOX_COLLISION_PADDING_PX, positionerDocument),
-		}),
-		[positionerDocument, zoomLevel],
+	const positionerSpacing = useAppZoomPositionerSpacing(
+		COMBOBOX_SIDE_OFFSET_PX,
+		COMBOBOX_COLLISION_PADDING_PX,
+		portalHost?.ownerDocument,
 	);
 	const generatedId = useId();
 	const inputId = id ?? generatedId;

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import Accessibility from '@app/features/accessibility/state/Accessibility';
-import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
+import {useAppRemScale} from '@app/features/ui/hooks/useAppRemScale';
 import {
 	COMPACT_HEIGHT_MESSAGES_SLIVER,
 	getCompactHeightMax,
@@ -16,7 +15,7 @@ import {
 } from '@app/features/voice/components/compact_voice_call_view/shared';
 import CompactVoiceCallHeight from '@app/features/voice/state/CompactVoiceCallHeight';
 import type React from 'react';
-import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
 
 const CHANNEL_GRID_SELECTOR = '[data-flx="channel.channel-view.channel-view-scaffold.channel-grid"]';
 const CHAT_AREA_SLOT_SELECTOR = '[data-flx="channel.channel-view.channel-view-scaffold.chat-area-slot"]';
@@ -34,8 +33,7 @@ export function useCompactVoiceCallResize({
 	isResizable: boolean;
 	compactHeightMin: number;
 }) {
-	const zoomLevel = Accessibility.zoomLevel;
-	const remScale = useMemo(() => getAppRemScale(), [zoomLevel]);
+	const remScale = useAppRemScale();
 	const compactHeightMin = Math.round(designHeightMin * remScale);
 	const getStoredHeight = useCallback(
 		(key: string): number | null => {

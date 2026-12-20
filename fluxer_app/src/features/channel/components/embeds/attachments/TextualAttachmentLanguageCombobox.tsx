@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import Accessibility from '@app/features/accessibility/state/Accessibility';
 import styles from '@app/features/channel/components/embeds/attachments/TextualAttachmentPreview.module.css';
 import type {TextualAttachmentLanguageComboboxProps} from '@app/features/channel/components/embeds/attachments/TextualAttachmentPreviewUtils';
 import {useHighlightLanguageOptions} from '@app/features/code_highlighting/utils/ArboriumHighlighting';
 import {PASSWORD_MANAGER_IGNORE_ATTRIBUTES} from '@app/features/platform/utils/PasswordManagerAutocomplete';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
+import {useAppZoomPositionerSpacing} from '@app/features/ui/hooks/useAppRemScale';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
-import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {Combobox as BaseCombobox} from '@base-ui/react/combobox';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -46,8 +45,7 @@ export const TextualAttachmentLanguageCombobox = observer(function TextualAttach
 	selectedLanguage,
 }: TextualAttachmentLanguageComboboxProps) {
 	const {i18n} = useLingui();
-	const zoomLevel = Accessibility.zoomLevel;
-	const positionerSpacing = useMemo(() => ({sideOffset: appZoomPx(8), collisionPadding: appZoomPx(12)}), [zoomLevel]);
+	const positionerSpacing = useAppZoomPositionerSpacing(8, 12);
 	const highlightLanguageOptions = useHighlightLanguageOptions();
 	const languageOptions = useMemo<ReadonlyArray<HighlightLanguageOption>>(() => {
 		const normalizedDefaultSearchQuery = defaultSearchQuery.trim().toLowerCase();

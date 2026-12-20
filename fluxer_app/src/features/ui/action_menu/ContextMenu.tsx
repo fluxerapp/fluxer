@@ -11,11 +11,11 @@ import {
 	MenuSearchRoot,
 } from '@app/features/ui/action_menu/MenuSearch';
 import {Scroller} from '@app/features/ui/components/Scroller';
+import {useAppRemScale} from '@app/features/ui/hooks/useAppRemScale';
 import {PortalHostContext, resolvePortalHost, usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
 import type {ContextMenu as ContextMenuType} from '@app/features/ui/state/ContextMenu';
 import ContextMenuState, {isContextMenuNodeTarget} from '@app/features/ui/state/ContextMenu';
 import LayerManager from '@app/features/ui/state/LayerManager';
-import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {isMobileExperienceEnabled} from '@app/features/ui/utils/MobileExperience';
 import {isScrollbarDragActive} from '@app/features/ui/utils/ScrollbarDragState';
 import {canUseWindowFocusedHoverControls} from '@app/features/ui/utils/WindowFocusInteractionGuard';
@@ -74,11 +74,15 @@ const CONTEXT_MENU_EDGE_PADDING = 12;
 const CONTEXT_MENU_OFFSET = 4;
 const SUBMENU_OFFSET = 10;
 
-function getMenuPositionerSpacing(ownerDocument: Document, sideOffsetPx: number) {
-	return {
-		sideOffset: appZoomPx(sideOffsetPx, ownerDocument),
-		collisionPadding: getBoundaryPadding(ownerDocument, appZoomPx(CONTEXT_MENU_EDGE_PADDING, ownerDocument)),
-	};
+function useMenuPositionerSpacing(ownerDocument: Document, sideOffsetPx: number) {
+	const remScale = useAppRemScale(ownerDocument);
+	return useMemo(
+		() => ({
+			sideOffset: sideOffsetPx * remScale,
+			collisionPadding: getBoundaryPadding(ownerDocument, CONTEXT_MENU_EDGE_PADDING * remScale),
+		}),
+		[ownerDocument, sideOffsetPx, remScale],
+	);
 }
 
 export const textValueFromNode = (node: React.ReactNode): string => {
@@ -163,7 +167,6 @@ const RootContextMenuInner: React.FC<RootContextMenuProps> = observer(({contextM
 	const menuElementRef = useRef<HTMLDivElement>(null);
 	const anchor = useMemo(() => createPointAnchor(contextMenu), [contextMenu]);
 	const placement = getPlacementForAlign(contextMenu.config?.align ?? 'top-left');
-	const zoomLevel = Accessibility.zoomLevel;
 
 	const close = useCallback(() => {
 		setIsOpen(false);
@@ -253,10 +256,7 @@ const RootContextMenuInner: React.FC<RootContextMenuProps> = observer(({contextM
 		}
 	}, []);
 	const positionerDocument = resolveContextMenuPortalHost(contextMenu, portalHost).ownerDocument;
-	const positionerSpacing = useMemo(
-		() => getMenuPositionerSpacing(positionerDocument, CONTEXT_MENU_OFFSET),
-		[positionerDocument, zoomLevel],
-	);
+	const positionerSpacing = useMenuPositionerSpacing(positionerDocument, CONTEXT_MENU_OFFSET);
 
 	if (!isOpen) {
 		return null;
@@ -536,12 +536,8 @@ export const SubMenu = observer(
 		({label, disabled, hint, danger = false, children, render, onTriggerSelect}, forwardedRef) => {
 			const {i18n} = useLingui();
 			const portalHost = usePortalHost();
-			const zoomLevel = Accessibility.zoomLevel;
 			const positionerDocument = portalHost?.ownerDocument ?? document;
-			const positionerSpacing = useMemo(
-				() => getMenuPositionerSpacing(positionerDocument, SUBMENU_OFFSET),
-				[positionerDocument, zoomLevel],
-			);
+			const positionerSpacing = useMenuPositionerSpacing(positionerDocument, SUBMENU_OFFSET);
 			const submenuDepth = useContext(SubMenuDepthContext);
 			const [isOpen, setIsOpen] = useState(false);
 			const portalContainer = submenuDepth === 0 ? resolvePortalHost(portalHost) : undefined;

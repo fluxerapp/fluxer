@@ -6,6 +6,7 @@ import {VoiceParticipantContextMenu} from '@app/features/ui/action_menu/VoicePar
 import {AvatarStack} from '@app/features/ui/avatars/AvatarStack';
 import {AvatarWithPresence} from '@app/features/ui/avatars/AvatarWithPresence';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
+import {useAppZoomPx} from '@app/features/ui/hooks/useAppRemScale';
 import {Popout} from '@app/features/ui/popover/PopoverPopout';
 import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {UserProfilePopout} from '@app/features/user/components/popouts/UserProfilePopout';
@@ -567,8 +568,7 @@ export const VoiceParticipantWrappedAvatarList: React.FC<VoiceParticipantWrapped
 			shouldAnimateAvatarChanges,
 		);
 		const gapPx = useResolvedWrappedAvatarGapPx(containerRef);
-		const zoomLevel = Accessibility.zoomLevel;
-		const slotSize = useMemo(() => appZoomPx(avatarSize) + gapPx, [avatarSize, gapPx, zoomLevel]);
+		const slotSize = useAppZoomPx(avatarSize) + gapPx;
 		const handleContextMenu = useCallback(
 			(event: React.MouseEvent<HTMLElement>, entry: VoiceParticipantAvatarEntry) => {
 				event.preventDefault();
