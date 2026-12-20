@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {requireOwnerWindow} from '@app/features/ui/utils/OwnerWindow';
 import {
 	measureVisibleScrollViewportRect,
@@ -22,9 +23,10 @@ const MIN_SPEED_PX_PER_SECOND = 120;
 const MAX_SPEED_PX_PER_SECOND = 960;
 const MAX_FRAME_DELTA_MS = 32;
 
-function getScrollVelocity(pointer: number, start: number, end: number): number {
-	if (pointer < start - OUTSIDE_TOLERANCE_PX || pointer > end + OUTSIDE_TOLERANCE_PX) return 0;
-	const edgeSize = Math.min(EDGE_SIZE_PX, (end - start) / 3);
+function getScrollVelocity(pointer: number, start: number, end: number, ownerDocument: Document): number {
+	const outsideTolerance = appZoomPx(OUTSIDE_TOLERANCE_PX, ownerDocument);
+	if (pointer < start - outsideTolerance || pointer > end + outsideTolerance) return 0;
+	const edgeSize = Math.min(appZoomPx(EDGE_SIZE_PX, ownerDocument), (end - start) / 3);
 	if (edgeSize <= 0) return 0;
 	if (pointer < start + edgeSize) {
 		const intensity = Math.min(1, (start + edgeSize - pointer) / edgeSize);
@@ -93,14 +95,14 @@ export function useDragAutoScroll({active, axis = 'vertical', getScrollElement}:
 			}
 		};
 
-		const getVelocity = (): number => {
+		const getVelocity = (element: HTMLElement): number => {
 			if (bounds == null) return 0;
 			if (axis === 'vertical') {
 				if (pointerX < bounds.left || pointerX > bounds.right) return 0;
-				return getScrollVelocity(pointerY, bounds.top, bounds.bottom);
+				return getScrollVelocity(pointerY, bounds.top, bounds.bottom, element.ownerDocument);
 			}
 			if (pointerY < bounds.top || pointerY > bounds.bottom) return 0;
-			return getScrollVelocity(pointerX, bounds.left, bounds.right);
+			return getScrollVelocity(pointerX, bounds.left, bounds.right, element.ownerDocument);
 		};
 
 		const runAnimationFrame = (timestamp: number) => {
@@ -111,7 +113,7 @@ export function useDragAutoScroll({active, axis = 'vertical', getScrollElement}:
 				return;
 			}
 			updateScrollElement(element);
-			const velocity = getVelocity();
+			const velocity = getVelocity(element);
 			if (velocity === 0) {
 				stopAnimation();
 				return;
@@ -152,7 +154,7 @@ export function useDragAutoScroll({active, axis = 'vertical', getScrollElement}:
 			pointerX = clientOffset.x;
 			pointerY = clientOffset.y;
 			updateScrollElement(element);
-			if (getVelocity() === 0) {
+			if (getVelocity(element) === 0) {
 				stopAnimation();
 				return;
 			}

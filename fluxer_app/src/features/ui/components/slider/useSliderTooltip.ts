@@ -3,6 +3,7 @@
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {getFullscreenOverflowBoundary, useTooltipPortalRoot} from '@app/features/ui/tooltip/Tooltip';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {
 	getReducedMotionProps,
 	type MotionAnimation,
@@ -13,6 +14,7 @@ import type React from 'react';
 import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
 
 const logger = new Logger('Slider');
+const SLIDER_TOOLTIP_SPACING_PX = 8;
 
 interface SliderTooltipPosition {
 	x: number;
@@ -102,10 +104,11 @@ export function useSliderTooltip({
 			});
 			const overflowBoundary = getFullscreenOverflowBoundary(target);
 			const boundaryOptions = overflowBoundary ? {boundary: overflowBoundary} : undefined;
+			const edgeSpacing = appZoomPx(SLIDER_TOOLTIP_SPACING_PX, target.ownerDocument);
 			const middleware = [
-				offset(8),
+				offset(edgeSpacing),
 				flip(boundaryOptions),
-				shift({padding: 8, ...boundaryOptions}),
+				shift({padding: edgeSpacing, ...boundaryOptions}),
 				arrow({element: arrowRef}),
 			];
 			const {x, y, middlewareData} = await computePosition(target, tooltip, {

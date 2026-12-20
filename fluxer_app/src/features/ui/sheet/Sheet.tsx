@@ -3,10 +3,12 @@
 import {useBottomSheetBackHandler} from '@app/features/app/hooks/useBottomSheetBackHandler';
 import {CLOSE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {useAccountTransitionDismissal} from '@app/features/platform/hooks/useAccountTransitionDismissal';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {clamp} from '@app/features/ui/components/slider/SliderMath';
 import {resolvePortalHost, usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
 import styles from '@app/features/ui/sheet/Sheet.module.css';
 import OverlayStack from '@app/features/ui/state/OverlayStack';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {XIcon} from '@phosphor-icons/react';
@@ -34,6 +36,9 @@ const SHEET_ANIMATION_MS = 220;
 const DRAG_START_THRESHOLD_PX = 6;
 const HIGH_VELOCITY_THRESHOLD = 850;
 const LOW_VELOCITY_THRESHOLD = 80;
+const MODAL_EFFECT_INSET_PX = 8;
+const MODAL_EFFECT_TRANSLATE_PX = 24;
+const MODAL_EFFECT_RADIUS_PX = 10;
 const CLOSE_SNAP_INDEX = 0;
 const DEFAULT_MODAL_EFFECT_ROOT_ID = 'root';
 const INTERACTIVE_DRAG_IGNORE_SELECTOR = [
@@ -340,18 +345,18 @@ const RootComponent: React.FC<RootProps> = ({
 			return;
 		}
 		const pageWidth = Math.max(1, window.innerWidth);
-		const scale = 1 - (8 / pageWidth) * clampedProgress;
-		const translateY = 24 * clampedProgress;
-		const borderRadius = 10 * clampedProgress;
+		const scale = 1 - (appZoomPx(MODAL_EFFECT_INSET_PX, document) / pageWidth) * clampedProgress;
+		const translateY = remFromPx(MODAL_EFFECT_TRANSLATE_PX * clampedProgress);
+		const borderRadius = remFromPx(MODAL_EFFECT_RADIUS_PX * clampedProgress);
 		const transitionDuration =
 			rootRef.current?.style.getPropertyValue('--sheet-transition-duration') || `${SHEET_ANIMATION_MS}ms`;
 		modalRoot.style.transition = [
 			`transform ${transitionDuration} cubic-bezier(0.22, 1, 0.36, 1)`,
 			`border-radius ${transitionDuration} cubic-bezier(0.22, 1, 0.36, 1)`,
 		].join(', ');
-		modalRoot.style.transform = `translate3d(0, ${translateY}px, 0) scale(${scale})`;
-		modalRoot.style.borderTopLeftRadius = `${borderRadius}px`;
-		modalRoot.style.borderTopRightRadius = `${borderRadius}px`;
+		modalRoot.style.transform = `translate3d(0, ${translateY}, 0) scale(${scale})`;
+		modalRoot.style.borderTopLeftRadius = borderRadius;
+		modalRoot.style.borderTopRightRadius = borderRadius;
 		modalRoot.style.overflow = 'hidden';
 	}, []);
 	const setTransitionEnabled = useCallback((enabled: boolean) => {

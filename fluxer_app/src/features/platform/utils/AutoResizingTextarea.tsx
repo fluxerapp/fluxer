@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {replaceSelectedText} from '@app/features/messaging/utils/TextInputEditUtils';
+import {reaction} from 'mobx';
 import * as React from 'react';
 import {useCallback, useEffect, useMemo, useRef} from 'react';
 
@@ -275,6 +277,17 @@ export const TextareaAutosize = React.forwardRef<HTMLTextAreaElement, TextareaAu
 	useEffect(() => {
 		scheduleResize();
 	}, [scheduleResize, props.value, props.defaultValue, rows, minRows, maxRows, nativeFieldSizing]);
+	useEffect(
+		() =>
+			reaction(
+				() => Accessibility.zoomLevel,
+				() => {
+					applyRowConstraints();
+					scheduleResize();
+				},
+			),
+		[applyRowConstraints, scheduleResize],
+	);
 	return (
 		<textarea
 			data-flx="platform.auto-resizing-textarea.textarea-autosize.textarea.input"

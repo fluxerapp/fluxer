@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {isIMEComposing} from '@app/features/messaging/utils/IMECompositionUtils';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import styles from '@app/features/ui/components/InlineEdit.module.css';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {clsx} from 'clsx';
@@ -56,7 +57,7 @@ export const InlineEdit: React.FC<InlineEditProps> = observer((props) => {
 	const fieldStyle = useMemo<React.CSSProperties | undefined>(() => {
 		if (!width) return undefined;
 		return {
-			minWidth: typeof width === 'number' ? `${width}px` : width,
+			minWidth: typeof width === 'number' ? remFromPx(width) : width,
 		};
 	}, [width]);
 	const canSave = (raw: string): boolean => {

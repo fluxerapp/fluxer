@@ -10,6 +10,7 @@ import {
 	shouldApplyPasswordManagerIgnoreAttributes,
 	type TextareaWithPasswordManagerIgnoreAttributes,
 } from '@app/features/platform/utils/PasswordManagerAutocomplete';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import scrollerStyles from '@app/features/theme/styles/Scroller.module.css';
 import {CharacterCountAnnouncer} from '@app/features/ui/character_counter/CharacterCountAnnouncer';
 import styles from '@app/features/ui/components/form/FormInput.module.css';
@@ -278,9 +279,13 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 							data-flx="ui.form.input.input-content.password-toggle.button"
 						>
 							{showPassword ? (
-								<EyeSlashIcon size={18} weight="fill" data-flx="ui.form.input.input-content.eye-slash-icon" />
+								<EyeSlashIcon
+									size={remFromPx(18)}
+									weight="fill"
+									data-flx="ui.form.input.input-content.eye-slash-icon"
+								/>
 							) : (
-								<EyeIcon size={18} weight="fill" data-flx="ui.form.input.input-content.eye-icon" />
+								<EyeIcon size={remFromPx(18)} weight="fill" data-flx="ui.form.input.input-content.eye-icon" />
 							)}
 						</button>
 					)}

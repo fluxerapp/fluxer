@@ -4,6 +4,7 @@ import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import {useExclusiveTooltip} from '@app/features/ui/tooltip/TooltipExclusivity';
 import {isTooltipHandoffWarm, markTooltipOpen} from '@app/features/ui/tooltip/TooltipHandoff';
 import {subscribeTooltipScrollHide} from '@app/features/ui/tooltip/TooltipScrollCoordinator';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import type {Placement, ReferenceType} from '@floating-ui/react';
 import {
 	autoUpdate,
@@ -39,6 +40,8 @@ export interface HoverFloatingTooltipResult {
 
 const CLOSE_DELAY_MS = 150;
 const SAFE_POLYGON_BUFFER_PX = 8;
+const TOOLTIP_OFFSET_PX = 8;
+const TOOLTIP_EDGE_PADDING_PX = 8;
 const HOVER_FLOATING_AUTO_UPDATE_OPTIONS = {
 	ancestorScroll: false,
 	ancestorResize: true,
@@ -58,7 +61,14 @@ function omitRef<T extends {ref?: unknown}>(props: T): Omit<T, 'ref'> {
 export function useHoverFloatingTooltip(hoverDelay = 500, placement: Placement = 'top'): HoverFloatingTooltipResult {
 	const keyboardModeEnabled = KeyboardMode.keyboardModeEnabled;
 	const [isOpen, setIsOpen] = useState(false);
-	const middleware = useMemo(() => [offset(8), flip(), shift({padding: 8})], []);
+	const middleware = useMemo(
+		() => [
+			offset(({elements}) => appZoomPx(TOOLTIP_OFFSET_PX, elements.floating.ownerDocument)),
+			flip(),
+			shift(({elements}) => ({padding: appZoomPx(TOOLTIP_EDGE_PADDING_PX, elements.floating.ownerDocument)})),
+		],
+		[],
+	);
 	const {x, y, refs, context, update, isPositioned} = useFloating({
 		open: isOpen,
 		onOpenChange: setIsOpen,

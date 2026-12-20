@@ -5,6 +5,7 @@ import styles from '@app/features/ui/components/Scroller.module.css';
 import FocusRingScope from '@app/features/ui/focus_ring/FocusRingScope';
 import {ScrollerTrack} from '@app/features/ui/scroller/ScrollerTrack';
 import {useScrollerThumb} from '@app/features/ui/scroller/useScrollerThumb';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {
 	canUseWindowFocusedHoverControls,
 	subscribeWindowHoverControlsChange,
@@ -127,12 +128,12 @@ function getTrackWheelDelta(
 	viewportSize: number,
 ): number {
 	const raw = orientation === 'vertical' ? event.deltaY : event.deltaX || event.deltaY;
-	return wheelDeltaInPixels(raw, event.deltaMode, viewportSize);
+	return wheelDeltaInPixels(raw, event.deltaMode, viewportSize, event.currentTarget.ownerDocument);
 }
 
-function wheelDeltaInPixels(raw: number, deltaMode: number, viewportSize: number): number {
+function wheelDeltaInPixels(raw: number, deltaMode: number, viewportSize: number, ownerDocument: Document): number {
 	if (deltaMode === WheelEvent.DOM_DELTA_LINE) {
-		return raw * LINE_DELTA_PX;
+		return raw * appZoomPx(LINE_DELTA_PX, ownerDocument);
 	}
 	if (deltaMode === WheelEvent.DOM_DELTA_PAGE) {
 		return raw * viewportSize;
@@ -662,7 +663,12 @@ export const Scroller = forwardRef<ScrollerHandle, ScrollerProps>(function Scrol
 				return;
 			}
 			const maxScrollLeft = scrollElement.scrollWidth - scrollElement.clientWidth;
-			const delta = wheelDeltaInPixels(event.deltaY, event.deltaMode, scrollElement.clientWidth);
+			const delta = wheelDeltaInPixels(
+				event.deltaY,
+				event.deltaMode,
+				scrollElement.clientWidth,
+				scrollElement.ownerDocument,
+			);
 			const nextScrollLeft = Math.min(maxScrollLeft, Math.max(0, scrollElement.scrollLeft + delta));
 			if (maxScrollLeft <= 0 || nextScrollLeft === scrollElement.scrollLeft) {
 				return;

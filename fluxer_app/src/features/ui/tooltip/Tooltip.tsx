@@ -47,6 +47,7 @@ export type TooltipPosition = 'top' | 'left' | 'right' | 'bottom';
 type TooltipType = 'normal' | 'error';
 
 const HOVER_VERIFY_INTERVAL_MS = 100;
+const TOOLTIP_EDGE_PADDING_PX = 8;
 
 const TOOLTIP_AUTO_UPDATE_OPTIONS = {
 	ancestorScroll: false,
@@ -423,10 +424,14 @@ export const Tooltip = observer(
 				const overflowBoundary = getFullscreenOverflowBoundary(target);
 				const boundaryOptions = overflowBoundary ? {boundary: overflowBoundary} : undefined;
 				const titlebarInset = overflowBoundary ? 0 : getTitlebarInset(target);
+				const edgePadding = appZoomPx(TOOLTIP_EDGE_PADDING_PX, target.ownerDocument);
 				const middleware = [
 					offset(appZoomPx(padding, target.ownerDocument) + nudge),
 					flip({...boundaryOptions, padding: {top: titlebarInset}}),
-					shift({...boundaryOptions, padding: {top: titlebarInset + 8, right: 8, bottom: 8, left: 8}}),
+					shift({
+						...boundaryOptions,
+						padding: {top: titlebarInset + edgePadding, right: edgePadding, bottom: edgePadding, left: edgePadding},
+					}),
 					...(arrowRef.current ? [arrow({element: arrowRef.current})] : []),
 				];
 				const {x, y, placement, middlewareData} = await computePosition(target, tooltip, {
