@@ -7,6 +7,7 @@ import {
 	type DesktopStripDownload,
 	type DesktopStripDownloadAction,
 	type DesktopStripLegacy,
+	type DesktopStripLoadResult,
 	type DesktopStripShowRequest,
 	type DesktopStripState,
 	type DesktopStripTabRoute,
@@ -67,10 +68,11 @@ const api: DesktopStripAPI = {
 	setOverlayHeight: (height: number): void => {
 		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.overlay, height);
 	},
-	load: async (): Promise<string | null> => {
-		const blob: unknown = await ipcRenderer.invoke(DESKTOP_STRIP_CHANNELS.load);
-		return typeof blob === 'string' ? blob : null;
+	confirmOverlayHeight: (height: number): void => {
+		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.overlayShown, height);
 	},
+	load: async (): Promise<DesktopStripLoadResult> =>
+		(await ipcRenderer.invoke(DESKTOP_STRIP_CHANNELS.load)) as DesktopStripLoadResult,
 	save: (blob: string): void => {
 		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.save, blob);
 	},

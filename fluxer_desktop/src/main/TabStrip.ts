@@ -16,6 +16,7 @@ import {
 	type DesktopStripDescriptors,
 	type DesktopStripDownloadAction,
 	type DesktopStripLegacy,
+	type DesktopStripLoadResult,
 	type DesktopStripShowRequest,
 	type DesktopStripState,
 	type DesktopStripTabRoute,
@@ -195,7 +196,8 @@ export interface TabStripActions {
 	readonly show: (request: DesktopStripShowRequest) => void;
 	readonly returnFocus: () => void;
 	readonly setOverlayHeight: (height: number) => void;
-	readonly loadBlob: () => Promise<string | null>;
+	readonly confirmOverlayHeight: (height: number) => void;
+	readonly loadBlob: () => Promise<DesktopStripLoadResult>;
 	readonly saveBlob: (blob: string) => void;
 	readonly readLegacy: () => Promise<DesktopStripLegacy>;
 	readonly mirror: (accountRef: string, value: string) => void;
@@ -211,8 +213,8 @@ type StripListener = (event: Electron.IpcMainEvent, ...args: Array<unknown>) => 
 
 export class TabStrip {
 	private readonly listeners: ReadonlyArray<readonly [string, StripListener]>;
-	private readonly onLoad = async (event: Electron.IpcMainInvokeEvent): Promise<string | null> => {
-		if (!this.isStripSender(event)) return null;
+	private readonly onLoad = async (event: Electron.IpcMainInvokeEvent): Promise<DesktopStripLoadResult> => {
+		if (!this.isStripSender(event)) return {status: 'failed'};
 		return this.actions.loadBlob();
 	};
 	private readonly onReadLegacy = async (event: Electron.IpcMainInvokeEvent): Promise<DesktopStripLegacy> => {
@@ -248,6 +250,13 @@ export class TabStrip {
 				(_event, height) => {
 					if (typeof height !== 'number' || !Number.isFinite(height)) return;
 					this.actions.setOverlayHeight(Math.max(0, Math.ceil(height)));
+				},
+			],
+			[
+				DESKTOP_STRIP_CHANNELS.overlayShown,
+				(_event, height) => {
+					if (typeof height !== 'number' || !Number.isFinite(height)) return;
+					this.actions.confirmOverlayHeight(Math.max(0, Math.ceil(height)));
 				},
 			],
 			[
@@ -336,6 +345,7 @@ export class TabStrip {
 	}
 
 	public accountAdded(accountRef: string): void {
+		this.publish();
 		this.contents()?.send(DESKTOP_STRIP_CHANNELS.accountAdded, accountRef);
 	}
 

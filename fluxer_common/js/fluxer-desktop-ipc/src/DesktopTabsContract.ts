@@ -85,6 +85,7 @@ export const DESKTOP_STRIP_CHANNELS = Object.freeze({
 	returnFocus: 'desktop-strip:return-focus',
 	overlay: 'desktop-strip:overlay',
 	overlayDismissed: 'desktop-strip:overlay-dismissed',
+	overlayShown: 'desktop-strip:overlay-shown',
 	load: 'desktop-strip:load',
 	save: 'desktop-strip:save',
 	readLegacy: 'desktop-strip:read-legacy',
@@ -499,8 +500,14 @@ export interface DesktopStripTabShown {
 export interface DesktopStripLegacySet {
 	readonly accountRef: string;
 	readonly value: string | null;
+	readonly readFailed: boolean;
 	readonly lastRoute: string | null;
 }
+
+export type DesktopStripLoadResult =
+	| {readonly status: 'found'; readonly blob: string}
+	| {readonly status: 'missing'}
+	| {readonly status: 'failed'};
 
 export interface DesktopStripLegacy {
 	readonly sets: ReadonlyArray<DesktopStripLegacySet>;
@@ -536,7 +543,8 @@ export interface DesktopStripAPI {
 	show: (request: DesktopStripShowRequest) => void;
 	returnFocus: () => void;
 	setOverlayHeight: (height: number) => void;
-	load: () => Promise<string | null>;
+	confirmOverlayHeight: (height: number) => void;
+	load: () => Promise<DesktopStripLoadResult>;
 	save: (blob: string) => void;
 	readLegacy: () => Promise<DesktopStripLegacy>;
 	mirror: (accountRef: string, value: string) => void;

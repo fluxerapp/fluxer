@@ -39,6 +39,7 @@ const STRIP_PARTITION = 'fluxer-shell-strip';
 const RAIL_CRASH_WINDOW_MS = 60_000;
 const RAIL_CRASH_RELOAD_LIMIT = 3;
 const SWAP_TIMEOUT_MS = 150;
+const STRIP_OVERLAY_CONFIRM_TIMEOUT_MS = 2000;
 const CRASH_PARTITION = 'fluxer-shell-crash';
 const CRASH_RELOAD_URL = 'https://reload.fluxer.invalid/';
 const CRASH_MINIMIZE_URL = 'https://minimize.fluxer.invalid/';
@@ -190,6 +191,7 @@ export class AccountViewFrame {
 	private railVisible = false;
 	private railOverlayWidth = 0;
 	private stripOverlayHeight = 0;
+	private stripOverlayTimer: NodeJS.Timeout | null = null;
 	private scale = 1;
 	private railCrashTimes: Array<number> = [];
 	private stripCrashTimes: Array<number> = [];
@@ -222,6 +224,7 @@ export class AccountViewFrame {
 		});
 		window.contentView.on('bounds-changed', () => {
 			this.overlay.close();
+			this.dismissStripOverlay();
 			this.layout();
 		});
 		window.on('maximize', () => this.onWindowState());
@@ -279,7 +282,7 @@ export class AccountViewFrame {
 		if (!enabled) {
 			const view = this.stripView;
 			this.stripView = null;
-			this.stripOverlayHeight = 0;
+			this.dropStripOverlay();
 			if (view !== null) {
 				this.window.contentView.removeChildView(view);
 				if (!view.webContents.isDestroyed()) view.webContents.close();
@@ -292,7 +295,7 @@ export class AccountViewFrame {
 		contents.on('render-process-gone', (_event, details) => {
 			if (this.stripView !== view) return;
 			this.stripCrashTimes = recentCrashes(this.stripCrashTimes);
-			this.stripOverlayHeight = 0;
+			this.dropStripOverlay();
 			this.layout();
 			this.deps.onStripGone();
 			if (this.stripCrashTimes.length > RAIL_CRASH_RELOAD_LIMIT) {
@@ -314,14 +317,38 @@ export class AccountViewFrame {
 	}
 
 	public setStripOverlayHeight(height: number): void {
-		if (this.stripOverlayHeight === height || this.stripView === null) return;
+		if (this.stripView === null) return;
+		this.clearStripOverlayTimer();
+		if (height > 0) {
+			this.stripOverlayTimer = setTimeout(() => {
+				log.warn('The tab strip did not confirm its overlay in time, closing it');
+				this.dismissStripOverlay();
+			}, STRIP_OVERLAY_CONFIRM_TIMEOUT_MS);
+		}
+		if (this.stripOverlayHeight === height) return;
 		this.stripOverlayHeight = height;
 		this.layout();
 	}
 
-	private dismissStripOverlay(): void {
-		if (this.stripOverlayHeight === 0) return;
+	public confirmStripOverlay(height: number): void {
+		if (height === this.stripOverlayHeight) this.clearStripOverlayTimer();
+	}
+
+	private clearStripOverlayTimer(): void {
+		if (this.stripOverlayTimer === null) return;
+		clearTimeout(this.stripOverlayTimer);
+		this.stripOverlayTimer = null;
+	}
+
+	private dropStripOverlay(): boolean {
+		this.clearStripOverlayTimer();
+		if (this.stripOverlayHeight === 0) return false;
 		this.stripOverlayHeight = 0;
+		return true;
+	}
+
+	private dismissStripOverlay(): void {
+		if (!this.dropStripOverlay()) return;
 		this.layout();
 		this.stripContents?.send(DESKTOP_STRIP_CHANNELS.overlayDismissed);
 	}
@@ -332,7 +359,7 @@ export class AccountViewFrame {
 
 	public reloadStrip(): void {
 		this.stripCrashTimes = [];
-		this.stripOverlayHeight = 0;
+		this.dropStripOverlay();
 		this.stripContents?.reload();
 	}
 
@@ -368,6 +395,7 @@ export class AccountViewFrame {
 
 	public show(view: WebContentsView | null, crashed: boolean, painted: Promise<void> | null = null): void {
 		this.overlay.close();
+		this.dismissStripOverlay();
 		const previous = this.activeView;
 		this.activeView = view;
 		const swap = painted !== null && view !== null && !crashed && previous !== null && previous !== view;

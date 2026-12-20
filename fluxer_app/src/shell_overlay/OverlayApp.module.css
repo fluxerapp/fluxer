@@ -3,7 +3,7 @@
 :root {
 	--overlay-surface: hsl(258, 10%, 17.16%);
 	--overlay-text: hsl(258, 10%, 96%);
-	--overlay-muted: hsl(258, 10%, 70.4%);
+	--overlay-muted: color-mix(in oklab, hsl(228, 10%, 35%) 100%, hsl(245, 100%, 80%) 40%);
 	--overlay-hover: hsla(258, 10%, 100%, 0.05);
 	--overlay-separator: hsla(258, 13%, 80%, 0.15);
 	--overlay-danger: hsl(1, 77%, 55%);
@@ -13,7 +13,6 @@
 :root[data-theme='light'] {
 	--overlay-surface: hsl(220, 10%, 98.5%);
 	--overlay-text: hsl(220, 10%, 15%);
-	--overlay-muted: hsl(220, 10%, 47.76%);
 	--overlay-hover: hsla(220, 10%, 10%, 0.05);
 	--overlay-separator: hsla(220, 10%, 40%, 0.22);
 	--overlay-shadow: 0 8px 16px rgb(0 0 0 / 0.14);
@@ -28,7 +27,6 @@
 :root[data-theme='dark_legacy'] {
 	--overlay-surface: hsl(220, 13%, 18.44%);
 	--overlay-text: hsl(220, 13%, 96%);
-	--overlay-muted: hsl(220, 13%, 64.71%);
 	--overlay-hover: hsla(220, 13%, 100%, 0.05);
 	--overlay-separator: hsla(220, 13%, 80%, 0.15);
 }
@@ -55,6 +53,7 @@
 	overflow-y: auto;
 	padding: 6px;
 	background: var(--overlay-surface);
+	border: 1px solid var(--overlay-separator);
 	border-radius: 8px;
 	box-shadow: var(--overlay-shadow);
 	color: var(--overlay-text);
@@ -71,6 +70,7 @@
 	width: 100%;
 	min-height: 32px;
 	padding: 5px 8px;
+	border: 1px solid transparent;
 	border-radius: 6px;
 	font-size: 13px;
 	font-weight: 500;
