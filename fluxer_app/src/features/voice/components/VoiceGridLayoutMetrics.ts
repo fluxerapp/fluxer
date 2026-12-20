@@ -29,6 +29,7 @@ interface VoiceGridLayoutMetricsInput {
 interface VoiceGridVisibleTileCapacityInput extends VoiceGridLayoutMetricsInput {
 	minTileWidth?: number;
 	minTileHeight?: number;
+	remScale: number;
 }
 
 interface VoiceGridLayoutMetricsForColumnsInput extends VoiceGridLayoutMetricsInput {
@@ -236,10 +237,12 @@ export function resolveVoiceGridPackedLayoutMetrics({
 	edgeToEdge = false,
 	minTileWidth,
 	minTileHeight,
+	remScale,
 }: VoiceGridVisibleTileCapacityInput): VoiceGridPackedLayoutMetrics {
 	const count = sanitizeCount(tileCount);
-	const width = sanitizeDimension(containerWidth);
-	const height = sanitizeDimension(containerHeight);
+	const designScale = Number.isFinite(remScale) && remScale > 0 ? remScale : 1;
+	const width = sanitizeDimension(containerWidth / designScale);
+	const height = sanitizeDimension(containerHeight / designScale);
 	if (count <= 0) {
 		return {
 			...resolveVoiceGridEmptyLayoutMetrics({

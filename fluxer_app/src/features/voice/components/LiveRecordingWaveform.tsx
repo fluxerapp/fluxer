@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import Accessibility from '@app/features/accessibility/state/Accessibility';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import styles from '@app/features/voice/components/LiveRecordingWaveform.module.css';
 import {clsx} from 'clsx';
 import {motion} from 'framer-motion';
+import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useEffect, useLayoutEffect, useRef, useState} from 'react';
+import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
 const BAR_WIDTH_PX = 3;
 const BAR_GAP_PX = 2;
 const BAR_TOTAL_WIDTH_PX = BAR_WIDTH_PX + BAR_GAP_PX;
+const TRACK_PADDING_PX = 16;
 const VIEWPORT_HEIGHT_PX = 96;
 const RECENT_BAR_COUNT = 8;
 const MAX_BAR_HEIGHT_RATIO = 0.85;
@@ -18,7 +23,9 @@ interface LiveRecordingWaveformProps {
 	amplitudes: ReadonlyArray<number>;
 }
 
-export const LiveRecordingWaveform: React.FC<LiveRecordingWaveformProps> = ({amplitudes}) => {
+export const LiveRecordingWaveform: React.FC<LiveRecordingWaveformProps> = observer(function LiveRecordingWaveform({
+	amplitudes,
+}) {
 	const viewportRef = useRef<HTMLDivElement | null>(null);
 	const [viewportWidth, setViewportWidth] = useState(0);
 
@@ -36,7 +43,11 @@ export const LiveRecordingWaveform: React.FC<LiveRecordingWaveformProps> = ({amp
 		return () => observer.disconnect();
 	}, []);
 
-	const trackWidthPx = amplitudes.length * BAR_TOTAL_WIDTH_PX + 16;
+	const zoomLevel = Accessibility.zoomLevel;
+	const trackWidthPx = useMemo(
+		() => appZoomPx(amplitudes.length * BAR_TOTAL_WIDTH_PX + TRACK_PADDING_PX),
+		[amplitudes.length, zoomLevel],
+	);
 	const translateX = viewportWidth > 0 ? Math.min(0, viewportWidth - trackWidthPx) : 0;
 	const maxBarHeightPx = VIEWPORT_HEIGHT_PX * MAX_BAR_HEIGHT_RATIO;
 
@@ -58,7 +69,7 @@ export const LiveRecordingWaveform: React.FC<LiveRecordingWaveformProps> = ({amp
 						<div
 							key={index}
 							className={clsx(styles.bar, isRecent && styles.barRecent)}
-							style={{height: `${heightPx}px`}}
+							style={{height: remFromPx(heightPx)}}
 							data-flx="voice.live-recording-waveform.bar"
 						/>
 					);
@@ -66,4 +77,4 @@ export const LiveRecordingWaveform: React.FC<LiveRecordingWaveformProps> = ({amp
 			</motion.div>
 		</div>
 	);
-};
+});

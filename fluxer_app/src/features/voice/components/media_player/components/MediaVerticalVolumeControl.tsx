@@ -6,6 +6,7 @@ import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Slider} from '@app/features/ui/components/Slider';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {formatRoundedPercentage} from '@app/features/ui/utils/PercentageFormatting';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {getVolumeIcon} from '@app/features/voice/components/media_player/components/MediaVolumeControl';
@@ -90,8 +91,9 @@ export function MediaVerticalVolumeControl({
 		const button = buttonRef.current;
 		if (!button) return;
 		const rect = button.getBoundingClientRect();
+		const gap = appZoomPx(POPOUT_GAP, button.ownerDocument);
 		setPopoutPosition({
-			top: position === 'below' ? rect.bottom : rect.top,
+			top: position === 'below' ? rect.bottom + gap : rect.top - gap,
 			left: rect.left,
 			width: rect.width,
 		});
@@ -220,7 +222,7 @@ export function MediaVerticalVolumeControl({
 				className={styles.popout}
 				style={{
 					position: 'fixed',
-					top: position === 'below' ? popoutPosition.top + POPOUT_GAP : popoutPosition.top - POPOUT_GAP,
+					top: popoutPosition.top,
 					left: popoutPosition.left,
 					width: popoutPosition.width,
 					...(position === 'above' ? {transform: 'translateY(-100%)'} : {}),

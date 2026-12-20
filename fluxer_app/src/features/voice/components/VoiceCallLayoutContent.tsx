@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {Channel} from '@app/features/channel/models/Channel';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Scroller} from '@app/features/ui/components/Scroller';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
@@ -89,7 +90,7 @@ interface FocusMainStyle extends React.CSSProperties {
 
 const COMPACT_FOCUS_STYLE: FocusLayoutStyle = {
 	'--content-padding': '0.5rem',
-	'--focus-mini-tile-max-width': '212px',
+	'--focus-mini-tile-max-width': '13.25rem',
 	'--focus-mini-grid-gap': '0.5rem',
 };
 const DEFAULT_FOCUS_MAIN_ASPECT_RATIO = 16 / 9;
@@ -112,7 +113,7 @@ export const VoiceCallLayoutContent = observer(function VoiceCallLayoutContent({
 	const focusLayoutStyle = useMemo<FocusLayoutStyle | undefined>(() => {
 		if (compact) return COMPACT_FOCUS_STYLE;
 		if (membersRowHeight == null) return undefined;
-		return {'--voice-focus-members-row-user-height': `${membersRowHeight}px`};
+		return {'--voice-focus-members-row-user-height': remFromPx(membersRowHeight)};
 	}, [compact, membersRowHeight]);
 	const membersRowRef = useRef<HTMLDivElement | null>(null);
 	const focusMainAspectRatio = DEFAULT_FOCUS_MAIN_ASPECT_RATIO;

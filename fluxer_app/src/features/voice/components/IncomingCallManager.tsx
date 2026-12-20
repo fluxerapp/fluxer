@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import Accessibility from '@app/features/accessibility/state/Accessibility';
 import Authentication from '@app/features/auth/state/Authentication';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
@@ -84,7 +85,12 @@ export const IncomingCallManager: React.FC = observer(function IncomingCallManag
 		window.addEventListener('resize', handleResize);
 		return () => window.removeEventListener('resize', handleResize);
 	}, []);
-	const mode = resolveIncomingCallMode(viewport, isMobileExperienceEnabled());
+	const zoomLevel = Accessibility.zoomLevel;
+	const mobileExperienceEnabled = isMobileExperienceEnabled();
+	const mode = useMemo(
+		() => resolveIncomingCallMode(viewport, mobileExperienceEnabled),
+		[viewport, mobileExperienceEnabled, zoomLevel],
+	);
 	const isInCurrentCall = useCallback(
 		(channelId: string) => VoiceRuntime.connected && VoiceRuntime.channelId === channelId,
 		[],

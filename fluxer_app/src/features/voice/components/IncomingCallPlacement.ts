@@ -3,6 +3,7 @@
 import {AppStorageKey} from '@app/features/platform/state/AppStorageKeys';
 import AppStorage from '@app/features/platform/state/PersistentStorage';
 import {type DragBounds, getBoundsForSize, type Point} from '@app/features/ui/floating_pane';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 
 export type IncomingCallMode = 'free' | 'snap' | 'banner';
 
@@ -30,7 +31,9 @@ interface Size {
 
 export function resolveIncomingCallMode(viewport: Size, mobileLayout: boolean): IncomingCallMode {
 	if (mobileLayout) return 'banner';
-	if (viewport.width >= FREE_MODE_MIN_WIDTH && viewport.height >= FREE_MODE_MIN_HEIGHT) return 'free';
+	if (viewport.width >= appZoomPx(FREE_MODE_MIN_WIDTH) && viewport.height >= appZoomPx(FREE_MODE_MIN_HEIGHT)) {
+		return 'free';
+	}
 	return 'snap';
 }
 
@@ -42,7 +45,7 @@ function getTopInset(): number {
 }
 
 export function getIncomingCallBounds(viewport: Size, size: Size): DragBounds {
-	return getBoundsForSize(viewport, size, EDGE_PADDING, getTopInset());
+	return getBoundsForSize(viewport, size, appZoomPx(EDGE_PADDING), getTopInset());
 }
 
 export function getCentredPoint(bounds: DragBounds): Point {

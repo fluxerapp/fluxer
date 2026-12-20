@@ -136,7 +136,7 @@ function parseLayoutPixelValue(value: string): number | null {
 }
 
 function useResolvedWrappedAvatarGapPx(containerRef: React.RefObject<HTMLElement | null>): number {
-	const [gapPx, setGapPx] = useState(DEFAULT_WRAPPED_AVATAR_GAP_PX);
+	const [gapPx, setGapPx] = useState(() => appZoomPx(DEFAULT_WRAPPED_AVATAR_GAP_PX));
 	const measureGap = useCallback(() => {
 		const container = containerRef.current;
 		if (!container) return;
@@ -567,7 +567,8 @@ export const VoiceParticipantWrappedAvatarList: React.FC<VoiceParticipantWrapped
 			shouldAnimateAvatarChanges,
 		);
 		const gapPx = useResolvedWrappedAvatarGapPx(containerRef);
-		const slotSize = appZoomPx(avatarSize) + gapPx;
+		const zoomLevel = Accessibility.zoomLevel;
+		const slotSize = useMemo(() => appZoomPx(avatarSize) + gapPx, [avatarSize, gapPx, zoomLevel]);
 		const handleContextMenu = useCallback(
 			(event: React.MouseEvent<HTMLElement>, entry: VoiceParticipantAvatarEntry) => {
 				event.preventDefault();

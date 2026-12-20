@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {SliderTooltipPortal} from '@app/features/ui/components/slider/SliderTooltipPortal';
 import {useSliderTooltip} from '@app/features/ui/components/slider/useSliderTooltip';
 import styles from '@app/features/voice/components/media_player/MediaProgressBar.module.css';
@@ -81,7 +82,7 @@ export function MediaProgressBar({
 	const shouldRenderTooltip = showPreview && hoverPosition !== null;
 	const tooltipThumbnailStyle =
 		previewThumbnailWidth != null
-			? ({'--media-progress-tooltip-thumbnail-width': `${previewThumbnailWidth}px`} as React.CSSProperties)
+			? ({'--media-progress-tooltip-thumbnail-width': remFromPx(previewThumbnailWidth)} as React.CSSProperties)
 			: undefined;
 	const tooltip = useSliderTooltip({
 		showTooltip: shouldRenderTooltip,

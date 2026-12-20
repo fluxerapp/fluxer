@@ -9,6 +9,7 @@ import {observeResize} from '@app/features/platform/utils/SharedResizeObserver';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {PortalHostContext} from '@app/features/ui/overlay/PortalHostContext';
+import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import {MediaFullscreenButton} from '@app/features/voice/components/media_player/components/MediaFullscreenButton';
 import {MediaPipButton} from '@app/features/voice/components/media_player/components/MediaPipButton';
 import {MediaPlayButton} from '@app/features/voice/components/media_player/components/MediaPlayButton';
@@ -568,12 +569,14 @@ export const VideoPlayer = observer(function VideoPlayer({
 		escalateToMetadata();
 		showControls();
 	}, [escalateToMetadata, showControls]);
-	const isSmall = containerWidth < VIDEO_BREAKPOINTS.SMALL;
-	const isMedium = containerWidth < VIDEO_BREAKPOINTS.MEDIUM;
+	const zoomLevel = Accessibility.zoomLevel;
+	const containerDesignWidth = useMemo(() => containerWidth / getAppRemScale(), [containerWidth, zoomLevel]);
+	const isSmall = containerDesignWidth < VIDEO_BREAKPOINTS.SMALL;
+	const isMedium = containerDesignWidth < VIDEO_BREAKPOINTS.MEDIUM;
 	const seekPreviewThumbnailWidth = Math.round(
 		Math.max(
 			SEEK_PREVIEW_THUMBNAIL_MIN_WIDTH,
-			Math.min(SEEK_PREVIEW_THUMBNAIL_MAX_WIDTH, containerWidth * SEEK_PREVIEW_THUMBNAIL_WIDTH_RATIO),
+			Math.min(SEEK_PREVIEW_THUMBNAIL_MAX_WIDTH, containerDesignWidth * SEEK_PREVIEW_THUMBNAIL_WIDTH_RATIO),
 		),
 	);
 	const progressPreviewPortalRoot = fullscreenPortalRoot;

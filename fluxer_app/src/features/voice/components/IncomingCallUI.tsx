@@ -44,9 +44,9 @@ const FLOATING_MOTION: MotionAnimation = {
 };
 
 const BANNER_MOTION: MotionAnimation = {
-	initial: {opacity: 0, y: -12},
-	animate: {opacity: 1, y: 0},
-	exit: {opacity: 0, y: -12},
+	initial: {opacity: 0, y: remFromPx(-12)},
+	animate: {opacity: 1, y: remFromPx(0)},
+	exit: {opacity: 0, y: remFromPx(-12)},
 	transition: {duration: 0.2, ease: EASE},
 };
 
