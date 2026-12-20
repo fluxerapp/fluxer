@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Component, createRef, type HTMLAttributes} from 'react';
 
 export function guildRailTransition(removing: boolean): KeyframeAnimationOptions {
@@ -16,7 +17,7 @@ export function animateGuildRailOffset(node: HTMLElement, offset: number, removi
 }
 
 export function guildRailDMClosedTransform(rtl: boolean): string {
-	return `translateX(${rtl ? 88 : -88}px)`;
+	return `translateX(${remFromPx(rtl ? 88 : -88)})`;
 }
 
 export function animateGuildRailDM(

@@ -139,7 +139,7 @@
 	height: 2rem;
 }
 
-@media (max-width: 720px) {
+@container app-viewport (max-width: 45rem) {
 	.text {
 		flex-basis: 100%;
 	}

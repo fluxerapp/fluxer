@@ -18,7 +18,7 @@
 	margin-top: 0.75rem;
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.buttonGroup {
 		flex-direction: row;
 	}

@@ -192,7 +192,7 @@ export const RoleEditorRedesign = observer(function RoleEditorRedesign({
 							square={true}
 							icon={
 								<DotsThreeIcon
-									size={18}
+									size={remFromPx(18)}
 									weight="bold"
 									data-flx="guild.guild-tabs.guild-roles-tab.role-editor.dots-three-icon"
 								/>

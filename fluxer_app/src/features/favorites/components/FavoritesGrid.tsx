@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {useContextMenuHoverState} from '@app/features/app/hooks/useContextMenuHoverState';
 import {isElementHoverable, subscribeHoverResync} from '@app/features/app/hooks/useHover';
 import {useShouldAnimate} from '@app/features/app/hooks/useShouldAnimate';
@@ -42,6 +43,7 @@ import {useLocalCopyPreview} from '@app/features/favorites/hooks/useLocalCopyPre
 import type {FavoriteItem} from '@app/features/favorites/models/FavoriteItem';
 import FavoritesCopies from '@app/features/favorites/state/FavoritesCopies';
 import {favoritesGifEntries} from '@app/features/favorites/utils/FavoriteTargets';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
@@ -49,6 +51,7 @@ import {usePrefersReducedMotion} from '@app/features/ui/hooks/usePrefersReducedM
 import {KeybindHint} from '@app/features/ui/keybind_hint/KeybindHint';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
+import {appZoomPx, getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {isInsideNonDismissingLayer} from '@app/lib/overlay/DismissGuard';
 import {FAVORITE_NAME_MAX_LENGTH, type FavoriteKind} from '@fluxer/schema/src/domains/favorites/FavoritesSchemas';
@@ -63,6 +66,8 @@ export type PickerView = 'all' | 'recent' | FavoriteKind;
 
 const POPOVER_WIDTH_PX = 272;
 const POPOVER_INSET_PX = 8;
+const POPOVER_ARROW_MIN_LEFT_PX = 10;
+const POPOVER_ARROW_HALF_PX = 5;
 const HINT_GAP_PX = 10;
 const LOAD_MORE_THRESHOLD_PX = 800;
 const TILE_MIN_PX = 160;
@@ -93,18 +98,26 @@ export function placeBelowTile(
 ): PopoverPlacement | null {
 	const tile = container.querySelector<HTMLElement>(`[data-favorite-id="${tileId}"]`);
 	if (!tile) return null;
+	const remScale = getAppRemScale(container.ownerDocument);
+	const inset = POPOVER_INSET_PX * remScale;
 	const box = container.getBoundingClientRect();
 	const rect = tile.getBoundingClientRect();
-	const width = Math.min(POPOVER_WIDTH_PX, box.width - POPOVER_INSET_PX * 2);
-	const left = Math.max(POPOVER_INSET_PX, Math.min(rect.left - box.left, box.width - width - POPOVER_INSET_PX));
+	const width = Math.min(POPOVER_WIDTH_PX * remScale, box.width - inset * 2);
+	const left = Math.max(inset, Math.min(rect.left - box.left, box.width - width - inset));
 	const below = rect.bottom - box.top + gap;
-	const top = maxTop === undefined ? below : Math.max(POPOVER_INSET_PX, Math.min(below, maxTop));
-	return {top, left, width, arrowLeft: Math.max(10, rect.left - box.left - left + rect.width / 2 - 5)};
+	const top = maxTop === undefined ? below : Math.max(inset, Math.min(below, maxTop));
+	const arrowLeft = Math.max(
+		POPOVER_ARROW_MIN_LEFT_PX * remScale,
+		rect.left - box.left - left + rect.width / 2 - POPOVER_ARROW_HALF_PX * remScale,
+	);
+	return {top, left, width, arrowLeft};
 }
 
 export function popoverFallback(container: HTMLElement): PopoverPlacement {
-	const width = Math.min(POPOVER_WIDTH_PX, container.getBoundingClientRect().width - POPOVER_INSET_PX * 2);
-	return {top: POPOVER_INSET_PX, left: POPOVER_INSET_PX, width, arrowLeft: 10};
+	const remScale = getAppRemScale(container.ownerDocument);
+	const inset = POPOVER_INSET_PX * remScale;
+	const width = Math.min(POPOVER_WIDTH_PX * remScale, container.getBoundingClientRect().width - inset * 2);
+	return {top: inset, left: inset, width, arrowLeft: POPOVER_ARROW_MIN_LEFT_PX * remScale};
 }
 
 const TileMedia = observer(
@@ -518,7 +531,7 @@ const FavoriteTile = observer(
 								<span className={styles.restoreLabel} data-flx="favorites.favorites-grid.tile.restore.label">
 									<ArrowCounterClockwiseIcon
 										weight="bold"
-										size={16}
+										size={remFromPx(16)}
 										data-flx="favorites.favorites-grid.tile.restore.icon"
 									/>
 								</span>
@@ -661,7 +674,12 @@ export const FavoritesGrid = observer(
 		const reducedMotion = usePrefersReducedMotion();
 		const lastView = useRef(view);
 		const {viewportSize, scrollTop, handleScroll, handleResize, jumpToStartEdge} = useScrollerViewport(scrollerRef);
-		const columns = Math.max(touch ? 3 : 2, Math.floor((viewportSize.width - MASONRY_TILE_SPACING_PX) / TILE_MIN_PX));
+		const zoomLevel = Accessibility.zoomLevel;
+		const columns = useMemo(() => {
+			const remScale = getAppRemScale(areaRef.current?.ownerDocument);
+			const fit = Math.floor((viewportSize.width - MASONRY_TILE_SPACING_PX * remScale) / (TILE_MIN_PX * remScale));
+			return Math.max(touch ? 3 : 2, fit);
+		}, [viewportSize.width, touch, zoomLevel]);
 		const data = useMemo<Array<GridEntry>>(() => items.map((item) => ({id: item.renderKey, item})), [items]);
 		const itemKeys = useMemo(() => data.map((entry) => entry.id), [data]);
 		const latest = useRef({onActivate, suspended});
@@ -703,7 +721,7 @@ export const FavoritesGrid = observer(
 				setHintPlacement(null);
 				return;
 			}
-			const placement = placeBelowTile(areaRef.current, hintId, HINT_GAP_PX);
+			const placement = placeBelowTile(areaRef.current, hintId, appZoomPx(HINT_GAP_PX, areaRef.current.ownerDocument));
 			if (placement === null) return;
 			setHintPlacement((current) =>
 				current && current.top === placement.top && current.left === placement.left ? current : placement,
@@ -711,7 +729,7 @@ export const FavoritesGrid = observer(
 			if (placedHintRef.current === hintId) return;
 			placedHintRef.current = hintId;
 			areaRef.current.querySelector<HTMLElement>(`[data-favorite-id="${hintId}"]`)?.focus({preventScroll: true});
-		}, [hintId, items, viewportSize.width, scrollTop]);
+		}, [hintId, items, viewportSize.width, scrollTop, zoomLevel]);
 		const tileKeyOf = useCallback((entry: GridEntry) => entry.id, []);
 		const tileHeightOf = useCallback(
 			(entry: GridEntry, _index: number, laneWidth: number) => Math.round(laneWidth * tileAspect(entry.item)),

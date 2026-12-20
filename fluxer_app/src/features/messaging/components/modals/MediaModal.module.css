@@ -73,7 +73,13 @@
 	transform: translateY(0.0625rem);
 }
 
-@media (pointer: coarse), (max-width: 767px) {
+@media (pointer: coarse) {
+	.controlButton:active {
+		transform: none;
+	}
+}
+
+@container app-viewport (max-width: 47.9375rem) {
 	.controlButton:active {
 		transform: none;
 	}
@@ -157,7 +163,7 @@
 	pointer-events: auto;
 }
 
-@media (max-width: 768px) {
+@container app-viewport (max-width: 48rem) {
 	.modalBackdrop {
 		background-color: rgb(0 0 0 / 0.9);
 		backdrop-filter: blur(0.5rem);
@@ -219,7 +225,7 @@
 	}
 }
 
-@media (max-width: 768px) {
+@container app-viewport (max-width: 48rem) {
 	.modalContentInner {
 		--media-content-inner-gap: 0px;
 		--media-content-inner-padding: 0px;
@@ -345,7 +351,7 @@
 	box-sizing: border-box;
 }
 
-@media (max-width: 768px) {
+@container app-viewport (max-width: 48rem) {
 	.nonZoomContent {
 		padding: 0;
 	}
@@ -453,7 +459,7 @@
 	bottom: calc(var(--media-hud-safe-bottom) + var(--media-hud-button-size) + var(--media-overlay-gap, 0.75rem));
 }
 
-@media (max-width: 768px) {
+@container app-viewport (max-width: 48rem) {
 	.bottomInfoBar {
 		bottom: calc(var(--media-hud-safe-bottom) + 3rem);
 		left: var(--media-hud-safe-left);

@@ -8,6 +8,8 @@ import Permission from '@app/features/permissions/state/Permission';
 import {usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {OVERLAY_STACK_BASE_Z_INDEX} from '@app/features/ui/state/OverlayStack';
+import {appZoomSafePolygon} from '@app/features/ui/utils/AppZoomSafePolygon';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import * as VoiceStreamWatchCommands from '@app/features/voice/commands/VoiceStreamWatchCommands';
 import {parseStreamKey} from '@app/features/voice/components/StreamKeys';
 import {StreamWatchHoverCard} from '@app/features/voice/components/StreamWatchHoverCard';
@@ -27,7 +29,6 @@ import {
 	FloatingPortal,
 	flip,
 	offset,
-	safePolygon,
 	shift,
 	useFloating,
 	useFocus,
@@ -82,7 +83,14 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 	const isMobileLayout = MobileLayout.isMobileLayout();
 	const isPopoutEnabled = useMemo(() => enabled && !isMobileLayout, [enabled, isMobileLayout]);
 	const [isOpen, setIsOpen] = useState(false);
-	const floatingMiddleware = useMemo(() => [offset(16), flip(), shift({padding: 8})], []);
+	const floatingMiddleware = useMemo(
+		() => [
+			offset(({elements}) => appZoomPx(16, elements.floating.ownerDocument)),
+			flip(),
+			shift(({elements}) => ({padding: appZoomPx(8, elements.floating.ownerDocument)})),
+		],
+		[],
+	);
 	const floatingOptions = useMemo(
 		() => ({
 			open: isOpen,
@@ -100,7 +108,7 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 		}
 	}, [isPopoutEnabled, isOpen]);
 	const hoverDelay = useMemo(() => ({open: 200, close: 150}), []);
-	const hoverSafePolygon = useMemo(() => safePolygon({buffer: 4, requireIntent: false}), []);
+	const hoverSafePolygon = useMemo(() => appZoomSafePolygon(4), []);
 	const hoverOptions = useMemo(
 		() => ({enabled: isPopoutEnabled, delay: hoverDelay, handleClose: hoverSafePolygon}),
 		[isPopoutEnabled, hoverDelay, hoverSafePolygon],

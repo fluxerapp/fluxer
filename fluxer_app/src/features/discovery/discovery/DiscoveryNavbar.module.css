@@ -159,7 +159,7 @@
 	display: none;
 }
 
-@media (max-width: 640px) {
+@container app-viewport (max-width: 40rem) {
 	.navbar {
 		grid-template-columns: minmax(0, 1fr) minmax(0, 10rem);
 		height: var(--layout-header-height-mobile);

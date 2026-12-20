@@ -12,7 +12,7 @@
 	--member-list-width: 100svw;
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.memberListContainer {
 		--member-list-width: var(--layout-member-list-width);
 		width: var(--member-list-width);

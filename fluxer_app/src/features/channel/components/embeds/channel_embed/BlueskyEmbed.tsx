@@ -6,6 +6,7 @@ import {
 	buildGalleryAttachments,
 	calculateMediaDimensions,
 	collectGalleryImages,
+	EMBED_LEFT_BORDER_WIDTH,
 	EMBED_MEDIA_CHROME_WIDTH,
 	type EmbedProps,
 	getBorderColor,
@@ -25,6 +26,7 @@ import {
 	calculateBlueskyOuterMaxWidth,
 	formatResponsiveEmbedWidth,
 } from '@app/features/channel/components/embeds/EmbedRenderUtils';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import markupStyles from '@app/features/theme/styles/Markup.module.css';
 import {MessageEmbedTypes} from '@fluxer/constants/src/ChannelConstants';
 import type {EmbedField, EmbedMedia} from '@fluxer/schema/src/domains/message/EmbedSchemas';
@@ -193,7 +195,7 @@ export const BlueskyEmbed: FC<BlueskyEmbedProps> = observer(
 					...(isNested
 						? {maxWidth: '100%', width: '100%'}
 						: {
-								borderInlineStart: `4px solid ${getBorderColor(embed.color)}`,
+								borderInlineStart: `${remFromPx(EMBED_LEFT_BORDER_WIDTH)} solid ${getBorderColor(embed.color)}`,
 								maxWidth: formatResponsiveEmbedWidth(blueskyOuterMaxWidth),
 							}),
 				}}

@@ -3,6 +3,7 @@
 import {flushBootHydration} from '@app/features/boot_state/BootHydration';
 import type {ContextMenu, ContextMenuConfig, ContextMenuTargetElement} from '@app/features/ui/state/ContextMenu';
 import ContextMenuState from '@app/features/ui/state/ContextMenu';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import type React from 'react';
 
 const nativeContextMenuTarget: ContextMenuTargetElement = {
@@ -22,6 +23,7 @@ const nativeContextMenuTarget: ContextMenuTargetElement = {
 };
 const CONTEXT_MENU_OFFSET = 4;
 const ELEMENT_CONTEXT_MENU_GUTTER = 8;
+const CONTEXT_MENU_POINTER_NUDGE = 2;
 const makeId = (prefix: string) => `${prefix}-${Date.now()}-${Math.random()}`;
 const getViewportCenterForElement = (el: Element) => {
 	const rect = el.getBoundingClientRect();
@@ -111,12 +113,13 @@ export function openFromEvent(
 		nativeEvent.detail === 0 &&
 		nativeEvent.button === 0
 	);
+	const nudge = appZoomPx(CONTEXT_MENU_POINTER_NUDGE, anchor?.ownerDocument);
 	let point = {x: 0, y: 0};
 	if (hasPointerCoords) {
-		point = {x: event.clientX + 2, y: event.clientY + 2};
+		point = {x: event.clientX + nudge, y: event.clientY + nudge};
 	} else if (anchor) {
 		const center = getViewportCenterForElement(anchor);
-		point = {x: center.x + 2, y: center.y + 2};
+		point = {x: center.x + nudge, y: center.y + nudge};
 	}
 	openAtPoint(point, render, config, anchor ?? nativeContextMenuTarget);
 }
@@ -136,7 +139,7 @@ export function openFromElementBottomRight(
 		return;
 	}
 	const rect = anchor.getBoundingClientRect();
-	const point = {x: rect.right, y: rect.bottom + 4};
+	const point = {x: rect.right, y: rect.bottom + appZoomPx(CONTEXT_MENU_OFFSET, anchor.ownerDocument)};
 	openAtPoint(point, render, {align: 'top-right', trackDynamicPosition: true, ...config}, anchor);
 }
 
@@ -150,7 +153,6 @@ export function openAboveElementBottomRight(
 ): void {
 	event.preventDefault?.();
 	event.stopPropagation?.();
-	const gutter = options?.gutter ?? 8;
 	const currentTarget = 'currentTarget' in event ? toHTMLElement(event.currentTarget) : null;
 	const target = 'target' in event ? toHTMLElement(event.target) : null;
 	const anchor = currentTarget ?? target;
@@ -159,6 +161,7 @@ export function openAboveElementBottomRight(
 		return;
 	}
 	const rect = anchor.getBoundingClientRect();
+	const gutter = appZoomPx(options?.gutter ?? ELEMENT_CONTEXT_MENU_GUTTER, anchor.ownerDocument);
 	const point = {x: rect.right, y: rect.top - gutter};
 	openAtPoint(point, render, {align: 'bottom-right', trackDynamicPosition: true, ...options?.config}, anchor);
 }
@@ -173,7 +176,6 @@ export function openAboveElementBottomLeft(
 ): void {
 	event.preventDefault?.();
 	event.stopPropagation?.();
-	const gutter = options?.gutter ?? 8;
 	const currentTarget = 'currentTarget' in event ? toHTMLElement(event.currentTarget) : null;
 	const target = 'target' in event ? toHTMLElement(event.target) : null;
 	const anchor = currentTarget ?? target;
@@ -182,6 +184,7 @@ export function openAboveElementBottomLeft(
 		return;
 	}
 	const rect = anchor.getBoundingClientRect();
+	const gutter = appZoomPx(options?.gutter ?? ELEMENT_CONTEXT_MENU_GUTTER, anchor.ownerDocument);
 	const point = {x: rect.left, y: rect.top - gutter};
 	openAtPoint(point, render, {align: 'bottom-left', trackDynamicPosition: true, ...options?.config}, anchor);
 }
@@ -196,7 +199,6 @@ export function openFromElementLeftStart(
 ): void {
 	event.preventDefault?.();
 	event.stopPropagation?.();
-	const gutter = options?.gutter ?? ELEMENT_CONTEXT_MENU_GUTTER;
 	const currentTarget = 'currentTarget' in event ? toHTMLElement(event.currentTarget) : null;
 	const target = 'target' in event ? toHTMLElement(event.target) : null;
 	const anchor = currentTarget ?? target;
@@ -209,6 +211,7 @@ export function openFromElementLeftStart(
 		return;
 	}
 	const rect = anchor.getBoundingClientRect();
-	const point = {x: rect.left - gutter, y: rect.top - CONTEXT_MENU_OFFSET};
+	const gutter = appZoomPx(options?.gutter ?? ELEMENT_CONTEXT_MENU_GUTTER, anchor.ownerDocument);
+	const point = {x: rect.left - gutter, y: rect.top - appZoomPx(CONTEXT_MENU_OFFSET, anchor.ownerDocument)};
 	openAtPoint(point, render, {align: 'top-right', trackDynamicPosition: true, ...options?.config}, anchor);
 }

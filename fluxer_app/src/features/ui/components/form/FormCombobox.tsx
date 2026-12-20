@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {PASSWORD_MANAGER_IGNORE_ATTRIBUTES} from '@app/features/platform/utils/PasswordManagerAutocomplete';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import styles from '@app/features/ui/components/form/FormCombobox.module.css';
 import {Scroller} from '@app/features/ui/components/Scroller';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
+import {useAppZoomPositionerSpacing} from '@app/features/ui/hooks/useAppRemScale';
 import {usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
 import LayerManager from '@app/features/ui/state/LayerManager';
 import {isInsideNonDismissingLayer} from '@app/lib/overlay/DismissGuard';
@@ -98,6 +100,8 @@ const OPEN_POPUP_DESCRIPTOR = msg({
 });
 
 const COMBOBOX_DEFAULT_MAX_HEIGHT = 300;
+const COMBOBOX_SIDE_OFFSET_PX = 4;
+const COMBOBOX_COLLISION_PADDING_PX = 12;
 const COMBOBOX_SCROLL_ITEM_THRESHOLD = 15;
 
 const densityInputGroupClass: Record<NonNullable<ComboboxProps['density']>, string> = {
@@ -171,6 +175,11 @@ export const Combobox = observer(function Combobox<
 }: ComboboxProps<V, O>) {
 	const {i18n} = useLingui();
 	const portalHost = usePortalHost();
+	const positionerSpacing = useAppZoomPositionerSpacing(
+		COMBOBOX_SIDE_OFFSET_PX,
+		COMBOBOX_COLLISION_PADDING_PX,
+		portalHost?.ownerDocument,
+	);
 	const generatedId = useId();
 	const inputId = id ?? generatedId;
 	const inputRef = useRef<HTMLInputElement | null>(null);
@@ -198,9 +207,10 @@ export const Combobox = observer(function Combobox<
 	const comboboxValue = selectedOptions as O | null;
 	const popupMaxHeight = useMemo(() => {
 		if (maxMenuHeightProp === null || options.length < COMBOBOX_SCROLL_ITEM_THRESHOLD) return 'var(--available-height)';
-		return `min(var(--available-height), ${maxMenuHeightProp ?? COMBOBOX_DEFAULT_MAX_HEIGHT}px)`;
+		return `min(var(--available-height), ${remFromPx(maxMenuHeightProp ?? COMBOBOX_DEFAULT_MAX_HEIGHT)})`;
 	}, [maxMenuHeightProp, options.length]);
-	const popupMinWidth = menuMinWidth == null ? 'var(--anchor-width)' : `max(var(--anchor-width), ${menuMinWidth}px)`;
+	const popupMinWidth =
+		menuMinWidth == null ? 'var(--anchor-width)' : `max(var(--anchor-width), ${remFromPx(menuMinWidth)})`;
 	const popupStyle = useMemo<React.CSSProperties>(
 		() => ({
 			maxHeight: popupMaxHeight,
@@ -454,8 +464,8 @@ export const Combobox = observer(function Combobox<
 							positionMethod="fixed"
 							side={menuPlacementProp === 'top' ? 'top' : 'bottom'}
 							align="start"
-							sideOffset={4}
-							collisionPadding={12}
+							sideOffset={positionerSpacing.sideOffset}
+							collisionPadding={positionerSpacing.collisionPadding}
 							collisionAvoidance={{
 								side: menuPlacementProp === 'auto' ? 'flip' : 'shift',
 								align: 'shift',

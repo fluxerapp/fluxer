@@ -7,6 +7,7 @@ import {
 } from '@app/features/platform/state/PrebootMirror';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {getRemScaleForDocument} from '@app/features/theme/layout/RemFromPx';
+import {getAppZoomDesignViewportSize} from '@app/features/ui/utils/AppZoomUtils';
 import {isObjectLike} from '@fluxer/record_utils/src/RecordGuards';
 import {useEffect} from 'react';
 
@@ -231,13 +232,19 @@ function isPasskeyLikelyForDocumentHost(host: string, publicKeyCredentialAvailab
 	return publicKeyCredentialAvailable && host.split('.').length >= 2 && !/^[\d.]+$/u.test(host) && !host.includes(':');
 }
 
+const AUTH_SPLIT_CARD_MIN_WIDTH = 880;
+
+export function isWideAuthViewport(): boolean {
+	return getAppZoomDesignViewportSize().width >= AUTH_SPLIT_CARD_MIN_WIDTH;
+}
+
 export function readAuthShellPlaceholderEnvironment(mobile: boolean): AuthShellPlaceholderEnvironment {
 	const publicKeyCredential = window.PublicKeyCredential;
 	return {
 		mobile,
 		native: document.documentElement.classList.contains('platform-native'),
 		passkeyLikely: isPasskeyLikelyForDocumentHost(window.location.hostname, typeof publicKeyCredential === 'function'),
-		wide: typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 55rem)').matches,
+		wide: isWideAuthViewport(),
 		narrowBrand: document.querySelector(NARROW_BRAND_META_SELECTOR) !== null,
 	};
 }

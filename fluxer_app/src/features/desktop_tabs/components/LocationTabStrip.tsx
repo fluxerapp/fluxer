@@ -31,7 +31,7 @@ import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuComma
 import {Avatar} from '@app/features/ui/components/Avatar';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
-import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
+import {appZoomPx, getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import Users from '@app/features/user/state/Users';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {msg} from '@lingui/core/macro';
@@ -531,7 +531,9 @@ const LocationTabItem = observer(function LocationTabItem({
 	};
 	const openMenuFromKeyboard = (element: HTMLElement) => {
 		const rect = element.getBoundingClientRect();
-		ContextMenuCommands.openForElement(element, renderMenu, {point: {x: rect.left, y: rect.bottom + 4}});
+		ContextMenuCommands.openForElement(element, renderMenu, {
+			point: {x: rect.left, y: rect.bottom + appZoomPx(4, element.ownerDocument)},
+		});
 	};
 	const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
 		if (event.target !== event.currentTarget) return;

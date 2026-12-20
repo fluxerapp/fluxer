@@ -31,6 +31,7 @@ import {isIMEComposing} from '@app/features/messaging/utils/IMECompositionUtils'
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
 import {usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
 import ModalState from '@app/features/ui/state/Modal';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {autoUpdate, FloatingPortal, flip, offset, size, useFloating} from '@floating-ui/react';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
@@ -211,17 +212,20 @@ export const Autocomplete = observer(
 			whileElementsMounted: autoUpdate,
 			elements: {reference: referenceState},
 			middleware: [
-				offset({mainAxis: resolvedMainAxisOffset, crossAxis: resolvedCrossAxisOffset}),
-				flip({padding: 16}),
-				size({
+				offset(({elements}) => ({
+					mainAxis: appZoomPx(resolvedMainAxisOffset, elements.floating.ownerDocument),
+					crossAxis: resolvedCrossAxisOffset,
+				})),
+				flip(({elements}) => ({padding: appZoomPx(16, elements.floating.ownerDocument)})),
+				size((state) => ({
 					apply({rects, elements}) {
 						const width = rects.reference.width;
 						Object.assign(elements.floating.style, {
 							width: `${width}px`,
 						});
 					},
-					padding: 16,
-				}),
+					padding: appZoomPx(16, state.elements.floating.ownerDocument),
+				})),
 			],
 		});
 		const scrollerRef = useRef<ScrollerHandle>(null);
@@ -287,8 +291,9 @@ export const Autocomplete = observer(
 			},
 			[externalSetSelectedIndex, handleKeyboardNavigation, keyboardFocusIndex, onSelect, options],
 		);
-		const scrollChildIntoView = useCallback((node: HTMLElement | null, margin = 32) => {
+		const scrollChildIntoView = useCallback((node: HTMLElement | null, designMargin = 32) => {
 			if (!node) return;
+			const margin = appZoomPx(designMargin, node.ownerDocument);
 			const scroller = scrollerRef.current as ScrollerHandle | null;
 			if (scroller && typeof scroller.revealElement === 'function') {
 				scroller.revealElement({node, padding: margin});

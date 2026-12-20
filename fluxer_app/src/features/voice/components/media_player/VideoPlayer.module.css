@@ -189,13 +189,13 @@
 	object-fit: contain;
 }
 
-@media (max-width: 320px) {
+@container app-viewport (max-width: 20rem) {
 	.controlsRow {
 		gap: 0.125rem;
 	}
 }
 
-@media (max-width: 240px) {
+@container app-viewport (max-width: 15rem) {
 	.controlsRight > *:not(:last-child) {
 		display: none;
 	}

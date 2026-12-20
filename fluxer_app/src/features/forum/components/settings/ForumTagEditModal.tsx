@@ -13,6 +13,7 @@ import {
 	CANCEL_DESCRIPTOR as D_CANCEL_DESCRIPTOR,
 	SAVE_DESCRIPTOR as D_SAVE_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {Input} from '@app/features/ui/components/form/FormInput';
@@ -98,7 +99,7 @@ export const ForumTagEditModal = observer(({forumId, tagId}: {forumId: string; t
 									{hasEmoji ? (
 										<ForumEmoji emoji={emoji} data-flx="forum.settings.forum-tag-edit-modal.forum-emoji" />
 									) : (
-										<SmileyIcon size={20} data-flx="forum.settings.forum-tag-edit-modal.smiley-icon" />
+										<SmileyIcon size={remFromPx(20)} data-flx="forum.settings.forum-tag-edit-modal.smiley-icon" />
 									)}
 								</button>
 							</FocusRing>

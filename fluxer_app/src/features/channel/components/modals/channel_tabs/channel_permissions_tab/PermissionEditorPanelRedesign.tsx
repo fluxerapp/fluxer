@@ -455,7 +455,7 @@ export const PermissionEditorPanelRedesign = observer(function PermissionEditorP
 						disabled={visibleFlags.length === 0}
 						rightIcon={
 							<CaretDownIcon
-								size={14}
+								size={remFromPx(14)}
 								weight="bold"
 								data-flx="channel.channel-tabs.channel-permissions-tab.permission-editor-panel.caret-down-icon"
 							/>

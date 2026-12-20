@@ -122,9 +122,13 @@
 }
 
 .iconChecked {
+	width: 0.75rem;
+	height: 0.75rem;
 	color: var(--brand-primary);
 }
 
 .iconUnchecked {
+	width: 0.625rem;
+	height: 0.625rem;
 	color: rgb(107 114 128);
 }

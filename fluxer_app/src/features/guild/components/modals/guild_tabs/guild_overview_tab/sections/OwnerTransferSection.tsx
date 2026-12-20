@@ -16,6 +16,7 @@ import {
 import type {GuildMember} from '@app/features/member/models/GuildMember';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import MemberSearch from '@app/features/member/state/MemberSearch';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -172,7 +173,7 @@ export const OwnerTransferSection: React.FC<{
 							variant="danger"
 							leftIcon={
 								<WarningIcon
-									size={16}
+									size={remFromPx(16)}
 									weight="fill"
 									data-flx="guild.guild-tabs.guild-overview-tab.owner-transfer-section.warning-icon"
 								/>

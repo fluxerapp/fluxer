@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {useSearchInputAutofocus} from '@app/features/app/hooks/useSearchInputAutofocus';
 import styles from '@app/features/channel/components/EmojiPicker.module.css';
 import {EmojiPickerCategoryList} from '@app/features/channel/components/emoji_picker/EmojiPickerCategoryList';
@@ -45,7 +44,7 @@ import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {usePremiumUpsellData} from '@app/features/premium/hooks/usePremiumUpsellData';
 import {getPremiumProductName, shouldShowPremiumFeatures} from '@app/features/premium/utils/PremiumUtils';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
-import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
+import {useAppRemScale} from '@app/features/ui/hooks/useAppRemScale';
 
 import {msg} from '@lingui/core/macro';
 import {Plural, Trans, useLingui} from '@lingui/react/macro';
@@ -126,8 +125,11 @@ export const StickersPicker = observer(
 			allUpsell.accessibleItems,
 			renderedStickers,
 		);
-		const zoomLevel = Accessibility.zoomLevel;
-		const gridColumns = useMemo(() => getStickerGridColumns(viewportSize.width), [viewportSize.width, zoomLevel]);
+		const remScale = useAppRemScale();
+		const gridColumns = useMemo(
+			() => getStickerGridColumns(viewportSize.width, remScale),
+			[viewportSize.width, remScale],
+		);
 		const previousGridColumnsRef = useRef(gridColumns);
 		useLayoutEffect(() => {
 			if (previousGridColumnsRef.current === gridColumns) {
@@ -174,16 +176,15 @@ export const StickersPicker = observer(
 		const showPremiumUpsell =
 			shouldShowPremiumFeatures() && shouldShowStickerPremiumUpsell(channel) && !isSearching && lockedStickerCount > 0;
 
-		const remScale = getAppRemScale();
-		const stickerRowHeight = useMemo(() => getFixedStickerRowHeight(remScale), [remScale, zoomLevel]);
+		const stickerRowHeight = useMemo(() => getFixedStickerRowHeight(remScale), [remScale]);
 		const rowOffsets = useMemo(() => {
 			const rowKinds = pickerRows.map((row): StickerRowKind => row.type);
 			return buildRowOffsets(rowKinds, {
 				headerHeightPx: (PICKER_CATEGORY_HEADER_HEIGHT + PICKER_CATEGORY_HEADER_GAP) * remScale,
 				rowHeightPx: stickerRowHeight,
-				sectionGap: STICKER_SECTION_GAP,
+				sectionGap: STICKER_SECTION_GAP * remScale,
 			});
-		}, [pickerRows, remScale, stickerRowHeight, zoomLevel]);
+		}, [pickerRows, remScale, stickerRowHeight]);
 		const {
 			sections,
 			rowIndexes: stickerRowIndexes,
@@ -210,7 +211,6 @@ export const StickersPicker = observer(
 			rowHeightPx: stickerRowHeight,
 			listMetrics,
 			leadRows: 2,
-			zoomLevel,
 			defaultSelectionKey: searchTerm,
 		});
 

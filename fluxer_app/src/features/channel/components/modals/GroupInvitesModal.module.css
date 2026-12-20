@@ -13,7 +13,7 @@
 	overflow: visible;
 }
 
-@media screen and (max-width: 639px) {
+@container app-viewport (max-width: 39.9375rem) {
 	.modalRoot {
 		width: 100%;
 		max-width: 100%;

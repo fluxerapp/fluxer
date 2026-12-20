@@ -6,6 +6,7 @@ import {useHighlightLanguageOptions} from '@app/features/code_highlighting/utils
 import {PASSWORD_MANAGER_IGNORE_ATTRIBUTES} from '@app/features/platform/utils/PasswordManagerAutocomplete';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
+import {useAppZoomPositionerSpacing} from '@app/features/ui/hooks/useAppRemScale';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {Combobox as BaseCombobox} from '@base-ui/react/combobox';
 import {msg} from '@lingui/core/macro';
@@ -44,6 +45,7 @@ export const TextualAttachmentLanguageCombobox = observer(function TextualAttach
 	selectedLanguage,
 }: TextualAttachmentLanguageComboboxProps) {
 	const {i18n} = useLingui();
+	const positionerSpacing = useAppZoomPositionerSpacing(8, 12);
 	const highlightLanguageOptions = useHighlightLanguageOptions();
 	const languageOptions = useMemo<ReadonlyArray<HighlightLanguageOption>>(() => {
 		const normalizedDefaultSearchQuery = defaultSearchQuery.trim().toLowerCase();
@@ -123,8 +125,8 @@ export const TextualAttachmentLanguageCombobox = observer(function TextualAttach
 					positionMethod="fixed"
 					side="top"
 					align="end"
-					sideOffset={8}
-					collisionPadding={12}
+					sideOffset={positionerSpacing.sideOffset}
+					collisionPadding={positionerSpacing.collisionPadding}
 					collisionAvoidance={{side: 'flip', align: 'shift', fallbackAxisSide: 'none'}}
 					data-flx="channel.embeds.attachments.textual-attachment-language-combobox.positioner"
 				>

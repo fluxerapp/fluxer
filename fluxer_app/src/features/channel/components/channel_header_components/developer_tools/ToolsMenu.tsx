@@ -348,7 +348,7 @@ export const ToolsMenu: React.FC<{onClose: () => void}> = observer(({onClose}) =
 					<MenuItem
 						icon={
 							<BugIcon
-								size={16}
+								size={remFromPx(16)}
 								weight="fill"
 								data-flx="channel.channel-header-components.developer-tools-context-menu.tools-menu.bug-icon"
 							/>

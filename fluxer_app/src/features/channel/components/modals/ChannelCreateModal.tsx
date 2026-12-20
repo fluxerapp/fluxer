@@ -22,6 +22,7 @@ import {
 	GO_BACK_DESCRIPTOR,
 	NEXT_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import ThreadGuilds from '@app/features/threads/state/ThreadGuilds';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
@@ -245,7 +246,7 @@ export const ChannelCreateModal = observer(({guildId, parentId}: {guildId: strin
 									label={
 										<span className={styles.privateLabel} data-flx="channel.channel-create-modal.private-label">
 											<LockSimpleIcon
-												size={16}
+												size={remFromPx(16)}
 												weight="fill"
 												className={styles.privateIcon}
 												aria-hidden

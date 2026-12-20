@@ -48,7 +48,7 @@
 	color: var(--status-danger);
 }
 
-@media (max-width: 720px) {
+@container app-viewport (max-width: 45rem) {
 	.fieldsRow {
 		flex-wrap: wrap;
 	}
@@ -65,7 +65,7 @@
 	}
 }
 
-@media (max-width: 520px) {
+@container app-viewport (max-width: 32.5rem) {
 	.monthField,
 	.dayField,
 	.yearField {

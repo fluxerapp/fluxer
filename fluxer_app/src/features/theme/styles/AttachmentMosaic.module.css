@@ -8,7 +8,7 @@
 	max-width: min(100%, var(--message-media-max-width, var(--attachment-media-max-width, 34.375rem)));
 }
 
-@media (max-width: 640px) {
+@container app-viewport (max-width: 40rem) {
 	.mosaicContainer {
 		max-width: 100%;
 	}

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {convertToCodePoints} from '@app/features/expressions/utils/EmojiCodepointUtils';
-import {getRemScaleForDocument, remFromPx} from '@app/features/theme/layout/RemFromPx';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import sprite1f3fb2x from '@app/media/images/emoji-sprites/spritesheet-1f3fb@2x.png';
 import sprite1f3fb1x from '@app/media/images/emoji-sprites/spritesheet-1f3fb.png';
 import sprite1f3fc2x from '@app/media/images/emoji-sprites/spritesheet-1f3fc@2x.png';
@@ -26,15 +26,17 @@ const EMOJI_GRID_MIN_CELL_WIDTH = EMOJI_ROW_HEIGHT;
 export const EMOJI_GRID_TRACK_WIDTH = EMOJI_GRID_MIN_CELL_WIDTH;
 export const EMOJI_GRID_SCROLLER_PADDING_WIDTH = 8;
 export const EMOJI_PICKER_GRID_ID = 'emoji-picker-grid';
+const EMOJI_GRID_SUBPIXEL_TOLERANCE_PX = 2;
 
 export function getEmojiPickerCellId(row: number, column: number): string {
 	return `${EMOJI_PICKER_GRID_ID}-${row}-${column}`;
 }
 
-export function getEmojiGridColumns(containerWidth: number): number {
+export function getEmojiGridColumns(containerWidth: number, remScale: number): number {
 	if (containerWidth <= 0) return EMOJIS_PER_ROW;
-	const remScale = getRemScaleForDocument(typeof document === 'undefined' ? null : document);
-	const columns = Math.floor(containerWidth / (EMOJI_GRID_MIN_CELL_WIDTH * remScale));
+	const columns = Math.floor(
+		(containerWidth + EMOJI_GRID_SUBPIXEL_TOLERANCE_PX) / (EMOJI_GRID_MIN_CELL_WIDTH * remScale),
+	);
 	return Math.max(EMOJIS_PER_ROW_MIN, columns);
 }
 

@@ -375,8 +375,8 @@
 		min(var(--focus-expanded-mini-tile-max-width), var(--focus-expanded-mini-column-width)) *
 		9 / 16
 	);
-	--focus-expanded-reserved-bottom-height: calc(44px + 2.5rem + var(--focus-expanded-mini-row-height));
-	--focus-expanded-main-max-height: max(180px, calc(100cqh - var(--focus-expanded-reserved-bottom-height)));
+	--focus-expanded-reserved-bottom-height: calc(2.75rem + 2.5rem + var(--focus-expanded-mini-row-height));
+	--focus-expanded-main-max-height: max(11.25rem, calc(100cqh - var(--focus-expanded-reserved-bottom-height)));
 	min-height: 100%;
 	display: flex;
 	flex-direction: column;
@@ -399,7 +399,7 @@
 	width: min(100%, calc(var(--focus-expanded-main-max-height) * 16 / 9));
 	max-width: 95rem;
 	aspect-ratio: 16 / 9;
-	min-height: min(180px, var(--focus-expanded-main-max-height));
+	min-height: min(11.25rem, var(--focus-expanded-main-max-height));
 	max-height: var(--focus-expanded-main-max-height);
 	overflow: hidden;
 }
@@ -846,7 +846,7 @@
 	opacity: 0.8;
 }
 
-@container (min-width: 620px) {
+@container (min-width: 38.75rem) {
 	.focusExpandedScrollBody {
 		--focus-expanded-mini-columns: 2;
 	}
@@ -856,7 +856,7 @@
 	}
 }
 
-@container (min-width: 760px) {
+@container (min-width: 47.5rem) {
 	.focusExpandedScrollBody {
 		--focus-expanded-mini-columns: 3;
 	}
@@ -866,7 +866,7 @@
 	}
 }
 
-@container (min-width: 1040px) {
+@container (min-width: 65rem) {
 	.focusExpandedScrollBody {
 		--focus-expanded-mini-columns: 4;
 	}
@@ -957,7 +957,7 @@
 	--voice-hud-pointer-events: auto;
 }
 
-@container (max-width: 280px) {
+@container (max-width: 17.5rem) {
 	.lkParticipantMetadata {
 		inset: 0.3125rem;
 	}
@@ -986,7 +986,7 @@
 	}
 }
 
-@container (max-width: 220px) {
+@container (max-width: 13.75rem) {
 	.participantMetadataMenuButton {
 		display: none;
 	}
@@ -1090,7 +1090,7 @@
 	height: 1.25rem;
 }
 
-@media (max-width: 768px) {
+@container app-viewport (max-width: 48rem) {
 	.mainContent {
 		--voice-call-horizontal-padding: 1rem;
 		padding-inline-start: 1rem;

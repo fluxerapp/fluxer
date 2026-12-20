@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import {makeAutoObservable} from 'mobx';
 
 const logger = new Logger('Window');
@@ -26,6 +27,7 @@ class Window {
 	visible = getInitialVisible();
 	desktopShown = true;
 	windowSize: WindowSize = getWindowSize();
+	remScale = getAppRemScale();
 	windowId: string = generateWindowId();
 	lastFocusedAt: number = Date.now();
 
@@ -57,12 +59,20 @@ class Window {
 		}
 	}
 
+	get designSize(): WindowSize {
+		return {width: this.windowSize.width / this.remScale, height: this.windowSize.height / this.remScale};
+	}
+
 	get onScreen(): boolean {
 		return this.visible && this.desktopShown;
 	}
 
 	updateWindowSize(): void {
 		const next = getWindowSize();
+		const nextRemScale = getAppRemScale();
+		if (nextRemScale !== this.remScale) {
+			this.remScale = nextRemScale;
+		}
 		if (next.width === this.windowSize.width && next.height === this.windowSize.height) {
 			return;
 		}

@@ -38,7 +38,7 @@
 	background-color: var(--background-modifier-hover);
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.pageButton {
 		font-size: 0.875rem;
 	}
@@ -104,7 +104,7 @@
 	transition: border-color 0.2s;
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.pageInput {
 		font-size: 0.875rem;
 	}

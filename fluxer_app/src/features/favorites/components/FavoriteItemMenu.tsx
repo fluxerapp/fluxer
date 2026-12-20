@@ -25,6 +25,7 @@ import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
 import Permission from '@app/features/permissions/state/Permission';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {isApplePlatform} from '@app/features/platform/utils/PlatformHelpers';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {copyMediaLinkToClipboard} from '@app/features/ui/action_menu/items/MediaMenuData';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
@@ -94,7 +95,9 @@ function entriesFor(i18n: I18n, item: FavoriteItem, actions: FavoriteItemActions
 			key: 'send',
 			group: 1,
 			label: i18n._(SEND_DESCRIPTOR),
-			icon: <PaperPlaneRightIcon weight="fill" size={20} data-flx="favorites.favorite-item-menu.send-icon" />,
+			icon: (
+				<PaperPlaneRightIcon weight="fill" size={remFromPx(20)} data-flx="favorites.favorite-item-menu.send-icon" />
+			),
 			onClick: actions.onSend,
 			shortcut: formatKeyHintText(i18n, {key: 'Enter'}),
 		});
@@ -104,7 +107,7 @@ function entriesFor(i18n: I18n, item: FavoriteItem, actions: FavoriteItemActions
 			key: 'rename',
 			group: 1,
 			label: i18n._(RENAME_DESCRIPTOR),
-			icon: <PencilSimpleIcon weight="fill" size={20} data-flx="favorites.favorite-item-menu.rename-icon" />,
+			icon: <PencilSimpleIcon weight="fill" size={remFromPx(20)} data-flx="favorites.favorite-item-menu.rename-icon" />,
 			onClick: () => requestAnimationFrame(actions.onRename),
 			shortcut: formatKeyHintText(i18n, {key: 'F2'}),
 		},
@@ -112,7 +115,7 @@ function entriesFor(i18n: I18n, item: FavoriteItem, actions: FavoriteItemActions
 			key: 'tags',
 			group: 1,
 			label: i18n._(EDIT_TAGS_DESCRIPTOR),
-			icon: <TagIcon weight="fill" size={20} data-flx="favorites.favorite-item-menu.tag-icon" />,
+			icon: <TagIcon weight="fill" size={remFromPx(20)} data-flx="favorites.favorite-item-menu.tag-icon" />,
 			onClick: () => requestAnimationFrame(actions.onEditTags),
 		},
 	);
@@ -121,7 +124,7 @@ function entriesFor(i18n: I18n, item: FavoriteItem, actions: FavoriteItemActions
 			key: 'copy-link',
 			group: 2,
 			label: i18n._(COPY_LINK_DESCRIPTOR),
-			icon: <LinkIcon weight="bold" size={20} data-flx="favorites.favorite-item-menu.link-icon" />,
+			icon: <LinkIcon weight="bold" size={remFromPx(20)} data-flx="favorites.favorite-item-menu.link-icon" />,
 			onClick: () => void copyMediaLinkToClipboard({i18n, originalSrc: favoriteItemLink(item)}),
 		});
 	}
@@ -131,7 +134,7 @@ function entriesFor(i18n: I18n, item: FavoriteItem, actions: FavoriteItemActions
 			key: 'jump',
 			group: 2,
 			label: i18n._(JUMP_TO_MESSAGE_DESCRIPTOR),
-			icon: <ChatTextIcon weight="fill" size={20} data-flx="favorites.favorite-item-menu.chat-icon" />,
+			icon: <ChatTextIcon weight="fill" size={remFromPx(20)} data-flx="favorites.favorite-item-menu.chat-icon" />,
 			onClick: () => goToMessage(origin.channelId, origin.messageId),
 		});
 	}
@@ -140,7 +143,7 @@ function entriesFor(i18n: I18n, item: FavoriteItem, actions: FavoriteItemActions
 			key: 'reveal',
 			group: 2,
 			label: i18n._(SHOW_IN_FOLDER_DESCRIPTOR),
-			icon: <FolderOpenIcon weight="fill" size={20} data-flx="favorites.favorite-item-menu.folder-icon" />,
+			icon: <FolderOpenIcon weight="fill" size={remFromPx(20)} data-flx="favorites.favorite-item-menu.folder-icon" />,
 			onClick: () => FavoritesCopies.reveal(item.id),
 		});
 	} else if (item.kind !== 'link' && !item.isUnavailable) {
@@ -148,7 +151,9 @@ function entriesFor(i18n: I18n, item: FavoriteItem, actions: FavoriteItemActions
 			key: 'download',
 			group: 2,
 			label: i18n._(DOWNLOAD_DESCRIPTOR),
-			icon: <DownloadSimpleIcon weight="bold" size={20} data-flx="favorites.favorite-item-menu.download-icon" />,
+			icon: (
+				<DownloadSimpleIcon weight="bold" size={remFromPx(20)} data-flx="favorites.favorite-item-menu.download-icon" />
+			),
 			onClick: () => {
 				void fetchableFileUrl(item.wire)
 					.then((url) => {
@@ -166,7 +171,7 @@ function entriesFor(i18n: I18n, item: FavoriteItem, actions: FavoriteItemActions
 			key: 'upload-again',
 			group: 2,
 			label: i18n._(UPLOAD_AGAIN_DESCRIPTOR),
-			icon: <UploadSimpleIcon weight="bold" size={20} data-flx="favorites.favorite-item-menu.upload-icon" />,
+			icon: <UploadSimpleIcon weight="bold" size={remFromPx(20)} data-flx="favorites.favorite-item-menu.upload-icon" />,
 			onClick: () => void FavoritesCopies.uploadAgain(item),
 		});
 	} else if (FavoritesCopies.canRestore(item)) {
@@ -174,7 +179,13 @@ function entriesFor(i18n: I18n, item: FavoriteItem, actions: FavoriteItemActions
 			key: 'restore',
 			group: 2,
 			label: i18n._(RESTORE_DESCRIPTOR),
-			icon: <ArrowCounterClockwiseIcon weight="bold" size={20} data-flx="favorites.favorite-item-menu.restore-icon" />,
+			icon: (
+				<ArrowCounterClockwiseIcon
+					weight="bold"
+					size={remFromPx(20)}
+					data-flx="favorites.favorite-item-menu.restore-icon"
+				/>
+			),
 			onClick: () => void FavoritesCopies.restore(i18n, item),
 		});
 	}
@@ -182,7 +193,7 @@ function entriesFor(i18n: I18n, item: FavoriteItem, actions: FavoriteItemActions
 		key: 'remove',
 		group: 3,
 		label: i18n._(REMOVE_FROM_FAVORITES_DESCRIPTOR),
-		icon: <TrashIcon weight="fill" size={20} data-flx="favorites.favorite-item-menu.trash-icon" />,
+		icon: <TrashIcon weight="fill" size={remFromPx(20)} data-flx="favorites.favorite-item-menu.trash-icon" />,
 		danger: true,
 		onClick: () => void FavoriteItemCommands.unfavorite(i18n, item),
 		shortcut: formatKeyHintText(i18n, isApplePlatform() ? {key: 'Backspace', ctrlOrMeta: true} : {key: 'Delete'}),
@@ -267,7 +278,7 @@ export const FavoriteToggleMenuItem = observer(
 				icon={
 					<StarIcon
 						weight={favorite.isFavorited ? 'fill' : 'bold'}
-						size={20}
+						size={remFromPx(20)}
 						data-flx="favorites.favorite-toggle-menu-item.icon"
 					/>
 				}

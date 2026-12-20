@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
+
 export const GUILD_BANNER_DEFAULT_ASPECT_RATIO = 16 / 9;
 const GUILD_BANNER_MAX_VIEWPORT_HEIGHT_FRACTION = 0.3;
 export const GUILD_BANNER_HEADER_GLASS_MAX_OPACITY = 0.72;
@@ -49,7 +51,7 @@ export function resolveGuildBannerHeaderGlassOpacity(scrollTop: number): number 
 	if (scrollTop <= 0) {
 		return 0;
 	}
-	const ramp = (scrollTop / GUILD_BANNER_HEADER_GLASS_DISTANCE) * GUILD_BANNER_HEADER_GLASS_MAX_OPACITY;
+	const ramp = (scrollTop / appZoomPx(GUILD_BANNER_HEADER_GLASS_DISTANCE)) * GUILD_BANNER_HEADER_GLASS_MAX_OPACITY;
 	return Math.min(GUILD_BANNER_HEADER_GLASS_MAX_OPACITY, ramp);
 }
 

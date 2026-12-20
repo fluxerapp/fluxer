@@ -31,6 +31,7 @@ import {
 import * as GuildMemberCommands from '@app/features/member/commands/GuildMemberCommands';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import MemberPendingEdits from '@app/features/member/state/MemberPendingEdits';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import Users from '@app/features/user/state/Users';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
@@ -195,7 +196,7 @@ export const SelfAssignableRolesView: React.FC<SelfAssignableRolesViewProps> = o
 								variant="primary"
 								leftIcon={
 									<PlusIcon
-										size={18}
+										size={remFromPx(18)}
 										weight="bold"
 										data-flx="guild.self-assignable-roles.self-assignable-roles-view.plus-icon"
 									/>
@@ -300,7 +301,7 @@ export const SelfAssignableRolesView: React.FC<SelfAssignableRolesViewProps> = o
 										small={true}
 										leftIcon={
 											<PencilSimpleIcon
-												size={16}
+												size={remFromPx(16)}
 												weight="fill"
 												data-flx="guild.self-assignable-roles.self-assignable-roles-view.pencil-simple-icon"
 											/>

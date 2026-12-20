@@ -15,11 +15,11 @@
 }
 
 .gridViewportCompact .grid {
-	--voice-grid-gap: clamp(6px, 2.4cqh, 10px);
-	--voice-grid-side-padding: clamp(6px, 2cqh, 12px);
-	--voice-grid-vertical-padding: clamp(5px, 1.8cqh, 10px);
-	--voice-grid-min-tile-width: 148px;
-	--voice-grid-min-tile-height: calc(148px * 9 / 16);
+	--voice-grid-gap: clamp(0.375rem, 2.4cqh, 0.625rem);
+	--voice-grid-side-padding: clamp(0.375rem, 2cqh, 0.75rem);
+	--voice-grid-vertical-padding: clamp(0.3125rem, 1.8cqh, 0.625rem);
+	--voice-grid-min-tile-width: 9.25rem;
+	--voice-grid-min-tile-height: calc(9.25rem * 9 / 16);
 }
 
 .gridViewport[data-edge-to-edge='true'] .grid {
@@ -30,11 +30,11 @@
 .grid {
 	--voice-grid-columns: 1;
 	--voice-grid-rows: var(--voice-grid-rows-1);
-	--voice-grid-gap: 12px;
-	--voice-grid-side-padding: 12px;
-	--voice-grid-vertical-padding: 14px;
-	--voice-grid-min-tile-width: 220px;
-	--voice-grid-min-tile-height: calc(220px * 9 / 16);
+	--voice-grid-gap: 0.75rem;
+	--voice-grid-side-padding: 0.75rem;
+	--voice-grid-vertical-padding: 0.875rem;
+	--voice-grid-min-tile-width: 13.75rem;
+	--voice-grid-min-tile-height: calc(13.75rem * 9 / 16);
 	--voice-grid-available-width: max(0px, calc(100cqw - (2 * var(--voice-grid-side-padding))));
 	--voice-grid-available-height: max(0px, calc(100cqh - (2 * var(--voice-grid-vertical-padding))));
 	--voice-grid-column-width: max(
@@ -97,68 +97,68 @@
 }
 
 .grid:has(> :nth-child(6)) {
-	--voice-grid-gap: 10px;
+	--voice-grid-gap: 0.625rem;
 }
 
 .grid:has(> :nth-child(12)) {
-	--voice-grid-gap: 8px;
+	--voice-grid-gap: 0.5rem;
 }
 
 .gridViewportCompact .grid:has(> :nth-child(12)) {
-	--voice-grid-gap: 6px;
+	--voice-grid-gap: 0.375rem;
 }
 
 .grid:has(> :nth-child(24)) {
-	--voice-grid-gap: 6px;
+	--voice-grid-gap: 0.375rem;
 }
 
 .gridViewportCompact .grid:has(> :nth-child(24)) {
-	--voice-grid-gap: 5px;
+	--voice-grid-gap: 0.3125rem;
 }
 
 .grid:has(> :nth-child(40)) {
-	--voice-grid-gap: 4px;
+	--voice-grid-gap: 0.25rem;
 }
 
-@container voice-grid (max-width: 759px) {
+@container voice-grid (max-width: 47.4375rem) {
 	.grid {
-		--voice-grid-side-padding: 8px;
+		--voice-grid-side-padding: 0.5rem;
 	}
 }
 
-@container voice-grid (max-width: 419px) {
+@container voice-grid (max-width: 26.1875rem) {
 	.grid {
-		--voice-grid-side-padding: 6px;
+		--voice-grid-side-padding: 0.375rem;
 	}
 }
 
-@container voice-grid (max-height: 519px) {
+@container voice-grid (max-height: 32.4375rem) {
 	.grid {
-		--voice-grid-vertical-padding: 10px;
+		--voice-grid-vertical-padding: 0.625rem;
 	}
 }
 
-@container voice-grid (max-height: 359px) {
+@container voice-grid (max-height: 22.4375rem) {
 	.grid {
-		--voice-grid-vertical-padding: 8px;
+		--voice-grid-vertical-padding: 0.5rem;
 	}
 }
 
-@container voice-grid (min-width: 520px) and (min-height: 260px) {
+@container voice-grid (min-width: 32.5rem) and (min-height: 16.25rem) {
 	.grid:has(> :nth-child(2)) {
 		--voice-grid-columns: 2;
 		--voice-grid-rows: var(--voice-grid-rows-2);
 	}
 }
 
-@container voice-grid (min-width: 860px) and (min-height: 360px) {
+@container voice-grid (min-width: 53.75rem) and (min-height: 22.5rem) {
 	.grid:has(> :nth-child(5)) {
 		--voice-grid-columns: 3;
 		--voice-grid-rows: var(--voice-grid-rows-3);
 	}
 }
 
-@container voice-grid (min-width: 1180px) and (min-height: 460px) {
+@container voice-grid (min-width: 73.75rem) and (min-height: 28.75rem) {
 	.grid:has(> :nth-child(10)) {
 		--voice-grid-columns: 4;
 		--voice-grid-rows: var(--voice-grid-rows-4);

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {useSearchInputAutofocus} from '@app/features/app/hooks/useSearchInputAutofocus';
 import {useShouldAnimate} from '@app/features/app/hooks/useShouldAnimate';
 import {EmojiPickerCategoryList} from '@app/features/channel/components/emoji_picker/EmojiPickerCategoryList';
@@ -40,7 +39,7 @@ import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {usePremiumUpsellData} from '@app/features/premium/hooks/usePremiumUpsellData';
 import {getPremiumProductName, shouldShowPremiumFeatures} from '@app/features/premium/utils/PremiumUtils';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
-import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
+import {useAppRemScale} from '@app/features/ui/hooks/useAppRemScale';
 import {Plural, Trans, useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 
@@ -143,7 +142,7 @@ export const MobileEmojiPicker = observer(
 			usageHistory,
 		);
 		const showFrequentlyUsedButton = frequentlyUsedEmojis.length > 0 && !normalizedSearchTerm;
-		const zoomLevel = Accessibility.zoomLevel;
+		const remScale = useAppRemScale();
 		const effectiveViewportWidth = useMemo(() => {
 			const candidateWidths = [viewportSize.width, visibleViewportWidth].filter((width) => width > 0);
 			if (candidateWidths.length === 0) {
@@ -152,15 +151,15 @@ export const MobileEmojiPicker = observer(
 			return Math.min(...candidateWidths);
 		}, [viewportSize.width, visibleViewportWidth]);
 		const gridColumns = useMemo(
-			() => getMobileEmojiGridColumns(effectiveViewportWidth),
-			[effectiveViewportWidth, zoomLevel],
+			() => getMobileEmojiGridColumns(effectiveViewportWidth, remScale),
+			[effectiveViewportWidth, remScale],
 		);
 		const gridWidth = useMemo(() => {
 			if (effectiveViewportWidth <= 0) {
 				return undefined;
 			}
-			return Math.max(0, effectiveViewportWidth - 24);
-		}, [effectiveViewportWidth]);
+			return Math.max(0, effectiveViewportWidth - 24 * remScale);
+		}, [effectiveViewportWidth, remScale]);
 		const pickerRows = useVirtualRows(
 			normalizedSearchTerm,
 			renderedEmojis,
@@ -198,7 +197,6 @@ export const MobileEmojiPicker = observer(
 			!normalizedSearchTerm &&
 			lockedEmojiCount > 0;
 
-		const remScale = getAppRemScale();
 		const rowOffsets = useMemo(() => {
 			const rowKinds = pickerRows.map((row): EmojiRowKind => row.type);
 			return buildRowOffsets(rowKinds, {
@@ -206,7 +204,7 @@ export const MobileEmojiPicker = observer(
 				rowHeightPx: EMOJI_ROW_HEIGHT * remScale,
 				sectionGap: 0,
 			});
-		}, [pickerRows, remScale, zoomLevel]);
+		}, [pickerRows, remScale]);
 		const {
 			rowWindow,
 			contentHeight,
@@ -222,7 +220,6 @@ export const MobileEmojiPicker = observer(
 			rowHeightPx: EMOJI_ROW_HEIGHT * remScale,
 			listMetrics,
 			leadRows: 0,
-			zoomLevel,
 		});
 
 		const searchBar = (

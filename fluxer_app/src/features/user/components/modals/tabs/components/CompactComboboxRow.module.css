@@ -98,7 +98,7 @@
 	width: 100%;
 }
 
-@media (max-width: 640px) {
+@container app-viewport (max-width: 40rem) {
 	.row {
 		flex-direction: column;
 		align-items: stretch;

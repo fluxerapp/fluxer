@@ -10,6 +10,7 @@ import {
 import {formatNumber} from '@app/features/i18n/utils/IntlCache';
 import {Combobox, type ComboboxOption} from '@app/features/ui/components/form/FormCombobox';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {getFormattingLocale, getSortedDiscoveryLanguages} from '@app/features/user/utils/LocaleUtils';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -68,7 +69,7 @@ export const DiscoverySearchFilters = observer(function DiscoverySearchFilters({
 		}
 		const animation = animate(surface, {
 			opacity: [0, 1],
-			translateY: [FILTERS_ENTER_TRANSLATE_Y_PX, 0],
+			translateY: [appZoomPx(FILTERS_ENTER_TRANSLATE_Y_PX, surface.ownerDocument), 0],
 			duration: FILTERS_ENTER_DURATION_MS,
 			ease: 'out(3)',
 			onComplete: () => {

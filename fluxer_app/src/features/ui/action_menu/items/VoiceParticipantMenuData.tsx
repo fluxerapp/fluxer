@@ -52,6 +52,7 @@ import {
 	REMOVE_FRIEND_DESCRIPTOR,
 	UNBLOCK_USER_ACTION_DESCRIPTOR,
 } from '@app/features/relationship/utils/RelationshipMessageDescriptors';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {
 	AcceptFriendRequestIcon,
 	AddNoteIcon,
@@ -1228,7 +1229,7 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 				stageActions.push({
 					icon: (
 						<MicrophoneIcon
-							size={16}
+							size={remFromPx(16)}
 							weight="fill"
 							data-flx="ui.action-menu.items.voice-participant-menu-data.groups.stage-invite-icon"
 						/>
@@ -1244,7 +1245,7 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 				stageActions.push({
 					icon: (
 						<MicrophoneStageIcon
-							size={16}
+							size={remFromPx(16)}
 							weight="fill"
 							data-flx="ui.action-menu.items.voice-participant-menu-data.groups.stage-speak-icon"
 						/>
@@ -1260,7 +1261,7 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 				stageActions.push({
 					icon: (
 						<XIcon
-							size={16}
+							size={remFromPx(16)}
 							weight="bold"
 							data-flx="ui.action-menu.items.voice-participant-menu-data.groups.stage-cancel-invite-icon"
 						/>
@@ -1276,7 +1277,7 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 				stageActions.push({
 					icon: (
 						<HeadphonesIcon
-							size={16}
+							size={remFromPx(16)}
 							weight="fill"
 							data-flx="ui.action-menu.items.voice-participant-menu-data.groups.stage-move-to-audience-icon"
 						/>

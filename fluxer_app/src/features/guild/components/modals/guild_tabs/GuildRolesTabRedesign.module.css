@@ -24,7 +24,7 @@
 	padding-bottom: 1.5rem;
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.rightScroller {
 		padding-top: 0;
 	}

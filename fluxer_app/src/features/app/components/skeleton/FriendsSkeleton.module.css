@@ -28,7 +28,7 @@
 	border-bottom: 0.0625rem solid var(--user-area-divider-color);
 }
 
-@media (max-width: 767px) {
+@container app-viewport (max-width: 47.9375rem) {
 	.header {
 		height: var(--layout-header-height-mobile);
 		min-height: var(--layout-header-height-mobile);
@@ -48,7 +48,7 @@
 	flex-shrink: 0;
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.backButton:not(.backButtonMobile) {
 		display: none;
 	}
@@ -246,7 +246,7 @@
 	background-color: var(--background-secondary-lighter);
 }
 
-@media (max-width: 1100px) {
+@container app-viewport (max-width: 68.75rem) {
 	.sidebar {
 		display: none;
 	}

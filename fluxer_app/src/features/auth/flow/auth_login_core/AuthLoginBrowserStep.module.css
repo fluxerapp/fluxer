@@ -203,7 +203,7 @@
 	white-space: nowrap;
 }
 
-@media (max-width: 30rem) {
+@container app-viewport (max-width: 30rem) {
 	.browserInstanceRow {
 		flex-direction: column;
 		align-items: stretch;

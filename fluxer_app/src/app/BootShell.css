@@ -842,7 +842,7 @@ html.platform-native .fluxer-boot-dsb {
 	border-inline-start: var(--skeleton-chrome-border);
 	background-color: var(--background-secondary-lighter);
 }
-@media (max-width: 1100px) {
+@container app-viewport (max-width: 68.75rem) {
 	.fluxer-boot-fr-side {
 		display: none;
 	}
@@ -970,7 +970,7 @@ html.platform-native .fluxer-boot-dsb {
 	overflow: hidden;
 	background-color: var(--background-secondary-lighter);
 }
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.fluxer-boot-chat {
 		grid-template-rows: var(--layout-header-height) minmax(0, 1fr);
 	}
@@ -987,7 +987,7 @@ html.platform-native .fluxer-boot-dsb {
 	background-color: var(--background-secondary-lighter);
 	box-sizing: border-box;
 }
-@media (max-width: 767px) {
+@container app-viewport (max-width: 47.9375rem) {
 	.fluxer-boot-chat-header {
 		height: var(--layout-header-height-mobile);
 		min-height: var(--layout-header-height-mobile);
@@ -1008,7 +1008,7 @@ html.platform-native .fluxer-boot-dsb {
 	flex-shrink: 0;
 	margin-inline-end: var(--channel-header-back-button-gap);
 }
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.fluxer-boot-identity-back-desktop {
 		display: none;
 	}
@@ -1109,7 +1109,7 @@ html.platform-native .fluxer-boot-dsb {
 	padding-inline-end: var(--chat-mobile-horizontal-padding);
 	padding-bottom: calc(var(--messages-bottom-clearance) - var(--message-filler-padding-bottom));
 }
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.fluxer-boot-messages {
 		padding-inline-start: var(--chat-horizontal-padding, var(--chat-horizontal-padding-default));
 		padding-inline-end: var(--chat-horizontal-padding, var(--chat-horizontal-padding-default));
@@ -1140,7 +1140,7 @@ html.platform-native .fluxer-boot-dsb {
 	padding-inline-start: var(--message-compact-horizontal-padding);
 	padding-inline-end: var(--message-compact-horizontal-padding);
 }
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.fluxer-boot-fill {
 		margin-inline-start: calc(-1 * var(--chat-horizontal-padding, var(--chat-horizontal-padding-default)));
 		margin-inline-end: calc(-1 * var(--chat-horizontal-padding, var(--chat-horizontal-padding-default)));
@@ -1610,7 +1610,7 @@ html #fluxer-boot-shell.fluxer-boot-auth[data-mobile='1'] {
 	overflow: hidden;
 	padding: 1.25rem clamp(2rem, 4vw, 2.75rem) clamp(2rem, 4vw, 2.75rem);
 }
-@media (min-width: 55rem) {
+@container app-viewport (min-width: 55rem) {
 	.fluxer-boot-auth-card[data-split='1'] {
 		flex-direction: row;
 		max-width: 50rem;
@@ -1626,7 +1626,7 @@ html #fluxer-boot-shell.fluxer-boot-auth[data-mobile='1'] {
 		padding-top: clamp(2rem, 4vw, 2.75rem);
 	}
 }
-@media (min-width: 55rem) and (max-height: 40rem) {
+@container app-viewport (min-width: 55rem) and (max-height: 40rem) {
 	.fluxer-boot-auth-card[data-split='1'] {
 		min-height: 0;
 	}

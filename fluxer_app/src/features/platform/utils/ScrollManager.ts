@@ -36,6 +36,7 @@ import {
 import {getRemScaleForDocument} from '@app/features/theme/layout/RemFromPx';
 import Dimension from '@app/features/ui/state/Dimension';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {JumpTypes} from '@fluxer/constants/src/JumpConstants';
 import {MAX_MESSAGES_PER_CHANNEL, NEW_MESSAGES_BAR_BUFFER} from '@fluxer/constants/src/LimitConstants';
 import debounce from 'lodash/debounce';
@@ -232,7 +233,17 @@ export class ScrollManager {
 	}
 
 	private jumpGetCentrePadding(): number {
-		return this.props.hasPendingUnreads ? this.layoutGetNewMessageBarBuffer() : MESSAGE_REVEAL_PADDING;
+		return this.props.hasPendingUnreads
+			? this.layoutGetNewMessageBarBuffer()
+			: this.layoutZoomPx(MESSAGE_REVEAL_PADDING);
+	}
+
+	private layoutGetRevealPadding(): number {
+		return this.layoutZoomPx(MESSAGE_REVEAL_PADDING + this.props.extraListPadding);
+	}
+
+	private layoutZoomPx(designPx: number): number {
+		return appZoomPx(designPx, this.ref.current?.getViewportElement()?.ownerDocument);
 	}
 
 	private layoutGetNodeAlignedScrollTop(
@@ -247,7 +258,10 @@ export class ScrollManager {
 		const delta = nodeRect.top - containerRect.top;
 		const nodeOffsetTop = state.scrollTop + delta;
 		if (alignment === 'center') {
-			const centered = nodeOffsetTop - (state.offsetHeight - nodeRect.height) / 2 - CENTRE_ALIGNMENT_LIFT;
+			const centered =
+				nodeOffsetTop -
+				(state.offsetHeight - nodeRect.height) / 2 -
+				appZoomPx(CENTRE_ALIGNMENT_LIFT, scrollerNode.ownerDocument);
 			return Math.min(centered, nodeOffsetTop - padding);
 		}
 		return nodeOffsetTop - padding;
@@ -293,7 +307,7 @@ export class ScrollManager {
 	}
 
 	layoutGetNewMessageBarBuffer(): number {
-		return NEW_MESSAGES_BAR_BUFFER;
+		return this.layoutZoomPx(NEW_MESSAGES_BAR_BUFFER);
 	}
 
 	anchorSetAutomatic(anchor: AnchorData | null): void {
@@ -432,7 +446,7 @@ export class ScrollManager {
 			}
 			this.ref.current?.revealElement({
 				node,
-				padding: MESSAGE_REVEAL_PADDING + this.props.extraListPadding,
+				padding: this.layoutGetRevealPadding(),
 				callback: this.scrollHandle,
 			});
 			if (KeyboardMode.keyboardModeEnabled && this.anchorFocus) {
@@ -1344,7 +1358,7 @@ export class ScrollManager {
 			if (el) {
 				this.ref.current?.revealElement({
 					node: el,
-					padding: MESSAGE_REVEAL_PADDING + this.props.extraListPadding,
+					padding: this.layoutGetRevealPadding(),
 					callback: this.scrollHandle,
 				});
 				return;

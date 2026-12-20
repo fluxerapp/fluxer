@@ -3,6 +3,7 @@
 import styles from '@app/features/channel/components/modals/channel_tabs/ChannelPermissionsTabRedesign.module.css';
 import * as M from '@app/features/channel/components/modals/channel_tabs/channel_permissions_tab/ChannelPermissionMessages';
 import type {OverrideDifference} from '@app/features/channel/components/modals/channel_tabs/channel_permissions_tab/OverrideRules';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import {WarningAlert} from '@app/features/ui/warning_alert/WarningAlert';
 import {useLingui} from '@lingui/react/macro';
@@ -41,7 +42,7 @@ export const SyncWithParentBannerRedesign = observer(function SyncWithParentBann
 			>
 				<CheckCircleIcon
 					weight="fill"
-					size={16}
+					size={remFromPx(16)}
 					aria-hidden={true}
 					data-flx="channel.channel-tabs.channel-permissions-tab.sync-with-parent-banner.synced-icon"
 				/>

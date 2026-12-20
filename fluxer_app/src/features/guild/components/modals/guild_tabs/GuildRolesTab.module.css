@@ -24,7 +24,7 @@
 	padding-bottom: 1.5rem;
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.rightScroller {
 		padding-top: 1.25rem;
 	}
@@ -36,7 +36,7 @@
 	gap: 0.75rem;
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.sectionRow {
 		flex-direction: row;
 		align-items: center;
@@ -84,7 +84,7 @@
 	gap: 1rem;
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.displayRow {
 		flex-direction: row;
 		align-items: flex-start;

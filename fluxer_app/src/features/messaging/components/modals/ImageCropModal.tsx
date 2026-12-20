@@ -10,6 +10,7 @@ import styles from '@app/features/messaging/components/modals/ImageCropModal.mod
 import {resolveDesktopCrossOriginMediaURL} from '@app/features/messaging/utils/DesktopResourceUrl';
 import {formatFileSize} from '@app/features/messaging/utils/FileUtils';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import {Slider} from '@app/features/ui/components/Slider';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
@@ -927,7 +928,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = observer(
 									data-flx="messaging.image-crop-modal.zoom-slider-container.stop-propagation"
 								>
 									<ImageSquareIcon
-										size={12}
+										size={remFromPx(12)}
 										weight="fill"
 										className={styles.zoomIconSmall}
 										data-flx="messaging.image-crop-modal.zoom-icon-small"
@@ -947,7 +948,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = observer(
 										/>
 									</div>
 									<ImageSquareIcon
-										size={24}
+										size={remFromPx(24)}
 										weight="fill"
 										className={styles.zoomIconLarge}
 										data-flx="messaging.image-crop-modal.zoom-icon-large"
@@ -1005,7 +1006,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = observer(
 								data-flx="messaging.image-crop-modal.rotate-button"
 							>
 								<ArrowClockwiseIcon
-									size={24}
+									size={remFromPx(24)}
 									weight="regular"
 									className={styles.rotateIcon}
 									data-flx="messaging.image-crop-modal.rotate-icon"

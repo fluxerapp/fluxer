@@ -76,7 +76,7 @@
 	padding: 0.125rem 0.625rem;
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.channelTag {
 		display: inline-block;
 	}
@@ -101,7 +101,7 @@
 	font-size: 0.75rem;
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.channelTagMobile {
 		display: none;
 	}
@@ -115,7 +115,7 @@
 	transition: transform var(--transition-fast);
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.chevron {
 		height: 1.5rem;
 		width: 1.5rem;
@@ -140,7 +140,7 @@
 	gap: var(--spacing-3);
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.detailsRow {
 		flex-direction: row;
 		align-items: flex-start;
@@ -155,7 +155,7 @@
 	gap: var(--spacing-2);
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.avatarColumn {
 		width: 8rem;
 	}
@@ -191,7 +191,7 @@
 	gap: var(--spacing-3);
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.fieldsRow {
 		flex-direction: row;
 		align-items: flex-start;

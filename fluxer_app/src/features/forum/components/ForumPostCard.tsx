@@ -256,12 +256,12 @@ export const ForumPostCard = observer(({forum, post, grid}: ForumPostCardProps) 
 				/>
 			) : (
 				<div className={styles.cardMediaPlaceholder} data-flx="forum.forum-post-card.card-media-placeholder">
-					<ChatCircleIcon size={32} data-flx="forum.forum-post-card.chat-circle-icon" />
+					<ChatCircleIcon size={remFromPx(32)} data-flx="forum.forum-post-card.chat-circle-icon" />
 				</div>
 			)}
 			{media?.video && (
 				<span className={styles.cardMediaPlay} data-flx="forum.forum-post-card.card-media-play">
-					<PlayIcon size={20} weight="fill" data-flx="forum.forum-post-card.play-icon" />
+					<PlayIcon size={remFromPx(20)} weight="fill" data-flx="forum.forum-post-card.play-icon" />
 				</span>
 			)}
 		</>
@@ -316,7 +316,7 @@ export const ForumPostCard = observer(({forum, post, grid}: ForumPostCardProps) 
 									<div className={styles.cardHeader} data-flx="forum.forum-post-card.card-header">
 										{pinned && (
 											<PushPinSimpleIcon
-												size={16}
+												size={remFromPx(16)}
 												weight="fill"
 												aria-label={i18n._(D.PINNED_DESCRIPTOR)}
 												data-flx="forum.forum-post-card.push-pin-simple-icon"
@@ -366,7 +366,7 @@ export const ForumPostCard = observer(({forum, post, grid}: ForumPostCardProps) 
 										/>
 										{media?.video && (
 											<span className={styles.cardMediaPlay} data-flx="forum.forum-post-card.card-media-play--2">
-												<PlayIcon size={16} weight="fill" data-flx="forum.forum-post-card.play-icon--2" />
+												<PlayIcon size={remFromPx(16)} weight="fill" data-flx="forum.forum-post-card.play-icon--2" />
 											</span>
 										)}
 									</div>

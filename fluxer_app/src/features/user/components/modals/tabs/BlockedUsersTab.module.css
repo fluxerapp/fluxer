@@ -81,7 +81,7 @@
 	height: 1rem;
 }
 
-@media (max-width: 520px) {
+@container app-viewport (max-width: 32.5rem) {
 	.userCard {
 		align-items: flex-start;
 		flex-direction: column;

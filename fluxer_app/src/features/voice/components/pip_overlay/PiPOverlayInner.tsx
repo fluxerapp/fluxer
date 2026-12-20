@@ -8,8 +8,8 @@ import Channels from '@app/features/channel/state/Channels';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
 import {FloatingPaneResizeHandles} from '@app/features/ui/floating_pane';
 import FocusRingScope from '@app/features/ui/focus_ring/FocusRingScope';
-import PiP, {PIP_DEFAULT_WIDTH} from '@app/features/ui/state/PiP';
-import {appZoomClientPoint, getAppZoomViewportSize} from '@app/features/ui/utils/AppZoomUtils';
+import PiP from '@app/features/ui/state/PiP';
+import {appZoomPx, getAppZoomViewportSize} from '@app/features/ui/utils/AppZoomUtils';
 import {canUseWindowFocusedHoverControls} from '@app/features/ui/utils/WindowFocusInteractionGuard';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
@@ -22,8 +22,10 @@ import {
 	clampPiPWidth,
 	computePiPResize,
 	getCornerPositions,
+	getDefaultPiPWidth,
 	getDragBounds,
 	getPiPHeight,
+	getStoredPiPWidth,
 	getTitlebarHeight,
 	INTERACTION_SPRING,
 	type PiPOverlayInnerProps,
@@ -33,6 +35,7 @@ import {
 	type ResizeListeners,
 	type ResizeState,
 	SNAP_SPRING,
+	storePiPWidth,
 } from '@app/features/voice/components/pip_overlay/shared';
 import {useFindTrackRef} from '@app/features/voice/components/pip_overlay/useFindTrackRef';
 import {getStreamKey} from '@app/features/voice/components/StreamKeys';
@@ -160,10 +163,11 @@ const PiPOverlayInnerBase = observer(function PiPOverlayInnerBase({content, room
 	}, [participantUser, content.guildId, content.channelId]);
 	const disconnectLabel = i18n._(VOICE_DISCONNECT_DESCRIPTOR);
 	const channelName = channel?.name ?? '';
+	const zoomLevel = Accessibility.zoomLevel;
 	const [viewportSize, setViewportSize] = useState(getAppZoomViewportSize);
 	const [pipWidth, setPipWidth] = useState(() => {
 		const viewport = getAppZoomViewportSize();
-		return clampPiPWidth(PiP.getWidth(), viewport.width, viewport.height);
+		return clampPiPWidth(getStoredPiPWidth(), viewport.width, viewport.height);
 	});
 	const [resizeEdge, setResizeEdge] = useState<ResizeEdge | null>(null);
 	const [isDragging, setIsDragging] = useState(false);
@@ -255,7 +259,7 @@ const PiPOverlayInnerBase = observer(function PiPOverlayInnerBase({content, room
 		(options: {snapToCornerImmediate?: boolean} = {}) => {
 			const {width: viewportWidth, height: viewportHeight} = getAppZoomViewportSize();
 			const nextTitlebarHeight = getTitlebarHeight();
-			const preferredWidth = isResizingRef.current ? pipWidthRef.current : PiP.getWidth();
+			const preferredWidth = isResizingRef.current ? pipWidthRef.current : getStoredPiPWidth();
 			const clampedWidth = clampPiPWidth(preferredWidth, viewportWidth, viewportHeight);
 			const clampedHeight = getPiPHeight(clampedWidth);
 			const nextBounds = getDragBounds(viewportWidth, viewportHeight, clampedWidth, clampedHeight, nextTitlebarHeight);
@@ -326,7 +330,7 @@ const PiPOverlayInnerBase = observer(function PiPOverlayInnerBase({content, room
 				viewportResizeFrameRef.current = null;
 			}
 		};
-	}, [reconcileGeometry]);
+	}, [reconcileGeometry, zoomLevel]);
 	useLayoutEffect(() => {
 		if (isDraggingRef.current || isResizingRef.current) return;
 		snapToCorner(corner);
@@ -349,7 +353,7 @@ const PiPOverlayInnerBase = observer(function PiPOverlayInnerBase({content, room
 		const state = resizeStateRef.current;
 		if (!state || !pendingMove || state.pointerId !== pendingMove.pointerId) return;
 		const viewport = viewportSizeRef.current;
-		const pointer = appZoomClientPoint(pendingMove.clientX, pendingMove.clientY);
+		const pointer = {x: pendingMove.clientX, y: pendingMove.clientY};
 		const resize = computePiPResize(
 			state,
 			pointer.x,
@@ -398,7 +402,7 @@ const PiPOverlayInnerBase = observer(function PiPOverlayInnerBase({content, room
 			isResizingRef.current = false;
 			setResizeEdge(null);
 			setPipWidth(pipWidthRef.current);
-			PiP.setWidth(pipWidthRef.current);
+			storePiPWidth(pipWidthRef.current);
 			snapToCornerForGeometry(cornerRef.current, pipWidthRef.current, viewportSizeRef.current);
 		},
 		[cancelPendingResizeFrame, cleanupResizeListeners, flushResizePointerMove, snapToCornerForGeometry],
@@ -412,7 +416,7 @@ const PiPOverlayInnerBase = observer(function PiPOverlayInnerBase({content, room
 			stopSnapAnimations();
 			isResizingRef.current = true;
 			setResizeEdge(edge);
-			const pointer = appZoomClientPoint(event.clientX, event.clientY);
+			const pointer = {x: event.clientX, y: event.clientY};
 			resizeStateRef.current = {
 				pointerId: event.pointerId,
 				edge,
@@ -442,7 +446,7 @@ const PiPOverlayInnerBase = observer(function PiPOverlayInnerBase({content, room
 			pipWidthRef.current = nextWidth;
 			widthMV.set(nextWidth);
 			setPipWidth(nextWidth);
-			PiP.setWidth(nextWidth);
+			storePiPWidth(nextWidth);
 			snapToCornerForGeometry(cornerRef.current, nextWidth, viewport, {immediate: true});
 		},
 		[snapToCornerForGeometry, widthMV],
@@ -450,7 +454,7 @@ const PiPOverlayInnerBase = observer(function PiPOverlayInnerBase({content, room
 	const gripCorner = OPPOSITE_CORNER[corner];
 	const handleGripKeyDown = useCallback(
 		(event: React.KeyboardEvent<HTMLButtonElement>) => {
-			const step = event.shiftKey ? PIP_KEYBOARD_LARGE_STEP : PIP_KEYBOARD_STEP;
+			const step = appZoomPx(event.shiftKey ? PIP_KEYBOARD_LARGE_STEP : PIP_KEYBOARD_STEP);
 			const growsRight = gripCorner.endsWith('right');
 			const growsDown = gripCorner.startsWith('bottom');
 			let delta: number;
@@ -479,7 +483,7 @@ const PiPOverlayInnerBase = observer(function PiPOverlayInnerBase({content, room
 	const handleGripDoubleClick = useCallback(
 		(event: React.MouseEvent<HTMLButtonElement>) => {
 			event.stopPropagation();
-			applyWidth(PIP_DEFAULT_WIDTH);
+			applyWidth(getDefaultPiPWidth());
 		},
 		[applyWidth],
 	);
@@ -495,7 +499,7 @@ const PiPOverlayInnerBase = observer(function PiPOverlayInnerBase({content, room
 		pendingDragMoveRef.current = null;
 		const state = dragStateRef.current;
 		if (!state || !pendingMove || state.pointerId !== pendingMove.pointerId) return;
-		const pointer = appZoomClientPoint(pendingMove.clientX, pendingMove.clientY);
+		const pointer = {x: pendingMove.clientX, y: pendingMove.clientY};
 		const deltaX = pointer.x - state.startX;
 		const deltaY = pointer.y - state.startY;
 		if (!state.dragging) {
@@ -595,7 +599,7 @@ const PiPOverlayInnerBase = observer(function PiPOverlayInnerBase({content, room
 			const targetElement = event.target as HTMLElement | null;
 			if (targetElement?.closest('button, [data-pip-no-drag="true"]')) return;
 			cleanupDragListeners();
-			const pointer = appZoomClientPoint(event.clientX, event.clientY);
+			const pointer = {x: event.clientX, y: event.clientY};
 			dragStateRef.current = {
 				pointerId: event.pointerId,
 				startX: pointer.x,

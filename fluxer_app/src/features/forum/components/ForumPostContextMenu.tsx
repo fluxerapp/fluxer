@@ -12,6 +12,7 @@ import {canEditPostTags} from '@app/features/forum/utils/ForumPermissions';
 import {isPinnedPost} from '@app/features/forum/utils/ForumPostList';
 import {Message} from '@app/features/messaging/models/MessagingMessage';
 import {openReportMessageModal} from '@app/features/moderation/utils/ReportActionUtils';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {useThreadMenuData} from '@app/features/threads/hooks/useThreadMenuData';
 import {canPatchThread, isThreadModeratorFor} from '@app/features/threads/utils/ThreadActionRules';
 import {ReportMessageIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
@@ -58,12 +59,12 @@ function useForumPostMenuData(post: Channel, onClose: () => void): Array<MenuGro
 		items.push({
 			icon: pinned ? (
 				<PushPinSimpleSlashIcon
-					size={20}
+					size={remFromPx(20)}
 					data-flx="forum.forum-post-context-menu.use-forum-post-menu-data.push-pin-simple-slash-icon"
 				/>
 			) : (
 				<PushPinSimpleIcon
-					size={20}
+					size={remFromPx(20)}
 					data-flx="forum.forum-post-context-menu.use-forum-post-menu-data.push-pin-simple-icon"
 				/>
 			),
@@ -76,7 +77,7 @@ function useForumPostMenuData(post: Channel, onClose: () => void): Array<MenuGro
 	}
 	if (forum.availableTags.length > 0 && canEditPostTags(post)) {
 		items.push({
-			icon: <TagIcon size={20} data-flx="forum.forum-post-context-menu.use-forum-post-menu-data.tag-icon" />,
+			icon: <TagIcon size={remFromPx(20)} data-flx="forum.forum-post-context-menu.use-forum-post-menu-data.tag-icon" />,
 			label: i18n._(D.EDIT_TAGS_DESCRIPTOR),
 			onClick: () => openForumPostTagsModal(post, onClose),
 		});

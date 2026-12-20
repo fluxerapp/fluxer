@@ -84,7 +84,7 @@ const VirtualRowRenderer: React.FC<VirtualRowRendererProps> = React.memo(
 					className={hasFixedTrack ? `${styles.emojiGrid} ${styles.emojiGridFixedTrack}` : styles.emojiGrid}
 					style={{
 						gridTemplateColumns: hasFixedTrack
-							? `repeat(auto-fill, ${remFromPx(cellTrackWidth)})`
+							? `repeat(${gridColumns}, minmax(0, ${remFromPx(cellTrackWidth)}))`
 							: `repeat(${gridColumns}, minmax(0, 1fr))`,
 						marginInline: gridWidth ? 'auto' : undefined,
 						width: gridWidth ? `${gridWidth}px` : undefined,

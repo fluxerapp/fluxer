@@ -2,6 +2,7 @@
 
 import {PAUSE_DESCRIPTOR, PLAY_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {resolveDesktopCrossOriginMediaURL} from '@app/features/messaging/utils/DesktopResourceUrl';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import styles from '@app/features/voice/components/media_player/AudioPlayer.module.css';
@@ -254,7 +255,7 @@ export function AudioPlayer({
 								data-flx="voice.media-player.audio-player.seek-button.seek-backward"
 							>
 								<ClockCounterClockwiseIcon
-									size={seekButtonSize}
+									size={remFromPx(seekButtonSize)}
 									weight="bold"
 									data-flx="voice.media-player.audio-player.clock-counter-clockwise-icon"
 								/>
@@ -270,9 +271,17 @@ export function AudioPlayer({
 							data-flx="voice.media-player.audio-player.play-button.play-click"
 						>
 							{state.isPlaying ? (
-								<PauseIcon size={playButtonSize} weight="fill" data-flx="voice.media-player.audio-player.pause-icon" />
+								<PauseIcon
+									size={remFromPx(playButtonSize)}
+									weight="fill"
+									data-flx="voice.media-player.audio-player.pause-icon"
+								/>
 							) : (
-								<PlayIcon size={playButtonSize} weight="fill" data-flx="voice.media-player.audio-player.play-icon" />
+								<PlayIcon
+									size={remFromPx(playButtonSize)}
+									weight="fill"
+									data-flx="voice.media-player.audio-player.play-icon"
+								/>
 							)}
 						</button>
 					</FocusRing>
@@ -291,7 +300,7 @@ export function AudioPlayer({
 								data-flx="voice.media-player.audio-player.seek-button.seek-forward"
 							>
 								<ClockClockwiseIcon
-									size={seekButtonSize}
+									size={remFromPx(seekButtonSize)}
 									weight="bold"
 									data-flx="voice.media-player.audio-player.clock-clockwise-icon"
 								/>

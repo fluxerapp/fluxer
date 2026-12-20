@@ -55,6 +55,7 @@ import FavoriteItems, {
 	sortFavoriteItems,
 } from '@app/features/favorites/state/FavoriteItems';
 import {TRY_AGAIN_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import {Checkbox} from '@app/features/ui/checkbox/Checkbox';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
@@ -394,7 +395,7 @@ const ItemRow = observer(
 								onClick={(event) => onMenu(item, event)}
 								data-flx="favorites.settings.row.more"
 							>
-								<DotsThreeIcon weight="bold" size={20} data-flx="favorites.settings.row.more-icon" />
+								<DotsThreeIcon weight="bold" size={remFromPx(20)} data-flx="favorites.settings.row.more-icon" />
 							</button>
 						</FocusRing>
 					)}
@@ -494,7 +495,9 @@ const LibraryToolbar = ({
 					value={query}
 					placeholder={i18n._(SEARCH_FAVORITES_DESCRIPTOR)}
 					aria-label={i18n._(SEARCH_FAVORITES_DESCRIPTOR)}
-					leftIcon={<MagnifyingGlassIcon size={16} weight="bold" data-flx="favorites.settings.toolbar.search-icon" />}
+					leftIcon={
+						<MagnifyingGlassIcon size={remFromPx(16)} weight="bold" data-flx="favorites.settings.toolbar.search-icon" />
+					}
 					onChange={(event) => onQuery(event.target.value)}
 					data-flx="favorites.settings.toolbar.search"
 				/>

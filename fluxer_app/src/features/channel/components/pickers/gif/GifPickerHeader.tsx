@@ -69,7 +69,11 @@ const FavoriteGifsDesktopMenu = observer(({i18n, onClose}: {i18n: I18n; onClose:
 		<MenuGroup data-flx="channel.pickers.gif.gif-picker-header.favorites-menu.open-group">
 			<MenuItem
 				icon={
-					<StarIcon weight="fill" size={20} data-flx="channel.pickers.gif.gif-picker-header.favorites-menu.open-icon" />
+					<StarIcon
+						weight="fill"
+						size={remFromPx(20)}
+						data-flx="channel.pickers.gif.gif-picker-header.favorites-menu.open-icon"
+					/>
 				}
 				onClick={() => {
 					onClose();
@@ -100,7 +104,7 @@ function favoriteGifsSheetGroups(i18n: I18n, onClose: () => void): Array<MenuGro
 					icon: (
 						<StarIcon
 							weight="fill"
-							size={20}
+							size={remFromPx(20)}
 							data-flx="channel.pickers.gif.gif-picker-header.favorites-sheet.open-icon"
 						/>
 					),

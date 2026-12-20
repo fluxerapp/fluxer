@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {useSearchInputAutofocus} from '@app/features/app/hooks/useSearchInputAutofocus';
 import {useShouldAnimate} from '@app/features/app/hooks/useShouldAnimate';
 import styles from '@app/features/channel/components/EmojiPicker.module.css';
@@ -48,7 +47,7 @@ import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {usePremiumUpsellData} from '@app/features/premium/hooks/usePremiumUpsellData';
 import {getPremiumProductName, shouldShowPremiumFeatures} from '@app/features/premium/utils/PremiumUtils';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
-import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
+import {useAppRemScale} from '@app/features/ui/hooks/useAppRemScale';
 import {msg} from '@lingui/core/macro';
 import {Plural, Trans, useLingui} from '@lingui/react/macro';
 import {SmileySadIcon} from '@phosphor-icons/react';
@@ -83,7 +82,11 @@ export const EmojiPicker = observer(
 
 		const scrollerRef = useRef<ScrollerHandle>(null);
 		const {viewportSize, scrollTop, handleScroll, handleResize} = useScrollerViewport(scrollerRef);
-		const gridColumns = useMemo(() => getEmojiGridColumns(viewportSize.width), [viewportSize.width]);
+		const remScale = useAppRemScale();
+		const gridColumns = useMemo(
+			() => getEmojiGridColumns(viewportSize.width, remScale),
+			[viewportSize.width, remScale],
+		);
 		const searchInputRef = useRef<HTMLInputElement>(null);
 		const emojiRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
 		const normalizedSearchTerm = useMemo(() => normalizeEmojiSearchQuery(searchTerm), [searchTerm]);
@@ -182,16 +185,14 @@ export const EmojiPicker = observer(
 			!normalizedSearchTerm &&
 			lockedEmojiCount > 0;
 
-		const zoomLevel = Accessibility.zoomLevel;
-		const remScale = getAppRemScale();
 		const rowOffsets = useMemo(() => {
 			const rowKinds = pickerRows.map((row): EmojiRowKind => row.type);
 			return buildRowOffsets(rowKinds, {
 				headerHeightPx: (PICKER_CATEGORY_HEADER_HEIGHT + PICKER_CATEGORY_HEADER_GAP) * remScale,
 				rowHeightPx: EMOJI_ROW_HEIGHT * remScale,
-				sectionGap: EMOJI_SECTION_GAP,
+				sectionGap: EMOJI_SECTION_GAP * remScale,
 			});
-		}, [pickerRows, remScale, zoomLevel]);
+		}, [pickerRows, remScale]);
 		const {
 			sections,
 			rowIndexes: emojiRowIndexes,
@@ -214,7 +215,6 @@ export const EmojiPicker = observer(
 			rowHeightPx: EMOJI_ROW_HEIGHT * remScale,
 			listMetrics,
 			leadRows: 0,
-			zoomLevel,
 			defaultSelectionKey: normalizedSearchTerm,
 		});
 

@@ -95,6 +95,7 @@ import {
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {AppStorageKey} from '@app/features/platform/state/AppStorageKeys';
 import AppStorage from '@app/features/platform/state/PersistentStorage';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {CheckboxItem, SubMenu} from '@app/features/ui/action_menu/ContextMenu';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
@@ -106,6 +107,7 @@ import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {MenuBottomSheet, type MenuGroupType} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
+import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import {openFavoritesSettings} from '@app/features/user/commands/UserSettingsModalCommands';
 import {isInsideNonDismissingLayer} from '@app/lib/overlay/DismissGuard';
 import type {I18n} from '@lingui/core';
@@ -251,7 +253,7 @@ const CopiesStatusRow = observer(() => {
 			<span className={styles.menuStatusIcon} data-flx="favorites.favorites-collection.copies-status.icon">
 				<Icon
 					weight={busy ? 'bold' : 'fill'}
-					size={18}
+					size={remFromPx(18)}
 					className={clsx(busy && styles.busyIcon)}
 					data-flx="favorites.favorites-collection.copies-status.glyph"
 				/>
@@ -307,7 +309,11 @@ const DesktopPickerMenu = observer(
 				<MenuGroup data-flx="favorites.favorites-collection.menu.add-group">
 					<MenuItem
 						icon={
-							<FileArrowUpIcon weight="fill" size={20} data-flx="favorites.favorites-collection.menu.upload-icon" />
+							<FileArrowUpIcon
+								weight="fill"
+								size={remFromPx(20)}
+								data-flx="favorites.favorites-collection.menu.upload-icon"
+							/>
 						}
 						onClick={() => {
 							onClose();
@@ -318,7 +324,13 @@ const DesktopPickerMenu = observer(
 						{i18n._(UPLOAD_FILES_DESCRIPTOR)}
 					</MenuItem>
 					<MenuItem
-						icon={<LinkIcon weight="bold" size={20} data-flx="favorites.favorites-collection.menu.add-link-icon" />}
+						icon={
+							<LinkIcon
+								weight="bold"
+								size={remFromPx(20)}
+								data-flx="favorites.favorites-collection.menu.add-link-icon"
+							/>
+						}
 						onClick={() => {
 							onClose();
 							openAddFavoriteLinks();
@@ -331,7 +343,11 @@ const DesktopPickerMenu = observer(
 				<MenuGroup data-flx="favorites.favorites-collection.menu.transfer-group">
 					<MenuItem
 						icon={
-							<TrayArrowUpIcon weight="fill" size={20} data-flx="favorites.favorites-collection.menu.export-icon" />
+							<TrayArrowUpIcon
+								weight="fill"
+								size={remFromPx(20)}
+								data-flx="favorites.favorites-collection.menu.export-icon"
+							/>
 						}
 						disabled={FavoriteItems.total === 0}
 						onClick={() => {
@@ -344,7 +360,11 @@ const DesktopPickerMenu = observer(
 					</MenuItem>
 					<MenuItem
 						icon={
-							<TrayArrowDownIcon weight="fill" size={20} data-flx="favorites.favorites-collection.menu.import-icon" />
+							<TrayArrowDownIcon
+								weight="fill"
+								size={remFromPx(20)}
+								data-flx="favorites.favorites-collection.menu.import-icon"
+							/>
 						}
 						onClick={() => {
 							onClose();
@@ -357,7 +377,13 @@ const DesktopPickerMenu = observer(
 				</MenuGroup>
 				<MenuGroup data-flx="favorites.favorites-collection.menu.manage-group">
 					<MenuItem
-						icon={<GearSixIcon weight="fill" size={20} data-flx="favorites.favorites-collection.menu.gear-icon" />}
+						icon={
+							<GearSixIcon
+								weight="fill"
+								size={remFromPx(20)}
+								data-flx="favorites.favorites-collection.menu.gear-icon"
+							/>
+						}
 						onClick={() => {
 							onClose();
 							openFavoritesSettings();
@@ -440,12 +466,24 @@ function touchMenuGroups(
 		{
 			items: [
 				{
-					icon: <FileArrowUpIcon weight="fill" size={20} data-flx="favorites.favorites-collection.sheet.upload-icon" />,
+					icon: (
+						<FileArrowUpIcon
+							weight="fill"
+							size={remFromPx(20)}
+							data-flx="favorites.favorites-collection.sheet.upload-icon"
+						/>
+					),
 					label: i18n._(UPLOAD_FILES_DESCRIPTOR),
 					onClick: close(() => pickAndUploadFavorites(i18n)),
 				},
 				{
-					icon: <LinkIcon weight="bold" size={20} data-flx="favorites.favorites-collection.sheet.add-link-icon" />,
+					icon: (
+						<LinkIcon
+							weight="bold"
+							size={remFromPx(20)}
+							data-flx="favorites.favorites-collection.sheet.add-link-icon"
+						/>
+					),
 					label: i18n._(ADD_FROM_LINKS_DESCRIPTOR),
 					onClick: close(openAddFavoriteLinks),
 				},
@@ -454,14 +492,24 @@ function touchMenuGroups(
 		{
 			items: [
 				{
-					icon: <TrayArrowUpIcon weight="fill" size={20} data-flx="favorites.favorites-collection.sheet.export-icon" />,
+					icon: (
+						<TrayArrowUpIcon
+							weight="fill"
+							size={remFromPx(20)}
+							data-flx="favorites.favorites-collection.sheet.export-icon"
+						/>
+					),
 					label: i18n._(EXPORT_FAVORITES_DESCRIPTOR),
 					disabled: FavoriteItems.total === 0,
 					onClick: close(() => void exportFavorites(i18n, undefined, {progressToast: true})),
 				},
 				{
 					icon: (
-						<TrayArrowDownIcon weight="fill" size={20} data-flx="favorites.favorites-collection.sheet.import-icon" />
+						<TrayArrowDownIcon
+							weight="fill"
+							size={remFromPx(20)}
+							data-flx="favorites.favorites-collection.sheet.import-icon"
+						/>
 					),
 					label: i18n._(IMPORT_FAVORITES_DESCRIPTOR),
 					onClick: close(() => pickAndImportFavorites(i18n, {progressToast: true})),
@@ -471,7 +519,9 @@ function touchMenuGroups(
 		{
 			items: [
 				{
-					icon: <GearSixIcon weight="fill" size={20} data-flx="favorites.favorites-collection.sheet.gear-icon" />,
+					icon: (
+						<GearSixIcon weight="fill" size={remFromPx(20)} data-flx="favorites.favorites-collection.sheet.gear-icon" />
+					),
 					label: i18n._(FAVORITES_SETTINGS_DESCRIPTOR),
 					onClick: close(openFavoritesSettings),
 				},
@@ -714,8 +764,9 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 			}
 			const main = mainRef.current;
 			if (!main) return;
-			const maxTop = main.getBoundingClientRect().height - TAG_EDITOR_PX - 8;
-			const placement = placeBelowTile(main, item.id, TAG_EDITOR_GAP_PX, maxTop) ?? popoverFallback(main);
+			const remScale = getAppRemScale(main.ownerDocument);
+			const maxTop = main.getBoundingClientRect().height - (TAG_EDITOR_PX + 8) * remScale;
+			const placement = placeBelowTile(main, item.id, TAG_EDITOR_GAP_PX * remScale, maxTop) ?? popoverFallback(main);
 			setTagEditor({key: item.renderKey, placement});
 		},
 		[touch],

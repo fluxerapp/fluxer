@@ -23,7 +23,7 @@
 	height: 2.5rem;
 }
 
-@media (max-width: 44rem) {
+@container app-viewport (max-width: 44rem) {
 	.bar {
 		grid-column: 1 / -1;
 		gap: 0.5rem;

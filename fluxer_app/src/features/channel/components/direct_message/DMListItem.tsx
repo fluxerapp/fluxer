@@ -29,6 +29,7 @@ import {getPollSummary} from '@app/features/messaging/utils/PollUtils';
 import {SystemMessageUtils} from '@app/features/messaging/utils/SystemMessageUtils';
 import ReadStates from '@app/features/read_state/state/ReadStates';
 import Relationships from '@app/features/relationship/state/Relationships';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import RollingTypingStore from '@app/features/typing/rolling/RollingTypingStore';
 import {DMContextMenu} from '@app/features/ui/action_menu/DMContextMenu';
 import {GroupDMContextMenu} from '@app/features/ui/action_menu/GroupDMContextMenu';
@@ -223,7 +224,7 @@ const ResolvedDMListItem = observer(function ResolvedDMListItem({
 		}
 	}, [isSelected]);
 	const displayName = ChannelUtils.getDMDisplayName(channel);
-	const animationSettings = {opacity: 1, height: 8};
+	const animationSettings = {opacity: 1, height: remFromPx(8)};
 	const motionSettings = {
 		animate: animationSettings,
 		exit: {opacity: 0},

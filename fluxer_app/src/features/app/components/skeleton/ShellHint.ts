@@ -248,7 +248,7 @@ export function writeShellHint(): void {
 			return;
 		}
 		const mobileBrowser = Platform.isMobileBrowser;
-		const viewportWidth = Window.windowSize.width;
+		const viewportWidth = Window.designSize.width;
 		const mobile = mobileBrowser || viewportWidth < MOBILE_ENABLE_BREAKPOINT_PX;
 		const rail = resolveSkeletonRailProjection(getRememberedSkeletonGuildRailLayout());
 		const dmSidebar = shell.sidebar === SkeletonSidebarVariant.DM ? resolveDMSidebarLayout(mobile) : null;

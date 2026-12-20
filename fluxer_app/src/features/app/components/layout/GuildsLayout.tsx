@@ -111,6 +111,7 @@ import MobileLayout from '@app/features/ui/state/MobileLayout';
 import SidebarPreferences from '@app/features/ui/state/SidebarPreferences';
 import SidebarWidth from '@app/features/ui/state/SidebarWidth';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import * as UserSettingsCommands from '@app/features/user/commands/UserSettingsCommands';
 import StatusPage from '@app/features/user/state/StatusPage';
 import UserGuildSettings from '@app/features/user/state/UserGuildSettings';
@@ -645,8 +646,9 @@ function resolveEstimatedGuildTargetBounds({
 	const bounds = rowBounds.get(targetRow.rowKey);
 	if (bounds == null) return null;
 	if (targetRow.nestedIndex == null) return bounds;
-	const top = Math.min(bounds.bottom, bounds.top + targetRow.nestedIndex * ESTIMATED_GUILD_ROW_HEIGHT);
-	return {top, bottom: Math.min(bounds.bottom, top + ESTIMATED_GUILD_ROW_HEIGHT)};
+	const rowHeight = appZoomPx(ESTIMATED_GUILD_ROW_HEIGHT);
+	const top = Math.min(bounds.bottom, bounds.top + targetRow.nestedIndex * rowHeight);
+	return {top, bottom: Math.min(bounds.bottom, top + rowHeight)};
 }
 
 function resolveGuildTargetBounds({
@@ -865,7 +867,7 @@ function getSelectedGuildNavigationIndex(
 
 function getWheelScrollDeltaY(event: WheelEvent | React.WheelEvent<HTMLDivElement>, viewportHeight: number): number {
 	if (event.deltaMode === DOM_DELTA_LINE) {
-		return event.deltaY * WHEEL_LINE_HEIGHT_PX;
+		return event.deltaY * appZoomPx(WHEEL_LINE_HEIGHT_PX);
 	}
 	if (event.deltaMode === DOM_DELTA_PAGE) {
 		return event.deltaY * viewportHeight;

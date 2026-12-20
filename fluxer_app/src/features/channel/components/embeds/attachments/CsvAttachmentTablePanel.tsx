@@ -15,6 +15,7 @@ import {
 import {COPY_TEXT_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {render} from '@app/features/messaging/components/markdown/renderers';
 import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import markupStyles from '@app/features/theme/styles/Markup.module.css';
 import {CopyButton} from '@app/features/ui/components/CopyButton';
 import {Spinner} from '@app/features/ui/components/Spinner';
@@ -105,7 +106,7 @@ export function CsvAttachmentTablePanel({
 					data-flx="channel.embeds.attachments.csv-attachment-table-panel.preview-error"
 				>
 					<WarningCircleIcon
-						size={16}
+						size={remFromPx(16)}
 						weight="bold"
 						data-flx="channel.embeds.attachments.csv-attachment-table-panel.warning-circle-icon"
 					/>

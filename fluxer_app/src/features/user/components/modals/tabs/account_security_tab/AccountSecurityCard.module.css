@@ -20,7 +20,7 @@
 	padding: var(--spacing-4);
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.header {
 		flex-direction: row;
 		align-items: center;
@@ -78,7 +78,7 @@
 	padding: var(--spacing-3) var(--spacing-4);
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.row {
 		flex-direction: row;
 		align-items: center;

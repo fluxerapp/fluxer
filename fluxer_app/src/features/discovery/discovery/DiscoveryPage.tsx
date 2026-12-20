@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {DiscoveryPageSkeleton, DiscoveryResultsSkeleton} from '@app/features/app/components/skeleton/DiscoverySkeleton';
 import {
 	reportSkeletonDiscoveryGrid,
@@ -18,9 +17,10 @@ import styles from '@app/features/discovery/discovery/DiscoveryPage.module.css';
 import {DiscoverySearchFilters} from '@app/features/discovery/discovery/DiscoverySearchFilters';
 import {DiscoveryMotionKind, DiscoveryTransition} from '@app/features/discovery/discovery/DiscoveryTransition';
 import Discovery from '@app/features/discovery/state/Discovery';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
 import {Spinner} from '@app/features/ui/components/Spinner';
-import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
+import {useAppRemScale} from '@app/features/ui/hooks/useAppRemScale';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {useVirtualizer} from '@tanstack/react-virtual';
@@ -79,18 +79,18 @@ export const DiscoveryPage = observer(function DiscoveryPage() {
 	const [resultsColumnNode, setResultsColumnNode] = useState<HTMLDivElement | null>(null);
 	const [containerWidth, setContainerWidth] = useState(0);
 	const [gridOffsetTop, setGridOffsetTop] = useState(0);
-	const zoomLevel = Accessibility.zoomLevel;
+	const remScale = useAppRemScale();
 	const columns = useMemo(() => {
 		if (containerWidth <= 0) {
 			return 0;
 		}
-		const logicalWidth = containerWidth / getAppRemScale();
+		const logicalWidth = containerWidth / remScale;
 		const columnsThatFit = Math.floor(
 			(logicalWidth + SKELETON_DISCOVERY_GRID_GAP_PX) /
 				(SKELETON_DISCOVERY_MIN_CARD_WIDTH_PX + SKELETON_DISCOVERY_GRID_GAP_PX),
 		);
 		return Math.min(SKELETON_DISCOVERY_MAX_COLUMNS, Math.max(1, columnsThatFit));
-	}, [containerWidth, zoomLevel]);
+	}, [containerWidth, remScale]);
 	const guilds = Discovery.guilds;
 	const loadedCount = Discovery.loadedCount;
 	const searchActive = Discovery.query.length > 0;
@@ -99,7 +99,7 @@ export const DiscoveryPage = observer(function DiscoveryPage() {
 	const virtualizer = useVirtualizer({
 		count: rowCount,
 		getScrollElement: () => scrollerRef.current?.getViewportElement() ?? null,
-		estimateSize: () => SKELETON_DISCOVERY_ESTIMATED_ROW_HEIGHT_PX,
+		estimateSize: () => SKELETON_DISCOVERY_ESTIMATED_ROW_HEIGHT_PX * remScale,
 		overscan: OVERSCAN_ROWS,
 		scrollMargin: gridOffsetTop,
 	});
@@ -186,7 +186,7 @@ export const DiscoveryPage = observer(function DiscoveryPage() {
 	const gridColumnsStyle =
 		columns > 0
 			? `repeat(${columns}, minmax(0, var(--discovery-card-max-width)))`
-			: `repeat(auto-fill, minmax(${SKELETON_DISCOVERY_MIN_CARD_WIDTH_PX}px, var(--discovery-card-max-width)))`;
+			: `repeat(auto-fill, minmax(${remFromPx(SKELETON_DISCOVERY_MIN_CARD_WIDTH_PX)}, var(--discovery-card-max-width)))`;
 	const resultsTransitionKey = searchActive ? 'search' : 'browse';
 	const categoriesSettled = useCategoriesSettledLatch();
 	const resultsSettled = useFirstResultsSettledLatch();

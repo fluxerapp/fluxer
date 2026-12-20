@@ -26,6 +26,6 @@
 	font-weight: 600;
 	text-decoration-line: underline;
 	text-decoration-style: dotted;
-	text-underline-offset: 3px;
+	text-underline-offset: 0.1875rem;
 	cursor: help;
 }

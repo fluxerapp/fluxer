@@ -7,6 +7,7 @@ import {OPERATOR_PASS_NAME, PRODUCT_NAME} from '@app/features/app/config/I18nDis
 import styles from '@app/features/premium/components/operator_pass/checkout/OperatorPassShowcase.module.css';
 import {OPERATOR_PASS_SHOWCASE_SLIDES} from '@app/features/premium/components/operator_pass/checkout/OperatorPassShowcaseSlides';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
+import {useAppZoomPx} from '@app/features/ui/hooks/useAppRemScale';
 import WindowState from '@app/features/window/state/Window';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
@@ -16,6 +17,7 @@ import {observer} from 'mobx-react-lite';
 import {useEffect, useState} from 'react';
 
 const AUTOPLAY_MS = 3500;
+const SLIDE_SHIFT_PX = 12;
 
 const SHOWCASE_LABEL_DESCRIPTOR = msg({
 	message: 'What comes with the {operatorPassName}',
@@ -55,6 +57,7 @@ export const OperatorPassShowcase = observer(function OperatorPassShowcase({
 	const [hovered, setHovered] = useState(false);
 	const [focused, setFocused] = useState(false);
 	const reducedMotion = Accessibility.useReducedMotion;
+	const slideShift = useAppZoomPx(SLIDE_SHIFT_PX);
 	const index = resting ? 0 : chosen;
 	const slide = OPERATOR_PASS_SHOWCASE_SLIDES[index] ?? OPERATOR_PASS_SHOWCASE_SLIDES[0]!;
 	const playing = !resting && !hovered && !focused && !reducedMotion && WindowState.visible;
@@ -99,9 +102,9 @@ export const OperatorPassShowcase = observer(function OperatorPassShowcase({
 					<motion.div
 						key={slide.id}
 						className={styles.slide}
-						initial={reducedMotion ? false : {opacity: 0, y: 12}}
+						initial={reducedMotion ? false : {opacity: 0, y: slideShift}}
 						animate={{opacity: 1, y: 0}}
-						exit={reducedMotion ? {opacity: 0} : {opacity: 0, y: -12}}
+						exit={reducedMotion ? {opacity: 0} : {opacity: 0, y: -slideShift}}
 						transition={transition}
 						aria-roledescription={i18n._(SLIDE_ROLE_DESCRIPTOR)}
 						data-flx="premium.operator-pass-showcase.slide"

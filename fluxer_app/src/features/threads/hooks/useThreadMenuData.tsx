@@ -16,6 +16,7 @@ import {buildChannelLink} from '@app/features/messaging/utils/MessageLinkUtils';
 import Navigation from '@app/features/navigation/state/Navigation';
 import * as ReadStateCommands from '@app/features/read_state/commands/ReadStateCommands';
 import ReadStates from '@app/features/read_state/state/ReadStates';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as ThreadCommands from '@app/features/threads/commands/ThreadCommands';
 import {openThread, openThreadFullView} from '@app/features/threads/commands/ThreadNavigation';
 import {ThreadSettingsModal} from '@app/features/threads/components/ThreadSettingsModal';
@@ -166,7 +167,7 @@ export function useThreadMenuData(thread: Channel, {onClose}: {onClose: () => vo
 	}
 	if (Navigation.channelId !== thread.id) {
 		openItems.push({
-			icon: <ArrowsOutSimpleIcon size={20} data-flx="threads.use-thread-menu-data.full-view-icon" />,
+			icon: <ArrowsOutSimpleIcon size={remFromPx(20)} data-flx="threads.use-thread-menu-data.full-view-icon" />,
 			label: i18n._(D.OPEN_FULL_VIEW_DESCRIPTOR),
 			onClick: () => {
 				openThreadFullView(thread);
@@ -204,7 +205,7 @@ export function useThreadMenuData(thread: Channel, {onClose}: {onClose: () => vo
 	}
 	if (archived ? canUnarchiveThread(thread) : canPatchThread(thread, {archived: true})) {
 		manageItems.push({
-			icon: <ArchiveIcon size={20} data-flx="threads.use-thread-menu-data.archive-icon" />,
+			icon: <ArchiveIcon size={remFromPx(20)} data-flx="threads.use-thread-menu-data.archive-icon" />,
 			label: archived ? i18n._(D.UNARCHIVE_THREAD_DESCRIPTOR) : i18n._(D.ARCHIVE_THREAD_DESCRIPTOR),
 			onClick: () => {
 				run(i18n, () => ThreadCommands.updateThread(thread, {archived: !archived}));
@@ -215,9 +216,9 @@ export function useThreadMenuData(thread: Channel, {onClose}: {onClose: () => vo
 	if (moderator) {
 		manageItems.push({
 			icon: locked ? (
-				<LockSimpleOpenIcon size={20} data-flx="threads.use-thread-menu-data.unlock-icon" />
+				<LockSimpleOpenIcon size={remFromPx(20)} data-flx="threads.use-thread-menu-data.unlock-icon" />
 			) : (
-				<LockSimpleIcon size={20} data-flx="threads.use-thread-menu-data.lock-icon" />
+				<LockSimpleIcon size={remFromPx(20)} data-flx="threads.use-thread-menu-data.lock-icon" />
 			),
 			label: locked ? i18n._(D.UNLOCK_THREAD_DESCRIPTOR) : i18n._(D.LOCK_THREAD_DESCRIPTOR),
 			onClick: () => {
@@ -230,7 +231,7 @@ export function useThreadMenuData(thread: Channel, {onClose}: {onClose: () => vo
 	}
 	if (!joined && canJoinThreadChannel(thread)) {
 		manageItems.push({
-			icon: <SignInIcon size={20} data-flx="threads.use-thread-menu-data.join-icon" />,
+			icon: <SignInIcon size={remFromPx(20)} data-flx="threads.use-thread-menu-data.join-icon" />,
 			label: i18n._(D.JOIN_THREAD_DESCRIPTOR),
 			onClick: () => {
 				run(i18n, () => ThreadCommands.joinThread(thread));

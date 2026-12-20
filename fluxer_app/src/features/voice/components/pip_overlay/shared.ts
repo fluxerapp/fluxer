@@ -15,7 +15,8 @@ import {
 	type ResizeEdge,
 	type ResizeStart,
 } from '@app/features/ui/floating_pane';
-import type {PiPContent} from '@app/features/ui/state/PiP';
+import PiP, {PIP_DEFAULT_WIDTH, type PiPContent} from '@app/features/ui/state/PiP';
+import {appZoomPx, getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import type {SpringOptions} from 'framer-motion';
 import type {Room} from 'livekit-client';
 
@@ -62,12 +63,24 @@ export const pipOverlayLogger = new Logger('PiPOverlay');
 function buildGeometry(viewportWidth: number, viewportHeight: number, titlebarHeight: number): FloatingPaneGeometry {
 	return {
 		viewport: {width: viewportWidth, height: viewportHeight},
-		edgePadding: EDGE_PADDING,
+		edgePadding: appZoomPx(EDGE_PADDING),
 		topInset: titlebarHeight,
 		aspectRatio: PIP_ASPECT_RATIO,
-		minWidth: PIP_MIN_WIDTH,
+		minWidth: appZoomPx(PIP_MIN_WIDTH),
 		maxWidth: Math.min(viewportWidth, viewportHeight * PIP_ASPECT_RATIO) * PIP_MAX_VIEWPORT_FRACTION,
 	};
+}
+
+export function getStoredPiPWidth(): number {
+	return appZoomPx(PiP.getWidth());
+}
+
+export function getDefaultPiPWidth(): number {
+	return appZoomPx(PIP_DEFAULT_WIDTH);
+}
+
+export function storePiPWidth(width: number): void {
+	PiP.setWidth(width / getAppRemScale());
 }
 
 export function getPiPHeight(width: number): number {

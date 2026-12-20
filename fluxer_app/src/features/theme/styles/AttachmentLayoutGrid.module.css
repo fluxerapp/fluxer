@@ -158,7 +158,7 @@
 	overflow: hidden;
 }
 
-@media (max-width: 640px) {
+@container app-viewport (max-width: 40rem) {
 	.twoImageGrid > *,
 	.threeImageGrid > *,
 	.fourImageGrid > *,

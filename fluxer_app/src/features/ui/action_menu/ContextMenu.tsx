@@ -11,6 +11,7 @@ import {
 	MenuSearchRoot,
 } from '@app/features/ui/action_menu/MenuSearch';
 import {Scroller} from '@app/features/ui/components/Scroller';
+import {useAppRemScale} from '@app/features/ui/hooks/useAppRemScale';
 import {PortalHostContext, resolvePortalHost, usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
 import type {ContextMenu as ContextMenuType} from '@app/features/ui/state/ContextMenu';
 import ContextMenuState, {isContextMenuNodeTarget} from '@app/features/ui/state/ContextMenu';
@@ -72,6 +73,17 @@ interface ContextMenuVirtualElement {
 const CONTEXT_MENU_EDGE_PADDING = 12;
 const CONTEXT_MENU_OFFSET = 4;
 const SUBMENU_OFFSET = 10;
+
+function useMenuPositionerSpacing(ownerDocument: Document, sideOffsetPx: number) {
+	const remScale = useAppRemScale(ownerDocument);
+	return useMemo(
+		() => ({
+			sideOffset: sideOffsetPx * remScale,
+			collisionPadding: getBoundaryPadding(ownerDocument, CONTEXT_MENU_EDGE_PADDING * remScale),
+		}),
+		[ownerDocument, sideOffsetPx, remScale],
+	);
+}
 
 export const textValueFromNode = (node: React.ReactNode): string => {
 	if (typeof node === 'string') return node;
@@ -243,6 +255,8 @@ const RootContextMenuInner: React.FC<RootContextMenuProps> = observer(({contextM
 			}
 		}
 	}, []);
+	const positionerDocument = resolveContextMenuPortalHost(contextMenu, portalHost).ownerDocument;
+	const positionerSpacing = useMenuPositionerSpacing(positionerDocument, CONTEXT_MENU_OFFSET);
 
 	if (!isOpen) {
 		return null;
@@ -268,13 +282,10 @@ const RootContextMenuInner: React.FC<RootContextMenuProps> = observer(({contextM
 					anchor={anchor}
 					side={placement.side}
 					align={placement.align}
-					sideOffset={CONTEXT_MENU_OFFSET}
+					sideOffset={positionerSpacing.sideOffset}
 					alignOffset={0}
 					collisionAvoidance={contextMenu.config?.collisionAvoidance}
-					collisionPadding={getBoundaryPadding(
-						resolvedPortalHost?.ownerDocument ?? document,
-						CONTEXT_MENU_EDGE_PADDING,
-					)}
+					collisionPadding={positionerSpacing.collisionPadding}
 					className={styles.contextMenuPositioner}
 					data-flx="ui.action-menu.context-menu.positioner"
 				>
@@ -520,134 +531,138 @@ interface SubMenuProps {
 	onTriggerSelect?: () => void;
 }
 
-export const SubMenu = React.forwardRef<HTMLDivElement, SubMenuProps>(
-	({label, disabled, hint, danger = false, children, render, onTriggerSelect}, forwardedRef) => {
-		const {i18n} = useLingui();
-		const portalHost = usePortalHost();
-		const submenuDepth = useContext(SubMenuDepthContext);
-		const [isOpen, setIsOpen] = useState(false);
-		const portalContainer = submenuDepth === 0 ? resolvePortalHost(portalHost) : undefined;
+export const SubMenu = observer(
+	React.forwardRef<HTMLDivElement, SubMenuProps>(
+		({label, disabled, hint, danger = false, children, render, onTriggerSelect}, forwardedRef) => {
+			const {i18n} = useLingui();
+			const portalHost = usePortalHost();
+			const positionerDocument = portalHost?.ownerDocument ?? document;
+			const positionerSpacing = useMenuPositionerSpacing(positionerDocument, SUBMENU_OFFSET);
+			const submenuDepth = useContext(SubMenuDepthContext);
+			const [isOpen, setIsOpen] = useState(false);
+			const portalContainer = submenuDepth === 0 ? resolvePortalHost(portalHost) : undefined;
 
-		const handleLabelClick = useCallback(
-			(event: React.MouseEvent<HTMLDivElement>) => {
-				if (disabled || !onTriggerSelect) return;
-				const target = event.target as HTMLElement;
-				if (target.closest('[data-submenu-caret="true"]')) {
-					return;
-				}
-				event.preventDefault();
-				event.stopPropagation();
-				onTriggerSelect();
-			},
-			[disabled, onTriggerSelect],
-		);
-
-		const handleLabelKeyDown = useCallback(
-			(event: React.KeyboardEvent<HTMLDivElement>) => {
-				if (disabled || !onTriggerSelect) return;
-				if (isKeyboardActivationKey(event.key)) {
+			const handleLabelClick = useCallback(
+				(event: React.MouseEvent<HTMLDivElement>) => {
+					if (disabled || !onTriggerSelect) return;
+					const target = event.target as HTMLElement;
+					if (target.closest('[data-submenu-caret="true"]')) {
+						return;
+					}
 					event.preventDefault();
 					event.stopPropagation();
 					onTriggerSelect();
-				}
-			},
-			[disabled, onTriggerSelect],
-		);
+				},
+				[disabled, onTriggerSelect],
+			);
 
-		return (
-			<BaseContextMenu.SubmenuRoot
-				open={isOpen}
-				onOpenChange={setIsOpen}
-				data-flx="ui.action-menu.context-menu.sub-menu.base-context-menu-submenu-root"
-			>
-				<BaseContextMenu.SubmenuTrigger
-					ref={forwardedRef}
-					disabled={disabled}
-					openOnHover
-					className={clsx(styles.item, {
-						[styles.disabled]: disabled,
-						[styles.danger]: danger,
-					})}
-					label={label}
-					data-flx="ui.action-menu.context-menu.sub-menu.trigger"
+			const handleLabelKeyDown = useCallback(
+				(event: React.KeyboardEvent<HTMLDivElement>) => {
+					if (disabled || !onTriggerSelect) return;
+					if (isKeyboardActivationKey(event.key)) {
+						event.preventDefault();
+						event.stopPropagation();
+						onTriggerSelect();
+					}
+				},
+				[disabled, onTriggerSelect],
+			);
+
+			return (
+				<BaseContextMenu.SubmenuRoot
+					open={isOpen}
+					onOpenChange={setIsOpen}
+					data-flx="ui.action-menu.context-menu.sub-menu.base-context-menu-submenu-root"
 				>
-					<div
-						className={styles.itemLabelContainer}
-						onClick={handleLabelClick}
-						onKeyDown={handleLabelKeyDown}
-						role="button"
-						tabIndex={-1}
-						data-flx="ui.action-menu.context-menu.sub-menu.item-label-container"
+					<BaseContextMenu.SubmenuTrigger
+						ref={forwardedRef}
+						disabled={disabled}
+						openOnHover
+						className={clsx(styles.item, {
+							[styles.disabled]: disabled,
+							[styles.danger]: danger,
+						})}
+						label={label}
+						data-flx="ui.action-menu.context-menu.sub-menu.trigger"
 					>
-						<div className={styles.itemLabelText} data-flx="ui.action-menu.context-menu.sub-menu.item-label-text">
-							{label}
-						</div>
-						{hint && (
-							<div className={styles.itemHint} data-flx="ui.action-menu.context-menu.sub-menu.item-hint">
-								{hint}
-							</div>
-						)}
-					</div>
-					<svg
-						className={styles.submenuCaret}
-						width="16"
-						height="16"
-						viewBox="0 0 256 256"
-						aria-hidden="true"
-						data-submenu-caret="true"
-						data-flx="ui.action-menu.context-menu.sub-menu.submenu-caret"
-					>
-						<path
-							fill="currentColor"
-							d="M184.49 136.49l-80 80a12 12 0 0 1-17-17L159 128L87.51 56.49a12 12 0 1 1 17-17l80 80a12 12 0 0 1-.02 17"
-							data-flx="ui.action-menu.context-menu.sub-menu.path"
-						/>
-					</svg>
-				</BaseContextMenu.SubmenuTrigger>
-				<BaseContextMenu.Portal container={portalContainer} data-flx="ui.action-menu.context-menu.sub-menu.portal">
-					<BaseContextMenu.Positioner
-						sideOffset={SUBMENU_OFFSET}
-						className={styles.contextMenuPositioner}
-						collisionPadding={getBoundaryPadding(portalHost?.ownerDocument ?? document, CONTEXT_MENU_EDGE_PADDING)}
-						data-flx="ui.action-menu.context-menu.sub-menu.positioner"
-					>
-						<BaseContextMenu.Popup
-							finalFocus={false}
-							aria-label={i18n._(SUBMENU_DESCRIPTOR)}
-							className={styles.submenuPopover}
-							onMouseMoveCapture={stopHoverEventWhenWindowCannotUseHover}
-							onMouseOverCapture={stopHoverEventWhenWindowCannotUseHover}
-							onPointerMoveCapture={stopHoverEventWhenWindowCannotUseHover}
-							onPointerOverCapture={stopHoverEventWhenWindowCannotUseHover}
-							data-flx="ui.action-menu.context-menu.sub-menu.popup"
+						<div
+							className={styles.itemLabelContainer}
+							onClick={handleLabelClick}
+							onKeyDown={handleLabelKeyDown}
+							role="button"
+							tabIndex={-1}
+							data-flx="ui.action-menu.context-menu.sub-menu.item-label-container"
 						>
-							{isOpen ? (
-								<SubMenuDepthContext.Provider value={submenuDepth + 1}>
-									<Scroller
-										className={styles.submenuScroller}
-										contentClassName={styles.menuScrollerContent}
-										overflow="auto"
-										fade={false}
-										key={`context-submenu-scroller-${label}`}
-										data-flx="ui.action-menu.context-menu.sub-menu.submenu-scroller"
-									>
-										{render ? (
-											<ReactiveMenuContent
-												render={render}
-												data-flx="ui.action-menu.context-menu.sub-menu.reactive-menu-content"
-											/>
-										) : (
-											children
-										)}
-									</Scroller>
-								</SubMenuDepthContext.Provider>
-							) : null}
-						</BaseContextMenu.Popup>
-					</BaseContextMenu.Positioner>
-				</BaseContextMenu.Portal>
-			</BaseContextMenu.SubmenuRoot>
-		);
-	},
+							<div className={styles.itemLabelText} data-flx="ui.action-menu.context-menu.sub-menu.item-label-text">
+								{label}
+							</div>
+							{hint && (
+								<div className={styles.itemHint} data-flx="ui.action-menu.context-menu.sub-menu.item-hint">
+									{hint}
+								</div>
+							)}
+						</div>
+						<svg
+							className={styles.submenuCaret}
+							width="16"
+							height="16"
+							viewBox="0 0 256 256"
+							aria-hidden="true"
+							data-submenu-caret="true"
+							data-flx="ui.action-menu.context-menu.sub-menu.submenu-caret"
+						>
+							<path
+								fill="currentColor"
+								d="M184.49 136.49l-80 80a12 12 0 0 1-17-17L159 128L87.51 56.49a12 12 0 1 1 17-17l80 80a12 12 0 0 1-.02 17"
+								data-flx="ui.action-menu.context-menu.sub-menu.path"
+							/>
+						</svg>
+					</BaseContextMenu.SubmenuTrigger>
+					<BaseContextMenu.Portal container={portalContainer} data-flx="ui.action-menu.context-menu.sub-menu.portal">
+						<BaseContextMenu.Positioner
+							sideOffset={positionerSpacing.sideOffset}
+							className={styles.contextMenuPositioner}
+							collisionPadding={positionerSpacing.collisionPadding}
+							data-flx="ui.action-menu.context-menu.sub-menu.positioner"
+						>
+							<BaseContextMenu.Popup
+								finalFocus={false}
+								aria-label={i18n._(SUBMENU_DESCRIPTOR)}
+								className={styles.submenuPopover}
+								onMouseMoveCapture={stopHoverEventWhenWindowCannotUseHover}
+								onMouseOverCapture={stopHoverEventWhenWindowCannotUseHover}
+								onPointerMoveCapture={stopHoverEventWhenWindowCannotUseHover}
+								onPointerOverCapture={stopHoverEventWhenWindowCannotUseHover}
+								data-flx="ui.action-menu.context-menu.sub-menu.popup"
+							>
+								{isOpen ? (
+									<SubMenuDepthContext.Provider value={submenuDepth + 1}>
+										<Scroller
+											className={styles.submenuScroller}
+											contentClassName={styles.menuScrollerContent}
+											overflow="auto"
+											fade={false}
+											key={`context-submenu-scroller-${label}`}
+											data-flx="ui.action-menu.context-menu.sub-menu.submenu-scroller"
+										>
+											{render ? (
+												<ReactiveMenuContent
+													render={render}
+													data-flx="ui.action-menu.context-menu.sub-menu.reactive-menu-content"
+												/>
+											) : (
+												children
+											)}
+										</Scroller>
+									</SubMenuDepthContext.Provider>
+								) : null}
+							</BaseContextMenu.Popup>
+						</BaseContextMenu.Positioner>
+					</BaseContextMenu.Portal>
+				</BaseContextMenu.SubmenuRoot>
+			);
+		},
+	),
 );
 
 SubMenu.displayName = 'SubMenu';

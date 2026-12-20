@@ -55,7 +55,7 @@
 	padding-bottom: var(--spacing-3);
 }
 
-@media (max-width: 768px) {
+@container app-viewport (max-width: 48rem) {
 	.loadingSkeletonBlob {
 		border-radius: 0.25rem;
 	}
@@ -129,7 +129,7 @@
 	color: var(--text-tertiary);
 }
 
-@media (max-width: 768px) {
+@container app-viewport (max-width: 48rem) {
 	.gridItem {
 		border-radius: var(--radius-sm);
 	}
@@ -302,7 +302,7 @@
 	}
 }
 
-@media (max-width: 768px) {
+@container app-viewport (max-width: 48rem) {
 	.skeletonItem {
 		border-radius: 0.25rem;
 	}

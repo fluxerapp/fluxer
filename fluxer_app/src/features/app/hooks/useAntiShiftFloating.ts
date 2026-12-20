@@ -3,7 +3,7 @@
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {clamp} from '@app/features/ui/components/slider/SliderMath';
 import type {PopoutResizePositionSession} from '@app/features/ui/popover/PopoutResizePositionContext';
-import {appZoomCssPx, appZoomLayoutPx} from '@app/features/ui/utils/AppZoomUtils';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {getAdaptivePadding} from '@app/features/ui/utils/Positioning';
 import {
 	autoUpdate,
@@ -275,7 +275,9 @@ export function useAntiShiftFloating(target: ReferenceElement | null, options: U
 		setFloatingElement(element);
 	}, []);
 	const [state, setState] = useState<FloatingState>(() => {
-		const {x, y} = target ? getInitialGuess(target, placement, offsetMainAxis, offsetCrossAxis) : {x: -9999, y: -9999};
+		const {x, y} = target
+			? getInitialGuess(target, placement, appZoomPx(offsetMainAxis), appZoomPx(offsetCrossAxis))
+			: {x: -9999, y: -9999};
 		return {x, y, isReady: false, offsetX: 0, offsetY: 0, placement};
 	});
 	const cleanupRef = useRef<(() => void) | null>(null);
@@ -305,10 +307,13 @@ export function useAntiShiftFloating(target: ReferenceElement | null, options: U
 			const ownerWindow = ownerDocument.defaultView;
 			if (ownerWindow == null) return;
 			const adaptivePadding = getAdaptivePadding(ownerWindow);
-			const shiftPadding = Math.max(6, adaptivePadding);
+			const shiftPadding = appZoomPx(Math.max(6, adaptivePadding), ownerDocument);
 			const boundaryPadding = ignoreTitlebarBoundary ? shiftPadding : getBoundaryPadding(ownerDocument, shiftPadding);
 			const middleware: Array<Middleware> = [
-				offset({mainAxis: offsetMainAxis, crossAxis: offsetCrossAxis}),
+				offset({
+					mainAxis: appZoomPx(offsetMainAxis, ownerDocument),
+					crossAxis: appZoomPx(offsetCrossAxis, ownerDocument),
+				}),
 				flip({padding: boundaryPadding}),
 				shift({padding: boundaryPadding, crossAxis: true}),
 			];
@@ -329,8 +334,8 @@ export function useAntiShiftFloating(target: ReferenceElement | null, options: U
 							const maxWidth = Math.max(0, availableWidth);
 							const maxHeight = Math.max(0, availableHeight);
 							Object.assign(elements.floating.style, {
-								maxWidth: appZoomCssPx(maxWidth),
-								maxHeight: appZoomCssPx(maxHeight),
+								maxWidth: `${maxWidth}px`,
+								maxHeight: `${maxHeight}px`,
 								overflowX: 'hidden',
 								overflowY: 'auto',
 								overscrollBehavior: 'contain',
@@ -376,8 +381,8 @@ export function useAntiShiftFloating(target: ReferenceElement | null, options: U
 			manualOffsetRef.current = nextOffset;
 			manualAbsolutePositionRef.current = null;
 			Object.assign(floating.style, {
-				left: appZoomCssPx(safePosition.x),
-				top: appZoomCssPx(safePosition.y),
+				left: `${safePosition.x}px`,
+				top: `${safePosition.y}px`,
 				visibility: 'visible',
 			});
 			setState((prev) => {
@@ -511,8 +516,8 @@ export function useAntiShiftFloating(target: ReferenceElement | null, options: U
 		state,
 		style: {
 			position: 'fixed' as const,
-			left: appZoomLayoutPx(state.x + state.offsetX),
-			top: appZoomLayoutPx(state.y + state.offsetY),
+			left: state.x + state.offsetX,
+			top: state.y + state.offsetY,
 		},
 		updatePosition,
 		beginManualPositioning,

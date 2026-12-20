@@ -10,6 +10,7 @@ import {TimestampWithTooltip} from '@app/features/channel/components/TimestampWi
 import Guilds from '@app/features/guild/state/Guilds';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import {compactMarkdownProps} from '@app/features/theme/layout/MessageLayoutAttributes';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import markupStyles from '@app/features/theme/styles/Markup.module.css';
 import styles from '@app/features/theme/styles/Message.module.css';
 import Users from '@app/features/user/state/Users';
@@ -63,7 +64,11 @@ export const UnknownMessage = observer(() => {
 							/>
 						)}
 						<div className={styles.unknownMessageWarning} data-flx="channel.unknown-message.unknown-message-warning">
-							<WarningCircleIcon size={16} weight="fill" data-flx="channel.unknown-message.warning-circle-icon" />
+							<WarningCircleIcon
+								size={remFromPx(16)}
+								weight="fill"
+								data-flx="channel.unknown-message.warning-circle-icon"
+							/>
 							<span data-flx="channel.unknown-message.span">{updateMessage}</span>
 						</div>
 					</div>
@@ -130,7 +135,11 @@ export const UnknownMessage = observer(() => {
 				</h3>
 				<div className={styles.messageText} data-flx="channel.unknown-message.message-text">
 					<div className={styles.unknownMessageWarning} data-flx="channel.unknown-message.unknown-message-warning--2">
-						<WarningCircleIcon size={16} weight="fill" data-flx="channel.unknown-message.warning-circle-icon--2" />
+						<WarningCircleIcon
+							size={remFromPx(16)}
+							weight="fill"
+							data-flx="channel.unknown-message.warning-circle-icon--2"
+						/>
 						<span data-flx="channel.unknown-message.span--2">{updateMessage}</span>
 					</div>
 				</div>

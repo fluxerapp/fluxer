@@ -2,18 +2,17 @@
 
 import {EMOJIS_PER_ROW} from '@app/features/channel/components/emoji_picker/EmojiPickerConstants';
 import {STICKERS_PER_ROW_MOBILE} from '@app/features/channel/components/sticker_picker/StickerPickerConstants';
-import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 
 const MOBILE_LIST_INLINE_PADDING = 8;
 const MOBILE_EMOJI_MIN_CELL_WIDTH = 32;
 const MOBILE_STICKER_MIN_CELL_WIDTH = 56;
 const MOBILE_STICKER_GAP = 8;
 
-function getAvailableGridWidth(containerWidth: number): number {
+function getAvailableGridWidth(containerWidth: number, remScale: number): number {
 	if (containerWidth <= 0) {
 		return 0;
 	}
-	return Math.max(0, containerWidth / getAppRemScale() - MOBILE_LIST_INLINE_PADDING);
+	return Math.max(0, containerWidth / remScale - MOBILE_LIST_INLINE_PADDING);
 }
 
 function getPreferredGridColumns(params: {
@@ -33,17 +32,17 @@ function getPreferredGridColumns(params: {
 	return Math.max(1, Math.floor((availableWidth + gap) / (minCellWidth + gap)));
 }
 
-export function getMobileEmojiGridColumns(containerWidth: number): number {
+export function getMobileEmojiGridColumns(containerWidth: number, remScale: number): number {
 	return getPreferredGridColumns({
-		availableWidth: getAvailableGridWidth(containerWidth),
+		availableWidth: getAvailableGridWidth(containerWidth, remScale),
 		preferredColumns: EMOJIS_PER_ROW,
 		minCellWidth: MOBILE_EMOJI_MIN_CELL_WIDTH,
 	});
 }
 
-export function getMobileStickerGridColumns(containerWidth: number): number {
+export function getMobileStickerGridColumns(containerWidth: number, remScale: number): number {
 	return getPreferredGridColumns({
-		availableWidth: getAvailableGridWidth(containerWidth),
+		availableWidth: getAvailableGridWidth(containerWidth, remScale),
 		preferredColumns: STICKERS_PER_ROW_MOBILE,
 		minCellWidth: MOBILE_STICKER_MIN_CELL_WIDTH,
 		gap: MOBILE_STICKER_GAP,

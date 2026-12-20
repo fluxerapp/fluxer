@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import styles from '@app/features/ui/components/Slider.module.css';
 import {SliderResetIconButton} from '@app/features/ui/components/slider/SliderResetIconButton';
@@ -40,7 +41,7 @@ export function SliderResetControls({
 								onClick={onReset}
 								leftIcon={
 									<ArrowCounterClockwiseIcon
-										size={14}
+										size={remFromPx(14)}
 										weight="bold"
 										data-flx="ui.slider.slider-reset-controls.arrow-counter-clockwise-icon"
 									/>

@@ -309,7 +309,7 @@
 	}
 }
 
-@media (max-width: 42rem) {
+@container app-viewport (max-width: 42rem) {
 	.root {
 		--tile: clamp(5.75rem, 26vw, 7.5rem);
 		--switcher-column-gap: 1rem;

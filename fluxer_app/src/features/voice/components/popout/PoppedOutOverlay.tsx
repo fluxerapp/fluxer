@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import styles from '@app/features/voice/components/popout/PoppedOutOverlay.module.css';
 import type {PoppedOutOverlayTransition} from '@app/features/voice/components/popout/PoppedOutSurfaceStateMachine';
@@ -100,7 +101,7 @@ export const PoppedOutOverlay: React.FC<PoppedOutOverlayProps> = observer(functi
 			<div className={styles.content} data-flx="voice.popped-out-overlay.content">
 				<span className={styles.iconWrap} data-flx="voice.popped-out-overlay.icon-wrap">
 					<ArrowSquareOutIcon
-						size={isCompact ? OVERLAY_ICON_SIZE_COMPACT : OVERLAY_ICON_SIZE}
+						size={remFromPx(isCompact ? OVERLAY_ICON_SIZE_COMPACT : OVERLAY_ICON_SIZE)}
 						weight="bold"
 						className={styles.icon}
 						data-flx="voice.popped-out-overlay.arrow-square-out-icon"

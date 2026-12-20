@@ -8,6 +8,7 @@ import {
 	selectSteppedCarouselModel,
 	transitionSteppedCarouselSnapshot,
 } from '@app/features/ui/stepped_carousel/SteppedCarouselStateMachine';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {flxElementClassName} from '@app/lib/react';
 import {useDirection} from '@base-ui/react/direction-provider';
 import {AnimatePresence, motion, type Transition, useReducedMotion, type Variants} from 'framer-motion';
@@ -33,10 +34,10 @@ const SLIDE_DISTANCE_PX = 24;
 
 function getSlideOffset(direction: number): number {
 	if (direction > 0) {
-		return SLIDE_DISTANCE_PX;
+		return appZoomPx(SLIDE_DISTANCE_PX);
 	}
 	if (direction < 0) {
-		return -SLIDE_DISTANCE_PX;
+		return -appZoomPx(SLIDE_DISTANCE_PX);
 	}
 	return 0;
 }

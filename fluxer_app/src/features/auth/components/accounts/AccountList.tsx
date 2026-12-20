@@ -177,7 +177,7 @@ const AccountListRow = observer(function AccountListRow({
 		const items: Array<MenuItemType> = [];
 		if (isExpired) {
 			items.push({
-				icon: <SignInIcon size={20} data-flx="auth.accounts.account-list.row.sign-in-again-icon" />,
+				icon: <SignInIcon size={remFromPx(20)} data-flx="auth.accounts.account-list.row.sign-in-again-icon" />,
 				label: i18n._(SIGN_IN_AGAIN_DESCRIPTOR),
 				onClick: () => {
 					onClose();
@@ -187,7 +187,7 @@ const AccountListRow = observer(function AccountListRow({
 		}
 		if (canSignOut) {
 			items.push({
-				icon: <SignOutIcon size={20} data-flx="auth.accounts.account-list.row.sign-out-icon" />,
+				icon: <SignOutIcon size={remFromPx(20)} data-flx="auth.accounts.account-list.row.sign-out-icon" />,
 				label: i18n._(SIGN_OUT_DESCRIPTOR),
 				danger: true,
 				onClick: () => {

@@ -6,6 +6,7 @@ import {MobileOverrideRow} from '@app/features/channel/components/modals/channel
 import {SyncWithParentBanner} from '@app/features/channel/components/modals/channel_tabs/channel_permissions_tab/SyncWithParentBanner';
 import type {PermissionOverwrite} from '@app/features/channel/components/modals/channel_tabs/channel_permissions_tab/shared';
 import type {Channel} from '@app/features/channel/models/Channel';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import type {User} from '@app/features/user/models/User';
 import {type FloatingContext, FloatingFocusManager} from '@floating-ui/react';
@@ -89,7 +90,11 @@ export const MobileOverrideListView: React.FC<MobileOverrideListViewProps> = obs
 							variant="secondary"
 							small={true}
 							leftIcon={
-								<PlusIcon size={18} weight="bold" data-flx="channel.channel-tabs.channel-permissions-tab.plus-icon" />
+								<PlusIcon
+									size={remFromPx(18)}
+									weight="bold"
+									data-flx="channel.channel-tabs.channel-permissions-tab.plus-icon"
+								/>
 							}
 							onClick={() => setIsAddOverrideOpen(!isAddOverrideOpen)}
 							disabled={!canManageChannels || !canManageRoles}

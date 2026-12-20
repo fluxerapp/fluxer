@@ -4,6 +4,7 @@ import {type BrandingAssetState, brandingAssetPolicyKind} from '@app/features/ap
 import styles from '@app/features/app/components/setup/SetupBrandingStep.module.css';
 import type {SetupBrandingAssetKind} from '@app/features/app/components/setup/SetupWizardClient';
 import {formatFileSize} from '@app/features/messaging/utils/FileUtils';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {contrastRatio} from '@app/features/theme/utils/InstanceBrandColors';
 import {Button} from '@app/features/ui/button/Button';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
@@ -442,7 +443,7 @@ export const BrandingAssetField = observer(
 						/>
 					) : (
 						<ImageIcon
-							size={20}
+							size={remFromPx(20)}
 							weight="bold"
 							aria-hidden="true"
 							data-flx="app.setup.setup-branding-step.branding-asset-field.image-icon"
@@ -475,7 +476,7 @@ export const BrandingAssetField = observer(
 							aria-controls={helpId}
 							rightIcon={
 								<CaretDownIcon
-									size={12}
+									size={remFromPx(12)}
 									weight="bold"
 									aria-hidden="true"
 									className={styles.helpToggleIcon}
@@ -521,7 +522,7 @@ export const BrandingAssetField = observer(
 									data-flx="app.setup.setup-branding-step.branding-asset-field.asset-error"
 								>
 									<WarningCircleIcon
-										size={16}
+										size={remFromPx(16)}
 										weight="bold"
 										aria-hidden="true"
 										data-flx="app.setup.setup-branding-step.branding-asset-field.warning-circle-icon"
@@ -536,7 +537,7 @@ export const BrandingAssetField = observer(
 									data-flx="app.setup.setup-branding-step.branding-asset-field.asset-warning"
 								>
 									<WarningCircleIcon
-										size={16}
+										size={remFromPx(16)}
 										weight="bold"
 										aria-hidden="true"
 										data-flx="app.setup.setup-branding-step.branding-asset-field.warning-circle-icon--2"
@@ -558,7 +559,7 @@ export const BrandingAssetField = observer(
 								submitting={asset.reading}
 								leftIcon={
 									<UploadSimpleIcon
-										size={16}
+										size={remFromPx(16)}
 										weight="bold"
 										data-flx="app.setup.setup-branding-step.branding-asset-field.upload-simple-icon"
 									/>
@@ -578,7 +579,7 @@ export const BrandingAssetField = observer(
 									submitting={asset.reading}
 									leftIcon={
 										<ArrowsClockwiseIcon
-											size={16}
+											size={remFromPx(16)}
 											weight="bold"
 											data-flx="app.setup.setup-branding-step.branding-asset-field.arrows-clockwise-icon"
 										/>
@@ -595,7 +596,7 @@ export const BrandingAssetField = observer(
 									disabled={busy}
 									leftIcon={
 										<TrashIcon
-											size={16}
+											size={remFromPx(16)}
 											weight="bold"
 											data-flx="app.setup.setup-branding-step.branding-asset-field.trash-icon"
 										/>

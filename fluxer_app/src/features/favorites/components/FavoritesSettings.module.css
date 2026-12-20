@@ -742,7 +742,7 @@
 	line-height: 1.25rem;
 }
 
-@media (max-width: 40rem) {
+@container app-viewport (max-width: 40rem) {
 	.rowTags {
 		display: none;
 	}

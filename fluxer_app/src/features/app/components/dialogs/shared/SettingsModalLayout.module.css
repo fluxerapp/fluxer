@@ -66,31 +66,31 @@
 	margin: 0 auto;
 }
 
-@media screen and (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.container {
 		--settings-edge-gutter: clamp(1.25rem, calc(var(--modal-layer-width, 100vw) * 0.04), 2rem);
 	}
 }
 
-@media screen and (min-width: 1024px) {
+@container app-viewport (min-width: 64rem) {
 	.container {
 		--settings-edge-gutter: clamp(1.5rem, calc(var(--modal-layer-width, 100vw) * 0.05), 3rem);
 	}
 }
 
-@media screen and (min-width: 1440px) {
+@container app-viewport (min-width: 90rem) {
 	.container {
 		--settings-edge-gutter: clamp(2rem, calc(var(--modal-layer-width, 100vw) * 0.06), 4rem);
 	}
 }
 
-@media screen and (min-width: 1920px) {
+@container app-viewport (min-width: 120rem) {
 	.container {
 		--settings-edge-gutter: clamp(2.5rem, calc(var(--modal-layer-width, 100vw) * 0.07), 5rem);
 	}
 }
 
-@media screen and (min-width: 2560px) {
+@container app-viewport (min-width: 160rem) {
 	.container {
 		--settings-edge-gutter: clamp(3rem, calc(var(--modal-layer-width, 100vw) * 0.08), 6rem);
 	}
@@ -199,25 +199,25 @@
 	max-width: clamp(40rem, 90%, 50rem);
 }
 
-@media screen and (min-width: 1024px) {
+@container app-viewport (min-width: 64rem) {
 	.desktopScrollInner {
 		max-width: clamp(46.25rem, 85%, 60rem);
 	}
 }
 
-@media screen and (min-width: 1440px) {
+@container app-viewport (min-width: 90rem) {
 	.desktopScrollInner {
 		max-width: clamp(51.25rem, 80%, 65rem);
 	}
 }
 
-@media screen and (min-width: 1920px) {
+@container app-viewport (min-width: 120rem) {
 	.desktopScrollInner {
 		max-width: clamp(56.25rem, 75%, 70rem);
 	}
 }
 
-@media screen and (min-width: 2560px) {
+@container app-viewport (min-width: 160rem) {
 	.desktopScrollInner {
 		max-width: clamp(62.5rem, 70%, 75rem);
 	}

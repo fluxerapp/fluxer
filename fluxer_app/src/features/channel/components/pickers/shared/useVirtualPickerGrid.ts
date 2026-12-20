@@ -40,7 +40,6 @@ export function useVirtualPickerGrid<T, R extends {type: string; index: number; 
 	rowHeightPx,
 	listMetrics,
 	leadRows,
-	zoomLevel,
 	defaultSelectionKey,
 }: {
 	rows: ReadonlyArray<R>;
@@ -51,7 +50,6 @@ export function useVirtualPickerGrid<T, R extends {type: string; index: number; 
 	rowHeightPx: number;
 	listMetrics: PickerListMetrics;
 	leadRows: number;
-	zoomLevel: number;
 	defaultSelectionKey?: string;
 }) {
 	const [hovered, setHovered] = useState<T | null>(null),
@@ -75,10 +73,10 @@ export function useVirtualPickerGrid<T, R extends {type: string; index: number; 
 			} else if (row.category != null) categoryRowIndexes.set(row.category, index);
 		}
 		return {itemRows, sections, rowIndexes, rowStarts, categoryRowIndexes};
-	}, [rows, getItems, zoomLevel]);
+	}, [rows, getItems]);
 	const rowWindow = useMemo(
 		() => getRowWindow(rowOffsets, scrollTop - listMetrics.origin, listMetrics.viewportHeight, leadRows),
-		[rowOffsets, scrollTop, listMetrics, leadRows, zoomLevel],
+		[rowOffsets, scrollTop, listMetrics, leadRows],
 	);
 	const handleCategoryClick = useCallback(
 		(category: string) => {

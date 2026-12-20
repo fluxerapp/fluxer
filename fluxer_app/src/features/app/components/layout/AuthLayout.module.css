@@ -239,7 +239,7 @@
 	padding-block-start: 1.25rem;
 }
 
-@media (min-width: 55rem) {
+@container app-viewport (min-width: 55rem) {
 	.cardSplit {
 		flex-direction: row;
 		max-width: 50rem;
@@ -257,7 +257,7 @@
 	}
 }
 
-@media (min-width: 55rem) and (max-height: 40rem) {
+@container app-viewport (min-width: 55rem) and (max-height: 40rem) {
 	.cardSplit {
 		min-height: auto;
 	}
@@ -269,7 +269,7 @@
 	}
 }
 
-@media (max-width: 640px) {
+@container app-viewport (max-width: 40rem) {
 	.cardMotionWrap {
 		padding: 1rem;
 	}
@@ -313,7 +313,7 @@
 	justify-content: center;
 }
 
-@media (min-width: 1600px) {
+@container app-viewport (min-width: 100rem) {
 	.leftSplit.alignLeft {
 		align-items: flex-start;
 		padding-left: clamp(10rem, 18vw, 22rem);

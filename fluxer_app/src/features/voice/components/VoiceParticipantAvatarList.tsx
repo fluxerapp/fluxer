@@ -6,8 +6,9 @@ import {VoiceParticipantContextMenu} from '@app/features/ui/action_menu/VoicePar
 import {AvatarStack} from '@app/features/ui/avatars/AvatarStack';
 import {AvatarWithPresence} from '@app/features/ui/avatars/AvatarWithPresence';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
+import {useAppZoomPx} from '@app/features/ui/hooks/useAppRemScale';
 import {Popout} from '@app/features/ui/popover/PopoverPopout';
-import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {UserProfilePopout} from '@app/features/user/components/popouts/UserProfilePopout';
 import {useUserProfileHoverPreload} from '@app/features/user/hooks/useUserProfileHoverPreload';
 import type {User} from '@app/features/user/models/User';
@@ -136,7 +137,7 @@ function parseLayoutPixelValue(value: string): number | null {
 }
 
 function useResolvedWrappedAvatarGapPx(containerRef: React.RefObject<HTMLElement | null>): number {
-	const [gapPx, setGapPx] = useState(DEFAULT_WRAPPED_AVATAR_GAP_PX);
+	const [gapPx, setGapPx] = useState(() => appZoomPx(DEFAULT_WRAPPED_AVATAR_GAP_PX));
 	const measureGap = useCallback(() => {
 		const container = containerRef.current;
 		if (!container) return;
@@ -567,7 +568,7 @@ export const VoiceParticipantWrappedAvatarList: React.FC<VoiceParticipantWrapped
 			shouldAnimateAvatarChanges,
 		);
 		const gapPx = useResolvedWrappedAvatarGapPx(containerRef);
-		const slotSize = avatarSize * getAppRemScale() + gapPx;
+		const slotSize = useAppZoomPx(avatarSize) + gapPx;
 		const handleContextMenu = useCallback(
 			(event: React.MouseEvent<HTMLElement>, entry: VoiceParticipantAvatarEntry) => {
 				event.preventDefault();

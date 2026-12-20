@@ -15,6 +15,7 @@ import type {GuildRole} from '@app/features/guild/models/GuildRole';
 import RoleMemberCounts from '@app/features/guild/state/RoleMemberCounts';
 import {CANCEL_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {http} from '@app/features/platform/transport/RestTransport';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import {Checkbox} from '@app/features/ui/checkbox/Checkbox';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
@@ -354,7 +355,7 @@ export const RoleMembersPanel = observer(function RoleMembersPanel({
 							variant="secondary"
 							leftIcon={
 								<UserPlusIcon
-									size={16}
+									size={remFromPx(16)}
 									weight="fill"
 									data-flx="guild.guild-tabs.guild-roles-tab.role-members-panel.user-plus-icon"
 								/>
@@ -533,7 +534,7 @@ export const RoleMembersPanel = observer(function RoleMembersPanel({
 											square={true}
 											icon={
 												<XIcon
-													size={16}
+													size={remFromPx(16)}
 													weight="bold"
 													data-flx="guild.guild-tabs.guild-roles-tab.role-members-panel.x-icon"
 												/>

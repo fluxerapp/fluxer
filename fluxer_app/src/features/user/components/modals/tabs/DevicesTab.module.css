@@ -23,7 +23,7 @@
 	background-color: var(--background-secondary);
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.authSession {
 		flex-direction: row;
 		align-items: center;
@@ -110,7 +110,7 @@
 	gap: 0.75rem;
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.authSessionActions {
 		justify-content: flex-end;
 	}

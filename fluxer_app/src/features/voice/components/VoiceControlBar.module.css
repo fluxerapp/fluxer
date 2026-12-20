@@ -385,7 +385,7 @@
 	height: var(--vc-icon-small-size);
 }
 
-@media (max-width: 480px) {
+@container app-viewport (max-width: 30rem) {
 	.container {
 		--vc-button-size: 2.5rem;
 		--vc-button-radius: 0.875rem;
@@ -405,7 +405,7 @@
 	}
 }
 
-@media (max-width: 360px) {
+@container app-viewport (max-width: 22.5rem) {
 	.container {
 		--vc-button-size: 2.25rem;
 		--vc-button-radius: 0.8125rem;

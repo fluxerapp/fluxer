@@ -11,6 +11,7 @@ import {
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {handleMediaPermissionBlocked} from '@app/features/permissions/system/commands/MacPermissionsModalCommands';
 import type {NativePermissionResult} from '@app/features/permissions/system/utils/NativePermissions';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
@@ -693,7 +694,7 @@ const ScreenSharePreviewFooterNotice = observer(() => {
 				className={styles.previewNoticeInfoButton}
 				icon={
 					<InfoIcon
-						size={16}
+						size={remFromPx(16)}
 						weight="bold"
 						data-flx="voice.screen-share-picker-modal.preview-footer-notice.info-icon"
 					/>
@@ -1543,7 +1544,7 @@ const ScreenSharePickerModalLoadedContent = observer(
 					<Button
 						variant="secondary"
 						square
-						icon={<GearIcon size={18} weight="fill" data-flx="voice.screen-share-picker-modal.gear-icon" />}
+						icon={<GearIcon size={remFromPx(18)} weight="fill" data-flx="voice.screen-share-picker-modal.gear-icon" />}
 						aria-label={i18n._(STREAM_SETTINGS_DESCRIPTOR)}
 						onClick={handleSettingsClick}
 						data-flx="voice.screen-share-picker-modal.button.settings-click"

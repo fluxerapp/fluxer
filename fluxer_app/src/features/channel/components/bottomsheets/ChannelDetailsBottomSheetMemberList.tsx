@@ -29,6 +29,7 @@ import * as PermissionUtils from '@app/features/permissions/utils/PermissionUtil
 import RollingTypingStore from '@app/features/typing/rolling/RollingTypingStore';
 import {OwnerCrownIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
 import {StatusAwareAvatar} from '@app/features/ui/components/StatusAwareAvatar';
+import {useAppZoomPx} from '@app/features/ui/hooks/useAppRemScale';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
@@ -353,12 +354,13 @@ const LazyGuildMemberList = observer(
 			}
 			return totalMembers;
 		}, [layouts, totalMembers]);
+		const memberRowHeight = useAppZoomPx(MEMBER_ITEM_HEIGHT);
 		const updateSubscribedRange = useCallback(
 			(scrollTop: number, clientHeight: number) => {
 				const nextRanges = buildMemberListRangeWindow({
 					scrollTop,
 					clientHeight,
-					rowHeight: MEMBER_ITEM_HEIGHT,
+					rowHeight: memberRowHeight,
 					bufferRows: SCROLL_BUFFER_ROWS,
 					overscanPages: SUBSCRIPTION_OVERSCAN_PAGES,
 					totalRows: totalRows > 0 ? totalRows : undefined,
@@ -366,7 +368,7 @@ const LazyGuildMemberList = observer(
 				subscribedRangesRef.current = nextRanges;
 				subscribe(nextRanges);
 			},
-			[subscribe, totalRows],
+			[subscribe, totalRows, memberRowHeight],
 		);
 		useEffect(() => {
 			if (!enabled || memberListUpdatesDisabled || lacksMemberViewPermission) {

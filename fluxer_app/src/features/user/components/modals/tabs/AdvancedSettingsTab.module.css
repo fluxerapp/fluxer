@@ -139,7 +139,7 @@
 	font-size: 0.875rem;
 }
 
-@media screen and (max-width: 767px) {
+@container app-viewport (max-width: 47.9375rem) {
 	.settingRow {
 		grid-template-columns: minmax(0, 1fr);
 		align-items: start;

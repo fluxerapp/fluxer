@@ -50,7 +50,7 @@
 	display: none;
 }
 
-@media (max-width: 480px) {
+@container app-viewport (max-width: 30rem) {
 	.uploadButtonDesktop {
 		display: none;
 	}

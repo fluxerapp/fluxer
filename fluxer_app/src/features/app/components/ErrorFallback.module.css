@@ -65,7 +65,7 @@
 	gap: var(--spacing-3);
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.errorFallbackActions {
 		flex-direction: row;
 	}

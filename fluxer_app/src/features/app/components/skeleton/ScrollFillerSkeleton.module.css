@@ -29,7 +29,7 @@
 	padding-inline-end: var(--message-compact-horizontal-padding);
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.wrapper {
 		margin-inline-start: calc(-1 * var(--chat-horizontal-padding, var(--chat-horizontal-padding-default)));
 		margin-inline-end: calc(-1 * var(--chat-horizontal-padding, var(--chat-horizontal-padding-default)));

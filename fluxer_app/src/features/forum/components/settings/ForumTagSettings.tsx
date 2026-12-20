@@ -6,6 +6,7 @@ import styles from '@app/features/forum/components/Forum.module.css';
 import {ForumEmoji} from '@app/features/forum/components/ForumTagPill';
 import {ForumTagEditModal} from '@app/features/forum/components/settings/ForumTagEditModal';
 import * as D from '@app/features/forum/utils/ForumMessageDescriptors';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -54,7 +55,7 @@ export const ForumTagSettings = observer(({forum}: {forum: Channel}) => {
 							</span>
 							{tag.moderated && (
 								<LockSimpleIcon
-									size={14}
+									size={remFromPx(14)}
 									aria-label={i18n._(D.TAG_MODERATED_DESCRIPTOR)}
 									data-flx="forum.settings.forum-tag-settings.lock-simple-icon"
 								/>
@@ -67,7 +68,10 @@ export const ForumTagSettings = observer(({forum}: {forum: Channel}) => {
 									aria-label={i18n._(D.EDIT_TAG_DESCRIPTOR)}
 									data-flx="forum.settings.forum-tag-settings.icon-button.open-tag-editor"
 								>
-									<PencilSimpleIcon size={16} data-flx="forum.settings.forum-tag-settings.pencil-simple-icon" />
+									<PencilSimpleIcon
+										size={remFromPx(16)}
+										data-flx="forum.settings.forum-tag-settings.pencil-simple-icon"
+									/>
 								</button>
 							</FocusRing>
 						</div>
@@ -78,7 +82,9 @@ export const ForumTagSettings = observer(({forum}: {forum: Channel}) => {
 				<Button
 					small
 					variant="secondary"
-					leftIcon={<PlusIcon size={16} weight="bold" data-flx="forum.settings.forum-tag-settings.plus-icon" />}
+					leftIcon={
+						<PlusIcon size={remFromPx(16)} weight="bold" data-flx="forum.settings.forum-tag-settings.plus-icon" />
+					}
 					disabled={tags.length >= MAX_FORUM_TAGS_PER_CHANNEL}
 					onClick={() => openTagEditor(forum.id, null)}
 					data-flx="forum.settings.forum-tag-settings.button.open-tag-editor"

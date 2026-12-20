@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import Accessibility from '@app/features/accessibility/state/Accessibility';
+import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import styles from '@app/features/voice/components/VoiceGridLayout.module.css';
 import {
 	getVoiceGridRowStyle,
@@ -10,6 +12,7 @@ import type {VoiceGridEntry} from '@app/features/voice/components/VoiceParticipa
 import {VoiceTileGroupContext} from '@app/features/voice/components/VoiceTileGroupContext';
 import {ParticipantContext, TrackRefContext} from '@livekit/components-react';
 import {clsx} from 'clsx';
+import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
@@ -60,7 +63,7 @@ function readElementSize(element: HTMLElement): VoiceGridViewportSize {
 	};
 }
 
-export function VoiceGridLayout({
+export const VoiceGridLayout = observer(function VoiceGridLayout({
 	entries,
 	children,
 	edgeToEdge = false,
@@ -94,6 +97,7 @@ export function VoiceGridLayout({
 		resizeObserver.observe(viewportNode);
 		return () => resizeObserver.disconnect();
 	}, []);
+	const zoomLevel = Accessibility.zoomLevel;
 	const packedMetrics = useMemo(() => {
 		if (!viewportSize) return entries.length;
 		if (viewportSize.width === 0 || viewportSize.height === 0) return entries.length;
@@ -103,8 +107,9 @@ export function VoiceGridLayout({
 			containerHeight: viewportSize.height,
 			compact,
 			edgeToEdge,
+			remScale: getAppRemScale(viewportRef.current?.ownerDocument),
 		});
-	}, [compact, edgeToEdge, entries.length, viewportSize]);
+	}, [compact, edgeToEdge, entries.length, viewportSize, zoomLevel]);
 	const visibleTileCount = typeof packedMetrics === 'number' ? packedMetrics : packedMetrics.visibleTileCount;
 	const visibleEntries = useMemo(() => entries.slice(0, visibleTileCount), [entries, visibleTileCount]);
 	const hiddenTileCount = Math.max(0, entries.length - visibleEntries.length);
@@ -166,4 +171,4 @@ export function VoiceGridLayout({
 			</div>
 		</div>
 	);
-}
+});

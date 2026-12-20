@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import styles from '@app/features/auth/flow/InstanceSelector.module.css';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button, ButtonVariant} from '@app/features/ui/button/Button';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {flxElementClassName} from '@app/lib/react';
@@ -236,7 +237,7 @@ export function InstanceCertificateNotice({
 			>
 				<MessageIcon
 					className={styles.certificateMessageIcon}
-					size={16}
+					size={remFromPx(16)}
 					weight="fill"
 					aria-hidden="true"
 					data-flx="auth.flow.instance-selector.instance-certificate-notice.certificate-message-icon"

@@ -46,14 +46,20 @@ export const CompactVoiceCallPlaceholderView: React.FC<CompactVoiceCallViewProps
 		const isResizable = !isMobile && !fillHeight;
 		const heightKey = channel.id;
 		const callViewId = useMemo(() => `compact-call-view-${heightKey}`, [heightKey]);
-		const compactHeightMin = COMPACT_HEIGHT_MIN;
-		const {compactHeight, maxHeight, isResizing, handleResizePointerDown, handleResizeKeyDown} =
-			useCompactVoiceCallResize({
-				containerRef,
-				heightKey,
-				isResizable,
-				compactHeightMin,
-			});
+		const {
+			compactHeight,
+			compactHeightMin,
+			remScale,
+			maxHeight,
+			isResizing,
+			handleResizePointerDown,
+			handleResizeKeyDown,
+		} = useCompactVoiceCallResize({
+			containerRef,
+			heightKey,
+			isResizable,
+			compactHeightMin: COMPACT_HEIGHT_MIN,
+		});
 		const disconnectedStatusText = i18n._(DISCONNECTED_DESCRIPTOR);
 		const ariaLabel = i18n._(channel.isStage() ? STAGE_CALL_DESCRIPTOR : VOICE_CALL_DESCRIPTOR, {
 			statusText: disconnectedStatusText,
@@ -76,11 +82,12 @@ export const CompactVoiceCallPlaceholderView: React.FC<CompactVoiceCallViewProps
 					resolveCompactAudioAvatarLayoutMetrics({
 						callHeight: compactHeight ?? undefined,
 						hasControlBar,
+						remScale,
 					}),
 				),
 			);
 			return nextStyle;
-		}, [compactHeight, compactHeightMin, hasControlBar, isResizable, maxHeight]);
+		}, [compactHeight, compactHeightMin, hasControlBar, isResizable, maxHeight, remScale]);
 		return (
 			<section
 				id={callViewId}

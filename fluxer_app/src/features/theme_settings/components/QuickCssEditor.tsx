@@ -45,6 +45,7 @@ import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {Input} from '@app/features/ui/components/form/FormInput';
 import {formatKeyHintText} from '@app/features/ui/keybind_hint/KeybindHint';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {closeBrackets, closeBracketsKeymap, completionKeymap} from '@codemirror/autocomplete';
 import {defaultKeymap, history, historyField, historyKeymap, indentWithTab} from '@codemirror/commands';
 import {css} from '@codemirror/lang-css';
@@ -189,18 +190,18 @@ function buildEditorTheme(baseTheme: ThemeBaseKind, fontSize: number): Extension
 				height: '100%',
 				color: 'var(--text-primary)',
 				backgroundColor: 'var(--background-secondary)',
-				fontSize: `${fontSize}px`,
+				fontSize: remFromPx(fontSize),
 			},
 			'.cm-scroller': {
 				fontFamily: 'var(--font-mono, ui-monospace, monospace)',
 				lineHeight: '1.6',
-				padding: '4px 0',
+				padding: '0.25rem 0',
 			},
-			'.cm-content': {caretColor: 'var(--text-primary)', padding: '8px 0'},
+			'.cm-content': {caretColor: 'var(--text-primary)', padding: '0.5rem 0'},
 			'.cm-gutters': {backgroundColor: 'var(--background-secondary)', color: 'var(--qcss-comment)', border: 'none'},
 			'.cm-activeLineGutter': {backgroundColor: 'transparent', color: 'var(--text-primary)'},
 			'.cm-activeLine': {backgroundColor: tint('var(--text-primary)', 4)},
-			'.cm-lineNumbers .cm-gutterElement': {padding: '0 8px 0 16px'},
+			'.cm-lineNumbers .cm-gutterElement': {padding: '0 0.5rem 0 1rem'},
 			'&.cm-focused': {outline: 'none'},
 			'.cm-cursor, .cm-dropCursor': {borderLeftColor: 'var(--text-primary)'},
 			'.cm-placeholder': {color: 'var(--qcss-comment)'},
@@ -222,8 +223,8 @@ function buildEditorTheme(baseTheme: ThemeBaseKind, fontSize: number): Extension
 			'.cm-tooltip': {
 				backgroundColor: 'var(--background-primary)',
 				border: '1px solid var(--background-modifier-accent)',
-				borderRadius: '6px',
-				boxShadow: '0 8px 24px rgba(0, 0, 0, 0.28)',
+				borderRadius: '0.375rem',
+				boxShadow: '0 0.5rem 1.5rem rgba(0, 0, 0, 0.28)',
 				color: 'var(--text-primary)',
 			},
 			'.cm-tooltip-autocomplete > ul > li': {fontFamily: 'var(--font-mono, ui-monospace, monospace)'},
@@ -235,9 +236,9 @@ function buildEditorTheme(baseTheme: ThemeBaseKind, fontSize: number): Extension
 				fontFamily: 'var(--font-sans)',
 				fontStyle: 'normal',
 				opacity: '0.7',
-				marginInlineStart: '12px',
+				marginInlineStart: '0.75rem',
 			},
-			'.cm-completionInfo': {padding: '8px 10px'},
+			'.cm-completionInfo': {padding: '0.5rem 0.625rem'},
 			'.cm-panels': {backgroundColor: 'var(--background-secondary)', color: 'var(--text-primary)'},
 			'.cm-panels.cm-panels-bottom': {borderTop: '1px solid var(--background-modifier-accent)'},
 			'.cm-panels.cm-panels-top': {borderBottom: '1px solid var(--background-modifier-accent)'},
@@ -246,19 +247,19 @@ function buildEditorTheme(baseTheme: ThemeBaseKind, fontSize: number): Extension
 				display: 'flex',
 				flexWrap: 'wrap',
 				alignItems: 'center',
-				gap: '6px 8px',
-				padding: '8px 40px 8px 10px',
+				gap: '0.375rem 0.5rem',
+				padding: '0.5rem 2.5rem 0.5rem 0.625rem',
 			},
 			'.cm-panel.cm-search br': {display: 'none'},
 			'.cm-panel.cm-search [name=close]': {
-				top: '8px',
-				insetInlineEnd: '8px',
-				width: '24px',
-				height: '24px',
-				borderRadius: '4px',
+				top: '0.5rem',
+				insetInlineEnd: '0.5rem',
+				width: '1.5rem',
+				height: '1.5rem',
+				borderRadius: '0.25rem',
 				color: 'var(--text-primary-muted)',
-				fontSize: '18px',
-				lineHeight: '22px',
+				fontSize: '1.125rem',
+				lineHeight: '1.375rem',
 			},
 			'.cm-panel.cm-search [name=close]:hover': {
 				color: 'var(--text-primary)',
@@ -267,51 +268,51 @@ function buildEditorTheme(baseTheme: ThemeBaseKind, fontSize: number): Extension
 			'.cm-panel.cm-search label': {
 				display: 'inline-flex',
 				alignItems: 'center',
-				gap: '4px',
+				gap: '0.25rem',
 				margin: '0',
 				color: 'var(--text-primary-muted)',
 				whiteSpace: 'nowrap',
 				cursor: 'pointer',
 			},
 			'.cm-panel.cm-search input[type=checkbox]': {
-				width: '14px',
-				height: '14px',
+				width: '0.875rem',
+				height: '0.875rem',
 				margin: '0',
 				accentColor: 'var(--brand-primary)',
 			},
 			'.cm-textfield': {
 				flex: '1 1 10rem',
 				minWidth: '0',
-				height: '28px',
+				height: '1.75rem',
 				margin: '0',
-				padding: '0 8px',
+				padding: '0 0.5rem',
 				backgroundColor: 'var(--background-primary)',
 				color: 'var(--text-primary)',
 				border: '1px solid var(--background-modifier-accent)',
-				borderRadius: '6px',
+				borderRadius: '0.375rem',
 				outline: 'none',
 			},
 			'.cm-textfield:focus': {borderColor: 'var(--brand-primary)'},
 			'.cm-button': {
-				height: '28px',
+				height: '1.75rem',
 				margin: '0',
-				padding: '0 10px',
+				padding: '0 0.625rem',
 				backgroundImage: 'none',
 				backgroundColor: 'var(--background-modifier-hover)',
 				color: 'var(--text-primary)',
 				border: 'none',
-				borderRadius: '6px',
+				borderRadius: '0.375rem',
 				cursor: 'pointer',
 			},
 			'.cm-button:hover': {backgroundColor: 'var(--background-modifier-selected)'},
-			'.cm-panel.cm-panel-lint': {padding: '0 0 4px'},
-			'.cm-panel.cm-panel-lint ul': {maxHeight: '160px'},
+			'.cm-panel.cm-panel-lint': {padding: '0 0 0.25rem'},
+			'.cm-panel.cm-panel-lint ul': {maxHeight: '10rem'},
 			'.cm-panel.cm-panel-lint ul::before': {
 				content: 'attr(aria-label)',
 				display: 'block',
 				position: 'sticky',
 				top: '0',
-				padding: '8px 12px 4px',
+				padding: '0.5rem 0.75rem 0.25rem',
 				backgroundColor: 'var(--background-secondary)',
 				fontFamily: 'var(--font-sans)',
 				fontSize: '0.8125rem',
@@ -323,8 +324,8 @@ function buildEditorTheme(baseTheme: ThemeBaseKind, fontSize: number): Extension
 				color: 'var(--text-primary)',
 			},
 			'.cm-panel.cm-panel-lint [name=close]': {
-				top: '6px',
-				insetInlineEnd: '8px',
+				top: '0.375rem',
+				insetInlineEnd: '0.5rem',
 				color: 'var(--text-primary-muted)',
 			},
 			'.cm-diagnostic': {fontFamily: 'var(--font-sans)'},
@@ -333,12 +334,12 @@ function buildEditorTheme(baseTheme: ThemeBaseKind, fontSize: number): Extension
 			'.cm-lintRange-error': {
 				backgroundImage: 'none',
 				textDecoration: 'underline wavy var(--status-danger)',
-				textUnderlineOffset: '3px',
+				textUnderlineOffset: '0.1875rem',
 			},
 			'.cm-lintRange-warning': {
 				backgroundImage: 'none',
 				textDecoration: 'underline wavy var(--status-warning)',
-				textUnderlineOffset: '3px',
+				textUnderlineOffset: '0.1875rem',
 			},
 			'.cm-lintPoint-error:after': {borderBottomColor: 'var(--status-danger)'},
 			'.cm-lintPoint-warning:after': {borderBottomColor: 'var(--status-warning)'},
@@ -868,13 +869,15 @@ const QuickCssEditor: React.FC<QuickCssEditorProps> = observer(
 			);
 		}, [view]);
 
+		const zoomLevel = Accessibility.zoomLevel;
 		useEffect(() => {
 			const root = rootRef.current;
 			if (!root) return;
-			const observer = new ResizeObserver(() => setOutlineBeside(root.clientWidth >= OUTLINE_BESIDE_MIN_WIDTH));
+			const minWidth = appZoomPx(OUTLINE_BESIDE_MIN_WIDTH, root.ownerDocument);
+			const observer = new ResizeObserver(() => setOutlineBeside(root.clientWidth >= minWidth));
 			observer.observe(root);
 			return () => observer.disconnect();
-		}, []);
+		}, [zoomLevel]);
 
 		const outline =
 			outlineOpen && view ? (

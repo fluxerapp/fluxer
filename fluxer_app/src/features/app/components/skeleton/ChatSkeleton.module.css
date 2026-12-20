@@ -23,7 +23,7 @@
 	background-color: var(--background-secondary-lighter);
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.grid {
 		grid-template-rows: var(--layout-header-height) minmax(0, 1fr);
 	}
@@ -41,7 +41,7 @@
 	background-color: var(--background-secondary-lighter);
 }
 
-@media (max-width: 767px) {
+@container app-viewport (max-width: 47.9375rem) {
 	.header {
 		height: var(--layout-header-height-mobile);
 		min-height: var(--layout-header-height-mobile);
@@ -65,7 +65,7 @@
 	margin-inline-end: var(--channel-header-back-button-gap);
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.identityBackDesktop {
 		display: none;
 	}
@@ -185,7 +185,7 @@
 	padding-bottom: calc(var(--messages-bottom-clearance) - var(--message-filler-padding-bottom));
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.messages {
 		padding-inline-start: var(--chat-horizontal-padding, var(--chat-horizontal-padding-default));
 		padding-inline-end: var(--chat-horizontal-padding, var(--chat-horizontal-padding-default));

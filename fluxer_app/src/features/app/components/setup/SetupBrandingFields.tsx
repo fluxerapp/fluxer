@@ -17,6 +17,7 @@ import type {SetupBrandingAssetKind} from '@app/features/app/components/setup/Se
 import {useMergeRefs} from '@app/features/app/hooks/useMergeRefs';
 import {getLocaleDirection} from '@app/features/i18n/utils/LocaleDirection';
 import {formatFileSize} from '@app/features/messaging/utils/FileUtils';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {int2hex} from '@app/features/theme/utils/ColorUtils';
 import {contrastRatio, resolveThemeSurface} from '@app/features/theme/utils/InstanceBrandColors';
 import {Button} from '@app/features/ui/button/Button';
@@ -283,7 +284,7 @@ const ThemeColorSection = observer(({themeColor, disabled, onChange, targetHandl
 								>
 									{selected && (
 										<CheckIcon
-											size={14}
+											size={remFromPx(14)}
 											weight="bold"
 											aria-hidden="true"
 											color={contrastRatio(colorChannels(preset), [255, 255, 255]) >= 3 ? '#fff' : '#000'}
@@ -316,14 +317,14 @@ const ThemeColorSection = observer(({themeColor, disabled, onChange, targetHandl
 				>
 					{note.tone === 'warning' ? (
 						<WarningCircleIcon
-							size={16}
+							size={remFromPx(16)}
 							weight="bold"
 							aria-hidden="true"
 							data-flx="app.setup.setup-branding-step.theme-color-section.warning-circle-icon"
 						/>
 					) : (
 						<InfoIcon
-							size={16}
+							size={remFromPx(16)}
 							weight="bold"
 							aria-hidden="true"
 							data-flx="app.setup.setup-branding-step.theme-color-section.info-icon"
@@ -503,7 +504,7 @@ export const BrandingFields = observer(
 							data-flx="app.setup.setup-branding-step.branding-step.step-error"
 						>
 							<WarningCircleIcon
-								size={16}
+								size={remFromPx(16)}
 								weight="bold"
 								aria-hidden="true"
 								data-flx="app.setup.setup-branding-step.branding-step.step-error-icon"

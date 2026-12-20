@@ -10,6 +10,7 @@ import {
 	type ScrollbarThumbState,
 	setAxisScrollPosition,
 } from '@app/features/ui/scroller/ScrollerMath';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {type PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState} from 'react';
 
 type ScrollOverflow = 'scroll' | 'auto' | 'hidden';
@@ -162,7 +163,12 @@ export function useScrollerThumb({
 		}
 		const metrics = getAxisScrollMetrics(scrollElement, orientation);
 		const forceTrack = overflow === 'scroll';
-		const nextThumbState = calculateThumbState(metrics, minThumbSize, forceTrack, getTrackElementSize());
+		const nextThumbState = calculateThumbState(
+			metrics,
+			appZoomPx(minThumbSize, scrollElement.ownerDocument),
+			forceTrack,
+			getTrackElementSize(),
+		);
 		setThumbStateIfChanged(nextThumbState);
 	}, [getTrackElementSize, minThumbSize, orientation, overflow, scrollRef, setThumbStateIfChanged, showTrack]);
 	const setTrackElement = useCallback(

@@ -32,6 +32,7 @@ import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import LayerManager from '@app/features/ui/state/LayerManager';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {QuickSwitcherResultTypes} from '@fluxer/constants/src/QuickSwitcherConstants';
 import {msg, ph} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
@@ -389,7 +390,7 @@ const QuickSwitcherModalComponent: React.FC = observer(() => {
 		}
 		const node = document.getElementById(getQuickSwitcherOptionId(listboxId, selectedIndex));
 		if (node) {
-			scroller.revealElement({node, padding: SELECTED_ROW_SCROLL_PADDING});
+			scroller.revealElement({node, padding: appZoomPx(SELECTED_ROW_SCROLL_PADDING, node.ownerDocument)});
 		}
 	}, [isKeyboardNavigating, listboxId, query, results, selectedIndex]);
 	const sections = useMemo(() => createSections(results), [results]);

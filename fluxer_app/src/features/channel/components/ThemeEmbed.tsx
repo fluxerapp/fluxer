@@ -12,6 +12,7 @@ import {
 import cardStyles from '@app/features/messaging/components/embeds/embed_card/EmbedCard.module.css';
 import * as ThemeCommands from '@app/features/theme/commands/ThemeCommands';
 import {useThemeExists} from '@app/features/theme/hooks/useThemeExists';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
@@ -67,7 +68,7 @@ export const ThemeEmbed = observer(function ThemeEmbed({themeId}: ThemeEmbedProp
 			icon={
 				<div className={`${styles.iconCircle} ${styles.iconCircleActive}`} data-flx="channel.theme-embed.icon-circle">
 					<PaletteIcon
-						size={24}
+						size={remFromPx(24)}
 						weight="bold"
 						className={styles.iconOnBrand}
 						data-flx="channel.theme-embed.icon-on-brand"

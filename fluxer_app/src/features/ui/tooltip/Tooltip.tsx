@@ -25,7 +25,7 @@ import {
 	tooltipSnapshotsAreEquivalent,
 	transitionTooltipSnapshot,
 } from '@app/features/ui/tooltip/TooltipStateMachine';
-import {appZoomCssPx, appZoomLayoutPx, getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {toDocumentPlacement} from '@app/features/ui/utils/DocumentPlacement';
 import {getReducedMotionProps, TOOLTIP_MOTION} from '@app/features/ui/utils/ReducedMotionAnimation';
 import {
@@ -47,6 +47,7 @@ export type TooltipPosition = 'top' | 'left' | 'right' | 'bottom';
 type TooltipType = 'normal' | 'error';
 
 const HOVER_VERIFY_INTERVAL_MS = 100;
+const TOOLTIP_EDGE_PADDING_PX = 8;
 
 const TOOLTIP_AUTO_UPDATE_OPTIONS = {
 	ancestorScroll: false,
@@ -183,12 +184,12 @@ const TooltipContainer = React.forwardRef<
 	const arrowStyle: React.CSSProperties = {};
 	if (position === 'top' || position === 'bottom') {
 		if (arrowX != null) {
-			arrowStyle.left = appZoomCssPx(arrowX);
+			arrowStyle.left = `${arrowX}px`;
 			arrowStyle.marginLeft = 0;
 		}
 	} else {
 		if (arrowY != null) {
-			arrowStyle.top = appZoomCssPx(arrowY);
+			arrowStyle.top = `${arrowY}px`;
 			arrowStyle.marginTop = 0;
 		}
 	}
@@ -423,10 +424,14 @@ export const Tooltip = observer(
 				const overflowBoundary = getFullscreenOverflowBoundary(target);
 				const boundaryOptions = overflowBoundary ? {boundary: overflowBoundary} : undefined;
 				const titlebarInset = overflowBoundary ? 0 : getTitlebarInset(target);
+				const edgePadding = appZoomPx(TOOLTIP_EDGE_PADDING_PX, target.ownerDocument);
 				const middleware = [
-					offset(padding * getAppRemScale(target.ownerDocument) + nudge),
+					offset(appZoomPx(padding + nudge, target.ownerDocument)),
 					flip({...boundaryOptions, padding: {top: titlebarInset}}),
-					shift({...boundaryOptions, padding: {top: titlebarInset + 8, right: 8, bottom: 8, left: 8}}),
+					shift({
+						...boundaryOptions,
+						padding: {top: titlebarInset + edgePadding, right: edgePadding, bottom: edgePadding, left: edgePadding},
+					}),
 					...(arrowRef.current ? [arrow({element: arrowRef.current})] : []),
 				];
 				const {x, y, placement, middlewareData} = await computePosition(target, tooltip, {
@@ -461,7 +466,7 @@ export const Tooltip = observer(
 						? next
 						: prev;
 				});
-				Object.assign(tooltip.style, {left: appZoomCssPx(x), top: appZoomCssPx(y)} as CSSStyleDeclaration);
+				Object.assign(tooltip.style, {left: `${x}px`, top: `${y}px`} as CSSStyleDeclaration);
 			} catch (error) {
 				logger.error('Error positioning tooltip:', error);
 				if (tooltipRef.current) {
@@ -826,8 +831,8 @@ export const Tooltip = observer(
 								}}
 								style={{
 									position: 'fixed',
-									left: appZoomLayoutPx(tooltipState.x),
-									top: appZoomLayoutPx(tooltipState.y),
+									left: tooltipState.x,
+									top: tooltipState.y,
 									zIndex: 'var(--z-index-tooltip)',
 									visibility: tooltipState.isReady ? 'visible' : 'hidden',
 									pointerEvents: 'none',

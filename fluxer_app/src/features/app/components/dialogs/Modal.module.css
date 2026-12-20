@@ -200,7 +200,7 @@
 	isolation: isolate;
 }
 
-@media screen and (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.layer.layerFullscreen {
 		--fullscreen-pad-y: clamp(0.75rem, 2vh, 1.5rem);
 		--fullscreen-pad-x: clamp(1.5rem, calc(var(--modal-layer-width) * 0.04), 4rem);
@@ -208,7 +208,7 @@
 	}
 }
 
-@media screen and (min-width: 1024px) {
+@container app-viewport (min-width: 64rem) {
 	.layer.layerFullscreen {
 		--fullscreen-pad-y: clamp(1rem, 2.5vh, 2rem);
 		--fullscreen-pad-x: clamp(2rem, calc(var(--modal-layer-width) * 0.06), 6rem);
@@ -216,7 +216,7 @@
 	}
 }
 
-@media screen and (min-width: 1440px) {
+@container app-viewport (min-width: 90rem) {
 	.layer.layerFullscreen {
 		--fullscreen-pad-y: clamp(1.25rem, 3vh, 2.5rem);
 		--fullscreen-pad-x: clamp(3rem, calc(var(--modal-layer-width) * 0.08), 8rem);
@@ -224,7 +224,7 @@
 	}
 }
 
-@media screen and (min-width: 1920px) {
+@container app-viewport (min-width: 120rem) {
 	.layer.layerFullscreen {
 		--fullscreen-pad-y: clamp(1.5rem, 3.5vh, 3rem);
 		--fullscreen-pad-x: clamp(4rem, calc(var(--modal-layer-width) * 0.1), 12.5rem);
@@ -232,7 +232,7 @@
 	}
 }
 
-@media screen and (min-width: 2560px) {
+@container app-viewport (min-width: 160rem) {
 	.layer.layerFullscreen {
 		--fullscreen-pad-y: clamp(1.75rem, 4vh, 3.5rem);
 		--fullscreen-pad-x: clamp(6rem, calc(var(--modal-layer-width) * 0.12), 20rem);

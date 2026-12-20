@@ -187,7 +187,7 @@
 	color: var(--text-primary-muted);
 }
 
-@container quick-css-settings (max-width: 520px) {
+@container quick-css-settings (max-width: 32.5rem) {
 	.row {
 		flex-wrap: wrap;
 		gap: var(--spacing-2) var(--spacing-3);

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {Channel} from '@app/features/channel/models/Channel';
-import {appZoomLayoutPx} from '@app/features/ui/utils/AppZoomUtils';
 import {msg} from '@lingui/core/macro';
 import type React from 'react';
 export const VOICE_CALL_DESCRIPTOR = msg({
@@ -84,7 +83,7 @@ export function toLayoutPx(value: number): number {
 	if (!Number.isFinite(value)) {
 		return 0;
 	}
-	return Math.max(0, appZoomLayoutPx(value));
+	return Math.max(0, value);
 }
 
 export function hasCompactCallMetricsChanged(

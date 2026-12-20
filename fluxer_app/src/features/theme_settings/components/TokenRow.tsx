@@ -6,6 +6,7 @@ import type {ThemeVariableKind} from '@app/features/theme/variables/ThemeVariabl
 import styles from '@app/features/theme_settings/components/TokenRow.module.css';
 import surfaceStyles from '@app/features/ui/components/form/FormSurface.module.css';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
+import {useAppZoomPx} from '@app/features/ui/hooks/useAppRemScale';
 import {PortalHostContext} from '@app/features/ui/overlay/PortalHostContext';
 import {
 	cssColorStringToHex,
@@ -15,6 +16,7 @@ import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {ArrowCounterClockwiseIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
+import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useContext, useEffect, useState} from 'react';
 import {Button as AriaButton, Dialog, DialogTrigger, Popover} from 'react-aria-components';
@@ -66,10 +68,11 @@ function commitOnEnter(commit: () => void) {
 	};
 }
 
-const ColorControl: React.FC<TokenRowProps> = ({label, currentValue, defaultValue, onChange}) => {
+const ColorControl: React.FC<TokenRowProps> = observer(({label, currentValue, defaultValue, onChange}) => {
 	const {i18n} = useLingui();
 	const [open, setOpen] = useState(false);
 	const portalHost = useContext(PortalHostContext);
+	const popoverOffset = useAppZoomPx(8, portalHost?.ownerDocument);
 	const colorValue = currentValue || defaultValue;
 	const swatchCss = stripCssColorPriority(colorValue) || 'transparent';
 	const [draft, setDraft] = useDraft(cssColorStringToHex(colorValue) ?? colorValue);
@@ -123,7 +126,7 @@ const ColorControl: React.FC<TokenRowProps> = ({label, currentValue, defaultValu
 					/>
 					<Popover
 						placement="bottom end"
-						offset={8}
+						offset={popoverOffset}
 						className={styles.popover}
 						UNSTABLE_portalContainer={portalHost ?? undefined}
 						data-flx="theme-settings.token-row.color-control.popover"
@@ -147,7 +150,7 @@ const ColorControl: React.FC<TokenRowProps> = ({label, currentValue, defaultValu
 			</div>
 		</FocusRing>
 	);
-};
+});
 
 const TextControl: React.FC<TokenRowProps> = ({kind, label, currentValue, defaultValue, onChange}) => {
 	const {i18n} = useLingui();

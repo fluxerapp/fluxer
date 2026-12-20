@@ -33,6 +33,7 @@ import {getMessageComponent} from '@app/features/messaging/utils/MessageComponen
 import {NodeType} from '@app/features/messaging/utils/markdown/parser/Enums';
 import {isMarkdownParserReady} from '@app/features/messaging/utils/markdown/parser/MarkdownParserWasm';
 import * as ReadStateCommands from '@app/features/read_state/commands/ReadStateCommands';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import styles from '@app/features/theme/styles/Message.module.css';
 import {ThreadStarterDivider, ThreadStarterMessage} from '@app/features/threads/components/ThreadSystemMessages';
 import {MessageContextMenu} from '@app/features/ui/action_menu/MessageContextMenu';
@@ -623,7 +624,7 @@ export const Message: React.FC<MessageProps> = observer((props) => {
 			touchAction: 'pan-x pan-y',
 			WebkitUserSelect: 'text',
 			userSelect: 'text',
-			marginTop: shouldApplySpacing && previewContext ? `${messageGroupSpacing}px` : undefined,
+			marginTop: shouldApplySpacing && previewContext ? remFromPx(messageGroupSpacing) : undefined,
 		}),
 		[shouldApplySpacing, previewContext, messageGroupSpacing],
 	);

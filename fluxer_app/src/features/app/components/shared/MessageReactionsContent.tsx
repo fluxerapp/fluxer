@@ -17,6 +17,7 @@ import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scrolle
 import {Spinner} from '@app/features/ui/components/Spinner';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import type {User} from '@app/features/user/models/User';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import type {MessageReaction} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
@@ -167,7 +168,11 @@ export const CountFilterList = observer(
 			if (isFullyVisible) {
 				return;
 			}
-			scrollerRef.current?.revealElement({node, padding: SELECTED_FILTER_REVEAL_PADDING, animate});
+			scrollerRef.current?.revealElement({
+				node,
+				padding: appZoomPx(SELECTED_FILTER_REVEAL_PADDING, node.ownerDocument),
+				animate,
+			});
 		}, [hasItems, isHorizontal, selectedKey]);
 		if (!hasItems) {
 			return null;

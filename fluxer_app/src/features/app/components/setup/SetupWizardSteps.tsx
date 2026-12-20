@@ -2,6 +2,7 @@
 
 import styles from '@app/features/app/components/setup/SelfHostedSetupWizardGate.module.css';
 import {SetupWelcomeGate} from '@app/features/app/components/setup/SetupWelcomeGate';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {LanguageSelector} from '@app/features/user/components/modals/tabs/LanguageTab';
@@ -274,7 +275,7 @@ export const DoneStep = observer(
 		return (
 			<section className={styles.step} data-flx="app.self-hosted-setup-wizard-gate.done-step">
 				<CheckCircleIcon
-					size={48}
+					size={remFromPx(48)}
 					weight="fill"
 					className={styles.doneIcon}
 					aria-hidden="true"

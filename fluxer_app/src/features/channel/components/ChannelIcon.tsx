@@ -3,6 +3,7 @@
 import {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import Permission from '@app/features/permissions/state/Permission';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {AnnouncementChannelIcon} from '@app/features/ui/components/icons/AnnouncementChannelIcon';
 import {EncryptedVoiceChannelIcon} from '@app/features/ui/components/icons/EncryptedVoiceChannelIcon';
 import {ForumChannelIcon} from '@app/features/ui/components/icons/ForumChannelIcon';
@@ -154,6 +155,12 @@ function stateColor(state: ChannelIconState): string | undefined {
 	return undefined;
 }
 
+function resolveGlyphSize(size: ChannelIconSize | number | string | undefined): string | undefined {
+	if (typeof size === 'number') return remFromPx(size);
+	if (size != null && Object.hasOwn(SIZE_REM, size)) return SIZE_REM[size as ChannelIconSize];
+	return size;
+}
+
 interface ChannelIconProps {
 	channel: ChannelIconSource;
 	size?: ChannelIconSize | number | string;
@@ -178,7 +185,7 @@ export const ChannelIcon = observer(function ChannelIcon({
 		<Glyph
 			className={className}
 			style={color ? {...style, color} : style}
-			size={typeof size === 'string' && Object.hasOwn(SIZE_REM, size) ? SIZE_REM[size as ChannelIconSize] : size}
+			size={resolveGlyphSize(size)}
 			aria-hidden={true}
 			data-flx={dataFlx}
 		/>

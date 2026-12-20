@@ -6,7 +6,7 @@ import GuildMembers from '@app/features/member/state/GuildMembers';
 import * as ImageCacheUtils from '@app/features/messaging/utils/ImageCacheUtils';
 import styles from '@app/features/ui/avatars/AvatarWithPresence.module.css';
 import {BaseAvatar} from '@app/features/ui/components/BaseAvatar';
-import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import type {User} from '@app/features/user/models/User';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 import {parseAvatarHash} from '@app/features/user/utils/AvatarUtils';
@@ -52,7 +52,7 @@ export const AvatarWithPresence: React.FC<Props> = observer(function AvatarWithP
 }) {
 	const {i18n} = useLingui();
 	const guildMember = GuildMembers.getMember(guildId || '', user.id);
-	const requestSize = size * getAppRemScale();
+	const requestSize = appZoomPx(size);
 	const resolveSrc = (animation: 'static' | 'animated') =>
 		guildId && guildMember
 			? AvatarUtils.getGuildMemberDisplayAvatarURL({

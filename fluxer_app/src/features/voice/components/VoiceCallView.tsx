@@ -28,6 +28,7 @@ import ContextMenu, {isContextMenuNodeTarget} from '@app/features/ui/state/Conte
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import Popout from '@app/features/ui/state/Popout';
+import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {CALL_SURFACE_CLASS_NAME} from '@app/features/voice/components/CallSurface';
@@ -248,6 +249,7 @@ const VoiceCallViewInner = observer(
 			if (layoutMode !== 'grid') setGridOverflowInset(null);
 		}, [layoutMode]);
 		const gridTileCount = gridEntries.length;
+		const zoomLevel = Accessibility.zoomLevel;
 		useEffect(() => {
 			const rootNode = containerRef.current;
 			if (!gridOverflowInset || !rootNode) return;
@@ -257,6 +259,7 @@ const VoiceCallViewInner = observer(
 					tileCount: gridTileCount,
 					containerWidth: rootNode.clientWidth - gridOverflowInset.width,
 					containerHeight: rootNode.clientHeight - gridOverflowInset.height,
+					remScale: getAppRemScale(rootNode.ownerDocument),
 				});
 				if (visibleTileCount >= gridTileCount) setGridOverflowInset(null);
 			};
@@ -265,7 +268,7 @@ const VoiceCallViewInner = observer(
 			const resizeObserver = new ownerWindow.ResizeObserver(releaseWhenGridFits);
 			resizeObserver.observe(rootNode);
 			return () => resizeObserver.disconnect();
-		}, [gridOverflowInset, gridTileCount]);
+		}, [gridOverflowInset, gridTileCount, zoomLevel]);
 		const effectiveLayoutMode = isMobile || (layoutMode === 'grid' && gridOverflowInset != null) ? 'focus' : layoutMode;
 		const effectiveFocusMainTrack =
 			effectiveLayoutMode === 'focus' ? (focusMainTrack ?? (isMobile ? pipTrack : null)) : null;

@@ -27,7 +27,7 @@
 	overflow: hidden;
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.channelGrid {
 		grid-template-rows: 3.5rem minmax(0, 1fr);
 	}
@@ -47,7 +47,7 @@
 	background: var(--background-secondary-lighter);
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.channelGridVoiceCallActive {
 		grid-template-rows: auto minmax(0, 1fr);
 	}
@@ -191,7 +191,7 @@
 	}
 }
 
-@media (min-width: 600px) and (orientation: portrait) {
+@container app-viewport (min-width: 37.5rem) and (orientation: portrait) {
 	.channelGrid[data-voice-text-split-view='true'] .compactCallWrapper {
 		height: clamp(18rem, 44vh, 34rem);
 		max-height: 50vh;
@@ -205,7 +205,7 @@
 	}
 }
 
-@media (max-height: 600px) and (orientation: portrait) {
+@container app-viewport (max-height: 37.5rem) and (orientation: portrait) {
 	.channelGrid[data-voice-text-split-view='true'] .compactCallWrapper {
 		height: clamp(9rem, 36vh, 13rem);
 		max-height: 40vh;
@@ -325,7 +325,7 @@
 	display: inline-flex;
 }
 
-@container (max-height: 260px) {
+@container (max-height: 16.25rem) {
 	.voiceJoinEmptyContent {
 		gap: var(--spacing-3);
 		padding: var(--spacing-3);

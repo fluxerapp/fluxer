@@ -7,6 +7,7 @@ import {MEDIA_NEEDS_HTTPS_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessa
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {isInsecureBrowserContext} from '@app/features/platform/utils/SecureContext';
 import {usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {getReducedMotionProps} from '@app/features/ui/utils/ReducedMotionAnimation';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {resolveAudioContextConstructor} from '@app/features/voice/engine/VoiceSharedAudioContext';
@@ -153,7 +154,11 @@ export default function VoiceMessageRecorder({channelId, disabled, tooltipAnchor
 	} = useFloating({
 		open: tooltipText !== null,
 		placement: 'top',
-		middleware: [offset(8), flip(), shift({padding: 8})],
+		middleware: [
+			offset(({elements}) => appZoomPx(8, elements.floating.ownerDocument)),
+			flip(),
+			shift(({elements}) => ({padding: appZoomPx(8, elements.floating.ownerDocument)})),
+		],
 		whileElementsMounted: autoUpdate,
 	});
 	const {
@@ -163,7 +168,11 @@ export default function VoiceMessageRecorder({channelId, disabled, tooltipAnchor
 	} = useFloating({
 		open: isRecording && !isSending,
 		placement: 'top',
-		middleware: [offset(8), flip(), shift({padding: 8})],
+		middleware: [
+			offset(({elements}) => appZoomPx(8, elements.floating.ownerDocument)),
+			flip(),
+			shift(({elements}) => ({padding: appZoomPx(8, elements.floating.ownerDocument)})),
+		],
 		whileElementsMounted: autoUpdate,
 	});
 	const maxRecordingSeconds = useMemo(

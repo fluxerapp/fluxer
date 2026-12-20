@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {SplitSide, StripSlot} from '@app/features/desktop_tabs/state/LocationTabs';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import type React from 'react';
 import {useEffect, useLayoutEffect, useRef} from 'react';
 
@@ -116,7 +117,8 @@ function splitSideAt(
 	point: {readonly x: number; readonly y: number},
 	rules: TabStripDragRules,
 ): SplitSide | null {
-	if (point.y < tablist.getBoundingClientRect().bottom + SPLIT_DROP_GAP_PX) return null;
+	if (point.y < tablist.getBoundingClientRect().bottom + appZoomPx(SPLIT_DROP_GAP_PX, tablist.ownerDocument))
+		return null;
 	const root = document.querySelector<HTMLElement>(SPLIT_DROP_ROOT_SELECTOR);
 	if (root === null) return null;
 	const rect = root.getBoundingClientRect();

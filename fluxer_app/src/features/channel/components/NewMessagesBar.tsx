@@ -2,6 +2,7 @@
 
 import styles from '@app/features/channel/components/ChannelMessages.module.css';
 import {MARK_AS_READ_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import * as DateUtils from '@app/features/user/utils/DateFormatting';
 import {isSameDay as isSameDayBase} from '@fluxer/date_utils/src/DateComparison';
@@ -93,7 +94,7 @@ export const NewMessagesBar = observer(
 					<span data-flx="channel.new-messages-bar.span">
 						{isMobile ? i18n._(MARK_READ_DESCRIPTOR) : i18n._(MARK_AS_READ_DESCRIPTOR)}
 					</span>
-					<CheckIcon weight="bold" size={16} data-flx="channel.new-messages-bar.check-icon" />
+					<CheckIcon weight="bold" size={remFromPx(16)} data-flx="channel.new-messages-bar.check-icon" />
 				</button>
 			</div>
 		);

@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 
 .container {
-	--compact-call-edge-padding: clamp(12px, calc(var(--compact-call-height, 320px) * 0.045), 24px);
-	--compact-call-control-button-size: 56px;
-	--compact-call-secondary-button-size: 42px;
-	--compact-call-secondary-button-radius: 14px;
-	--compact-call-control-padding-top: clamp(16px, calc(var(--compact-call-height, 320px) * 0.04), 24px);
-	--compact-call-control-padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+	--compact-call-edge-padding: clamp(0.75rem, calc(var(--compact-call-height, 20rem) * 0.045), 1.5rem);
+	--compact-call-control-button-size: 3.5rem;
+	--compact-call-secondary-button-size: 2.625rem;
+	--compact-call-secondary-button-radius: 0.875rem;
+	--compact-call-control-padding-top: clamp(1rem, calc(var(--compact-call-height, 20rem) * 0.04), 1.5rem);
+	--compact-call-control-padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
 	--compact-call-control-height-fallback: calc(
 		var(--compact-call-control-button-size) +
 		var(--compact-call-control-padding-top) +
@@ -14,12 +14,12 @@
 	);
 	--compact-call-control-reserve: calc(
 		var(--compact-call-control-height, var(--compact-call-control-height-fallback)) +
-		clamp(16px, calc(var(--compact-call-height, 320px) * 0.055), 28px)
+		clamp(1rem, calc(var(--compact-call-height, 20rem) * 0.055), 1.75rem)
 	);
-	--compact-call-edge-gradient-extension: clamp(14px, calc(var(--compact-call-height, 320px) * 0.052), 22px);
+	--compact-call-edge-gradient-extension: clamp(0.875rem, calc(var(--compact-call-height, 20rem) * 0.052), 1.375rem);
 	--compact-call-header-reserve: 0px;
-	--compact-call-content-safe-top-limit: calc(var(--compact-call-height, 320px) * 0.3);
-	--compact-call-content-safe-bottom-limit: calc(var(--compact-call-height, 320px) * 0.34);
+	--compact-call-content-safe-top-limit: calc(var(--compact-call-height, 20rem) * 0.3);
+	--compact-call-content-safe-bottom-limit: calc(var(--compact-call-height, 20rem) * 0.34);
 	--compact-call-footer-reserve: calc(
 		var(--compact-call-control-reserve) +
 		var(--compact-call-edge-gradient-extension)
@@ -35,7 +35,7 @@
 	--compact-call-audio-avatar-padding-top: max(
 		var(--compact-call-content-safe-top),
 		min(
-			clamp(18px, calc(var(--compact-call-height, 320px) * 0.065), 28px),
+			clamp(1.125rem, calc(var(--compact-call-height, 20rem) * 0.065), 1.75rem),
 			calc(var(--compact-call-control-reserve) * 0.34)
 		)
 	);
@@ -71,13 +71,13 @@
 }
 
 .containerReserveHeaderChrome {
-	--compact-call-header-reserve: calc(var(--layout-header-height, 56px) + 72px);
-	--compact-call-grid-safe-top: var(--layout-header-height, 56px);
+	--compact-call-header-reserve: calc(var(--layout-header-height, 3.5rem) + 4.5rem);
+	--compact-call-grid-safe-top: var(--layout-header-height, 3.5rem);
 }
 
 .containerNoControlBar {
-	--compact-call-control-reserve: clamp(48px, calc(var(--compact-call-height, 320px) * 0.12), 68px);
-	--compact-call-edge-gradient-extension: clamp(12px, calc(var(--compact-call-height, 320px) * 0.045), 20px);
+	--compact-call-control-reserve: clamp(3rem, calc(var(--compact-call-height, 20rem) * 0.12), 4.25rem);
+	--compact-call-edge-gradient-extension: clamp(0.75rem, calc(var(--compact-call-height, 20rem) * 0.045), 1.25rem);
 	--compact-call-audio-avatar-padding-top: var(--compact-call-control-reserve);
 	--compact-call-audio-avatar-padding-bottom: var(--compact-call-control-reserve);
 	--compact-call-grid-safe-bottom: 0px;
@@ -141,11 +141,11 @@
 
 .audioAvatarList {
 	--voice-participant-avatar-size: clamp(
-		44px,
-		calc(min(var(--compact-call-width, 640px), var(--compact-call-content-height, 320px)) * 0.18),
-		88px
+		2.75rem,
+		calc(min(var(--compact-call-width, 40rem), var(--compact-call-content-height, 20rem)) * 0.18),
+		5.5rem
 	);
-	--voice-participant-avatar-gap: clamp(8px, calc(var(--compact-call-height, 320px) * 0.024), 16px);
+	--voice-participant-avatar-gap: clamp(0.5rem, calc(var(--compact-call-height, 20rem) * 0.024), 1rem);
 }
 
 .layoutHost {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {appZoomLayoutPx} from '@app/features/ui/utils/AppZoomUtils';
+import {useAppRemScale} from '@app/features/ui/hooks/useAppRemScale';
 import {
 	COMPACT_HEIGHT_MESSAGES_SLIVER,
 	getCompactHeightMax,
@@ -26,13 +26,22 @@ export function useCompactVoiceCallResize({
 	containerRef,
 	heightKey,
 	isResizable,
-	compactHeightMin,
+	compactHeightMin: designHeightMin,
 }: {
 	containerRef: React.RefObject<HTMLElement | null>;
 	heightKey: string;
 	isResizable: boolean;
 	compactHeightMin: number;
 }) {
+	const remScale = useAppRemScale();
+	const compactHeightMin = Math.round(designHeightMin * remScale);
+	const getStoredHeight = useCallback(
+		(key: string): number | null => {
+			const storedHeight = CompactVoiceCallHeight.getStartingHeight(key);
+			return storedHeight == null ? null : storedHeight * remScale;
+		},
+		[remScale],
+	);
 	const resizeStateRef = useRef<ResizeState | null>(null);
 	const resizeListenersRef = useRef<ResizeListeners | null>(null);
 	const pendingResizeMoveRef = useRef<{pointerId: number; clientY: number} | null>(null);
@@ -40,18 +49,15 @@ export function useCompactVoiceCallResize({
 	const maxHeightResizeFrameRef = useRef<number | null>(null);
 	const compactHeightKeyRef = useRef(heightKey);
 	const [isResizing, setIsResizing] = useState(false);
-	const [maxHeight, setMaxHeight] = useState(() => getCompactHeightMax(compactHeightMin));
+	const [maxHeight, setMaxHeight] = useState(() => getCompactHeightMax(compactHeightMin, remScale));
 	const [compactHeight, setCompactHeight] = useState<number | null>(() =>
 		isResizable
-			? Math.max(
-					compactHeightMin,
-					Math.min(Math.round(CompactVoiceCallHeight.getStartingHeight(heightKey) ?? compactHeightMin), maxHeight),
-				)
+			? Math.max(compactHeightMin, Math.min(Math.round(getStoredHeight(heightKey) ?? compactHeightMin), maxHeight))
 			: null,
 	);
 	const measureMaxHeight = useCallback((): number => {
 		const callViewEl = containerRef.current;
-		const fallback = getCompactHeightMax(compactHeightMin);
+		const fallback = getCompactHeightMax(compactHeightMin, remScale);
 		if (!callViewEl) return fallback;
 		const grid = callViewEl.closest(CHANNEL_GRID_SELECTOR);
 		const chatAreaSlot = grid?.querySelector(CHAT_AREA_SLOT_SELECTOR);
@@ -64,9 +70,9 @@ export function useCompactVoiceCallResize({
 		const typingHeight = typingArea?.getBoundingClientRect().height ?? 0;
 		const availableSpan = toLayoutPx(chatAreaBottom - callViewTop);
 		if (availableSpan <= 0) return fallback;
-		const chatReservation = toLayoutPx(composerHeight + typingHeight) + COMPACT_HEIGHT_MESSAGES_SLIVER;
-		return resolveCompactHeightMaxFromLayout({compactHeightMin, availableSpan, chatReservation});
-	}, [compactHeightMin, containerRef]);
+		const chatReservation = toLayoutPx(composerHeight + typingHeight) + COMPACT_HEIGHT_MESSAGES_SLIVER * remScale;
+		return resolveCompactHeightMaxFromLayout({compactHeightMin, availableSpan, chatReservation, remScale});
+	}, [compactHeightMin, containerRef, remScale]);
 	const clampHeight = useCallback(
 		(value: number) => Math.max(compactHeightMin, Math.min(Math.round(value), maxHeight)),
 		[compactHeightMin, maxHeight],
@@ -75,13 +81,11 @@ export function useCompactVoiceCallResize({
 		(nextHeight: number, options: {persist?: boolean} = {}) => {
 			const normalizedHeight = clampHeight(nextHeight);
 			if (isResizable && options.persist) {
-				const persistedHeight = CompactVoiceCallHeight.setHeightForKey(heightKey, normalizedHeight);
-				setCompactHeight(persistedHeight);
-				return;
+				CompactVoiceCallHeight.setHeightForKey(heightKey, normalizedHeight / remScale);
 			}
 			setCompactHeight(normalizedHeight);
 		},
-		[clampHeight, heightKey, isResizable],
+		[clampHeight, heightKey, isResizable, remScale],
 	);
 	useEffect(() => {
 		if (!isResizable) return;
@@ -116,8 +120,8 @@ export function useCompactVoiceCallResize({
 	}, [containerRef, isResizable, measureMaxHeight]);
 	useLayoutEffect(() => {
 		if (!isResizable) return;
-		setCompactHeightForKey(CompactVoiceCallHeight.getStartingHeight(heightKey) ?? compactHeightMin);
-	}, [heightKey, isResizable, setCompactHeightForKey, compactHeightMin]);
+		setCompactHeightForKey(getStoredHeight(heightKey) ?? compactHeightMin);
+	}, [heightKey, isResizable, setCompactHeightForKey, compactHeightMin, getStoredHeight]);
 	useLayoutEffect(() => {
 		if (!isResizable || compactHeight == null) return;
 		compactHeightKeyRef.current = heightKey;
@@ -166,7 +170,7 @@ export function useCompactVoiceCallResize({
 		if (!pendingMove || !isResizable) return;
 		const state = resizeStateRef.current;
 		if (!state || state.pointerId !== pendingMove.pointerId) return;
-		const deltaY = appZoomLayoutPx(pendingMove.clientY - state.startY);
+		const deltaY = pendingMove.clientY - state.startY;
 		if (!state.dragging) {
 			if (deltaY * deltaY <= COMPACT_HEIGHT_DRAG_THRESHOLD_SQ) return;
 			state.dragging = true;
@@ -225,10 +229,7 @@ export function useCompactVoiceCallResize({
 			event.stopPropagation();
 			const container = containerRef.current;
 			const startHeight =
-				compactHeight ??
-				container?.getBoundingClientRect().height ??
-				CompactVoiceCallHeight.getStartingHeight(heightKey) ??
-				compactHeightMin;
+				compactHeight ?? container?.getBoundingClientRect().height ?? getStoredHeight(heightKey) ?? compactHeightMin;
 			resizeStateRef.current = {
 				pointerId: event.pointerId,
 				startY: event.clientY,
@@ -249,6 +250,7 @@ export function useCompactVoiceCallResize({
 			compactHeight,
 			compactHeightMin,
 			containerRef,
+			getStoredHeight,
 			handleResizePointerMove,
 			handleResizePointerUp,
 			heightKey,
@@ -263,9 +265,9 @@ export function useCompactVoiceCallResize({
 			event.preventDefault();
 			const direction = event.key === 'ArrowUp' ? -1 : 1;
 			const baseHeight = compactHeight ?? containerRef.current?.getBoundingClientRect().height ?? compactHeightMin;
-			setCompactHeightForKey(baseHeight + COMPACT_HEIGHT_STEP * direction, {persist: true});
+			setCompactHeightForKey(baseHeight + COMPACT_HEIGHT_STEP * remScale * direction, {persist: true});
 		},
-		[compactHeight, compactHeightMin, containerRef, isResizable, setCompactHeightForKey],
+		[compactHeight, compactHeightMin, containerRef, isResizable, remScale, setCompactHeightForKey],
 	);
 	useEffect(() => {
 		return () => {
@@ -274,6 +276,8 @@ export function useCompactVoiceCallResize({
 	}, [cleanupResizeListeners]);
 	return {
 		compactHeight,
+		compactHeightMin,
+		remScale,
 		maxHeight,
 		isResizing,
 		handleResizePointerDown,

@@ -21,6 +21,7 @@ import {openFilePicker} from '@app/features/messaging/utils/FilePickerUtils';
 import {formatFileSize} from '@app/features/messaging/utils/FileUtils';
 import {toReactionEmoji} from '@app/features/messaging/utils/ReactionUtils';
 import {readBlobAsDataUrl} from '@app/features/platform/utils/BlobDataUrl';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -396,7 +397,7 @@ export const RoleIconField = observer(function RoleIconField({role, disabled, on
 							/>
 						) : (
 							<ImageIcon
-								size={24}
+								size={remFromPx(24)}
 								aria-hidden="true"
 								data-flx="guild.guild-tabs.guild-roles-tab.role-icon-field.image-icon"
 							/>

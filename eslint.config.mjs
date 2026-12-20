@@ -3,6 +3,18 @@
 import reactGoogleTranslate from 'eslint-plugin-react-google-translate';
 import tseslint from 'typescript-eslint';
 
+const symbolDeclarations = (checker) => {
+	const declarationsOf = (symbol, depth = 0) => {
+		if (!symbol || depth > 8) return [];
+		if (symbol.declarations?.length) return symbol.declarations;
+		if (symbol.links?.syntheticOrigin) return declarationsOf(symbol.links.syntheticOrigin, depth + 1);
+		return (symbol.links?.mappedType?.aliasTypeArguments ?? []).flatMap((source) =>
+			declarationsOf(checker.getPropertyOfType(source, symbol.name), depth + 1),
+		);
+	};
+	return declarationsOf;
+};
+
 const noNativeTitle = {
 	meta: {
 		type: 'problem',
@@ -14,14 +26,7 @@ const noNativeTitle = {
 	create(context) {
 		const services = context.sourceCode.parserServices;
 		const checker = services.program.getTypeChecker();
-		const declarationsOf = (symbol, depth = 0) => {
-			if (!symbol || depth > 8) return [];
-			if (symbol.declarations?.length) return symbol.declarations;
-			if (symbol.links?.syntheticOrigin) return declarationsOf(symbol.links.syntheticOrigin, depth + 1);
-			return (symbol.links?.mappedType?.aliasTypeArguments ?? []).flatMap((source) =>
-				declarationsOf(checker.getPropertyOfType(source, symbol.name), depth + 1),
-			);
-		};
+		const declarationsOf = symbolDeclarations(checker);
 		const isReactDomTitle = (symbol) =>
 			checker
 				.getRootSymbols(symbol)
@@ -45,6 +50,38 @@ const noNativeTitle = {
 				const title = checker.getTypeAtLocation(services.esTreeNodeToTSNodeMap.get(node.object)).getProperty('title');
 				if ((title?.declarations ?? []).some((declaration) => declaration.parent.name?.text === 'HTMLElement'))
 					report(node);
+			},
+		};
+	},
+};
+
+const noPxIconSize = {
+	meta: {
+		type: 'problem',
+		messages: {
+			pxIconSize:
+				'Numeric icon sizes are px and ignore the app zoom level. Pass remFromPx(px) from @app/features/theme/layout/RemFromPx.',
+		},
+	},
+	create(context) {
+		const services = context.sourceCode.parserServices;
+		const checker = services.program.getTypeChecker();
+		const isNumberLike = (type) =>
+			checker.isTypeAssignableTo(type, checker.getNumberType()) || (type.isUnion() && type.types.some(isNumberLike));
+		const declarationsOf = symbolDeclarations(checker);
+		const isPhosphorProp = (symbol) =>
+			checker
+				.getRootSymbols(symbol)
+				.flatMap((root) => declarationsOf(root))
+				.some((declaration) => declaration.getSourceFile().fileName.includes('/@phosphor-icons/'));
+		return {
+			'JSXAttribute[name.name=/^(size|width|height)$/][value.type="JSXExpressionContainer"]'(node) {
+				const attribute = services.esTreeNodeToTSNodeMap.get(node);
+				const props = checker.getContextualType(attribute.parent);
+				const prop = props && checker.getPropertyOfType(props, node.name.name);
+				if (prop == null || !isPhosphorProp(prop)) return;
+				const value = checker.getTypeAtLocation(services.esTreeNodeToTSNodeMap.get(node.value.expression));
+				if (isNumberLike(value)) context.report({node, messageId: 'pxIconSize'});
 			},
 		};
 	},
@@ -268,6 +305,7 @@ const noMessageSyntaxScan = {
 const fluxerPlugin = {
 	rules: {
 		'no-native-title': noNativeTitle,
+		'no-px-icon-size': noPxIconSize,
 		'no-message-syntax-scan': noMessageSyntaxScan,
 	},
 };
@@ -301,11 +339,18 @@ export default [
 		},
 		rules: {
 			'fluxer/no-native-title': 'error',
+			'fluxer/no-px-icon-size': 'error',
 			'react-google-translate/no-conditional-text-nodes-with-siblings': [
 				'error',
 				{ignoreParents: ['Trans', 'Plural', 'Select', 'SelectOrdinal']},
 			],
 			'react-google-translate/no-return-text-nodes': 'error',
+		},
+	},
+	{
+		files: ['fluxer_app/src/rail/**/*.tsx'],
+		rules: {
+			'fluxer/no-px-icon-size': 'off',
 		},
 	},
 	{

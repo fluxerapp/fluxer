@@ -128,7 +128,6 @@ export const CompactVoiceCallViewInner: React.FC<CompactVoiceCallViewProps> = ob
 			carouselTracks,
 			participantCount,
 		} = useVoiceCallTracksAndLayout({channel, expandedUserIds});
-		const compactHeightMin = COMPACT_HEIGHT_MIN;
 		const call = CallState.getCall(channel.id);
 		const heightKey = useMemo(
 			() => getCompactHeightKey(channel.id, call?.messageId ?? null),
@@ -138,13 +137,20 @@ export const CompactVoiceCallViewInner: React.FC<CompactVoiceCallViewProps> = ob
 		const contentAreaRef = useRef<HTMLDivElement | null>(null);
 		const controlBarRef = useRef<HTMLElement | null>(null);
 		const [compactCallMetrics, setCompactCallMetrics] = useState<CompactCallMetrics | null>(null);
-		const {compactHeight, maxHeight, isResizing, handleResizePointerDown, handleResizeKeyDown} =
-			useCompactVoiceCallResize({
-				containerRef,
-				heightKey,
-				isResizable,
-				compactHeightMin,
-			});
+		const {
+			compactHeight,
+			compactHeightMin,
+			remScale,
+			maxHeight,
+			isResizing,
+			handleResizePointerDown,
+			handleResizeKeyDown,
+		} = useCompactVoiceCallResize({
+			containerRef,
+			heightKey,
+			isResizable,
+			compactHeightMin: COMPACT_HEIGHT_MIN,
+		});
 		const participantAvatarEntries = useVoiceParticipantAvatarEntries({
 			guildId: channel.guildId ?? null,
 			channelId: channel.id,
@@ -384,6 +390,7 @@ export const CompactVoiceCallViewInner: React.FC<CompactVoiceCallViewProps> = ob
 						callHeight: compactCallHeight,
 						controlBarHeight: measuredControlBarHeight,
 						hasControlBar,
+						remScale,
 					}),
 				),
 			);
@@ -405,6 +412,7 @@ export const CompactVoiceCallViewInner: React.FC<CompactVoiceCallViewProps> = ob
 			isResizable,
 			maxHeight,
 			participantCount,
+			remScale,
 		]);
 		const layoutNode = useMemo(
 			() => (

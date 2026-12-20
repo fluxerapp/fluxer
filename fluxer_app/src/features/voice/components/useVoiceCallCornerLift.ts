@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {appZoomLayoutPx} from '@app/features/ui/utils/AppZoomUtils';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import type React from 'react';
 import {useLayoutEffect, useState} from 'react';
 
@@ -14,12 +14,17 @@ interface HorizontalRect {
 	height: number;
 }
 
-function getVoiceCallCornerLift(bar: HorizontalRect | null, corners: ReadonlyArray<HorizontalRect>): number {
+function getVoiceCallCornerLift(
+	bar: HorizontalRect | null,
+	corners: ReadonlyArray<HorizontalRect>,
+	ownerDocument: Document,
+): number {
 	if (!bar || bar.width === 0) return 0;
+	const cornerGap = appZoomPx(CORNER_GAP_PX, ownerDocument);
 	const crowded = corners.some(
-		(corner) => corner.width > 0 && corner.left < bar.right + CORNER_GAP_PX && bar.left - CORNER_GAP_PX < corner.right,
+		(corner) => corner.width > 0 && corner.left < bar.right + cornerGap && bar.left - cornerGap < corner.right,
 	);
-	return crowded ? Math.ceil(appZoomLayoutPx(bar.height + CORNER_STACK_GAP_PX)) : 0;
+	return crowded ? Math.ceil(bar.height + appZoomPx(CORNER_STACK_GAP_PX, ownerDocument)) : 0;
 }
 
 export function useVoiceCallCornerLift(rootRef: React.RefObject<HTMLElement | null>): number {
@@ -51,6 +56,7 @@ export function useVoiceCallCornerLift(rootRef: React.RefObject<HTMLElement | nu
 				getVoiceCallCornerLift(
 					bar?.getBoundingClientRect() ?? null,
 					corners.map((corner) => corner.getBoundingClientRect()),
+					root.ownerDocument,
 				),
 			);
 		};

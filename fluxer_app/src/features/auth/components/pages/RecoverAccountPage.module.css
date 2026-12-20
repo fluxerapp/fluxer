@@ -47,7 +47,7 @@
 	text-transform: uppercase;
 }
 
-@media (max-width: 480px) {
+@container app-viewport (max-width: 30rem) {
 	.form .keyInput {
 		font-size: 0.75rem;
 		letter-spacing: 0;
