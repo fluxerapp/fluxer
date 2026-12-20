@@ -75,12 +75,12 @@ import {getPostForum} from '@app/features/forum/utils/ForumChannelUtils';
 import {JUMP_TO_ORIGINAL_POST_DESCRIPTOR} from '@app/features/forum/utils/ForumMessageDescriptors';
 import Guilds from '@app/features/guild/state/Guilds';
 import {
+	ADDED_TO_FAVORITES_TOAST_DESCRIPTOR,
 	BACK_DESCRIPTOR,
-	CHANNEL_ADDED_TO_FAVORITES_DESCRIPTOR,
-	CHANNEL_REMOVED_FROM_FAVORITES_DESCRIPTOR,
 	HIDE_FAVORITES_DESCRIPTOR,
 	MORE_OPTIONS_DESCRIPTOR,
 	NOTIFICATION_SETTINGS_DESCRIPTOR,
+	REMOVED_FROM_FAVORITES_TOAST_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import type {LexicalSearchInputHandle} from '@app/features/lexical/search/LexicalSearchInput';
@@ -587,10 +587,10 @@ export const ChannelHeader = observer(
 			if (!channel || isPersonalNotes) return;
 			if (isFavorited) {
 				Favorites.removeChannel(channel.id);
-				ToastCommands.createToast({type: 'success', children: i18n._(CHANNEL_REMOVED_FROM_FAVORITES_DESCRIPTOR)});
+				ToastCommands.createToast({type: 'success', children: i18n._(REMOVED_FROM_FAVORITES_TOAST_DESCRIPTOR)});
 			} else {
 				Favorites.addChannel(channel.id, channel.guildId ?? ME);
-				ToastCommands.createToast({type: 'success', children: i18n._(CHANNEL_ADDED_TO_FAVORITES_DESCRIPTOR)});
+				ToastCommands.createToast({type: 'success', children: i18n._(ADDED_TO_FAVORITES_TOAST_DESCRIPTOR)});
 			}
 		}, [channel, isPersonalNotes, isFavorited]);
 		const handleFavoriteContextMenu = useCallback(

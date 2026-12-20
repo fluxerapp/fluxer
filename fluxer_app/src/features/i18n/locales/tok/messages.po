@@ -4437,6 +4437,11 @@ msgstr ""
 msgid "Add a friend to get started."
 msgstr ""
 
+#. Shown in the empty Favorite GIFs view of the GIF picker.
+#: src/features/channel/components/pickers/gif/GifPickerView.tsx
+msgid "Add a GIF to Favorites to see it here."
+msgstr ""
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
 msgid "Add a keybind"
@@ -4873,11 +4878,6 @@ msgstr ""
 msgid "Add emoji to question"
 msgstr ""
 
-#. Modal or page title for the add-favorite-channels flow.
-#: src/features/expressions/components/modals/AddFavoriteChannelModal.tsx
-msgid "Add favorite channels"
-msgstr ""
-
 #. Relationship action or header for sending a friend request to another user.
 #: src/features/relationship/utils/RelationshipMessageDescriptors.ts
 msgid "Add friend"
@@ -5073,19 +5073,21 @@ msgstr ""
 msgid "Add to dictionary"
 msgstr ""
 
+#. Title of the dialog for picking channels to add to the Favorite channels list.
 #. Tooltip and menu item that adds the current channel or DM to the Favorite channels list in the community list.
+#: src/features/expressions/components/modals/AddFavoriteChannelModal.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Add to Favorite channels"
-msgstr ""
-
-#. Action label that pins the current channel, DM, or attachment to the favorites list.
-#: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Add to favorites"
 msgstr ""
 
 #. Menu item and button that adds an image, GIF, video, sticker or link to Favorites.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Add to Favorites"
+msgstr ""
+
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
+msgid "Add to Favorites button"
 msgstr ""
 
 #. Desktop tabs. Tab menu item that opens a list of existing tab groups to move the tab into.
@@ -5205,9 +5207,9 @@ msgstr ""
 msgid "Added to bookmarks"
 msgstr ""
 
-#. Toast confirming an item was added to the favorites list.
+#. Toast confirming a channel, DM or group DM was added to the Favorite channels list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Added to favorites"
+msgid "Added to Favorite channels"
 msgstr ""
 
 #. Toast shown after adding something to Favorites. Followed by an Open action.
@@ -7955,6 +7957,11 @@ msgstr ""
 msgid "Bookmark"
 msgstr ""
 
+#. Shown under "No bookmarks yet" on the empty Bookmarks page.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Bookmark a message to find it here later."
+msgstr ""
+
 #. Generic action label that saves a message to the bookmarks list.
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -7964,9 +7971,9 @@ msgstr ""
 msgid "Bookmark message"
 msgstr ""
 
-#. Description text in the saved messages page.
+#. When a message was bookmarked. {date} is a date such as 9 Dec 2026.
 #: src/features/favorites/components/BookmarkMessages.ts
-msgid "Bookmark messages to save them for later."
+msgid "Bookmarked {date}"
 msgstr ""
 
 #. Short label in the buttons tab. Keep it concise.
@@ -9422,11 +9429,6 @@ msgstr ""
 msgid "Channel actions"
 msgstr ""
 
-#. Toast confirming a channel was added to the favorites list.
-#: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Channel added to favorites"
-msgstr ""
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
 msgid "Channel badges"
@@ -9538,11 +9540,6 @@ msgstr ""
 #. Developer debug modal tab showing the raw channel data record.
 #: src/features/devtools/components/debug/RecordDebugModal.tsx
 msgid "Channel record"
-msgstr ""
-
-#. Toast confirming a channel was removed from the favorites list.
-#: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Channel removed from favorites"
 msgstr ""
 
 #. Root label for channel settings modal and settings search paths.
@@ -13509,9 +13506,9 @@ msgstr ""
 msgid "Create emoji & stickers"
 msgstr ""
 
-#. Accessible label for the create-favorite-category form.
+#. Accessible label for the form that creates a category in the Favorite channels list.
 #: src/features/expressions/components/modals/CreateFavoriteCategoryModal.tsx
-msgid "Create favorite category form"
+msgid "Create Favorite channels category form"
 msgstr ""
 
 #. Accessible label for the create-from-template form element. Used by assistive tech only.
@@ -15504,10 +15501,6 @@ msgstr ""
 msgid "Disable desktop notifications?"
 msgstr ""
 
-#: src/features/expressions/components/FavoritesWelcomeSection.tsx
-msgid "Disable favorites"
-msgstr ""
-
 #. Troubleshooting menu item. Turns off Chromium hardware acceleration and restarts the desktop app.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Disable hardware acceleration and restart"
@@ -16768,7 +16761,7 @@ msgstr ""
 
 #. Shown on a bookmarked message when the original was edited after the bookmark was made. The bookmark keeps the old text.
 #: src/features/favorites/components/BookmarkMessages.ts
-msgid "Edited after you saved it"
+msgid "Edited after you bookmarked it"
 msgstr ""
 
 #. Activity log detail row under a forum channel whose post tag was renamed or changed. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. {name} is the new tag name in bold.
@@ -17052,11 +17045,6 @@ msgstr ""
 msgid "Empty edit"
 msgstr ""
 
-#. Short label in the app layout favorites channel list content.
-#: src/features/app/components/layout/FavoritesChannelListContent.tsx
-msgid "Empty favorites"
-msgstr ""
-
 #. Button or menu action label in the invites disable invites button. Keep it concise.
 #. Primary button label in the enable-invites confirmation modal.
 #: src/features/app/components/layout/GuildLayout.tsx
@@ -17145,11 +17133,6 @@ msgstr ""
 
 #: src/features/user/components/modals/tabs/component_gallery_tab/index.tsx
 msgid "Enable extra option"
-msgstr ""
-
-#. Toggle label and settings search entry for controlling whether favorites are visible throughout the app.
-#: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
-msgid "Enable favorites"
 msgstr ""
 
 #. Troubleshooting menu item. Turns Chromium hardware acceleration back on and restarts the desktop app.
@@ -18478,11 +18461,6 @@ msgstr ""
 msgid "Failed to pin DM"
 msgstr ""
 
-#. Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).
-#: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelDetailsBottomSheetShared.ts
-msgid "Failed to pin group"
-msgstr ""
-
 #. Error toast when pinning a group DM fails.
 #: src/features/ui/action_menu/items/dm_menu_data/shared.ts
 msgid "Failed to pin group DM"
@@ -18586,11 +18564,6 @@ msgstr ""
 msgid "Failed to unpin DM"
 msgstr ""
 
-#. Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).
-#: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelDetailsBottomSheetShared.ts
-msgid "Failed to unpin group"
-msgstr ""
-
 #. Error toast when unpinning a group DM fails.
 #: src/features/ui/action_menu/items/dm_menu_data/shared.ts
 msgid "Failed to unpin group DM"
@@ -18645,30 +18618,13 @@ msgstr ""
 msgid "Favorite {gifProviderName} GIFs"
 msgstr ""
 
+#. Desktop tabs. Label of a tab showing the Favorite channels list.
+#. Name of the list of channels and DMs someone added to it, shown in the community list and its header.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Favorite button"
-msgstr ""
-
-#. Action that adds a channel to the favorites list.
-#. DM list context menu item that adds a community channel to favorites.
-#: src/features/channel/components/direct_message/DMListItemMenuGroups.tsx
-#: src/features/ui/action_menu/items/ChannelMenuItems.tsx
-msgid "Favorite channel"
-msgstr ""
-
-#. Name of the list of channels and DMs someone starred, shown in the community list and its header.
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
 msgid "Favorite channels"
-msgstr ""
-
-#. Action that adds a DM to the favorites list.
-#. DM list context menu item that adds a one-on-one DM to favorites.
-#: src/features/channel/components/direct_message/DMListItemMenuGroups.tsx
-#: src/features/ui/action_menu/items/ChannelMenuItems.tsx
-msgid "Favorite DM"
 msgstr ""
 
 #. Tooltip and label of the menu button in the favorite GIFs view of the gif picker.
@@ -18681,25 +18637,19 @@ msgstr ""
 msgid "Favorite GIFs"
 msgstr ""
 
-#. Action that adds a group DM to the favorites list.
-#. DM list context menu item that adds a group DM to favorites.
-#: src/features/channel/components/direct_message/DMListItemMenuGroups.tsx
-#: src/features/ui/action_menu/items/ChannelMenuItems.tsx
-msgid "Favorite group DM"
-msgstr ""
-
 #. Role description announced for an inline pill that shows a link to saved media sent from the favorites picker. Lowercase.
 #: src/features/messaging/components/markdown/renderers/LinkRenderer.tsx
 msgid "favorite link"
 msgstr ""
 
-#. Desktop tabs. Label of a tab showing favorites.
 #. Name of Favorites, the collection of images, GIFs, videos, stickers and links someone keeps. Used as a tab, a heading and a settings tab.
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
-#: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Favorites"
+msgstr ""
+
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
+msgid "Favorites autocomplete"
 msgstr ""
 
 #. Tooltip and accessible label of the menu button next to the Favorites search box.
@@ -19082,6 +19032,11 @@ msgstr ""
 msgid "Fluxer can't read this folder."
 msgstr ""
 
+#. Description of the switch that keeps copies of favorites on this computer.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Fluxer copies every favorite into a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
+msgstr ""
+
 #. Problem shown at the top of the quick CSS editor when the whole sheet was left out.
 #: src/features/theme_settings/editor/CssLint.ts
 msgid "Fluxer couldn't apply this CSS. Check it for a broken comment, string or bracket."
@@ -19145,11 +19100,6 @@ msgstr "Fluxer o open sin la ante ni li kama."
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 msgid "Fluxer needs to restart to apply this change. Your call will end."
 msgstr "Fluxer o open sin la ante ni li kama. toki kalama sina li pini."
-
-#. Description of the switch that keeps copies of favorites on this computer.
-#: src/features/favorites/components/FavoritesSettings.tsx
-msgid "Fluxer saves every favorite as a file in a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
-msgstr ""
 
 #. Status shown when browser sign-in status polling gives up after repeated failures.
 #: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx
@@ -21097,9 +21047,9 @@ msgstr ""
 msgid "Hide expiration footnotes"
 msgstr ""
 
-#. Toggle / action label that collapses or hides the favorites section.
+#. Action label that hides the Favorite channels list and its buttons and menu items everywhere in the app.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Hide favorites"
+msgid "Hide Favorite channels"
 msgstr ""
 
 #. Button in the forum header that collapses the post guidelines.
@@ -23315,6 +23265,11 @@ msgstr ""
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Keep Neko still"
 msgstr "soweli Neko o awen"
+
+#. Button label in a popped-out voice window titlebar that keeps the window above other windows.
+#: src/features/ui/popout_window/PopoutTitlebar.tsx
+msgid "Keep on top"
+msgstr ""
 
 #. Button that closes the dialog that withdraws from one Operator Pass, without withdrawing.
 #: src/features/premium/components/operator_pass/OperatorPassWithdrawModal.tsx
@@ -26678,9 +26633,9 @@ msgstr ""
 msgid "Mute entrance sound"
 msgstr ""
 
-#. Action label that mutes notifications for the favourites pseudo-guild.
+#. Action label that mutes notifications for every channel in the Favorite channels list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Mute favorites"
+msgid "Mute Favorite channels"
 msgstr ""
 
 #. Settings search entry label. Names the settings search entry in the settings UI.
@@ -27576,6 +27531,11 @@ msgstr ""
 #. Empty-state title in the favorite GIFs view of the gif picker when only GIFs from the GIF provider are shown and none are favorited. Preserve {gifProviderName}; it is inserted by code.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
 msgid "No favorite {gifProviderName} GIFs"
+msgstr ""
+
+#. Empty state shown in the Favorite channels list when nothing has been added to it yet.
+#: src/features/app/components/layout/FavoritesChannelListContent.tsx
+msgid "No favorite channels yet"
 msgstr ""
 
 #. Empty-state text in the channel and chat gif picker view.
@@ -29324,14 +29284,14 @@ msgstr ""
 msgid "Open event sink"
 msgstr ""
 
+#. Accessible label of the button in the Favorite channels header that opens its menu.
+#: src/features/app/components/layout/FavoritesGuildHeader.tsx
+msgid "Open Favorite channels menu"
+msgstr ""
+
 #. Shown next to the keyboard shortcut that opens the Favorites tab.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Open Favorites"
-msgstr ""
-
-#. Short label in the app layout favorites guild header.
-#: src/features/app/components/layout/FavoritesGuildHeader.tsx
-msgid "Open favorites menu"
 msgstr ""
 
 #. Media context menu action that opens the file URL in an external browser.
@@ -30996,12 +30956,6 @@ msgstr ""
 msgid "Pin this message to the channel for everyone to see."
 msgstr ""
 
-#. Emoji context menu action that keeps the emoji at the top of the emoji picker.
-#. Sticker context menu action that keeps the sticker at the top of the sticker picker.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Pin to top"
-msgstr ""
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Voice stats field label (mobile voice lobby). Shows current latency in ms.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -31024,10 +30978,15 @@ msgstr ""
 msgid "Pink"
 msgstr "loje walo"
 
-#. Screen reader fragment for a pinned message. Lowercase because it appears inside a longer sentence.
 #. Screen-reader fragment announcing that the DM list row is pinned. Lowercase fragment.
 #: src/features/channel/components/direct_message/DMListItem.tsx
+msgctxt "pinned DM"
+msgid "pinned"
+msgstr ""
+
+#. Screen reader fragment for a pinned message. Lowercase because it appears inside a longer sentence.
 #: src/features/messaging/utils/MessageAccessibleName.ts
+msgctxt "pinned message"
 msgid "pinned"
 msgstr ""
 
@@ -31036,22 +30995,9 @@ msgstr ""
 msgid "Pinned"
 msgstr ""
 
-#. Heading of the emojis someone pinned to the top of the emoji picker.
-#. Heading of the stickers someone pinned to the top of the sticker picker.
-#: src/features/channel/components/emoji_picker/hooks/useVirtualRows.ts
-#: src/features/channel/components/sticker_picker/hooks/useVirtualRows.ts
-msgctxt "expression picker section"
-msgid "Pinned"
-msgstr ""
-
 #. Generic short toast / status label confirming a DM was pinned.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Pinned DM"
-msgstr ""
-
-#. Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).
-#: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelDetailsBottomSheetShared.ts
-msgid "Pinned group"
 msgstr ""
 
 #. Toast confirming a group DM was pinned in the sidebar.
@@ -31927,6 +31873,7 @@ msgid "Pronouns"
 msgstr ""
 
 #: src/features/user/components/modals/user_profile_modal/UserProfileModalUserInfo.tsx
+#: src/features/user/components/modals/UserProfileMobileSheet.tsx
 #: src/features/user/components/profile/profile_card/ProfileCardUserInfo.tsx
 msgid "Pronouns: "
 msgstr ""
@@ -33178,11 +33125,6 @@ msgstr ""
 msgid "Remove from Favorite channels"
 msgstr ""
 
-#. Action label that unpins the current channel, DM, or attachment from the favorites list.
-#: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Remove from favorites"
-msgstr ""
-
 #. Menu item and button that removes an item from Favorites.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Remove from Favorites"
@@ -33217,11 +33159,6 @@ msgstr ""
 #. Moderation action that removes the selected member from a thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "Remove from thread"
-msgstr ""
-
-#. Button label in a popped-out voice window titlebar that unpins the window from staying above others.
-#: src/features/ui/popout_window/PopoutTitlebar.tsx
-msgid "Remove from top"
 msgstr ""
 
 #: src/features/channel/components/modals/EditGroupModal.tsx
@@ -33392,9 +33329,9 @@ msgstr ""
 msgid "Removed from bookmarks"
 msgstr ""
 
-#. Toast confirming an item was removed from the favorites list.
+#. Toast confirming a channel, DM or group DM was removed from the Favorite channels list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Removed from favorites"
+msgid "Removed from Favorite channels"
 msgstr ""
 
 #. Toast shown after an item was removed from Favorites. Followed by an Undo action.
@@ -35147,11 +35084,6 @@ msgstr ""
 #. Setup wizard title asking the administrator to save a recovery kit.
 #: src/features/app/components/setup/SetupRecoveryKitStep.tsx
 msgid "Save your recovery kit"
-msgstr ""
-
-#. When a message was bookmarked. {date} is a date such as 9 Dec 2026.
-#: src/features/favorites/components/BookmarkMessages.ts
-msgid "Saved {date}"
 msgstr ""
 
 #. Accessible label for the saved account list.
@@ -37466,6 +37398,11 @@ msgstr ""
 msgid "Show activity on other accounts"
 msgstr ""
 
+#. Toggle label for showing the Add to Favorites button on images, GIFs and videos in messages.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
+msgid "Show Add to Favorites button on media"
+msgstr ""
+
 #. Button on the stage card at the top of the channel list right after you hid it. Brings the card back. The card closes on your next click elsewhere.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Show again"
@@ -37622,9 +37559,14 @@ msgstr ""
 msgid "Show emoji reactions on messages"
 msgstr ""
 
-#. Short label for an advanced media button preference.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
-msgid "Show favorite button"
+#. Toggle label and settings search entry for showing the Favorite channels list in the community list and its buttons and menu items.
+#: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
+msgid "Show Favorite channels"
+msgstr ""
+
+#. Settings search entry description. One-line summary of what the setting controls.
+#: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
+msgid "Show Favorite channels in the community list and menus"
 msgstr ""
 
 #. Switch that shows the Favorites button next to the message box.
@@ -37637,11 +37579,6 @@ msgstr ""
 #. Switch that shows favorites next to emojis when typing a colon.
 #: src/features/favorites/components/FavoritesSettings.tsx
 msgid "Show favorites in suggestions"
-msgstr ""
-
-#. Settings search entry description. One-line summary of what the setting controls.
-#: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
-msgid "Show favorites throughout the app"
 msgstr ""
 
 #. Button label in the sounds section for hiding less common sound effects.
@@ -39340,14 +39277,22 @@ msgstr ""
 msgid "Star"
 msgstr ""
 
-#. Description text in the channel and chat gif picker view.
-#: src/features/channel/components/pickers/gif/GifPickerView.tsx
-msgid "Star a GIF to see it here."
+#. Emoji context menu action that stars the emoji so it shows under Starred at the top of the emoji picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Star emoji"
 msgstr ""
 
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
-msgid "Starred channels"
+#. Sticker context menu action that stars the sticker so it shows under Starred at the top of the sticker picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Star sticker"
+msgstr ""
+
+#. Heading of the section at the top of the emoji picker that shows the emoji someone starred.
+#. Heading of the section at the top of the sticker picker that shows the stickers someone starred.
+#: src/features/channel/components/emoji_picker/hooks/useVirtualRows.ts
+#: src/features/channel/components/sticker_picker/hooks/useVirtualRows.ts
+msgctxt "expression picker section"
+msgid "Starred"
 msgstr ""
 
 #: src/features/user/components/modals/EmailChangeModal.tsx
@@ -39597,11 +39542,6 @@ msgstr ""
 msgid "Stay fully interactive when unfocused"
 msgstr ""
 
-#. Button label in a popped-out voice window titlebar that pins the window above other windows.
-#: src/features/ui/popout_window/PopoutTitlebar.tsx
-msgid "Stay on top"
-msgstr ""
-
 #. Short label in the settings dialog logout modal.
 #: src/features/app/components/dialogs/components/LogoutModal.tsx
 msgid "Stay signed in"
@@ -39818,6 +39758,11 @@ msgstr ""
 #. Confirmation prompt in advanced settings.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
 msgid "Stop hiding muted channels by default?"
+msgstr ""
+
+#. Button label in a popped-out voice window titlebar that stops keeping the window above other windows.
+#: src/features/ui/popout_window/PopoutTitlebar.tsx
+msgid "Stop keeping on top"
 msgstr ""
 
 #. Menu action on a sent gift in the gift inventory. The link stops working and the gift goes back to ready to send.
@@ -42467,6 +42412,10 @@ msgstr ""
 msgid "This handoff code has expired. Generate a new one to continue."
 msgstr ""
 
+#: src/features/messaging/commands/FavoritesCommands.tsx
+msgid "This hides Favorite channels everywhere, including its buttons and menu items. Your favorite channels aren't removed, and you can turn this back on in <0>{favoritesSettingsPath}</0>."
+msgstr ""
+
 #. Error on a branding image field in the setup wizard when the image was uploaded but loading it from the server failed. "Continue" is the label of the button that saves the step.
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
 msgid "This image could not be loaded after saving. Press \"Continue\" to try again, or choose a different file."
@@ -43234,10 +43183,6 @@ msgstr ""
 
 #: src/features/voice/components/dialogs/DisableScreenSharePiPConfirmModal.tsx
 msgid "This will close the current popout and stop screen share picture-in-picture popouts from opening automatically. You can turn them back on in {audioVideoSettingsPath}."
-msgstr ""
-
-#: src/features/messaging/commands/FavoritesCommands.tsx
-msgid "This will hide all favorites-related UI elements including buttons and menu items. Your existing favorites will be preserved and can be re-enabled anytime from <0>{favoritesSettingsPath}</0>."
 msgstr ""
 
 #. Security warning shown before replacing account recovery backup codes.
@@ -44726,27 +44671,6 @@ msgstr ""
 msgid "Undo all changes"
 msgstr ""
 
-#. Action that removes a channel from the favorites list.
-#. DM list context menu item that removes a community channel from favorites.
-#: src/features/channel/components/direct_message/DMListItemMenuGroups.tsx
-#: src/features/ui/action_menu/items/ChannelMenuItems.tsx
-msgid "Unfavorite channel"
-msgstr ""
-
-#. Action that removes a DM from the favorites list.
-#. DM list context menu item that removes a one-on-one DM from favorites.
-#: src/features/channel/components/direct_message/DMListItemMenuGroups.tsx
-#: src/features/ui/action_menu/items/ChannelMenuItems.tsx
-msgid "Unfavorite DM"
-msgstr ""
-
-#. Action that removes a group DM from the favorites list.
-#. DM list context menu item that removes a group DM from favorites.
-#: src/features/channel/components/direct_message/DMListItemMenuGroups.tsx
-#: src/features/ui/action_menu/items/ChannelMenuItems.tsx
-msgid "Unfavorite group DM"
-msgstr ""
-
 #. Voice call layout action that removes focus from the currently pinned participant.
 #: src/features/ui/action_menu/items/voice_participant_menu_data/shared.ts
 msgid "Unfocus"
@@ -45077,9 +45001,9 @@ msgstr ""
 msgid "Unmute DMs"
 msgstr ""
 
-#. Action label that unmutes notifications for the favourites pseudo-guild.
+#. Action label that unmutes notifications for every channel in the Favorite channels list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Unmute favorites"
+msgid "Unmute Favorite channels"
 msgstr ""
 
 #. Short label in the app layout user area.
@@ -45142,12 +45066,6 @@ msgstr ""
 msgid "Unpin DM"
 msgstr ""
 
-#. Emoji context menu action that stops keeping the emoji at the top of the emoji picker.
-#. Sticker context menu action that stops keeping the sticker at the top of the sticker picker.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Unpin from top"
-msgstr ""
-
 #. Action label for removing a group DM from the pinned DM list.
 #: src/features/channel/utils/ChannelMessageDescriptors.ts
 msgid "Unpin group DM"
@@ -45181,11 +45099,6 @@ msgstr ""
 #. Generic short toast / status label confirming a DM was unpinned.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Unpinned DM"
-msgstr ""
-
-#. Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).
-#: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelDetailsBottomSheetShared.ts
-msgid "Unpinned group"
 msgstr ""
 
 #. Toast confirming a group DM was unpinned in the sidebar.
@@ -45296,6 +45209,16 @@ msgstr ""
 #. Shown in the status bar of the quick CSS editor while a saved theme has changes that are not saved yet.
 #: src/features/theme_settings/components/QuickCssFiles.tsx
 msgid "Unsaved changes"
+msgstr ""
+
+#. Emoji context menu action that unstars the emoji so it no longer shows under Starred at the top of the emoji picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Unstar emoji"
+msgstr ""
+
+#. Sticker context menu action that unstars the sticker so it no longer shows under Starred at the top of the sticker picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Unstar sticker"
 msgstr ""
 
 #. Error modal body shown when an entrance sound upload has an unsupported audio format.
@@ -47916,7 +47839,7 @@ msgid "Welcome to <0>{displayName}</0>. Add friends to get the group going."
 msgstr ""
 
 #: src/features/expressions/components/FavoritesWelcomeSection.tsx
-msgid "Welcome to favorites"
+msgid "Welcome to Favorite channels"
 msgstr ""
 
 #. Randomly selected welcome message that appears as a system message when a user joins a community. Plural placeholder is the new member username. Tone is friendly and warm; keep variety across these strings.
@@ -49318,9 +49241,9 @@ msgstr ""
 msgid "You lose all {PREMIUM_PRODUCT_NAME} perks immediately and your subscriber history resets. This cannot be undone."
 msgstr ""
 
-#. Saved-messages card prompt shown when the user no longer has access to a saved message and is offered to remove it.
+#. Shown on a bookmark when the person no longer has access to the bookmarked message, with an option to remove the bookmark.
 #: src/features/app/components/shared/SavedMessageMissingCard.tsx
-msgid "You lost access to this saved message. Remove?"
+msgid "You lost access to this bookmarked message. Remove the bookmark?"
 msgstr ""
 
 #: src/features/channel/components/CallMessage.tsx
@@ -50392,11 +50315,11 @@ msgid "Your pending billing change has been canceled."
 msgstr ""
 
 #: src/features/expressions/components/FavoritesWelcomeSection.tsx
-msgid "Your personal space for quick access to channels, DMs, and groups you love. Press the star on any channel to add it here."
+msgid "Your personal space for quick access to channels, DMs, and groups you love. Select the star at the top of any channel to add it here."
 msgstr ""
 
 #: src/features/expressions/components/FavoritesWelcomeSection.tsx
-msgid "Your personal space for quick access to the channels you love. Press the star on any channel to add it here."
+msgid "Your personal space for quick access to the channels you love. Select the star at the top of any channel to add it here."
 msgstr ""
 
 #: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelInfoHeader.tsx

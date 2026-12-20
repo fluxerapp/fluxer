@@ -26,8 +26,8 @@ import {observer} from 'mobx-react-lite';
 import React, {useMemo, useState} from 'react';
 
 const ADD_FAVORITE_CHANNELS_DESCRIPTOR = msg({
-	message: 'Add favorite channels',
-	comment: 'Modal or page title for the add-favorite-channels flow.',
+	message: 'Add to Favorite channels',
+	comment: 'Title of the dialog for picking channels to add to the Favorite channels list.',
 });
 const SEARCH_CHANNELS_DESCRIPTOR = msg({
 	message: 'Search channels',

@@ -48,9 +48,9 @@ const NO_FAVORITE_GIFS_YET_DESCRIPTOR = msg({
 	message: 'No favorite GIFs yet',
 	comment: 'Empty-state text in the channel and chat gif picker view.',
 });
-const STAR_A_GIF_TO_SEE_IT_HERE_DESCRIPTOR = msg({
-	message: 'Star a GIF to see it here.',
-	comment: 'Description text in the channel and chat gif picker view.',
+const ADD_A_GIF_TO_FAVORITES_DESCRIPTOR = msg({
+	message: 'Add a GIF to Favorites to see it here.',
+	comment: 'Shown in the empty Favorite GIFs view of the GIF picker.',
 });
 const NO_FAVORITE_PROVIDER_GIFS_DESCRIPTOR = msg({
 	message: 'No favorite {gifProviderName} GIFs',
@@ -249,7 +249,7 @@ export const GifPickerView = observer(({onClose, selectGif}: GifPickerProps = {}
 					<PickerEmptyState
 						icon={StarIcon}
 						title={i18n._(NO_FAVORITE_GIFS_YET_DESCRIPTOR)}
-						description={i18n._(STAR_A_GIF_TO_SEE_IT_HERE_DESCRIPTOR)}
+						description={i18n._(ADD_A_GIF_TO_FAVORITES_DESCRIPTOR)}
 						data-flx="channel.pickers.gif.gif-picker-view.picker-empty-state--2"
 					/>
 				</div>

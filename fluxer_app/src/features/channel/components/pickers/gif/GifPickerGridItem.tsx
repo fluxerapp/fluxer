@@ -22,10 +22,7 @@ import {
 	type FavoriteTarget,
 	favoriteTargetKeys,
 } from '@app/features/favorites/utils/FavoriteTargets';
-import {
-	ADD_TO_FAVORITES_DESCRIPTOR,
-	REMOVE_FROM_FAVORITES_DESCRIPTOR,
-} from '@app/features/i18n/utils/CommonMessageDescriptors';
+
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import {buildStaticGifPreviewURL} from '@app/features/messaging/utils/MediaProxyUtils';
 import {decodeThumbHashDataURL} from '@app/features/messaging/utils/ThumbHashUtils';
@@ -322,7 +319,9 @@ export const GifPickerGridItem = observer(function GifPickerGridItem({
 									onClick={handleFavoriteClick}
 									className={clsx(styles.favoriteButton, isFavorited && styles.favoriteButtonActive)}
 									aria-label={
-										isFavorited ? i18n._(REMOVE_FROM_FAVORITES_DESCRIPTOR) : i18n._(ADD_TO_FAVORITES_DESCRIPTOR)
+										isFavorited
+											? i18n._(REMOVE_FROM_FAVORITES_COLLECTION_DESCRIPTOR)
+											: i18n._(ADD_TO_FAVORITES_COLLECTION_DESCRIPTOR)
 									}
 									aria-pressed={isFavorited}
 									data-flx="channel.pickers.gif.gif-picker-grid-item.favorite-button.favorite-click"

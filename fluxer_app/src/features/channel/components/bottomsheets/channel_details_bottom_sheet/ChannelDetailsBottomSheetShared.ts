@@ -45,28 +45,8 @@ export const CHANNEL_ID_COPIED_TO_CLIPBOARD_DESCRIPTOR = msg({
 	comment:
 		'Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).',
 });
-export const PINNED_GROUP_DESCRIPTOR = msg({
-	message: 'Pinned group',
-	comment:
-		'Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).',
-});
-export const FAILED_TO_PIN_GROUP_DESCRIPTOR = msg({
-	message: 'Failed to pin group',
-	comment:
-		'Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).',
-});
 export const FAILED_TO_PIN_DM_DESCRIPTOR = msg({
 	message: 'Failed to pin DM',
-	comment:
-		'Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).',
-});
-export const UNPINNED_GROUP_DESCRIPTOR = msg({
-	message: 'Unpinned group',
-	comment:
-		'Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).',
-});
-export const FAILED_TO_UNPIN_GROUP_DESCRIPTOR = msg({
-	message: 'Failed to unpin group',
 	comment:
 		'Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).',
 });

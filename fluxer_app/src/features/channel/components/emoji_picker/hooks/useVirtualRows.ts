@@ -9,10 +9,10 @@ import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {useMemo} from 'react';
 
-const PINNED_DESCRIPTOR = msg({
-	message: 'Pinned',
+const STARRED_DESCRIPTOR = msg({
+	message: 'Starred',
 	context: 'expression picker section',
-	comment: 'Heading of the emojis someone pinned to the top of the emoji picker.',
+	comment: 'Heading of the section at the top of the emoji picker that shows the emoji someone starred.',
 });
 const FREQUENTLY_USED_DESCRIPTOR = msg({
 	message: 'Frequently used',
@@ -39,7 +39,7 @@ export function useVirtualRows(
 				byGuild: customEmojisByGuildId,
 				perRow: emojisPerRow,
 				isCollapsed: (category) => EmojiPicker.isCategoryCollapsed(category),
-				favoritesLabel: i18n._(PINNED_DESCRIPTOR),
+				favoritesLabel: i18n._(STARRED_DESCRIPTOR),
 				frequentLabel: i18n._(FREQUENTLY_USED_DESCRIPTOR),
 				extraSections: Array.from(unicodeEmojisByCategory, ([category, items]) => ({
 					category,

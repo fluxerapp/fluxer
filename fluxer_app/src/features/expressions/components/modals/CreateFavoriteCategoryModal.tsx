@@ -14,8 +14,8 @@ import {observer} from 'mobx-react-lite';
 import {useForm} from 'react-hook-form';
 
 const CREATE_FAVORITE_CATEGORY_FORM_DESCRIPTOR = msg({
-	message: 'Create favorite category form',
-	comment: 'Accessible label for the create-favorite-category form.',
+	message: 'Create Favorite channels category form',
+	comment: 'Accessible label for the form that creates a category in the Favorite channels list.',
 });
 const CATEGORY_NAME_DESCRIPTOR = msg({
 	message: 'Category name',

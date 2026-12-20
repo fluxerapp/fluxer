@@ -75,8 +75,8 @@ const SHOW_DELETE_BUTTON_DESCRIPTOR = msg({
 	comment: 'Short label for an advanced media button preference.',
 });
 const SHOW_FAVORITE_BUTTON_DESCRIPTOR = msg({
-	message: 'Show favorite button',
-	comment: 'Short label for an advanced media button preference.',
+	message: 'Show Add to Favorites button on media',
+	comment: 'Toggle label for showing the Add to Favorites button on images, GIFs and videos in messages.',
 });
 const SHOW_SUPPRESS_EMBEDS_BUTTON_DESCRIPTOR = msg({
 	message: 'Show suppress embeds button',

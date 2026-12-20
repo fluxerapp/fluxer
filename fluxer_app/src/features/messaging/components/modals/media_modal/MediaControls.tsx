@@ -2,9 +2,11 @@
 
 import {
 	ADD_TO_FAVORITES_DESCRIPTOR,
+	REMOVE_FROM_FAVORITES_DESCRIPTOR,
+} from '@app/features/favorites/components/FavoritesMessages';
+import {
 	COPY_LINK_DESCRIPTOR,
 	DELETE_ATTACHMENT_DESCRIPTOR,
-	REMOVE_FROM_FAVORITES_DESCRIPTOR,
 	ZOOM_IN_DESCRIPTOR,
 	ZOOM_OUT_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';

@@ -26,6 +26,7 @@ const EDITED_DESCRIPTOR = msg({
 });
 const PINNED_DESCRIPTOR = msg({
 	message: 'pinned',
+	context: 'pinned message',
 	comment: 'Screen reader fragment for a pinned message. Lowercase because it appears inside a longer sentence.',
 });
 const ATTACHMENTS_DESCRIPTOR = msg({

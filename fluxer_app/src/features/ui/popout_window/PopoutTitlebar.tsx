@@ -13,13 +13,13 @@ import {clsx} from 'clsx';
 import type React from 'react';
 import {useMemo} from 'react';
 
-const STAY_ON_TOP_DESCRIPTOR = msg({
-	message: 'Stay on top',
-	comment: 'Button label in a popped-out voice window titlebar that pins the window above other windows.',
+const KEEP_ON_TOP_DESCRIPTOR = msg({
+	message: 'Keep on top',
+	comment: 'Button label in a popped-out voice window titlebar that keeps the window above other windows.',
 });
-const REMOVE_FROM_TOP_DESCRIPTOR = msg({
-	message: 'Remove from top',
-	comment: 'Button label in a popped-out voice window titlebar that unpins the window from staying above others.',
+const STOP_KEEPING_ON_TOP_DESCRIPTOR = msg({
+	message: 'Stop keeping on top',
+	comment: 'Button label in a popped-out voice window titlebar that stops keeping the window above other windows.',
 });
 
 const CLOSE_WINDOW_DESCRIPTOR = msg({
@@ -51,7 +51,7 @@ export const PopoutTitlebar: React.FC<PopoutTitlebarProps> = ({
 	const desktop = isDesktop();
 	const usesSystemChrome =
 		!desktop || platform === 'macos' || document.documentElement.classList.contains(NATIVE_SYSTEM_TITLEBAR_CLASS);
-	const pinLabel = isAlwaysOnTop ? i18n._(REMOVE_FROM_TOP_DESCRIPTOR) : i18n._(STAY_ON_TOP_DESCRIPTOR);
+	const pinLabel = isAlwaysOnTop ? i18n._(STOP_KEEPING_ON_TOP_DESCRIPTOR) : i18n._(KEEP_ON_TOP_DESCRIPTOR);
 	const PinIcon = isAlwaysOnTop ? PushPinSlashIcon : PushPinIcon;
 	return (
 		<div
