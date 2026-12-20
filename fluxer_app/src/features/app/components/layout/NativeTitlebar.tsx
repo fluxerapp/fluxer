@@ -6,7 +6,11 @@ import Authentication from '@app/features/auth/state/Authentication';
 import {LocationTabStrip} from '@app/features/desktop_tabs/components/LocationTabStrip';
 import {PendingSignInCancel, showsPendingSignInCancel} from '@app/features/desktop_tabs/components/PendingSignInCancel';
 import {startDesktopTabs} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
-import {desktopTabsLayout, isTitlebarStripActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {
+	desktopTabsLayout,
+	isGlobalStripView,
+	isTitlebarStripActive,
+} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {FluxerWordmark} from '@app/features/ui/components/icons/FluxerWordmark';
 import FocusRingScope from '@app/features/ui/focus_ring/FocusRingScope';
 import {getElectronAPI, type NativePlatform} from '@app/features/ui/utils/NativeUtils';
@@ -36,6 +40,7 @@ export const NativeTitlebar: React.FC<NativeTitlebarProps> = observer(({platform
 			startupTitlebar.remove();
 		}
 	}, []);
+	if (isGlobalStripView()) return null;
 	const handleDoubleClick = (event: React.MouseEvent<HTMLDivElement>) => {
 		const target = event.target as Element;
 		if (target.closest('button, a, input, [role="tab"]') !== null) return;

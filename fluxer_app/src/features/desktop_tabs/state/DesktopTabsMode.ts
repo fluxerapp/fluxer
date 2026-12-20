@@ -50,6 +50,15 @@ export function isDesktopTabsView(): boolean {
 	return getDesktopTabsMode().enabled;
 }
 
+export function isGlobalStripView(): boolean {
+	const mode = getDesktopTabsMode();
+	return mode.enabled && mode.globalStrip === true;
+}
+
+export function isGlobalStripActive(): boolean {
+	return isGlobalStripView() && isDesktopTabsActive();
+}
+
 export function canToggleDesktopTabsFeature(feature: DesktopTabsFeature): boolean {
 	const bridge = getDesktopTabsBridge();
 	return bridge?.setFeature !== undefined && (isCanaryDesktop() || desktopTabsFeatures[feature] === true);
@@ -120,6 +129,7 @@ class DesktopTabsFeatureSettings implements DesktopTabsFeatures {
 	locationTabs = false;
 	navigationBar = false;
 	railInstanceIcons: boolean | undefined = undefined;
+	globalTabs: boolean | undefined = undefined;
 
 	constructor() {
 		makeAutoObservable(this, {}, {autoBind: true});
@@ -137,6 +147,7 @@ class DesktopTabsFeatureSettings implements DesktopTabsFeatures {
 		this.locationTabs = features.locationTabs;
 		this.navigationBar = features.navigationBar;
 		this.railInstanceIcons = features.railInstanceIcons;
+		this.globalTabs = features.globalTabs;
 	}
 
 	async set(feature: DesktopTabsFeature, enabled: boolean): Promise<void> {
@@ -150,6 +161,15 @@ function isFeatureActive(enabled: boolean): boolean {
 	if (!enabled) return false;
 	const mode = getDesktopTabsMode();
 	return !mode.enabled || mode.binding.state === 'bound';
+}
+
+export function canToggleGlobalTabs(): boolean {
+	return (
+		isDesktopTabsView() &&
+		desktopTabsFeatures.globalTabs !== undefined &&
+		desktopTabsFeatures.locationTabs &&
+		canToggleDesktopTabsFeature('globalTabs')
+	);
 }
 
 export function canChooseAccountBarIcons(): boolean {

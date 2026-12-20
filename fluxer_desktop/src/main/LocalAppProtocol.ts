@@ -23,9 +23,13 @@ import {
 import {observeCommittedModuleFiles} from '@electron/main/ModuleBootHandoff';
 import {isTabsModeActive, tabsBindingFor} from '@electron/main/TabsViewLookup';
 import {
+	DESKTOP_GLOBAL_TABS_PAYLOAD_META_NAME,
+	DESKTOP_GLOBAL_TABS_PAYLOAD_META_VALUE,
+	DESKTOP_SHELL_OVERLAY_DOCUMENT,
 	DESKTOP_TABS_PAYLOAD_META_NAME,
 	DESKTOP_TABS_PAYLOAD_META_VALUE,
 	DESKTOP_TABS_RAIL_DOCUMENT,
+	DESKTOP_TABS_STRIP_DOCUMENT,
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {app, protocol, webContents} from 'electron';
 
@@ -44,7 +48,11 @@ export interface LocalAppViewScope {
 	readonly signedIn: () => boolean;
 }
 
-const RAIL_DOCUMENT_PATH = `/${DESKTOP_TABS_RAIL_DOCUMENT}`;
+const SHELL_DOCUMENT_PATHS: ReadonlySet<string> = new Set(
+	[DESKTOP_TABS_RAIL_DOCUMENT, DESKTOP_TABS_STRIP_DOCUMENT, DESKTOP_SHELL_OVERLAY_DOCUMENT].map(
+		(document) => `/${document}`,
+	),
+);
 const RAIL_ASSET_PATH_PREFIX = '/assets/';
 const RAIL_CONTENT_SECURITY_POLICY = [
 	"default-src 'none'",
@@ -245,9 +253,34 @@ export class DesktopLocalAppProtocol {
 	}
 
 	public async readServedPayloadSupportsTabs(): Promise<boolean> {
+		return this.readServedPayloadDeclares(
+			DESKTOP_TABS_RAIL_DOCUMENT,
+			DESKTOP_TABS_PAYLOAD_META_NAME,
+			DESKTOP_TABS_PAYLOAD_META_VALUE,
+		);
+	}
+
+	public async readServedPayloadSupportsGlobalTabs(): Promise<boolean> {
+		return this.readServedPayloadDeclares(
+			DESKTOP_TABS_STRIP_DOCUMENT,
+			DESKTOP_GLOBAL_TABS_PAYLOAD_META_NAME,
+			DESKTOP_GLOBAL_TABS_PAYLOAD_META_VALUE,
+		);
+	}
+
+	public async readServedPayloadHasOverlay(): Promise<boolean> {
 		this.requireAdmission();
-		const rail = await this.files.resolve(`${DESKTOP_APP_URL}${DESKTOP_TABS_RAIL_DOCUMENT}`);
-		if (rail.type !== LocalAppFileResolution.FILE || this.files.isIndexFile(rail.filePath)) {
+		return this.isServedShellDocument(DESKTOP_SHELL_OVERLAY_DOCUMENT);
+	}
+
+	private async isServedShellDocument(document: string): Promise<boolean> {
+		const resolved = await this.files.resolve(`${DESKTOP_APP_URL}${document}`);
+		return resolved.type === LocalAppFileResolution.FILE && !this.files.isIndexFile(resolved.filePath);
+	}
+
+	private async readServedPayloadDeclares(document: string, metaName: string, metaValue: string): Promise<boolean> {
+		this.requireAdmission();
+		if (!(await this.isServedShellDocument(document))) {
 			return false;
 		}
 		const index = await this.files.resolve(DESKTOP_APP_URL);
@@ -260,10 +293,7 @@ export class DesktopLocalAppProtocol {
 			this.shutdownController.signal,
 		);
 		try {
-			return (
-				readDeclaredMeta(file.contents.toString('utf8'), DESKTOP_TABS_PAYLOAD_META_NAME) ===
-				DESKTOP_TABS_PAYLOAD_META_VALUE
-			);
+			return readDeclaredMeta(file.contents.toString('utf8'), metaName) === metaValue;
 		} finally {
 			file.release();
 		}
@@ -276,7 +306,10 @@ export class DesktopLocalAppProtocol {
 		} catch {
 			return new Response(null, {status: 404});
 		}
-		if (request.method !== 'GET' || (pathname !== RAIL_DOCUMENT_PATH && !pathname.startsWith(RAIL_ASSET_PATH_PREFIX))) {
+		if (
+			request.method !== 'GET' ||
+			(!SHELL_DOCUMENT_PATHS.has(pathname) && !pathname.startsWith(RAIL_ASSET_PATH_PREFIX))
+		) {
 			return new Response(null, {status: 404});
 		}
 		const resolved = await this.files.resolve(request.url);

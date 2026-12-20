@@ -2,9 +2,28 @@
 
 import type {HandlerHost} from '@app/features/app/keybindings/keybind_manager/handlers/types';
 import {closeActiveLocationTab, openNewLocationTab} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
-import {getDesktopTabsBridge, isLocationTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {
+	getDesktopTabsBridge,
+	isGlobalStripActive,
+	isLocationTabsActive,
+} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {sendGlobalTabCommand} from '@app/features/desktop_tabs/state/GlobalTabsClient';
 import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
 import {type KeybindCommand, TAB_SLOT_ACTIONS} from '@app/features/input/state/input_keybind/KeybindCommands';
+import type {DesktopTabCommand} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
+
+const GLOBAL_TAB_COMMANDS: ReadonlyMap<KeybindCommand, DesktopTabCommand> = new Map<KeybindCommand, DesktopTabCommand>([
+	['tabs_next', {name: 'tabs_next'}],
+	['tabs_prev', {name: 'tabs_prev'}],
+	['tabs_toggle_pin', {name: 'tabs_toggle_pin'}],
+	['tabs_move_left', {name: 'tabs_move_left'}],
+	['tabs_move_right', {name: 'tabs_move_right'}],
+	['tabs_toggle_split', {name: 'tabs_toggle_split'}],
+	...TAB_SLOT_ACTIONS.map((action, index): [KeybindCommand, DesktopTabCommand] => [
+		action,
+		{name: 'tabs_slot', slot: index + 1},
+	]),
+]);
 
 function moveTabVisually(direction: 'left' | 'right'): void {
 	const step = (direction === 'right') === (document.documentElement.dir !== 'rtl') ? 1 : -1;
@@ -44,7 +63,13 @@ export function registerDesktopTabsKeybindHandlers(host: HandlerHost): void {
 	];
 	for (const [action, run] of bindings) {
 		host.register(action, ({type}) => {
-			if (type === 'press' && (action === 'tabs_toggle_account_bar' || isLocationTabsActive())) run();
+			if (type !== 'press' || (action !== 'tabs_toggle_account_bar' && !isLocationTabsActive())) return;
+			const command = isGlobalStripActive() ? GLOBAL_TAB_COMMANDS.get(action) : undefined;
+			if (command === undefined) run();
+			else sendGlobalTabCommand(command);
 		});
 	}
+	host.register('tabs_focus_strip', ({type}) => {
+		if (type === 'press' && isGlobalStripActive()) sendGlobalTabCommand({name: 'tabs_focus_strip'});
+	});
 }

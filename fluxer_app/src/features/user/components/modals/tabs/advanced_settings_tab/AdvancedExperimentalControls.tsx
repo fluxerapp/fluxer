@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
+import type {NewTabTarget} from '@app/features/desktop_tabs/model/TabStripModel';
 import {
 	desktopTabsFeatures,
 	desktopTabsSetting,
@@ -8,8 +9,10 @@ import {
 	getDesktopTabsBridge,
 	getDesktopTabsMode,
 	getDesktopTabsRefusal,
+	isGlobalStripActive,
 } from '@app/features/desktop_tabs/state/DesktopTabsMode';
-import LocationTabs, {type NewTabTarget} from '@app/features/desktop_tabs/state/LocationTabs';
+import {globalTabList, sendGlobalTabCommand} from '@app/features/desktop_tabs/state/GlobalTabsClient';
+import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {modal, push as pushModal} from '@app/features/ui/commands/ModalCommands';
 import {Combobox, type ComboboxOption} from '@app/features/ui/components/form/FormCombobox';
@@ -257,11 +260,15 @@ export const NewTabTargetControl = observer(() => {
 		{value: 'home', label: i18n._(FRIENDS_DESCRIPTOR)},
 		{value: 'duplicate', label: i18n._(COPY_OF_CURRENT_TAB_DESCRIPTOR)},
 	];
+	const global = isGlobalStripActive();
 	return (
 		<Combobox<NewTabTarget>
-			value={LocationTabs.newTabTarget}
+			value={global ? globalTabList.newTabTarget : LocationTabs.newTabTarget}
 			options={options}
-			onChange={LocationTabs.setNewTabTarget}
+			onChange={(target) => {
+				if (global) sendGlobalTabCommand({name: 'tabs_new_tab_target', target});
+				else LocationTabs.setNewTabTarget(target);
+			}}
 			density="compact"
 			isSearchable={false}
 			aria-label={i18n._(NEW_TABS_OPEN_DESCRIPTOR)}

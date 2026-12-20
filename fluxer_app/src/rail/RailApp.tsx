@@ -3,7 +3,9 @@
 import {isolateBidi} from '@app/features/i18n/utils/BidiIsolate';
 import {FluxerIconMark} from '@app/features/ui/components/icons/FluxerIconMark';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
+import FocusRingManager from '@app/features/ui/focus_ring/FocusRingManager';
 import FocusRingScope from '@app/features/ui/focus_ring/FocusRingScope';
+import {installFocusRingKeyboardMode} from '@app/features/ui/focus_ring/KeyboardModeInput';
 import styles from '@app/rail/RailApp.module.css';
 import {splitGraphemes} from '@fluxer/constants/src/GraphemeUtils';
 import type {DesktopRailAPI, DesktopRailEntry, DesktopRailState} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
@@ -311,6 +313,7 @@ export function RailApp({api}: {readonly api: DesktopRailAPI}) {
 	const listRef = useRef<HTMLDivElement>(null);
 	const [scrollEdges, setScrollEdges] = useState<ScrollEdges>(NO_SCROLL_EDGES);
 	const keyboardNavigatingRef = useRef(false);
+	useEffect(() => installFocusRingKeyboardMode(window), []);
 	useEffect(() => {
 		const onKeyDown = () => {
 			keyboardNavigatingRef.current = true;
@@ -357,6 +360,7 @@ export function RailApp({api}: {readonly api: DesktopRailAPI}) {
 		() =>
 			api.onKeyboardFocus(() => {
 				keyboardNavigatingRef.current = true;
+				FocusRingManager.setRingsEnabled(true);
 				const target = containerRef.current?.querySelector<HTMLElement>('[data-rail-id][tabindex="0"]');
 				if (target == null) return;
 				if (document.activeElement === target) target.blur();

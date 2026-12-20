@@ -43,7 +43,9 @@
 				"src/features/platform/utils/BrowserAssertStrict.ts",
 				"src/app/desktop/DesktopDeferredComponents.tsx",
 				"src/app/desktop/DesktopDeferredUI.ts",
-				"src/rail/index.tsx"
+				"src/rail/index.tsx",
+				"src/shell_overlay/index.tsx",
+				"src/tabstrip/index.tsx"
 			]
 		},
 		"fluxer_desktop": {
@@ -56,6 +58,8 @@
 				"src/preload/index.ts",
 				"src/preload/LegacyHarvestPreload.ts",
 				"src/preload/rail.ts",
+				"src/preload/strip.ts",
+				"src/preload/overlay.ts",
 				"src/engine/AccountEngineMain.ts",
 				"native/*/index.{js,d.ts}",
 				"native/*/loader-diagnostics.cjs",

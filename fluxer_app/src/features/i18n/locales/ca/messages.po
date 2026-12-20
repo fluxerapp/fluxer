@@ -2309,22 +2309,42 @@ msgstr "El fitxer de {label} és massa gran. Tria un fitxer de menys de {maxSize
 msgid "{label} images cannot be animated. Use a static image."
 msgstr "Les imatges de {label} no poden ser animades. Fes servir una imatge estàtica."
 
+#. Desktop tabs. Name of a tab when tabs of several accounts share the tab bar. {label} is the tab name, {account} says which account the tab belongs to, for example "alex on fluxer.app".
+#: src/tabstrip/StripMessages.ts
+msgid "{label}, {account}"
+msgstr "{label}, {account}"
+
 #. Desktop tabs. Accessible name of a collapsed tab group whose hidden tabs have unread mentions. {label} is the group name and tab count.
 #. Desktop tabs. Accessible name of a tab with unread mentions. {label} is the tab name such as a channel name.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
-#: src/features/desktop_tabs/components/TabGroupChip.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "{label}, {count, plural, one {# mention} other {# mentions}}"
 msgstr "{label}, {count, plural, one {# menció} many {# mencions} other {# mencions}}"
 
+#. Desktop tabs. Accessible name of a tab whose account cannot connect to its server. {label} is the tab name with its account and unread state. {host} is the server address.
+#: src/tabstrip/StripMessages.ts
+msgid "{label}, can't connect to {host}"
+msgstr "{label}, no es pot connectar a {host}"
+
 #. Desktop tabs. Accessible name of a tab whose channel has your ongoing call. {label} is the tab name, possibly followed by its unread state.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "{label}, in a call"
 msgstr "{label}, en una trucada"
 
+#. Desktop tabs. Accessible name of a tab whose account is not loaded yet. {label} is the tab name with its account and unread state.
+#: src/tabstrip/StripMessages.ts
+msgid "{label}, not loaded"
+msgstr "{label}, no carregat"
+
+#. Desktop tabs. Accessible name of a tab whose account stopped working and needs a reload. {label} is the tab name with its account and unread state.
+#: src/tabstrip/StripMessages.ts
+msgid "{label}, stopped working"
+msgstr "{label}, ha deixat de funcionar"
+
 #. Desktop tabs. Accessible name of a collapsed tab group whose hidden tabs have unread messages. {label} is the group name and tab count.
 #. Desktop tabs. Accessible name of a tab with unread messages. {label} is the tab name.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
-#: src/features/desktop_tabs/components/TabGroupChip.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "{label}, unread messages"
 msgstr "{label}, missatges no llegits"
 
@@ -2530,7 +2550,7 @@ msgid "{name} is waiting"
 msgstr "{name} està esperant"
 
 #. Desktop tabs. Accessible name of a tab group in the tab strip. {name} is the group name, or "Unnamed group". {count} is how many tabs the group holds.
-#: src/features/desktop_tabs/components/TabGroupChip.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "{name}, {count, plural, one {# tab} other {# tabs}}"
 msgstr "{name}, {count, plural, one {# pestanya} many {# pestanyes} other {# pestanyes}}"
 
@@ -2557,7 +2577,7 @@ msgstr "{name}, mà aixecada"
 #. Desktop tabs. Accessible name of a tab that is one half of split view. {name} is the tab name, possibly followed by its unread or call state.
 #. Desktop tabs. Accessible name of the right-hand pane of split view. {name} is the name of the conversation shown in it.
 #: src/features/desktop_tabs/components/LocationSplitLayout.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "{name}, in split view"
 msgstr "{name}, a la vista dividida"
 
@@ -2965,7 +2985,7 @@ msgid "{productName} wordmark"
 msgstr "Logotip de {productName}"
 
 #. Download progress shown under a file name in the downloads panel. {progress} is the formatted percentage downloaded so far, for example 42%. {total} is the formatted size of the whole file, for example 3.2 MB.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "{progress} of {total}"
 msgstr "{progress} de {total}"
 
@@ -5089,13 +5109,13 @@ msgstr "Botó Afegeix als Preferits"
 
 #. Desktop tabs. Tab menu item that opens a list of existing tab groups to move the tab into.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
 msgid "Add to group"
 msgstr "Afegeix al grup"
 
 #. Desktop tabs. Tab menu item that puts the tab in a new tab group.
-#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "Add to new group"
 msgstr "Afegeix a un grup nou"
 
@@ -7386,7 +7406,7 @@ msgstr "Absent"
 #. Desktop tabs. Button that goes back in the history of the current tab.
 #: src/features/auth/flow/IpAuthorizationScreen.tsx
 #: src/features/connection/components/modals/AddConnectionModal.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 #: src/features/guild/components/modals/add_guild_modal/GuildCreateForm.tsx
 #: src/features/guild/components/modals/add_guild_modal/GuildJoinForm.tsx
 #: src/features/guild/components/modals/add_guild_modal/TemplateImportForm.tsx
@@ -7983,7 +8003,7 @@ msgstr "Afegit als marcadors."
 #. Short label in the saved messages page. Keep it concise.
 #. Tab label in the inbox popout listing the user bookmarks.
 #: src/features/channel/components/modals/BookmarksBottomSheet.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 #: src/features/messaging/components/pages/SavedMessagesPage.tsx
 #: src/features/messaging/components/popouts/InboxPopout.tsx
 msgid "Bookmarks"
@@ -8599,6 +8619,11 @@ msgstr "Ara mateix no es pot reclamar. Edita'l per triar una altra persona."
 msgid "Can't connect"
 msgstr "No es pot connectar"
 
+#. Desktop tabs. Tooltip line on a tab whose account cannot connect to its server. {host} is the server address, for example chat.example.com.
+#: src/tabstrip/StripMessages.ts
+msgid "Can't connect to {host}"
+msgstr "No es pot connectar a {host}"
+
 #. Shown for a linked theme in Settings > Themes when its CSS file was moved or deleted. {path} is the full path of the CSS file.
 #: src/features/theme_settings/utils/LinkedThemeFile.ts
 msgid "Can't find {path}. Using the last loaded version."
@@ -8678,7 +8703,7 @@ msgid "Cancel"
 msgstr "Cancel·la"
 
 #. Stops an in-progress download and deletes the partial file.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Cancel download"
 msgstr "Cancel·la la baixada"
 
@@ -8722,9 +8747,11 @@ msgid "Cancel scheduled switch"
 msgstr "Cancel·la el canvi programat"
 
 #. Desktop tabs. Button in the window title bar while adding another account. Closes the sign-in screen and goes back to the account that was open before.
+#. Desktop tabs. Button on the sign-in tab that stops adding an account and closes the tab.
 #. Desktop tabs. Menu item on the account being signed in that stops the sign-in and removes it from the rail.
 #: src/features/desktop_tabs/components/PendingSignInCancel.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
+#: src/tabstrip/StripMessages.ts
 msgid "Cancel sign-in"
 msgstr "Cancel·la l'inici de sessió"
 
@@ -8766,7 +8793,7 @@ msgid "Cancellation"
 msgstr "Cancel·lació"
 
 #. Status shown under a file name in the downloads panel after the user cancels the download. The part of the file that had already downloaded is deleted.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Cancelled. The partial file was deleted."
 msgstr "S'ha cancel·lat. S'ha suprimit el fitxer parcial."
 
@@ -9387,6 +9414,7 @@ msgid "channel"
 msgstr "canal"
 
 #. Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).
+#. Desktop tabs. Name of a tab showing a channel whose name is not loaded yet.
 #. Field label in the follow announcement channel dialog. The user picks the text channel that receives updates.
 #. Select label for the channel a webhook posts into.
 #. Short label in the channel layout. Keep it concise.
@@ -9399,6 +9427,7 @@ msgstr "canal"
 #: src/features/invite/components/InviteListItem.tsx
 #: src/features/lexical/composer/nodes/SlashSlotNode.ts
 #: src/features/webhook/components/WebhookListItem.tsx
+#: src/tabstrip/StripMessages.ts
 msgid "Channel"
 msgstr "Canal"
 
@@ -9891,6 +9920,11 @@ msgstr "Tria una finestra al selector del sistema"
 msgid "Choose an account"
 msgstr "Tria un compte"
 
+#. Desktop tabs. Small arrow button next to the new tab button, shown with two or more accounts. It opens a menu with a new tab item for each account.
+#: src/tabstrip/StripMessages.ts
+msgid "Choose an account for a new tab"
+msgstr "Tria un compte per a una pestanya nova"
+
 #. Hint under the account switcher heading while manage mode is on. The order of accounts also sets which number key switches to each one.
 #: src/features/auth/components/accounts/account_switcher/AccountSwitcherMessages.ts
 msgid "Choose an account to manage it, or drag accounts to reorder them."
@@ -10301,7 +10335,7 @@ msgid "Clear friends search"
 msgstr "Esborra la cerca d'amics"
 
 #. Removes finished downloads from the downloads panel. Downloaded files stay on disk and in-progress downloads stay in the list.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Clear list"
 msgstr "Buida la llista"
 
@@ -10540,7 +10574,7 @@ msgid "Close DM"
 msgstr "Tanca el MD"
 
 #. Desktop tabs. Tab group menu item that closes every tab in the group.
-#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Close group"
 msgstr "Tanca el grup"
 
@@ -10555,25 +10589,23 @@ msgid "Close modal"
 msgstr "Tanca la finestra modal"
 
 #. Desktop tabs. Tab menu item that closes every other tab except pinned tabs.
-#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "Close other tabs"
 msgstr "Tanca les altres pestanyes"
 
 #. Desktop tabs. Button on a tab that closes it.
 #. Desktop tabs. Menu item in the split view pane menu that closes the tab shown in that pane.
-#. Desktop tabs. Tab menu item that closes the tab.
 #. Keyboard shortcut label for desktop tabs. Closes the current tab.
 #. macOS File menu item in desktop tabs mode. Closes the current tab.
-#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/desktop_tabs/components/SplitViewMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 #: src/features/input/state/InputKeybind.ts
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Close tab"
 msgstr "Tanca la pestanya"
 
 #. Desktop tabs. Tab menu item that closes the tabs after this one except pinned tabs.
-#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "Close tabs to the right"
 msgstr "Tanca les pestanyes de la dreta"
 
@@ -10763,7 +10795,7 @@ msgid "Collapse devices"
 msgstr "Redueix els dispositius"
 
 #. Desktop tabs. Tab group menu item that folds the group so only its name shows.
-#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Collapse group"
 msgstr "Replega el grup"
 
@@ -10802,7 +10834,7 @@ msgstr "color"
 #. Desktop tabs. Label of the colour choices in the tab group dialog.
 #. Label of the role color choice.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/desktop_tabs/components/TabGroupEditModal.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleMessages.ts
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Color"
@@ -11201,7 +11233,7 @@ msgid "Complete payment"
 msgstr "Completa el pagament"
 
 #. Status shown under a file name in the downloads panel once the file has finished downloading. Keep it short.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Completed"
 msgstr "Completada"
 
@@ -15366,6 +15398,7 @@ msgstr "Entrada directa"
 
 #. Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).
 #. Context shown under a mention from a direct message on another account in the inbox.
+#. Desktop tabs. Name of a tab showing a direct message whose name is not loaded yet.
 #. Generic singular label for a direct message conversation (distinct from the plural DIRECT_MESSAGES section heading).
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelDetailsBottomSheetShared.ts
@@ -15373,6 +15406,7 @@ msgstr "Entrada directa"
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/messaging/components/popouts/inbox/OtherAccountsInboxSection.tsx
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
+#: src/tabstrip/StripMessages.ts
 msgid "Direct message"
 msgstr "Missatge directe"
 
@@ -16224,7 +16258,7 @@ msgid "Downloading update {current} of {total}…"
 msgstr "S'està baixant l'actualització {current} de {total}…"
 
 #. Heading of the downloads panel.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Downloads"
 msgstr "Baixades"
 
@@ -16569,10 +16603,8 @@ msgstr "Editar la configuració general, com el nom, la descripció i la icona."
 
 #. Action label for editing a group DM (name, icon, members).
 #. Desktop tabs. Tab group menu item that opens the dialog to rename the group and change its colour.
-#. Desktop tabs. Title of the dialog that names a tab group and picks its colour.
 #: src/features/channel/components/direct_message/GroupDMWelcomeSection.tsx
-#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
-#: src/features/desktop_tabs/components/TabGroupEditModal.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Edit group"
 msgstr "Edita el grup"
@@ -17994,7 +18026,7 @@ msgstr "Surt de la previsualització"
 #. Desktop tabs. Button in the header of the right-hand split view pane that ends split view.
 #. Desktop tabs. Menu item that ends split view and keeps both tabs open.
 #: src/features/desktop_tabs/components/SplitConversationPane.tsx
-#: src/features/desktop_tabs/components/SplitViewMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "Exit split view"
 msgstr "Surt de la vista dividida"
 
@@ -18031,7 +18063,7 @@ msgid "Expand channel topic"
 msgstr "Desplega el tema del canal"
 
 #. Desktop tabs. Tab group menu item that unfolds a collapsed group to show its tabs.
-#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Expand group"
 msgstr "Desplega el grup"
 
@@ -18154,7 +18186,7 @@ msgstr "Opció del filtre de contingut explícit"
 #. Short label in the Explore page header.
 #: src/features/app/components/layout/DiscoveryGuildHeader.tsx
 #: src/features/channel/components/guild_members_page/MemberTableRow.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 #: src/features/navigation/utils/AppPageLinks.ts
 msgid "Explore"
 msgstr "Explora"
@@ -18307,7 +18339,7 @@ msgid "Fail message sends"
 msgstr "Fes fallar l'enviament de missatges"
 
 #. Status shown under a file name in the downloads panel when the download did not finish. Keep it short.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Failed"
 msgstr "Ha fallat"
 
@@ -18618,7 +18650,7 @@ msgstr "GIF preferits de {gifProviderName}"
 #. Desktop tabs. Label of a tab showing the Favorite channels list.
 #. Name of the list of channels and DMs someone added to it, shown in the community list and its header.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
 msgid "Favorite channels"
@@ -19502,7 +19534,7 @@ msgstr "Fòrum"
 #. Tooltip on the forward button in the inline message hover action bar.
 #: src/features/channel/components/MessageActionBar.tsx
 #: src/features/channel/components/MessageActionMenu.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "Forward"
 msgstr "Reenvia"
 
@@ -19672,7 +19704,7 @@ msgstr "Bot amistós"
 #: src/features/app/components/layout/sidebar_nav/FluxerButton.tsx
 #: src/features/channel/components/direct_message/DirectMessageList.tsx
 #: src/features/connection/components/modals/EditConnectionModal.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 #: src/features/search/utils/QuickSwitcherModalUtils.tsx
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -20690,7 +20722,7 @@ msgstr "Missatge de grup"
 #. Desktop tabs. Label of the name field in the tab group dialog.
 #. Short label in the edit group modal. Keep it concise.
 #: src/features/channel/components/modals/EditGroupModal.tsx
-#: src/features/desktop_tabs/components/TabGroupEditModal.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Group name"
 msgstr "Nom del grup"
 
@@ -25456,7 +25488,7 @@ msgstr "Vols mencionar aquest rol?"
 #. Desktop tabs. Label of a tab showing recent mentions.
 #. Generic section / tab label for the mentions inbox.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 #: src/features/guild/components/modals/GuildNotificationSettingsModal.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -26311,6 +26343,11 @@ msgstr "Mou el dispositiu a…"
 #: src/features/theme_settings/components/YourThemesSection.tsx
 msgid "Move down"
 msgstr "Mou avall"
+
+#. Keyboard shortcut label for desktop tabs when tabs from all accounts share one bar. Moves keyboard focus from the page to the tab bar at the top of the window.
+#: src/features/input/state/InputKeybind.ts
+msgid "Move focus to the tab bar"
+msgstr "Posa el focus a la barra de pestanyes"
 
 #. Label in the keybinds tab.
 #: src/features/user/components/modals/tabs/keybinds_tab/AssignableActionOptions.ts
@@ -27201,9 +27238,14 @@ msgid "New settings stay here for 30 days."
 msgstr "Les opcions noves es mostren aquí durant 30 dies."
 
 #. Desktop tabs. Button after the last tab that opens a new tab.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "New tab"
 msgstr "Pestanya nova"
+
+#. Desktop tabs. Item in the new tab menu that opens a tab for one signed-in account. {account} says which account, for example "alex on fluxer.app".
+#: src/tabstrip/StripMessages.ts
+msgid "New tab in {account}"
+msgstr "Pestanya nova per a {account}"
 
 #. Accessible name of the menu that chooses what a new desktop tab shows when it opens.
 #. Settings entry label for choosing what a new desktop tab shows when it opens.
@@ -28223,7 +28265,9 @@ msgid "Not listed."
 msgstr "No apareix a la llista."
 
 #. Desktop tabs. Third tooltip line for an account that is signed in but not loaded to save memory.
+#. Desktop tabs. Tooltip line on a tab whose account is signed in but not loaded to save memory.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
+#: src/tabstrip/StripMessages.ts
 msgid "Not loaded"
 msgstr "No carregat"
 
@@ -28445,7 +28489,7 @@ msgstr "Volum de les notificacions"
 #. Desktop tabs. Label of a tab showing notifications.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/app/components/layout/MobileBottomNav.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 #: src/features/notification/components/pages/NotificationsPage.tsx
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Notifications"
@@ -29384,8 +29428,7 @@ msgstr "Obre en una pestanya nova"
 
 #. Desktop tabs. Label on the highlighted half of the window while a tab is dragged to its edge, showing where the tab will open in split view.
 #. Desktop tabs. Tab menu item that shows this conversation next to the current tab, with the current tab on the left and this one on the right.
-#: src/features/desktop_tabs/components/LocationSplitLayout.tsx
-#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "Open in split view"
 msgstr "Obre a la vista dividida"
 
@@ -29700,7 +29743,7 @@ msgstr "Certificat Operator"
 
 #. Desktop tabs. Label of a tab showing the Operator Pass page. Operator Pass is a product name.
 #. Product name of the Operator Pass, shown as a link on the Plutonium page that opens the Operator Pass page on the website.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Operator Pass"
 msgstr "Operator Pass"
@@ -30950,7 +30993,7 @@ msgid "Pin post"
 msgstr "Fixa la publicació"
 
 #. Desktop tabs. Tab menu item that pins the tab so navigating away opens a new tab instead.
-#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "Pin tab"
 msgstr "Fixa la pestanya"
 
@@ -31755,7 +31798,7 @@ msgstr "S'està processant"
 
 #. Desktop tabs. Label of a tab opening the profile of someone whose name is not loaded yet.
 #. User settings tab for editing the current user profile.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 #: src/features/user/components/settings_utils/SettingsConstants.tsx
 msgid "Profile"
 msgstr "Perfil"
@@ -33136,14 +33179,14 @@ msgstr "Treu dels Preferits"
 #. Desktop tabs. Tab menu item that takes the tab out of its tab group.
 #. Group DM action that removes the selected member from the group.
 #. Group DM action that removes the selected member from the group.
-#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 #: src/features/ui/action_menu/GroupDMContextMenu.tsx
 #: src/features/ui/action_menu/UserContextMenu.tsx
 msgid "Remove from group"
 msgstr "Treu del grup"
 
 #. Removes a finished download from the downloads panel.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Remove from list"
 msgstr "Treu de la llista"
 
@@ -34412,8 +34455,10 @@ msgstr "Restaura el compte"
 msgid "Restore all"
 msgstr "Restaura-ho tot"
 
+#. Desktop tabs. Window button in the tab bar when the window is maximised.
 #. Short label in the app layout native titlebar.
 #: src/features/app/components/layout/NativeWindowControls.tsx
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Restore window"
 msgstr "Restaura la finestra"
 
@@ -34549,7 +34594,7 @@ msgid "Reverse search banner"
 msgstr "Cerca inversa del bàner"
 
 #. Desktop tabs. Menu item that swaps the left and right panes of split view.
-#: src/features/desktop_tabs/components/SplitViewMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "Reverse views"
 msgstr "Inverteix les vistes"
 
@@ -37636,7 +37681,7 @@ msgstr "Mostra al menú d'aplicacions"
 
 #. Desktop app menu item that shows the copy of a favorite in the folder on this computer.
 #. Opens the folder containing a downloaded file.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Show in folder"
 msgstr "Mostra a la carpeta"
@@ -37892,6 +37937,11 @@ msgstr "Mostra el botó d'amagar els continguts incrustats"
 #: src/features/user/components/modals/tabs/DesktopSettingsTab.tsx
 msgid "Show system tray icon"
 msgstr "Mostra la icona a la safata del sistema"
+
+#. Settings entry label for the experimental desktop setting that puts the tabs of every signed-in account in one shared tab bar.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Show tabs from all accounts in one bar"
+msgstr "Mostra les pestanyes de tots els comptes en una sola barra"
 
 #. Desktop setting description under the colored tray icon toggle on Windows and Linux.
 #: src/features/user/components/modals/tabs/DesktopSettingsTab.tsx
@@ -39466,7 +39516,7 @@ msgid "Started displaying members with this role separately"
 msgstr "Ha començat a mostrar per separat els membres amb aquest rol"
 
 #. Status shown under a file name in the downloads panel while the download is starting and no data has arrived yet. Keep it short.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Starting"
 msgstr "S'està iniciant"
 
@@ -39916,7 +39966,9 @@ msgid "Stopped the member from hearing others in this community"
 msgstr "Ha impedit que el membre senti els altres en aquesta comunitat"
 
 #. Desktop tabs. Part of the accessible name of an account on the rail whose window part crashed.
+#. Desktop tabs. Tooltip line on a tab whose account stopped working and needs a reload.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
+#: src/tabstrip/StripMessages.ts
 msgid "Stopped working"
 msgstr "Ha deixat de funcionar"
 
@@ -40644,10 +40696,15 @@ msgstr "Taules"
 
 #. Desktop tabs. Accessible name of the tab strip in the window title bar.
 #. Settings entry label for the experimental desktop setting that shows tabs in the window title bar.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
 msgid "Tabs"
 msgstr "Pestanyes"
+
+#. Settings entry description for the desktop setting that shows the tabs of every account in one bar.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Tabs from all your signed-in accounts share one bar, and clicking a tab switches to its account. Fluxer restarts to apply this."
+msgstr "Les pestanyes de tots els comptes amb la sessió iniciada comparteixen una sola barra, i en fer clic en una pestanya es canvia al seu compte. Fluxer es reinicia per aplicar aquest canvi."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -41178,7 +41235,7 @@ msgid "The file contains the verification token we will fetch from <0>{dnsUrl}</
 msgstr "El fitxer conté el token de verificació que obtindrem de <0>{dnsUrl}</0>."
 
 #. Status shown under a file name in the downloads panel when the download finished but the file is no longer where it was saved.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "The file was moved or deleted."
 msgstr "El fitxer s'ha mogut o suprimit."
 
@@ -44732,7 +44789,7 @@ msgid "Unfurl debugger"
 msgstr "Depurador de previsualitzacions d'enllaços"
 
 #. Desktop tabs. Tab group menu item that removes the group and keeps its tabs open.
-#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Ungroup"
 msgstr "Desagrupa"
 
@@ -45093,7 +45150,7 @@ msgid "Unpin post"
 msgstr "Deixa de fixar la publicació"
 
 #. Desktop tabs. Tab menu item that unpins a pinned tab.
-#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "Unpin tab"
 msgstr "Deixa de fixar la pestanya"
 
@@ -46754,12 +46811,12 @@ msgid "View devices that are signed in to your account"
 msgstr "Mostra els dispositius que tenen la sessió iniciada al teu compte"
 
 #. Button in the app layout native titlebar that opens the downloads panel.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "View downloads"
 msgstr "Mostra les baixades"
 
 #. Screen reader label of the titlebar button that opens the downloads panel, used while downloads are running. {count} is the number of downloads in progress.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "View downloads. {count, plural, one {# download in progress} other {# downloads in progress}}"
 msgstr "Mostra les baixades. {count, plural, one {# baixada en curs} many {# baixades en curs} other {# baixades en curs}}"
 
@@ -48511,7 +48568,7 @@ msgstr "Ahir a les {timeString}"
 #. First-person prefix used in DM list row preview when the current user is the message author.
 #: src/features/app/components/layout/MobileBottomNav.tsx
 #: src/features/channel/components/direct_message/DMListItem.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 msgid "You"
 msgstr "Tu"
 
@@ -48679,15 +48736,15 @@ msgstr "Pots recuperar els {amount} sencers fins al {date}. Això també posa fi
 msgid "You can have up to {count} sections."
 msgstr "Pots tenir fins a {count} seccions."
 
-#. Desktop tabs. Tooltip on the disabled new tab button when 9 tabs are open.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
-msgid "You can have up to 9 tabs open"
-msgstr "Pots tenir fins a 9 pestanyes obertes"
+#. Desktop tabs. Tooltip on the disabled new tab button when the most tabs allowed are open. {count} is that number.
+#: src/features/desktop_tabs/components/TabStripMessages.ts
+msgid "You can have up to {count} tabs open"
+msgstr "Pots tenir fins a {count} pestanyes obertes"
 
-#. Desktop tabs. Toast shown when opening a tab while 9 tabs are already open.
-#: src/features/desktop_tabs/state/DesktopTabsCommands.ts
-msgid "You can have up to 9 tabs open. Close one to open another."
-msgstr "Pots tenir fins a 9 pestanyes obertes. Tanca'n una per obrir-ne una altra."
+#. Desktop tabs. Toast shown when opening a tab while the most tabs allowed are open. {count} is that number.
+#: src/features/desktop_tabs/components/TabStripMessages.ts
+msgid "You can have up to {count} tabs open. Close one to open another."
+msgstr "Pots tenir fins a {count} pestanyes obertes. Tanca'n una per obrir-ne una altra."
 
 #. Shown to listeners on a stage that has not started yet, above the Join button.
 #: src/features/voice/utils/StageMessageDescriptors.ts

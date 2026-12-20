@@ -4,8 +4,14 @@ import * as Modal from '@app/features/app/components/dialogs/Modal';
 import {useFormSubmit} from '@app/features/app/hooks/useFormSubmit';
 import colorStyles from '@app/features/desktop_tabs/components/TabGroupColors.module.css';
 import styles from '@app/features/desktop_tabs/components/TabGroupEditModal.module.css';
-import {TAB_GROUP_COLOR_DESCRIPTORS} from '@app/features/desktop_tabs/components/TabGroupMessages';
-import LocationTabs, {TAB_GROUP_COLORS, type TabGroupColor} from '@app/features/desktop_tabs/state/LocationTabs';
+import {
+	COLOR_DESCRIPTOR,
+	EDIT_GROUP_DESCRIPTOR,
+	GROUP_NAME_DESCRIPTOR,
+	TAB_GROUP_COLOR_DESCRIPTORS,
+} from '@app/features/desktop_tabs/components/TabGroupMessages';
+import {TAB_GROUP_COLORS, type TabGroupColor} from '@app/features/desktop_tabs/model/TabStripModel';
+import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
 import {CANCEL_DESCRIPTOR, SAVE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
@@ -13,7 +19,6 @@ import {Form} from '@app/features/ui/components/form/Form';
 import {Input} from '@app/features/ui/components/form/FormInput';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {getNextTabIndex, getTabNavigationDirection} from '@app/features/ui/tabs/TabKeyboardNavigation';
-import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {CheckIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
@@ -23,19 +28,6 @@ import {useId, useRef, useState} from 'react';
 import {useForm} from 'react-hook-form';
 
 const MAX_GROUP_NAME_LENGTH = 50;
-
-const EDIT_GROUP_DESCRIPTOR = msg({
-	message: 'Edit group',
-	comment: 'Desktop tabs. Title of the dialog that names a tab group and picks its colour.',
-});
-const GROUP_NAME_DESCRIPTOR = msg({
-	message: 'Group name',
-	comment: 'Desktop tabs. Label of the name field in the tab group dialog.',
-});
-const COLOR_DESCRIPTOR = msg({
-	message: 'Color',
-	comment: 'Desktop tabs. Label of the colour choices in the tab group dialog.',
-});
 
 interface FormInputs {
 	name: string;

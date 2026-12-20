@@ -283,7 +283,8 @@
 	background: var(--tab-group-color);
 }
 
-.tab.tabActive {
+.tab.tabActive,
+.tab.tabSplitPartner {
 	min-width: 8rem;
 }
 

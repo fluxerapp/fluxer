@@ -2,7 +2,11 @@
 
 import type {HoldAction} from '@app/features/app/keybindings/utils/RuntimeKeybinds';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
-import {isDesktopTabsActive, isLocationTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {
+	isDesktopTabsActive,
+	isGlobalStripActive,
+	isLocationTabsActive,
+} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {COPY_TEXT_DESCRIPTOR, DELETE_MESSAGE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import AccountKeybinds from '@app/features/input/state/AccountKeybinds';
 import GlobalShortcuts from '@app/features/input/state/GlobalShortcuts';
@@ -310,6 +314,12 @@ const SHOW_OR_HIDE_ACCOUNT_BAR_DESCRIPTOR = msg({
 		'Keyboard shortcut label for desktop tabs. Shows or hides the bar of signed-in accounts on the left edge of the window.',
 });
 
+const FOCUS_TAB_BAR_DESCRIPTOR = msg({
+	message: 'Move focus to the tab bar',
+	comment:
+		'Keyboard shortcut label for desktop tabs when tabs from all accounts share one bar. Moves keyboard focus from the page to the tab bar at the top of the window.',
+});
+
 const DESKTOP_TABS_CLEARED_DEFAULT_ACTIONS: ReadonlySet<KeybindCommand> = new Set<KeybindCommand>([
 	'nav_guild_tab_prev',
 	'nav_guild_tab_next',
@@ -321,7 +331,9 @@ function withDesktopTabsDefaults(config: KeybindConfig): KeybindConfig {
 }
 
 function isDesktopTabsKeybindAvailable(config: KeybindConfig): boolean {
-	return config.action === 'tabs_toggle_account_bar' ? isDesktopTabsActive() : isLocationTabsActive();
+	if (config.action === 'tabs_toggle_account_bar') return isDesktopTabsActive();
+	if (config.action === 'tabs_focus_strip') return isGlobalStripActive();
+	return isLocationTabsActive();
 }
 
 const getDesktopTabsKeybindConfigs = (i18n: KeybindLabelI18n): ReadonlyArray<KeybindConfig> => {
@@ -367,6 +379,12 @@ const getDesktopTabsKeybindConfigs = (i18n: KeybindLabelI18n): ReadonlyArray<Key
 			action: 'tabs_toggle_split',
 			label: i18n._(OPEN_OR_CLOSE_SPLIT_VIEW_DESCRIPTOR),
 			combo: {key: '', code: 'Backslash', ctrlOrMeta: true, shift: true},
+			section: 'navigation',
+		},
+		{
+			action: 'tabs_focus_strip',
+			label: i18n._(FOCUS_TAB_BAR_DESCRIPTOR),
+			combo: {key: ''},
 			section: 'navigation',
 		},
 		{

@@ -4,6 +4,7 @@ import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {
 	getDesktopTabsBridge,
 	isDesktopTabsView,
+	isGlobalStripView,
 	isTitlebarStripActive,
 } from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {getDesktopWindowBehaviorSettings} from '@app/features/ui/utils/DesktopWindowBehaviorUtils';
@@ -58,7 +59,9 @@ export function useNativeTitleBar(): boolean {
 			const hostsStrip = isDesktopTabsView() || isTitlebarStripActive();
 			const scale = hostsStrip ? Accessibility.zoomLevel : 1;
 			const height =
-				useSystemTitleBar && !hostsStrip ? NATIVE_TITLEBAR_HEIGHT : `${CUSTOM_TITLEBAR_HEIGHT_PX * scale}px`;
+				(useSystemTitleBar && !hostsStrip) || isGlobalStripView()
+					? NATIVE_TITLEBAR_HEIGHT
+					: `${CUSTOM_TITLEBAR_HEIGHT_PX * scale}px`;
 			document.documentElement.style.setProperty(TITLEBAR_HEIGHT_CSS_VAR, height);
 			getDesktopTabsBridge()?.reportUiScale?.(scale);
 		});

@@ -1,0 +1,249 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.menu {
+	z-index: 2;
+	-webkit-app-region: no-drag;
+}
+
+.submenuCaret {
+	color: var(--overlay-tertiary);
+}
+
+html[dir='rtl'] .submenuCaret {
+	transform: scaleX(-1);
+}
+
+.groupDot {
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--tab-group-color) 85%, var(--overlay-text));
+}
+
+.accountIcon {
+	display: grid;
+	place-items: center;
+	width: 18px;
+	height: 18px;
+	overflow: hidden;
+	border-radius: 50%;
+	background: var(--overlay-hover);
+	font-size: 9px;
+	font-weight: 600;
+	line-height: 1;
+}
+
+.accountIcon img,
+.accountIcon svg {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.panel {
+	position: fixed;
+	z-index: 2;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 12px;
+	background: var(--overlay-surface);
+	border: 1px solid var(--overlay-separator);
+	border-radius: 8px;
+	box-shadow: var(--overlay-shadow);
+	color: var(--overlay-text);
+	font-size: 13px;
+	line-height: 18px;
+	-webkit-app-region: no-drag;
+}
+
+.editor {
+	width: 282px;
+}
+
+.downloads {
+	width: 320px;
+	max-height: calc(100vh - 48px);
+}
+
+.fieldLabel {
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 16px;
+	color: var(--strip-muted);
+}
+
+.input {
+	box-sizing: border-box;
+	width: 100%;
+	height: 32px;
+	padding: 0 10px;
+	border: 1px solid var(--overlay-separator);
+	border-radius: 6px;
+	background: var(--overlay-hover);
+	color: var(--overlay-text);
+	font: inherit;
+	font-size: 13px;
+	font-weight: 400;
+	line-height: 18px;
+}
+
+.swatches {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.swatch {
+	display: grid;
+	place-items: center;
+	width: 22px;
+	height: 22px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: var(--tab-group-color);
+	color: #16151a;
+	cursor: pointer;
+}
+
+.panelHeader {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.panelTitle {
+	font-weight: 600;
+}
+
+.textButton {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--strip-muted);
+	font: inherit;
+	font-size: 12px;
+	border-radius: 4px;
+	cursor: pointer;
+}
+
+.textButton:hover {
+	color: var(--overlay-text);
+}
+
+.downloadList {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin: 0;
+	padding: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	list-style: none;
+}
+
+.download {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	padding-inline-end: 4px;
+	border-radius: 6px;
+}
+
+.download:hover {
+	background: var(--overlay-hover);
+}
+
+.downloadOpen {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 6px 8px;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.downloadOpen:disabled {
+	cursor: default;
+}
+
+.downloadName {
+	overflow-wrap: anywhere;
+	word-break: break-all;
+}
+
+.downloadMeta {
+	color: var(--strip-muted);
+	font-size: 12px;
+}
+
+.downloadAction {
+	flex: 0 0 auto;
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: var(--overlay-muted);
+	cursor: pointer;
+}
+
+.downloadAction:hover {
+	background: var(--overlay-hover);
+	color: var(--overlay-text);
+}
+
+.downloadActionDanger:hover {
+	color: var(--overlay-danger);
+}
+
+.tooltip {
+	position: fixed;
+	top: 36px;
+	z-index: 3;
+	box-sizing: border-box;
+	max-width: 190px;
+	padding: 7px 10px;
+	background: var(--overlay-surface);
+	border: 1px solid var(--overlay-separator);
+	border-radius: 8px;
+	box-shadow: var(--overlay-shadow);
+	color: var(--overlay-text);
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 18px;
+	text-align: center;
+	white-space: normal;
+	word-break: break-word;
+	pointer-events: none;
+}
+
+.tooltipSecondary {
+	color: var(--strip-muted);
+	font-size: 12px;
+}
+
+.splitDropArea {
+	position: fixed;
+	inset: 32px 0 0;
+	pointer-events: none;
+}
+
+.splitDropRoot {
+	position: absolute;
+}

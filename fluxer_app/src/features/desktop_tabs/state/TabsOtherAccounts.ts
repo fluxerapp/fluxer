@@ -177,8 +177,8 @@ class TabsOtherAccounts {
 		}
 	}
 
-	open(railId: string, path: string | null): void {
-		getDesktopTabsBridge()?.openAccountRoute(railId, path);
+	open(railId: string, path: string | null, {newTab}: {readonly newTab: boolean} = {newTab: false}): void {
+		getDesktopTabsBridge()?.openAccountRoute(railId, path, newTab);
 	}
 }
 

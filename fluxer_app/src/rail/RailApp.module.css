@@ -152,7 +152,6 @@
 	background: transparent;
 	color: inherit;
 	cursor: pointer;
-	outline: none;
 }
 
 .selectedBar {
@@ -298,7 +297,6 @@
 	background: var(--rail-hover);
 	color: var(--rail-muted);
 	cursor: pointer;
-	outline: none;
 }
 
 .add:hover {

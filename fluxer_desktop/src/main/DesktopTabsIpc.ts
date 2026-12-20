@@ -7,14 +7,19 @@ import {
 	setTabsFeatureSetting,
 } from '@electron/common/DesktopConfig';
 import {createChildLogger} from '@electron/common/Logger';
-import {type AccountViewRegistry, getAccountViewRegistry} from '@electron/main/AccountViewRegistry';
+import {
+	type AccountViewRegistry,
+	forgetStoredTabStrip,
+	getAccountViewRegistry,
+} from '@electron/main/AccountViewRegistry';
+import {getDesktopAppStorage} from '@electron/main/DesktopAppStorage';
 import {readAccountRoute, readChannelAck, registerDesktopTabsSearchAnswers} from '@electron/main/DesktopTabsSearch';
 import {createApplicationMenu, noteSingleWindowTabClosable} from '@electron/main/Menu';
 import {
 	isPrivilegedRendererDocumentSender,
 	requirePrivilegedRendererDocumentSender,
 } from '@electron/main/PrivilegedRendererDocuments';
-import {getTabsRefusal, resolveTabsModeAfterFirstImport} from '@electron/main/TabsMode';
+import {getTabsRefusal, requestsGlobalStrip, resolveTabsModeAfterFirstImport} from '@electron/main/TabsMode';
 import {sendToAppContentsOf} from '@electron/main/TabsViewLookup';
 import {relaunchAndExit} from '@electron/main/Troubleshooting';
 import {applyTitlebarScale, getMainWindow} from '@electron/main/Window';
@@ -63,6 +68,7 @@ function modeFor(sender: Electron.WebContents): DesktopTabsMode {
 		binding: {state: binding.state, instanceKey: binding.instanceKey},
 		railVisible: registry.railVisible(),
 		railHidden: registry.railHidden(),
+		globalStrip: registry.globalStripOn(),
 	};
 }
 
@@ -90,6 +96,12 @@ function activeBoundSender(
 
 let registered = false;
 
+async function leaveGlobalStrip(registry: AccountViewRegistry | null): Promise<void> {
+	if (registry !== null) return registry.leaveGlobalStrip();
+	const storage = getDesktopAppStorage();
+	if (storage !== null) await forgetStoredTabStrip(storage);
+}
+
 export function registerDesktopTabsIpc(): void {
 	if (registered) return;
 	registered = true;
@@ -110,11 +122,13 @@ export function registerDesktopTabsIpc(): void {
 			throw new Error('Only the account in front can change the tabs setting');
 		}
 		if (registry === null) {
+			if (!enabled) await leaveGlobalStrip(null);
 			setTabsEnabledSetting(enabled);
 			log.info('Tabs setting changed, it applies on the next launch', {enabled});
 			return true;
 		}
 		if (enabled || !(await registry.confirmTurnTabsOff())) return false;
+		await registry.leaveGlobalStrip();
 		await registry.restartWithoutTabs(() => {
 			setTabsEnabledSetting(false);
 			log.info('Turned tabs off, restarting');
@@ -124,13 +138,26 @@ export function registerDesktopTabsIpc(): void {
 	ipcMain.on(DESKTOP_TABS_CHANNELS.getFeatures, (event) => {
 		event.returnValue = getTabsFeaturesSetting();
 	});
-	ipcMain.handle(DESKTOP_TABS_CHANNELS.setFeature, (event, feature: unknown, enabled: unknown) => {
+	ipcMain.handle(DESKTOP_TABS_CHANNELS.setFeature, async (event, feature: unknown, enabled: unknown) => {
 		requirePrivilegedRendererDocumentSender(event, DESKTOP_TABS_CHANNELS.setFeature);
 		if (!isDesktopTabsFeature(feature) || typeof enabled !== 'boolean') {
 			throw new TypeError('Only a known tabs feature can be turned on or off');
 		}
+		const registry = getAccountViewRegistry();
+		const features = {...getTabsFeaturesSetting(), [feature]: enabled};
+		const leaving = requestsGlobalStrip(getTabsFeaturesSetting()) && !requestsGlobalStrip(features);
+		const restart = registry !== null && (await registry.globalStripChangesWith(features));
+		if (restart && !(await registry.confirmTurnTabsOff())) return;
 		setTabsFeatureSetting(feature, enabled);
 		log.info('Tabs feature setting changed', {feature, enabled});
+		if (restart) {
+			log.info('Global tabs changed, restarting');
+			await registry.prepareRestart();
+			if (leaving) await registry.leaveGlobalStrip();
+			relaunchAndExit();
+			return;
+		}
+		if (leaving) await leaveGlobalStrip(registry);
 		const mainWindow = getMainWindow();
 		if (mainWindow !== null) sendToAppContentsOf(mainWindow, DESKTOP_TABS_CHANNELS.features, getTabsFeaturesSetting());
 		getAccountViewRegistry()?.publishRail();
@@ -193,6 +220,22 @@ export function registerDesktopTabsIpc(): void {
 		}
 		if (event.sender === getMainWindow()?.webContents) noteSingleWindowTabClosable(closable === true);
 	});
+	ipcMain.on(DESKTOP_TABS_CHANNELS.tabShown, (event, tabId: unknown, path: unknown) => {
+		if (!isPrivilegedRendererDocumentSender(event)) return;
+		getAccountViewRegistry()?.noteTabShown(event.sender, tabId, path);
+	});
+	ipcMain.on(DESKTOP_TABS_CHANNELS.tabRoute, (event, route: unknown) => {
+		if (!isPrivilegedRendererDocumentSender(event)) return;
+		getAccountViewRegistry()?.relayTabRoute(event.sender, route);
+	});
+	ipcMain.on(DESKTOP_TABS_CHANNELS.tabDescriptors, (event, batch: unknown) => {
+		if (!isPrivilegedRendererDocumentSender(event)) return;
+		getAccountViewRegistry()?.relayTabDescriptors(event.sender, batch);
+	});
+	ipcMain.on(DESKTOP_TABS_CHANNELS.tabCommand, (event, command: unknown) => {
+		if (!isPrivilegedRendererDocumentSender(event)) return;
+		getAccountViewRegistry()?.relayTabCommand(event.sender, command);
+	});
 	ipcMain.on(DESKTOP_TABS_CHANNELS.uiScale, (event, value: unknown) => {
 		if (typeof value !== 'number' || !Number.isFinite(value) || !isPrivilegedRendererDocumentSender(event)) return;
 		const scale = Math.max(UI_SCALE_MIN, Math.min(UI_SCALE_MAX, value));
@@ -210,12 +253,12 @@ export function registerDesktopTabsIpc(): void {
 		if (registry === null || !activeBoundSender(registry, event, 'search')) return [];
 		return registry.searchOtherAccounts(event.sender, request);
 	});
-	ipcMain.on(DESKTOP_TABS_CHANNELS.openAccountRoute, (event, railId: unknown, path: unknown) => {
+	ipcMain.on(DESKTOP_TABS_CHANNELS.openAccountRoute, (event, railId: unknown, path: unknown, newTab: unknown) => {
 		const registry = getAccountViewRegistry();
 		const route = path === null ? null : readAccountRoute(path);
 		if (registry === null || typeof railId !== 'string' || (path !== null && route === null)) return;
 		if (!activeBoundSender(registry, event, 'openAccountRoute')) return;
-		registry.openAccountRoute(railId, route);
+		registry.openAccountRoute(railId, route, newTab === true);
 	});
 	ipcMain.handle(DESKTOP_TABS_CHANNELS.ackAccountChannel, async (event, railId: unknown, value: unknown) => {
 		const registry = getAccountViewRegistry();

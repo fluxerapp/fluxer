@@ -2,7 +2,7 @@
 
 import {Routes} from '@app/app/Routes';
 import Accessibility from '@app/features/accessibility/state/Accessibility';
-import {moveToAdjacentJumpSection} from '@app/features/accessibility/utils/JumpSections';
+import {isAtJumpSectionEdge, moveToAdjacentJumpSection} from '@app/features/accessibility/utils/JumpSections';
 import {openContextMenuForFocusedElement} from '@app/features/accessibility/utils/KeyboardContextMenu';
 import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import {registerAccountKeybindHandlers} from '@app/features/app/keybindings/keybind_manager/handlers/accountHandlers';
@@ -22,7 +22,8 @@ import {
 } from '@app/features/channel/components/channel_header_components/CallButtonBlock';
 import {CreateDMModal} from '@app/features/channel/components/modals/CreateDMModal';
 import Channels from '@app/features/channel/state/Channels';
-import {isLocationTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {isGlobalStripActive, isLocationTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {sendGlobalTabCommand} from '@app/features/desktop_tabs/state/GlobalTabsClient';
 import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
 import * as VoiceStateCommands from '@app/features/devtools/commands/VoiceStateCommands';
 import Bookmarks from '@app/features/favorites/state/Bookmarks';
@@ -376,6 +377,10 @@ export function registerDefaultKeybindHandlers(host: HandlerHost, i18n: I18n): v
 	});
 	host.register('nav_history_back', ({type}) => {
 		if (type !== 'press') return;
+		if (isGlobalStripActive()) {
+			sendGlobalTabCommand({name: 'tabs_back'});
+			return;
+		}
 		if (isLocationTabsActive()) {
 			LocationTabs.goBack();
 			return;
@@ -386,6 +391,10 @@ export function registerDefaultKeybindHandlers(host: HandlerHost, i18n: I18n): v
 	});
 	host.register('nav_history_forward', ({type}) => {
 		if (type !== 'press') return;
+		if (isGlobalStripActive()) {
+			sendGlobalTabCommand({name: 'tabs_forward'});
+			return;
+		}
 		if (isLocationTabsActive()) {
 			LocationTabs.goForward();
 			return;
@@ -442,13 +451,15 @@ export function registerDefaultKeybindHandlers(host: HandlerHost, i18n: I18n): v
 		if (type !== 'press') return;
 		host.cycleChannelInCurrentContext(-1);
 	});
+	const moveSection = (direction: 1 | -1) => {
+		if (isGlobalStripActive() && isAtJumpSectionEdge(direction)) sendGlobalTabCommand({name: 'tabs_focus_strip'});
+		else moveToAdjacentJumpSection(direction);
+	};
 	host.register('nav_section_next', ({type}) => {
-		if (type !== 'press') return;
-		moveToAdjacentJumpSection(1);
+		if (type === 'press') moveSection(1);
 	});
 	host.register('nav_section_prev', ({type}) => {
-		if (type !== 'press') return;
-		moveToAdjacentJumpSection(-1);
+		if (type === 'press') moveSection(-1);
 	});
 	host.register('misc_open_context_menu', ({type}) => {
 		if (type !== 'press') return;

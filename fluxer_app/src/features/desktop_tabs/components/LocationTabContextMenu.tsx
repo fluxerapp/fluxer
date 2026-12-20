@@ -5,11 +5,22 @@ import {SplitViewMenu} from '@app/features/desktop_tabs/components/SplitViewMenu
 import colorStyles from '@app/features/desktop_tabs/components/TabGroupColors.module.css';
 import {openTabGroupEditor} from '@app/features/desktop_tabs/components/TabGroupContextMenu';
 import {UNNAMED_GROUP_DESCRIPTOR} from '@app/features/desktop_tabs/components/TabGroupMessages';
-import LocationTabs, {type LocationTab} from '@app/features/desktop_tabs/state/LocationTabs';
+import {
+	ADD_TO_GROUP_DESCRIPTOR,
+	ADD_TO_NEW_GROUP_DESCRIPTOR,
+	CLOSE_OTHER_TABS_DESCRIPTOR,
+	CLOSE_TAB_DESCRIPTOR,
+	CLOSE_TABS_TO_THE_RIGHT_DESCRIPTOR,
+	OPEN_IN_SPLIT_VIEW_DESCRIPTOR,
+	PIN_TAB_DESCRIPTOR,
+	REMOVE_FROM_GROUP_DESCRIPTOR,
+	UNPIN_TAB_DESCRIPTOR,
+} from '@app/features/desktop_tabs/components/TabStripMessages';
+import type {LocationTab} from '@app/features/desktop_tabs/model/TabStripModel';
+import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
 import {SubMenu} from '@app/features/ui/action_menu/ContextMenu';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
-import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {
 	FolderSimpleMinusIcon,
@@ -21,46 +32,6 @@ import {
 } from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
-
-const PIN_TAB_DESCRIPTOR = msg({
-	message: 'Pin tab',
-	comment: 'Desktop tabs. Tab menu item that pins the tab so navigating away opens a new tab instead.',
-});
-const UNPIN_TAB_DESCRIPTOR = msg({
-	message: 'Unpin tab',
-	comment: 'Desktop tabs. Tab menu item that unpins a pinned tab.',
-});
-const CLOSE_TAB_DESCRIPTOR = msg({
-	message: 'Close tab',
-	comment: 'Desktop tabs. Tab menu item that closes the tab.',
-});
-const CLOSE_OTHER_TABS_DESCRIPTOR = msg({
-	message: 'Close other tabs',
-	comment: 'Desktop tabs. Tab menu item that closes every other tab except pinned tabs.',
-});
-const CLOSE_TABS_TO_THE_RIGHT_DESCRIPTOR = msg({
-	message: 'Close tabs to the right',
-	comment: 'Desktop tabs. Tab menu item that closes the tabs after this one except pinned tabs.',
-});
-
-const OPEN_IN_SPLIT_VIEW_DESCRIPTOR = msg({
-	message: 'Open in split view',
-	comment:
-		'Desktop tabs. Tab menu item that shows this conversation next to the current tab, with the current tab on the left and this one on the right.',
-});
-
-const ADD_TO_NEW_GROUP_DESCRIPTOR = msg({
-	message: 'Add to new group',
-	comment: 'Desktop tabs. Tab menu item that puts the tab in a new tab group.',
-});
-const ADD_TO_GROUP_DESCRIPTOR = msg({
-	message: 'Add to group',
-	comment: 'Desktop tabs. Tab menu item that opens a list of existing tab groups to move the tab into.',
-});
-const REMOVE_FROM_GROUP_DESCRIPTOR = msg({
-	message: 'Remove from group',
-	comment: 'Desktop tabs. Tab menu item that takes the tab out of its tab group.',
-});
 
 interface LocationTabContextMenuProps {
 	readonly tab: LocationTab;

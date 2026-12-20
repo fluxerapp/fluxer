@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {DESKTOP_APP_URL} from '@electron/common/Constants';
 import {createChildLogger} from '@electron/common/Logger';
+import {getDesktopDistributionPath} from '@electron/main/DesktopDistributionPath';
 import {installDesktopCertificateVerifier} from '@electron/main/DesktopSystemTrustVerifier';
 import {getDesktopLocalAppProtocol, type LocalAppViewScope} from '@electron/main/LocalAppProtocol';
 import {runtimePlanTrustedHTTPOrigins} from '@electron/main/LocalAppRuntimePlans';
 import {isActiveOrLeaseHolderContents} from '@electron/main/TabsViewLookup';
 import {forgetAppSessionPolicies, installAppSessionPolicies} from '@electron/main/Window';
 import {DESKTOP_LOCAL_APP_SCHEME} from '@fluxer/desktop_ipc/src/LocalAppRouteContract';
+import {session as electronSession, WebContentsView} from 'electron';
 
 const log = createChildLogger('AccountViewSession');
 
@@ -80,4 +83,28 @@ export function installShellSession(session: Electron.Session, servesRail: boole
 	if (servesRail) {
 		getDesktopLocalAppProtocol().registerRailSession(session);
 	}
+}
+
+export function createShellDocumentView(partition: string, preload: string, document: string): WebContentsView {
+	const shellSession = electronSession.fromPartition(partition);
+	installShellSession(shellSession, true);
+	const view = new WebContentsView({
+		webPreferences: {
+			session: shellSession,
+			preload: getDesktopDistributionPath('preload', preload),
+			sandbox: true,
+			contextIsolation: true,
+			nodeIntegration: false,
+			spellcheck: false,
+			webSecurity: true,
+		},
+	});
+	view.setBackgroundColor('#00000000');
+	const contents = view.webContents;
+	contents.setWindowOpenHandler(() => ({action: 'deny'}));
+	contents.on('will-navigate', (event) => event.preventDefault());
+	void contents.loadURL(`${DESKTOP_APP_URL}${document}`).catch((error: unknown) => {
+		log.error('Failed to load a shell document', {document, error});
+	});
+	return view;
 }

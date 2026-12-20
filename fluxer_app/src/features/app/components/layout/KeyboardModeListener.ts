@@ -10,6 +10,7 @@ import {
 import {useLocation} from '@app/features/platform/components/router/RouterReact';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import FocusRingManager from '@app/features/ui/focus_ring/FocusRingManager';
+import {listenForKeyboardMode} from '@app/features/ui/focus_ring/KeyboardModeInput';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import {
 	defocusOnFocusTargetClick,
@@ -31,9 +32,6 @@ const FOCUS_TRAPPING_OVERLAY_SELECTOR = [
 
 const isElementInert = (element: Element | null): boolean => element != null && element.closest('[inert]') != null;
 
-const KEYBOARD_MODE_NAVIGATION_KEYS = new Set(['F6', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
-const TEXT_CARET_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
-
 const isNothingFocused = (active: Element | null): boolean =>
 	active == null || active === document.body || active === document.documentElement;
 
@@ -47,19 +45,6 @@ const canRedirectTabToComposer = (
 	const active = document.activeElement;
 	if (!isNothingFocused(active) && !(isEditableElement(active) && isChannelTextareaElement(active))) return false;
 	return !(active instanceof Element && active.closest(FOCUS_TRAPPING_OVERLAY_SELECTOR) != null);
-};
-
-const isPointerFromRealDevice = (event: MouseEvent | PointerEvent): boolean => {
-	if (!event.isTrusted) return false;
-	if (event instanceof PointerEvent) return event.pointerType !== '';
-	return event.detail > 0 || event.screenX !== 0 || event.screenY !== 0;
-};
-
-const shouldEnterKeyboardModeForKey = (event: KeyboardEvent): boolean => {
-	if (!KEYBOARD_MODE_NAVIGATION_KEYS.has(event.key)) return false;
-	if (event.ctrlKey || event.altKey || event.metaKey) return false;
-	if (TEXT_CARET_KEYS.has(event.key) && isEditableElement(document.activeElement)) return false;
-	return true;
 };
 
 export const KeyboardModeListener = observer(() => {
@@ -81,11 +66,6 @@ export const KeyboardModeListener = observer(() => {
 		);
 	}, [location.pathname]);
 	useEffect(() => {
-		let lastWindowFocusTime = document.hasFocus() ? 0 : -Infinity;
-		const REFOCUS_THRESHOLD_MS = 100;
-		const handleWindowFocused = () => {
-			lastWindowFocusTime = performance.now();
-		};
 		let pendingComposerTab: KeyboardEvent | null = null;
 		const handleTab = (event: KeyboardEvent) => {
 			if (!KeyboardMode.keyboardModeEnabled) {
@@ -98,11 +78,7 @@ export const KeyboardModeListener = observer(() => {
 			}
 			KeyboardMode.enterKeyboardMode(!isAuthRoute);
 		};
-		const handleKeyDown = (event: KeyboardEvent) => {
-			if (event.key !== 'Tab') {
-				if (shouldEnterKeyboardModeForKey(event)) KeyboardMode.enterKeyboardMode(false);
-				return;
-			}
+		const handleTabKeyDown = (event: KeyboardEvent) => {
 			pendingComposerTab = null;
 			const active = document.activeElement;
 			if (isEditableElement(active) && isChannelTextareaElement(active)) {
@@ -117,25 +93,16 @@ export const KeyboardModeListener = observer(() => {
 			if (event.defaultPrevented) return;
 			handleTab(event);
 		};
-		const handlePointer = (event: MouseEvent | PointerEvent) => {
-			if (!isPointerFromRealDevice(event)) return;
-			recordPointerActivationFocusTarget(getActivatableFocusTarget(event.target));
-			const timeSinceFocus = performance.now() - lastWindowFocusTime;
-			if (timeSinceFocus > REFOCUS_THRESHOLD_MS) {
-				KeyboardMode.exitKeyboardMode();
-			}
-		};
-		window.addEventListener('focus', handleWindowFocused);
-		window.addEventListener('keydown', handleKeyDown, true);
+		const stopListening = listenForKeyboardMode(window, {
+			onTab: handleTabKeyDown,
+			onNavigationKey: () => KeyboardMode.enterKeyboardMode(false),
+			onPointer: (event) => recordPointerActivationFocusTarget(getActivatableFocusTarget(event.target)),
+			onLeave: () => KeyboardMode.exitKeyboardMode(),
+		});
 		window.addEventListener('keydown', handleComposerTabAfterDispatch);
-		window.addEventListener('mousedown', handlePointer, true);
-		window.addEventListener('pointerdown', handlePointer, true);
 		return () => {
-			window.removeEventListener('focus', handleWindowFocused);
-			window.removeEventListener('keydown', handleKeyDown, true);
+			stopListening();
 			window.removeEventListener('keydown', handleComposerTabAfterDispatch);
-			window.removeEventListener('mousedown', handlePointer, true);
-			window.removeEventListener('pointerdown', handlePointer, true);
 		};
 	}, [isAuthRoute]);
 	useEffect(() => installJumpSectionFocusMemory(), []);

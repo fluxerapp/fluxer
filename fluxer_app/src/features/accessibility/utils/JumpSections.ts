@@ -101,6 +101,15 @@ export function focusJumpSectionIfFocusLost(name: JumpSection): void {
 	window.setTimeout(focusIfLost, 300);
 }
 
+export function isAtJumpSectionEdge(direction: 1 | -1): boolean {
+	const sections = collectJumpSections();
+	const active = document.activeElement;
+	const current = active instanceof Element ? active.closest<HTMLElement>(JUMP_SECTION_SELECTOR) : null;
+	if (current === null) return false;
+	const index = sections.findIndex((section) => section === current || section.contains(current));
+	return index === (direction > 0 ? sections.length - 1 : 0);
+}
+
 export function moveToAdjacentJumpSection(direction: 1 | -1): boolean {
 	const sections = collectJumpSections();
 	if (sections.length === 0) return false;

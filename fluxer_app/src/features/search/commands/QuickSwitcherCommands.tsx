@@ -4,8 +4,16 @@ import {Routes} from '@app/app/Routes';
 import {UserSettingsModal} from '@app/features/app/components/dialogs/LoadableSettingsModals';
 import {switchToSavedAccount} from '@app/features/auth/utils/AccountSwitcherModalUtils';
 import * as PrivateChannelCommands from '@app/features/channel/commands/PrivateChannelCommands';
-import {openRouteInLocationTab, takeNewLocationTabIntent} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
-import {isDesktopTabsActive, isLocationTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {
+	openAccountRouteInNewTab,
+	openRouteInLocationTab,
+	takeNewLocationTabIntent,
+} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
+import {
+	isDesktopTabsActive,
+	isGlobalStripActive,
+	isLocationTabsActive,
+} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import TabsOtherAccounts from '@app/features/desktop_tabs/state/TabsOtherAccounts';
 import {focusChannelTextareaAfterNavigation} from '@app/features/messaging/utils/ChannelTextareaFocusUtils';
 import {goToMessage, parseMessagePath} from '@app/features/messaging/utils/MessageNavigator';
@@ -116,6 +124,14 @@ async function newTabTarget(result: QuickSwitcherExecutableResult): Promise<NewT
 }
 
 async function openInNewTab(result: QuickSwitcherExecutableResult): Promise<boolean> {
+	if (result.type === QuickSwitcherResultTypes.ACCOUNT_CHANNEL) {
+		if (!isGlobalStripActive()) return false;
+		openAccountRouteInNewTab(
+			result.accountKey,
+			Routes.guildChannel(result.guildId ?? ME, result.channelId ?? undefined),
+		);
+		return true;
+	}
 	const target = await newTabTarget(result);
 	if (target === null) return false;
 	openRouteInLocationTab(target.route, {background: false});

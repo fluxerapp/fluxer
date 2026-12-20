@@ -3,7 +3,10 @@
 import styles from '@app/features/desktop_tabs/components/LocationSplitLayout.module.css';
 import {channelTitle, SplitConversationPane} from '@app/features/desktop_tabs/components/SplitConversationPane';
 import {type SplitPane, SplitPaneContext} from '@app/features/desktop_tabs/components/SplitPaneContext';
-import LocationTabs, {type SplitSide, splitConversationChannel} from '@app/features/desktop_tabs/state/LocationTabs';
+import {DROP_TO_SPLIT_DESCRIPTOR} from '@app/features/desktop_tabs/components/TabStripMessages';
+import type {SplitSide} from '@app/features/desktop_tabs/model/TabStripModel';
+import {focusLocationSplitSide, resizeLocationSplit} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
+import LocationTabs, {splitConversationChannel} from '@app/features/desktop_tabs/state/LocationTabs';
 import {isolateBidi} from '@app/features/i18n/utils/BidiIsolate';
 import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
@@ -23,6 +26,7 @@ import type React from 'react';
 import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
 const PANE_MIN_PX = 360;
+const AREA_PRECISION = 10000;
 
 const MAIN_VIEW_DESCRIPTOR = msg({
 	message: 'Main view',
@@ -37,11 +41,6 @@ const RESIZE_SPLIT_VIEW_DESCRIPTOR = msg({
 	message: 'Resize split view',
 	comment: 'Desktop tabs. Accessible name of the divider between the two panes of split view. The arrow keys move it.',
 });
-const DROP_TO_SPLIT_DESCRIPTOR = msg({
-	message: 'Open in split view',
-	comment:
-		'Desktop tabs. Label on the highlighted half of the window while a tab is dragged to its edge, showing where the tab will open in split view.',
-});
 
 interface SplitBounds {
 	readonly available: number;
@@ -50,6 +49,21 @@ interface SplitBounds {
 
 function rightWidthPx(ratio: number, {available, paneMin}: SplitBounds): number {
 	return Math.min(available - paneMin, Math.max(paneMin, ratio * available));
+}
+
+function fraction(value: number, size: number): number {
+	return size > 0 ? Math.round(Math.min(1, Math.max(0, value / size)) * AREA_PRECISION) / AREA_PRECISION : 0;
+}
+
+function measureArea(container: HTMLElement): void {
+	const rect = container.getBoundingClientRect();
+	const left = fraction(rect.left, window.innerWidth);
+	const top = fraction(rect.top, window.innerHeight);
+	const right = fraction(rect.right, window.innerWidth);
+	const bottom = fraction(rect.bottom, window.innerHeight);
+	const current = LocationSplit.area;
+	if (current?.left === left && current.top === top && current.right === right && current.bottom === bottom) return;
+	LocationSplit.setArea(left < right && top < bottom ? {left, top, right, bottom} : null);
 }
 
 function moveFocus(pane: HTMLElement | null, otherPane: HTMLElement | null, channelId: string | null): void {
@@ -96,11 +110,19 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 	useLayoutEffect(() => {
 		const container = containerRef.current;
 		if (container === null) return;
-		const measure = () => setContainerWidth(container.getBoundingClientRect().width);
+		const measure = () => {
+			setContainerWidth(container.getBoundingClientRect().width);
+			measureArea(container);
+		};
 		measure();
 		const observer = new ResizeObserver(measure);
 		observer.observe(container);
-		return () => observer.disconnect();
+		window.addEventListener('resize', measure);
+		return () => {
+			observer.disconnect();
+			window.removeEventListener('resize', measure);
+			LocationSplit.setArea(null);
+		};
 	}, []);
 	useEffect(() => {
 		LocationSplit.setPanes({visibleChannelId, mainHidden: leftHidden, mainCovered, rightFocused});
@@ -113,7 +135,7 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 			const right = rightRef.current?.getBoundingClientRect();
 			if (right === undefined) return;
 			const overRight = event.clientX >= right.left && event.clientX <= right.right;
-			LocationTabs.focusSplitSide(overRight ? 'right' : 'left');
+			focusLocationSplitSide(overRight ? 'right' : 'left');
 		};
 		window.addEventListener('dragover', followDrag, {capture: true});
 		return () => window.removeEventListener('dragover', followDrag, {capture: true});
@@ -130,11 +152,11 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 		else moveFocus(rightRef.current, leftRef.current, visibleChannelId);
 	}, [showing, focus, visibleChannelId]);
 	const focusSide = (side: SplitSide) => () => {
-		if (showing) LocationTabs.focusSplitSide(side);
+		if (showing) focusLocationSplitSide(side);
 	};
 	const resize = (designWidth: number) => {
 		if (narrow) return;
-		LocationTabs.setSplitRatio(rightWidthPx((designWidth * scale) / bounds.available, bounds) / bounds.available);
+		resizeLocationSplit(rightWidthPx((designWidth * scale) / bounds.available, bounds) / bounds.available);
 	};
 	return (
 		<div

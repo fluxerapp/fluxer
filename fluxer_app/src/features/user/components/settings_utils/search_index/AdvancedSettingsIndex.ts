@@ -4,6 +4,7 @@ import {
 	canChooseAccountBarIcons,
 	canToggleDesktopTabs,
 	canToggleDesktopTabsFeature,
+	canToggleGlobalTabs,
 	isLocationTabsActive,
 } from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import type {SearchableSettingDescriptor} from '@app/features/user/components/settings_utils/search_index/SearchIndexTypes';
@@ -37,6 +38,16 @@ const DESKTOP_TABS_DESCRIPTOR = msg({
 const DESKTOP_TABS_DESCRIPTION_DESCRIPTOR = msg({
 	message: 'Open channels and DMs in tabs in the title bar.',
 	comment: 'Settings entry description for the desktop tabs setting.',
+});
+const GLOBAL_TABS_DESCRIPTOR = msg({
+	message: 'Show tabs from all accounts in one bar',
+	comment:
+		'Settings entry label for the experimental desktop setting that puts the tabs of every signed-in account in one shared tab bar.',
+});
+const GLOBAL_TABS_DESCRIPTION_DESCRIPTOR = msg({
+	message:
+		'Tabs from all your signed-in accounts share one bar, and clicking a tab switches to its account. Fluxer restarts to apply this.',
+	comment: 'Settings entry description for the desktop setting that shows the tabs of every account in one bar.',
 });
 const NEW_TABS_OPEN_DESCRIPTOR = msg({
 	message: 'New tabs open',
@@ -192,6 +203,18 @@ export const advancedSettingsIndex: Array<SearchableSettingDescriptor> = [
 		addedAt: '2026-12-19T00:00:00.000Z',
 		badges: ['experimental'],
 		isVisible: () => canToggleDesktopTabsFeature('locationTabs'),
+	},
+	{
+		id: 'advanced-global-tabs',
+		tabType: 'advanced_settings',
+		label: GLOBAL_TABS_DESCRIPTOR,
+		keywords: [EXPERIMENTAL_DESCRIPTOR],
+		description: GLOBAL_TABS_DESCRIPTION_DESCRIPTOR,
+		audience: 'advanced',
+		tags: ['desktop'],
+		addedAt: '2026-12-20T00:00:00.000Z',
+		badges: ['experimental'],
+		isVisible: canToggleGlobalTabs,
 	},
 	{
 		id: 'advanced-new-tab-target',

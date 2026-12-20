@@ -1,37 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {TabGroupEditModal} from '@app/features/desktop_tabs/components/TabGroupEditModal';
-import LocationTabs, {type TabGroup} from '@app/features/desktop_tabs/state/LocationTabs';
+import {
+	CLOSE_GROUP_DESCRIPTOR,
+	COLLAPSE_GROUP_DESCRIPTOR,
+	EDIT_GROUP_DESCRIPTOR,
+	EXPAND_GROUP_DESCRIPTOR,
+	UNGROUP_DESCRIPTOR,
+} from '@app/features/desktop_tabs/components/TabGroupMessages';
+import type {TabGroup} from '@app/features/desktop_tabs/model/TabStripModel';
+import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
 import {CollapseIcon, EditSimpleIcon, ExpandIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
-import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {XIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
-
-const EDIT_GROUP_DESCRIPTOR = msg({
-	message: 'Edit group',
-	comment: 'Desktop tabs. Tab group menu item that opens the dialog to rename the group and change its colour.',
-});
-const COLLAPSE_GROUP_DESCRIPTOR = msg({
-	message: 'Collapse group',
-	comment: 'Desktop tabs. Tab group menu item that folds the group so only its name shows.',
-});
-const EXPAND_GROUP_DESCRIPTOR = msg({
-	message: 'Expand group',
-	comment: 'Desktop tabs. Tab group menu item that unfolds a collapsed group to show its tabs.',
-});
-const UNGROUP_DESCRIPTOR = msg({
-	message: 'Ungroup',
-	comment: 'Desktop tabs. Tab group menu item that removes the group and keeps its tabs open.',
-});
-const CLOSE_GROUP_DESCRIPTOR = msg({
-	message: 'Close group',
-	comment: 'Desktop tabs. Tab group menu item that closes every tab in the group.',
-});
 
 export function openTabGroupEditor(groupId: string, onClose: () => void): void {
 	ModalCommands.pushAfterBottomSheetClose(
