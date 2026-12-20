@@ -2,7 +2,10 @@
 
 import {getCachedNumberFormat} from '@app/features/i18n/utils/IntlCache';
 import {getPremiumProductName, shouldShowPremiumFeatures} from '@app/features/premium/utils/PremiumUtils';
-import {CharacterCountAnnouncer} from '@app/features/ui/character_counter/CharacterCountAnnouncer';
+import {
+	CharacterCountAnnouncer,
+	NEARING_LIMIT_THRESHOLD,
+} from '@app/features/ui/character_counter/CharacterCountAnnouncer';
 import styles from '@app/features/ui/character_counter/CharacterCounter.module.css';
 import {
 	CHARACTERS_LEFT_DESCRIPTOR,
@@ -31,7 +34,7 @@ export const CharacterCounter = observer(
 		const remaining = maxLength - currentLength;
 		const formattedRemaining = getCachedNumberFormat(getFormattingLocale()).format(remaining);
 		const isOverLimit = remaining < 0;
-		const isNearingLimit = remaining < 50;
+		const isNearingLimit = !isOverLimit && remaining <= NEARING_LIMIT_THRESHOLD;
 		const showPremiumFeatures = shouldShowPremiumFeatures();
 		const needsPremium = canUpgrade && showPremiumFeatures && (isNearingLimit || isOverLimit);
 		let tooltipText: string;
@@ -46,7 +49,12 @@ export const CharacterCounter = observer(
 		} else {
 			tooltipText = i18n._(CHARACTERS_LEFT_DESCRIPTOR, {remaining});
 		}
-		const colorClass = isOverLimit || isNearingLimit ? styles.textDanger : styles.textTertiary;
+		let colorClass = styles.textTertiary;
+		if (isOverLimit) {
+			colorClass = styles.textDanger;
+		} else if (isNearingLimit) {
+			colorClass = styles.textWarning;
+		}
 		const counter = needsPremium ? (
 			<Tooltip text={tooltipText} data-flx="ui.character-counter.character-counter.tooltip">
 				<FocusRing offset={-2} data-flx="ui.character-counter.character-counter.focus-ring">
