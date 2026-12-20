@@ -723,6 +723,7 @@ function focusEdgeTab(container: HTMLElement | null, edge: 'first' | 'last'): vo
 export const LocationTabStrip = observer(function LocationTabStrip() {
 	const {i18n} = useLingui();
 	const stripRef = useRef<HTMLDivElement>(null);
+	const controlsRef = useRef<HTMLDivElement>(null);
 	const navRef = useRef<HTMLDivElement>(null);
 	const tabsRef = useRef<HTMLDivElement>(null);
 	const addRef = useRef<HTMLSpanElement>(null);
@@ -738,13 +739,15 @@ export const LocationTabStrip = observer(function LocationTabStrip() {
 	const showNav = isNavigationBarActive();
 	useLayoutEffect(() => {
 		const strip = stripRef.current;
+		const controls = controlsRef.current;
 		const nav = navRef.current;
 		const tablist = tabsRef.current;
 		const add = addRef.current;
-		if (strip === null || nav === null || tablist === null || add === null) return;
+		if (strip === null || controls === null || nav === null || tablist === null || add === null) return;
 		const measure = () => {
 			const stripStyle = getComputedStyle(strip);
 			const gap = Number.parseFloat(stripStyle.columnGap) || 0;
+			const controlsGap = Number.parseFloat(getComputedStyle(controls).columnGap) || 0;
 			const dragGap = Number.parseFloat(stripStyle.paddingInlineEnd) || 0;
 			const tabGap = Number.parseFloat(getComputedStyle(tablist).columnGap) || 0;
 			const navMargin = nav.hidden ? 0 : Number.parseFloat(getComputedStyle(nav).marginInlineEnd) || 0;
@@ -758,7 +761,8 @@ export const LocationTabStrip = observer(function LocationTabStrip() {
 				nav.getBoundingClientRect().width -
 				navMargin -
 				add.getBoundingClientRect().width -
-				gap * 2 -
+				gap -
+				controlsGap -
 				chipsWidth;
 			const next = layoutTabs(tabs.length, available, tabGap, getAppRemScale(strip.ownerDocument));
 			setLayout((current) =>
@@ -808,93 +812,99 @@ export const LocationTabStrip = observer(function LocationTabStrip() {
 	);
 	return (
 		<div ref={stripRef} className={styles.strip} data-flx="desktop-tabs.location-tab-strip">
-			<div ref={navRef} className={styles.navGroup} hidden={!showNav} data-flx="desktop-tabs.location-tab-strip.nav">
-				<Tooltip
-					text={i18n._(BACK_DESCRIPTOR)}
-					position="bottom"
-					data-flx="desktop-tabs.location-tab-strip.back.tooltip"
+			<div ref={controlsRef} className={styles.controls} data-flx="desktop-tabs.location-tab-strip.controls">
+				<div ref={navRef} className={styles.navGroup} hidden={!showNav} data-flx="desktop-tabs.location-tab-strip.nav">
+					<Tooltip
+						text={i18n._(BACK_DESCRIPTOR)}
+						position="bottom"
+						data-flx="desktop-tabs.location-tab-strip.back.tooltip"
+					>
+						<FocusRing offset={-2} data-flx="desktop-tabs.location-tab-strip.back.focus-ring">
+							<button
+								type="button"
+								className={styles.navButton}
+								disabled={!LocationTabs.canGoBack()}
+								aria-label={i18n._(BACK_DESCRIPTOR)}
+								onClick={LocationTabs.goBack}
+								data-flx="desktop-tabs.location-tab-strip.back.button"
+							>
+								<ArrowLeftIcon
+									size={remFromPx(16)}
+									weight="bold"
+									data-flx="desktop-tabs.location-tab-strip.back.icon"
+								/>
+							</button>
+						</FocusRing>
+					</Tooltip>
+					<Tooltip
+						text={i18n._(FORWARD_DESCRIPTOR)}
+						position="bottom"
+						data-flx="desktop-tabs.location-tab-strip.forward.tooltip"
+					>
+						<FocusRing offset={-2} data-flx="desktop-tabs.location-tab-strip.forward.focus-ring">
+							<button
+								type="button"
+								className={styles.navButton}
+								disabled={!LocationTabs.canGoForward()}
+								aria-label={i18n._(FORWARD_DESCRIPTOR)}
+								onClick={LocationTabs.goForward}
+								data-flx="desktop-tabs.location-tab-strip.forward.button"
+							>
+								<ArrowRightIcon
+									size={remFromPx(16)}
+									weight="bold"
+									data-flx="desktop-tabs.location-tab-strip.forward.icon"
+								/>
+							</button>
+						</FocusRing>
+					</Tooltip>
+				</div>
+				<div
+					ref={tabsRef}
+					role="tablist"
+					hidden={!showTabs}
+					aria-label={i18n._(TABS_LABEL_DESCRIPTOR)}
+					className={styles.tabs}
+					data-overflow-fade={fade}
+					onFocus={(event) => revealTab(event.target.closest('[role="tab"]'))}
+					onWheel={(event) => {
+						const tablist = event.currentTarget;
+						if (event.deltaX !== 0 || tablist.scrollWidth <= tablist.clientWidth) return;
+						tablist.scrollLeft += event.deltaY;
+					}}
+					onPointerDown={motion.onPointerDown}
+					onPointerMove={motion.onPointerMove}
+					onPointerUp={motion.onPointerUp}
+					onPointerCancel={motion.onPointerCancel}
+					onKeyDown={(event) => {
+						const forward = document.documentElement.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+						const backward = document.documentElement.dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+						if (event.key === forward) focusSiblingTab(tabsRef.current, 1);
+						else if (event.key === backward) focusSiblingTab(tabsRef.current, -1);
+						else if (event.key === 'Home') focusEdgeTab(tabsRef.current, 'first');
+						else if (event.key === 'End') focusEdgeTab(tabsRef.current, 'last');
+						else return;
+						event.preventDefault();
+					}}
+					data-flx="desktop-tabs.location-tab-strip.tabs"
 				>
-					<FocusRing offset={-2} data-flx="desktop-tabs.location-tab-strip.back.focus-ring">
-						<button
-							type="button"
-							className={styles.navButton}
-							disabled={!LocationTabs.canGoBack()}
-							aria-label={i18n._(BACK_DESCRIPTOR)}
-							onClick={LocationTabs.goBack}
-							data-flx="desktop-tabs.location-tab-strip.back.button"
-						>
-							<ArrowLeftIcon size={remFromPx(16)} weight="bold" data-flx="desktop-tabs.location-tab-strip.back.icon" />
-						</button>
-					</FocusRing>
-				</Tooltip>
-				<Tooltip
-					text={i18n._(FORWARD_DESCRIPTOR)}
-					position="bottom"
-					data-flx="desktop-tabs.location-tab-strip.forward.tooltip"
-				>
-					<FocusRing offset={-2} data-flx="desktop-tabs.location-tab-strip.forward.focus-ring">
-						<button
-							type="button"
-							className={styles.navButton}
-							disabled={!LocationTabs.canGoForward()}
-							aria-label={i18n._(FORWARD_DESCRIPTOR)}
-							onClick={LocationTabs.goForward}
-							data-flx="desktop-tabs.location-tab-strip.forward.button"
-						>
-							<ArrowRightIcon
-								size={remFromPx(16)}
-								weight="bold"
-								data-flx="desktop-tabs.location-tab-strip.forward.icon"
+					{items.map((item) =>
+						item.kind === 'group' ? (
+							<TabGroupChip key={item.group.id} group={item.group} data-flx="desktop-tabs.location-tab-strip.group" />
+						) : (
+							<LocationTabItem
+								key={item.tab.id}
+								tab={item.tab}
+								active={item.tab.id === activeId}
+								splitHalf={splitHalfOf(item.tab.id, split)}
+								splitShown={splitShown && splitHalfOf(item.tab.id, split) !== null}
+								position={tabs.indexOf(item.tab) + 1}
+								iconOnly={layout.fit === 'compact' && item.tab.id !== activeId && !labelled.has(item.tab.id)}
+								data-flx="desktop-tabs.location-tab-strip.tab"
 							/>
-						</button>
-					</FocusRing>
-				</Tooltip>
-			</div>
-			<div
-				ref={tabsRef}
-				role="tablist"
-				hidden={!showTabs}
-				aria-label={i18n._(TABS_LABEL_DESCRIPTOR)}
-				className={styles.tabs}
-				data-overflow-fade={fade}
-				onFocus={(event) => revealTab(event.target.closest('[role="tab"]'))}
-				onWheel={(event) => {
-					const tablist = event.currentTarget;
-					if (event.deltaX !== 0 || tablist.scrollWidth <= tablist.clientWidth) return;
-					tablist.scrollLeft += event.deltaY;
-				}}
-				onPointerDown={motion.onPointerDown}
-				onPointerMove={motion.onPointerMove}
-				onPointerUp={motion.onPointerUp}
-				onPointerCancel={motion.onPointerCancel}
-				onKeyDown={(event) => {
-					const forward = document.documentElement.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
-					const backward = document.documentElement.dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
-					if (event.key === forward) focusSiblingTab(tabsRef.current, 1);
-					else if (event.key === backward) focusSiblingTab(tabsRef.current, -1);
-					else if (event.key === 'Home') focusEdgeTab(tabsRef.current, 'first');
-					else if (event.key === 'End') focusEdgeTab(tabsRef.current, 'last');
-					else return;
-					event.preventDefault();
-				}}
-				data-flx="desktop-tabs.location-tab-strip.tabs"
-			>
-				{items.map((item) =>
-					item.kind === 'group' ? (
-						<TabGroupChip key={item.group.id} group={item.group} data-flx="desktop-tabs.location-tab-strip.group" />
-					) : (
-						<LocationTabItem
-							key={item.tab.id}
-							tab={item.tab}
-							active={item.tab.id === activeId}
-							splitHalf={splitHalfOf(item.tab.id, split)}
-							splitShown={splitShown && splitHalfOf(item.tab.id, split) !== null}
-							position={tabs.indexOf(item.tab) + 1}
-							iconOnly={layout.fit === 'compact' && item.tab.id !== activeId && !labelled.has(item.tab.id)}
-							data-flx="desktop-tabs.location-tab-strip.tab"
-						/>
-					),
-				)}
+						),
+					)}
+				</div>
 			</div>
 			<span
 				ref={addRef}

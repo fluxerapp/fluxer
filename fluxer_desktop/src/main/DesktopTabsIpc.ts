@@ -115,11 +115,10 @@ export function registerDesktopTabsIpc(): void {
 			return true;
 		}
 		if (enabled || !(await registry.confirmTurnTabsOff())) return false;
-		await registry.handBackWorkspace();
-		setTabsEnabledSetting(false);
-		log.info('Turned tabs off, restarting');
-		await registry.prepareRestart();
-		relaunchAndExit();
+		await registry.restartWithoutTabs(() => {
+			setTabsEnabledSetting(false);
+			log.info('Turned tabs off, restarting');
+		});
 		return true;
 	});
 	ipcMain.on(DESKTOP_TABS_CHANNELS.getFeatures, (event) => {

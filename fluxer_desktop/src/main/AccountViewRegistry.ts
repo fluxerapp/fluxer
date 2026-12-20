@@ -76,6 +76,7 @@ import {VoiceLease} from '@electron/main/VoiceLease';
 import {
 	attachAppContentsHandlers,
 	closePopoutsOwnedBy,
+	getAppViewBackgroundColor,
 	getAppViewWebPreferences,
 	hasPopoutsOwnedBy,
 	setTabsFrame,
@@ -1028,7 +1029,10 @@ export class AccountViewRegistry implements TabsViewLookup {
 	public reportTheme(contents: Electron.WebContents, theme: string): boolean {
 		const entry = this.byContentsId.get(contents.id) ?? this.childOwners.get(contents.id);
 		if (entry === undefined || !PREBOOT_THEME_PATTERN.test(theme)) return false;
-		entry.theme = theme;
+		if (entry.theme !== theme) {
+			entry.theme = theme;
+			entry.view?.setBackgroundColor(getAppViewBackgroundColor(theme));
+		}
 		if (entry === this.active) this.applyActiveTheme();
 		return true;
 	}
@@ -1056,14 +1060,17 @@ export class AccountViewRegistry implements TabsViewLookup {
 		});
 	}
 
-	public async handBackWorkspace(): Promise<void> {
+	public async restartWithoutTabs(beforeRelaunch: () => void): Promise<void> {
 		this.handingBack = true;
 		try {
+			await this.prepareRestart();
 			await this.writeHandback();
 		} catch (error) {
 			this.handingBack = false;
 			throw error;
 		}
+		beforeRelaunch();
+		relaunchAndExit();
 	}
 
 	private handbackCandidates(): Array<string> {
@@ -1074,11 +1081,11 @@ export class AccountViewRegistry implements TabsViewLookup {
 	}
 
 	private async writeHandback(): Promise<void> {
-		await this.flushAll();
 		await this.handbackTail;
 		const accountKey = await firstSignedInAccountKey(this.storage, this.handbackCandidates());
 		const entry = accountKey === null ? null : this.entryByAccountKey(accountKey);
 		const handedBack = await writeHandbackKeys(this.storage, accountKey);
+		this.mirroredAccountKey = accountKey;
 		await handBackPrivateSettings(
 			this.storage,
 			handedBack ? accountKey : null,
@@ -1267,6 +1274,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 			signedIn: () => entry.kind === 'bound',
 		});
 		const view = new WebContentsView({webPreferences: getAppViewWebPreferences(ses)});
+		view.setBackgroundColor(getAppViewBackgroundColor(entry.theme ?? this.theme()));
 		const contents = view.webContents;
 		entry.view = view;
 		this.frame?.fitBackgroundView(view);
@@ -1768,9 +1776,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 		}
 		if (!supported) {
 			log.warn('The updated renderer has no tabs support, restarting into a single window');
-			await this.handBackWorkspace();
-			await this.prepareRestart();
-			relaunchAndExit();
+			await this.restartWithoutTabs(() => undefined);
 			return true;
 		}
 		await closeAppWindows();
@@ -1868,7 +1874,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 	private applyActiveTheme(): void {
 		const theme = this.active?.theme ?? null;
 		if (theme !== null) setPrebootTheme(theme);
-		this.frame?.refreshCrashPanel();
+		this.frame?.applyTheme();
 		this.publishRail();
 	}
 

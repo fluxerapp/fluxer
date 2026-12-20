@@ -16,7 +16,6 @@
 .navButton,
 .addButton,
 .slotButton {
-	-webkit-app-region: no-drag;
 	position: relative;
 	appearance: none;
 	flex: 0 0 auto;
@@ -39,6 +38,10 @@
 	inset-inline: 0;
 	top: calc(50% - var(--native-titlebar-height) / 2);
 	height: var(--native-titlebar-height);
+}
+
+.addButton,
+.addButton::before {
 	-webkit-app-region: no-drag;
 }
 
@@ -60,6 +63,24 @@
 .addButton:not(:disabled):hover {
 	background: var(--background-modifier-hover);
 	color: var(--text-primary);
+}
+
+.controls {
+	position: relative;
+	display: flex;
+	align-items: center;
+	align-self: stretch;
+	gap: 0.125rem;
+	min-width: 0;
+	flex: 0 1 auto;
+}
+
+.controls::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	-webkit-app-region: no-drag;
 }
 
 .navGroup {
@@ -100,7 +121,6 @@
 }
 
 .tab {
-	-webkit-app-region: no-drag;
 	position: relative;
 	box-sizing: border-box;
 	display: flex;
@@ -188,7 +208,6 @@
 }
 
 .groupChip {
-	-webkit-app-region: no-drag;
 	position: relative;
 	appearance: none;
 	box-sizing: border-box;

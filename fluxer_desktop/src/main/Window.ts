@@ -620,11 +620,15 @@ function getEffectiveUseNativeTitleBar(settings: DesktopWindowBehaviorSettings):
 	return settings.useNativeTitleBar && !settings.allowTransparency;
 }
 
-function getWindowBackgroundColor(allowTransparency: boolean): string {
+function getWindowBackgroundColor(allowTransparency: boolean, theme: string | null = getPrebootTheme()): string {
 	if (allowTransparency) {
 		return TRANSPARENT_WINDOW_BACKGROUND_COLOR;
 	}
-	return THEME_WINDOW_BACKGROUND_COLORS[getPrebootTheme() ?? ''] ?? DEFAULT_WINDOW_BACKGROUND_COLOR;
+	return THEME_WINDOW_BACKGROUND_COLORS[theme ?? ''] ?? DEFAULT_WINDOW_BACKGROUND_COLOR;
+}
+
+export function getAppViewBackgroundColor(theme: string | null): string {
+	return getWindowBackgroundColor(getActiveAllowTransparency(), theme);
 }
 
 function getLaunchTitleWindowOptions(): Pick<Electron.BrowserWindowConstructorOptions, 'title'> {

@@ -6,7 +6,12 @@ import {createChildLogger} from '@electron/common/Logger';
 import {installShellSession} from '@electron/main/AccountViewSession';
 import {getDesktopDistributionPath} from '@electron/main/DesktopDistributionPath';
 import {t} from '@electron/main/MainI18n';
-import {applyTitlebarScale, closeWindowFromUser, getActiveUseNativeTitleBar} from '@electron/main/Window';
+import {
+	applyTitlebarScale,
+	closeWindowFromUser,
+	getActiveUseNativeTitleBar,
+	getAppViewBackgroundColor,
+} from '@electron/main/Window';
 import {isWindowShown} from '@electron/main/WindowShown';
 import {DESKTOP_TABS_RAIL_DOCUMENT} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {
@@ -15,7 +20,7 @@ import {
 	NATIVE_TITLEBAR_CONTROL_ICON_SIZE_PX,
 	NATIVE_TITLEBAR_CONTROL_WIDTH_PX,
 } from '@fluxer/desktop_ipc/src/NativeTitlebarShell';
-import {type BrowserWindow, session, WebContentsView} from 'electron';
+import {type BrowserWindow, session, View, WebContentsView} from 'electron';
 
 const log = createChildLogger('AccountViewFrame');
 
@@ -38,19 +43,16 @@ const CRASH_FONT_FILES = Object.freeze([
 	{file: 'FluxerSans-Medium.woff2', weight: 500},
 ]);
 
-const CRASH_PALETTES: Readonly<
-	Record<
-		string,
-		{
-			readonly background: string;
-			readonly text: string;
-			readonly muted: string;
-			readonly hover: string;
-			readonly button: string;
-			readonly buttonText: string;
-		}
-	>
-> = Object.freeze({
+interface CrashPalette {
+	readonly background: string;
+	readonly text: string;
+	readonly muted: string;
+	readonly hover: string;
+	readonly button: string;
+	readonly buttonText: string;
+}
+
+const CRASH_PALETTES: Readonly<Record<string, CrashPalette>> = Object.freeze({
 	light: {
 		background: '#ebecef',
 		text: '#1a181e',
@@ -130,8 +132,11 @@ function escapeHtml(value: string): string {
 	return value.replace(/[&<>"']/gu, (character) => `&#${character.charCodeAt(0).toString()};`);
 }
 
-function crashPanelUrl(theme: string, maximized: boolean): string {
-	const palette = CRASH_PALETTES[theme] ?? CRASH_PALETTES.dark;
+function crashPalette(theme: string): CrashPalette {
+	return CRASH_PALETTES[theme] ?? CRASH_PALETTES.dark;
+}
+
+function crashPanelUrl(palette: CrashPalette, maximized: boolean): string {
 	const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:"><style>
 ${readCrashFontFaces()}
 html,body{margin:0;height:100%;background:${palette.background};color:${palette.text};font-family:"Fluxer Sans",system-ui,sans-serif}
@@ -158,6 +163,9 @@ export interface AccountViewFrameDependencies {
 }
 
 export class AccountViewFrame {
+	private readonly backdrop = new View();
+	private background: string;
+	private windowBackgroundStale = true;
 	private readonly railView: WebContentsView;
 	private crashView: WebContentsView | null = null;
 	private activeView: WebContentsView | null = null;
@@ -171,6 +179,9 @@ export class AccountViewFrame {
 		private readonly window: BrowserWindow,
 		private readonly deps: AccountViewFrameDependencies,
 	) {
+		this.background = getAppViewBackgroundColor(deps.theme());
+		this.backdrop.setBackgroundColor(this.background);
+		window.contentView.addChildView(this.backdrop, 0);
 		const railSession = session.fromPartition(RAIL_PARTITION);
 		installShellSession(railSession, true);
 		this.railView = new WebContentsView({
@@ -210,6 +221,7 @@ export class AccountViewFrame {
 		window.contentView.on('bounds-changed', () => this.layout());
 		window.on('maximize', () => this.refreshCrashPanel());
 		window.on('unmaximize', () => this.refreshCrashPanel());
+		window.on('leave-full-screen', () => this.syncWindowBackground());
 		window.on('focus', () => {
 			if (this.activeView !== null && !this.activeView.webContents.isDestroyed()) {
 				this.activeView.webContents.focus();
@@ -299,7 +311,24 @@ export class AccountViewFrame {
 		}
 	}
 
-	public refreshCrashPanel(): void {
+	public applyTheme(): void {
+		const background = getAppViewBackgroundColor(this.deps.theme());
+		if (background !== this.background) {
+			this.background = background;
+			this.backdrop.setBackgroundColor(background);
+			this.windowBackgroundStale = true;
+		}
+		this.syncWindowBackground();
+		this.refreshCrashPanel();
+	}
+
+	private syncWindowBackground(): void {
+		if (!this.windowBackgroundStale || this.window.isDestroyed() || this.window.isFullScreen()) return;
+		this.windowBackgroundStale = false;
+		this.window.setBackgroundColor(this.background);
+	}
+
+	private refreshCrashPanel(): void {
 		if (this.crashVisible) this.setCrashPanel(true);
 	}
 
@@ -340,9 +369,9 @@ export class AccountViewFrame {
 			});
 			this.crashView = crashView;
 		}
-		void this.crashView.webContents
-			.loadURL(crashPanelUrl(this.deps.theme(), this.window.isMaximized()))
-			.catch(() => undefined);
+		const palette = crashPalette(this.deps.theme());
+		this.crashView.setBackgroundColor(palette.background);
+		void this.crashView.webContents.loadURL(crashPanelUrl(palette, this.window.isMaximized())).catch(() => undefined);
 		this.window.contentView.addChildView(this.crashView);
 	}
 
@@ -368,6 +397,7 @@ export class AccountViewFrame {
 		if (this.window.isDestroyed()) return;
 		const {width, height} = this.window.contentView.getBounds();
 		const left = this.railWidth();
+		this.backdrop.setBounds({x: 0, y: 0, width, height});
 		if (this.railVisible) {
 			const overlayWidth = Math.ceil(this.railOverlayWidth * this.scale);
 			this.railView.setBounds({x: 0, y: 0, width: Math.min(width, left + overlayWidth), height});
