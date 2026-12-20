@@ -374,13 +374,13 @@
 	line-height: 1.25;
 }
 
-@container (max-width: 320px) {
+@container (max-width: 20rem) {
 	.participantConnectionText {
 		display: none;
 	}
 }
 
-@container (max-width: 300px) {
+@container (max-width: 18.75rem) {
 	.watchStreamSecondaryButton {
 		width: 2rem;
 		padding: 0;
@@ -391,7 +391,7 @@
 	}
 }
 
-@container (max-width: 230px) {
+@container (max-width: 14.375rem) {
 	.watchStreamButton {
 		height: 1.875rem;
 		min-height: 1.875rem;
@@ -400,7 +400,7 @@
 	}
 }
 
-@container (max-width: 190px) {
+@container (max-width: 11.875rem) {
 	.watchStreamPrimaryButton {
 		width: 2rem;
 		padding: 0;
@@ -411,25 +411,25 @@
 	}
 }
 
-@container (max-height: 140px) {
+@container (max-height: 8.75rem) {
 	.pausedSubtext {
 		display: none;
 	}
 }
 
-@container (max-height: 108px) {
+@container (max-height: 6.75rem) {
 	.pausedIcon {
 		display: none;
 	}
 }
 
-@container (max-width: 240px) {
+@container (max-width: 15rem) {
 	.participantNameText {
 		font-size: 0.6875rem;
 	}
 }
 
-@container (max-width: 170px) {
+@container (max-width: 10.625rem) {
 	.participantNameText {
 		display: none;
 	}
@@ -452,7 +452,7 @@
 	color: color-mix(in srgb, currentcolor 76%, transparent);
 }
 
-@container (max-width: 200px) {
+@container (max-width: 12.5rem) {
 	.groupExpandPillSign {
 		display: none;
 	}

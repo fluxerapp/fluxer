@@ -109,19 +109,19 @@
 	margin-top: var(--spacing-1);
 }
 
-@container (max-height: 150px) {
+@container (max-height: 9.375rem) {
 	.iconWrap {
 		display: none;
 	}
 }
 
-@container (max-width: 240px) or (max-height: 110px) {
+@container (max-width: 15rem) or (max-height: 6.875rem) {
 	.message {
 		display: none;
 	}
 }
 
-@container (max-width: 150px) or (max-height: 80px) {
+@container (max-width: 9.375rem) or (max-height: 5rem) {
 	.actions {
 		display: none;
 	}
