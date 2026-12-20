@@ -3,6 +3,7 @@
 use crate::allowed_hosts::{ANY_HOST, AllowedHosts};
 use crate::network_policy;
 use anyhow::Context;
+use fluxer_common::metrics::OutboundResults;
 use reqwest::header::{HeaderMap, LOCATION};
 use std::time::Duration;
 use tokio::time::timeout;
@@ -14,6 +15,8 @@ pub const DEFAULT_HTML_MAX_BYTES: usize = DEFAULT_MAX_BYTES;
 
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(10);
 pub const DEFAULT_MAX_REDIRECTS: usize = 5;
+
+pub static EXTERNAL_FETCHES: OutboundResults = OutboundResults::new();
 
 const API_ATTEMPTS: u32 = 2;
 const API_RETRY_DELAY: Duration = Duration::from_millis(400);
@@ -182,8 +185,10 @@ where
             client.get(current_url.clone()).headers(hop_headers).send(),
         )
         .await
-        .map_err(|_| anyhow::anyhow!("request timed out"))?
-        .map_err(reqwest::Error::without_url)?;
+        .map_err(|_| anyhow::anyhow!("request timed out"))
+        .and_then(|sent| sent.map_err(|err| anyhow::Error::from(err.without_url())))
+        .inspect_err(|_| EXTERNAL_FETCHES.record_error())?;
+        EXTERNAL_FETCHES.record_status(resp.status().as_u16());
 
         let status = resp.status();
         let headers = resp.headers().clone();

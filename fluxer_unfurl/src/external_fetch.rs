@@ -50,7 +50,11 @@ pub async fn fetch(
         if let Some(body) = body {
             request = request.body(body);
         }
-        let response = request.send().await?;
+        let response = request
+            .send()
+            .await
+            .inspect_err(|_| http_fetch::EXTERNAL_FETCHES.record_error())?;
+        http_fetch::EXTERNAL_FETCHES.record_status(response.status().as_u16());
         let status = response.status().as_u16();
         if let Some(encoding) = response.headers().get(CONTENT_ENCODING)
             && !encoding
