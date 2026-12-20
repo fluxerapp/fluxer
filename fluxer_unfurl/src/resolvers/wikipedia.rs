@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::{ResolveContext, Resolver, ResolverResult};
-use crate::allowed_hosts::ANY_HOST;
 use crate::http_fetch;
 use crate::media_proxy::MediaProxyClient;
 use crate::text_limits;
@@ -68,20 +67,18 @@ impl Resolver for WikipediaResolver {
                 encoded_title
             );
 
-            let result = http_fetch::fetch_url(
+            let Some(body) = http_fetch::fetch_api_body(
                 &ctx.http_client,
                 &api_url,
-                &ANY_HOST,
                 256 * 1024,
                 Duration::from_secs(5),
             )
-            .await?;
-
-            if result.status != 200 {
+            .await?
+            else {
                 return Ok(ResolverResult { embeds: vec![] });
-            }
+            };
 
-            let summary: WikiSummary = serde_json::from_slice(&result.bytes)?;
+            let summary: WikiSummary = serde_json::from_slice(&body)?;
             let nsfw_str = MediaProxyClient::nsfw_mode_str(ctx.nsfw_mode);
             let thumbnail = match process_thumbnail(ctx, summary.thumbnail.as_ref(), nsfw_str).await
             {

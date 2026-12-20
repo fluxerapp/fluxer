@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::{ResolveContext, Resolver, ResolverResult};
-use crate::allowed_hosts::ANY_HOST;
 use crate::http_fetch;
 use crate::text_limits;
 use crate::types::{EmbedAuthor, EmbedFooter, MessageEmbed};
@@ -59,20 +58,18 @@ impl Resolver for HackerNewsResolver {
 
             let api_url = format!("{HN_API_BASE}/item/{item_id}.json");
 
-            let result = http_fetch::fetch_url(
+            let Some(body) = http_fetch::fetch_api_body(
                 &ctx.http_client,
                 &api_url,
-                &ANY_HOST,
                 128 * 1024,
                 Duration::from_secs(5),
             )
-            .await?;
-
-            if result.status != 200 {
+            .await?
+            else {
                 return Ok(ResolverResult { embeds: vec![] });
-            }
+            };
 
-            let item: HnItem = serde_json::from_slice(&result.bytes)?;
+            let item: HnItem = serde_json::from_slice(&body)?;
 
             if item.deleted.unwrap_or(false) || item.dead.unwrap_or(false) {
                 return Ok(ResolverResult { embeds: vec![] });

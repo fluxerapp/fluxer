@@ -208,15 +208,17 @@ impl UnfurlShard {
             ),
         };
 
+        let mut lifetime = self.lifetime;
         if let Some(idx) = matched_resolver_idx {
             match self.resolvers[idx].resolve(&ctx).await {
                 Ok(result) if !result.embeds.is_empty() => {
-                    return Ok(self.finalize_posted(result, rewritten.as_ref(), &posted));
+                    return Ok(self.finalize_posted(result, rewritten.as_ref(), &posted, lifetime));
                 }
                 Ok(_) => {}
                 Err(err) => {
+                    lifetime = default_empty_entry_lifetime();
                     tracing::warn!(
-                        error = %err,
+                        error = format!("{err:#}"),
                         url = %ctx.url,
                         "transformed unfurl resolver failed"
                     );
@@ -231,12 +233,18 @@ impl UnfurlShard {
             if resolver.matches(&fetch_url) {
                 match resolver.resolve(&ctx).await {
                     Ok(result) if !result.embeds.is_empty() => {
-                        return Ok(self.finalize_posted(result, rewritten.as_ref(), &posted));
+                        return Ok(self.finalize_posted(
+                            result,
+                            rewritten.as_ref(),
+                            &posted,
+                            lifetime,
+                        ));
                     }
                     Ok(_) => {}
                     Err(err) => {
+                        lifetime = default_empty_entry_lifetime();
                         tracing::warn!(
-                            error = %err,
+                            error = format!("{err:#}"),
                             url = %ctx.url,
                             "unfurl resolver failed"
                         );
@@ -253,9 +261,12 @@ impl UnfurlShard {
 
     async fn resolve_own_media(&self, url: &Url, nsfw_mode: NsfwMode) -> UnfurlResult {
         match resolvers::media::build_own_media_embed(&self.media_proxy, url, nsfw_mode).await {
-            Ok(Some(embed)) => self.finalize_result(ResolverResult {
-                embeds: vec![embed],
-            }),
+            Ok(Some(embed)) => self.finalize_result(
+                ResolverResult {
+                    embeds: vec![embed],
+                },
+                self.lifetime,
+            ),
             Ok(None) => UnfurlResult {
                 embeds: Vec::new(),
                 cache_ttl_seconds: None,
@@ -284,17 +295,18 @@ impl UnfurlShard {
         mut result: ResolverResult,
         rewritten: Option<&Url>,
         posted: &Url,
+        lifetime: Duration,
     ) -> UnfurlResult {
         if let Some(rewritten) = rewritten {
             host_rewrites::restore_posted_links(&mut result.embeds, rewritten, posted);
         }
-        self.finalize_result(result)
+        self.finalize_result(result, lifetime)
     }
 
-    fn finalize_result(&self, result: ResolverResult) -> UnfurlResult {
+    fn finalize_result(&self, result: ResolverResult, lifetime: Duration) -> UnfurlResult {
         UnfurlResult {
             embeds: normalize_embeds(result.embeds, &self.media_proxy),
-            cache_ttl_seconds: Some(self.lifetime.as_secs()),
+            cache_ttl_seconds: Some(lifetime.as_secs()),
         }
     }
 }

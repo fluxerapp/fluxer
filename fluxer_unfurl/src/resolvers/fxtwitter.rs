@@ -2,7 +2,6 @@
 
 use super::default_helpers::format_timestamp;
 use super::{ResolveContext, Resolver, ResolverResult};
-use crate::allowed_hosts::ANY_HOST;
 use crate::http_fetch;
 use crate::text_limits;
 use crate::types::{EmbedAuthor, EmbedFooter, EmbedMedia, MessageEmbed};
@@ -416,18 +415,12 @@ async fn resolve_status(
     request: &FxStatusRequest,
 ) -> anyhow::Result<ResolverResult> {
     let api_url = fxtwitter_api_url(request);
-    let result = http_fetch::fetch_url(
-        &ctx.http_client,
-        &api_url,
-        &ANY_HOST,
-        API_MAX_BYTES,
-        API_TIMEOUT,
-    )
-    .await?;
-    if result.status != 200 {
+    let Some(body) =
+        http_fetch::fetch_api_body(&ctx.http_client, &api_url, API_MAX_BYTES, API_TIMEOUT).await?
+    else {
         return Ok(ResolverResult { embeds: vec![] });
-    }
-    let Ok(response) = serde_json::from_slice::<FxResponse>(&result.bytes) else {
+    };
+    let Ok(response) = serde_json::from_slice::<FxResponse>(&body) else {
         return Ok(ResolverResult { embeds: vec![] });
     };
     let Some(tweet) = response.tweet else {

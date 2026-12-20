@@ -84,20 +84,18 @@ async fn resolve_profile(
         urlencoding::encode(handle)
     );
 
-    let result = http_fetch::fetch_url(
+    let Some(body) = http_fetch::fetch_api_body(
         &ctx.http_client,
         &api_url,
-        &ANY_HOST,
         256 * 1024,
         Duration::from_secs(5),
     )
-    .await?;
-
-    if result.status != 200 {
+    .await?
+    else {
         return Ok(ResolverResult { embeds: vec![] });
-    }
+    };
 
-    let profile: BskyProfile = serde_json::from_slice(&result.bytes)?;
+    let profile: BskyProfile = serde_json::from_slice(&body)?;
 
     let handle_str = profile.handle.as_deref().unwrap_or(handle);
     let title = match profile.display_name.as_deref().filter(|s| !s.is_empty()) {
@@ -299,20 +297,18 @@ async fn resolve_post(
         urlencoding::encode(&at_uri)
     );
 
-    let result = http_fetch::fetch_url(
+    let Some(body) = http_fetch::fetch_api_body(
         &ctx.http_client,
         &api_url,
-        &ANY_HOST,
         512 * 1024,
         Duration::from_secs(5),
     )
-    .await?;
-
-    if result.status != 200 {
+    .await?
+    else {
         return Ok(ResolverResult { embeds: vec![] });
-    }
+    };
 
-    let thread_response: BskyThreadResponse = serde_json::from_slice(&result.bytes)?;
+    let thread_response: BskyThreadResponse = serde_json::from_slice(&body)?;
     let mut thread = match thread_response.thread {
         Some(thread) => thread,
         None => {
