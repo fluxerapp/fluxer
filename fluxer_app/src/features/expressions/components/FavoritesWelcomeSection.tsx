@@ -33,13 +33,13 @@ export const FavoritesWelcomeSection = observer(() => {
 				<p className={styles.description} data-flx="expressions.favorites-welcome-section.description">
 					{RuntimeConfig.directMessagesDisabled ? (
 						<Trans>
-							Your personal space for quick access to the channels you love. Select the star at the top of any channel
-							to add it here.
+							Your personal space for quick access to the channels you love. Select Add to Favorite channels on any
+							channel to add it here.
 						</Trans>
 					) : (
 						<Trans>
-							Your personal space for quick access to channels, DMs and group DMs you love. Select the star at the top
-							of any channel or DM to add it here.
+							Your personal space for quick access to channels, DMs and group DMs you love. Select Add to Favorite
+							channels on any channel or DM to add it here.
 						</Trans>
 					)}
 				</p>

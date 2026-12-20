@@ -50317,12 +50317,12 @@ msgid "Your pending billing change has been canceled."
 msgstr "Your pending billing change has been cancelled."
 
 #: src/features/expressions/components/FavoritesWelcomeSection.tsx
-msgid "Your personal space for quick access to channels, DMs and group DMs you love. Select the star at the top of any channel or DM to add it here."
-msgstr ""
+msgid "Your personal space for quick access to channels, DMs and group DMs you love. Select Add to Favorite channels on any channel or DM to add it here."
+msgstr "Your personal space for quick access to channels, DMs and group DMs you love. Select Add to Favourite channels on any channel or DM to add it here."
 
 #: src/features/expressions/components/FavoritesWelcomeSection.tsx
-msgid "Your personal space for quick access to the channels you love. Select the star at the top of any channel to add it here."
-msgstr ""
+msgid "Your personal space for quick access to the channels you love. Select Add to Favorite channels on any channel to add it here."
+msgstr "Your personal space for quick access to the channels you love. Select Add to Favourite channels on any channel to add it here."
 
 #: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelInfoHeader.tsx
 msgid "Your private space"
