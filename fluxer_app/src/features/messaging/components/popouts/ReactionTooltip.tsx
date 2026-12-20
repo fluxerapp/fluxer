@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {useMergeRefs} from '@app/features/app/hooks/useMergeRefs';
 import * as ReactionCommands from '@app/features/messaging/commands/ReactionCommands';
 import {MessageReactionsModal} from '@app/features/messaging/components/modals/MessageReactionsModal';
 import {useReactionUsers} from '@app/features/messaging/hooks/useMessageReactionStore';
@@ -10,7 +11,6 @@ import {modal} from '@app/features/ui/commands/ModalCommands';
 import {EmojiTooltipContent} from '@app/features/ui/emoji_tooltip_content/EmojiTooltipContent';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import {HoverFloatingTooltipSurface} from '@app/features/ui/tooltip/HoverFloatingTooltipSurface';
-import {HoverFloatingTooltipTrigger} from '@app/features/ui/tooltip/HoverFloatingTooltipTrigger';
 import {useHoverFloatingTooltip} from '@app/features/ui/tooltip/useHoverFloatingTooltip';
 import type {MessageReaction} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import {msg} from '@lingui/core/macro';
@@ -36,18 +36,13 @@ interface ReactionTooltipProps {
 	onTooltipHoverChange?: (hovering: boolean) => void;
 }
 
-export function ReactionTooltip(props: ReactionTooltipProps) {
+export function ReactionTooltip({children, ...props}: ReactionTooltipProps) {
 	const [armed, setArmed] = useState<{focusTarget: HTMLElement | null} | null>(null);
-	if (armed !== null)
-		return (
-			<ArmedReactionTooltip
-				data-flx="messaging.reaction-tooltip.armed-reaction-tooltip"
-				{...props}
-				focusTarget={armed.focusTarget}
-			/>
-		);
-	const child = React.Children.only(props.children);
-	return React.cloneElement(child, {
+	const [referenceProps, setReferenceProps] = useState<Record<string, unknown> | null>(null);
+	const targetRef = useRef<HTMLElement | null>(null);
+	const child = React.Children.only(children);
+	const mergedRef = useMergeRefs([targetRef, child.props.ref]);
+	const triggerProps = referenceProps ?? {
 		onPointerEnter: (event: React.PointerEvent<HTMLElement>) => {
 			child.props.onPointerEnter?.(event);
 			setArmed({focusTarget: null});
@@ -56,21 +51,46 @@ export function ReactionTooltip(props: ReactionTooltipProps) {
 			child.props.onFocus?.(event);
 			setArmed({focusTarget: event.currentTarget});
 		},
-	});
+	};
+	return (
+		<>
+			{React.cloneElement(child, {ref: mergedRef, ...triggerProps})}
+			{armed !== null && (
+				<ArmedReactionTooltip
+					data-flx="messaging.reaction-tooltip.armed-reaction-tooltip"
+					{...props}
+					focusTarget={armed.focusTarget}
+					targetRef={targetRef}
+					onReferenceProps={setReferenceProps}
+				/>
+			)}
+		</>
+	);
 }
 
 const ArmedReactionTooltip = observer(
 	({
 		message,
 		reaction,
-		children,
 		hoveredEmojiUrl,
 		onTooltipHoverChange,
 		focusTarget,
-	}: ReactionTooltipProps & {focusTarget: HTMLElement | null}) => {
+		targetRef,
+		onReferenceProps,
+	}: Omit<ReactionTooltipProps, 'children'> & {
+		focusTarget: HTMLElement | null;
+		targetRef: React.RefObject<HTMLElement | null>;
+		onReferenceProps: (referenceProps: Record<string, unknown>) => void;
+	}) => {
 		const {i18n} = useLingui();
 		const tooltip = useHoverFloatingTooltip(500);
-		const {show} = tooltip;
+		const {show, targetRef: setTooltipTarget, referenceProps} = tooltip;
+		useLayoutEffect(() => {
+			setTooltipTarget(targetRef.current);
+		}, [setTooltipTarget, targetRef]);
+		useLayoutEffect(() => {
+			onReferenceProps(referenceProps);
+		}, [onReferenceProps, referenceProps]);
 		useLayoutEffect(() => {
 			if (focusTarget?.matches(':focus-within') && KeyboardMode.keyboardModeEnabled) show();
 		}, [focusTarget, show]);
@@ -121,32 +141,24 @@ const ArmedReactionTooltip = observer(
 			);
 		};
 		return (
-			<>
-				<HoverFloatingTooltipTrigger
-					tooltip={tooltip}
-					data-flx="messaging.reaction-tooltip.hover-floating-tooltip-trigger"
-				>
-					{children}
-				</HoverFloatingTooltipTrigger>
-				<HoverFloatingTooltipSurface
-					tooltip={tooltip}
-					portalDataFlx="messaging.reaction-tooltip.floating-portal"
-					presenceDataFlx="messaging.reaction-tooltip.animate-presence"
-					data-flx="messaging.reaction-tooltip.div"
-				>
-					<EmojiTooltipContent
-						emojiUrl={emojiUrl}
-						emojiAlt={reaction.emoji.name}
-						emojiKey={tooltipEmojiKey}
-						primaryContent={tooltipText}
-						subtext={i18n._(CLICK_TO_VIEW_ALL_REACTIONS_DESCRIPTOR)}
-						isLoading={isLoading}
-						interactive
-						onClick={handleClick}
-						data-flx="messaging.reaction-tooltip.emoji-tooltip-content.click"
-					/>
-				</HoverFloatingTooltipSurface>
-			</>
+			<HoverFloatingTooltipSurface
+				tooltip={tooltip}
+				portalDataFlx="messaging.reaction-tooltip.floating-portal"
+				presenceDataFlx="messaging.reaction-tooltip.animate-presence"
+				data-flx="messaging.reaction-tooltip.div"
+			>
+				<EmojiTooltipContent
+					emojiUrl={emojiUrl}
+					emojiAlt={reaction.emoji.name}
+					emojiKey={tooltipEmojiKey}
+					primaryContent={tooltipText}
+					subtext={i18n._(CLICK_TO_VIEW_ALL_REACTIONS_DESCRIPTOR)}
+					isLoading={isLoading}
+					interactive
+					onClick={handleClick}
+					data-flx="messaging.reaction-tooltip.emoji-tooltip-content.click"
+				/>
+			</HoverFloatingTooltipSurface>
 		);
 	},
 );

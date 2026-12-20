@@ -80,6 +80,10 @@ export function useHoverFloatingTooltip(hoverDelay = 500, placement: Placement =
 	});
 	const focus = useFocus(context, {enabled: keyboardModeEnabled});
 	const {getReferenceProps, getFloatingProps} = useInteractions([hover, focus]);
+	const referenceProps = useMemo(
+		() => omitRef(getReferenceProps() as React.HTMLProps<HTMLElement>) as Record<string, unknown>,
+		[getReferenceProps],
+	);
 	const state = useMemo(
 		(): HoverFloatingTooltipState => ({
 			x: x == null ? 0 : x,
@@ -122,7 +126,7 @@ export function useHoverFloatingTooltip(hoverDelay = 500, placement: Placement =
 		updatePosition,
 		show,
 		hide,
-		referenceProps: omitRef(getReferenceProps() as React.HTMLProps<HTMLElement>) as Record<string, unknown>,
+		referenceProps,
 		floatingProps: omitRef(getFloatingProps() as React.HTMLProps<HTMLDivElement>) as Record<string, unknown>,
 	};
 }

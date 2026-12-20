@@ -72,6 +72,7 @@ export const EmojiPickerInspector = observer(({hoveredEmoji}: EmojiPickerInspect
 		if (emojiDisplay.useImg) {
 			return (
 				<img
+					key={emojiDisplay.url}
 					src={emojiDisplay.url ?? ''}
 					alt={hoveredEmoji.displayName ?? hoveredEmoji.name}
 					className={styles.inspectorEmoji}
