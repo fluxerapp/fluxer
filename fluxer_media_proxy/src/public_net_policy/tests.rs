@@ -1,17 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::resolver::{MAX_PUBLIC_DNS_ADDRESSES, ResolveError, screen_resolved_addresses};
 use super::*;
 use fluxer_common::public_ip::is_public_ip;
-use std::net::SocketAddr;
 
 fn public(literal: &str) -> bool {
     is_public_ip(literal.parse().expect("test address literal parses"))
-}
-
-fn socket_addresses(literal: &str, count: usize) -> Vec<SocketAddr> {
-    let address = literal.parse().expect("test address literal parses");
-    (0..count).map(|_| SocketAddr::new(address, 443)).collect()
 }
 
 #[test]
@@ -151,19 +144,6 @@ fn redirect_locations_lose_their_fragment() {
 }
 
 #[test]
-fn only_pinned_dns_answers_with_a_non_public_address_count_as_blocked() {
-    assert!(is_pinned_dns_blocked_address(&ResolveError::BlockedAddress));
-    for failure in [
-        ResolveError::LookupFailed,
-        ResolveError::HostResolvedToNoAddress,
-        ResolveError::TooManyAddresses,
-    ] {
-        assert!(is_pinned_dns_failure(&failure), "{failure:?}");
-        assert!(!is_pinned_dns_blocked_address(&failure), "{failure:?}");
-    }
-}
-
-#[test]
 fn redirect_with_dot_dot_cannot_escape_host() {
     let r = resolve_redirect("https://example.com/a", "../../../etc").unwrap();
     assert!(r.starts_with("https://example.com/"));
@@ -232,30 +212,6 @@ fn public_urls_are_restricted_to_the_standard_web_ports() {
     for url in ["https://example.com:0/a", "https://example.com:99999/a"] {
         assert_eq!(Err(Error::InvalidUrl), validate_url(url), "{url}");
     }
-}
-
-#[test]
-fn resolved_address_sets_are_bounded_and_fail_closed() {
-    assert_eq!(
-        Err(ResolveError::HostResolvedToNoAddress),
-        screen_resolved_addresses(std::iter::empty())
-    );
-    let at_limit = socket_addresses("93.184.216.34", MAX_PUBLIC_DNS_ADDRESSES);
-    assert_eq!(
-        Ok(at_limit.clone()),
-        screen_resolved_addresses(at_limit.into_iter())
-    );
-    let over_limit = socket_addresses("93.184.216.34", MAX_PUBLIC_DNS_ADDRESSES + 1);
-    assert_eq!(
-        Err(ResolveError::TooManyAddresses),
-        screen_resolved_addresses(over_limit.into_iter())
-    );
-    let mut mixed = socket_addresses("93.184.216.34", 2);
-    mixed.extend(socket_addresses("169.254.169.254", 1));
-    assert_eq!(
-        Err(ResolveError::BlockedAddress),
-        screen_resolved_addresses(mixed.into_iter())
-    );
 }
 
 #[test]

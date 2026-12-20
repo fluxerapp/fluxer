@@ -17,6 +17,7 @@ use crate::{
 };
 use axum::http::{HeaderMap, HeaderName, Method, StatusCode, header};
 use bytes::Bytes;
+use fluxer_common::public_dns::{PublicDnsError, public_dns_failure};
 use tracing::warn;
 
 const EXTERNAL_FETCH_REDIRECT_LIMIT: usize = 5;
@@ -92,9 +93,9 @@ pub(super) async fn send_external_request(
         }
         let response = outbound.send().await.map_err(|err| {
             let err = err.without_url();
-            if public_net_policy::is_pinned_dns_failure(&err) {
+            if let Some(failure) = public_dns_failure(&err) {
                 warn!(?err, url = %public_net_policy::external_url_for_log(&current_url), "blocked external fetch");
-                if public_net_policy::is_pinned_dns_blocked_address(&err) {
+                if failure == PublicDnsError::BlockedAddress {
                     external_metrics.blocked_url_attempts.inc();
                 } else {
                     external_metrics.rejected_url_attempts.inc();

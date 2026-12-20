@@ -1,20 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-mod resolver;
-
 #[cfg(test)]
 mod tests;
 
-use fluxer_common::public_ip::is_public_ip;
 pub use fluxer_common::public_ip::is_valid_public_hostname;
-pub use resolver::{PinnedDnsResolver, is_pinned_dns_blocked_address, is_pinned_dns_failure};
+use fluxer_common::public_ip::{PUBLIC_WEB_PORTS, is_public_ip};
 
 use std::net::IpAddr;
 use thiserror::Error;
 use url::{Host, Url};
 
 const MAX_URL_LEN: usize = 8192;
-const ALLOWED_PUBLIC_URL_PORTS: [u16; 2] = [80, 443];
 
 #[derive(Clone, Copy, Debug, Error, Eq, PartialEq)]
 pub enum Error {
@@ -130,7 +126,7 @@ pub fn validate_url(url: &str) -> Result<(), Error> {
     let port = parsed
         .port
         .unwrap_or_else(|| default_port_for_scheme(parsed.scheme));
-    if !ALLOWED_PUBLIC_URL_PORTS.contains(&port) {
+    if !PUBLIC_WEB_PORTS.contains(&port) {
         return Err(Error::RejectedUrl);
     }
     let host = normalize_host(parsed.host)?;

@@ -16,7 +16,7 @@ name = "fluxer-push"
 path = "src/main.rs"
 
 [dependencies]
-fluxer-common = { path = "../fluxer_common/rs/fluxer-common", features = ["healthcheck"] }
+fluxer-common = { path = "../fluxer_common/rs/fluxer-common", features = ["healthcheck", "public-dns"] }
 fluxer-svc = { path = "../fluxer_common/rs/fluxer-svc", default-features = false }
 anyhow = "1.0.105"
 axum = { version = "0.8.9", default-features = false, features = ["http1", "http2", "tokio"] }
