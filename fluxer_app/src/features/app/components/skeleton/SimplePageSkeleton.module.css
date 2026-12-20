@@ -23,7 +23,7 @@
 	border-bottom: 0.0625rem solid var(--user-area-divider-color);
 }
 
-@media (max-width: 767px) {
+@container app-viewport (max-width: 47.9375rem) {
 	.header:not(.headerCompact) {
 		height: var(--layout-header-height-mobile);
 		min-height: var(--layout-header-height-mobile);

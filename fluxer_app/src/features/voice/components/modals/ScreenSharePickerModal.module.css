@@ -480,7 +480,7 @@
 	background: color-mix(in srgb, var(--background-tertiary) 72%, transparent);
 }
 
-@media (max-width: 900px) {
+@container app-viewport (max-width: 56.25rem) {
 	.root[class] {
 		height: min(45rem, calc(100dvh - var(--picker-viewport-gap)));
 		max-height: min(45rem, calc(100dvh - var(--picker-viewport-gap)));
@@ -488,7 +488,7 @@
 	}
 }
 
-@media (max-width: 520px) {
+@container app-viewport (max-width: 32.5rem) {
 	.root[class] {
 		--picker-viewport-gap: 1rem;
 		--picker-pad: 0.75rem;

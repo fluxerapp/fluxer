@@ -44,7 +44,7 @@
 	align-items: center;
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.grid {
 		gap: 0.9rem;
 		padding: 0.85rem;
@@ -57,7 +57,7 @@
 	width: 3rem;
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.iconSlot {
 		width: 3.5rem;
 	}
@@ -97,7 +97,7 @@
 	padding: 0.75rem;
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.divider {
 		padding: 0.85rem;
 	}
@@ -157,7 +157,7 @@
 	background-color: var(--background-tertiary);
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.iconCircleDisabled {
 		height: 3rem;
 		width: 3rem;
@@ -170,7 +170,7 @@
 	color: var(--text-tertiary);
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.iconError {
 		height: 1.75rem;
 		width: 1.75rem;
@@ -197,7 +197,7 @@
 	border-radius: 624.9375rem;
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.skeletonCircle {
 		height: 3rem;
 		width: 3rem;
@@ -210,7 +210,7 @@
 	border-radius: 0.3125rem;
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.skeletonTitle {
 		height: 1.25rem;
 		width: 8rem;
@@ -223,7 +223,7 @@
 	border-radius: 0.3125rem;
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.skeletonSubtitle {
 		height: 0.9rem;
 		width: 12rem;
@@ -248,7 +248,7 @@
 	border-radius: 0.3125rem;
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.skeletonStat {
 		height: 0.85rem;
 	}

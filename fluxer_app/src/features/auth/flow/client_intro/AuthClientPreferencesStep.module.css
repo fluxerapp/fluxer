@@ -107,7 +107,7 @@
 	background: var(--text-secondary);
 }
 
-@media (max-width: 30rem) {
+@container app-viewport (max-width: 30rem) {
 	.clientIntroFooter {
 		align-items: stretch;
 		flex-direction: column;

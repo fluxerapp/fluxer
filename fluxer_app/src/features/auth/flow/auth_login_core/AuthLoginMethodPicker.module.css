@@ -33,7 +33,7 @@
 	white-space: nowrap;
 }
 
-@media (max-width: 30rem) {
+@container app-viewport (max-width: 30rem) {
 	.methodSecondaryGrid,
 	.methodFooter {
 		grid-template-columns: 1fr;

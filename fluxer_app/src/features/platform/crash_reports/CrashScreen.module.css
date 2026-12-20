@@ -162,7 +162,7 @@
 	outline-offset: -6px;
 }
 
-@media (max-width: 479px) {
+@container app-viewport (max-width: 29.9375rem) {
 	.illustration {
 		width: 11rem;
 	}
@@ -177,7 +177,7 @@
 	}
 }
 
-@media (max-height: 639px) {
+@container app-viewport (max-height: 39.9375rem) {
 	.illustration {
 		width: 9rem;
 		margin-bottom: 1.5rem;

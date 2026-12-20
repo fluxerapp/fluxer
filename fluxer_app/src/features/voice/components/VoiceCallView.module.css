@@ -1090,7 +1090,7 @@
 	height: 1.25rem;
 }
 
-@media (max-width: 768px) {
+@container app-viewport (max-width: 48rem) {
 	.mainContent {
 		--voice-call-horizontal-padding: 1rem;
 		padding-inline-start: 1rem;

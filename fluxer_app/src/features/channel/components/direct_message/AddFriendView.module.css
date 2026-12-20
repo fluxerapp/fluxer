@@ -57,7 +57,7 @@
 	width: 100%;
 }
 
-@media (max-width: 480px) {
+@container app-viewport (max-width: 30rem) {
 	.friendRequestContainer {
 		padding: 1rem;
 		padding-bottom: calc(1rem + 3rem);

@@ -99,7 +99,7 @@
 	color: var(--text-primary-muted);
 }
 
-@media (max-width: 960px) {
+@container app-viewport (max-width: 60rem) {
 	.container {
 		position: static;
 		order: -1;

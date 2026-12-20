@@ -180,7 +180,7 @@
 	width: 100%;
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.actionRow {
 		flex-direction: row;
 		align-items: center;

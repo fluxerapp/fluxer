@@ -67,7 +67,7 @@
 	height: 100%;
 }
 
-@media (max-width: 768px) {
+@container app-viewport (max-width: 48rem) {
 	.videoPlayer {
 		border-radius: 0;
 	}

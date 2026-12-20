@@ -93,7 +93,7 @@
 	display: none;
 }
 
-@media (max-width: 639px) {
+@container app-viewport (max-width: 39.9375rem) {
 	.qrContainer {
 		display: flex;
 		flex-direction: column;

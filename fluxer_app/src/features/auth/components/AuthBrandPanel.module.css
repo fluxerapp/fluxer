@@ -84,13 +84,13 @@ span.wordmark {
 	font-size: 1.5rem;
 }
 
-@media (max-width: 640px) {
+@container app-viewport (max-width: 40rem) {
 	.card .host {
 		display: none;
 	}
 }
 
-@media (min-width: 55rem) {
+@container app-viewport (min-width: 55rem) {
 	.split {
 		flex: 0 0 18rem;
 		padding: 2.5rem 1.5rem;

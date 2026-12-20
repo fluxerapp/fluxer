@@ -519,7 +519,7 @@
 	display: none;
 }
 
-@media (max-width: 520px) {
+@container app-viewport (max-width: 32.5rem) {
 	.welcomeWord,
 	.welcomeWordMeasure {
 		font-size: 3.25rem;
@@ -539,7 +539,7 @@
 	}
 }
 
-@media (max-width: 479px) {
+@container app-viewport (max-width: 29.9375rem) {
 	.footer {
 		flex-direction: column-reverse;
 		align-items: stretch;

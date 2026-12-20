@@ -78,7 +78,7 @@
 	border-color: var(--user-area-divider-color);
 }
 
-@media (max-width: 768px) {
+@container app-viewport (max-width: 48rem) {
 	.barrierLayout {
 		grid-template-columns: minmax(0, auto) minmax(0, 1fr);
 		row-gap: var(--spacing-2);

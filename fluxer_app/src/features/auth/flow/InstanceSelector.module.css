@@ -214,7 +214,7 @@
 	color: var(--text-tertiary);
 }
 
-@media (max-width: 30rem) {
+@container app-viewport (max-width: 30rem) {
 	.statusRow {
 		align-items: flex-start;
 	}
@@ -331,7 +331,7 @@
 	line-height: 1.125rem;
 }
 
-@media (max-width: 30rem) {
+@container app-viewport (max-width: 30rem) {
 	.certificateDetails {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 0.125rem;

@@ -231,13 +231,13 @@
 	color: var(--text-primary-muted);
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.memberItem {
 		padding: 0.75rem 1rem;
 	}
 }
 
-@media (max-width: 767px) {
+@container app-viewport (max-width: 47.9375rem) {
 	.memberItem {
 		padding: 1rem;
 	}

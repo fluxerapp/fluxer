@@ -14,7 +14,7 @@
 	gap: 1.5rem;
 }
 
-@media (min-width: 1024px) {
+@container app-viewport (min-width: 64rem) {
 	.contentLayout {
 		flex-direction: row;
 		gap: clamp(2rem, 3vw, 3.5rem);
@@ -43,7 +43,7 @@
 	justify-content: center;
 }
 
-@media (min-width: 1024px) {
+@container app-viewport (min-width: 64rem) {
 	.previewColumn {
 		justify-content: flex-end;
 	}

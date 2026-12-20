@@ -367,6 +367,8 @@ html.platform-native.platform-macos {
 
 html {
 	--custom-zoom: 100;
+	container: app-viewport / size;
+	height: 100%;
 	--safe-area-inset-inline-start: env(safe-area-inset-left, 0px);
 	--safe-area-inset-inline-end: env(safe-area-inset-right, 0px);
 	background-color: var(--background-secondary);

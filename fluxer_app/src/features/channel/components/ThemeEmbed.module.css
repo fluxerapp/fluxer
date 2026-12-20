@@ -9,7 +9,7 @@
 	background-color: var(--background-tertiary);
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.iconCircle {
 		height: 3rem;
 		width: 3rem;

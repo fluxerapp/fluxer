@@ -190,7 +190,7 @@
 	margin-top: var(--spacing-3);
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.iconUploadButtons {
 		flex-direction: row;
 		flex-wrap: wrap;
@@ -217,7 +217,7 @@
 	}
 }
 
-@media (max-width: 520px) {
+@container app-viewport (max-width: 32.5rem) {
 	.iconUploadContainer {
 		align-items: flex-start;
 	}
@@ -280,7 +280,7 @@
 	display: none;
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.invitePageButton {
 		display: flex;
 	}

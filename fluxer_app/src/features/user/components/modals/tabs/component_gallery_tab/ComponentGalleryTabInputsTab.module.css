@@ -6,7 +6,7 @@
 	gap: 1rem;
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.grid {
 		grid-template-columns: repeat(2, 1fr);
 	}
@@ -46,7 +46,7 @@
 	gap: 1rem;
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.colorPickersGrid {
 		grid-template-columns: repeat(2, 1fr);
 	}

@@ -108,7 +108,7 @@
 	color: var(--text-tertiary);
 }
 
-@media screen and (max-width: 480px) {
+@container app-viewport (max-width: 30rem) {
 	.root {
 		width: calc(100vw - 1.5rem);
 		height: min(48.75rem, calc(100svh - 1.5rem));

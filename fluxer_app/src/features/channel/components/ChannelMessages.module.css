@@ -111,7 +111,7 @@
 	position: relative;
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.scrollerInner {
 		padding-inline-start: var(--chat-horizontal-padding);
 		padding-inline-end: var(--chat-horizontal-padding);
@@ -235,7 +235,7 @@
 	border-radius: var(--radius-full);
 }
 
-@media (max-width: 520px) {
+@container app-viewport (max-width: 32.5rem) {
 	.newMessagesBar {
 		max-width: calc(100% - 1rem);
 		padding-inline-start: 0.75rem;

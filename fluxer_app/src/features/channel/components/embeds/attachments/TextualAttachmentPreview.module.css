@@ -511,7 +511,7 @@
 	min-block-size: 100%;
 }
 
-@media (max-width: 768px) {
+@container app-viewport (max-width: 48rem) {
 	.textualPreview {
 		max-width: 100%;
 	}

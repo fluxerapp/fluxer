@@ -80,7 +80,7 @@
 	font-size: 0.875rem;
 }
 
-@media (max-width: 720px) {
+@container app-viewport (max-width: 45rem) {
 	.formControls {
 		align-items: stretch;
 		flex-direction: column;

@@ -98,7 +98,7 @@
 	pointer-events: auto;
 }
 
-@media (max-width: 768px) {
+@container app-viewport (max-width: 48rem) {
 	.foreground {
 		padding: 3.75rem 1rem 1rem;
 	}

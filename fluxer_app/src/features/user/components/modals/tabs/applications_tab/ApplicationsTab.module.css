@@ -134,7 +134,7 @@
 	transition: transform var(--transition-fast);
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.itemChevron {
 		height: 1.5rem;
 		width: 1.5rem;

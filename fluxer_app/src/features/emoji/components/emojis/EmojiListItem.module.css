@@ -23,7 +23,7 @@
 	font-size: 0.75rem;
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.header {
 		display: grid;
 	}
@@ -118,7 +118,7 @@
 	padding: 0.75rem;
 }
 
-@media (max-width: 640px) {
+@container app-viewport (max-width: 40rem) {
 	.listCard {
 		grid-template-columns: 1fr;
 		align-items: flex-start;

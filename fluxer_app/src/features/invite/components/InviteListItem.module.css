@@ -261,7 +261,7 @@
 	width: 0.75rem;
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.header {
 		display: grid;
 	}

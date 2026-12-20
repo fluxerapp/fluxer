@@ -24,7 +24,7 @@
 	background-color: var(--panel-control-bg);
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.deviceNotice {
 		flex-direction: row;
 		align-items: center;
@@ -122,7 +122,7 @@
 	color: var(--text-primary);
 }
 
-@media (max-width: 640px) {
+@container app-viewport (max-width: 40rem) {
 	.cameraControlGroup,
 	.actionRow {
 		align-items: stretch;

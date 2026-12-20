@@ -64,7 +64,7 @@
 	background-color: var(--text-selection);
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.message {
 		--message-inline-bleed: var(--chat-horizontal-padding, var(--chat-horizontal-padding-default));
 		margin-inline: calc(-1 * var(--message-inline-bleed));
@@ -173,7 +173,7 @@
 	margin-inline: calc(-1 * var(--message-inline-bleed));
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.messageCompact {
 		padding-inline-end: calc(var(--message-compact-horizontal-padding) + var(--message-action-bar-offset));
 	}
