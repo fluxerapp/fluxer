@@ -128,6 +128,11 @@ class FavoritesCopiesState {
 		return item.copyExpired && this.hasLocalCopy(item.id) && !this.restoreFailedIds.has(item.id);
 	}
 
+	canUploadAgain(item: FavoriteItem): boolean {
+		if (!item.isUnavailable || item.kind === 'link') return false;
+		return item.copyExpired ? !this.sendsFromLocalCopy(item) : !this.hasLocalCopy(item.id);
+	}
+
 	isSending(itemId: string): boolean {
 		return this.sendingIds.has(itemId);
 	}

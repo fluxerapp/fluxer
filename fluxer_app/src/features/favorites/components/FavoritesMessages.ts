@@ -106,7 +106,8 @@ export const KEPT_UNTIL_DESCRIPTOR = msg({
 });
 export const UPLOAD_AGAIN_DESCRIPTOR = msg({
 	message: 'Upload again',
-	comment: 'Button on a favorite whose kept file expired. It opens a file picker to upload the same file again.',
+	comment:
+		'Button on a favorite whose file is missing or whose kept file expired. It opens a file picker to upload the same file again.',
 });
 export const FAVORITE_META_DESCRIPTOR = msg({
 	message: '{kind}, {detail}',

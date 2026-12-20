@@ -45463,7 +45463,7 @@ msgstr "음성 채널에 참여할 때 자동으로 재생되는 맞춤 사운�
 msgid "Upload a file"
 msgstr "파일 업로드"
 
-#. Button on a favorite whose kept file expired. It opens a file picker to upload the same file again.
+#. Button on a favorite whose file is missing or whose kept file expired. It opens a file picker to upload the same file again.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Upload again"
 msgstr "다시 업로드"

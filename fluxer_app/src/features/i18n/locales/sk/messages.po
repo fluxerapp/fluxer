@@ -45457,7 +45457,7 @@ msgstr "Nahraj vlastný zvuk, ktorý sa automaticky prehrá, keď sa pripojíš 
 msgid "Upload a file"
 msgstr "Nahrať súbor"
 
-#. Button on a favorite whose kept file expired. It opens a file picker to upload the same file again.
+#. Button on a favorite whose file is missing or whose kept file expired. It opens a file picker to upload the same file again.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Upload again"
 msgstr "Nahrať znova"
