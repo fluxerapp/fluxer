@@ -4,7 +4,11 @@ import styles from '@app/features/desktop_tabs/components/LocationTabStrip.modul
 import colorStyles from '@app/features/desktop_tabs/components/TabGroupColors.module.css';
 import {TabGroupContextMenu} from '@app/features/desktop_tabs/components/TabGroupContextMenu';
 import {UNNAMED_GROUP_DESCRIPTOR} from '@app/features/desktop_tabs/components/TabGroupMessages';
-import LocationTabs, {locationTabChannelId, type TabGroup} from '@app/features/desktop_tabs/state/LocationTabs';
+import LocationTabs, {
+	groupStripItemId,
+	locationTabChannelId,
+	type TabGroup,
+} from '@app/features/desktop_tabs/state/LocationTabs';
 import ReadStates from '@app/features/read_state/state/ReadStates';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
@@ -78,9 +82,10 @@ export const TabGroupChip = observer(function TabGroupChip({group}: TabGroupChip
 				onContextMenu={(event) => ContextMenuCommands.openFromEvent(event, renderMenu)}
 				onKeyDown={handleKeyDown}
 				data-group-color={group.color}
-				data-strip-item={`group:${group.id}`}
+				data-strip-item={groupStripItemId(group.id)}
+				data-strip-draggable=""
 				data-collapsed-group={group.collapsed ? group.id : undefined}
-				data-tab-group-chip=""
+				data-tab-group-chip={group.id}
 				data-flx="desktop-tabs.tab-group-chip"
 			>
 				{group.name === '' ? (

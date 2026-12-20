@@ -14,6 +14,7 @@ import {type TabStripDragRules, useTabStripMotion} from '@app/features/desktop_t
 import {openNewLocationTab} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
 import {isLocationTabsActive, isNavigationBarActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import LocationTabs, {
+	groupIdOfStripItem,
 	type LocationSplit,
 	type LocationTab,
 	locationTabChannelId,
@@ -160,10 +161,30 @@ const USER_PROFILE_PREFIX = '/users/';
 const STRIP_FOCUS_SELECTOR = '[role="tab"], [data-tab-group-chip]';
 
 const DRAG_RULES: TabStripDragRules = {
-	slotsFor: (id) => LocationTabs.slotsFor(id),
-	colorOf: (groupId) => (groupId === null ? 'none' : (LocationTabs.group(groupId)?.color ?? 'none')),
-	place: (id, slot) => LocationTabs.placeTab(id, slot),
-	canSplit: (id, side) => LocationTabs.canDropToSplit(id, side),
+	slotsFor: (id) => {
+		const groupId = groupIdOfStripItem(id);
+		return groupId === null ? LocationTabs.slotsFor(id) : LocationTabs.groupSlotsFor(groupId);
+	},
+	blockOf: (id) => {
+		const groupId = groupIdOfStripItem(id);
+		if (groupId === null) return [id];
+		return [
+			id,
+			...LocationTabs.stripItems.flatMap((item) =>
+				item.kind === 'tab' && item.tab.groupId === groupId ? [item.tab.id] : [],
+			),
+		];
+	},
+	colorOf: (id, groupId) => {
+		if (groupIdOfStripItem(id) !== null) return undefined;
+		return groupId === null ? 'none' : (LocationTabs.group(groupId)?.color ?? 'none');
+	},
+	place: (id, slot) => {
+		const groupId = groupIdOfStripItem(id);
+		if (groupId === null) LocationTabs.placeTab(id, slot);
+		else LocationTabs.placeGroup(groupId, slot);
+	},
+	canSplit: (id, side) => groupIdOfStripItem(id) === null && LocationTabs.canDropToSplit(id, side),
 	split: (id, side) => LocationTabs.dropToSplit(id, side),
 	showSplitDrop: (side) => LocationTabs.showSplitDrop(side),
 };

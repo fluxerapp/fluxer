@@ -22,7 +22,8 @@ interface DragSession {
 	readonly pointerId: number;
 	readonly startX: number;
 	readonly startY: number;
-	readonly dragged: ItemBox;
+	dragged: ItemBox;
+	members: ReadonlyArray<ItemBox>;
 	active: boolean;
 	others: ReadonlyArray<ItemBox>;
 	slots: ReadonlyArray<StripSlot>;
@@ -39,7 +40,8 @@ interface DragSession {
 
 export interface TabStripDragRules {
 	readonly slotsFor: (id: string) => {readonly slots: ReadonlyArray<StripSlot>; readonly current: number};
-	readonly colorOf: (groupId: string | null) => string;
+	readonly blockOf: (id: string) => ReadonlyArray<string>;
+	readonly colorOf: (id: string, groupId: string | null) => string | undefined;
 	readonly place: (id: string, slot: StripSlot) => void;
 	readonly canSplit: (id: string, side: SplitSide) => boolean;
 	readonly split: (id: string, side: SplitSide) => void;
@@ -72,6 +74,16 @@ function arrange(order: ReadonlyArray<ItemBox>, origin: number, gap: number, rtl
 
 function setOffset(element: HTMLElement, offset: number): void {
 	element.style.transform = offset === 0 ? '' : `translateX(${offset}px)`;
+}
+
+function moveDragged(drag: DragSession, offset: number): void {
+	for (const member of drag.members) setOffset(member.element, offset);
+}
+
+function tintDragged(drag: DragSession, groupId: string | null, rules: TabStripDragRules): void {
+	const color = rules.colorOf(drag.dragged.id, groupId);
+	if (color === undefined) delete drag.dragged.element.dataset.dragGroupColor;
+	else drag.dragged.element.dataset.dragGroupColor = color;
 }
 
 function slotBias(slots: ReadonlyArray<StripSlot>, position: number, width: number, rtl: boolean): number {
@@ -141,6 +153,7 @@ export function useTabStripMotion(
 		session.current = null;
 		delete drag.dragged.element.dataset.dragging;
 		delete drag.dragged.element.dataset.dragGroupColor;
+		for (const member of drag.members) delete member.element.dataset.dragMember;
 		markDropTarget(drag, null);
 		if (drag.splitSide !== null) rules.showSplitDrop(null);
 		const tablist = tablistRef.current;
@@ -149,7 +162,7 @@ export function useTabStripMotion(
 
 	const settleInPlace = (drag: DragSession) => {
 		release(drag);
-		setOffset(drag.dragged.element, 0);
+		moveDragged(drag, 0);
 		for (const box of drag.others) setOffset(box.element, 0);
 	};
 
@@ -200,17 +213,26 @@ export function useTabStripMotion(
 		const boxes = readBoxes(tablist);
 		const style = getComputedStyle(tablist);
 		const rtl = style.direction === 'rtl';
+		const block = new Set(rules.blockOf(drag.dragged.id));
+		const members = boxes.filter((box) => block.has(box.id));
+		const left = Math.min(...members.map((box) => box.left));
+		const right = Math.max(...members.map((box) => box.left + box.width));
 		const first = boxes[0] ?? drag.dragged;
 		const {slots, current} = rules.slotsFor(drag.dragged.id);
+		drag.dragged = {id: drag.dragged.id, element: drag.dragged.element, left, width: right - left};
+		drag.members = members;
 		drag.active = true;
 		drag.rtl = rtl;
 		drag.gap = Number.parseFloat(style.columnGap) || 0;
 		drag.origin = rtl ? first.left + first.width : first.left;
-		drag.others = boxes.filter((box) => box.id !== drag.dragged.id);
+		drag.others = boxes.filter((box) => !block.has(box.id));
 		drag.slots = slots;
 		drag.startSlot = current;
 		drag.targetSlot = current;
 		drag.dragged.element.dataset.dragging = '';
+		for (const member of members) {
+			if (member.element !== drag.dragged.element) member.element.dataset.dragMember = '';
+		}
 		tablist.setPointerCapture(drag.pointerId);
 	};
 
@@ -224,7 +246,7 @@ export function useTabStripMotion(
 		markDropTarget(drag, null);
 		drag.targetSlot = drag.startSlot;
 		drag.offset = 0;
-		setOffset(drag.dragged.element, 0);
+		moveDragged(drag, 0);
 		for (const box of drag.others) {
 			drag.shifts.set(box.id, 0);
 			setOffset(box.element, 0);
@@ -238,9 +260,9 @@ export function useTabStripMotion(
 		if (into !== -1) {
 			drag.targetSlot = into;
 			drag.offset = wanted - drag.dragged.left;
-			drag.dragged.element.dataset.dragGroupColor = rules.colorOf(drag.slots[into].groupId);
+			tintDragged(drag, drag.slots[into].groupId, rules);
 			markDropTarget(drag, drag.others[drag.slots[into].index - 1].element);
-			setOffset(drag.dragged.element, drag.offset);
+			moveDragged(drag, drag.offset);
 			for (const box of drag.others) {
 				drag.shifts.set(box.id, 0);
 				setOffset(box.element, 0);
@@ -262,8 +284,8 @@ export function useTabStripMotion(
 		});
 		drag.targetSlot = best.slot;
 		drag.offset = Math.min(highest, Math.max(lowest, wanted)) - drag.dragged.left;
-		drag.dragged.element.dataset.dragGroupColor = rules.colorOf(drag.slots[best.slot]?.groupId ?? null);
-		setOffset(drag.dragged.element, drag.offset);
+		tintDragged(drag, drag.slots[best.slot]?.groupId ?? null, rules);
+		moveDragged(drag, drag.offset);
 		for (const box of drag.others) {
 			const shift = (best.lefts.get(box.id) ?? box.left) - box.left;
 			drag.shifts.set(box.id, shift);
@@ -284,7 +306,7 @@ export function useTabStripMotion(
 			return;
 		}
 		const visual = new Map(drag.others.map((box) => [box.id, box.left + (drag.shifts.get(box.id) ?? 0)]));
-		visual.set(drag.dragged.id, drag.dragged.left + drag.offset);
+		for (const member of drag.members) visual.set(member.id, member.left + drag.offset);
 		positions.current = visual;
 		release(drag);
 		rules.place(drag.dragged.id, slot);
@@ -294,19 +316,20 @@ export function useTabStripMotion(
 		onPointerDown: (event) => {
 			if (event.button !== 0 || session.current !== null) return;
 			const target = event.target as HTMLElement;
-			if (target.closest('button') !== null) return;
 			const element = target.closest<HTMLElement>(DRAGGABLE_SELECTOR);
-			if (element === null) return;
+			if (element === null || target.closest('button') !== element.closest('button')) return;
+			const dragged = {
+				id: element.dataset.stripItem ?? '',
+				element,
+				left: element.offsetLeft,
+				width: element.offsetWidth,
+			};
 			session.current = {
 				pointerId: event.pointerId,
 				startX: event.clientX,
 				startY: event.clientY,
-				dragged: {
-					id: element.dataset.stripItem ?? '',
-					element,
-					left: element.offsetLeft,
-					width: element.offsetWidth,
-				},
+				dragged,
+				members: [dragged],
 				active: false,
 				others: [],
 				slots: [],
