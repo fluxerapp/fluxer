@@ -76,6 +76,7 @@ import {VoiceLease} from '@electron/main/VoiceLease';
 import {
 	attachAppContentsHandlers,
 	closePopoutsOwnedBy,
+	getAppViewBackgroundColor,
 	getAppViewWebPreferences,
 	hasPopoutsOwnedBy,
 	setTabsFrame,
@@ -1267,6 +1268,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 			signedIn: () => entry.kind === 'bound',
 		});
 		const view = new WebContentsView({webPreferences: getAppViewWebPreferences(ses)});
+		view.setBackgroundColor(getAppViewBackgroundColor(entry.theme ?? this.theme()));
 		const contents = view.webContents;
 		entry.view = view;
 		this.frame?.fitBackgroundView(view);
@@ -1868,6 +1870,9 @@ export class AccountViewRegistry implements TabsViewLookup {
 	private applyActiveTheme(): void {
 		const theme = this.active?.theme ?? null;
 		if (theme !== null) setPrebootTheme(theme);
+		if (this.window !== null && !this.window.isDestroyed() && !this.window.isFullScreen()) {
+			this.window.setBackgroundColor(getAppViewBackgroundColor(this.theme()));
+		}
 		this.frame?.refreshCrashPanel();
 		this.publishRail();
 	}
