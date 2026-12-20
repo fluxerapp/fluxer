@@ -7,6 +7,8 @@ import {isStagedHarvestReplanted, readStagedHarvest} from '@electron/main/Legacy
 import {getDesktopLocalAppProtocol} from '@electron/main/LocalAppProtocol';
 import {DesktopTabsRefusal} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {
+	DESKTOP_LEGACY_AUTHORITY_MARKER_KEY,
+	DESKTOP_LEGACY_AUTHORITY_MARKER_VALUE,
 	DESKTOP_LEGACY_IMPORT_MARKER_KEY,
 	DesktopLegacyImportPhase,
 	readDesktopLegacyImportPhase,
@@ -41,7 +43,8 @@ export async function resolveTabsMode(): Promise<boolean> {
 		return false;
 	}
 	const phase = readDesktopLegacyImportPhase(await storage.getMarker(DESKTOP_LEGACY_IMPORT_MARKER_KEY));
-	if (phase !== DesktopLegacyImportPhase.DONE) {
+	const authority = await storage.getMarker(DESKTOP_LEGACY_AUTHORITY_MARKER_KEY);
+	if (phase !== DesktopLegacyImportPhase.DONE || authority !== DESKTOP_LEGACY_AUTHORITY_MARKER_VALUE) {
 		waitingForFirstImport = true;
 		refusal = DesktopTabsRefusal.IMPORT_PENDING;
 		log.warn('Tabs are on but the account store has not finished its first import, starting a single window');
