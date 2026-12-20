@@ -6,7 +6,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
-fluxer-common = { path = "../fluxer_common/rs/fluxer-common" }
+fluxer-common = { path = "../fluxer_common/rs/fluxer-common", features = ["public-dns"] }
 ammonia = "4.2.6"
 anyhow = "1.0.105"
 base64 = "0.23.1"

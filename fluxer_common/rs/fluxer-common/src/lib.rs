@@ -18,6 +18,8 @@ pub mod user_partial;
 pub mod healthcheck;
 pub mod secret;
 
+#[cfg(feature = "public-dns")]
+pub mod public_dns;
 pub mod public_ip;
 
 pub mod metrics;

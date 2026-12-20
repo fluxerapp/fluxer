@@ -3,7 +3,6 @@
 mod retry;
 
 use crate::metrics::http_client::HTTPClientMetrics;
-use crate::public_net_policy::PinnedDnsResolver;
 use reqwest_middleware::{ClientBuilder, ClientWithMiddleware};
 use reqwest_retry::{RetryTransientMiddleware, policies::ExponentialBackoff};
 pub(crate) use retry::is_dropped_connection;
@@ -119,7 +118,7 @@ pub fn build_raw(options: HTTPClientOptions) -> Result<reqwest::Client, reqwest:
         builder = builder.read_timeout(Duration::from_millis(read_timeout_ms.get()));
     }
     if options.address_policy == HTTPAddressPolicy::PublicOnly {
-        builder = builder.dns_resolver(Arc::new(PinnedDnsResolver));
+        builder = fluxer_common::public_dns::restrict_to_public(builder, &[]);
     }
     builder.build()
 }

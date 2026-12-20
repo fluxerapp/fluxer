@@ -11,7 +11,6 @@ mod payload;
 mod providers;
 mod relay;
 mod relay_consent;
-mod resolver;
 mod retry;
 mod rpc;
 pub mod server;

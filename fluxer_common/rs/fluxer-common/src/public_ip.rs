@@ -2,6 +2,8 @@
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
+pub const PUBLIC_WEB_PORTS: [u16; 2] = [80, 443];
+
 const NON_PUBLIC_IPV4_SUBNETS: &[(Ipv4Addr, u32)] = &[
     (Ipv4Addr::UNSPECIFIED, 8),
     (Ipv4Addr::new(10, 0, 0, 0), 8),

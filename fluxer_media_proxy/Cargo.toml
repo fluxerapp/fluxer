@@ -15,7 +15,7 @@ name = "fluxer-media-proxy"
 path = "src/main.rs"
 
 [dependencies]
-fluxer-common = { path = "../fluxer_common/rs/fluxer-common", features = ["healthcheck"] }
+fluxer-common = { path = "../fluxer_common/rs/fluxer-common", features = ["healthcheck", "public-dns"] }
 anyhow = "1.0.105"
 axum = {version = "0.8.9", default-features = false, features = ["http1", "json", "query", "tokio"]}
 base64 = "0.23.1"

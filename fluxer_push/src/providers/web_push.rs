@@ -5,14 +5,14 @@ use crate::metrics::RelayLeg;
 use crate::payload::{self, RecordKind};
 use crate::providers::{SendOutcome, own_relay};
 use crate::relay;
-use crate::resolver;
 use crate::server::AppState;
 use crate::subscription::Subscription;
 use crate::vendor::{Unreachable, is_transient_status};
+use fluxer_common::public_dns::is_private_host;
+use fluxer_common::public_ip::{PUBLIC_WEB_PORTS, is_public_ip, is_valid_public_hostname};
 use rand::RngExt as _;
 use reqwest::header::{AUTHORIZATION, CONTENT_ENCODING, CONTENT_TYPE};
 use serde_json::Value;
-use std::net::IpAddr;
 use std::time::Duration;
 use tracing::warn;
 use url::{Host, Url};
@@ -42,8 +42,6 @@ const GONE: u16 = 410;
 const INSUFFICIENT_STORAGE: u16 = 507;
 const TOO_MANY_REQUESTS: u16 = 429;
 const RELAY_RATE_LIMITED: &str = "relay_rate_limited";
-const MAX_HOSTNAME_BYTES: usize = 253;
-const MAX_LABEL_BYTES: usize = 63;
 
 pub async fn send(state: &AppState, sub: &Subscription, envelope: &Value) -> SendOutcome {
     let record = match seal(state, sub, envelope) {
@@ -260,46 +258,21 @@ fn endpoint_is_allowed(endpoint: &str, private_hosts: &[String]) -> bool {
     if !url.username().is_empty() || url.password().is_some() {
         return false;
     }
-    if !matches!(url.port_or_known_default(), Some(80 | 443)) {
+    if !url
+        .port_or_known_default()
+        .is_some_and(|port| PUBLIC_WEB_PORTS.contains(&port))
+    {
         return false;
     }
     match url.host() {
         Some(Host::Domain(host)) => {
-            resolver::is_private_host(host, private_hosts) || is_public_hostname(host)
+            is_private_host(host, private_hosts)
+                || is_valid_public_hostname(host.strip_suffix('.').unwrap_or(host))
         }
-        Some(Host::Ipv4(ip)) => !resolver::is_blocked(IpAddr::V4(ip)),
-        Some(Host::Ipv6(ip)) => !resolver::is_blocked(IpAddr::V6(ip)),
+        Some(Host::Ipv4(ip)) => is_public_ip(ip.into()),
+        Some(Host::Ipv6(ip)) => is_public_ip(ip.into()),
         None => false,
     }
-}
-
-fn is_public_hostname(host: &str) -> bool {
-    let host = host.strip_suffix('.').unwrap_or(host);
-    if host.is_empty() || host.len() > MAX_HOSTNAME_BYTES || !host.contains('.') {
-        return false;
-    }
-    let mut labels = host.split('.');
-    let mut top_level = "";
-    for label in &mut labels {
-        if !is_hostname_label(label) {
-            return false;
-        }
-        top_level = label;
-    }
-    !top_level.bytes().all(|byte| byte.is_ascii_digit())
-}
-
-fn is_hostname_label(label: &str) -> bool {
-    let bytes = label.as_bytes();
-    let (Some(first), Some(last)) = (bytes.first(), bytes.last()) else {
-        return false;
-    };
-    bytes.len() <= MAX_LABEL_BYTES
-        && first.is_ascii_alphanumeric()
-        && last.is_ascii_alphanumeric()
-        && bytes
-            .iter()
-            .all(|byte| byte.is_ascii_alphanumeric() || *byte == b'-')
 }
 
 fn origin_of(endpoint: &str) -> String {

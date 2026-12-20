@@ -114,10 +114,10 @@ impl UnfurlShard {
         config: ShardConfig,
         host_rewrites: HostRewrites,
     ) -> anyhow::Result<Self> {
-        let http_client = base_http_client_builder()
-            .dns_resolver(Arc::new(crate::network_policy::PinnedDnsResolver))
-            .build()
-            .context("failed to build external HTTP client")?;
+        let http_client =
+            fluxer_common::public_dns::restrict_to_public(base_http_client_builder(), &[])
+                .build()
+                .context("failed to build external HTTP client")?;
         let media_proxy_http_client = base_http_client_builder()
             .build()
             .context("failed to build internal HTTP client")?;

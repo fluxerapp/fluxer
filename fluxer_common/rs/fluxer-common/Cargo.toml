@@ -26,3 +26,4 @@ thiserror = "2"
 
 [features]
 healthcheck = ["dep:reqwest"]
+public-dns = ["dep:reqwest", "tokio/net"]

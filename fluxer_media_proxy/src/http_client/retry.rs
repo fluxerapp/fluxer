@@ -93,7 +93,7 @@ fn retryable_status(status: StatusCode) -> Option<Retryable> {
 }
 
 fn retryable_error(error: &MiddlewareError) -> Option<Retryable> {
-    if crate::public_net_policy::is_pinned_dns_failure(error) {
+    if fluxer_common::public_dns::public_dns_failure(error).is_some() {
         return Some(Retryable::Fatal);
     }
     match error {
