@@ -10,7 +10,7 @@ import {
 	type DesktopInstanceCertificateTrustResult,
 	type DesktopTrustedInstanceCertificate,
 } from '@fluxer/desktop_ipc/src/InstanceCertificateContract';
-import type {DesktopLegacyHarvest} from '@fluxer/desktop_ipc/src/LegacyHarvestContract';
+import type {DesktopLegacyHarvest, DesktopLegacyHarvestStore} from '@fluxer/desktop_ipc/src/LegacyHarvestContract';
 import {DESKTOP_LEGACY_HARVEST_CHANNELS} from '@fluxer/desktop_ipc/src/LegacyHarvestContract';
 import type {DesktopLocalAppUploadProgress} from '@fluxer/desktop_ipc/src/LocalAppRouteContract';
 import {LOCAL_APP_UPLOAD_PROGRESS_CHANNELS} from '@fluxer/desktop_ipc/src/LocalAppRouteContract';
@@ -55,6 +55,7 @@ interface DesktopLegacyHarvestPreloadAPI {
 	read: () => Promise<DesktopLegacyHarvest | null>;
 	markReplanted: () => Promise<void>;
 	discard: () => Promise<void>;
+	readSingleWindow: () => Promise<ReadonlyArray<DesktopLegacyHarvestStore> | null>;
 }
 
 interface DesktopLocalAppUploadPreloadAPI {
@@ -78,6 +79,8 @@ export function createLocalAppPreloadAPI(renderer: LocalAppPreloadRenderer): Loc
 			read: () => invoke<DesktopLegacyHarvest | null>(DESKTOP_LEGACY_HARVEST_CHANNELS.read),
 			markReplanted: () => invoke<void>(DESKTOP_LEGACY_HARVEST_CHANNELS.markReplanted),
 			discard: () => invoke<void>(DESKTOP_LEGACY_HARVEST_CHANNELS.discard),
+			readSingleWindow: () =>
+				invoke<ReadonlyArray<DesktopLegacyHarvestStore> | null>(DESKTOP_LEGACY_HARVEST_CHANNELS.readSingleWindow),
 		}),
 		desktopModules: Object.freeze<DesktopModuleAPI>({
 			ensure: (moduleName: string) => invoke<DesktopModuleEnsureResult>(DESKTOP_MODULE_CHANNELS.ensure, moduleName),

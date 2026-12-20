@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {AccountEngineChannelActivity, AccountEngineMention} from '@fluxer/desktop_ipc/src/AccountEngineContract';
+import type {
+	AccountEngineChannelActivity,
+	AccountEngineMention,
+	AccountEngineNotification,
+} from '@fluxer/desktop_ipc/src/AccountEngineContract';
 
 export const DESKTOP_TABS_CHANNELS = Object.freeze({
 	getMode: 'desktop-tabs:get-mode',
@@ -44,7 +48,21 @@ export const DESKTOP_TABS_CHANNELS = Object.freeze({
 	tabList: 'desktop-tabs:tab-list',
 	quickSwitcher: 'desktop-tabs:quick-switcher',
 	splitDrop: 'desktop-tabs:split-drop',
+	otherAccountNotification: 'desktop-tabs:other-account-notification',
 } as const);
+
+export interface DesktopTabsOtherAccountNotification {
+	readonly notification: AccountEngineNotification;
+	readonly account: {
+		readonly isValid: boolean;
+		readonly presenceIntent: unknown;
+		readonly displayName: string;
+		readonly host: string | null;
+		readonly mediaEndpoint: string | null;
+	};
+	readonly storedNotification: string | null;
+	readonly storedSyncedPreferences: string | null;
+}
 
 export const DESKTOP_TABS_SEARCH_LIMITS = Object.freeze({
 	queryMaxLength: 100,
@@ -436,6 +454,7 @@ export interface DesktopTabsAPI {
 	onTabList?: (callback: (list: DesktopTabsTabList) => void) => () => void;
 	onQuickSwitcher?: (callback: () => void) => () => void;
 	onSplitDrop?: (callback: (side: DesktopTabsSplitPair['focus'] | null) => void) => () => void;
+	onOtherAccountNotification?: (callback: (notification: DesktopTabsOtherAccountNotification) => void) => () => void;
 	voice: {
 		acquire: (request: DesktopTabsVoiceAcquireRequest) => Promise<DesktopTabsVoiceAcquireResult>;
 		release: (gen: number) => void;

@@ -13,6 +13,7 @@ import {
 	type DesktopTabsLayout,
 	type DesktopTabsMode,
 	type DesktopTabsNotice,
+	type DesktopTabsOtherAccountNotification,
 	type DesktopTabsRoute,
 	type DesktopTabsSearchAccount,
 	type DesktopTabsSearchAnswer,
@@ -361,6 +362,16 @@ export function createDesktopTabsPreloadAPI(renderer: IpcRenderer): {tabs: Deskt
 					(value): {side: DesktopTabsSplitPair['focus'] | null} | null =>
 						value === null || value === 'left' || value === 'right' ? {side: value} : null,
 					({side}) => callback(side),
+				),
+			onOtherAccountNotification: (
+				callback: (notification: DesktopTabsOtherAccountNotification) => void,
+			): (() => void) =>
+				subscribe(
+					renderer,
+					DESKTOP_TABS_CHANNELS.otherAccountNotification,
+					(value) =>
+						typeof value === 'object' && value !== null ? (value as DesktopTabsOtherAccountNotification) : null,
+					callback,
 				),
 			reportTabShown: (tabId: string, path: string): void => {
 				renderer.send(DESKTOP_TABS_CHANNELS.tabShown, tabId, path);

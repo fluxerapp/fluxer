@@ -63,7 +63,7 @@ import type {DesktopFavoritesCopiesAPI} from '@fluxer/desktop_ipc/src/FavoritesC
 import type {NativeGatewayTransportAPI} from '@fluxer/desktop_ipc/src/GatewayTransportContract';
 import type {DesktopInstanceCertificateAPI} from '@fluxer/desktop_ipc/src/InstanceCertificateContract';
 import type {DesktopKnownInstanceStorageAPI} from '@fluxer/desktop_ipc/src/KnownInstanceContract';
-import type {DesktopLegacyHarvest} from '@fluxer/desktop_ipc/src/LegacyHarvestContract';
+import type {DesktopLegacyHarvest, DesktopLegacyHarvestStore} from '@fluxer/desktop_ipc/src/LegacyHarvestContract';
 import type {DesktopLocalAppUploadProgress} from '@fluxer/desktop_ipc/src/LocalAppRouteContract';
 import type {DesktopRuntimeConfigAPI} from '@fluxer/desktop_ipc/src/LocalAppRuntimeContract';
 import type {DesktopModuleAPI, DesktopUpdateAPI} from '@fluxer/desktop_ipc/src/ModuleContract';
@@ -261,6 +261,7 @@ interface DesktopLegacyHarvestAPI {
 	read: () => Promise<DesktopLegacyHarvest | null>;
 	markReplanted: () => Promise<void>;
 	discard: () => Promise<void>;
+	readSingleWindow?: () => Promise<ReadonlyArray<DesktopLegacyHarvestStore> | null>;
 }
 
 export interface ElectronAPI {

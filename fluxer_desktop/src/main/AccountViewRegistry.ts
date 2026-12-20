@@ -39,6 +39,7 @@ import {
 	notifyAccountEngineAccountsChanged,
 	onAccountEngineSummaries,
 } from '@electron/main/AccountEngineHost';
+import {attachAccountEngineShell} from '@electron/main/AccountEngineIpc';
 import {AccountRail} from '@electron/main/AccountRail';
 import {AccountViewFrame} from '@electron/main/AccountViewFrame';
 import {forgetAccountSession, installAccountSession} from '@electron/main/AccountViewSession';
@@ -68,7 +69,7 @@ import {setDirectMessagesAvailable} from '@electron/main/JumpList';
 import {getDesktopLocalAppProtocol} from '@electron/main/LocalAppProtocol';
 import {t} from '@electron/main/MainI18n';
 import {stopNativeAudioCaptureFor} from '@electron/main/NativeAudio';
-import {closeNotificationsForScope} from '@electron/main/NotificationsIpc';
+import {allowOtherAccountNotification, closeNotificationsForScope} from '@electron/main/NotificationsIpc';
 import {releaseAllStreamingPriorityHeldBy, setCallHolderBackgroundThrottling} from '@electron/main/StreamingPriority';
 import {readTabCommand, readTabDescriptorBatch, readTabRoute, readTabShown, TabStrip} from '@electron/main/TabStrip';
 import {resolveGlobalStrip, resolveShellOverlay} from '@electron/main/TabsMode';
@@ -89,6 +90,7 @@ import {
 	setTabsFrame,
 } from '@electron/main/Window';
 import type {DesktopAccountRecord} from '@fluxer/desktop_ipc/src/AccountContract';
+import type {AccountEngineNotification} from '@fluxer/desktop_ipc/src/AccountEngineContract';
 import {
 	DESKTOP_STRIP_CHANNELS,
 	DESKTOP_TABS_CHANNELS,
@@ -106,6 +108,7 @@ import {
 	type DesktopTabsFocusTarget,
 	type DesktopTabsLayout,
 	DesktopTabsNotice,
+	type DesktopTabsOtherAccountNotification,
 	type DesktopTabsSearchAccount,
 	type DesktopTabsShowTab,
 	type DesktopTabsSplitPair,
@@ -125,6 +128,8 @@ import {app, type BrowserWindow, dialog, ipcMain, session, WebContentsView} from
 
 const log = createChildLogger('AccountViewRegistry');
 
+const NOTIFICATION_STORAGE_KEY = 'Notification';
+const SYNCED_PREFERENCES_STORAGE_KEY = 'UserSettings:syncedPreferencesLocal';
 const SHELL_TABS_STATE_KEY = 'state';
 const SHELL_TABS_STRIP_KEY = 'strip';
 const STRIP_SHOW_WAIT_MS = 1000;
@@ -221,6 +226,16 @@ interface DeferredDelivery {
 interface FocusOptions {
 	readonly fromStrip?: boolean;
 	readonly painted?: Promise<void> | null;
+}
+
+function readEngineNotification(event: unknown): AccountEngineNotification | null {
+	if (typeof event !== 'object' || event === null) return null;
+	const {type, notification} = event as {readonly type?: unknown; readonly notification?: unknown};
+	if (type !== 'notification' || typeof notification !== 'object' || notification === null) return null;
+	const accountKey = (notification as {readonly accountKey?: unknown}).accountKey;
+	const message = (notification as {readonly message?: unknown}).message;
+	if (typeof accountKey !== 'string' || typeof message !== 'object' || message === null) return null;
+	return notification as AccountEngineNotification;
 }
 
 function readShellTabsState(raw: string | null): ShellTabsState {
@@ -377,6 +392,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 	private stripFocus = 0;
 	private readonly lease: VoiceLease;
 	private stopEngineSummaries: (() => void) | null = null;
+	private stopEngineNotifications: (() => void) | null = null;
 	private engineHeldKeys = '';
 	private readonly signingOutKeys = new Set<string>();
 	private readonly directories: SearchDirectories;
@@ -510,6 +526,12 @@ export class AccountViewRegistry implements TabsViewLookup {
 			this.publishRail();
 			this.notifyAccountsChanged(null);
 		});
+		this.stopEngineNotifications?.();
+		this.stopEngineNotifications = attachAccountEngineShell((event) => {
+			void this.forwardEngineNotification(event).catch((error: unknown) =>
+				log.warn('Could not show a notification for an account without a view', {error}),
+			);
+		});
 		this.frame = new AccountViewFrame(window, {
 			theme: () => this.theme(),
 			onReloadCrashed: () => this.reloadCrashedActive(),
@@ -566,6 +588,40 @@ export class AccountViewRegistry implements TabsViewLookup {
 		}
 	}
 
+	private async forwardEngineNotification(event: unknown): Promise<void> {
+		const notification = readEngineNotification(event);
+		if (notification === null) return;
+		const entry = this.entryByAccountKey(notification.accountKey);
+		if (entry === null || entry.view !== null || entry.removed || entry.signingOut || entry.label === null) return;
+		const [account, storedNotification, storedSyncedPreferences] = await Promise.all([
+			this.storage.getAccount(notification.accountKey),
+			this.storage.getEntry(notification.accountKey, NOTIFICATION_STORAGE_KEY),
+			this.storage.getEntry(notification.accountKey, SYNCED_PREFERENCES_STORAGE_KEY),
+		]);
+		const active = this.active;
+		const contents = active?.kind === 'bound' && active.phase === 'ready' ? this.contentsOf(active) : null;
+		if (account === null || entry.view !== null || entry.removed || contents === null) return;
+		const message = notification.message as {readonly id?: unknown};
+		if (typeof message.id !== 'string') return;
+		const record = account.record as Record<string, unknown>;
+		const instance = record.instance as {readonly mediaEndpoint?: unknown} | undefined;
+		const instances = new Set(this.boundEntries().map((bound) => accountKeyInstance(bound.accountKey as string)));
+		const payload: DesktopTabsOtherAccountNotification = {
+			notification,
+			account: {
+				isValid: record.isValid === true,
+				presenceIntent: record.presenceIntent ?? null,
+				displayName: entry.label.displayName,
+				host: instances.size > 1 ? entry.label.host : null,
+				mediaEndpoint: typeof instance?.mediaEndpoint === 'string' ? instance.mediaEndpoint : null,
+			},
+			storedNotification: storedNotification?.value ?? null,
+			storedSyncedPreferences: storedSyncedPreferences?.value ?? null,
+		};
+		allowOtherAccountNotification(contents, `${notification.accountKey}:${message.id}`, notification.accountKey);
+		contents.send(DESKTOP_TABS_CHANNELS.otherAccountNotification, payload);
+	}
+
 	private reloadCrashedActive(): void {
 		const entry = this.active;
 		if (entry === null || entry.phase !== 'crashed') return;
@@ -594,6 +650,8 @@ export class AccountViewRegistry implements TabsViewLookup {
 		this.stopDownloads = null;
 		this.stopEngineSummaries?.();
 		this.stopEngineSummaries = null;
+		this.stopEngineNotifications?.();
+		this.stopEngineNotifications = null;
 		this.frame?.dispose();
 		this.frame = null;
 		this.window = null;

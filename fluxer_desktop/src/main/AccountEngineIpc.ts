@@ -301,6 +301,46 @@ export function startAccountEngine(userDataPath: string): void {
 	void host.start().catch((error: unknown) => log.error('[AccountEngine] Failed to start', error));
 }
 
+export function attachAccountEngineShell(onEvent: (event: unknown) => void): () => void {
+	const host = controller;
+	if (host === null) return () => undefined;
+	let current = true;
+	let port: MessagePortMain | null = null;
+	const link: AccountEngineRendererLink = {
+		createPortPair: () => {
+			const {port1, port2} = new MessageChannelMain();
+			return {engine: port1, renderer: port2};
+		},
+		deliver: (delivered) => {
+			if (!current) return false;
+			port?.close();
+			const next = delivered as MessagePortMain;
+			next.on('message', (message) => {
+				const data: unknown = message.data;
+				if (typeof data === 'object' && data !== null && (data as {kind?: unknown}).kind === 'event') {
+					onEvent((data as {event?: unknown}).event);
+				}
+			});
+			next.start();
+			port = next;
+			return true;
+		},
+		isCurrent: () => current,
+	};
+	host
+		.start()
+		.then(() => {
+			if (current) host.attachRenderer(link);
+		})
+		.catch((error: unknown) => log.warn('[AccountEngine] The shell could not listen to the engine', error));
+	return () => {
+		current = false;
+		host.detachRenderer(link);
+		port?.close();
+		port = null;
+	};
+}
+
 export async function stopAccountEngine(): Promise<void> {
 	const host = controller;
 	if (host === null) {

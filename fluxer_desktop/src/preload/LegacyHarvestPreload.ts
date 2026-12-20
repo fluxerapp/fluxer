@@ -6,7 +6,10 @@ import {
 	DESKTOP_LEGACY_HARVEST_BLOB_REF_KEY,
 	DESKTOP_LEGACY_HARVEST_CHANNELS,
 	DESKTOP_LEGACY_HARVEST_SENTINEL_PATH,
+	DESKTOP_SINGLE_WINDOW_EXPORT_DATABASES,
+	DESKTOP_SINGLE_WINDOW_EXPORT_PATH,
 } from '@fluxer/desktop_ipc/src/LegacyHarvestContract';
+import {DESKTOP_LOCAL_APP_ORIGIN} from '@fluxer/desktop_ipc/src/LocalAppRouteContract';
 import {ipcRenderer} from 'electron';
 
 const LEGACY_HARVEST_LOOPBACK_HOSTS: ReadonlySet<string> = new Set(['127.0.0.1', '[::1]', 'localhost']);
@@ -353,6 +356,47 @@ async function runLegacyHarvest(): Promise<LegacyHarvestPayload> {
 		cachesDeleted,
 		truncated: context.truncated,
 	};
+}
+
+interface SingleWindowExportPayload {
+	readonly stores: Array<LegacyHarvestStorePayload>;
+	readonly blobs: Array<LegacyHarvestBlobPayload>;
+	readonly truncated: Array<string>;
+}
+
+async function runSingleWindowExport(): Promise<SingleWindowExportPayload> {
+	const context: LegacyHarvestContext = {blobs: [], truncated: [], criticalFailures: [], totalBlobBytes: 0};
+	const stores: Array<LegacyHarvestStorePayload> = [];
+	for (const name of DESKTOP_SINGLE_WINDOW_EXPORT_DATABASES) {
+		stores.push(...(await harvestDatabase(name, context)));
+	}
+	return {stores, blobs: context.blobs, truncated: context.truncated};
+}
+
+function isSingleWindowExportDocument(): boolean {
+	try {
+		return (
+			window.location.origin === DESKTOP_LOCAL_APP_ORIGIN &&
+			window.location.pathname === DESKTOP_SINGLE_WINDOW_EXPORT_PATH
+		);
+	} catch {
+		return false;
+	}
+}
+
+if (isSingleWindowExportDocument()) {
+	runSingleWindowExport()
+		.then(
+			(payload) =>
+				ipcRenderer.invoke(DESKTOP_LEGACY_HARVEST_CHANNELS.submitSingleWindow, {ok: true, error: null, payload}),
+			(error: unknown) =>
+				ipcRenderer.invoke(DESKTOP_LEGACY_HARVEST_CHANNELS.submitSingleWindow, {
+					ok: false,
+					error: describeError(error),
+					payload: null,
+				}),
+		)
+		.catch(() => undefined);
 }
 
 let harvestDocument = false;

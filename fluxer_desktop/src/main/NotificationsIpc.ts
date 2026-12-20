@@ -195,11 +195,38 @@ function notificationScope(sender: Electron.WebContents): string {
 	return binding === null ? '' : `${binding.viewId}|`;
 }
 
-function notificationAccountKey(sender: Electron.WebContents, requested: unknown): string | null {
+const OTHER_ACCOUNT_NOTIFICATION_LIMIT = 200;
+const otherAccountNotifications = new Map<string, string>();
+
+function otherAccountNotificationKey(sender: Electron.WebContents, rendererId: string): string {
+	return `${sender.id}|${rendererId}`;
+}
+
+export function allowOtherAccountNotification(
+	sender: Electron.WebContents,
+	rendererId: string,
+	accountKey: string,
+): void {
+	const key = otherAccountNotificationKey(sender, rendererId);
+	otherAccountNotifications.delete(key);
+	otherAccountNotifications.set(key, accountKey);
+	while (otherAccountNotifications.size > OTHER_ACCOUNT_NOTIFICATION_LIMIT) {
+		const oldest = otherAccountNotifications.keys().next().value;
+		if (oldest === undefined) break;
+		otherAccountNotifications.delete(oldest);
+	}
+}
+
+function notificationAccountKey(sender: Electron.WebContents, requested: unknown, rendererId: string): string | null {
 	if (!isTabsModeActive()) {
 		return readNotificationAccountKey(requested);
 	}
-	return tabsBindingFor(sender)?.accountKey ?? null;
+	const own = tabsBindingFor(sender)?.accountKey ?? null;
+	const key = otherAccountNotificationKey(sender, rendererId);
+	const other = otherAccountNotifications.get(key);
+	if (other === undefined || readNotificationAccountKey(requested) !== other) return own;
+	otherAccountNotifications.delete(key);
+	return own === null ? null : other;
 }
 
 function getNotificationId(options: NotificationOptions): string {
@@ -372,7 +399,7 @@ export function registerNotificationIpcHandlers(getMainWindow: () => BrowserWind
 			requirePrivilegedRendererDocumentSender(event, 'show-notification');
 			const rendererId = getNotificationId(options);
 			const id = `${notificationScope(event.sender)}${rendererId}`;
-			const accountKey = notificationAccountKey(event.sender, options.accountKey);
+			const accountKey = notificationAccountKey(event.sender, options.accountKey, rendererId);
 			if (isTabsModeActive() && accountKey === null) {
 				return {id: rendererId};
 			}
