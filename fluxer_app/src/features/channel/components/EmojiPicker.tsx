@@ -82,7 +82,11 @@ export const EmojiPicker = observer(
 
 		const scrollerRef = useRef<ScrollerHandle>(null);
 		const {viewportSize, scrollTop, handleScroll, handleResize} = useScrollerViewport(scrollerRef);
-		const gridColumns = useMemo(() => getEmojiGridColumns(viewportSize.width), [viewportSize.width]);
+		const remScale = useAppRemScale();
+		const gridColumns = useMemo(
+			() => getEmojiGridColumns(viewportSize.width, remScale),
+			[viewportSize.width, remScale],
+		);
 		const searchInputRef = useRef<HTMLInputElement>(null);
 		const emojiRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
 		const normalizedSearchTerm = useMemo(() => normalizeEmojiSearchQuery(searchTerm), [searchTerm]);
@@ -181,7 +185,6 @@ export const EmojiPicker = observer(
 			!normalizedSearchTerm &&
 			lockedEmojiCount > 0;
 
-		const remScale = useAppRemScale();
 		const rowOffsets = useMemo(() => {
 			const rowKinds = pickerRows.map((row): EmojiRowKind => row.type);
 			return buildRowOffsets(rowKinds, {
