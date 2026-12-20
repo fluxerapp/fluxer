@@ -43,6 +43,7 @@ import {FluxerIconMark} from '@app/features/ui/components/icons/FluxerIconMark';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import FocusRingManager from '@app/features/ui/focus_ring/FocusRingManager';
 import FocusRingScope from '@app/features/ui/focus_ring/FocusRingScope';
+import {installFocusRingKeyboardMode} from '@app/features/ui/focus_ring/KeyboardModeInput';
 import {ArrowLeftIcon, ArrowRightIcon} from '@app/features/ui/icons/DirectionalIcons';
 import styles from '@app/tabstrip/StripApp.module.css';
 import {
@@ -774,18 +775,13 @@ export const StripApp = observer(function StripApp({
 		root.style.setProperty('--ui-scale', String(state.uiScale));
 	}, [state]);
 	useEffect(() => {
-		FocusRingManager.setRingsEnabled(false);
-		const onKeyDown = () => FocusRingManager.setRingsEnabled(true);
-		const onPointerDown = () => FocusRingManager.setRingsEnabled(false);
-		document.addEventListener('keydown', onKeyDown, true);
-		document.addEventListener('pointerdown', onPointerDown, true);
+		const stopKeyboardMode = installFocusRingKeyboardMode(window);
 		const stop = api.onKeyboardFocus(() => {
 			FocusRingManager.setRingsEnabled(true);
 			focusActiveTab(tabsRef.current);
 		});
 		return () => {
-			document.removeEventListener('keydown', onKeyDown, true);
-			document.removeEventListener('pointerdown', onPointerDown, true);
+			stopKeyboardMode();
 			stop();
 		};
 	}, [api]);
