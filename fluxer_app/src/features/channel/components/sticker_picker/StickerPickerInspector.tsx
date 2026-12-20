@@ -36,6 +36,7 @@ export const StickerPickerInspector = observer(({hoveredSticker, style}: Sticker
 			{hoveredSticker && (
 				<>
 					<img
+						key={previewUrl}
 						src={previewUrl}
 						alt={hoveredSticker.name}
 						className={styles.inspectorEmoji}
