@@ -71,7 +71,7 @@ import {stopNativeAudioCaptureFor} from '@electron/main/NativeAudio';
 import {closeNotificationsForScope} from '@electron/main/NotificationsIpc';
 import {releaseAllStreamingPriorityHeldBy, setCallHolderBackgroundThrottling} from '@electron/main/StreamingPriority';
 import {readTabCommand, readTabDescriptorBatch, readTabRoute, readTabShown, TabStrip} from '@electron/main/TabStrip';
-import {requestsGlobalStrip, resolveGlobalStrip, resolveShellOverlay} from '@electron/main/TabsMode';
+import {resolveGlobalStrip, resolveShellOverlay} from '@electron/main/TabsMode';
 import {installTabsViewLookup, type TabsViewBinding, type TabsViewLookup} from '@electron/main/TabsViewLookup';
 import {
 	listTrackedDownloads,
@@ -126,8 +126,6 @@ const log = createChildLogger('AccountViewRegistry');
 
 const SHELL_TABS_STATE_KEY = 'state';
 const SHELL_TABS_STRIP_KEY = 'strip';
-const SHELL_TABS_STRIP_STALE_KEY = 'stripStale';
-const SHELL_TABS_STRIP_STALE_VALUE = '1';
 const STRIP_SHOW_WAIT_MS = 1000;
 const ACCOUNT_REF_LENGTH = 32;
 const SHELL_TABS_HANDED_BACK_KEY = 'handedBack';
@@ -317,22 +315,12 @@ async function writeHandbackKeys(storage: DesktopAppStorage, accountKey: string 
 export async function forgetStoredTabStrip(storage: DesktopAppStorage): Promise<void> {
 	try {
 		await storage.deleteEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_STRIP_KEY);
-		await storage.deleteEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_STRIP_STALE_KEY);
 	} catch (error) {
 		log.warn('Failed to clear the saved tab strip', {error});
 	}
 }
 
-function markStoredTabStripStale(storage: DesktopAppStorage): Promise<void> {
-	return storage
-		.setEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_STRIP_STALE_KEY, SHELL_TABS_STRIP_STALE_VALUE)
-		.catch((error: unknown) => {
-			log.warn('Failed to mark the saved tab strip as older than the account tabs', {error});
-		});
-}
-
 export async function handBackStoredTabsWorkspace(storage: DesktopAppStorage): Promise<void> {
-	await markStoredTabStripStale(storage);
 	try {
 		const raw = (await storage.getEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_STATE_KEY))?.value ?? null;
 		if (raw === null || (await storage.getEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_HANDED_BACK_KEY)) !== null) return;
@@ -374,7 +362,6 @@ export class AccountViewRegistry implements TabsViewLookup {
 	private pendingSwap: {readonly viewId: string; readonly tabId: string; readonly resolve: () => void} | null = null;
 	private stripSaveTail: Promise<void> = Promise.resolve();
 	private stripLoadFailed = false;
-	private stripStale = false;
 	private readonly legacyReadFailed = new Set<string>();
 	private stopDownloads: (() => void) | null = null;
 	private active: AccountEntry | null = null;
@@ -854,17 +841,10 @@ export class AccountViewRegistry implements TabsViewLookup {
 
 	private loadStripBlob(): Promise<DesktopStripLoadResult> {
 		return this.stripSaveTail
-			.then(() =>
-				Promise.all([
-					this.storage.getEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_STRIP_KEY),
-					this.storage.getEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_STRIP_STALE_KEY),
-				]),
-			)
-			.then(([entry, stale]): DesktopStripLoadResult => {
+			.then(() => this.storage.getEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_STRIP_KEY))
+			.then((entry): DesktopStripLoadResult => {
 				this.stripLoadFailed = false;
-				this.stripStale = stale !== null;
-				if (entry === null) return {status: 'missing'};
-				return {status: stale === null ? 'found' : 'stale', blob: entry.value};
+				return entry === null ? {status: 'missing'} : {status: 'found', blob: entry.value};
 			})
 			.catch((error: unknown): DesktopStripLoadResult => {
 				log.warn('Failed to read the saved tab strip', {error});
@@ -880,12 +860,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 			return;
 		}
 		this.stripSaveTail = this.stripSaveTail
-			.then(async () => {
-				await this.storage.setEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_STRIP_KEY, blob);
-				if (!this.stripStale) return;
-				await this.storage.deleteEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_STRIP_STALE_KEY);
-				this.stripStale = false;
-			})
+			.then(() => this.storage.setEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_STRIP_KEY, blob))
 			.catch((error: unknown) => {
 				log.warn('Failed to save the tab strip', {error});
 			});
@@ -901,9 +876,6 @@ export class AccountViewRegistry implements TabsViewLookup {
 		const [globalStrip, overlaySupported] = await Promise.all([resolveGlobalStrip(), resolveShellOverlay()]);
 		this.globalStrip = globalStrip === 'on';
 		this.overlaySupported = overlaySupported;
-		if (this.globalStrip || !requestsGlobalStrip(getTabsFeaturesSetting())) return;
-		this.stripSaveTail = this.stripSaveTail.then(() => markStoredTabStripStale(this.storage));
-		await this.stripSaveTail;
 	}
 
 	private async readLegacyTabs(): Promise<DesktopStripLegacy> {
@@ -2235,7 +2207,6 @@ export class AccountViewRegistry implements TabsViewLookup {
 	private async dropGlobalStrip(): Promise<void> {
 		if (!this.globalStrip) return;
 		this.globalStrip = false;
-		this.stripSaveTail = this.stripSaveTail.then(() => markStoredTabStripStale(this.storage));
 		this.syncStrip();
 		this.pendingSwap?.resolve();
 		this.pendingSwap = null;

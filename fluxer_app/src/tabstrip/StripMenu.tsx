@@ -185,7 +185,7 @@ export function StripMenu({
 							data-menu-item-id={entry.id}
 							data-flx="tabstrip.strip-menu.item"
 						>
-							<span className={menuStyles.label} dir="auto" data-flx="tabstrip.strip-menu.label">
+							<span className={menuStyles.label} data-flx="tabstrip.strip-menu.label">
 								{entry.label}
 							</span>
 							<span className={menuStyles.icon} aria-hidden data-flx="tabstrip.strip-menu.icon">

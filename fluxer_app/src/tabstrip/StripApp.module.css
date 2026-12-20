@@ -582,7 +582,7 @@
 	transform: rotate(-90deg);
 }
 
-.groupCaretCollapsed:dir(rtl) {
+html[dir='rtl'] .groupCaretCollapsed {
 	transform: rotate(90deg);
 }
 

@@ -482,23 +482,25 @@ const PendingTab = observer(function PendingTab({
 				<span className={styles.label} dir="auto" data-flx="tabstrip.strip-app.pending.label">
 					{label}
 				</span>
-				<span className={styles.trailing} data-flx="tabstrip.strip-app.pending.trailing">
-					<span className={styles.actionSlot} data-flx="tabstrip.strip-app.pending.action-slot">
-						<button
-							type="button"
-							tabIndex={-1}
-							className={styles.slotButton}
-							aria-label={i18n._(CANCEL_SIGN_IN_DESCRIPTOR)}
-							onClick={(event) => {
-								event.stopPropagation();
-								api.cancelSignIn();
-							}}
-							data-flx="tabstrip.strip-app.pending.cancel"
-						>
-							<XIcon size={12} weight="bold" data-flx="tabstrip.strip-app.pending.cancel-icon" />
-						</button>
+				{store.signedInAccounts.length > 0 && (
+					<span className={styles.trailing} data-flx="tabstrip.strip-app.pending.trailing">
+						<span className={styles.actionSlot} data-flx="tabstrip.strip-app.pending.action-slot">
+							<button
+								type="button"
+								tabIndex={-1}
+								className={styles.slotButton}
+								aria-label={i18n._(CANCEL_SIGN_IN_DESCRIPTOR)}
+								onClick={(event) => {
+									event.stopPropagation();
+									api.cancelSignIn();
+								}}
+								data-flx="tabstrip.strip-app.pending.cancel"
+							>
+								<XIcon size={12} weight="bold" data-flx="tabstrip.strip-app.pending.cancel-icon" />
+							</button>
+						</span>
 					</span>
-				</span>
+				)}
 			</div>
 		</FocusRing>
 	);

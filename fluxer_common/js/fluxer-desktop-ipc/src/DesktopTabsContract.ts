@@ -563,7 +563,6 @@ export interface DesktopStripLegacySet {
 
 export type DesktopStripLoadResult =
 	| {readonly status: 'found'; readonly blob: string}
-	| {readonly status: 'stale'; readonly blob: string}
 	| {readonly status: 'missing'}
 	| {readonly status: 'failed'};
 

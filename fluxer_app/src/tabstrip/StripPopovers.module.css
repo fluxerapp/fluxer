@@ -5,7 +5,11 @@
 	-webkit-app-region: no-drag;
 }
 
-.submenuCaret:dir(rtl) {
+.submenuCaret {
+	color: var(--overlay-tertiary);
+}
+
+html[dir='rtl'] .submenuCaret {
 	transform: scaleX(-1);
 }
 
