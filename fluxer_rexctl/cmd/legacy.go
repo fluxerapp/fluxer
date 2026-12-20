@@ -214,7 +214,7 @@ func legacySelfUpdate(ctx context.Context, app *App, inst *instance.Instance, re
 	if err != nil {
 		return selfUpdateError(err, inst)
 	}
-	args := resumeArgs(os.Args[1:], release.PhaseSelfUpdated, app.pickedDir(), false)
+	args := resumeArgs(os.Args[1:], "upgrade", release.PhaseSelfUpdated, app.pickedDir(), false)
 	if moveTo != "" {
 		args = append(args, "--"+moveToFlag, moveTo)
 	}

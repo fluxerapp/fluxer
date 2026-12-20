@@ -316,7 +316,7 @@ func runUpgrade(ctx context.Context, app *App, f *upgradeFlags) error {
 	if err != nil {
 		return err
 	}
-	if err := reexec(resumeArgs(os.Args[1:], release.PhaseSelfUpdated, app.pickedDir(), downgrade)); err != nil {
+	if err := reexec(resumeArgs(os.Args[1:], "upgrade", release.PhaseSelfUpdated, app.pickedDir(), downgrade)); err != nil {
 		return ui.Wrap(err, "Updated rexctl but couldn't start it again.", "Run rexctl upgrade again.")
 	}
 	return nil
@@ -361,7 +361,7 @@ func updateBeforeRecovery(ctx context.Context, app *App, resume, to, command str
 	if err != nil {
 		return false, keepRexctl(ctx, app, fmt.Sprintf("Couldn't update rexctl to %s.", next), err)
 	}
-	if err := reexec(resumeArgs(os.Args[1:], release.ResumeRecovery, app.pickedDir(), false)); err != nil {
+	if err := reexec(resumeArgs(os.Args[1:], strings.TrimPrefix(command, "rexctl "), release.ResumeRecovery, app.pickedDir(), false)); err != nil {
 		return true, ui.Wrap(err, "Updated rexctl but couldn't start it again.", fmt.Sprintf("Run %s again.", command))
 	}
 	return true, nil
@@ -794,11 +794,11 @@ func phaseIndex(phase string) int {
 
 var downgradeArgs = []string{"--yes", "-y", "--no-backup", "--prefetch", "--verbose", "--quiet", "-q"}
 
-func resumeArgs(args []string, phase, dir string, downgrade bool) []string {
-	out := make([]string, 0, len(args)+4)
+func resumeArgs(args []string, command, phase, dir string, downgrade bool) []string {
+	out := make([]string, 0, len(args)+5)
 	flag := "--" + release.ResumeFlag
-	if downgrade {
-		out = append(out, "upgrade")
+	if downgrade || !slices.Contains(args, command) {
+		out = append(out, command)
 	}
 	for i := 0; i < len(args); i++ {
 		a := args[i]
