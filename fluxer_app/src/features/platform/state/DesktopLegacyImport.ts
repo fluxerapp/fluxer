@@ -6,11 +6,12 @@ import type {
 	AccountRekeyTarget,
 	KeyedStoredAccount,
 	StoredAccount,
-	StoredAccountList,
 } from '@app/features/auth/state/AccountStorageContract';
 import {BrowserAccountStorageUnavailableError, planAccountRekey} from '@app/features/auth/state/AccountStorageContract';
 import {accountStorageKey} from '@app/features/auth/state/AccountStorageKey';
 import {withCurrentInstance} from '@app/features/auth/state/DesktopAccountStorageRepository';
+import type {StoredAccountInventory} from '@app/features/auth/state/StoredAccountInventoryContract';
+import {storedAccountRecordsFromInventory} from '@app/features/auth/state/StoredAccountInventoryPolicy';
 import {AppStorageKey, LEGACY_APP_STORAGE_MIGRATION_MARKER_KEY} from '@app/features/platform/state/AppStorageKeys';
 import {
 	getDesktopAccountStorageAPI,
@@ -77,7 +78,7 @@ const DesktopLegacyImportRefusal = Object.freeze({
 type DesktopLegacyImportRefusal = (typeof DesktopLegacyImportRefusal)[keyof typeof DesktopLegacyImportRefusal];
 
 export interface DesktopLegacyImportAccountSource {
-	getAllAccounts(): Promise<StoredAccountList>;
+	getAccountInventory(): Promise<StoredAccountInventory>;
 }
 
 export type DesktopLegacyImportActiveAccount = AccountRekeyTarget;
@@ -196,12 +197,21 @@ async function resolveContext(
 	if (activeAccountKey === null) {
 		return DesktopLegacyImportRefusal.NO_INSTANCE_KEY;
 	}
-	const {records, source} = await request.accountSource.getAllAccounts();
-	if (source !== 'idb') {
-		logger.warn('Refusing the desktop import because the account list is not authoritative', source);
+	const inventory = await request.accountSource.getAccountInventory();
+	if (inventory.source !== 'idb') {
+		logger.warn('Refusing the desktop import because the account list is not authoritative', inventory.source);
 		return DesktopLegacyImportRefusal.ACCOUNTS_NOT_AUTHORITATIVE;
 	}
-	const accountPlan = planAccountRekey(records, {target: currentAccount, now: request.now});
+	if (inventory.unavailableRecords.length > 0) {
+		logger.warn(
+			`Refusing the desktop import because ${inventory.unavailableRecords.length} stored account(s) could not be read`,
+		);
+		return DesktopLegacyImportRefusal.ACCOUNTS_NOT_AUTHORITATIVE;
+	}
+	const accountPlan = planAccountRekey(storedAccountRecordsFromInventory(inventory), {
+		target: currentAccount,
+		now: request.now,
+	});
 	const accounts = accountPlan.qualifiedRecords;
 	if (
 		accounts.some(
@@ -454,34 +464,41 @@ async function readFailureCount(storage: DesktopStorageAPI): Promise<number> {
 	return parseFailureCount(await storage.getMarker(DESKTOP_LEGACY_IMPORT_FAILURE_MARKER_KEY));
 }
 
+async function storedAccountsMatch(
+	request: DesktopLegacyImportRequest,
+	accounts: ReadonlyArray<KeyedStoredAccount>,
+): Promise<boolean> {
+	let stored: Array<KeyedStoredAccount>;
+	try {
+		stored = (await request.accounts.getAll()).map(requireDesktopAccountRecord);
+	} catch {
+		return false;
+	}
+	const expected = new Map(accounts.map((account) => [account.storageKey, account]));
+	if (stored.length !== expected.size) {
+		return false;
+	}
+	return stored.every((account) => {
+		const source = expected.get(account.storageKey);
+		return source !== undefined && source.userId === account.userId && source.token === account.token;
+	});
+}
+
 async function storeNeedsReseed(
 	request: DesktopLegacyImportRequest,
 	context: DesktopLegacyImportContext,
 ): Promise<boolean> {
-	const stored = await request.accounts.getAll();
-	let storedKeys: Set<string>;
-	try {
-		storedKeys = new Set(stored.map((account) => requireDesktopAccountRecord(account).storageKey));
-	} catch {
+	if (!context.accounts.some((account) => account.storageKey === context.activeAccountKey)) {
 		return true;
 	}
-	const expectedKeys = new Set(context.accounts.map((account) => account.storageKey));
-	if (storedKeys.size !== expectedKeys.size) {
-		return true;
-	}
-	for (const key of expectedKeys) {
-		if (!storedKeys.has(key)) {
-			return true;
-		}
-	}
-	return !expectedKeys.has(context.activeAccountKey);
+	return !(await storedAccountsMatch(request, context.accounts));
 }
 
 async function pruneDesktopLegacyAccounts(
 	request: DesktopLegacyImportRequest,
-	knownStorageKeys: ReadonlyArray<string>,
+	accounts: ReadonlyArray<KeyedStoredAccount>,
 ): Promise<ReadonlyArray<string>> {
-	const expected = [...new Set(knownStorageKeys)].sort();
+	const expected = [...new Set(accounts.map((account) => account.storageKey))].sort();
 	await pruneUnexpectedDesktopAccounts(request, expected);
 	if (expected.length === 0) {
 		if ((await request.accounts.getAll()).length > 0) {
@@ -489,10 +506,8 @@ async function pruneDesktopLegacyAccounts(
 		}
 		return expected;
 	}
-	const stored = await request.accounts.getAll();
-	const actual = stored.map((account) => requireDesktopAccountRecord(account).storageKey).sort();
-	if (actual.length !== expected.length || actual.some((key, index) => key !== expected[index])) {
-		throw new Error('The desktop account store does not match the authoritative account list after pruning');
+	if (!(await storedAccountsMatch(request, accounts))) {
+		throw new Error('The desktop account store does not match the authoritative accounts and tokens after pruning');
 	}
 	return expected;
 }
@@ -602,6 +617,12 @@ export async function runDesktopLegacyImport(request: DesktopLegacyImportRequest
 			phase = DesktopLegacyImportPhase.ACCOUNTS;
 			replaceEntries = true;
 		}
+		if (phase === DesktopLegacyImportPhase.DONE && !authorityWasCommitted) {
+			logger.warn('Re-running the desktop import because a completed import was never committed');
+			await resetDesktopLegacyImportCandidate(request);
+			phase = DesktopLegacyImportPhase.ACCOUNTS;
+			replaceEntries = true;
+		}
 		if (status.quarantined) {
 			const marker = desktopLegacyImportMarker(DesktopLegacyImportPhase.ACCOUNTS, request.now);
 			await request.storage.setMarker(marker.key, marker.value);
@@ -628,10 +649,7 @@ export async function runDesktopLegacyImport(request: DesktopLegacyImportRequest
 		}
 		if (phase === DesktopLegacyImportPhase.DONE) {
 			if (!(await storeNeedsReseed(request, context))) {
-				accountKeys = await pruneDesktopLegacyAccounts(
-					request,
-					context.accounts.map((account) => account.storageKey),
-				);
+				accountKeys = await pruneDesktopLegacyAccounts(request, context.accounts);
 				return alreadyDone(failures, accountKeys);
 			}
 			logger.warn('Re-running the desktop import because the completed account store needs reseeding');
@@ -649,20 +667,13 @@ export async function runDesktopLegacyImport(request: DesktopLegacyImportRequest
 			request,
 			context.accounts.map((account) => account.storageKey),
 		);
-		if (phase === DesktopLegacyImportPhase.ACCOUNTS) {
-			accountsImported = await importAccountsPhase(request, context);
-			phase = DesktopLegacyImportPhase.ENTRIES;
-		}
+		accountsImported = await importAccountsPhase(request, context);
+		phase = DesktopLegacyImportPhase.ENTRIES;
 		entriesImported = await importEntriesPhase(request, context, replaceEntries);
-		if (phase === DesktopLegacyImportPhase.ENTRIES) {
-			phase = DesktopLegacyImportPhase.SESSION;
-		}
+		phase = DesktopLegacyImportPhase.SESSION;
 		await importSessionPhase(request, context);
 		phase = DesktopLegacyImportPhase.DONE;
-		accountKeys = await pruneDesktopLegacyAccounts(
-			request,
-			context.accounts.map((account) => account.storageKey),
-		);
+		accountKeys = await pruneDesktopLegacyAccounts(request, context.accounts);
 		if (failures > 0) {
 			await writeFailureCount(request.storage, 0, null);
 		}
@@ -681,9 +692,9 @@ export async function runDesktopLegacyImport(request: DesktopLegacyImportRequest
 			throw error;
 		}
 		logger.error('The desktop import failed, serving this session from the web backend', error);
-		if (phase === DesktopLegacyImportPhase.DONE && authorityWasCommitted) {
+		if (phase === DesktopLegacyImportPhase.DONE) {
 			await resetDesktopLegacyImportCandidate(request).catch((resetError) =>
-				logger.error('The failed committed desktop import could not be rewound', resetError),
+				logger.error('The failed completed desktop import could not be rewound', resetError),
 			);
 		}
 		const nextFailures = failureCountRead ? failures + 1 : failures;
