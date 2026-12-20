@@ -55,7 +55,6 @@ html[dir='rtl'] .submenuCaret {
 	color: var(--overlay-text);
 	font-size: 13px;
 	line-height: 18px;
-	outline: none;
 	-webkit-app-region: no-drag;
 }
 
@@ -88,11 +87,6 @@ html[dir='rtl'] .submenuCaret {
 	font-size: 13px;
 	font-weight: 400;
 	line-height: 18px;
-	outline: none;
-}
-
-.input:focus {
-	border-color: var(--focus-primary);
 }
 
 .swatches {
@@ -112,7 +106,6 @@ html[dir='rtl'] .submenuCaret {
 	background: var(--tab-group-color);
 	color: #16151a;
 	cursor: pointer;
-	outline: none;
 }
 
 .panelHeader {
@@ -135,30 +128,14 @@ html[dir='rtl'] .submenuCaret {
 	font-size: 12px;
 	border-radius: 4px;
 	cursor: pointer;
-	outline: none;
 }
 
 .textButton:hover {
 	color: var(--overlay-text);
 }
 
-.swatch:focus-visible,
-.textButton:focus-visible,
-.downloadAction:focus-visible {
-	outline: 2px solid transparent;
-	outline-offset: 2px;
-	box-shadow:
-		0 0 0 2px var(--overlay-surface),
-		0 0 0 4px var(--focus-primary);
-}
-
-.downloadOpen:focus-visible {
-	outline: 2px solid transparent;
-	outline-offset: -2px;
-	box-shadow: inset 0 0 0 2px var(--focus-primary);
-}
-
 .downloadList {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
@@ -196,7 +173,6 @@ html[dir='rtl'] .submenuCaret {
 	font: inherit;
 	text-align: start;
 	cursor: pointer;
-	outline: none;
 }
 
 .downloadOpen:disabled {
@@ -225,7 +201,6 @@ html[dir='rtl'] .submenuCaret {
 	background: transparent;
 	color: var(--overlay-muted);
 	cursor: pointer;
-	outline: none;
 }
 
 .downloadAction:hover {

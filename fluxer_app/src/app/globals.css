@@ -551,12 +551,6 @@ select,
 textarea,
 a {
 	touch-action: manipulation;
-	outline: none;
-}
-
-[role='button'],
-[tabindex] {
-	outline: none;
 }
 
 input,

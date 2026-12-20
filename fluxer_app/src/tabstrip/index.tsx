@@ -3,6 +3,7 @@
 import '@fluxer/fonts/css/fluxer-sans.css';
 import '@fluxer/fonts/css/variables.css';
 import '@app/app/font-fallback.css';
+import '@app/features/ui/focus_ring/FocusRingReset.css';
 import {StripApp} from '@app/tabstrip/StripApp';
 import {StripStore} from '@app/tabstrip/StripStore';
 import type {DesktopStripAPI} from '@fluxer/desktop_ipc/src/DesktopTabsContract';

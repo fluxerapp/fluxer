@@ -95,6 +95,7 @@ export function StripMenu({
 	const [position, setPosition] = useState<MenuPosition | null>(null);
 	const [submenu, setSubmenu] = useState<{readonly id: string; readonly placement: StripMenuPlacement} | null>(null);
 	const [submenuByKey, setSubmenuByKey] = useState(false);
+	const [highlightedId, setHighlightedId] = useState<string | null>(null);
 	useLayoutEffect(() => {
 		const element = menuRef.current;
 		if (element === null || viewport === null) return;
@@ -171,6 +172,8 @@ export function StripMenu({
 							aria-haspopup={entry.submenu === undefined ? undefined : 'menu'}
 							aria-expanded={entry.submenu === undefined ? undefined : submenu?.id === entry.id}
 							className={clsx(menuStyles.item, entry.disabled === true && menuStyles.disabled)}
+							onFocus={() => setHighlightedId(entry.id)}
+							onBlur={() => setHighlightedId(null)}
 							onMouseEnter={(event) => {
 								if (entry.disabled === true) {
 									menuRef.current?.focus();
@@ -183,6 +186,7 @@ export function StripMenu({
 							}}
 							onClick={(event) => activate(entry, event.currentTarget, false)}
 							data-menu-item-id={entry.id}
+							data-highlighted={highlightedId === entry.id ? '' : undefined}
 							data-flx="tabstrip.strip-menu.item"
 						>
 							<span className={menuStyles.label} data-flx="tabstrip.strip-menu.label">

@@ -97,6 +97,7 @@ function placeMenu(menu: DesktopOverlayMenu, width: number, height: number): Men
 function OverlayMenu({menu, api}: {readonly menu: DesktopOverlayMenu; readonly api: DesktopOverlayAPI}) {
 	const menuRef = useRef<HTMLDivElement>(null);
 	const [position, setPosition] = useState<MenuPosition | null>(null);
+	const [highlightedId, setHighlightedId] = useState<string | null>(null);
 	const dismiss = () => api.dismiss(menu.menuId);
 	useLayoutEffect(() => {
 		const element = menuRef.current;
@@ -157,6 +158,8 @@ function OverlayMenu({menu, api}: {readonly menu: DesktopOverlayMenu; readonly a
 						tabIndex={-1}
 						aria-disabled={!entry.enabled}
 						className={clsx(styles.item, !entry.enabled && styles.disabled, entry.danger && styles.danger)}
+						onFocus={() => setHighlightedId(entry.id)}
+						onBlur={() => setHighlightedId(null)}
 						onMouseEnter={(event) => {
 							if (entry.enabled) event.currentTarget.focus();
 							else menuRef.current?.focus();
@@ -164,6 +167,7 @@ function OverlayMenu({menu, api}: {readonly menu: DesktopOverlayMenu; readonly a
 						onClick={() => {
 							if (entry.enabled) api.select(menu.menuId, entry.id);
 						}}
+						data-highlighted={highlightedId === entry.id ? '' : undefined}
 						data-flx="shell-overlay.overlay-app.overlay-menu.item.button"
 					>
 						<span className={styles.label} data-flx="shell-overlay.overlay-app.overlay-menu.label">

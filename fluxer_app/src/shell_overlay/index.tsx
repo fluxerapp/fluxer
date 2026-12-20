@@ -3,6 +3,7 @@
 import '@fluxer/fonts/css/fluxer-sans.css';
 import '@fluxer/fonts/css/variables.css';
 import '@app/app/font-fallback.css';
+import '@app/features/ui/focus_ring/FocusRingReset.css';
 import {OverlayApp} from '@app/shell_overlay/OverlayApp';
 import type {DesktopOverlayAPI} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {createRoot} from 'react-dom/client';

@@ -94,6 +94,19 @@ const RING_OFFSET = 2;
 const CUT_MIN_VISIBLE_PX = 32;
 const CUT_HIDDEN_PX = 16;
 
+function useFocusWithin() {
+	const [focusWithin, setFocusWithin] = useState(false);
+	return {
+		'data-focus-within': focusWithin ? '' : undefined,
+		onFocus: () => setFocusWithin(true),
+		onBlur: (event: React.FocusEvent<HTMLElement>) => {
+			if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) {
+				setFocusWithin(false);
+			}
+		},
+	};
+}
+
 function initialOf(text: string): string {
 	return (splitGraphemes(text.trim())[0] ?? '').toUpperCase();
 }
@@ -265,6 +278,7 @@ const StripTab = observer(function StripTab({store, tab, position, iconOnly}: St
 		accessibleName = i18n._(TAB_ACCOUNT_CRASHED_DESCRIPTOR, {label: isolateBidi(baseName)});
 	}
 	const close = () => store.closeTab(tab.id);
+	const focusWithin = useFocusWithin();
 	const badged = store.showsAccounts && account !== undefined;
 	const tooltip = tooltipHandlers(store, () => {
 		const lines = [look.label];
@@ -321,6 +335,7 @@ const StripTab = observer(function StripTab({store, tab, position, iconOnly}: St
 				onPointerEnter={tooltip.onPointerEnter}
 				onPointerLeave={tooltip.onPointerLeave}
 				onPointerDown={tooltip.onPointerDown}
+				{...focusWithin}
 				data-tab-id={tab.id}
 				data-strip-item={tab.id}
 				data-strip-draggable=""
@@ -383,19 +398,21 @@ const StripTab = observer(function StripTab({store, tab, position, iconOnly}: St
 									<PushPinIcon size={12} weight="fill" data-flx="tabstrip.strip-app.tab.pin-icon" />
 								</span>
 							) : (
-								<button
-									type="button"
-									tabIndex={-1}
-									className={styles.slotButton}
-									aria-label={i18n._(CLOSE_TAB_DESCRIPTOR)}
-									onClick={(event) => {
-										event.stopPropagation();
-										close();
-									}}
-									data-flx="tabstrip.strip-app.tab.close"
-								>
-									<XIcon size={12} weight="bold" data-flx="tabstrip.strip-app.tab.close-icon" />
-								</button>
+								<FocusRing offset={RING_OFFSET} data-flx="tabstrip.strip-app.tab.close.focus-ring">
+									<button
+										type="button"
+										tabIndex={-1}
+										className={styles.slotButton}
+										aria-label={i18n._(CLOSE_TAB_DESCRIPTOR)}
+										onClick={(event) => {
+											event.stopPropagation();
+											close();
+										}}
+										data-flx="tabstrip.strip-app.tab.close"
+									>
+										<XIcon size={12} weight="bold" data-flx="tabstrip.strip-app.tab.close-icon" />
+									</button>
+								</FocusRing>
 							)}
 						</span>
 					)}
@@ -481,6 +498,7 @@ const PendingTab = observer(function PendingTab({
 	readonly account: DesktopStripAccount;
 }) {
 	const label = (store.state as DesktopStripState).labels.signIn;
+	const focusWithin = useFocusWithin();
 	return (
 		<FocusRing offset={RING_OFFSET} data-flx="tabstrip.strip-app.pending.focus-ring">
 			<div
@@ -495,6 +513,7 @@ const PendingTab = observer(function PendingTab({
 					event.preventDefault();
 					api.focusAccount(account.railId);
 				}}
+				{...focusWithin}
 				data-flx="tabstrip.strip-app.pending"
 			>
 				<span className={styles.icon} data-flx="tabstrip.strip-app.pending.icon">
@@ -506,19 +525,21 @@ const PendingTab = observer(function PendingTab({
 				{store.signedInAccounts.length > 0 && (
 					<span className={styles.trailing} data-flx="tabstrip.strip-app.pending.trailing">
 						<span className={styles.actionSlot} data-flx="tabstrip.strip-app.pending.action-slot">
-							<button
-								type="button"
-								tabIndex={-1}
-								className={styles.slotButton}
-								aria-label={i18n._(CANCEL_SIGN_IN_DESCRIPTOR)}
-								onClick={(event) => {
-									event.stopPropagation();
-									api.cancelSignIn();
-								}}
-								data-flx="tabstrip.strip-app.pending.cancel"
-							>
-								<XIcon size={12} weight="bold" data-flx="tabstrip.strip-app.pending.cancel-icon" />
-							</button>
+							<FocusRing offset={RING_OFFSET} data-flx="tabstrip.strip-app.pending.cancel.focus-ring">
+								<button
+									type="button"
+									tabIndex={-1}
+									className={styles.slotButton}
+									aria-label={i18n._(CANCEL_SIGN_IN_DESCRIPTOR)}
+									onClick={(event) => {
+										event.stopPropagation();
+										api.cancelSignIn();
+									}}
+									data-flx="tabstrip.strip-app.pending.cancel"
+								>
+									<XIcon size={12} weight="bold" data-flx="tabstrip.strip-app.pending.cancel-icon" />
+								</button>
+							</FocusRing>
 						</span>
 					</span>
 				)}
@@ -542,19 +563,25 @@ function WindowControls({state, api}: {readonly state: DesktopStripState; readon
 	return (
 		<div className={styles.windowControls} data-flx="tabstrip.strip-app.window-controls">
 			{controls.map(({control, icon, label}) => (
-				<button
-					key={control}
-					type="button"
-					tabIndex={-1}
-					className={clsx(styles.windowControl, control === 'close' && styles.windowClose)}
-					aria-label={label}
-					onClick={() => api.windowControl(control)}
-					data-flx="tabstrip.strip-app.window-control"
-				>
-					<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden data-flx="tabstrip.strip-app.window-control.icon">
-						<path d={NATIVE_TITLEBAR_CONTROL_ICON_PATH[icon]} data-flx="tabstrip.strip-app.window-control.path" />
-					</svg>
-				</button>
+				<FocusRing key={control} offset={RING_OFFSET} data-flx="tabstrip.strip-app.window-control.focus-ring">
+					<button
+						type="button"
+						tabIndex={-1}
+						className={clsx(styles.windowControl, control === 'close' && styles.windowClose)}
+						aria-label={label}
+						onClick={() => api.windowControl(control)}
+						data-flx="tabstrip.strip-app.window-control"
+					>
+						<svg
+							viewBox="0 0 256 256"
+							fill="currentColor"
+							aria-hidden
+							data-flx="tabstrip.strip-app.window-control.icon"
+						>
+							<path d={NATIVE_TITLEBAR_CONTROL_ICON_PATH[icon]} data-flx="tabstrip.strip-app.window-control.path" />
+						</svg>
+					</button>
+				</FocusRing>
 			))}
 		</div>
 	);

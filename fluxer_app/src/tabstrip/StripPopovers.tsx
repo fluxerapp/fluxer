@@ -40,6 +40,8 @@ import {
 	type TabGroupColor,
 } from '@app/features/desktop_tabs/model/TabStripModel';
 import {FluxerIconMark} from '@app/features/ui/components/icons/FluxerIconMark';
+import FocusRing from '@app/features/ui/focus_ring/FocusRing';
+import FocusRingScope from '@app/features/ui/focus_ring/FocusRingScope';
 import '@app/shell_overlay/ShellMenu.module.css';
 import {
 	StripMenu,
@@ -451,59 +453,69 @@ const GroupEditor = observer(function GroupEditor({
 			}}
 			data-flx="tabstrip.strip-popovers.group-editor"
 		>
-			<label className={styles.fieldLabel} data-flx="tabstrip.strip-popovers.group-editor.name-label">
-				{i18n._(GROUP_NAME_DESCRIPTOR)}
-				<input
-					ref={inputRef}
-					className={styles.input}
-					value={name}
-					maxLength={50}
-					autoComplete="off"
-					spellCheck={false}
-					dir="auto"
-					onChange={(event) => {
-						setName(event.target.value);
-						store.model.editGroup(group.id, {name: event.target.value, color: group.color});
-					}}
-					data-flx="tabstrip.strip-popovers.group-editor.name"
-				/>
-			</label>
-			<span
-				className={styles.fieldLabel}
-				id={`group-color-${group.id}`}
-				data-flx="tabstrip.strip-popovers.group-editor.color-label"
-			>
-				{i18n._(COLOR_DESCRIPTOR)}
-			</span>
-			<div
-				role="radiogroup"
-				aria-labelledby={`group-color-${group.id}`}
-				className={styles.swatches}
-				data-flx="tabstrip.strip-popovers.group-editor.swatches"
-			>
-				{TAB_GROUP_COLORS.map((color, index) => (
-					<button
-						key={color}
-						ref={(node) => {
-							swatchRefs.current[index] = node;
-						}}
-						type="button"
-						role="radio"
-						aria-checked={group.color === color}
-						aria-label={i18n._(TAB_GROUP_COLOR_DESCRIPTORS[color])}
-						tabIndex={group.color === color ? 0 : -1}
-						className={clsx(styles.swatch, colorStyles.color)}
-						onClick={() => pick(color)}
-						onKeyDown={(event) => onSwatchKey(event, index)}
-						data-group-color={color}
-						data-flx="tabstrip.strip-popovers.group-editor.swatch"
-					>
-						{group.color === color && (
-							<CheckIcon size={12} weight="bold" aria-hidden data-flx="tabstrip.strip-popovers.group-editor.check" />
-						)}
-					</button>
-				))}
-			</div>
+			<FocusRingScope containerRef={panelRef} data-flx="tabstrip.strip-popovers.group-editor.focus-ring-scope">
+				<label className={styles.fieldLabel} data-flx="tabstrip.strip-popovers.group-editor.name-label">
+					{i18n._(GROUP_NAME_DESCRIPTOR)}
+					<FocusRing data-flx="tabstrip.strip-popovers.group-editor.name.focus-ring">
+						<input
+							ref={inputRef}
+							className={styles.input}
+							value={name}
+							maxLength={50}
+							autoComplete="off"
+							spellCheck={false}
+							dir="auto"
+							onChange={(event) => {
+								setName(event.target.value);
+								store.model.editGroup(group.id, {name: event.target.value, color: group.color});
+							}}
+							data-flx="tabstrip.strip-popovers.group-editor.name"
+						/>
+					</FocusRing>
+				</label>
+				<span
+					className={styles.fieldLabel}
+					id={`group-color-${group.id}`}
+					data-flx="tabstrip.strip-popovers.group-editor.color-label"
+				>
+					{i18n._(COLOR_DESCRIPTOR)}
+				</span>
+				<div
+					role="radiogroup"
+					aria-labelledby={`group-color-${group.id}`}
+					className={styles.swatches}
+					data-flx="tabstrip.strip-popovers.group-editor.swatches"
+				>
+					{TAB_GROUP_COLORS.map((color, index) => (
+						<FocusRing key={color} data-flx="tabstrip.strip-popovers.group-editor.swatch.focus-ring">
+							<button
+								ref={(node) => {
+									swatchRefs.current[index] = node;
+								}}
+								type="button"
+								role="radio"
+								aria-checked={group.color === color}
+								aria-label={i18n._(TAB_GROUP_COLOR_DESCRIPTORS[color])}
+								tabIndex={group.color === color ? 0 : -1}
+								className={clsx(styles.swatch, colorStyles.color)}
+								onClick={() => pick(color)}
+								onKeyDown={(event) => onSwatchKey(event, index)}
+								data-group-color={color}
+								data-flx="tabstrip.strip-popovers.group-editor.swatch"
+							>
+								{group.color === color && (
+									<CheckIcon
+										size={12}
+										weight="bold"
+										aria-hidden
+										data-flx="tabstrip.strip-popovers.group-editor.check"
+									/>
+								)}
+							</button>
+						</FocusRing>
+					))}
+				</div>
+			</FocusRingScope>
 		</div>
 	);
 });
@@ -517,6 +529,7 @@ const DownloadsPanel = observer(function DownloadsPanel({
 	onDone,
 }: PanelProps & {readonly api: DesktopStripAPI}) {
 	const panelRef = useRef<HTMLDivElement>(null);
+	const listRef = useRef<HTMLUListElement>(null);
 	const [style, setStyle] = useState<React.CSSProperties | null>(null);
 	useLayoutEffect(() => {
 		const panel = panelRef.current;
@@ -543,63 +556,83 @@ const DownloadsPanel = observer(function DownloadsPanel({
 			}}
 			data-flx="tabstrip.strip-popovers.downloads"
 		>
-			<div className={styles.panelHeader} data-flx="tabstrip.strip-popovers.downloads.header">
-				<span className={styles.panelTitle} data-flx="tabstrip.strip-popovers.downloads.title">
-					{i18n._(DOWNLOADS_TITLE_DESCRIPTOR)}
-				</span>
-				<button
-					type="button"
-					className={styles.textButton}
-					onClick={() => api.downloadAction('clear', null)}
-					data-flx="tabstrip.strip-popovers.downloads.clear"
-				>
-					{i18n._(CLEAR_LIST_DESCRIPTOR)}
-				</button>
-			</div>
-			<ul className={styles.downloadList} data-flx="tabstrip.strip-popovers.downloads.list">
-				{store.downloads.map((entry) => {
-					const running = entry.state === 'started' || entry.state === 'progressing';
-					const canOpen = entry.state === 'completed' && entry.fileExists;
-					return (
-						<li key={entry.id} className={styles.download} data-flx="tabstrip.strip-popovers.downloads.item">
-							<button
-								type="button"
-								className={styles.downloadOpen}
-								disabled={!canOpen}
-								onClick={() => api.downloadAction('open', entry.id)}
-								data-flx="tabstrip.strip-popovers.downloads.open"
-							>
-								<span className={styles.downloadName} dir="auto" data-flx="tabstrip.strip-popovers.downloads.name">
-									{entry.fileName}
-								</span>
-								<span className={styles.downloadMeta} data-flx="tabstrip.strip-popovers.downloads.meta">
-									{describeDownload(i18n, entry)}
-								</span>
-							</button>
-							{canOpen && (
-								<button
-									type="button"
-									className={styles.downloadAction}
-									aria-label={i18n._(SHOW_IN_FOLDER_DESCRIPTOR)}
-									onClick={() => api.downloadAction('reveal', entry.id)}
-									data-flx="tabstrip.strip-popovers.downloads.reveal"
-								>
-									<FolderOpenIcon size={16} weight="fill" data-flx="tabstrip.strip-popovers.downloads.reveal-icon" />
-								</button>
-							)}
-							<button
-								type="button"
-								className={clsx(styles.downloadAction, running && styles.downloadActionDanger)}
-								aria-label={i18n._(running ? CANCEL_DOWNLOAD_DESCRIPTOR : REMOVE_DOWNLOAD_DESCRIPTOR)}
-								onClick={() => api.downloadAction(running ? 'cancel' : 'dismiss', entry.id)}
-								data-flx="tabstrip.strip-popovers.downloads.remove"
-							>
-								<XIcon size={16} weight="bold" data-flx="tabstrip.strip-popovers.downloads.remove-icon" />
-							</button>
-						</li>
-					);
-				})}
-			</ul>
+			<FocusRingScope containerRef={panelRef} data-flx="tabstrip.strip-popovers.downloads.focus-ring-scope">
+				<div className={styles.panelHeader} data-flx="tabstrip.strip-popovers.downloads.header">
+					<span className={styles.panelTitle} data-flx="tabstrip.strip-popovers.downloads.title">
+						{i18n._(DOWNLOADS_TITLE_DESCRIPTOR)}
+					</span>
+					<FocusRing offset={-2} data-flx="tabstrip.strip-popovers.downloads.clear.focus-ring">
+						<button
+							type="button"
+							className={styles.textButton}
+							onClick={() => api.downloadAction('clear', null)}
+							data-flx="tabstrip.strip-popovers.downloads.clear"
+						>
+							{i18n._(CLEAR_LIST_DESCRIPTOR)}
+						</button>
+					</FocusRing>
+				</div>
+				<ul ref={listRef} className={styles.downloadList} data-flx="tabstrip.strip-popovers.downloads.list">
+					<FocusRingScope containerRef={listRef} data-flx="tabstrip.strip-popovers.downloads.list.focus-ring-scope">
+						{store.downloads.map((entry) => {
+							const running = entry.state === 'started' || entry.state === 'progressing';
+							const canOpen = entry.state === 'completed' && entry.fileExists;
+							return (
+								<li key={entry.id} className={styles.download} data-flx="tabstrip.strip-popovers.downloads.item">
+									<FocusRing offset={4} data-flx="tabstrip.strip-popovers.downloads.open.focus-ring">
+										<button
+											type="button"
+											className={styles.downloadOpen}
+											disabled={!canOpen}
+											onClick={() => api.downloadAction('open', entry.id)}
+											data-flx="tabstrip.strip-popovers.downloads.open"
+										>
+											<span
+												className={styles.downloadName}
+												dir="auto"
+												data-flx="tabstrip.strip-popovers.downloads.name"
+											>
+												{entry.fileName}
+											</span>
+											<span className={styles.downloadMeta} data-flx="tabstrip.strip-popovers.downloads.meta">
+												{describeDownload(i18n, entry)}
+											</span>
+										</button>
+									</FocusRing>
+									{canOpen && (
+										<FocusRing offset={2} data-flx="tabstrip.strip-popovers.downloads.reveal.focus-ring">
+											<button
+												type="button"
+												className={styles.downloadAction}
+												aria-label={i18n._(SHOW_IN_FOLDER_DESCRIPTOR)}
+												onClick={() => api.downloadAction('reveal', entry.id)}
+												data-flx="tabstrip.strip-popovers.downloads.reveal"
+											>
+												<FolderOpenIcon
+													size={16}
+													weight="fill"
+													data-flx="tabstrip.strip-popovers.downloads.reveal-icon"
+												/>
+											</button>
+										</FocusRing>
+									)}
+									<FocusRing offset={2} data-flx="tabstrip.strip-popovers.downloads.remove.focus-ring">
+										<button
+											type="button"
+											className={clsx(styles.downloadAction, running && styles.downloadActionDanger)}
+											aria-label={i18n._(running ? CANCEL_DOWNLOAD_DESCRIPTOR : REMOVE_DOWNLOAD_DESCRIPTOR)}
+											onClick={() => api.downloadAction(running ? 'cancel' : 'dismiss', entry.id)}
+											data-flx="tabstrip.strip-popovers.downloads.remove"
+										>
+											<XIcon size={16} weight="bold" data-flx="tabstrip.strip-popovers.downloads.remove-icon" />
+										</button>
+									</FocusRing>
+								</li>
+							);
+						})}
+					</FocusRingScope>
+				</ul>
+			</FocusRingScope>
 		</div>
 	);
 });

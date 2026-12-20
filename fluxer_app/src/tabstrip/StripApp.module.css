@@ -92,7 +92,6 @@
 	background: transparent;
 	color: var(--strip-text-secondary);
 	cursor: pointer;
-	outline: none;
 }
 
 .navButton {
@@ -203,7 +202,6 @@
 	background-image: var(--tab-layer);
 	color: var(--strip-text-secondary);
 	cursor: pointer;
-	outline: none;
 	touch-action: pan-y;
 	transition:
 		transform 180ms ease,
@@ -529,7 +527,7 @@
 	height: 20px;
 }
 
-.tab:not(.tabActive):not(:hover):not(:focus-within) .actionSlotCollapsible {
+.tab:not(.tabActive):not(:hover):not([data-focus-within]) .actionSlotCollapsible {
 	display: none;
 }
 
@@ -542,7 +540,7 @@
 
 .tabActive .slotButton,
 .tab:hover .slotButton,
-.tab:focus-within .slotButton {
+.tab[data-focus-within] .slotButton {
 	opacity: 1;
 }
 
@@ -576,7 +574,6 @@
 	color: color-mix(in srgb, var(--tab-group-color) 50%, var(--strip-text));
 	font: inherit;
 	cursor: pointer;
-	outline: none;
 	transition:
 		transform 180ms ease,
 		opacity 180ms ease;

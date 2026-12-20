@@ -50,7 +50,6 @@
 	border-radius: 8px;
 	box-shadow: var(--overlay-shadow);
 	color: var(--overlay-text);
-	outline: none;
 }
 
 .item {
@@ -72,7 +71,7 @@
 	cursor: pointer;
 }
 
-.item:focus,
+.item[data-highlighted],
 .item[aria-expanded='true'] {
 	background: var(--overlay-hover);
 }
@@ -81,7 +80,7 @@
 	color: var(--overlay-danger-text);
 }
 
-.item.danger:focus {
+.item.danger[data-highlighted] {
 	background: color-mix(in srgb, var(--overlay-danger) 6%, var(--overlay-hover));
 }
 
