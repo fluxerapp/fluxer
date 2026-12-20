@@ -40,6 +40,7 @@ import {MutualItemsSheet} from '@app/features/user/components/modals/MutualItems
 import {NoteEditSheet} from '@app/features/user/components/modals/NoteEditSheet';
 import {UserProfileActionsSheet} from '@app/features/user/components/modals/UserProfileActionsSheet';
 import styles from '@app/features/user/components/modals/UserProfileMobileSheet.module.css';
+import userProfileModalStyles from '@app/features/user/components/modals/UserProfileModal.module.css';
 import {getContrastingNotchColor} from '@app/features/user/components/modals/UserProfileUtils';
 import {getMutualItemsDescriptor} from '@app/features/user/components/modals/user_profile_modal/MutualItemsDescriptors';
 import {
@@ -619,6 +620,20 @@ const UserProfileMobileSheetContent: React.FC<UserProfileMobileSheetContentProps
 														/>
 													</div>
 												</div>
+												{effectiveProfile?.pronouns && (
+													<div
+														className={userProfileModalStyles.pronouns}
+														data-flx="user.user-profile-mobile-sheet.user-profile-mobile-sheet-content.pronouns"
+													>
+														<span
+															className={userProfileModalStyles.srOnly}
+															data-flx="user.user-profile-mobile-sheet.user-profile-mobile-sheet-content.pronouns-label"
+														>
+															<Trans>Pronouns: </Trans>
+														</span>
+														{effectiveProfile.pronouns}
+													</div>
+												)}
 												<div
 													className={styles.customStatusRow}
 													data-flx="user.user-profile-mobile-sheet.user-profile-mobile-sheet-content.custom-status-row"
