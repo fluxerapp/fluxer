@@ -45,11 +45,18 @@ impl UnfurlEntryExpiry {
         }
     }
 
-    fn lifetime(&self, has_embeds: bool) -> Option<Duration> {
-        if has_embeds {
-            None
-        } else {
+    fn lifetime(&self, result: &UnfurlResult) -> Option<Duration> {
+        if result.embeds.is_empty() {
             Some(self.empty_entry_lifetime)
+        } else {
+            result.cache_ttl_seconds.map(Duration::from_secs)
+        }
+    }
+
+    fn response_lifetime(&self, response: &UnfurlResponse) -> Option<Duration> {
+        match response {
+            UnfurlResponse::Resolved(result) => self.lifetime(result),
+            _ => Some(self.empty_entry_lifetime),
         }
     }
 }
@@ -61,7 +68,7 @@ impl Expiry<String, Arc<UnfurlResult>> for UnfurlEntryExpiry {
         value: &Arc<UnfurlResult>,
         _created_at: Instant,
     ) -> Option<Duration> {
-        self.lifetime(!value.embeds.is_empty())
+        self.lifetime(value)
     }
 
     fn expire_after_update(
@@ -71,7 +78,7 @@ impl Expiry<String, Arc<UnfurlResult>> for UnfurlEntryExpiry {
         _updated_at: Instant,
         _duration_until_expiry: Option<Duration>,
     ) -> Option<Duration> {
-        self.lifetime(!value.embeds.is_empty())
+        self.lifetime(value)
     }
 }
 
@@ -82,7 +89,7 @@ impl Expiry<String, UnfurlResponse> for UnfurlEntryExpiry {
         value: &UnfurlResponse,
         _created_at: Instant,
     ) -> Option<Duration> {
-        self.lifetime(response_has_embeds(value))
+        self.response_lifetime(value)
     }
 
     fn expire_after_update(
@@ -92,13 +99,6 @@ impl Expiry<String, UnfurlResponse> for UnfurlEntryExpiry {
         _updated_at: Instant,
         _duration_until_expiry: Option<Duration>,
     ) -> Option<Duration> {
-        self.lifetime(response_has_embeds(value))
-    }
-}
-
-fn response_has_embeds(response: &UnfurlResponse) -> bool {
-    match response {
-        UnfurlResponse::Resolved(result) => !result.embeds.is_empty(),
-        _ => false,
+        self.response_lifetime(value)
     }
 }

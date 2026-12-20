@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::allowed_hosts::AllowedHosts;
+use crate::allowed_hosts::{ANY_HOST, AllowedHosts};
 use crate::network_policy;
+use anyhow::Context;
 use reqwest::header::{HeaderMap, LOCATION};
 use std::time::Duration;
 use tokio::time::timeout;
@@ -13,6 +14,9 @@ pub const DEFAULT_HTML_MAX_BYTES: usize = DEFAULT_MAX_BYTES;
 
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(10);
 pub const DEFAULT_MAX_REDIRECTS: usize = 5;
+
+const API_ATTEMPTS: u32 = 2;
+const API_RETRY_DELAY: Duration = Duration::from_millis(400);
 
 pub struct FetchResult {
     pub bytes: Vec<u8>,
@@ -50,6 +54,49 @@ pub async fn fetch_url(
         request_timeout,
     )
     .await
+}
+
+pub async fn fetch_api_body(
+    client: &reqwest::Client,
+    url: &str,
+    max_bytes: usize,
+    request_timeout: Duration,
+) -> anyhow::Result<Option<Vec<u8>>> {
+    let mut attempts = 0;
+    loop {
+        attempts += 1;
+        let outcome = fetch_url(client, url, &ANY_HOST, max_bytes, request_timeout).await;
+        let retryable = match &outcome {
+            Ok(result) => is_transient_status(result.status),
+            Err(_) => true,
+        };
+        if retryable && attempts < API_ATTEMPTS {
+            tokio::time::sleep(API_RETRY_DELAY).await;
+            continue;
+        }
+        let result =
+            outcome.with_context(|| format!("API request failed after {attempts} attempts"))?;
+        if result.status == 200 {
+            return Ok(Some(result.bytes));
+        }
+        if retryable {
+            anyhow::bail!(
+                "API returned status {} after {attempts} attempts",
+                result.status
+            );
+        }
+        tracing::warn!(
+            url,
+            status = result.status,
+            attempts,
+            "API returned a non-success status"
+        );
+        return Ok(None);
+    }
+}
+
+pub fn is_transient_status(status: u16) -> bool {
+    status == 429 || (500..600).contains(&status)
 }
 
 pub async fn fetch_url_with_headers<H>(

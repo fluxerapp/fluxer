@@ -158,7 +158,7 @@ where
 {
     let mut response = fetch().await?;
     for delay in retry_delays {
-        if !is_transient_status(response.status) || Instant::now() + *delay > deadline {
+        if !http_fetch::is_transient_status(response.status) || Instant::now() + *delay > deadline {
             break;
         }
         tracing::warn!(
@@ -169,10 +169,6 @@ where
         response = fetch().await?;
     }
     Ok(response)
-}
-
-fn is_transient_status(status: u16) -> bool {
-    status == 429 || (500..600).contains(&status)
 }
 
 fn extract_klipy_api_media(item: &serde_json::Value) -> Option<KlipyMediaFormats> {
