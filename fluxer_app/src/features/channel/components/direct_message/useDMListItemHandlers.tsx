@@ -12,11 +12,11 @@ import {useDeleteMyMessagesInChannel} from '@app/features/channel/hooks/useDelet
 import type {Channel} from '@app/features/channel/models/Channel';
 import {CLOSE_DM_DESCRIPTOR} from '@app/features/channel/utils/ChannelMessageDescriptors';
 import {
-	CHANNEL_ADDED_TO_FAVORITES_DESCRIPTOR,
-	CHANNEL_REMOVED_FROM_FAVORITES_DESCRIPTOR,
+	ADDED_TO_FAVORITES_TOAST_DESCRIPTOR,
 	DM_CLOSED_DESCRIPTOR,
 	FAILED_TO_SEND_INVITE_DESCRIPTOR,
 	PINNED_DM_DESCRIPTOR,
+	REMOVED_FROM_FAVORITES_TOAST_DESCRIPTOR,
 	TRY_AGAIN_IN_A_MOMENT_DESCRIPTOR,
 	UNPINNED_DM_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
@@ -268,14 +268,14 @@ export function useDMListItemHandlers({
 			closeAllSheets();
 			const guildId = channel.guildId ?? ME;
 			Favorites.addChannel(channel.id, guildId, categoryId);
-			ToastCommands.createToast({type: 'success', children: i18n._(CHANNEL_ADDED_TO_FAVORITES_DESCRIPTOR)});
+			ToastCommands.createToast({type: 'success', children: i18n._(ADDED_TO_FAVORITES_TOAST_DESCRIPTOR)});
 		},
 		[channel.id, channel.guildId, closeAllSheets, i18n],
 	);
 	const handleRemoveFromFavorites = useCallback(() => {
 		closeAllSheets();
 		Favorites.removeChannel(channel.id);
-		ToastCommands.createToast({type: 'success', children: i18n._(CHANNEL_REMOVED_FROM_FAVORITES_DESCRIPTOR)});
+		ToastCommands.createToast({type: 'success', children: i18n._(REMOVED_FROM_FAVORITES_TOAST_DESCRIPTOR)});
 	}, [channel.id, closeAllSheets, i18n]);
 	const handleSendFriendRequest = useCallback(async () => {
 		if (!recipient) return;

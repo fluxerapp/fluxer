@@ -7,10 +7,10 @@ import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {useMemo} from 'react';
 
-const PINNED_DESCRIPTOR = msg({
-	message: 'Pinned',
+const STARRED_DESCRIPTOR = msg({
+	message: 'Starred',
 	context: 'expression picker section',
-	comment: 'Heading of the stickers someone pinned to the top of the sticker picker.',
+	comment: 'Heading of the section at the top of the sticker picker that shows the stickers someone starred.',
 });
 const FREQUENTLY_USED_DESCRIPTOR = msg({
 	message: 'Frequently used',
@@ -50,7 +50,7 @@ export const useVirtualRows = (
 				byGuild: stickersByGuildId,
 				perRow: stickersPerRow,
 				isCollapsed: (category) => StickerPicker.isCategoryCollapsed(category),
-				favoritesLabel: i18n._(PINNED_DESCRIPTOR),
+				favoritesLabel: i18n._(STARRED_DESCRIPTOR),
 				frequentLabel: i18n._(FREQUENTLY_USED_DESCRIPTOR),
 				createRow: (stickers, index, guildId): Exclude<VirtualRow, {type: 'header'}> => ({
 					type: 'sticker-row',

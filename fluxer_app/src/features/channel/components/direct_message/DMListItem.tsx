@@ -84,6 +84,7 @@ const MUTED_DESCRIPTOR = msg({
 });
 const PINNED_DESCRIPTOR = msg({
 	message: 'pinned',
+	context: 'pinned DM',
 	comment: 'Screen-reader fragment announcing that the DM list row is pinned. Lowercase fragment.',
 });
 const CLOSE_DIRECT_MESSAGE_WITH_DESCRIPTOR = msg({

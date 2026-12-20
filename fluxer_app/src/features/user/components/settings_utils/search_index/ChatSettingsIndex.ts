@@ -75,7 +75,7 @@ const DOWNLOAD_BUTTON_DESCRIPTOR = msg({
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
 });
 const FAVORITE_BUTTON_DESCRIPTOR = msg({
-	message: 'Favorite button',
+	message: 'Add to Favorites button',
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
 });
 const GIF_INDICATOR_DESCRIPTOR = msg({

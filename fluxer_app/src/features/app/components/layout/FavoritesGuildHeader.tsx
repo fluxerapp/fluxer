@@ -20,8 +20,8 @@ import type React from 'react';
 import {useCallback, useRef} from 'react';
 
 const OPEN_FAVORITES_MENU_DESCRIPTOR = msg({
-	message: 'Open favorites menu',
-	comment: 'Short label in the app layout favorites guild header.',
+	message: 'Open Favorite channels menu',
+	comment: 'Accessible label of the button in the Favorite channels header that opens its menu.',
 });
 export const FavoritesGuildHeader = observer(() => {
 	const {i18n} = useLingui();

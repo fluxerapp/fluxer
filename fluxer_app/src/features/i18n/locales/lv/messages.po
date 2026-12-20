@@ -4433,6 +4433,11 @@ msgstr "Pievieno aprakstu (neobligāti)"
 msgid "Add a friend to get started."
 msgstr "Pievieno draugu, lai sāktu."
 
+#. Shown in the empty Favorite GIFs view of the GIF picker.
+#: src/features/channel/components/pickers/gif/GifPickerView.tsx
+msgid "Add a GIF to Favorites to see it here."
+msgstr ""
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
 msgid "Add a keybind"
@@ -4869,11 +4874,6 @@ msgstr "Pievienot emocijzīmi"
 msgid "Add emoji to question"
 msgstr "Pievienot emocijzīmi jautājumam"
 
-#. Modal or page title for the add-favorite-channels flow.
-#: src/features/expressions/components/modals/AddFavoriteChannelModal.tsx
-msgid "Add favorite channels"
-msgstr "Pievienot izlases kanālus"
-
 #. Relationship action or header for sending a friend request to another user.
 #: src/features/relationship/utils/RelationshipMessageDescriptors.ts
 msgid "Add friend"
@@ -5069,20 +5069,22 @@ msgstr "Pievienot lietotņu izvēlnei"
 msgid "Add to dictionary"
 msgstr "Pievienot vārdnīcai"
 
+#. Title of the dialog for picking channels to add to the Favorite channels list.
 #. Tooltip and menu item that adds the current channel or DM to the Favorite channels list in the community list.
+#: src/features/expressions/components/modals/AddFavoriteChannelModal.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Add to Favorite channels"
 msgstr "Pievienot izlases kanāliem"
-
-#. Action label that pins the current channel, DM, or attachment to the favorites list.
-#: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Add to favorites"
-msgstr "Pievienot izlasei"
 
 #. Menu item and button that adds an image, GIF, video, sticker or link to Favorites.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Add to Favorites"
 msgstr "Pievienot izlasei"
+
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
+msgid "Add to Favorites button"
+msgstr ""
 
 #. Desktop tabs. Tab menu item that opens a list of existing tab groups to move the tab into.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -5201,10 +5203,10 @@ msgstr "Pievienota birka {name}"
 msgid "Added to bookmarks"
 msgstr "Pievienots grāmatzīmēm"
 
-#. Toast confirming an item was added to the favorites list.
+#. Toast confirming a channel, DM or group DM was added to the Favorite channels list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Added to favorites"
-msgstr "Pievienots izlasei"
+msgid "Added to Favorite channels"
+msgstr ""
 
 #. Toast shown after adding something to Favorites. Followed by an Open action.
 #: src/features/favorites/commands/FavoriteItemCommands.tsx
@@ -7951,6 +7953,11 @@ msgstr "Treknraksts"
 msgid "Bookmark"
 msgstr "Grāmatzīme"
 
+#. Shown under "No bookmarks yet" on the empty Bookmarks page.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Bookmark a message to find it here later."
+msgstr ""
+
 #. Generic action label that saves a message to the bookmarks list.
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -7960,10 +7967,10 @@ msgstr "Grāmatzīme"
 msgid "Bookmark message"
 msgstr "Pievienot ziņu grāmatzīmēm"
 
-#. Description text in the saved messages page.
+#. When a message was bookmarked. {date} is a date such as 9 Dec 2026.
 #: src/features/favorites/components/BookmarkMessages.ts
-msgid "Bookmark messages to save them for later."
-msgstr "Pievieno ziņas grāmatzīmēm, lai tās saglabātu vēlākam."
+msgid "Bookmarked {date}"
+msgstr ""
 
 #. Short label in the buttons tab. Keep it concise.
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabButtonsTab.tsx
@@ -9418,11 +9425,6 @@ msgstr "Piekļuve kanālam atjaunināta"
 msgid "Channel actions"
 msgstr "Kanāla darbības"
 
-#. Toast confirming a channel was added to the favorites list.
-#: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Channel added to favorites"
-msgstr "Kanāls pievienots izlasei"
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
 msgid "Channel badges"
@@ -9535,11 +9537,6 @@ msgstr "Kanāla atļauju pārrakstījumi"
 #: src/features/devtools/components/debug/RecordDebugModal.tsx
 msgid "Channel record"
 msgstr "Kanāla ieraksts"
-
-#. Toast confirming a channel was removed from the favorites list.
-#: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Channel removed from favorites"
-msgstr "Kanāls noņemts no izlases"
 
 #. Root label for channel settings modal and settings search paths.
 #: src/features/user/components/settings_utils/ChannelSettingsConstants.ts
@@ -13505,10 +13502,10 @@ msgstr "Izveidot privātziņu sarunu"
 msgid "Create emoji & stickers"
 msgstr "Izveidot emocijzīmes un uzlīmes"
 
-#. Accessible label for the create-favorite-category form.
+#. Accessible label for the form that creates a category in the Favorite channels list.
 #: src/features/expressions/components/modals/CreateFavoriteCategoryModal.tsx
-msgid "Create favorite category form"
-msgstr "Izlases kategorijas izveides forma"
+msgid "Create Favorite channels category form"
+msgstr ""
 
 #. Accessible label for the create-from-template form element. Used by assistive tech only.
 #: src/features/guild/components/modals/add_guild_modal/shared.ts
@@ -15500,10 +15497,6 @@ msgstr "Atspējot iebūvētos"
 msgid "Disable desktop notifications?"
 msgstr "Atspējot darbvirsmas paziņojumus?"
 
-#: src/features/expressions/components/FavoritesWelcomeSection.tsx
-msgid "Disable favorites"
-msgstr "Atspējot izlasi"
-
 #. Troubleshooting menu item. Turns off Chromium hardware acceleration and restarts the desktop app.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Disable hardware acceleration and restart"
@@ -16764,8 +16757,8 @@ msgstr "rediģēta"
 
 #. Shown on a bookmarked message when the original was edited after the bookmark was made. The bookmark keeps the old text.
 #: src/features/favorites/components/BookmarkMessages.ts
-msgid "Edited after you saved it"
-msgstr "Rediģēta pēc tam, kad to saglabāji"
+msgid "Edited after you bookmarked it"
+msgstr ""
 
 #. Activity log detail row under a forum channel whose post tag was renamed or changed. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. {name} is the new tag name in bold.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogForumPresentation.ts
@@ -17048,11 +17041,6 @@ msgstr "Smaidiņi"
 msgid "Empty edit"
 msgstr "Tukša rediģēšana"
 
-#. Short label in the app layout favorites channel list content.
-#: src/features/app/components/layout/FavoritesChannelListContent.tsx
-msgid "Empty favorites"
-msgstr "Izlase ir tukša"
-
 #. Button or menu action label in the invites disable invites button. Keep it concise.
 #. Primary button label in the enable-invites confirmation modal.
 #: src/features/app/components/layout/GuildLayout.tsx
@@ -17142,11 +17130,6 @@ msgstr "Iespējot emocijzīmju un uzlīmju klonēšanas saīsnes"
 #: src/features/user/components/modals/tabs/component_gallery_tab/index.tsx
 msgid "Enable extra option"
 msgstr "Iespējot papildu opciju"
-
-#. Toggle label and settings search entry for controlling whether favorites are visible throughout the app.
-#: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
-msgid "Enable favorites"
-msgstr "Iespējot izlasi"
 
 #. Troubleshooting menu item. Turns Chromium hardware acceleration back on and restarts the desktop app.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -18474,11 +18457,6 @@ msgstr "Neizdevās ielādēt tavas kopienas un grupu sarakstes."
 msgid "Failed to pin DM"
 msgstr "Neizdevās piespraust privātziņu"
 
-#. Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).
-#: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelDetailsBottomSheetShared.ts
-msgid "Failed to pin group"
-msgstr "Neizdevās piespraust grupu"
-
 #. Error toast when pinning a group DM fails.
 #: src/features/ui/action_menu/items/dm_menu_data/shared.ts
 msgid "Failed to pin group DM"
@@ -18582,11 +18560,6 @@ msgstr "Neizdevās nodot īpašumtiesības"
 msgid "Failed to unpin DM"
 msgstr "Neizdevās atspraust privātziņu"
 
-#. Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).
-#: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelDetailsBottomSheetShared.ts
-msgid "Failed to unpin group"
-msgstr "Neizdevās atspraust grupu"
-
 #. Error toast when unpinning a group DM fails.
 #: src/features/ui/action_menu/items/dm_menu_data/shared.ts
 msgid "Failed to unpin group DM"
@@ -18641,31 +18614,14 @@ msgstr "Favikona"
 msgid "Favorite {gifProviderName} GIFs"
 msgstr "Izlases {gifProviderName} GIF"
 
+#. Desktop tabs. Label of a tab showing the Favorite channels list.
+#. Name of the list of channels and DMs someone added to it, shown in the community list and its header.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Favorite button"
-msgstr "Izlases poga"
-
-#. Action that adds a channel to the favorites list.
-#. DM list context menu item that adds a community channel to favorites.
-#: src/features/channel/components/direct_message/DMListItemMenuGroups.tsx
-#: src/features/ui/action_menu/items/ChannelMenuItems.tsx
-msgid "Favorite channel"
-msgstr "Pievienot kanālu izlasei"
-
-#. Name of the list of channels and DMs someone starred, shown in the community list and its header.
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
 msgid "Favorite channels"
 msgstr "Izlases kanāli"
-
-#. Action that adds a DM to the favorites list.
-#. DM list context menu item that adds a one-on-one DM to favorites.
-#: src/features/channel/components/direct_message/DMListItemMenuGroups.tsx
-#: src/features/ui/action_menu/items/ChannelMenuItems.tsx
-msgid "Favorite DM"
-msgstr "Pievienot privātziņu izlasei"
 
 #. Tooltip and label of the menu button in the favorite GIFs view of the gif picker.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
@@ -18677,26 +18633,20 @@ msgstr "Izlases GIF opcijas"
 msgid "Favorite GIFs"
 msgstr "Izlases GIF"
 
-#. Action that adds a group DM to the favorites list.
-#. DM list context menu item that adds a group DM to favorites.
-#: src/features/channel/components/direct_message/DMListItemMenuGroups.tsx
-#: src/features/ui/action_menu/items/ChannelMenuItems.tsx
-msgid "Favorite group DM"
-msgstr "Pievienot grupas saraksti izlasei"
-
 #. Role description announced for an inline pill that shows a link to saved media sent from the favorites picker. Lowercase.
 #: src/features/messaging/components/markdown/renderers/LinkRenderer.tsx
 msgid "favorite link"
 msgstr "izlases saite"
 
-#. Desktop tabs. Label of a tab showing favorites.
 #. Name of Favorites, the collection of images, GIFs, videos, stickers and links someone keeps. Used as a tab, a heading and a settings tab.
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
-#: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Favorites"
 msgstr "Izlase"
+
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
+msgid "Favorites autocomplete"
+msgstr ""
 
 #. Tooltip and accessible label of the menu button next to the Favorites search box.
 #: src/features/favorites/components/FavoritesMessages.ts
@@ -19078,6 +19028,11 @@ msgstr "Fluxer nevar atvērt šo mapi. Importē to vēlreiz, lai turpinātu tai 
 msgid "Fluxer can't read this folder."
 msgstr "Fluxer nevar nolasīt šo mapi."
 
+#. Description of the switch that keeps copies of favorites on this computer.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Fluxer copies every favorite into a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from its copy in that folder."
+msgstr ""
+
 #. Problem shown at the top of the quick CSS editor when the whole sheet was left out.
 #: src/features/theme_settings/editor/CssLint.ts
 msgid "Fluxer couldn't apply this CSS. Check it for a broken comment, string or bracket."
@@ -19141,11 +19096,6 @@ msgstr "Fluxer ir jārestartē, lai lietotu šīs izmaiņas."
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 msgid "Fluxer needs to restart to apply this change. Your call will end."
 msgstr "Fluxer ir jārestartē, lai lietotu šīs izmaiņas. Jūsu zvans beigsies."
-
-#. Description of the switch that keeps copies of favorites on this computer.
-#: src/features/favorites/components/FavoritesSettings.tsx
-msgid "Fluxer saves every favorite as a file in a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
-msgstr "Fluxer saglabā katru izlases vienumu kā failu tevis izvēlētā mapē un atjaunina mapi, kad pievieno vai noņem izlases vienumus. Ja izlases vienuma oriģinālais fails vairs nav pieejams, to var atjaunot no šīs kopijas."
 
 #. Status shown when browser sign-in status polling gives up after repeated failures.
 #: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx
@@ -21093,10 +21043,10 @@ msgstr "Paslēpt lejupielādes pogu"
 msgid "Hide expiration footnotes"
 msgstr "Paslēpt derīguma termiņa zemsvītras piezīmes"
 
-#. Toggle / action label that collapses or hides the favorites section.
+#. Action label that hides the Favorite channels list and its buttons and menu items everywhere in the app.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Hide favorites"
-msgstr "Paslēpt izlasi"
+msgid "Hide Favorite channels"
+msgstr ""
 
 #. Button in the forum header that collapses the post guidelines.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -23311,6 +23261,11 @@ msgstr "Paturēt pašreizējos iestatījumus"
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Keep Neko still"
 msgstr "Neļaut Neko kustēties"
+
+#. Button label in a popped-out voice window titlebar that keeps the window above other windows.
+#: src/features/ui/popout_window/PopoutTitlebar.tsx
+msgid "Keep on top"
+msgstr ""
 
 #. Button that closes the dialog that withdraws from one Operator Pass, without withdrawing.
 #: src/features/premium/components/operator_pass/OperatorPassWithdrawModal.tsx
@@ -26674,10 +26629,10 @@ msgstr "Apklusināt privātziņas"
 msgid "Mute entrance sound"
 msgstr "Izslēgt ienākšanas skaņu"
 
-#. Action label that mutes notifications for the favourites pseudo-guild.
+#. Action label that mutes notifications for every channel in the Favorite channels list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Mute favorites"
-msgstr "Apklusināt izlasi"
+msgid "Mute Favorite channels"
+msgstr ""
 
 #. Settings search entry label. Names the settings search entry in the settings UI.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -27573,6 +27528,11 @@ msgstr "Šeit nav iestatīta ienākšanas skaņa"
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
 msgid "No favorite {gifProviderName} GIFs"
 msgstr "Izlasē nav {gifProviderName} GIF"
+
+#. Empty state shown in the Favorite channels list when nothing has been added to it yet.
+#: src/features/app/components/layout/FavoritesChannelListContent.tsx
+msgid "No favorite channels yet"
+msgstr ""
 
 #. Empty-state text in the channel and chat gif picker view.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
@@ -29320,15 +29280,15 @@ msgstr "Atvērt emocijzīmju atlasītāju"
 msgid "Open event sink"
 msgstr "Atvērt notikumu uztvērēju"
 
+#. Accessible label of the button in the Favorite channels header that opens its menu.
+#: src/features/app/components/layout/FavoritesGuildHeader.tsx
+msgid "Open Favorite channels menu"
+msgstr ""
+
 #. Shown next to the keyboard shortcut that opens the Favorites tab.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Open Favorites"
 msgstr "Atvērt izlasi"
-
-#. Short label in the app layout favorites guild header.
-#: src/features/app/components/layout/FavoritesGuildHeader.tsx
-msgid "Open favorites menu"
-msgstr "Atvērt izlases izvēlni"
 
 #. Media context menu action that opens the file URL in an external browser.
 #: src/features/ui/action_menu/items/MediaMenuData.tsx
@@ -30992,12 +30952,6 @@ msgstr ""
 msgid "Pin this message to the channel for everyone to see."
 msgstr "Piespraust šo ziņu kanālam, lai visi to redzētu."
 
-#. Emoji context menu action that keeps the emoji at the top of the emoji picker.
-#. Sticker context menu action that keeps the sticker at the top of the sticker picker.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Pin to top"
-msgstr "Piespraust augšā"
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Voice stats field label (mobile voice lobby). Shows current latency in ms.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -31020,35 +30974,27 @@ msgstr "Ping: {currentLatency} ms"
 msgid "Pink"
 msgstr "Rozā"
 
-#. Screen reader fragment for a pinned message. Lowercase because it appears inside a longer sentence.
 #. Screen-reader fragment announcing that the DM list row is pinned. Lowercase fragment.
 #: src/features/channel/components/direct_message/DMListItem.tsx
-#: src/features/messaging/utils/MessageAccessibleName.ts
+msgctxt "pinned DM"
 msgid "pinned"
-msgstr "piesprausts"
+msgstr ""
+
+#. Screen reader fragment for a pinned message. Lowercase because it appears inside a longer sentence.
+#: src/features/messaging/utils/MessageAccessibleName.ts
+msgctxt "pinned message"
+msgid "pinned"
+msgstr ""
 
 #. Label on a pinned forum post card.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "Pinned"
 msgstr "Piesprausts"
 
-#. Heading of the emojis someone pinned to the top of the emoji picker.
-#. Heading of the stickers someone pinned to the top of the sticker picker.
-#: src/features/channel/components/emoji_picker/hooks/useVirtualRows.ts
-#: src/features/channel/components/sticker_picker/hooks/useVirtualRows.ts
-msgctxt "expression picker section"
-msgid "Pinned"
-msgstr "Piesprausti"
-
 #. Generic short toast / status label confirming a DM was pinned.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Pinned DM"
 msgstr "Privātziņa piesprausta"
-
-#. Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).
-#: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelDetailsBottomSheetShared.ts
-msgid "Pinned group"
-msgstr "Piesprausta grupa"
 
 #. Toast confirming a group DM was pinned in the sidebar.
 #: src/features/ui/action_menu/items/dm_menu_data/shared.ts
@@ -31923,6 +31869,7 @@ msgid "Pronouns"
 msgstr "Vietniekvārdi"
 
 #: src/features/user/components/modals/user_profile_modal/UserProfileModalUserInfo.tsx
+#: src/features/user/components/modals/UserProfileMobileSheet.tsx
 #: src/features/user/components/profile/profile_card/ProfileCardUserInfo.tsx
 msgid "Pronouns: "
 msgstr "Vietniekvārdi: "
@@ -33174,11 +33121,6 @@ msgstr "Noņemt no vārdnīcas"
 msgid "Remove from Favorite channels"
 msgstr "Noņemt no izlases kanāliem"
 
-#. Action label that unpins the current channel, DM, or attachment from the favorites list.
-#: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Remove from favorites"
-msgstr "Noņemt no izlases"
-
 #. Menu item and button that removes an item from Favorites.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Remove from Favorites"
@@ -33214,11 +33156,6 @@ msgstr "Noņemt no sadaļas"
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "Remove from thread"
 msgstr "Noņemt no pavediena"
-
-#. Button label in a popped-out voice window titlebar that unpins the window from staying above others.
-#: src/features/ui/popout_window/PopoutTitlebar.tsx
-msgid "Remove from top"
-msgstr "Nerādīt virs citiem"
 
 #: src/features/channel/components/modals/EditGroupModal.tsx
 #: src/features/guild/components/modals/add_guild_modal/GuildCreateShared.tsx
@@ -33388,10 +33325,10 @@ msgstr "Noņemta loma {roleName}"
 msgid "Removed from bookmarks"
 msgstr "Noņemts no grāmatzīmēm"
 
-#. Toast confirming an item was removed from the favorites list.
+#. Toast confirming a channel, DM or group DM was removed from the Favorite channels list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Removed from favorites"
-msgstr "Noņemts no izlases"
+msgid "Removed from Favorite channels"
+msgstr ""
 
 #. Toast shown after an item was removed from Favorites. Followed by an Undo action.
 #: src/features/favorites/commands/FavoriteItemCommands.tsx
@@ -35144,11 +35081,6 @@ msgstr "Saglabāt tēmu"
 #: src/features/app/components/setup/SetupRecoveryKitStep.tsx
 msgid "Save your recovery kit"
 msgstr "Saglabā savu atkopšanas komplektu"
-
-#. When a message was bookmarked. {date} is a date such as 9 Dec 2026.
-#: src/features/favorites/components/BookmarkMessages.ts
-msgid "Saved {date}"
-msgstr "Saglabāta {date}"
 
 #. Accessible label for the saved account list.
 #: src/features/auth/components/accounts/account_switcher_modal/AccountPickerShared.ts
@@ -37462,6 +37394,11 @@ msgstr "Rādi „Aktīvs tagad“ sākuma ekrānā, lai redzētu draugus, kuri i
 msgid "Show activity on other accounts"
 msgstr "Rādīt aktivitāti citos kontos"
 
+#. Toggle label for showing the Add to Favorites button on images, GIFs and videos in messages.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
+msgid "Show Add to Favorites button on media"
+msgstr ""
+
 #. Button on the stage card at the top of the channel list right after you hid it. Brings the card back. The card closes on your next click elsewhere.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "Show again"
@@ -37618,10 +37555,15 @@ msgstr "Rādīt emocijzīmju pogu"
 msgid "Show emoji reactions on messages"
 msgstr "Rādīt emocijzīmju reakcijas ziņām"
 
-#. Short label for an advanced media button preference.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
-msgid "Show favorite button"
-msgstr "Rādīt izlases pogu"
+#. Toggle label and settings search entry for showing the Favorite channels list in the community list and its buttons and menu items.
+#: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
+msgid "Show Favorite channels"
+msgstr ""
+
+#. Settings search entry description. One-line summary of what the setting controls.
+#: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
+msgid "Show Favorite channels in the community list and menus"
+msgstr ""
 
 #. Switch that shows the Favorites button next to the message box.
 #. Switch that shows the Favorites button next to the message box.
@@ -37634,11 +37576,6 @@ msgstr "Rādīt izlases pogu"
 #: src/features/favorites/components/FavoritesSettings.tsx
 msgid "Show favorites in suggestions"
 msgstr "Rādīt izlasi ieteikumos"
-
-#. Settings search entry description. One-line summary of what the setting controls.
-#: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
-msgid "Show favorites throughout the app"
-msgstr "Rādīt izlasi visā lietotnē"
 
 #. Button label in the sounds section for hiding less common sound effects.
 #: src/features/user/components/modals/tabs/notifications_tab/NotificationsTabSounds.tsx
@@ -39336,15 +39273,23 @@ msgstr "Standarta slīdnis ar atzīmēm"
 msgid "Star"
 msgstr "Zvaigzne"
 
-#. Description text in the channel and chat gif picker view.
-#: src/features/channel/components/pickers/gif/GifPickerView.tsx
-msgid "Star a GIF to see it here."
-msgstr "Atzīmē GIF ar zvaigznīti, lai to redzētu šeit."
+#. Emoji context menu action that stars the emoji so it shows under Starred at the top of the emoji picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Star emoji"
+msgstr ""
 
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
-msgid "Starred channels"
-msgstr "Ar zvaigznīti atzīmētie kanāli"
+#. Sticker context menu action that stars the sticker so it shows under Starred at the top of the sticker picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Star sticker"
+msgstr ""
+
+#. Heading of the section at the top of the emoji picker that shows the emoji someone starred.
+#. Heading of the section at the top of the sticker picker that shows the stickers someone starred.
+#: src/features/channel/components/emoji_picker/hooks/useVirtualRows.ts
+#: src/features/channel/components/sticker_picker/hooks/useVirtualRows.ts
+msgctxt "expression picker section"
+msgid "Starred"
+msgstr ""
 
 #: src/features/user/components/modals/EmailChangeModal.tsx
 #: src/features/user/components/modals/PasswordChangeModal.tsx
@@ -39593,11 +39538,6 @@ msgstr "Koncentrējies uz sarunu pavedienā, kas ir pagaidu teksta kanāls."
 msgid "Stay fully interactive when unfocused"
 msgstr "Palikt pilnībā interaktīvam, kad nav fokusā"
 
-#. Button label in a popped-out voice window titlebar that pins the window above other windows.
-#: src/features/ui/popout_window/PopoutTitlebar.tsx
-msgid "Stay on top"
-msgstr "Vienmēr virspusē"
-
 #. Short label in the settings dialog logout modal.
 #: src/features/app/components/dialogs/components/LogoutModal.tsx
 msgid "Stay signed in"
@@ -39815,6 +39755,11 @@ msgstr "Apturēt dāvanas saiti"
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
 msgid "Stop hiding muted channels by default?"
 msgstr "Vairs pēc noklusējuma neslēpt apklusinātos kanālus?"
+
+#. Button label in a popped-out voice window titlebar that stops keeping the window above other windows.
+#: src/features/ui/popout_window/PopoutTitlebar.tsx
+msgid "Stop keeping on top"
+msgstr ""
 
 #. Menu action on a sent gift in the gift inventory. The link stops working and the gift goes back to ready to send.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
@@ -42463,6 +42408,10 @@ msgstr "Šī grupa nav atzīmēta kā saturs pieaugušajiem. Grupas īpašnieks 
 msgid "This handoff code has expired. Generate a new one to continue."
 msgstr "Šī nodošanas koda derīgums ir beidzies. Izveido jaunu, lai turpinātu."
 
+#: src/features/messaging/commands/FavoritesCommands.tsx
+msgid "This hides the Favorite channels list and its buttons and menu items everywhere. Your favorite channels aren't removed, and you can turn this back on in <0>{favoritesSettingsPath}</0>."
+msgstr ""
+
 #. Error on a branding image field in the setup wizard when the image was uploaded but loading it from the server failed. "Continue" is the label of the button that saves the step.
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
 msgid "This image could not be loaded after saving. Press \"Continue\" to try again, or choose a different file."
@@ -43231,10 +43180,6 @@ msgstr "Šī bija {silentMention} ziņa."
 #: src/features/voice/components/dialogs/DisableScreenSharePiPConfirmModal.tsx
 msgid "This will close the current popout and stop screen share picture-in-picture popouts from opening automatically. You can turn them back on in {audioVideoSettingsPath}."
 msgstr "Pašreizējais uznirstošais logs tiks aizvērts, un ekrāna kopīgošanas „Attēls attēlā“ logi vairs netiks atvērti automātiski. Tos var atkal ieslēgt sadaļā {audioVideoSettingsPath}."
-
-#: src/features/messaging/commands/FavoritesCommands.tsx
-msgid "This will hide all favorites-related UI elements including buttons and menu items. Your existing favorites will be preserved and can be re-enabled anytime from <0>{favoritesSettingsPath}</0>."
-msgstr "Tiks paslēpti visi ar izlasi saistītie saskarnes elementi, arī pogas un izvēlnes vienumi. Tava esošā izlase tiks saglabāta, un to jebkurā laikā var atkal iespējot sadaļā <0>{favoritesSettingsPath}</0>."
 
 #. Security warning shown before replacing account recovery backup codes.
 #: src/features/auth/components/modals/BackupCodesRegenerateModal.tsx
@@ -44722,27 +44667,6 @@ msgstr "Atsaukt"
 msgid "Undo all changes"
 msgstr "Atsaukt visas izmaiņas"
 
-#. Action that removes a channel from the favorites list.
-#. DM list context menu item that removes a community channel from favorites.
-#: src/features/channel/components/direct_message/DMListItemMenuGroups.tsx
-#: src/features/ui/action_menu/items/ChannelMenuItems.tsx
-msgid "Unfavorite channel"
-msgstr "Noņemt kanālu no izlases"
-
-#. Action that removes a DM from the favorites list.
-#. DM list context menu item that removes a one-on-one DM from favorites.
-#: src/features/channel/components/direct_message/DMListItemMenuGroups.tsx
-#: src/features/ui/action_menu/items/ChannelMenuItems.tsx
-msgid "Unfavorite DM"
-msgstr "Noņemt privātziņu no izlases"
-
-#. Action that removes a group DM from the favorites list.
-#. DM list context menu item that removes a group DM from favorites.
-#: src/features/channel/components/direct_message/DMListItemMenuGroups.tsx
-#: src/features/ui/action_menu/items/ChannelMenuItems.tsx
-msgid "Unfavorite group DM"
-msgstr "Noņemt grupas saraksti no izlases"
-
 #. Voice call layout action that removes focus from the currently pinned participant.
 #: src/features/ui/action_menu/items/voice_participant_menu_data/shared.ts
 msgid "Unfocus"
@@ -45073,10 +44997,10 @@ msgstr "Atcelt privātziņas apklusināšanu"
 msgid "Unmute DMs"
 msgstr "Atcelt privātziņu apklusināšanu"
 
-#. Action label that unmutes notifications for the favourites pseudo-guild.
+#. Action label that unmutes notifications for every channel in the Favorite channels list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Unmute favorites"
-msgstr "Atcelt izlases apklusināšanu"
+msgid "Unmute Favorite channels"
+msgstr ""
 
 #. Short label in the app layout user area.
 #. Tray menu item shown while in a voice call. Unmutes the local microphone.
@@ -45138,12 +45062,6 @@ msgstr "Atspraust"
 msgid "Unpin DM"
 msgstr "Atspraust privātziņu"
 
-#. Emoji context menu action that stops keeping the emoji at the top of the emoji picker.
-#. Sticker context menu action that stops keeping the sticker at the top of the sticker picker.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Unpin from top"
-msgstr "Atspraust"
-
 #. Action label for removing a group DM from the pinned DM list.
 #: src/features/channel/utils/ChannelMessageDescriptors.ts
 msgid "Unpin group DM"
@@ -45178,11 +45096,6 @@ msgstr "Vai atspraust šo ziņu?"
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Unpinned DM"
 msgstr "Privātziņa atsprausta"
-
-#. Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).
-#: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelDetailsBottomSheetShared.ts
-msgid "Unpinned group"
-msgstr "Grupa atsprausta"
 
 #. Toast confirming a group DM was unpinned in the sidebar.
 #: src/features/ui/action_menu/items/dm_menu_data/shared.ts
@@ -45293,6 +45206,16 @@ msgstr "Nelasītie"
 #: src/features/theme_settings/components/QuickCssFiles.tsx
 msgid "Unsaved changes"
 msgstr "Nesaglabātas izmaiņas"
+
+#. Emoji context menu action that unstars the emoji so it no longer shows under Starred at the top of the emoji picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Unstar emoji"
+msgstr ""
+
+#. Sticker context menu action that unstars the sticker so it no longer shows under Starred at the top of the sticker picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Unstar sticker"
+msgstr ""
 
 #. Error modal body shown when an entrance sound upload has an unsupported audio format.
 #: src/features/user/components/modals/tabs/hooks/useEntranceSound.ts
@@ -47912,8 +47835,8 @@ msgid "Welcome to <0>{displayName}</0>. Add friends to get the group going."
 msgstr "Laipni lūdzam grupā <0>{displayName}</0>. Pievieno draugus, lai grupa atdzīvotos."
 
 #: src/features/expressions/components/FavoritesWelcomeSection.tsx
-msgid "Welcome to favorites"
-msgstr "Laipni lūdzam izlasē"
+msgid "Welcome to Favorite channels"
+msgstr ""
 
 #. Randomly selected welcome message that appears as a system message when a user joins a community. Plural placeholder is the new member username. Tone is friendly and warm; keep variety across these strings.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
@@ -49314,10 +49237,10 @@ msgstr "Priekšrocības saglabāsies līdz nākamajam atjaunošanas datumam. Atj
 msgid "You lose all {PREMIUM_PRODUCT_NAME} perks immediately and your subscriber history resets. This cannot be undone."
 msgstr "Tu nekavējoties zaudēsi visas {PREMIUM_PRODUCT_NAME} priekšrocības, un tava abonēšanas vēsture tiks atiestatīta. Šo darbību nevar atsaukt."
 
-#. Saved-messages card prompt shown when the user no longer has access to a saved message and is offered to remove it.
+#. Shown on a bookmark when the person no longer has access to the bookmarked message, with an option to remove the bookmark.
 #: src/features/app/components/shared/SavedMessageMissingCard.tsx
-msgid "You lost access to this saved message. Remove?"
-msgstr "Tu vairs nevari piekļūt šai saglabātajai ziņai. Vai noņemt to?"
+msgid "You lost access to this bookmarked message. Remove the bookmark?"
+msgstr ""
 
 #: src/features/channel/components/CallMessage.tsx
 msgid "You missed a call from <0/> that lasted {durationText}."
@@ -50388,12 +50311,12 @@ msgid "Your pending billing change has been canceled."
 msgstr "Ieplānotās norēķinu izmaiņas ir atceltas."
 
 #: src/features/expressions/components/FavoritesWelcomeSection.tsx
-msgid "Your personal space for quick access to channels, DMs, and groups you love. Press the star on any channel to add it here."
-msgstr "Tava personīgā vieta ātrai piekļuvei kanāliem, privātziņām un grupām, kas tev patīk. Nospied zvaigznīti pie jebkura kanāla, lai to pievienotu šeit."
+msgid "Your personal space for quick access to channels, DMs and group DMs you love. Select Add to Favorite channels on any channel or DM to add it here."
+msgstr ""
 
 #: src/features/expressions/components/FavoritesWelcomeSection.tsx
-msgid "Your personal space for quick access to the channels you love. Press the star on any channel to add it here."
-msgstr "Tava personīgā vieta ātrai piekļuvei kanāliem, kas tev patīk. Nospied zvaigznīti pie jebkura kanāla, lai to pievienotu šeit."
+msgid "Your personal space for quick access to the channels you love. Select Add to Favorite channels on any channel to add it here."
+msgstr ""
 
 #: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelInfoHeader.tsx
 msgid "Your private space"

@@ -40,8 +40,9 @@ export const KEEP_NEKO_STILL_DESCRIPTOR = msg({
 	comment: 'Toggle label and settings search entry for stopping the Neko sprite from chasing the cursor.',
 });
 export const ENABLE_FAVORITES_DESCRIPTOR = msg({
-	message: 'Enable favorites',
-	comment: 'Toggle label and settings search entry for controlling whether favorites are visible throughout the app.',
+	message: 'Show Favorite channels',
+	comment:
+		'Toggle label and settings search entry for showing the Favorite channels list in the community list and its buttons and menu items.',
 });
 export const SHOW_PLUTONIUM_BUTTON_DESCRIPTOR = msg({
 	message: 'Show {premiumProductName} button',

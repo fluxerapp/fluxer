@@ -298,10 +298,6 @@ const FADED_UNREAD_DESCRIPTOR = msg({
 	message: 'Faded unread',
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
 });
-const FAVORITES_2_DESCRIPTOR = msg({
-	message: 'Favorites',
-	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
-});
 const CONTROL_HOW_ACTIVE_NOW_SURFACES_ACROSS_THE_APP_DESCRIPTOR = msg({
 	message: 'Control how active now appears across the app.',
 	comment: 'Settings section description. One-line summary of what the settings section controls.',
@@ -496,7 +492,6 @@ export const appearanceSections = [
 			UNREAD_INDICATOR_DESCRIPTOR,
 			FADED_UNREAD_DESCRIPTOR,
 			SIDEBAR_2_DESCRIPTOR,
-			FAVORITES_2_DESCRIPTOR,
 		],
 		isAdvanced: false,
 	},

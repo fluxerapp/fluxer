@@ -31,19 +31,15 @@ import {
 	DM_SETTINGS_DESCRIPTOR,
 	FAILED_TO_DELETE_CHANNEL_DESCRIPTOR,
 	FAILED_TO_PIN_DM_DESCRIPTOR,
-	FAILED_TO_PIN_GROUP_DESCRIPTOR,
 	FAILED_TO_UNPIN_DM_DESCRIPTOR,
-	FAILED_TO_UNPIN_GROUP_DESCRIPTOR,
 	GROUP_DIRECT_MESSAGE_DESCRIPTOR,
 	GROUP_SETTINGS_DESCRIPTOR,
 	logger,
 	MARKED_AS_READ_DESCRIPTOR,
 	MUTE_DESCRIPTOR,
-	PINNED_GROUP_DESCRIPTOR,
 	SEARCH_DESCRIPTOR,
 	THIS_CHANNEL_DESCRIPTOR,
 	UNMUTE_DESCRIPTOR,
-	UNPINNED_GROUP_DESCRIPTOR,
 	USER_ID_COPIED_TO_CLIPBOARD_DESCRIPTOR,
 } from '@app/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelDetailsBottomSheetShared';
 import {ChannelInfoHeader} from '@app/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelInfoHeader';
@@ -71,7 +67,6 @@ import {
 	RecordDebugModal,
 	USER_RECORD_DESCRIPTOR,
 } from '@app/features/devtools/components/debug/RecordDebugModal';
-
 import {GuildNotificationSettingsModal} from '@app/features/guild/components/modals/GuildNotificationSettingsModal';
 import {GuildMemberActionsSheet} from '@app/features/guild/components/modals/guild_tabs/GuildMemberActionsSheet';
 import {useLeaveGroup} from '@app/features/guild/hooks/useLeaveGroup';
@@ -96,7 +91,6 @@ import type {GuildMember} from '@app/features/member/models/GuildMember';
 import * as MemberListUtils from '@app/features/member/utils/MemberListUtils';
 import Favorites from '@app/features/messaging/state/Favorites';
 import {buildChannelLink} from '@app/features/messaging/utils/MessageLinkUtils';
-
 import * as ReadStateCommands from '@app/features/read_state/commands/ReadStateCommands';
 import {ThreadMembersList} from '@app/features/threads/components/ThreadMembersPanel';
 import {
@@ -106,6 +100,12 @@ import {
 	PinIcon,
 	SearchIcon,
 } from '@app/features/ui/action_menu/ContextMenuIcons';
+import {
+	FAILED_TO_PIN_GROUP_DM_DESCRIPTOR,
+	FAILED_TO_UNPIN_GROUP_DM_DESCRIPTOR,
+	PINNED_GROUP_DM_DESCRIPTOR,
+	UNPINNED_GROUP_DM_DESCRIPTOR,
+} from '@app/features/ui/action_menu/items/dm_menu_data/shared';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
@@ -295,12 +295,12 @@ export const ChannelDetailsBottomSheet: React.FC<ChannelDetailsBottomSheetProps>
 				await PrivateChannelCommands.pinDmChannel(channel.id);
 				ToastCommands.createToast({
 					type: 'success',
-					children: isGroupDM ? i18n._(PINNED_GROUP_DESCRIPTOR) : i18n._(PINNED_DM_DESCRIPTOR),
+					children: isGroupDM ? i18n._(PINNED_GROUP_DM_DESCRIPTOR) : i18n._(PINNED_DM_DESCRIPTOR),
 				});
 			} catch (error) {
 				logger.error('Failed to pin:', error);
 				showChannelErrorModal({
-					title: isGroupDM ? i18n._(FAILED_TO_PIN_GROUP_DESCRIPTOR) : i18n._(FAILED_TO_PIN_DM_DESCRIPTOR),
+					title: isGroupDM ? i18n._(FAILED_TO_PIN_GROUP_DM_DESCRIPTOR) : i18n._(FAILED_TO_PIN_DM_DESCRIPTOR),
 					message: i18n._(TRY_AGAIN_IN_A_MOMENT_DESCRIPTOR),
 					dataFlx: 'channel.channel-details-bottom-sheet.pin-dm-failed.generic-error-modal',
 				});
@@ -312,12 +312,12 @@ export const ChannelDetailsBottomSheet: React.FC<ChannelDetailsBottomSheetProps>
 				await PrivateChannelCommands.unpinDmChannel(channel.id);
 				ToastCommands.createToast({
 					type: 'success',
-					children: isGroupDM ? i18n._(UNPINNED_GROUP_DESCRIPTOR) : i18n._(UNPINNED_DM_DESCRIPTOR),
+					children: isGroupDM ? i18n._(UNPINNED_GROUP_DM_DESCRIPTOR) : i18n._(UNPINNED_DM_DESCRIPTOR),
 				});
 			} catch (error) {
 				logger.error('Failed to unpin:', error);
 				showChannelErrorModal({
-					title: isGroupDM ? i18n._(FAILED_TO_UNPIN_GROUP_DESCRIPTOR) : i18n._(FAILED_TO_UNPIN_DM_DESCRIPTOR),
+					title: isGroupDM ? i18n._(FAILED_TO_UNPIN_GROUP_DM_DESCRIPTOR) : i18n._(FAILED_TO_UNPIN_DM_DESCRIPTOR),
 					message: i18n._(TRY_AGAIN_IN_A_MOMENT_DESCRIPTOR),
 					dataFlx: 'channel.channel-details-bottom-sheet.unpin-dm-failed.generic-error-modal',
 				});

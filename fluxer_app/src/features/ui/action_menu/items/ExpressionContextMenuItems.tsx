@@ -16,7 +16,7 @@ import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {openExternalUrl} from '@app/features/ui/utils/NativeUtils';
 import {useLingui} from '@lingui/react/macro';
-import {ClipboardIcon, PushPinIcon} from '@phosphor-icons/react';
+import {ClipboardIcon, StarIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import {useCallback} from 'react';
 
@@ -82,7 +82,7 @@ export const ExpressionContextMenuItems = observer(
 						{canFavorite && (
 							<MenuItem
 								icon={
-									<PushPinIcon
+									<StarIcon
 										className={styles.iconSmall}
 										weight={isFavorite ? 'fill' : 'bold'}
 										data-flx="ui.action-menu.items.expression-context-menu-items.icon-small"

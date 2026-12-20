@@ -14,9 +14,9 @@ import {
 } from '@app/features/channel/utils/ChannelMessageDescriptors';
 import {GuildNotificationSettingsModal} from '@app/features/guild/components/modals/GuildNotificationSettingsModal';
 import {
-	CHANNEL_ADDED_TO_FAVORITES_DESCRIPTOR,
+	ADD_TO_FAVORITE_CHANNELS_DESCRIPTOR,
+	ADDED_TO_FAVORITES_TOAST_DESCRIPTOR,
 	CHANNEL_DELETED_DESCRIPTOR,
-	CHANNEL_REMOVED_FROM_FAVORITES_DESCRIPTOR,
 	COMMUNITY_DEFAULT_DESCRIPTOR,
 	COPY_CHANNEL_ID_DESCRIPTOR,
 	INVITE_PEOPLE_DESCRIPTOR,
@@ -25,6 +25,8 @@ import {
 	NOTIFICATION_LEVEL_NOTHING_DESCRIPTOR,
 	NOTIFICATION_LEVEL_ONLY_MENTIONS_DESCRIPTOR,
 	NOTIFICATION_SETTINGS_DESCRIPTOR,
+	REMOVE_FROM_FAVORITE_CHANNELS_DESCRIPTOR,
+	REMOVED_FROM_FAVORITES_TOAST_DESCRIPTOR,
 	UNCATEGORIZED_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {InviteModal} from '@app/features/invite/components/modals/InviteModal';
@@ -69,7 +71,7 @@ import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useCallback, useMemo} from 'react';
+import {useCallback} from 'react';
 
 const CATEGORY_DEFAULT_DESCRIPTOR = msg({
 	message: 'Category default',
@@ -107,30 +109,6 @@ const DELETE_DESCRIPTOR = msg({
 const ARE_YOU_SURE_YOU_WANT_TO_DELETE_THIS_DESCRIPTOR = msg({
 	message: 'Are you sure you want to delete {channelLabel}? This cannot be undone.',
 	comment: 'Confirm dialog body before deleting a channel.',
-});
-const FAVORITE_DM_DESCRIPTOR = msg({
-	message: 'Favorite DM',
-	comment: 'Action that adds a DM to the favorites list.',
-});
-const FAVORITE_GROUP_DM_DESCRIPTOR = msg({
-	message: 'Favorite group DM',
-	comment: 'Action that adds a group DM to the favorites list.',
-});
-const FAVORITE_CHANNEL_DESCRIPTOR = msg({
-	message: 'Favorite channel',
-	comment: 'Action that adds a channel to the favorites list.',
-});
-const UNFAVORITE_DM_DESCRIPTOR = msg({
-	message: 'Unfavorite DM',
-	comment: 'Action that removes a DM from the favorites list.',
-});
-const UNFAVORITE_GROUP_DM_DESCRIPTOR = msg({
-	message: 'Unfavorite group DM',
-	comment: 'Action that removes a group DM from the favorites list.',
-});
-const UNFAVORITE_CHANNEL_DESCRIPTOR = msg({
-	message: 'Unfavorite channel',
-	comment: 'Action that removes a channel from the favorites list.',
 });
 const logger = new Logger('ChannelMenuItems');
 
@@ -449,36 +427,20 @@ export const FavoriteChannelMenuItem: React.FC<ChannelMenuItemProps> = observer(
 	const {i18n} = useLingui();
 	const categories = Favorites.sortedCategories;
 	const isAlreadyFavorite = !!Favorites.getChannel(channel.id);
-	const favoriteLabel = useMemo(() => {
-		if (channel.isDM()) {
-			return i18n._(FAVORITE_DM_DESCRIPTOR);
-		}
-		if (channel.isGroupDM()) {
-			return i18n._(FAVORITE_GROUP_DM_DESCRIPTOR);
-		}
-		return i18n._(FAVORITE_CHANNEL_DESCRIPTOR);
-	}, [channel, i18n.locale]);
-	const unfavoriteLabel = useMemo(() => {
-		if (channel.isDM()) {
-			return i18n._(UNFAVORITE_DM_DESCRIPTOR);
-		}
-		if (channel.isGroupDM()) {
-			return i18n._(UNFAVORITE_GROUP_DM_DESCRIPTOR);
-		}
-		return i18n._(UNFAVORITE_CHANNEL_DESCRIPTOR);
-	}, [channel, i18n.locale]);
+	const favoriteLabel = i18n._(ADD_TO_FAVORITE_CHANNELS_DESCRIPTOR);
+	const unfavoriteLabel = i18n._(REMOVE_FROM_FAVORITE_CHANNELS_DESCRIPTOR);
 	const handleAddToCategory = useCallback(
 		(categoryId: string | null) => {
 			const guildId = channel.guildId ?? ME;
 			Favorites.addChannel(channel.id, guildId, categoryId);
-			ToastCommands.createToast({type: 'success', children: i18n._(CHANNEL_ADDED_TO_FAVORITES_DESCRIPTOR)});
+			ToastCommands.createToast({type: 'success', children: i18n._(ADDED_TO_FAVORITES_TOAST_DESCRIPTOR)});
 			onClose();
 		},
 		[channel.id, channel.guildId, onClose],
 	);
 	const handleRemoveFromFavorites = useCallback(() => {
 		Favorites.removeChannel(channel.id);
-		ToastCommands.createToast({type: 'success', children: i18n._(CHANNEL_REMOVED_FROM_FAVORITES_DESCRIPTOR)});
+		ToastCommands.createToast({type: 'success', children: i18n._(REMOVED_FROM_FAVORITES_TOAST_DESCRIPTOR)});
 		onClose();
 	}, [channel.id, onClose]);
 	if (!Accessibility.showFavorites) return null;

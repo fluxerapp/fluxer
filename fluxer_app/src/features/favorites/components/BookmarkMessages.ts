@@ -17,12 +17,12 @@ export const NO_LONGER_AVAILABLE_DESCRIPTOR = msg({
 		'Shown on a bookmarked message whose original can no longer be opened. The saved copy is still shown. Never give a reason.',
 });
 export const EDITED_AFTER_SAVE_DESCRIPTOR = msg({
-	message: 'Edited after you saved it',
+	message: 'Edited after you bookmarked it',
 	comment:
 		'Shown on a bookmarked message when the original was edited after the bookmark was made. The bookmark keeps the old text.',
 });
 export const SAVED_ON_DESCRIPTOR = msg({
-	message: 'Saved {date}',
+	message: 'Bookmarked {date}',
 	comment: 'When a message was bookmarked. {date} is a date such as 9 Dec 2026.',
 });
 export const COPY_TAKEN_ON_DESCRIPTOR = msg({
@@ -39,9 +39,9 @@ export const FROM_ADULT_CHANNEL_DESCRIPTOR = msg({
 	message: 'From an 18+ channel',
 	comment: 'Shown in place of the message text of a bookmark from an 18+ channel that the person cannot see.',
 });
-export const BOOKMARK_MESSAGES_TO_SAVE_THEM_DESCRIPTOR = msg({
-	message: 'Bookmark messages to save them for later.',
-	comment: 'Description text in the saved messages page.',
+export const BOOKMARK_A_MESSAGE_TO_FIND_IT_DESCRIPTOR = msg({
+	message: 'Bookmark a message to find it here later.',
+	comment: 'Shown under "No bookmarks yet" on the empty Bookmarks page.',
 });
 export const EDIT_LABEL_DESCRIPTOR = msg({
 	message: 'Edit label',

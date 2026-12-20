@@ -288,7 +288,7 @@ export const FAVORITES_DESCRIPTOR = msg({
 });
 export const FAVORITE_CHANNELS_DESCRIPTOR = msg({
 	message: 'Favorite channels',
-	comment: 'Name of the list of channels and DMs someone starred, shown in the community list and its header.',
+	comment: 'Name of the list of channels and DMs someone added to it, shown in the community list and its header.',
 });
 export const ADD_TO_FAVORITE_CHANNELS_DESCRIPTOR = msg({
 	message: 'Add to Favorite channels',
@@ -350,14 +350,6 @@ export const MARK_AS_READ_DESCRIPTOR = msg({
 export const HIDE_MUTED_CHANNELS_DESCRIPTOR = msg({
 	message: 'Hide muted channels',
 	comment: 'Toggle label in community / sidebar settings that collapses muted channels from the channel list.',
-});
-export const ADD_TO_FAVORITES_DESCRIPTOR = msg({
-	message: 'Add to favorites',
-	comment: 'Action label that pins the current channel, DM, or attachment to the favorites list.',
-});
-export const REMOVE_FROM_FAVORITES_DESCRIPTOR = msg({
-	message: 'Remove from favorites',
-	comment: 'Action label that unpins the current channel, DM, or attachment from the favorites list.',
 });
 export const NOTIFICATION_SETTINGS_DESCRIPTOR = msg({
 	message: 'Notification settings',
@@ -681,12 +673,12 @@ export const REPLY_DESCRIPTOR = msg({
 	comment: 'Generic action label that opens the reply composer for a message.',
 });
 export const REMOVED_FROM_FAVORITES_TOAST_DESCRIPTOR = msg({
-	message: 'Removed from favorites',
-	comment: 'Toast confirming an item was removed from the favorites list.',
+	message: 'Removed from Favorite channels',
+	comment: 'Toast confirming a channel, DM or group DM was removed from the Favorite channels list.',
 });
 export const ADDED_TO_FAVORITES_TOAST_DESCRIPTOR = msg({
-	message: 'Added to favorites',
-	comment: 'Toast confirming an item was added to the favorites list.',
+	message: 'Added to Favorite channels',
+	comment: 'Toast confirming a channel, DM or group DM was added to the Favorite channels list.',
 });
 export const ZOOM_OUT_DESCRIPTOR = msg({
 	message: 'Zoom out',
@@ -758,16 +750,16 @@ export const INVITES_DESCRIPTOR = msg({
 	comment: 'Generic section / tab label for the invites list.',
 });
 export const MUTE_FAVORITES_DESCRIPTOR = msg({
-	message: 'Mute favorites',
-	comment: 'Action label that mutes notifications for the favourites pseudo-guild.',
+	message: 'Mute Favorite channels',
+	comment: 'Action label that mutes notifications for every channel in the Favorite channels list.',
 });
 export const UNMUTE_FAVORITES_DESCRIPTOR = msg({
-	message: 'Unmute favorites',
-	comment: 'Action label that unmutes notifications for the favourites pseudo-guild.',
+	message: 'Unmute Favorite channels',
+	comment: 'Action label that unmutes notifications for every channel in the Favorite channels list.',
 });
 export const HIDE_FAVORITES_DESCRIPTOR = msg({
-	message: 'Hide favorites',
-	comment: 'Toggle / action label that collapses or hides the favorites section.',
+	message: 'Hide Favorite channels',
+	comment: 'Action label that hides the Favorite channels list and its buttons and menu items everywhere in the app.',
 });
 export const FAILED_TO_SEND_INVITE_DESCRIPTOR = msg({
 	message: "Couldn't send invite. Try again.",
@@ -848,14 +840,6 @@ export const APP_ZOOM_LEVEL_DESCRIPTOR = msg({
 export const ENABLE_NOTIFICATIONS_DESCRIPTOR = msg({
 	message: 'Enable notifications',
 	comment: 'Generic action label / toggle that turns on push or desktop notifications.',
-});
-export const CHANNEL_REMOVED_FROM_FAVORITES_DESCRIPTOR = msg({
-	message: 'Channel removed from favorites',
-	comment: 'Toast confirming a channel was removed from the favorites list.',
-});
-export const CHANNEL_ADDED_TO_FAVORITES_DESCRIPTOR = msg({
-	message: 'Channel added to favorites',
-	comment: 'Toast confirming a channel was added to the favorites list.',
 });
 export const GET_PREMIUM_DESCRIPTOR = msg({
 	message: 'Get {premiumProductName}',

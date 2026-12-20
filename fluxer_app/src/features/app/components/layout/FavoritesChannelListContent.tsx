@@ -76,8 +76,8 @@ const DIRECT_MESSAGE_ABBREVIATION_DESCRIPTOR = msg({
 });
 
 const EMPTY_FAVORITES_DESCRIPTOR = msg({
-	message: 'Empty favorites',
-	comment: 'Short label in the app layout favorites channel list content.',
+	message: 'No favorite channels yet',
+	comment: 'Empty state shown in the Favorite channels list when nothing has been added to it yet.',
 });
 type ChannelDragItem = {
 	type: typeof DragItemType.FAVORITES_CHANNEL;

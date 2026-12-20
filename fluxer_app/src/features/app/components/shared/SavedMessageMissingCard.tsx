@@ -7,9 +7,9 @@ import {useLingui} from '@lingui/react/macro';
 import {WarningCircleIcon} from '@phosphor-icons/react';
 
 const YOU_LOST_ACCESS_TO_THIS_SAVED_MESSAGE_REMOVE_DESCRIPTOR = msg({
-	message: 'You lost access to this saved message. Remove?',
+	message: 'You lost access to this bookmarked message. Remove the bookmark?',
 	comment:
-		'Saved-messages card prompt shown when the user no longer has access to a saved message and is offered to remove it.',
+		'Shown on a bookmark when the person no longer has access to the bookmarked message, with an option to remove the bookmark.',
 });
 const REMOVE_DESCRIPTOR = msg({
 	message: 'Remove',

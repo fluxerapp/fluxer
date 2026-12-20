@@ -16,7 +16,7 @@ import {
 	runBookmarkAction,
 } from '@app/features/favorites/components/BookmarkCard';
 import {
-	BOOKMARK_MESSAGES_TO_SAVE_THEM_DESCRIPTOR,
+	BOOKMARK_A_MESSAGE_TO_FIND_IT_DESCRIPTOR,
 	COULD_NOT_LOAD_BOOKMARKS_DESCRIPTOR,
 	END_OF_BOOKMARKS_TEXT_DESCRIPTOR,
 	END_OF_BOOKMARKS_TITLE_DESCRIPTOR,
@@ -241,7 +241,7 @@ export const BookmarksList = observer(({mobile, page = false, onJump}: Bookmarks
 			<StateMessage
 				icon={BookmarkSimpleIcon}
 				title={i18n._(NO_BOOKMARKS_YET_DESCRIPTOR)}
-				description={i18n._(BOOKMARK_MESSAGES_TO_SAVE_THEM_DESCRIPTOR)}
+				description={i18n._(BOOKMARK_A_MESSAGE_TO_FIND_IT_DESCRIPTOR)}
 				data-flx="favorites.bookmarks-list.empty"
 			/>
 		);

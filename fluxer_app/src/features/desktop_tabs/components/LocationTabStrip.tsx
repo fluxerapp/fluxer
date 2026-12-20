@@ -125,8 +125,8 @@ const TAB_WITH_UNREAD_DESCRIPTOR = msg({
 });
 
 const FAVORITES_DESCRIPTOR = msg({
-	message: 'Favorites',
-	comment: 'Desktop tabs. Label of a tab showing favorites.',
+	message: 'Favorite channels',
+	comment: 'Desktop tabs. Label of a tab showing the Favorite channels list.',
 });
 const EXPLORE_DESCRIPTOR = msg({
 	message: 'Explore',
