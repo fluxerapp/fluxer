@@ -4442,7 +4442,7 @@ msgstr "Add a friend to get started."
 #. Shown in the empty Favorite GIFs view of the GIF picker.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
 msgid "Add a GIF to Favorites to see it here."
-msgstr ""
+msgstr "Add a GIF to Favourites to see it here."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -5090,7 +5090,7 @@ msgstr "Add to Favourites"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Add to Favorites button"
-msgstr ""
+msgstr "Add to Favourites button"
 
 #. Desktop tabs. Tab menu item that opens a list of existing tab groups to move the tab into.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -5212,7 +5212,7 @@ msgstr "Added to bookmarks"
 #. Toast confirming a channel, DM or group DM was added to the Favorite channels list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Added to Favorite channels"
-msgstr ""
+msgstr "Added to Favourite channels"
 
 #. Toast shown after adding something to Favorites. Followed by an Open action.
 #: src/features/favorites/commands/FavoriteItemCommands.tsx
@@ -13511,7 +13511,7 @@ msgstr "Create emoji & stickers"
 #. Accessible label for the form that creates a category in the Favorite channels list.
 #: src/features/expressions/components/modals/CreateFavoriteCategoryModal.tsx
 msgid "Create Favorite channels category form"
-msgstr ""
+msgstr "Create Favourite channels category form"
 
 #. Accessible label for the create-from-template form element. Used by assistive tech only.
 #: src/features/guild/components/modals/add_guild_modal/shared.ts
@@ -18652,7 +18652,7 @@ msgstr "Favourites"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Favorites autocomplete"
-msgstr ""
+msgstr "Favourites autocomplete"
 
 #. Tooltip and accessible label of the menu button next to the Favorites search box.
 #: src/features/favorites/components/FavoritesMessages.ts
@@ -19036,8 +19036,8 @@ msgstr "Fluxer can't read this folder."
 
 #. Description of the switch that keeps copies of favorites on this computer.
 #: src/features/favorites/components/FavoritesSettings.tsx
-msgid "Fluxer copies every favorite into a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
-msgstr ""
+msgid "Fluxer copies every favorite into a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from its copy in that folder."
+msgstr "Fluxer copies every favourite into a folder you choose and updates the folder when you add or remove favourites. If the original file of a favourite is no longer available, you can restore it from its copy in that folder."
 
 #. Problem shown at the top of the quick CSS editor when the whole sheet was left out.
 #: src/features/theme_settings/editor/CssLint.ts
@@ -21052,7 +21052,7 @@ msgstr "Hide expiration footnotes"
 #. Action label that hides the Favorite channels list and its buttons and menu items everywhere in the app.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Hide Favorite channels"
-msgstr ""
+msgstr "Hide Favourite channels"
 
 #. Button in the forum header that collapses the post guidelines.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -26638,7 +26638,7 @@ msgstr "Mute entrance sound"
 #. Action label that mutes notifications for every channel in the Favorite channels list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Mute Favorite channels"
-msgstr ""
+msgstr "Mute Favourite channels"
 
 #. Settings search entry label. Names the settings search entry in the settings UI.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -27538,7 +27538,7 @@ msgstr "No favourite {gifProviderName} GIFs"
 #. Empty state shown in the Favorite channels list when nothing has been added to it yet.
 #: src/features/app/components/layout/FavoritesChannelListContent.tsx
 msgid "No favorite channels yet"
-msgstr ""
+msgstr "No favourite channels yet"
 
 #. Empty-state text in the channel and chat gif picker view.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
@@ -29289,7 +29289,7 @@ msgstr "Open event sink"
 #. Accessible label of the button in the Favorite channels header that opens its menu.
 #: src/features/app/components/layout/FavoritesGuildHeader.tsx
 msgid "Open Favorite channels menu"
-msgstr ""
+msgstr "Open Favourite channels menu"
 
 #. Shown next to the keyboard shortcut that opens the Favorites tab.
 #: src/features/favorites/components/FavoritesMessages.ts
@@ -33334,7 +33334,7 @@ msgstr "Removed from bookmarks"
 #. Toast confirming a channel, DM or group DM was removed from the Favorite channels list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Removed from Favorite channels"
-msgstr ""
+msgstr "Removed from Favourite channels"
 
 #. Toast shown after an item was removed from Favorites. Followed by an Undo action.
 #: src/features/favorites/commands/FavoriteItemCommands.tsx
@@ -37403,7 +37403,7 @@ msgstr "Show activity on other accounts"
 #. Toggle label for showing the Add to Favorites button on images, GIFs and videos in messages.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
 msgid "Show Add to Favorites button on media"
-msgstr ""
+msgstr "Show Add to Favourites button on media"
 
 #. Button on the stage card at the top of the channel list right after you hid it. Brings the card back. The card closes on your next click elsewhere.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -37564,12 +37564,12 @@ msgstr "Show emoji reactions on messages"
 #. Toggle label and settings search entry for showing the Favorite channels list in the community list and its buttons and menu items.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Show Favorite channels"
-msgstr ""
+msgstr "Show Favourite channels"
 
 #. Settings search entry description. One-line summary of what the setting controls.
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
 msgid "Show Favorite channels in the community list and menus"
-msgstr ""
+msgstr "Show Favourite channels in the community list and menus"
 
 #. Switch that shows the Favorites button next to the message box.
 #. Switch that shows the Favorites button next to the message box.
@@ -42416,7 +42416,7 @@ msgstr "This handoff code has expired. Generate a new one to continue."
 
 #: src/features/messaging/commands/FavoritesCommands.tsx
 msgid "This hides the Favorite channels list and its buttons and menu items everywhere. Your favorite channels aren't removed, and you can turn this back on in <0>{favoritesSettingsPath}</0>."
-msgstr ""
+msgstr "This hides the Favourite channels list and its buttons and menu items everywhere. Your favourite channels aren't removed, and you can turn this back on in <0>{favoritesSettingsPath}</0>."
 
 #. Error on a branding image field in the setup wizard when the image was uploaded but loading it from the server failed. "Continue" is the label of the button that saves the step.
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
@@ -45006,7 +45006,7 @@ msgstr "Unmute DMs"
 #. Action label that unmutes notifications for every channel in the Favorite channels list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Unmute Favorite channels"
-msgstr ""
+msgstr "Unmute Favourite channels"
 
 #. Short label in the app layout user area.
 #. Tray menu item shown while in a voice call. Unmutes the local microphone.
@@ -47842,7 +47842,7 @@ msgstr "Welcome to <0>{displayName}</0>. Add friends to get the group going."
 
 #: src/features/expressions/components/FavoritesWelcomeSection.tsx
 msgid "Welcome to Favorite channels"
-msgstr ""
+msgstr "Welcome to Favourite channels"
 
 #. Randomly selected welcome message that appears as a system message when a user joins a community. Plural placeholder is the new member username. Tone is friendly and warm; keep variety across these strings.
 #: src/features/messaging/utils/SystemMessageUtils.tsx

@@ -74,7 +74,7 @@ const KEEP_COPIES_DESCRIPTOR = msg({
 });
 const KEEP_COPIES_TEXT_DESCRIPTOR = msg({
 	message:
-		'Fluxer copies every favorite into a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy.',
+		'Fluxer copies every favorite into a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from its copy in that folder.',
 	comment: 'Description of the switch that keeps copies of favorites on this computer.',
 });
 const TURNED_OFF_DESCRIPTOR = msg({
