@@ -85,7 +85,7 @@ export const YouPage = observer(({onAvatarClick}: YouPageProps) => {
 			<div className={styles.container} data-flx="app.you-page.container">
 				<Scroller key="you-page-scroller" data-flx="app.you-page.scroller">
 					<div
-						style={{paddingBottom: 'calc(60px + env(safe-area-inset-bottom, 0px) + 1rem)'}}
+						style={{paddingBottom: 'calc(var(--mobile-bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 1rem)'}}
 						data-flx="app.you-page.div"
 					>
 						<div ref={bannerHoverRef} className={styles.banner} data-flx="app.you-page.banner">

@@ -4,6 +4,7 @@ import styles from '@app/features/app/components/layout/NativeDownloads.module.c
 import DownloadsStore, {isDownloadInProgress} from '@app/features/app/state/DownloadsStore';
 import {formatNumber} from '@app/features/i18n/utils/IntlCache';
 import {formatFileSize} from '@app/features/messaging/utils/FileUtils';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import FocusRingScope from '@app/features/ui/focus_ring/FocusRingScope';
 import {usePopout} from '@app/features/ui/hooks/usePopout';
@@ -178,7 +179,11 @@ export const NativeDownloads: React.FC = observer(() => {
 														aria-label={i18n._(SHOW_IN_FOLDER_DESCRIPTOR)}
 														data-flx="app.native-downloads.cancel-or-dismiss.reveal.button"
 													>
-														<FolderOpenIcon size={20} weight="bold" data-flx="app.native-downloads.folder-open-icon" />
+														<FolderOpenIcon
+															size={remFromPx(20)}
+															weight="bold"
+															data-flx="app.native-downloads.folder-open-icon"
+														/>
 													</button>
 												</FocusRing>
 											)}
@@ -192,7 +197,7 @@ export const NativeDownloads: React.FC = observer(() => {
 													}
 													data-flx="app.native-downloads.cancel-or-dismiss.button"
 												>
-													<XIcon size={20} weight="bold" data-flx="app.native-downloads.x-icon" />
+													<XIcon size={remFromPx(20)} weight="bold" data-flx="app.native-downloads.x-icon" />
 												</button>
 											</FocusRing>
 										</div>

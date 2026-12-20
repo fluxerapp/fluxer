@@ -5,6 +5,7 @@ import {resolveModalBackdropMotionSpec, resolveModalMotionSpec} from '@app/featu
 import {useModalResizePin, useWindowLiveResize} from '@app/features/app/components/dialogs/useModalResizePin';
 import {useModalBackHandler} from '@app/features/app/hooks/useModalBackHandler';
 import {CLOSE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import * as PopoutCommands from '@app/features/ui/commands/PopoutCommands';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
@@ -345,7 +346,7 @@ export const Header = React.forwardRef<HTMLDivElement, HeaderProps>(
 								onClick={handleClose}
 								data-flx="app.modal.header.button.close"
 							>
-								<XIcon weight="bold" width={24} height={24} data-flx="app.modal.header.x-icon" />
+								<XIcon weight="bold" width={remFromPx(24)} height={remFromPx(24)} data-flx="app.modal.header.x-icon" />
 							</button>
 						</FocusRing>
 					)}
@@ -462,7 +463,12 @@ export const InsetCloseButton = React.forwardRef<HTMLButtonElement, InsetCloseBu
 						data-flx="app.modal.inset-close-button.inset-close-button"
 						{...props}
 					>
-						<XIcon weight="bold" width={22} height={22} data-flx="app.modal.inset-close-button.x-icon" />
+						<XIcon
+							weight="bold"
+							width={remFromPx(22)}
+							height={remFromPx(22)}
+							data-flx="app.modal.inset-close-button.x-icon"
+						/>
 					</button>
 				</FocusRing>
 			</div>

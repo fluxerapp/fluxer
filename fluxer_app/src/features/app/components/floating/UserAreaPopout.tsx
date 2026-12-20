@@ -163,7 +163,7 @@ const StatusMenu = observer(({onSelectStatus, onClose}: StatusMenuProps) => {
 							</div>
 							{hasExpiryOptions && (
 								<CaretRightIcon
-									size={14}
+									size={remFromPx(14)}
 									weight="bold"
 									className={styles.statusMenuChevron}
 									data-flx="app.floating.user-area-popout.status-menu.status-menu-chevron"
@@ -266,7 +266,7 @@ const ActionButton = React.forwardRef<HTMLButtonElement, ActionButtonProps>(
 				</div>
 				{chevron && (
 					<CaretRightIcon
-						size={14}
+						size={remFromPx(14)}
 						weight="bold"
 						className={styles.actionChevron}
 						aria-hidden="true"

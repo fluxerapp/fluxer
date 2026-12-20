@@ -3,6 +3,7 @@
 import styles from '@app/features/app/components/setup/SelfHostedSetupWizardGate.module.css';
 import type {updateInstanceConfig} from '@app/features/app/components/setup/SetupWizardClient';
 import {StepError, StepHeader} from '@app/features/app/components/setup/SetupWizardSteps';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import {Input} from '@app/features/ui/components/form/FormInput';
 import {msg} from '@lingui/core/macro';
@@ -97,7 +98,7 @@ const ServiceKeyField = ({
 					</span>
 					<span className={styles.success} data-flx="app.setup.setup-wizard-steps.service-key-field.success">
 						<CheckCircleIcon
-							size={18}
+							size={remFromPx(18)}
 							weight="fill"
 							aria-hidden="true"
 							data-flx="app.setup.setup-wizard-steps.service-key-field.check-circle-icon"

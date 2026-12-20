@@ -97,7 +97,7 @@ export function InstancePickerRows({
 						<MenuItem
 							icon={
 								<ShieldSlashIcon
-									size={20}
+									size={remFromPx(20)}
 									weight="fill"
 									data-flx="auth.flow.instance-selector.instance-picker-rows.handle-known-instance-context-menu.shield-slash-icon"
 								/>
@@ -112,7 +112,7 @@ export function InstancePickerRows({
 						danger
 						icon={
 							<TrashIcon
-								size={20}
+								size={remFromPx(20)}
 								data-flx="auth.flow.instance-selector.instance-picker-rows.handle-known-instance-context-menu.trash-icon"
 							/>
 						}
