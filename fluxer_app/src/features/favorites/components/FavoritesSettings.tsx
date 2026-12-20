@@ -39,6 +39,7 @@ import {favoriteFileSize} from '@app/features/favorites/utils/FavoriteFileSize';
 import {FavoritesTransfer} from '@app/features/favorites/utils/FavoritesFiles';
 import {CANCEL_DESCRIPTOR, TRY_AGAIN_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {openExternalUrlWithWarning} from '@app/features/messaging/utils/ExternalLinkUtils';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
@@ -547,7 +548,7 @@ const FavoritesSettingsSections = observer(() => {
 						onClick={() => openExternalUrlWithWarning(helpUrl)}
 						data-flx="favorites.settings.footer.help"
 					>
-						<QuestionIcon weight="fill" size={16} data-flx="favorites.settings.footer.help-icon" />
+						<QuestionIcon weight="fill" size={remFromPx(16)} data-flx="favorites.settings.footer.help-icon" />
 						{i18n._(HOW_FAVORITES_WORKS_DESCRIPTOR)}
 					</button>
 				</div>
