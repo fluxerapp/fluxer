@@ -426,7 +426,7 @@ export const Tooltip = observer(
 				const titlebarInset = overflowBoundary ? 0 : getTitlebarInset(target);
 				const edgePadding = appZoomPx(TOOLTIP_EDGE_PADDING_PX, target.ownerDocument);
 				const middleware = [
-					offset(appZoomPx(padding, target.ownerDocument) + nudge),
+					offset(appZoomPx(padding + nudge, target.ownerDocument)),
 					flip({...boundaryOptions, padding: {top: titlebarInset}}),
 					shift({
 						...boundaryOptions,

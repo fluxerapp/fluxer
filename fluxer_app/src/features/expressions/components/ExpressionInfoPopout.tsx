@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {
 	EXPRESSION_TOOLTIP_DELAY_MS,
 	EXPRESSION_TOOLTIP_NUDGE_PX,
 } from '@app/features/expressions/utils/ExpressionPreviewConstants';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {Popout} from '@app/features/ui/popover/PopoverPopout';
-import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useCallback, useMemo} from 'react';
+import {useCallback} from 'react';
 
 const CLICKABLE_ANCESTOR_SELECTOR = 'a, button, [role="button"], [role="link"]';
 
@@ -25,8 +23,6 @@ export const ExpressionInfoPopout = observer(function ExpressionInfoPopout({
 	renderTooltip,
 	renderCard,
 }: ExpressionInfoPopoutProps): React.ReactElement {
-	const zoomLevel = Accessibility.zoomLevel;
-	const tooltipNudge = useMemo(() => appZoomPx(EXPRESSION_TOOLTIP_NUDGE_PX), [zoomLevel]);
 	const shouldOpenOnClick = useCallback((event: React.MouseEvent<HTMLElement>) => {
 		if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
 			return false;
@@ -43,7 +39,7 @@ export const ExpressionInfoPopout = observer(function ExpressionInfoPopout({
 			tooltip={renderTooltip}
 			tooltipPosition="top"
 			tooltipDelay={EXPRESSION_TOOLTIP_DELAY_MS}
-			tooltipNudge={tooltipNudge}
+			tooltipNudge={EXPRESSION_TOOLTIP_NUDGE_PX}
 			render={renderCard}
 			shouldOpenOnClick={shouldOpenOnClick}
 			data-flx="expressions.expression-info-popout.popout"
