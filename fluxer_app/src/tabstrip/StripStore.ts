@@ -184,7 +184,9 @@ export class StripStore {
 		this.model = new TabStripModel({
 			maxTabs: DESKTOP_TABS_MAX_GLOBAL_TABS,
 			navigate: () => this.showActive(),
-			isConversation: (tab) => (this.descriptors.get(tab.id) ?? this.cached.get(tab.id))?.conversation === true,
+			isConversation: (tab) =>
+				api.showSplitDrop !== undefined &&
+				(this.descriptors.get(tab.id) ?? this.cached.get(tab.id))?.conversation === true,
 			locationTabsActive: () => true,
 		});
 		makeAutoObservable<
@@ -337,7 +339,7 @@ export class StripStore {
 
 	private sendSplitDrop(side: SplitSide | null): void {
 		const accountRef = side === null ? this.splitDropAccount : (this.model.activeTab?.accountRef ?? null);
-		if (accountRef !== null) this.api.showSplitDrop(accountRef, side);
+		if (accountRef !== null) this.api.showSplitDrop?.(accountRef, side);
 		this.splitDropAccount = side === null ? null : accountRef;
 	}
 
@@ -549,11 +551,14 @@ export class StripStore {
 			}
 		}
 		const kept = new Set(tabs.map((tab) => tab.id));
+		const focusedSplit = legacy.lastFocused === null ? null : (migrated.get(legacy.lastFocused)?.split ?? null);
+		const pairIn = (split: StoredTabSet['split'], ids: ReadonlySet<string>) =>
+			split !== null && ids.has(split.leftId) && ids.has(split.rightId) ? split : null;
 		const focused = legacy.lastFocused === null ? undefined : this.lastActiveByAccount.get(legacy.lastFocused);
 		this.model.load({
 			tabs,
 			groups,
-			split: stored.split !== null && kept.has(stored.split.leftId) ? stored.split : null,
+			split: pairIn(focusedSplit, kept) ?? pairIn(stored.split, unchanged),
 			activeId: stored.activeId !== null && kept.has(stored.activeId) ? stored.activeId : (focused ?? null),
 		});
 		if (isDesktopTabsNewTabTarget(data.newTabTarget)) this.model.setNewTabTarget(data.newTabTarget);

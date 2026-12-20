@@ -633,7 +633,7 @@ export interface DesktopStripAPI {
 	downloadAction: (action: DesktopStripDownloadAction, id: string | null) => void;
 	setTabList: (accountRef: string, list: DesktopTabsTabList) => void;
 	openQuickSwitcher: (accountRef: string) => void;
-	showSplitDrop: (accountRef: string, side: DesktopTabsSplitPair['focus'] | null) => void;
+	showSplitDrop?: (accountRef: string, side: DesktopTabsSplitPair['focus'] | null) => void;
 	reportLoadFailed: () => void;
 	reportCapReached: () => void;
 }

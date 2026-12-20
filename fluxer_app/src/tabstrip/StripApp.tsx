@@ -817,11 +817,13 @@ export const StripApp = observer(function StripApp({
 		partnerId,
 	]);
 	useLayoutEffect(() => {
-		if (activeId === null) return;
-		tabsRef.current
-			?.querySelector(`[data-tab-id="${CSS.escape(activeId)}"]`)
-			?.scrollIntoView({block: 'nearest', inline: 'nearest'});
-	}, [activeId, layout]);
+		const tablist = tabsRef.current;
+		if (activeId === null || tablist === null) return;
+		const pair = anchorId === null || partnerId === null ? [] : [anchorId, partnerId];
+		for (const id of [...pair.filter((tabId) => tabId !== activeId), activeId]) {
+			tablist.querySelector(`[data-tab-id="${CSS.escape(id)}"]`)?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+		}
+	}, [activeId, anchorId, partnerId, layout]);
 	const labelled = labelledWithPartner(tabs, anchorId, partnerId, layout, (kept, id, fit) =>
 		keptLabelled(kept, id, fit, labelledRef.current),
 	);

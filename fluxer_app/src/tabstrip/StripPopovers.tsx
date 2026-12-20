@@ -199,6 +199,7 @@ function splitEntries(store: StripStore, tab: LocationTab): Array<StripMenuEntry
 		});
 	}
 	if (split !== null && (split.leftId === tab.id || split.rightId === tab.id)) {
+		if (entries.length > 0) entries.push('separator');
 		if (model.canReverseSplit()) {
 			entries.push({
 				id: 'reverseSplit',

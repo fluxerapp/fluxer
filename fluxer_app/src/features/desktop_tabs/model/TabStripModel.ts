@@ -315,7 +315,6 @@ export class TabStripModel {
 	adopt(id: string): void {
 		if (!this.tabs.some((tab) => tab.id === id)) return;
 		this.activeId = id;
-		this.splitFocus = 'left';
 	}
 
 	setTabRoute(id: string, route: string): void {
