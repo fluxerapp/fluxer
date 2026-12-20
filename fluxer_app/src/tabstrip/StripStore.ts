@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {fixedNamedRoute, fixedRouteLabels} from '@app/features/desktop_tabs/model/NamedTabRoutes';
+import {fixedNamedRoute, fixedRouteLabels, routePath} from '@app/features/desktop_tabs/model/NamedTabRoutes';
 import {
 	type LocationTab,
 	readStoredTabSet,
@@ -9,6 +9,7 @@ import {
 	TabStripModel,
 } from '@app/features/desktop_tabs/model/TabStripModel';
 import {activateStripLocale} from '@app/tabstrip/StripCatalogs';
+import {UNNAMED_CHANNEL_DESCRIPTOR, UNNAMED_DM_DESCRIPTOR} from '@app/tabstrip/StripMessages';
 import {
 	DESKTOP_STRIP_BLOB_MAX_BYTES,
 	DESKTOP_TABS_MAX_GLOBAL_TABS,
@@ -73,6 +74,14 @@ function parseJson(value: string): unknown {
 	} catch {
 		return null;
 	}
+}
+
+function unnamedLook(route: string): TabLook {
+	const [, root, scope, id] = routePath(route).split('/');
+	if (root === 'channels' && scope === '@me' && id !== undefined && id !== '') {
+		return {label: i18n._(UNNAMED_DM_DESCRIPTOR), iconKind: 'dm', iconUrl: null};
+	}
+	return {label: i18n._(UNNAMED_CHANNEL_DESCRIPTOR), iconKind: 'fallback', iconUrl: null};
 }
 
 function byteLength(value: string): number {
@@ -158,8 +167,8 @@ export class StripStore {
 			),
 			reaction(
 				() => {
-					const id = this.model.activeId;
-					return this.loaded && id !== null && this.model.canClose(id, {evenIfPinned: false});
+					const tab = this.model.activeTab;
+					return this.loaded && tab !== null && this.isShown(tab) && this.model.canClose(tab.id, {evenIfPinned: false});
 				},
 				(closable) => this.api.reportClosable(closable),
 				{fireImmediately: true},
@@ -202,8 +211,7 @@ export class StripStore {
 		if (look !== undefined) return look;
 		const named = fixedNamedRoute(tab.route, fixedRouteLabels(i18n));
 		if (named !== null) return {label: named.label, iconKind: named.kind, iconUrl: null};
-		const account = this.account(tab.accountRef);
-		return {label: account?.displayName || account?.username || '', iconKind: 'fallback', iconUrl: null};
+		return unnamedLook(tab.route);
 	}
 
 	selectTab(id: string): void {
@@ -259,6 +267,10 @@ export class StripStore {
 			return;
 		}
 		const legacy = await this.api.readLegacy();
+		if (legacy.sets.some((set) => set.readFailed)) {
+			window.setTimeout(() => void this.load(), LOAD_RETRY_MS);
+			return;
+		}
 		runInAction(() => this.migrate(legacy));
 		this.finishLoad();
 	}
@@ -302,7 +314,7 @@ export class StripStore {
 		let activeId: string | null = null;
 		for (const set of legacy.sets) {
 			if (!signedIn.has(set.accountRef)) continue;
-			const parsed = set.readFailed || set.value === null ? null : parseJson(set.value);
+			const parsed = set.value === null ? null : parseJson(set.value);
 			const stored = readStoredTabSet(parsed, DESKTOP_TABS_MAX_LOCATION_TABS, () => set.accountRef);
 			const fresh = stored.tabs.filter((tab) => !tabs.some((existing) => existing.id === tab.id));
 			if (fresh.length === 0) {
@@ -448,9 +460,11 @@ export class StripStore {
 			case 'tabs_new':
 				this.newTab();
 				return;
-			case 'tabs_close':
-				if (activeId !== null) this.closeTab(activeId);
+			case 'tabs_close': {
+				const tab = this.model.activeTab;
+				if (tab !== null && this.isShown(tab)) this.closeTab(tab.id);
 				return;
+			}
 			case 'tabs_next':
 				this.model.cycle(1);
 				return;

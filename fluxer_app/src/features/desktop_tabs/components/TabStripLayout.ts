@@ -20,11 +20,11 @@ export interface TabLayout {
 	readonly labelledInactive: number;
 }
 
-export function layoutTabs(count: number, available: number, tabGap: number, scale: number): TabLayout {
+export function layoutTabs(count: number, available: number, tabGap: number, scale: number, labelExtra = 0): TabLayout {
 	const inactive = Math.max(0, count - 1);
-	const minWidth = TAB_MIN_WIDTH_PX * scale;
+	const minWidth = (TAB_MIN_WIDTH_PX + labelExtra) * scale;
 	const iconOnlyWidth = TAB_ICON_ONLY_WIDTH_PX * scale;
-	const spare = available - inactive * tabGap - TAB_ACTIVE_MIN_WIDTH_PX * scale;
+	const spare = available - inactive * tabGap - (TAB_ACTIVE_MIN_WIDTH_PX + labelExtra) * scale;
 	if (inactive * minWidth <= spare) return {fit: 'full', labelledInactive: inactive};
 	const labelCost = minWidth - iconOnlyWidth;
 	const labelled = Math.floor((spare - inactive * iconOnlyWidth) / labelCost);

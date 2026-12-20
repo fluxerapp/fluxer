@@ -797,6 +797,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 			accounts: () => this.stripAccounts(),
 			theme: () => this.theme(),
 			railVisible: () => this.railVisible(),
+			uiScale: () => this.frame?.uiScale ?? 1,
 			hostWindow: () => this.window,
 			show: (request) => this.showFromStrip(request),
 			front: () => this.stripFront(),
@@ -864,7 +865,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 
 	private saveStripBlob(blob: string): void {
 		if (this.handingBack || this.leftGlobalStrip) return;
-		if (this.stripLoadFailed) {
+		if (this.stripLoadFailed || this.legacyReadFailed.size > 0) {
 			log.warn('Refused to save the tab strip before it read the saved one');
 			return;
 		}
@@ -1413,7 +1414,13 @@ export class AccountViewRegistry implements TabsViewLookup {
 		const entry = this.byContentsId.get(contents.id);
 		if (entry === undefined || entry.removed) return;
 		entry.uiScale = scale;
-		if (entry === this.active) this.frame?.setUiScale(entry.uiScale);
+		if (entry === this.active) this.applyUiScale(entry.uiScale);
+	}
+
+	private applyUiScale(scale: number): void {
+		if (this.frame === null || this.frame.uiScale === scale) return;
+		this.frame.setUiScale(scale);
+		this.strip?.publish();
 	}
 
 	public reportLastRoute(contents: Electron.WebContents, routePath: string): void {
@@ -1632,16 +1639,12 @@ export class AccountViewRegistry implements TabsViewLookup {
 			this.loadEntry(entry);
 		}
 		this.syncRail();
-		this.frame.setUiScale(entry.uiScale);
+		this.applyUiScale(entry.uiScale);
 		this.frame.show(entry.view, entry.phase === 'crashed', options.painted ?? null);
 		if (entry.kind === 'bound') {
 			this.persist();
 			this.syncHandback(false);
-			if (options.fromStrip !== true && previous !== entry && this.strip !== null) {
-				this.stripFocus += 1;
-				this.awaitStripShow(entry);
-				this.strip.accountFocused({accountRef: accountRefFor(entry.accountKey as string), focus: this.stripFocus});
-			}
+			if (options.fromStrip !== true && previous !== entry) this.requestStripShow(entry);
 		}
 		this.strip?.publishDownloads();
 		this.applyActiveTheme();
@@ -1703,6 +1706,14 @@ export class AccountViewRegistry implements TabsViewLookup {
 			}
 			contents.send(DESKTOP_TABS_CHANNELS.layout, this.layoutState());
 			if (entry.stripTabList !== null) contents.send(DESKTOP_TABS_CHANNELS.tabList, entry.stripTabList);
+			if (
+				entry === this.active &&
+				entry.kind === 'bound' &&
+				entry.stripShowWait === null &&
+				!entry.deferredDeliveries.some((delivery) => delivery.show)
+			) {
+				this.requestStripShow(entry);
+			}
 			this.flushDeliveries(entry, contents);
 		});
 		contents.on('did-fail-load', (_event, errorCode, _errorDescription, _validatedURL, isMainFrame) => {
@@ -2243,6 +2254,13 @@ export class AccountViewRegistry implements TabsViewLookup {
 		const deliveries = entry.deferredDeliveries;
 		entry.deferredDeliveries = [];
 		for (const delivery of deliveries) delivery.deliver(contents);
+	}
+
+	private requestStripShow(entry: AccountEntry): void {
+		if (this.strip === null) return;
+		this.stripFocus += 1;
+		this.awaitStripShow(entry);
+		this.strip.accountFocused({accountRef: accountRefFor(entry.accountKey as string), focus: this.stripFocus});
 	}
 
 	private awaitStripShow(entry: AccountEntry): void {

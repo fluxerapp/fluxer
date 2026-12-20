@@ -65,11 +65,11 @@
 }
 
 .macBesideRail {
-	padding-inline-start: 22px;
+	padding-inline-start: max(12px, calc(78px / var(--ui-scale, 1) - 56px));
 }
 
 .macInset {
-	padding-inline-start: 78px;
+	padding-inline-start: calc(78px / var(--ui-scale, 1));
 }
 
 .navGroup {
@@ -184,6 +184,14 @@
 	--tab-layer: linear-gradient(var(--strip-selected), var(--strip-selected));
 	min-width: 128px;
 	color: var(--strip-text);
+}
+
+.tab.tabBadged {
+	min-width: 128px;
+}
+
+.tab.tabBadged.tabActive {
+	min-width: 160px;
 }
 
 .tab.tabIconOnly {
@@ -367,11 +375,12 @@
 }
 
 .tabBadged .cornerMark {
-	inset-inline: 6px auto;
+	top: 3px;
+	inset-inline-end: 4px;
 }
 
-.tabBadged .cornerCount {
-	inset-inline: 2px auto;
+.cornerMarkMention {
+	background: var(--strip-text);
 }
 
 .voice {

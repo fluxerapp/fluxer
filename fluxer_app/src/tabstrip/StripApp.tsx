@@ -27,10 +27,13 @@ import {FluxerIconMark} from '@app/features/ui/components/icons/FluxerIconMark';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import FocusRingManager from '@app/features/ui/focus_ring/FocusRingManager';
 import FocusRingScope from '@app/features/ui/focus_ring/FocusRingScope';
+import {ArrowLeftIcon, ArrowRightIcon} from '@app/features/ui/icons/DirectionalIcons';
 import styles from '@app/tabstrip/StripApp.module.css';
 import {
 	CANCEL_SIGN_IN_DESCRIPTOR,
 	GROUP_LABEL_DESCRIPTOR,
+	TAB_ACCOUNT_CRASHED_DESCRIPTOR,
+	TAB_ACCOUNT_NOT_LOADED_DESCRIPTOR,
 	TAB_CAP_TOOLTIP_DESCRIPTOR,
 	TAB_OF_ACCOUNT_DESCRIPTOR,
 } from '@app/tabstrip/StripMessages';
@@ -45,16 +48,7 @@ import {
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {NATIVE_TITLEBAR_CONTROL_ICON_PATH} from '@fluxer/desktop_ipc/src/NativeTitlebarShell';
 import {i18n} from '@lingui/core';
-import {
-	ArrowLeftIcon,
-	ArrowRightIcon,
-	CaretDownIcon,
-	PlusIcon,
-	PushPinIcon,
-	SignInIcon,
-	SpeakerHighIcon,
-	XIcon,
-} from '@phosphor-icons/react';
+import {CaretDownIcon, PlusIcon, PushPinIcon, SignInIcon, SpeakerHighIcon, XIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
@@ -63,6 +57,7 @@ import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 const VOICE_TICK_MS = 1000;
 const MAX_MENTION_COUNT = 99;
 const MAX_CORNER_MENTION_COUNT = 9;
+const BADGED_LABEL_EXTRA_PX = 32;
 const STRIP_FOCUS_SELECTOR = '[role="tab"]';
 
 function fill(template: string, values: Readonly<Record<string, string>>): string {
@@ -187,10 +182,12 @@ const StripTab = observer(function StripTab({store, tab, position, iconOnly}: St
 		voiceSince !== null
 			? i18n._(TAB_IN_CALL_DESCRIPTOR, {label: stateName ?? isolateBidi(withAccount)})
 			: (stateName ?? withAccount);
-	let accountState: string | null = null;
-	if (account?.state === 'unloaded') accountState = state.labels.notLoaded;
-	else if (account?.state === 'crashed') accountState = state.labels.crashed;
-	const accessibleName = accountState === null ? baseName : `${baseName}, ${accountState}`;
+	let accessibleName = baseName;
+	if (account?.state === 'unloaded') {
+		accessibleName = i18n._(TAB_ACCOUNT_NOT_LOADED_DESCRIPTOR, {label: isolateBidi(baseName)});
+	} else if (account?.state === 'crashed') {
+		accessibleName = i18n._(TAB_ACCOUNT_CRASHED_DESCRIPTOR, {label: isolateBidi(baseName)});
+	}
 	const close = () => store.closeTab(tab.id);
 	const badged = store.showsAccounts && account !== undefined;
 	return (
@@ -239,13 +236,17 @@ const StripTab = observer(function StripTab({store, tab, position, iconOnly}: St
 						/>
 					)}
 				</span>
-				{iconOnly && mentions > 0 && (
+				{iconOnly && mentions > 0 && !badged && (
 					<span className={styles.cornerCount} aria-hidden dir="ltr" data-flx="tabstrip.strip-app.tab.corner-count">
 						{mentions > MAX_CORNER_MENTION_COUNT ? `${MAX_CORNER_MENTION_COUNT}+` : mentions}
 					</span>
 				)}
-				{iconOnly && unread && (
-					<span className={styles.cornerMark} aria-hidden data-flx="tabstrip.strip-app.tab.corner-mark" />
+				{iconOnly && (unread || (mentions > 0 && badged)) && (
+					<span
+						className={clsx(styles.cornerMark, mentions > 0 && styles.cornerMarkMention)}
+						aria-hidden
+						data-flx="tabstrip.strip-app.tab.corner-mark"
+					/>
 				)}
 				<span className={styles.label} dir="auto" data-flx="tabstrip.strip-app.tab.label">
 					{look.label}
@@ -463,12 +464,14 @@ export const StripApp = observer(function StripApp({
 		.map((item) => (item.kind === 'group' ? `group:${item.group.id}:${item.group.collapsed}` : item.tab.id))
 		.join(' ');
 	const tabCount = tabs.length + (pending === undefined ? 0 : 1);
+	const badged = store.showsAccounts;
 	useEffect(() => {
 		if (state === null) return;
 		const root = document.documentElement;
 		root.dataset.theme = state.theme;
 		root.dir = state.direction;
 		root.lang = i18n.locale;
+		root.style.setProperty('--ui-scale', String(state.uiScale));
 	}, [state]);
 	useEffect(() => {
 		FocusRingManager.setRingsEnabled(false);
@@ -512,7 +515,7 @@ export const StripApp = observer(function StripApp({
 				add.getBoundingClientRect().width -
 				gap -
 				reserved;
-			const next = layoutTabs(tabCount, available, tabGap, 1);
+			const next = layoutTabs(tabCount, available, tabGap, 1, badged ? BADGED_LABEL_EXTRA_PX : 0);
 			setLayout((current) =>
 				current.fit === next.fit && current.labelledInactive === next.labelledInactive ? current : next,
 			);
@@ -526,14 +529,14 @@ export const StripApp = observer(function StripApp({
 			observer.disconnect();
 			tablist.removeEventListener('scroll', measure);
 		};
-	}, [tabCount, orderKey, state?.navigationBar, state?.windowControls]);
+	}, [tabCount, orderKey, badged, store.loaded, state?.navigationBar, state?.windowControls]);
 	useLayoutEffect(() => {
 		if (activeId === null) return;
 		tabsRef.current
 			?.querySelector(`[data-tab-id="${CSS.escape(activeId)}"]`)
 			?.scrollIntoView({block: 'nearest', inline: 'nearest'});
 	}, [activeId, layout]);
-	if (state === null || !store.loaded) {
+	if (state === null) {
 		return <div className={styles.strip} data-flx="tabstrip.strip-app.loading" />;
 	}
 	const labelled = labelledTabIds(tabs, activeId, layout);
@@ -551,96 +554,100 @@ export const StripApp = observer(function StripApp({
 			data-flx="tabstrip.strip-app.strip"
 		>
 			<FocusRingScope containerRef={rootRef} data-flx="tabstrip.strip-app.focus-ring-scope">
-				{state.navigationBar && (
-					<div className={styles.navGroup} data-flx="tabstrip.strip-app.nav">
-						<button
-							type="button"
-							tabIndex={-1}
-							className={styles.navButton}
-							disabled={!model.canGoBack()}
-							aria-label={i18n._(BACK_DESCRIPTOR)}
-							onClick={model.goBack}
-							data-flx="tabstrip.strip-app.back"
+				{store.loaded && (
+					<>
+						{state.navigationBar && (
+							<div className={styles.navGroup} data-flx="tabstrip.strip-app.nav">
+								<button
+									type="button"
+									tabIndex={-1}
+									className={styles.navButton}
+									disabled={!model.canGoBack()}
+									aria-label={i18n._(BACK_DESCRIPTOR)}
+									onClick={model.goBack}
+									data-flx="tabstrip.strip-app.back"
+								>
+									<ArrowLeftIcon size={16} weight="bold" data-flx="tabstrip.strip-app.back-icon" />
+								</button>
+								<button
+									type="button"
+									tabIndex={-1}
+									className={styles.navButton}
+									disabled={!model.canGoForward()}
+									aria-label={i18n._(FORWARD_DESCRIPTOR)}
+									onClick={model.goForward}
+									data-flx="tabstrip.strip-app.forward"
+								>
+									<ArrowRightIcon size={16} weight="bold" data-flx="tabstrip.strip-app.forward-icon" />
+								</button>
+							</div>
+						)}
+						<div
+							ref={tabsRef}
+							role="tablist"
+							aria-label={i18n._(TABS_LABEL_DESCRIPTOR)}
+							className={styles.tabs}
+							data-overflow-fade={fade}
+							onWheel={(event) => {
+								const tablist = event.currentTarget;
+								if (event.deltaX !== 0 || tablist.scrollWidth <= tablist.clientWidth) return;
+								tablist.scrollLeft += event.deltaY;
+							}}
+							onKeyDown={(event) => {
+								const rtl = state.direction === 'rtl';
+								if (event.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) moveFocus(tabsRef.current, 1);
+								else if (event.key === (rtl ? 'ArrowRight' : 'ArrowLeft')) moveFocus(tabsRef.current, -1);
+								else if (event.key === 'Home') moveFocus(tabsRef.current, 'first');
+								else if (event.key === 'End') moveFocus(tabsRef.current, 'last');
+								else if (event.key === 'Escape' || event.key === 'Tab') api.returnFocus();
+								else return;
+								event.preventDefault();
+							}}
+							data-flx="tabstrip.strip-app.tabs"
 						>
-							<ArrowLeftIcon size={16} weight="bold" data-flx="tabstrip.strip-app.back-icon" />
-						</button>
-						<button
-							type="button"
-							tabIndex={-1}
-							className={styles.navButton}
-							disabled={!model.canGoForward()}
-							aria-label={i18n._(FORWARD_DESCRIPTOR)}
-							onClick={model.goForward}
-							data-flx="tabstrip.strip-app.forward"
-						>
-							<ArrowRightIcon size={16} weight="bold" data-flx="tabstrip.strip-app.forward-icon" />
-						</button>
-					</div>
+							{items.map((item) =>
+								item.kind === 'group' ? (
+									<StripGroupChip
+										key={item.group.id}
+										store={store}
+										group={item.group}
+										data-flx="tabstrip.strip-app.group"
+									/>
+								) : (
+									<StripTab
+										key={item.tab.id}
+										store={store}
+										tab={item.tab}
+										position={tabs.indexOf(item.tab) + 1}
+										iconOnly={layout.fit === 'compact' && item.tab.id !== activeId && !labelled.has(item.tab.id)}
+										data-flx="tabstrip.strip-app.tab-item"
+									/>
+								),
+							)}
+							{pending !== undefined && (
+								<PendingTab store={store} api={api} account={pending} data-flx="tabstrip.strip-app.pending-tab" />
+							)}
+						</div>
+						<span className={styles.addSlot} data-flx="tabstrip.strip-app.add-slot">
+							<button
+								ref={addRef}
+								type="button"
+								tabIndex={-1}
+								className={styles.navButton}
+								disabled={atCap}
+								aria-label={
+									atCap
+										? i18n._(TAB_CAP_TOOLTIP_DESCRIPTOR, {count: DESKTOP_TABS_MAX_GLOBAL_TABS})
+										: i18n._(NEW_TAB_DESCRIPTOR)
+								}
+								onClick={store.newTab}
+								data-flx="tabstrip.strip-app.new-tab"
+							>
+								<PlusIcon size={16} weight="bold" data-flx="tabstrip.strip-app.new-tab-icon" />
+							</button>
+						</span>
+					</>
 				)}
-				<div
-					ref={tabsRef}
-					role="tablist"
-					aria-label={i18n._(TABS_LABEL_DESCRIPTOR)}
-					className={styles.tabs}
-					data-overflow-fade={fade}
-					onWheel={(event) => {
-						const tablist = event.currentTarget;
-						if (event.deltaX !== 0 || tablist.scrollWidth <= tablist.clientWidth) return;
-						tablist.scrollLeft += event.deltaY;
-					}}
-					onKeyDown={(event) => {
-						const rtl = state.direction === 'rtl';
-						if (event.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) moveFocus(tabsRef.current, 1);
-						else if (event.key === (rtl ? 'ArrowRight' : 'ArrowLeft')) moveFocus(tabsRef.current, -1);
-						else if (event.key === 'Home') moveFocus(tabsRef.current, 'first');
-						else if (event.key === 'End') moveFocus(tabsRef.current, 'last');
-						else if (event.key === 'Escape' || event.key === 'Tab') api.returnFocus();
-						else return;
-						event.preventDefault();
-					}}
-					data-flx="tabstrip.strip-app.tabs"
-				>
-					{items.map((item) =>
-						item.kind === 'group' ? (
-							<StripGroupChip
-								key={item.group.id}
-								store={store}
-								group={item.group}
-								data-flx="tabstrip.strip-app.group"
-							/>
-						) : (
-							<StripTab
-								key={item.tab.id}
-								store={store}
-								tab={item.tab}
-								position={tabs.indexOf(item.tab) + 1}
-								iconOnly={layout.fit === 'compact' && item.tab.id !== activeId && !labelled.has(item.tab.id)}
-								data-flx="tabstrip.strip-app.tab-item"
-							/>
-						),
-					)}
-					{pending !== undefined && (
-						<PendingTab store={store} api={api} account={pending} data-flx="tabstrip.strip-app.pending-tab" />
-					)}
-				</div>
-				<span className={styles.addSlot} data-flx="tabstrip.strip-app.add-slot">
-					<button
-						ref={addRef}
-						type="button"
-						tabIndex={-1}
-						className={styles.navButton}
-						disabled={atCap}
-						aria-label={
-							atCap
-								? i18n._(TAB_CAP_TOOLTIP_DESCRIPTOR, {count: DESKTOP_TABS_MAX_GLOBAL_TABS})
-								: i18n._(NEW_TAB_DESCRIPTOR)
-						}
-						onClick={store.newTab}
-						data-flx="tabstrip.strip-app.new-tab"
-					>
-						<PlusIcon size={16} weight="bold" data-flx="tabstrip.strip-app.new-tab-icon" />
-					</button>
-				</span>
 				<div ref={dragRef} className={styles.drag} data-flx="tabstrip.strip-app.drag" />
 				{state.windowControls && <WindowControls state={state} api={api} data-flx="tabstrip.strip-app.controls" />}
 			</FocusRingScope>

@@ -21,3 +21,21 @@ export const GROUP_LABEL_DESCRIPTOR = msg({
 	comment:
 		'Desktop tabs. Accessible name of a tab group in the tab strip. {name} is the group name, or "Unnamed group". {count} is how many tabs the group holds.',
 });
+export const TAB_ACCOUNT_NOT_LOADED_DESCRIPTOR = msg({
+	message: '{label}, not loaded',
+	comment:
+		'Desktop tabs. Accessible name of a tab whose account is not loaded yet. {label} is the tab name with its account and unread state.',
+});
+export const TAB_ACCOUNT_CRASHED_DESCRIPTOR = msg({
+	message: '{label}, stopped working',
+	comment:
+		'Desktop tabs. Accessible name of a tab whose account stopped working and needs a reload. {label} is the tab name with its account and unread state.',
+});
+export const UNNAMED_CHANNEL_DESCRIPTOR = msg({
+	message: 'Channel',
+	comment: 'Desktop tabs. Name of a tab showing a channel whose name is not loaded yet.',
+});
+export const UNNAMED_DM_DESCRIPTOR = msg({
+	message: 'Direct message',
+	comment: 'Desktop tabs. Name of a tab showing a direct message whose name is not loaded yet.',
+});

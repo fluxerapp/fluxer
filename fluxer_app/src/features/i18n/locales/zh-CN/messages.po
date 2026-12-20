@@ -2327,6 +2327,16 @@ msgstr "{label}，{count, plural, other {# 条提及}}"
 msgid "{label}, in a call"
 msgstr "{label}，通话中"
 
+#. Desktop tabs. Accessible name of a tab whose account is not loaded yet. {label} is the tab name with its account and unread state.
+#: src/tabstrip/StripMessages.ts
+msgid "{label}, not loaded"
+msgstr ""
+
+#. Desktop tabs. Accessible name of a tab whose account stopped working and needs a reload. {label} is the tab name with its account and unread state.
+#: src/tabstrip/StripMessages.ts
+msgid "{label}, stopped working"
+msgstr ""
+
 #. Desktop tabs. Accessible name of a collapsed tab group whose hidden tabs have unread messages. {label} is the group name and tab count.
 #. Desktop tabs. Accessible name of a tab with unread messages. {label} is the tab name.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
@@ -9393,6 +9403,7 @@ msgid "channel"
 msgstr "频道"
 
 #. Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).
+#. Desktop tabs. Name of a tab showing a channel whose name is not loaded yet.
 #. Field label in the follow announcement channel dialog. The user picks the text channel that receives updates.
 #. Select label for the channel a webhook posts into.
 #. Short label in the channel layout. Keep it concise.
@@ -9405,6 +9416,7 @@ msgstr "频道"
 #: src/features/invite/components/InviteListItem.tsx
 #: src/features/lexical/composer/nodes/SlashSlotNode.ts
 #: src/features/webhook/components/WebhookListItem.tsx
+#: src/tabstrip/StripMessages.ts
 msgid "Channel"
 msgstr "频道"
 
@@ -15372,6 +15384,7 @@ msgstr "直接输入"
 
 #. Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).
 #. Context shown under a mention from a direct message on another account in the inbox.
+#. Desktop tabs. Name of a tab showing a direct message whose name is not loaded yet.
 #. Generic singular label for a direct message conversation (distinct from the plural DIRECT_MESSAGES section heading).
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelDetailsBottomSheetShared.ts
@@ -15379,6 +15392,7 @@ msgstr "直接输入"
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/messaging/components/popouts/inbox/OtherAccountsInboxSection.tsx
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
+#: src/tabstrip/StripMessages.ts
 msgid "Direct message"
 msgstr "私信"
 

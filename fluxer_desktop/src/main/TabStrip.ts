@@ -239,6 +239,7 @@ export interface TabStripActions {
 	readonly accounts: () => ReadonlyArray<DesktopStripAccount>;
 	readonly theme: () => string;
 	readonly railVisible: () => boolean;
+	readonly uiScale: () => number;
 	readonly hostWindow: () => Electron.BrowserWindow | null;
 	readonly show: (request: DesktopStripShowRequest) => void;
 	readonly front: () => DesktopStripFront;
@@ -392,12 +393,11 @@ export class TabStrip {
 			windowControls: process.platform !== 'darwin' && !getActiveUseNativeTitleBar(),
 			maximized: window !== null && !window.isDestroyed() && window.isMaximized(),
 			railVisible: this.actions.railVisible(),
+			uiScale: this.actions.uiScale(),
 			instanceIcons: getTabsFeaturesSetting().railInstanceIcons === true,
 			navigationBar: getTabsFeaturesSetting().navigationBar,
 			labels: {
 				usernameOnHost: t('desktop.tabs.usernameOnHost'),
-				notLoaded: t('desktop.tabs.notLoaded'),
-				crashed: t('desktop.tabs.crashed'),
 				signIn: t('desktop.tabs.signIn'),
 				addAccount: t('desktop.tabs.addAccount'),
 				windowMinimize: t('desktop.tabs.windowMinimize'),

@@ -495,8 +495,6 @@ export interface DesktopStripAccount {
 
 export interface DesktopStripLabels {
 	readonly usernameOnHost: string;
-	readonly notLoaded: string;
-	readonly crashed: string;
 	readonly signIn: string;
 	readonly addAccount: string;
 	readonly windowMinimize: string;
@@ -514,6 +512,7 @@ export interface DesktopStripState {
 	readonly windowControls: boolean;
 	readonly maximized: boolean;
 	readonly railVisible: boolean;
+	readonly uiScale: number;
 	readonly instanceIcons: boolean;
 	readonly navigationBar: boolean;
 	readonly labels: DesktopStripLabels;
