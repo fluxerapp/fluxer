@@ -39080,6 +39080,7 @@
 							"voice_p2p": {"$ref": "#/components/schemas/VoiceP2pAssignmentResponse"},
 							"guild_visits": {"$ref": "#/components/schemas/GuildVisitsAssignmentResponse"},
 							"self_assignable_roles": {"$ref": "#/components/schemas/SelfAssignableRolesAssignmentResponse"},
+							"token_send_warning": {"$ref": "#/components/schemas/TokenSendWarningAssignmentResponse"},
 							"polls": {"$ref": "#/components/schemas/PollsAssignmentResponse"},
 							"favorites": {"$ref": "#/components/schemas/FavoritesAssignmentResponse"}
 						},
@@ -45926,6 +45927,17 @@
 					}
 				},
 				"required": ["enabled", "experiment_enabled"],
+				"additionalProperties": false
+			},
+			"TokenSendWarningAssignmentResponse": {
+				"type": "object",
+				"properties": {
+					"enabled": {
+						"type": "boolean",
+						"description": "Whether this person gets a warning before sending a message with a sign-in token"
+					}
+				},
+				"required": ["enabled"],
 				"additionalProperties": false
 			},
 			"SelfAssignableRolesAssignmentResponse": {

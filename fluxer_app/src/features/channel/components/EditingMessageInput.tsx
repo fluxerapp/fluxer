@@ -2,6 +2,12 @@
 
 import {Limits} from '@app/features/app/utils/UserLimits';
 import editingStyles from '@app/features/channel/components/EditingMessageInput.module.css';
+import {
+	getTokenWarningConfirmLabel,
+	getTokenWarningDescription,
+	getTokenWarningTitle,
+	MentionEveryonePopout,
+} from '@app/features/channel/components/MentionEveryonePopout';
 import {MessageCharacterCounter} from '@app/features/channel/components/MessageCharacterCounter';
 import wrapperStyles from '@app/features/channel/components/textarea/InputWrapper.module.css';
 import {TextareaButton} from '@app/features/channel/components/textarea/TextareaButton';
@@ -20,6 +26,7 @@ import {LexicalRichInput, type LexicalRichInputHandle} from '@app/features/lexic
 import {useMarkdownKeybinds} from '@app/features/messaging/hooks/useMarkdownKeybinds';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import MessageEdit from '@app/features/messaging/state/MessageEdit';
+import TokenSendWarningRollout from '@app/features/messaging/state/TokenSendWarningRollout';
 import {applyMarkdownSegments} from '@app/features/messaging/utils/MarkdownToSegmentUtils';
 import type {MentionSegment} from '@app/features/messaging/utils/TextareaSegmentManager';
 import {TextareaSegmentManager} from '@app/features/messaging/utils/TextareaSegmentManager';
@@ -30,6 +37,7 @@ import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {openPopout} from '@app/features/ui/popover/PopoverPopout';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
+import {detectAuthTokenKind} from '@fluxer/constants/src/AuthTokenPatterns';
 import {MAX_MESSAGE_LENGTH_PREMIUM} from '@fluxer/constants/src/LimitConstants';
 import {Trans, useLingui} from '@lingui/react/macro';
 import {SmileyIcon} from '@phosphor-icons/react';
@@ -131,12 +139,14 @@ export const EditingMessageInput = observer(
 			}
 			editableRef.current = editable;
 		}, []);
+		const tokenWarningPopoutKey = `edit-token-warning-${message.id}`;
 		const handleChange = useCallback(
 			(_display: string, _segments: Array<MentionSegment>, wire: string) => {
+				PopoutCommands.close(tokenWarningPopoutKey);
 				setActualContent(wire);
 				MessageEdit.setEditingContent(channel.id, message.id, wire);
 			},
-			[channel.id, message.id],
+			[channel.id, message.id, tokenWarningPopoutKey],
 		);
 		const handleEmojiSelect = useCallback((emoji: FlatEmoji) => {
 			const composer = composerRef.current;
@@ -148,8 +158,37 @@ export const EditingMessageInput = observer(
 			if (editingDisabled || resolvedContent.length > maxMessageLength) {
 				return;
 			}
-			onSubmit(resolvedContent);
-		}, [editingDisabled, maxMessageLength, onSubmit, resolvedContent]);
+			const tokenKind =
+				TokenSendWarningRollout.enabled && !channel.isPersonalNotes() ? detectAuthTokenKind(resolvedContent) : null;
+			const containerElement = containerRef.current;
+			if (tokenKind === null || containerElement === null) {
+				onSubmit(resolvedContent);
+				return;
+			}
+			openPopout(
+				containerElement,
+				{
+					render: ({onClose}) => (
+						<MentionEveryonePopout
+							title={getTokenWarningTitle()}
+							description={getTokenWarningDescription(tokenKind)}
+							confirmLabel={getTokenWarningConfirmLabel()}
+							onConfirm={() => {
+								onClose();
+								onSubmit(resolvedContent);
+							}}
+							onCancel={onClose}
+							data-flx="channel.editing-message-input.handle-submit.mention-everyone-popout"
+						/>
+					),
+					position: 'top-start',
+					offsetMainAxis: 8,
+					shouldAutoUpdate: true,
+					returnFocusRef: editableRef,
+				},
+				tokenWarningPopoutKey,
+			);
+		}, [channel, editingDisabled, maxMessageLength, onSubmit, resolvedContent, tokenWarningPopoutKey]);
 		const handleKeyDown = useCallback(
 			(event: React.KeyboardEvent<HTMLElement>) => {
 				if (event.defaultPrevented) {

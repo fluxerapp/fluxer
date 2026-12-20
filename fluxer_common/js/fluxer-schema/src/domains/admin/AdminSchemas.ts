@@ -65,6 +65,10 @@ import {
 	StageChannelsConfigResponse,
 	StageChannelsConfigUpdateRequest,
 } from '@fluxer/schema/src/domains/admin/StageChannelsSchemas';
+import {
+	TokenSendWarningConfigResponse,
+	TokenSendWarningConfigUpdateRequest,
+} from '@fluxer/schema/src/domains/admin/TokenSendWarningSchemas';
 import {VoiceP2pConfigResponse, VoiceP2pConfigUpdateRequest} from '@fluxer/schema/src/domains/admin/VoiceP2pSchemas';
 import {ConnectionProviderIdType} from '@fluxer/schema/src/domains/connection/OAuthConnectionSchemas';
 import {
@@ -1133,6 +1137,7 @@ export const InstanceConfigResponse = z.object({
 	accounts: AccountsConfigSchema,
 	guild_visits: GuildVisitsConfigResponse,
 	self_assignable_roles: SelfAssignableRolesConfigResponse,
+	token_send_warning: TokenSendWarningConfigResponse,
 	stage_channels: StageChannelsConfigResponse,
 	public_stats: PublicStatsConfigResponse,
 	experiment_delivery: ExperimentDeliveryConfigResponse,
@@ -1236,6 +1241,7 @@ export const InstanceConfigUpdateRequest = z.object({
 	accounts: AccountsConfigUpdateRequest.nullish(),
 	guild_visits: GuildVisitsConfigUpdateRequest.nullish(),
 	self_assignable_roles: SelfAssignableRolesConfigUpdateRequest.nullish(),
+	token_send_warning: TokenSendWarningConfigUpdateRequest.nullish(),
 	stage_channels: StageChannelsConfigUpdateRequest.nullish(),
 	public_stats: PublicStatsConfigUpdateRequest.nullish(),
 	experiment_delivery: ExperimentDeliveryConfigUpdateRequest.nullish(),
