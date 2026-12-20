@@ -31,6 +31,8 @@ import {
 	DESKTOP_TABS_RAIL_DOCUMENT,
 	DESKTOP_TABS_STRIP_DOCUMENT,
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
+import {DESKTOP_SINGLE_WINDOW_EXPORT_PATH} from '@fluxer/desktop_ipc/src/LegacyHarvestContract';
+import {DESKTOP_LOCAL_APP_ORIGIN} from '@fluxer/desktop_ipc/src/LocalAppRouteContract';
 import {app, protocol, webContents} from 'electron';
 
 const log = createChildLogger('LocalAppProtocol');
@@ -48,6 +50,13 @@ export interface LocalAppViewScope {
 	readonly signedIn: () => boolean;
 }
 
+const SINGLE_WINDOW_EXPORT_URL = `${DESKTOP_LOCAL_APP_ORIGIN}${DESKTOP_SINGLE_WINDOW_EXPORT_PATH}`;
+const SINGLE_WINDOW_EXPORT_DOCUMENT = '<!doctype html><meta charset="utf-8"><title>.</title>';
+const SINGLE_WINDOW_EXPORT_HEADERS: Readonly<Record<string, string>> = {
+	'content-type': 'text/html; charset=utf-8',
+	'cache-control': 'no-store',
+	'content-security-policy': "default-src 'none'",
+};
 const SHELL_DOCUMENT_PATHS: ReadonlySet<string> = new Set(
 	[DESKTOP_TABS_RAIL_DOCUMENT, DESKTOP_TABS_STRIP_DOCUMENT, DESKTOP_SHELL_OVERLAY_DOCUMENT].map(
 		(document) => `/${document}`,
@@ -176,11 +185,13 @@ export class DesktopLocalAppProtocol {
 		}
 		this.startup = startup;
 		protocol.handle(DESKTOP_APP_SCHEME, (request) =>
-			this.trackOperation(async () => {
-				await this.waitForRenderer(request.signal);
-				this.requireAdmission();
-				return this.requestHandler.handle(request);
-			}),
+			request.method === 'GET' && request.url === SINGLE_WINDOW_EXPORT_URL
+				? new Response(SINGLE_WINDOW_EXPORT_DOCUMENT, {status: 200, headers: SINGLE_WINDOW_EXPORT_HEADERS})
+				: this.trackOperation(async () => {
+						await this.waitForRenderer(request.signal);
+						this.requireAdmission();
+						return this.requestHandler.handle(request);
+					}),
 		);
 		this.ownsProtocolHandler = true;
 		log.info('Registered the local app protocol handler');

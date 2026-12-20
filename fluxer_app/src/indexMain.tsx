@@ -9,9 +9,10 @@ import {
 import {installRuntimeConfigEffects} from '@app/features/app/state/RuntimeConfigEffects';
 import {captureAccountHandoffFromLocation} from '@app/features/auth/state/AccountHandoffCapture';
 import {whenBootFrameSettled} from '@app/features/boot_state/BootFrameGate';
-import {installDesktopTabsStorageBridge} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {installDesktopTabsStorageBridge, isDesktopTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {installImageRetention} from '@app/features/messaging/utils/ImageRetention';
 import {startAppStorage} from '@app/features/platform/state/AppStorageBootstrap';
+import {importSingleWindowDatabases} from '@app/features/platform/state/LegacyOriginReplant';
 import {installBrowserStorageAccessProtection} from '@app/features/platform/state/ProtectedWebStorage';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {installChunkIntegrityRecovery} from '@app/features/platform/utils/ChunkIntegrityRecovery';
@@ -53,6 +54,16 @@ async function bootstrap(): Promise<void> {
 	const [storageBootstrap, {runApp}] = await Promise.all([startAppStorage(), loadAppBootstrap()]);
 	await runApp(storageBootstrap);
 	confirmDesktopLaunch();
+	importSingleWindowBrowserData();
+}
+
+function importSingleWindowBrowserData(): void {
+	if (!isDesktopTabsActive()) {
+		return;
+	}
+	importSingleWindowDatabases().catch((error: unknown) => {
+		logger.warn('Failed to bring single window sounds and theme assets into this account', error);
+	});
 }
 
 function confirmDesktopLaunch(): void {

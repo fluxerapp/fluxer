@@ -6,9 +6,17 @@ export const DESKTOP_LEGACY_HARVEST_CHANNELS = Object.freeze({
 	markReplanted: 'desktop-legacy-harvest:replanted',
 	discard: 'desktop-legacy-harvest:discard',
 	submit: 'desktop-legacy-harvest:submit',
+	submitSingleWindow: 'desktop-legacy-harvest:submit-single-window',
+	readSingleWindow: 'desktop-legacy-harvest:read-single-window',
 } as const);
 
 export const DESKTOP_LEGACY_HARVEST_SENTINEL_PATH = '/__fluxer-desktop-storage-harvest';
+export const DESKTOP_SINGLE_WINDOW_EXPORT_PATH = '/__fluxer-desktop-single-window-export';
+export const DESKTOP_SINGLE_WINDOW_EXPORT_DATABASES: ReadonlyArray<string> = Object.freeze([
+	'FluxerCustomSounds',
+	'fluxer-theme-library',
+]);
+export const DESKTOP_SINGLE_WINDOW_IMPORT_MARKER_KEY = 'fluxer:desktop:single-window-import.v1';
 
 export const DESKTOP_LEGACY_HARVEST_MARKER_KEY = 'legacy_origin_harvest.v1';
 export const DESKTOP_LEGACY_REPLANT_MARKER_KEY = 'legacy_origin_replant.v1';

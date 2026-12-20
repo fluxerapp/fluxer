@@ -20,8 +20,11 @@ import {
 	DESKTOP_LEGACY_HARVEST_MARKER_KEY,
 	DESKTOP_LEGACY_HARVEST_MAX_FAILURES,
 	DESKTOP_LEGACY_HARVEST_SENTINEL_PATH,
+	DESKTOP_SINGLE_WINDOW_EXPORT_PATH,
 	DesktopLegacyHarvestStatus,
+	type DesktopLegacyHarvestStore,
 } from '@fluxer/desktop_ipc/src/LegacyHarvestContract';
+import {DESKTOP_LOCAL_APP_ORIGIN} from '@fluxer/desktop_ipc/src/LocalAppRouteContract';
 import {app, BrowserWindow, ipcMain, net, session} from 'electron';
 
 const LEGACY_HARVEST_TIMEOUT_MS = 60_000;
@@ -125,7 +128,7 @@ function parseHarvestBlobs(value: unknown): Map<string, Uint8Array> {
 	return blobs;
 }
 
-function parseHarvestSubmission(origin: string, submission: unknown): LegacyHarvestResult {
+function readSubmittedPayload(submission: unknown): Record<string, unknown> {
 	if (!isPlainObject(submission)) {
 		throw new LegacyOriginHarvestFailedError('the submission is not an object');
 	}
@@ -137,6 +140,11 @@ function parseHarvestSubmission(origin: string, submission: unknown): LegacyHarv
 	if (!isPlainObject(payload)) {
 		throw new LegacyOriginHarvestFailedError('the submitted payload is not an object');
 	}
+	return payload;
+}
+
+function parseHarvestSubmission(origin: string, submission: unknown): LegacyHarvestResult {
+	const payload = readSubmittedPayload(submission);
 	const harvest = parseStagedLegacyHarvest({
 		version: LEGACY_HARVEST_MARKER_VERSION,
 		origin,
@@ -171,13 +179,14 @@ function createHarvestWindow(): BrowserWindow {
 	});
 }
 
-function awaitHarvestSubmission(
+function awaitHarvestSubmission<T>(
 	harvestWindow: BrowserWindow,
-	origin: string,
+	channel: string,
+	parse: (submission: unknown) => T,
 	sentinelUrl: string,
 	signal: AbortSignal,
-): Promise<LegacyHarvestResult> {
-	return new Promise<LegacyHarvestResult>((resolve, reject) => {
+): Promise<T> {
+	return new Promise<T>((resolve, reject) => {
 		let settled = false;
 		const finish = (action: () => void): void => {
 			if (settled) return;
@@ -196,12 +205,12 @@ function awaitHarvestSubmission(
 			finish(() => reject(new LegacyOriginHarvestAbortedError()));
 			return;
 		}
-		ipcMain.handle(DESKTOP_LEGACY_HARVEST_CHANNELS.submit, (event, submission: unknown): void => {
+		ipcMain.handle(channel, (event, submission: unknown): void => {
 			if (event.sender !== harvestWindow.webContents) {
 				throw new LegacyOriginHarvestUnavailableError('a foreign renderer attempted to submit a harvest');
 			}
 			try {
-				const result = parseHarvestSubmission(origin, submission);
+				const result = parse(submission);
 				finish(() => resolve(result));
 			} catch (error) {
 				finish(() => reject(error));
@@ -236,11 +245,59 @@ async function runLegacyOriginHarvest(origin: string, signal: AbortSignal): Prom
 	});
 	const harvestWindow = createHarvestWindow();
 	try {
-		return await awaitHarvestSubmission(harvestWindow, origin, sentinelUrl, signal);
+		return await awaitHarvestSubmission(
+			harvestWindow,
+			DESKTOP_LEGACY_HARVEST_CHANNELS.submit,
+			(submission) => parseHarvestSubmission(origin, submission),
+			sentinelUrl,
+			signal,
+		);
 	} finally {
 		ipcMain.removeHandler(DESKTOP_LEGACY_HARVEST_CHANNELS.submit);
 		if (!harvestWindow.isDestroyed()) harvestWindow.destroy();
 		protocol.unhandle('https');
+	}
+}
+
+function parseSingleWindowSubmission(submission: unknown): LegacyHarvestResult {
+	const payload = readSubmittedPayload(submission);
+	const harvest = parseStagedLegacyHarvest({
+		version: LEGACY_HARVEST_MARKER_VERSION,
+		origin: DESKTOP_LOCAL_APP_ORIGIN,
+		capturedAt: Date.now(),
+		localStorage: {},
+		stores: payload.stores,
+		mediaDevices: [],
+		serviceWorkersUnregistered: 0,
+		cachesDeleted: 0,
+		truncated: payload.truncated,
+	});
+	if (harvest === null) {
+		throw new LegacyOriginHarvestFailedError('the submitted single window stores did not match the harvest shape');
+	}
+	return {harvest, blobs: parseHarvestBlobs(payload.blobs)};
+}
+
+export async function exportSingleWindowStores(): Promise<{
+	readonly stores: ReadonlyArray<DesktopLegacyHarvestStore>;
+	readonly blobs: ReadonlyMap<string, Uint8Array>;
+}> {
+	const exportWindow = createHarvestWindow();
+	try {
+		const {harvest, blobs} = await awaitHarvestSubmission(
+			exportWindow,
+			DESKTOP_LEGACY_HARVEST_CHANNELS.submitSingleWindow,
+			parseSingleWindowSubmission,
+			`${DESKTOP_LOCAL_APP_ORIGIN}${DESKTOP_SINGLE_WINDOW_EXPORT_PATH}`,
+			new AbortController().signal,
+		);
+		if (harvest.truncated.length > 0) {
+			logger.warn('Left single window records behind that could not be exported', {truncated: harvest.truncated});
+		}
+		return {stores: harvest.stores, blobs};
+	} finally {
+		ipcMain.removeHandler(DESKTOP_LEGACY_HARVEST_CHANNELS.submitSingleWindow);
+		if (!exportWindow.isDestroyed()) exportWindow.destroy();
 	}
 }
 

@@ -23,6 +23,8 @@ import type {
 import {
 	DESKTOP_LEGACY_RAW_STORAGE_SEED_MARKER_KEY,
 	DESKTOP_LEGACY_RAW_STORAGE_SEED_MARKER_VALUE,
+	DESKTOP_SINGLE_WINDOW_EXPORT_DATABASES,
+	DESKTOP_SINGLE_WINDOW_IMPORT_MARKER_KEY,
 } from '@fluxer/desktop_ipc/src/LegacyHarvestContract';
 import {isRecord as isPlainObject} from '@fluxer/record_utils/src/RecordGuards';
 
@@ -453,6 +455,37 @@ export async function replantLegacyOriginDatabases(harvest: DesktopLegacyHarvest
 		}
 		await replantDatabase(factory, schema, stores, decode);
 	}
+}
+
+export async function importSingleWindowDatabases(): Promise<void> {
+	const readSingleWindow = globalThis.window?.electron?.desktopLegacyHarvest?.readSingleWindow;
+	const storage = getProtectedLocalStorage();
+	if (
+		readSingleWindow == null ||
+		storage === null ||
+		storage.getItem(DESKTOP_SINGLE_WINDOW_IMPORT_MARKER_KEY) !== null
+	) {
+		return;
+	}
+	const factory = getProtectedIndexedDB();
+	if (factory === null) {
+		throw new LegacyReplantUnavailableError();
+	}
+	const stores = await readSingleWindow();
+	if (stores === null) {
+		return;
+	}
+	const decode = createLegacyHarvestValueDecoder();
+	for (const schema of REPLANT_DATABASES) {
+		if (!DESKTOP_SINGLE_WINDOW_EXPORT_DATABASES.includes(schema.name)) {
+			continue;
+		}
+		const harvested = stores.filter((store) => store.database === schema.name);
+		if (harvested.length > 0) {
+			await replantDatabase(factory, schema, harvested, decode);
+		}
+	}
+	storage.setItem(DESKTOP_SINGLE_WINDOW_IMPORT_MARKER_KEY, String(Date.now()));
 }
 
 function readHarvestedMediaDevices(harvest: DesktopLegacyHarvest): Array<HarvestedMediaDevice> {
