@@ -1063,8 +1063,8 @@ export class AccountViewRegistry implements TabsViewLookup {
 	public async restartWithoutTabs(beforeRelaunch: () => void): Promise<void> {
 		this.handingBack = true;
 		try {
-			await this.writeHandback();
 			await this.prepareRestart();
+			await this.writeHandback();
 		} catch (error) {
 			this.handingBack = false;
 			throw error;
@@ -1081,7 +1081,6 @@ export class AccountViewRegistry implements TabsViewLookup {
 	}
 
 	private async writeHandback(): Promise<void> {
-		await this.flushAll();
 		await this.handbackTail;
 		const accountKey = await firstSignedInAccountKey(this.storage, this.handbackCandidates());
 		const entry = accountKey === null ? null : this.entryByAccountKey(accountKey);
