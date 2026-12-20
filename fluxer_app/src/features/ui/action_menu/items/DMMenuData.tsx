@@ -118,7 +118,7 @@ import {
 	getInviteToCommunityGuardKey,
 	scheduleInviteToCommunityGuardRelease,
 } from '@app/features/ui/action_menu/items/InviteToCommunityGuard';
-import {openInNewTabMenuGroup} from '@app/features/ui/action_menu/items/OpenInNewTabMenuData';
+import {openInNewTabMenuItem} from '@app/features/ui/action_menu/items/OpenInNewTabMenuData';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
@@ -481,19 +481,17 @@ export function useDMMenuData(
 	const newTabRoute = isLocationTabsActive() ? Routes.dmChannel(channel.id) : null;
 	const groups = useMemo(() => {
 		const menuGroups: Array<MenuGroupType> = [];
-		const newTabGroup = openInNewTabMenuGroup(i18n, newTabRoute, onClose);
-		if (newTabGroup !== null) menuGroups.push(newTabGroup);
+		const openItems: Array<MenuItemType> = [];
 		if (showMarkAsReadItem) {
-			menuGroups.push({
-				items: [
-					{
-						icon: <MarkAsReadIcon size={20} data-flx="ui.action-menu.items.dm-menu-data.groups.mark-as-read-icon" />,
-						label: i18n._(MARK_AS_READ_DESCRIPTOR),
-						onClick: handleMarkAsRead,
-					},
-				],
+			openItems.push({
+				icon: <MarkAsReadIcon size={20} data-flx="ui.action-menu.items.dm-menu-data.groups.mark-as-read-icon" />,
+				label: i18n._(MARK_AS_READ_DESCRIPTOR),
+				onClick: handleMarkAsRead,
 			});
 		}
+		const newTabItem = openInNewTabMenuItem(i18n, newTabRoute, onClose);
+		if (newTabItem !== null) openItems.push(newTabItem);
+		if (openItems.length > 0) menuGroups.push({items: openItems});
 		if (Accessibility.showFavorites) {
 			menuGroups.push({
 				items: [
