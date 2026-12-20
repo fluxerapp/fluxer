@@ -6,9 +6,10 @@ import {
 	type CrashReportFrame,
 } from '@app/features/platform/crash_reports/CrashReportPayload';
 
-const V8_FRAME = /^\s*at (?:(.+?) \()?(.+?):(\d+):(\d+)\)?\s*$/u;
+const V8_FRAME = /^\s*at (?:async )?(?:(.+?) \()?(.+?):(\d+):(\d+)\)?\s*$/u;
 const GECKO_FRAME = /^\s*(.*?)@(.+?):(\d+):(\d+)\s*$/u;
 const ASSETS_SEGMENT = 'assets';
+const ANONYMOUS_FUNCTION = '<anonymous>';
 const EXTENSION_PROTOCOLS: ReadonlySet<string> = new Set([
 	'chrome-extension:',
 	'moz-extension:',
@@ -32,11 +33,12 @@ function appScriptFile(location: string): string | null {
 }
 
 function cleanFunctionName(name: string | undefined): string {
-	return (name ?? '')
-		.replace(/^async /u, '')
+	const cleaned = (name ?? '')
+		.replace(/^async\*/u, '')
 		.replace(/[^\w$.<>[\] -]/gu, '')
 		.slice(0, 128)
 		.trim();
+	return cleaned.length > 0 ? cleaned : ANONYMOUS_FUNCTION;
 }
 
 function parseLine(line: string): CrashReportFrame | null {
