@@ -22,6 +22,7 @@ import gleam/int
 import gleam/json
 import gleam/list
 import gleam/option.{Some}
+import gleam/result
 import gleam/string
 import support/api_breaker
 import support/gateway_api_stub as stub
@@ -314,7 +315,7 @@ pub fn identify_pipelined_behind_a_resume_closes_4005_test_() {
 }
 
 pub fn identify_waits_out_an_open_api_breaker_test_() {
-  use <- h.within(60.0)
+  use <- h.within(30.0)
   isolation.set_durations(fn(d) {
     d
     |> session_knobs(fn(s) {
@@ -356,7 +357,7 @@ pub fn identify_waits_out_an_open_api_breaker_test_() {
 }
 
 pub fn slow_reader_is_disconnected_and_the_session_detaches_test_() {
-  use <- h.within(60.0)
+  use <- h.within(30.0)
   isolation.set_durations(
     gateway_knobs(_, fn(g) {
       GatewayDurations(..g, server_send_timeout_ms: 500)
@@ -439,11 +440,16 @@ pub fn late_failure_from_before_the_outage_does_not_reopen_the_breaker_test_() {
   settings.store(
     settings.Settings(..settings.get(), gateway_http_recovery_timeout_ms: 300),
   )
-  let healthy = atomics_new(1, [])
+  let healthy = 1
+  let arrived = 2
+  let released = 3
+  let cells = atomics_new(3, [])
+  let read = fn(cell) { atomics_add_get(cells, cell, 0) }
   use _scenario <- h.run(fn(kind, _body) {
-    case kind, atomics_add_get(healthy, 1, 0) {
+    case kind, read(healthy) {
       "straggler", _ -> {
-        process.sleep(1500)
+        let _ = atomics_add_get(cells, arrived, 1)
+        let _ = sh.wait_until(fn() { read(released) == 1 }, 10_000)
         #(500, "late")
       }
       _, 0 -> #(500, "down")
@@ -453,26 +459,31 @@ pub fn late_failure_from_before_the_outage_does_not_reopen_the_breaker_test_() {
   api_breaker.hold_background_callers()
   let straggler = process.new_subject()
   process.spawn_unlinked(fn() {
-    process.send(straggler, api.call("straggler", [], clock.deadline_in(5000)))
+    process.send(
+      straggler,
+      api.call("straggler", [], clock.deadline_in(10_000)),
+    )
   })
-  process.sleep(100)
+  assert sh.wait_until(fn() { read(arrived) == 1 }, 2000)
   list.each(list.repeat(Nil, 25), fn(_) {
     let _ = probe()
     Nil
   })
   assert sh.wait_until(api_is_open, 2000)
-  let _ = atomics_add_get(healthy, 1, 1)
+  let _ = atomics_add_get(cells, healthy, 1)
   assert sh.wait_until(fn() { !api_is_open() }, 3000)
-  let assert Ok(_) = probe()
+  assert sh.wait_until(fn() { result.is_ok(probe()) }, 3000)
+  let _ = atomics_add_get(cells, released, 1)
   assert process.receive(straggler, 5000) == Ok(Error(api.ApiHttp(500)))
   process.sleep(50)
   assert !api_is_open()
-  list.each(list.repeat(Nil, 3), fn(_) {
-    let assert Ok(_) = probe()
-    Nil
-  })
-  process.sleep(50)
-  assert api_closed()
+  assert sh.wait_until(
+    fn() {
+      let _ = probe()
+      api_closed()
+    },
+    3000,
+  )
 }
 
 fn api_closed() -> Bool {

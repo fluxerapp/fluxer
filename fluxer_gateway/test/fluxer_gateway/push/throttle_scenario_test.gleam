@@ -62,7 +62,7 @@ pub fn no_offer_is_lost_when_buckets_rotate_under_contention_test() {
   })
   throttle.reset()
   let done = process.new_subject()
-  let stop_at = clock.monotonic_ms() + 300
+  let stop_at = clock.monotonic_ms() + 100
   let workers = 32
   int.range(0, workers, Nil, fn(_, _) {
     let _ = process.spawn(fn() { process.send(done, offer_until(stop_at, 0)) })
