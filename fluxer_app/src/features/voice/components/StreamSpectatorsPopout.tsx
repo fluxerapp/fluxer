@@ -8,6 +8,7 @@ import {AvatarWithPresence} from '@app/features/ui/avatars/AvatarWithPresence';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
 import {usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
 import {Popout} from '@app/features/ui/popover/PopoverPopout';
+import {appZoomSafePolygon} from '@app/features/ui/utils/AppZoomSafePolygon';
 import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {UserProfilePopout} from '@app/features/user/components/popouts/UserProfilePopout';
 import {useUserProfileHoverPreload} from '@app/features/user/hooks/useUserProfileHoverPreload';
@@ -25,7 +26,6 @@ import {
 	FloatingPortal,
 	flip,
 	offset,
-	safePolygon,
 	shift,
 	useFloating,
 	useHover,
@@ -108,7 +108,7 @@ export const StreamSpectatorsPopout = observer(function StreamSpectatorsPopout({
 		whileElementsMounted: autoUpdate,
 	});
 	const hoverDelay = useMemo(() => ({open: 200, close: 500}), []);
-	const hoverSafePolygon = useMemo(() => safePolygon({buffer: 4, requireIntent: false}), []);
+	const hoverSafePolygon = useMemo(() => appZoomSafePolygon(4), []);
 	const hover = useHover(context, {delay: hoverDelay, handleClose: hoverSafePolygon});
 	const {getReferenceProps, getFloatingProps} = useInteractions([hover]);
 	const child = Children.only(children);

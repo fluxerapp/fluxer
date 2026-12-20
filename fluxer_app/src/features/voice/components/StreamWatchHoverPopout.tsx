@@ -8,6 +8,7 @@ import Permission from '@app/features/permissions/state/Permission';
 import {usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {OVERLAY_STACK_BASE_Z_INDEX} from '@app/features/ui/state/OverlayStack';
+import {appZoomSafePolygon} from '@app/features/ui/utils/AppZoomSafePolygon';
 import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import * as VoiceStreamWatchCommands from '@app/features/voice/commands/VoiceStreamWatchCommands';
 import {parseStreamKey} from '@app/features/voice/components/StreamKeys';
@@ -28,7 +29,6 @@ import {
 	FloatingPortal,
 	flip,
 	offset,
-	safePolygon,
 	shift,
 	useFloating,
 	useFocus,
@@ -108,7 +108,7 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 		}
 	}, [isPopoutEnabled, isOpen]);
 	const hoverDelay = useMemo(() => ({open: 200, close: 150}), []);
-	const hoverSafePolygon = useMemo(() => safePolygon({buffer: 4, requireIntent: false}), []);
+	const hoverSafePolygon = useMemo(() => appZoomSafePolygon(4), []);
 	const hoverOptions = useMemo(
 		() => ({enabled: isPopoutEnabled, delay: hoverDelay, handleClose: hoverSafePolygon}),
 		[isPopoutEnabled, hoverDelay, hoverSafePolygon],

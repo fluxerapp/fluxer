@@ -4,19 +4,10 @@ import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import {useExclusiveTooltip} from '@app/features/ui/tooltip/TooltipExclusivity';
 import {isTooltipHandoffWarm, markTooltipOpen} from '@app/features/ui/tooltip/TooltipHandoff';
 import {subscribeTooltipScrollHide} from '@app/features/ui/tooltip/TooltipScrollCoordinator';
+import {appZoomSafePolygon} from '@app/features/ui/utils/AppZoomSafePolygon';
 import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import type {Placement, ReferenceType} from '@floating-ui/react';
-import {
-	autoUpdate,
-	flip,
-	offset,
-	safePolygon,
-	shift,
-	useFloating,
-	useFocus,
-	useHover,
-	useInteractions,
-} from '@floating-ui/react';
+import {autoUpdate, flip, offset, shift, useFloating, useFocus, useHover, useInteractions} from '@floating-ui/react';
 import type React from 'react';
 import {useCallback, useEffect, useMemo, useState} from 'react';
 
@@ -81,7 +72,7 @@ export function useHoverFloatingTooltip(hoverDelay = 500, placement: Placement =
 		() => ({open: isTooltipHandoffWarm() ? 0 : hoverDelay, close: CLOSE_DELAY_MS}),
 		[hoverDelay],
 	);
-	const hoverSafePolygon = useMemo(() => safePolygon({buffer: SAFE_POLYGON_BUFFER_PX, requireIntent: false}), []);
+	const hoverSafePolygon = useMemo(() => appZoomSafePolygon(SAFE_POLYGON_BUFFER_PX), []);
 	const hover = useHover(context, {
 		delay: hoverDelayConfig,
 		handleClose: hoverSafePolygon,
