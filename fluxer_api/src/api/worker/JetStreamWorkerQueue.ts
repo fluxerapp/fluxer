@@ -5,6 +5,7 @@ import {Logger} from '@app/api/Logger';
 import {parseJsonRecord} from '@app/api/utils/JsonBoundaryUtils';
 import type {WorkerLaneDefinition} from '@app/api/worker/WorkerLaneConfig';
 import {WorkerQueueOverflowError} from '@app/api/worker/WorkerQueueOverflowError';
+import {registerCounter} from '@fluxer/hono/src/middleware/Metrics';
 import {
 	AckPolicy,
 	type ConsumerInfo,
@@ -48,6 +49,11 @@ const STREAM_NAME_IN_USE_ERR_CODE = 10058;
 const STREAM_NOT_FOUND_ERR_CODE = 10059;
 const CONSUMER_NOT_FOUND_ERR_CODE = 10014;
 const CONSUMER_EXISTS_ERR_CODES = new Set([10013, 10148]);
+
+const jobsDeadLettered = registerCounter(
+	'fluxer_api_jobs_dead_lettered_total',
+	'Jobs published to the dead-letter stream, by task type',
+);
 
 interface WorkerStreamDefinition {
 	name: string;
@@ -541,6 +547,7 @@ export class JetStreamWorkerQueue {
 			msgID: meta.messageId,
 			timeout: DLQ_PUBLISH_TIMEOUT_MS,
 		});
+		jobsDeadLettered.inc(`task_type="${taskType}"`);
 	}
 
 	async eraseMessage(seq: number): Promise<void> {
