@@ -8,6 +8,7 @@ import {
 	type FocusRingStyleProperties,
 	type Offset,
 } from '@app/features/ui/focus_ring/FocusRingTypes';
+import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import * as React from 'react';
 
 let ACTIVE_RING_CONTEXT_MANAGER: FocusRingContextManager | undefined;
@@ -104,20 +105,21 @@ export class FocusRingContextManager {
 		if (this.container == null) return {};
 		const containerRect = this.container.getBoundingClientRect();
 		const {scrollTop, scrollLeft} = this.container;
+		const remScale = getAppRemScale(this.container.ownerDocument);
 		let top = 0;
 		let right = 0;
 		let bottom = 0;
 		let left = 0;
 		if (typeof this.offset === 'number') {
-			top = this.offset;
-			right = this.offset;
-			bottom = this.offset;
-			left = this.offset;
+			top = this.offset * remScale;
+			right = top;
+			bottom = top;
+			left = top;
 		} else {
-			top = this.offset.top ?? 0;
-			right = this.offset.right ?? 0;
-			bottom = this.offset.bottom ?? 0;
-			left = this.offset.left ?? 0;
+			top = (this.offset.top ?? 0) * remScale;
+			right = (this.offset.right ?? 0) * remScale;
+			bottom = (this.offset.bottom ?? 0) * remScale;
+			left = (this.offset.left ?? 0) * remScale;
 		}
 		return {
 			top: scrollTop + rect.top - containerRect.top + top,
