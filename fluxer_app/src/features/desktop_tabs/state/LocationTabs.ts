@@ -17,6 +17,7 @@ const logger = new Logger('LocationTabs');
 const HISTORY_LIMIT = 20;
 const CHANNEL_ROUTE_PREFIX = '/channels/';
 const THREAD_SEGMENT = 'threads';
+const GROUP_STRIP_ITEM_PREFIX = 'group:';
 const SPLIT_DEFAULT_RATIO = 0.5;
 const SPLIT_MIN_RATIO = 0.2;
 const SPLIT_MAX_RATIO = 0.8;
@@ -75,6 +76,14 @@ function isTabGroupColor(value: unknown): value is TabGroupColor {
 
 function stripItemGroupId(item: StripItem): string | null {
 	return item.kind === 'group' ? item.group.id : item.tab.groupId;
+}
+
+export function groupStripItemId(groupId: string): string {
+	return `${GROUP_STRIP_ITEM_PREFIX}${groupId}`;
+}
+
+export function groupIdOfStripItem(id: string): string | null {
+	return id.startsWith(GROUP_STRIP_ITEM_PREFIX) ? id.slice(GROUP_STRIP_ITEM_PREFIX.length) : null;
 }
 
 function newTabId(): string {
@@ -647,6 +656,48 @@ class LocationTabs {
 		const {slots, current} = this.slotsFor(id);
 		const slot = slots[current + step];
 		if (current !== -1 && slot !== undefined) this.placeTab(id, slot);
+	}
+
+	groupSlotsFor(groupId: string): {readonly slots: Array<StripSlot>; readonly current: number} {
+		const items = this.stripItems;
+		const position = items.findIndex((item) => item.kind === 'group' && item.group.id === groupId);
+		const others = items.filter((item) => stripItemGroupId(item) !== groupId);
+		const split = this.split;
+		const slots: Array<StripSlot> = [];
+		for (let index = 0; index <= others.length; index++) {
+			const previous = others[index - 1];
+			const next = others[index];
+			const previousGroupId = previous === undefined ? null : stripItemGroupId(previous);
+			const nextGroupId = next === undefined ? null : stripItemGroupId(next);
+			if (previousGroupId !== null && previousGroupId === nextGroupId) continue;
+			const insidePair =
+				split !== null &&
+				previous?.kind === 'tab' &&
+				previous.tab.id === split.leftId &&
+				next?.kind === 'tab' &&
+				next.tab.id === split.rightId;
+			if (!insidePair) slots.push({index, groupId: null});
+		}
+		return {slots, current: slots.findIndex((slot) => slot.index === position)};
+	}
+
+	placeGroup(groupId: string, slot: StripSlot): void {
+		const members = this.groupTabs(groupId);
+		if (members.length === 0) return;
+		const next = this.stripItems.filter((item) => stripItemGroupId(item) !== groupId)[slot.index];
+		const remaining = this.tabs.filter((tab) => tab.groupId !== groupId);
+		let before: LocationTab | undefined;
+		if (next?.kind === 'tab') before = next.tab;
+		else if (next?.kind === 'group') before = this.groupTabs(next.group.id)[0];
+		remaining.splice(before === undefined ? remaining.length : remaining.indexOf(before), 0, ...members);
+		this.tabs = remaining;
+		this.normalizeLayout();
+	}
+
+	shiftGroup(groupId: string, step: 1 | -1): void {
+		const {slots, current} = this.groupSlotsFor(groupId);
+		const slot = slots[current + step];
+		if (current !== -1 && slot !== undefined) this.placeGroup(groupId, slot);
 	}
 
 	createGroup(tabId: string): string | null {

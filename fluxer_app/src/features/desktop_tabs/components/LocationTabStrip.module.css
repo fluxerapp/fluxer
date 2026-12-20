@@ -30,6 +30,7 @@
 }
 
 .tab::before,
+.groupChip::before,
 .navButton::before,
 .addButton::before,
 .slotButton::before {
@@ -188,6 +189,7 @@
 
 .groupChip {
 	-webkit-app-region: no-drag;
+	position: relative;
 	appearance: none;
 	box-sizing: border-box;
 	flex: 0 0 auto;
@@ -206,6 +208,12 @@
 	transition:
 		transform 180ms ease,
 		opacity 180ms ease;
+}
+
+.groupChip[data-dragging],
+.tab[data-drag-member] {
+	z-index: 1;
+	transition: none;
 }
 
 .groupChip:hover,

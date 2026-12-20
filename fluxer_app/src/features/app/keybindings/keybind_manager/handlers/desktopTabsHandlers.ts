@@ -7,11 +7,16 @@ import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
 import {type KeybindCommand, TAB_SLOT_ACTIONS} from '@app/features/input/state/input_keybind/KeybindCommands';
 
 function moveTabVisually(direction: 'left' | 'right'): void {
+	const step = (direction === 'right') === (document.documentElement.dir !== 'rtl') ? 1 : -1;
+	const groupId = document.activeElement?.closest<HTMLElement>('[data-tab-group-chip]')?.dataset.tabGroupChip;
+	if (groupId !== undefined) {
+		LocationTabs.shiftGroup(groupId, step);
+		return;
+	}
 	const focused = document.activeElement?.closest<HTMLElement>('[data-location-tab-id]');
 	const id = focused?.dataset.locationTabId ?? LocationTabs.activeId;
 	if (id === null || id === undefined) return;
-	const towardsEnd = (direction === 'right') === (document.documentElement.dir !== 'rtl');
-	LocationTabs.shiftTab(id, towardsEnd ? 1 : -1);
+	LocationTabs.shiftTab(id, step);
 }
 
 export function registerDesktopTabsKeybindHandlers(host: HandlerHost): void {
