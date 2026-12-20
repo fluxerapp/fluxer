@@ -64,7 +64,7 @@ type Pending {
 type Shard {
   Shard(
     index: Int,
-    self: Subject(Message),
+    replies: Subject(Message),
     pending: Dict(Int, Pending),
     next_token: Int,
     sessions: Dict(Monitor, SessionRef),
@@ -107,13 +107,15 @@ fn start(index: Int) -> actor.StartResult(Nil) {
     leases.create_table()
     leases.sweep()
     sweep_registry()
+    let replies = process.new_subject()
     let selector =
       process.new_selector()
       |> process.select(self)
+      |> process.select(replies)
       |> process.select_monitors(Watched)
     actor.initialised(Shard(
       index:,
-      self:,
+      replies:,
       pending: dict.new(),
       next_token: 1,
       sessions: dict.new(),
@@ -205,10 +207,10 @@ fn begin(
   settled: Subject(Nil),
 ) -> Shard {
   let token = shard.next_token
-  let self = shard.self
+  let replies = shard.replies
   let #(_, worker_monitor) =
     spawn.monitored(fn() {
-      process.send(self, Fetched(token, fetch(session_id, identify, peer)))
+      process.send(replies, Fetched(token, fetch(session_id, identify, peer)))
     })
   let pending =
     Pending(

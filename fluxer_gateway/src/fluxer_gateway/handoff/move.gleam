@@ -89,13 +89,20 @@ type State {
     limits: Limits,
     ports: Ports,
     movers: Dict(MoveId, InFlight),
-    serial: Int,
   )
 }
 
 type InFlight {
   InFlight(key: Key, inbox: Subject(source.Event))
 }
+
+type UniqueOption {
+  Positive
+  Monotonic
+}
+
+@external(erlang, "erlang", "unique_integer")
+fn unique_integer(options: List(UniqueOption)) -> Int
 
 const entity_timeout_ms = 60_000
 
@@ -121,14 +128,7 @@ pub fn start_with(
     |> list.map(fn(entry) { #(entry.ns, entry) })
     |> dict.from_list
   actor.new_with_initialiser(1000, fn(self) {
-    State(
-      self:,
-      adapters: table,
-      limits:,
-      ports:,
-      movers: dict.new(),
-      serial: 0,
-    )
+    State(self:, adapters: table, limits:, ports:, movers: dict.new())
     |> actor.initialised
     |> actor.returning(self)
     |> Ok
@@ -350,8 +350,11 @@ fn start_fresh_mover(
           state
         }
         Ok(version) -> {
-          let serial = state.serial + 1
-          let move = MoveId(source: state.ports.me, serial:)
+          let move =
+            MoveId(
+              source: state.ports.me,
+              serial: unique_integer([Positive, Monotonic]),
+            )
           let hooks = case entry.precopy {
             Some(found) if version >= found.from_version -> Some(found)
             _ -> None
@@ -401,7 +404,7 @@ fn start_fresh_mover(
           let inbox = process.receive_forever(ready)
           process.send(inbox, source.Begin)
           with_movers(
-            State(..state, serial:),
+            state,
             dict.insert(state.movers, move, InFlight(key:, inbox:)),
           )
         }
