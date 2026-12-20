@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {LINK_COPIED_TO_CLIPBOARD_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {SubMenu as MenuItemSubmenu} from '@app/features/ui/action_menu/ContextMenu';
+import {CopyLinkIcon, OpenLinkIcon, PinIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
 import {CloneExpressionMenuItem} from '@app/features/ui/action_menu/items/CloneExpressionMenuItem';
 import {
 	COPY_IMAGE_LINK_DESCRIPTOR,
@@ -16,14 +17,17 @@ import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {openExternalUrl} from '@app/features/ui/utils/NativeUtils';
 import {useLingui} from '@lingui/react/macro';
-import {ClipboardIcon, StarIcon} from '@phosphor-icons/react';
+import {ClipboardIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
-import {useCallback} from 'react';
+import {type ReactNode, useCallback} from 'react';
 
 interface ExpressionMenuItemsProps<T extends ExpressionItem> {
 	item: T;
 	config: ExpressionMenuConfig<T>;
 	onClose: () => void;
+}
+interface ExpressionInlineMenuItemsProps<T extends ExpressionItem> extends ExpressionMenuItemsProps<T> {
+	children?: ReactNode;
 }
 const useExpressionHandlers = <T extends ExpressionItem>(
 	emoji: T,
@@ -81,17 +85,11 @@ export const ExpressionContextMenuItems = observer(
 					<MenuGroup data-flx="ui.action-menu.items.expression-context-menu-items.menu-group">
 						{canFavorite && (
 							<MenuItem
-								icon={
-									<StarIcon
-										className={styles.iconSmall}
-										weight={isFavorite ? 'fill' : 'bold'}
-										data-flx="ui.action-menu.items.expression-context-menu-items.icon-small"
-									/>
-								}
+								icon={<PinIcon data-flx="ui.action-menu.items.expression-context-menu-items.pin-icon" />}
 								onClick={handleToggleFavorite}
 								data-flx="ui.action-menu.items.expression-context-menu-items.menu-item.toggle-favorite"
 							>
-								{isFavorite ? i18n._(config.unfavoriteLabel) : i18n._(config.favoriteLabel)}
+								{isFavorite ? i18n._(config.unpinLabel) : i18n._(config.pinLabel)}
 							</MenuItem>
 						)}
 						{emoji.id && (
@@ -136,7 +134,7 @@ export const ExpressionContextMenuItems = observer(
 ExpressionContextMenuItems.displayName = 'EmojiContextMenuItems';
 
 export const ExpressionInlineMenuItems = observer(
-	<T extends ExpressionItem>({item: emoji, config, onClose}: ExpressionMenuItemsProps<T>) => {
+	<T extends ExpressionItem>({item: emoji, config, onClose, children}: ExpressionInlineMenuItemsProps<T>) => {
 		const {i18n} = useLingui();
 		const {
 			canFavorite,
@@ -147,7 +145,7 @@ export const ExpressionInlineMenuItems = observer(
 			handleCopyUrl,
 			handleOpenInBrowser,
 		} = useExpressionHandlers(emoji, config, onClose);
-		if (!canFavorite && !emoji.id && !reverseImageSearchUrl) {
+		if (!canFavorite && !children && !emoji.id && !reverseImageSearchUrl) {
 			return null;
 		}
 		const showSubmenu = Boolean(emoji.id) || Boolean(reverseImageSearchUrl);
@@ -155,14 +153,21 @@ export const ExpressionInlineMenuItems = observer(
 			<MenuGroup data-flx="ui.action-menu.items.expression-context-menu-items.emoji-inline-menu-items.menu-group">
 				{canFavorite && (
 					<MenuItem
+						icon={
+							<PinIcon data-flx="ui.action-menu.items.expression-context-menu-items.emoji-inline-menu-items.pin-icon" />
+						}
 						onClick={handleToggleFavorite}
 						data-flx="ui.action-menu.items.expression-context-menu-items.emoji-inline-menu-items.menu-item.toggle-favorite"
 					>
-						{isFavorite ? i18n._(config.unfavoriteLabel) : i18n._(config.favoriteLabel)}
+						{isFavorite ? i18n._(config.unpinLabel) : i18n._(config.pinLabel)}
 					</MenuItem>
 				)}
+				{children}
 				{reverseImageSearchUrl && (
 					<MenuItem
+						icon={
+							<CopyLinkIcon data-flx="ui.action-menu.items.expression-context-menu-items.emoji-inline-menu-items.copy-url-icon" />
+						}
 						onClick={handleCopyUrl}
 						data-flx="ui.action-menu.items.expression-context-menu-items.emoji-inline-menu-items.menu-item.copy-url"
 					>
@@ -171,6 +176,9 @@ export const ExpressionInlineMenuItems = observer(
 				)}
 				{reverseImageSearchUrl && (
 					<MenuItem
+						icon={
+							<OpenLinkIcon data-flx="ui.action-menu.items.expression-context-menu-items.emoji-inline-menu-items.open-in-browser-icon" />
+						}
 						onClick={handleOpenInBrowser}
 						data-flx="ui.action-menu.items.expression-context-menu-items.emoji-inline-menu-items.menu-item.open-in-browser"
 					>

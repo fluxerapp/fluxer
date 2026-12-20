@@ -31010,6 +31010,16 @@ msgstr "탭 고정"
 msgid "Pin this message to the channel for everyone to see."
 msgstr "모든 사람이 볼 수 있도록 이 메시지를 채널에 고정합니다."
 
+#. Emoji context menu action that pins the emoji to the Pinned section at the top of your emoji picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Pin to emoji picker"
+msgstr "이모지 선택기에 고정"
+
+#. Sticker context menu action that pins the sticker to the Pinned section at the top of your sticker picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Pin to sticker picker"
+msgstr "스티커 선택기에 고정"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Voice stats field label (mobile voice lobby). Shows current latency in ms.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -31046,6 +31056,12 @@ msgstr "고정됨"
 
 #. Label on a pinned forum post card.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
+msgid "Pinned"
+msgstr "고정됨"
+
+#. Heading of the section at the top of the emoji and sticker pickers that holds the emojis and stickers you pinned there.
+#: src/features/channel/components/pickers/shared/PickerRows.ts
+msgctxt "picker section"
 msgid "Pinned"
 msgstr "고정됨"
 
@@ -39341,24 +39357,6 @@ msgstr "마커가 있는 표준 슬라이더"
 msgid "Star"
 msgstr "별"
 
-#. Emoji context menu action that stars the emoji so it shows under Starred at the top of the emoji picker.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Star emoji"
-msgstr "이모지 별표 표시"
-
-#. Sticker context menu action that stars the sticker so it shows under Starred at the top of the sticker picker.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Star sticker"
-msgstr "스티커 별표 표시"
-
-#. Heading of the section at the top of the emoji picker that shows the emoji someone starred.
-#. Heading of the section at the top of the sticker picker that shows the stickers someone starred.
-#: src/features/channel/components/emoji_picker/hooks/useVirtualRows.ts
-#: src/features/channel/components/sticker_picker/hooks/useVirtualRows.ts
-msgctxt "expression picker section"
-msgid "Starred"
-msgstr "별표 표시됨"
-
 #: src/features/user/components/modals/EmailChangeModal.tsx
 #: src/features/user/components/modals/PasswordChangeModal.tsx
 msgid "Start"
@@ -45137,6 +45135,16 @@ msgstr "고정 해제"
 msgid "Unpin DM"
 msgstr "DM 고정 해제"
 
+#. Emoji context menu action that removes the emoji from the Pinned section at the top of your emoji picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Unpin from emoji picker"
+msgstr "이모지 선택기에서 고정 해제"
+
+#. Sticker context menu action that removes the sticker from the Pinned section at the top of your sticker picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Unpin from sticker picker"
+msgstr "스티커 선택기에서 고정 해제"
+
 #. Action label for removing a group DM from the pinned DM list.
 #: src/features/channel/utils/ChannelMessageDescriptors.ts
 msgid "Unpin group DM"
@@ -45281,16 +45289,6 @@ msgstr "읽지 않음"
 #: src/features/theme_settings/components/QuickCssFiles.tsx
 msgid "Unsaved changes"
 msgstr "저장되지 않은 변경 사항"
-
-#. Emoji context menu action that unstars the emoji so it no longer shows under Starred at the top of the emoji picker.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Unstar emoji"
-msgstr "이모지 별표 해제"
-
-#. Sticker context menu action that unstars the sticker so it no longer shows under Starred at the top of the sticker picker.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Unstar sticker"
-msgstr "스티커 별표 해제"
 
 #. Error modal body shown when an entrance sound upload has an unsupported audio format.
 #: src/features/user/components/modals/tabs/hooks/useEntranceSound.ts

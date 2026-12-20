@@ -43,14 +43,13 @@ const STICKER_SLOTS_FULL_DESCRIPTOR = msg({
 	message: 'Sticker slots full',
 	comment: 'Status label shown when the target community has no available sticker slots.',
 });
-const UNSTAR_EMOJI_DESCRIPTOR = msg({
-	message: 'Unstar emoji',
-	comment:
-		'Emoji context menu action that unstars the emoji so it no longer shows under Starred at the top of the emoji picker.',
+const UNPIN_FROM_EMOJI_PICKER_DESCRIPTOR = msg({
+	message: 'Unpin from emoji picker',
+	comment: 'Emoji context menu action that removes the emoji from the Pinned section at the top of your emoji picker.',
 });
-const STAR_EMOJI_DESCRIPTOR = msg({
-	message: 'Star emoji',
-	comment: 'Emoji context menu action that stars the emoji so it shows under Starred at the top of the emoji picker.',
+const PIN_TO_EMOJI_PICKER_DESCRIPTOR = msg({
+	message: 'Pin to emoji picker',
+	comment: 'Emoji context menu action that pins the emoji to the Pinned section at the top of your emoji picker.',
 });
 const COPY_EMOJI_ID_DESCRIPTOR = msg({
 	message: 'Copy emoji ID',
@@ -76,15 +75,14 @@ const MORE_EMOJI_ACTIONS_DESCRIPTOR = msg({
 	message: 'More emoji actions',
 	comment: 'Submenu label that contains additional emoji context menu actions.',
 });
-const UNSTAR_STICKER_DESCRIPTOR = msg({
-	message: 'Unstar sticker',
+const UNPIN_FROM_STICKER_PICKER_DESCRIPTOR = msg({
+	message: 'Unpin from sticker picker',
 	comment:
-		'Sticker context menu action that unstars the sticker so it no longer shows under Starred at the top of the sticker picker.',
+		'Sticker context menu action that removes the sticker from the Pinned section at the top of your sticker picker.',
 });
-const STAR_STICKER_DESCRIPTOR = msg({
-	message: 'Star sticker',
-	comment:
-		'Sticker context menu action that stars the sticker so it shows under Starred at the top of the sticker picker.',
+const PIN_TO_STICKER_PICKER_DESCRIPTOR = msg({
+	message: 'Pin to sticker picker',
+	comment: 'Sticker context menu action that pins the sticker to the Pinned section at the top of your sticker picker.',
 });
 const COPY_STICKER_ID_DESCRIPTOR = msg({
 	message: 'Copy sticker ID',
@@ -123,8 +121,8 @@ export interface ExpressionMenuConfig<T extends ExpressionItem> {
 	isFavorite: (item: T) => boolean;
 	toggleFavorite: (item: T) => void;
 	getURL: (item: T) => string | null;
-	favoriteLabel: MessageDescriptor;
-	unfavoriteLabel: MessageDescriptor;
+	pinLabel: MessageDescriptor;
+	unpinLabel: MessageDescriptor;
 	copyIdLabel: MessageDescriptor;
 	copyUrlLabel: MessageDescriptor;
 	openLabel: MessageDescriptor;
@@ -148,11 +146,11 @@ export const EMOJI_MENU_CONFIG: ExpressionMenuConfig<FlatEmoji> = {
 	toggleFavorite: (emoji) => EmojiPicker.toggleFavorite(getEmojiUsageKey(emoji)),
 	getURL: (emoji) =>
 		emoji.id ? AvatarUtils.getEmojiURL({id: emoji.id, animated: emoji.animated}) : (emoji.url ?? null),
-	get favoriteLabel() {
-		return STAR_EMOJI_DESCRIPTOR;
+	get pinLabel() {
+		return PIN_TO_EMOJI_PICKER_DESCRIPTOR;
 	},
-	get unfavoriteLabel() {
-		return UNSTAR_EMOJI_DESCRIPTOR;
+	get unpinLabel() {
+		return UNPIN_FROM_EMOJI_PICKER_DESCRIPTOR;
 	},
 	copyIdLabel: COPY_EMOJI_ID_DESCRIPTOR,
 	copyUrlLabel: COPY_EMOJI_URL_DESCRIPTOR,
@@ -175,11 +173,11 @@ export const STICKER_MENU_CONFIG: ExpressionMenuConfig<StickerContextMenuSticker
 	isFavorite: (sticker) => StickerPicker.isFavorite(sticker),
 	toggleFavorite: (sticker) => StickerPicker.toggleFavorite(sticker),
 	getURL: (sticker) => AvatarUtils.getStickerURL({id: sticker.id, animated: sticker.animated, size: 320}),
-	get favoriteLabel() {
-		return STAR_STICKER_DESCRIPTOR;
+	get pinLabel() {
+		return PIN_TO_STICKER_PICKER_DESCRIPTOR;
 	},
-	get unfavoriteLabel() {
-		return UNSTAR_STICKER_DESCRIPTOR;
+	get unpinLabel() {
+		return UNPIN_FROM_STICKER_PICKER_DESCRIPTOR;
 	},
 	copyIdLabel: COPY_STICKER_ID_DESCRIPTOR,
 	copyUrlLabel: COPY_STICKER_URL_DESCRIPTOR,

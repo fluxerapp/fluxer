@@ -31004,6 +31004,16 @@ msgstr "Pripnúť kartu"
 msgid "Pin this message to the channel for everyone to see."
 msgstr "Pripnúť túto správu v kanáli, aby ju videli všetci."
 
+#. Emoji context menu action that pins the emoji to the Pinned section at the top of your emoji picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Pin to emoji picker"
+msgstr "Pripnúť do výberu emoji"
+
+#. Sticker context menu action that pins the sticker to the Pinned section at the top of your sticker picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Pin to sticker picker"
+msgstr "Pripnúť do výberu nálepiek"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Voice stats field label (mobile voice lobby). Shows current latency in ms.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -31040,6 +31050,12 @@ msgstr "pripnutá"
 
 #. Label on a pinned forum post card.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
+msgid "Pinned"
+msgstr "Pripnuté"
+
+#. Heading of the section at the top of the emoji and sticker pickers that holds the emojis and stickers you pinned there.
+#: src/features/channel/components/pickers/shared/PickerRows.ts
+msgctxt "picker section"
 msgid "Pinned"
 msgstr "Pripnuté"
 
@@ -39335,24 +39351,6 @@ msgstr "Štandardný posúvač so značkami"
 msgid "Star"
 msgstr "Hviezda"
 
-#. Emoji context menu action that stars the emoji so it shows under Starred at the top of the emoji picker.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Star emoji"
-msgstr "Označiť emoji hviezdičkou"
-
-#. Sticker context menu action that stars the sticker so it shows under Starred at the top of the sticker picker.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Star sticker"
-msgstr "Označiť nálepku hviezdičkou"
-
-#. Heading of the section at the top of the emoji picker that shows the emoji someone starred.
-#. Heading of the section at the top of the sticker picker that shows the stickers someone starred.
-#: src/features/channel/components/emoji_picker/hooks/useVirtualRows.ts
-#: src/features/channel/components/sticker_picker/hooks/useVirtualRows.ts
-msgctxt "expression picker section"
-msgid "Starred"
-msgstr "Označené hviezdičkou"
-
 #: src/features/user/components/modals/EmailChangeModal.tsx
 #: src/features/user/components/modals/PasswordChangeModal.tsx
 msgid "Start"
@@ -45131,6 +45129,16 @@ msgstr "Odopnúť"
 msgid "Unpin DM"
 msgstr "Odopnúť súkromnú konverzáciu"
 
+#. Emoji context menu action that removes the emoji from the Pinned section at the top of your emoji picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Unpin from emoji picker"
+msgstr "Odopnúť z výberu emoji"
+
+#. Sticker context menu action that removes the sticker from the Pinned section at the top of your sticker picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Unpin from sticker picker"
+msgstr "Odopnúť z výberu nálepiek"
+
 #. Action label for removing a group DM from the pinned DM list.
 #: src/features/channel/utils/ChannelMessageDescriptors.ts
 msgid "Unpin group DM"
@@ -45275,16 +45283,6 @@ msgstr "Neprečítané"
 #: src/features/theme_settings/components/QuickCssFiles.tsx
 msgid "Unsaved changes"
 msgstr "Neuložené zmeny"
-
-#. Emoji context menu action that unstars the emoji so it no longer shows under Starred at the top of the emoji picker.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Unstar emoji"
-msgstr "Odobrať hviezdičku z emoji"
-
-#. Sticker context menu action that unstars the sticker so it no longer shows under Starred at the top of the sticker picker.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Unstar sticker"
-msgstr "Odobrať hviezdičku z nálepky"
 
 #. Error modal body shown when an entrance sound upload has an unsupported audio format.
 #: src/features/user/components/modals/tabs/hooks/useEntranceSound.ts
