@@ -172,7 +172,7 @@ pub fn unknown_guild_answers_joins_as_gone_test() {
     let request = fake.request(session, guild.Focused, guild.AsMember)
     let reply = join_in_background(found, session)
     let assert Ok(answer) = process.receive(reply, 3000)
-    assert answer == guild.NotMember(request.attempt)
+    assert answer == guild.UnknownGuild(request.attempt)
   })
   assert registry.lookup(fixture.guild_id(found)) == Error(Nil)
   fixture.stop(found)

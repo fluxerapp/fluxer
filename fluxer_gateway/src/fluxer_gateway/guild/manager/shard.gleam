@@ -11,7 +11,7 @@ import fluxer_gateway/core/clock
 import fluxer_gateway/core/error.{type Unavailable, Unavailable}
 import fluxer_gateway/core/guild.{
   type JoinReply, type JoinRequest, JoinNotEligible, JoinRequest,
-  JoinUnavailable, NotMember,
+  JoinUnavailable, UnknownGuild,
 } as core_guild
 import fluxer_gateway/core/id.{type GuildId}
 import fluxer_gateway/core/node
@@ -1320,7 +1320,7 @@ fn started(
           log_failure(guild, failure)
           decline(origin)
           case is_unknown_guild(failure) {
-            True -> drop_waiters(waiters, retry_after(failure))
+            True -> refuse_unknown(waiters, retry_after(failure))
             False -> fail_waiters(waiters, retry_after(failure))
           }
           state
@@ -1357,11 +1357,11 @@ fn is_unknown_guild(failure: StartFailure) -> Bool {
   }
 }
 
-fn drop_waiters(waiters: List(Waiter), retry: Int) -> Nil {
+fn refuse_unknown(waiters: List(Waiter), retry: Int) -> Nil {
   list.each(list.reverse(waiters), fn(waiter) {
     case waiter {
       WantsJoin(request, reply, _) ->
-        process.send(reply, NotMember(request.attempt))
+        process.send(reply, UnknownGuild(request.attempt))
       _ -> serve(waiter, Error(Unavailable(retry_after_ms: retry)))
     }
   })

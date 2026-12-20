@@ -299,6 +299,13 @@ export const RpcRequest = z.discriminatedUnion('type', [
 		type: z.literal('get_stage_channels_config').describe('Request type for fetching stage channel settings'),
 	}),
 	z.object({
+		type: z
+			.literal('prune_missing_guild_member')
+			.describe('Request type for removing a membership whose guild no longer exists'),
+		guild_id: SnowflakeType.describe('ID of the guild the gateway could not find'),
+		user_id: SnowflakeType.describe('ID of the user whose membership to remove'),
+	}),
+	z.object({
 		type: z.literal('kick_temporary_member').describe('Request type for kicking temporary guild members'),
 		user_id: SnowflakeType.describe('ID of the user to kick'),
 		guild_ids: z.array(SnowflakeType).describe('IDs of guilds to kick the user from'),
@@ -688,6 +695,14 @@ export const RpcResponse = z.discriminatedUnion('type', [
 		data: z
 			.object({config: StageChannelsConfigResponse.describe('Stage channel settings')})
 			.describe('Stage channel settings result'),
+	}),
+	z.object({
+		type: z
+			.literal('prune_missing_guild_member')
+			.describe('Response type for removing a membership of a missing guild'),
+		data: z.object({
+			pruned: z.boolean().describe('Whether the guild was confirmed missing and the membership was removed'),
+		}),
 	}),
 	z.object({
 		type: z.literal('kick_temporary_member').describe('Response type for temporary member kick'),

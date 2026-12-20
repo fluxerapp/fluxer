@@ -49,6 +49,7 @@ pub type JoinReply {
   JoinOverloaded(retry_after_ms: Int, attempt: Int)
   JoinUnavailable(retry_after_ms: Int, attempt: Int)
   NotMember(attempt: Int)
+  UnknownGuild(attempt: Int)
   JoinNotEligible(attempt: Int)
   VisitRejected(attempt: Int)
 }
