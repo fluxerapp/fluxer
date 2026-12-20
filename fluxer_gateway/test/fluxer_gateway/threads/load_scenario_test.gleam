@@ -45,7 +45,7 @@ pub fn failed_loads_back_off_and_then_sync_viewers_test_() {
 }
 
 pub fn load_queue_overflow_drops_the_stale_load_and_refetches_test_() {
-  use <- fixture.slow(60)
+  use <- fixture.slow(30)
   use api <- guild_api.with_api
   kit.fast_timers(first: 50, second: 50, later: 50, flush: 20)
   let found = kit.guild()
@@ -185,7 +185,7 @@ pub fn a_crashed_guild_stops_counting_its_threads_test_() {
 }
 
 pub fn a_crashed_fetch_worker_is_retried_test_() {
-  use <- fixture.slow(60)
+  use <- fixture.slow(30)
   use api <- guild_api.with_api
   kit.fast_timers(first: 100, second: 100, later: 100, flush: 20)
   let found = kit.guild()

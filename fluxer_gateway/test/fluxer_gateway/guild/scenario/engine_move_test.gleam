@@ -24,6 +24,7 @@ import support/guild_engagement
 import support/guild_fixture as fixture
 import support/guild_session as fake
 import support/isolation
+import support/wait
 
 type Sink {
   Sink(pid: Pid, seen: Subject(move.Command))
@@ -34,22 +35,12 @@ fn start_sink() -> Sink {
   let ready = process.new_subject()
   let pid =
     process.spawn_unlinked(fn() {
-      claim_engine_name()
+      wait.register_self(move.engine_name())
       process.send(ready, Nil)
       sink_loop(process.named_subject(move.engine_name()), seen)
     })
   let assert Ok(Nil) = process.receive(ready, 1000)
   Sink(pid:, seen:)
-}
-
-fn claim_engine_name() -> Nil {
-  case process.register(process.self(), move.engine_name()) {
-    Ok(Nil) -> Nil
-    Error(Nil) -> {
-      process.sleep(5)
-      claim_engine_name()
-    }
-  }
 }
 
 fn sink_loop(inbox: Subject(move.Command), seen: Subject(move.Command)) -> Nil {
@@ -199,7 +190,7 @@ pub fn committed_guild_move_keeps_event_order_without_a_rejoin_test() {
   assert fake.is_joined(fake.join(member, handle))
   let _ = fake.drain(member, 50)
   send_message(handle, 1)
-  assert seen_ids(fake.drain(member, 100)) == ["1"]
+  assert wait.until(2000, fn() { seen_ids(fake.drain(member, 20)) == ["1"] })
   let sink = start_sink()
   let frozen = freeze(guild, 1)
   send_message(handle, 2)

@@ -116,10 +116,10 @@ pub fn a_connecting_member_costs_the_guild_no_presence_read_test() {
 
 pub fn a_connecting_member_gets_the_presence_its_owner_holds_test() {
   use api <- guild_api.with_api
-  let user = 2_000_000_000 + int.random(1_000_000_000)
+  let user = 2_000_000_000 + fixture.unique_id()
   let found =
     fixture.new(1) |> fixture.with_text(10) |> fixture.with_member(user, [])
-  let device = scn.fake_session(user, int.random(1_000_000_000))
+  let device = scn.fake_session(user, fixture.unique_id())
   let _link = scn.connect(device, Dnd, [])
   scn.sync(user)
   let handle = fixture.started(api, found)

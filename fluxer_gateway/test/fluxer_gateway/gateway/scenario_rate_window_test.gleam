@@ -84,7 +84,7 @@ fn acks_until_close(client: ws.Client, acks: Int) -> #(Int, Int, String) {
 }
 
 pub fn shared_user_budget_carries_across_resume_test_() {
-  use <- h.within(60.0)
+  use <- h.within(30.0)
   let window = away_from_edges(3_600_000)
   isolation.set_durations(
     gateway(_, fn(g) {
@@ -114,7 +114,7 @@ pub fn shared_user_budget_carries_across_resume_test_() {
 }
 
 pub fn heartbeats_after_resumed_count_before_the_resume_reply_lands_test_() {
-  use <- h.within(60.0)
+  use <- h.within(30.0)
   let window = away_from_edges(3_600_000)
   isolation.set_durations(
     gateway(_, fn(g) {
@@ -158,7 +158,7 @@ pub fn heartbeats_after_resumed_count_before_the_resume_reply_lands_test_() {
 }
 
 pub fn connection_window_slides_test_() {
-  use <- h.within(60.0)
+  use <- h.within(30.0)
   isolation.set_durations(
     gateway(_, fn(g) {
       GatewayDurations(..g, rate_limit_connection_window_ms: 3000)
@@ -178,7 +178,7 @@ pub fn connection_window_slides_test_() {
 }
 
 pub fn resumes_and_identifies_share_the_per_address_budget_test_() {
-  use <- h.within(60.0)
+  use <- h.within(30.0)
   let window_secs = away_from_edges(3_600_000) / 1000
   isolation.set_durations(
     gateway(_, fn(g) {

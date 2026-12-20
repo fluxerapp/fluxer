@@ -59,7 +59,7 @@ fn ascending(values: List(Int)) -> Bool {
 }
 
 pub fn resume_with_many_missed_events_replays_them_in_order_test_() {
-  use <- h.within(60.0)
+  use <- h.within(30.0)
   use scenario <- h.run(h.sessions_for("1000000000000301"))
   let client = h.hello(scenario.gateway.port)
   ws.send_json(client, h.identify_payload("token-replay"))

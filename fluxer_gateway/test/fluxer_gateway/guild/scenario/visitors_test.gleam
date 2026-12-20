@@ -95,14 +95,19 @@ pub fn visitor_sees_public_channels_and_focused_messages_test() {
   assert fake.channel_ids(reply) == ["10"]
   let _ = fake.drain(visitor, 50)
   fixture.dispatch(handle, "MESSAGE_CREATE", message(10, 1))
+  fixture.sync(handle)
   assert message_ids(visitor) == []
   focus(visitor, handle, 10)
+  fixture.sync(handle)
   fixture.dispatch(handle, "MESSAGE_CREATE", message(10, 2))
   fixture.dispatch(handle, "MESSAGE_CREATE", message(20, 3))
+  fixture.sync(handle)
   assert message_ids(visitor) == ["2"]
   focus(visitor, handle, 20)
+  fixture.sync(handle)
   fixture.dispatch(handle, "MESSAGE_CREATE", message(20, 4))
   fixture.dispatch(handle, "MESSAGE_CREATE", message(10, 5))
+  fixture.sync(handle)
   assert message_ids(visitor) == []
   fixture.stop(found)
 }

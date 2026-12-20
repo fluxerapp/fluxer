@@ -10,6 +10,7 @@ import gleam/dynamic.{type Dynamic}
 import gleam/dynamic/decode
 import gleam/erlang/atom.{type Atom}
 import gleam/erlang/process.{type Pid}
+import gleam/io
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
@@ -52,6 +53,12 @@ fn put_term(key: Key, value: Option(Snapshot)) -> Dynamic
 @external(erlang, "persistent_term", "get")
 fn get_term(key: Key, default: Option(Snapshot)) -> Option(Snapshot)
 
+@external(erlang, "application", "set_env")
+fn set_env(app: Atom, key: Atom, value: String) -> Dynamic
+
+@external(erlang, "application", "get_env")
+fn get_env(app: Atom, key: Atom, default: String) -> String
+
 @external(erlang, "persistent_term", "put")
 fn put_rollout(key: RolloutKey, value: Dynamic) -> Dynamic
 
@@ -63,6 +70,9 @@ fn get_supervisor(app: Atom) -> Result(Pid, Dynamic)
 
 @external(erlang, "supervisor", "which_children")
 fn which_children(supervisor: Pid) -> List(Dynamic)
+
+@external(erlang, "supervisor", "terminate_child")
+fn terminate_child(supervisor: Pid, id: Dynamic) -> Dynamic
 
 @external(erlang, "supervisor", "restart_child")
 fn restart_child(supervisor: Pid, id: Dynamic) -> Dynamic
@@ -95,17 +105,10 @@ fn process_info(pid: Pid, item: ProcessInfoItem) -> Dynamic
 fn coerce(value: a) -> b
 
 pub fn snapshot() -> Nil {
-  capture(group_leader(), set.new())
+  capture(group_leader())
 }
 
-pub fn refresh_after_restart() -> Nil {
-  case get_term(FluxerGatewayTestIsolation, None) {
-    Some(previous) -> capture(previous.runner_leader, previous.names)
-    None -> snapshot()
-  }
-}
-
-fn capture(runner_leader: Pid, known: Set(Atom)) -> Nil {
+fn capture(runner_leader: Pid) -> Nil {
   let assert Ok(supervisor) = get_supervisor(atom.create("fluxer_gateway"))
   let assert Ok(app_leader) = leader_of(supervisor)
   let children =
@@ -125,7 +128,7 @@ fn capture(runner_leader: Pid, known: Set(Atom)) -> Nil {
       rollout: get_rollout(FluxerGatewayRolloutConfig, unset()),
       supervisor:,
       children:,
-      names: set.union(known, set.from_list(registered())),
+      names: set.from_list(registered()),
       app_leader:,
       runner_leader:,
     )
@@ -198,11 +201,91 @@ fn restore(snapshot: Snapshot) -> Nil {
   drain_report.reset()
   push_metrics.open_drain()
   list.each(grace_holds(), stop)
-  let _ = wait.until(15_000, fn() { push_server.is_idle(push_server.name()) })
+  settle_push(snapshot)
   stop_strays(snapshot)
   restart_children(snapshot)
+  reclaim_names(snapshot)
   let _ = api_breaker.reset()
   throttle.reset()
+}
+
+fn settle_push(snapshot: Snapshot) -> Nil {
+  case wait.until(1000, fn() { push_server.is_idle(push_server.name()) }) {
+    True -> Nil
+    False -> {
+      io.println_error(
+        "isolation: the push server was still busy after "
+        <> previous_test()
+        <> ", restarting it",
+      )
+      let push = Some(atom.create("fluxer_gateway_push"))
+      list.each(snapshot.children, fn(child) {
+        case child.name == push {
+          True -> {
+            let _ = terminate_child(snapshot.supervisor, child.id)
+            let _ = restart_child(snapshot.supervisor, child.id)
+            Nil
+          }
+          False -> Nil
+        }
+      })
+    }
+  }
+}
+
+pub fn remember_test(name: String) -> Nil {
+  set_env(test_env(), atom.create("current_test"), name)
+  Nil
+}
+
+fn previous_test() -> String {
+  get_env(test_env(), atom.create("current_test"), "the previous test")
+}
+
+fn test_env() -> Atom {
+  atom.create("fluxer_gateway_test")
+}
+
+fn reclaim_names(snapshot: Snapshot) -> Nil {
+  let running =
+    which_children(snapshot.supervisor)
+    |> list.filter_map(fn(child) {
+      use id <- result.try(field(child, 0))
+      use pid <- result.map(field(child, 1) |> result.try(as_pid))
+      #(id, pid)
+    })
+  list.each(snapshot.children, fn(child) {
+    case child.name, list.key_find(running, child.id) {
+      Some(name), Ok(pid) ->
+        case as_pid(whereis(name)) {
+          Ok(holder) if holder == pid -> Nil
+          Ok(holder) -> {
+            reclaimed(name, "held by another process")
+            stop(holder)
+            let _ = process.register(pid, coerce(name))
+            Nil
+          }
+          Error(Nil) -> {
+            reclaimed(name, "unregistered")
+            let _ = process.register(pid, coerce(name))
+            Nil
+          }
+        }
+      _, _ -> Nil
+    }
+  })
+}
+
+fn reclaimed(name: Atom, how: String) -> Nil {
+  io.println_error(
+    "isolation: "
+    <> atom.to_string(name)
+    <> " was "
+    <> how
+    <> " after "
+    <> previous_test()
+    <> ", registering it again",
+  )
 }
 
 fn stop_strays(snapshot: Snapshot) -> Nil {

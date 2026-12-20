@@ -57,7 +57,7 @@ fn with_child_stopped(
 }
 
 pub fn hello_and_heartbeats_work_before_the_session_manager_is_up_test_() {
-  use <- h.within(60.0)
+  use <- h.within(30.0)
   isolation.set_durations(quick_retry)
   use scenario <- h.run(h.sessions_for("1000000000000811"))
   use bring_up <- with_child_stopped(supervisor.SessionManager)
@@ -80,7 +80,7 @@ pub fn hello_and_heartbeats_work_before_the_session_manager_is_up_test_() {
 }
 
 pub fn resume_before_the_session_manager_is_up_closes_resumable_test_() {
-  use <- h.within(60.0)
+  use <- h.within(30.0)
   use scenario <- h.run(h.sessions_for("1000000000000812"))
   use bring_up <- with_child_stopped(supervisor.SessionManager)
   let client = h.hello(scenario.gateway.port)
@@ -95,7 +95,7 @@ pub fn resume_before_the_session_manager_is_up_closes_resumable_test_() {
 }
 
 pub fn identify_during_a_session_manager_restart_starts_once_test_() {
-  use <- h.within(60.0)
+  use <- h.within(30.0)
   isolation.set_durations(quick_retry)
   use scenario <- h.run(h.sessions_for("1000000000000813"))
   let clients =

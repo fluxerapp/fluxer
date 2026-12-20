@@ -45,7 +45,7 @@ fn expect_reconnect_close(client: ws.Client) -> Nil {
 }
 
 pub fn drain_reconnects_unidentified_identifying_and_ready_sockets_test_() {
-  use <- h.within(60.0)
+  use <- h.within(30.0)
   h.trust_forwarded_for()
   let address = "192.0.2.41"
   use scenario <- h.run(h.sessions_for("1000000000000801"))
@@ -89,7 +89,7 @@ pub fn zstd_drain_sends_a_compressed_reconnect_and_a_plain_close_test_() {
 }
 
 pub fn listener_shutdown_detaches_sessions_for_resume_elsewhere_test_() {
-  use <- h.within(60.0)
+  use <- h.within(30.0)
   use scenario <- h.run(h.sessions_for("1000000000000803"))
   ip_connections.reclaim_dead_owners()
   let before = open_connections("127.0.0.1")
@@ -116,7 +116,7 @@ pub fn listener_shutdown_detaches_sessions_for_resume_elsewhere_test_() {
 }
 
 pub fn resume_and_identify_during_drain_test_() {
-  use <- h.within(60.0)
+  use <- h.within(30.0)
   use scenario <- h.run(h.sessions_for("1000000000000804"))
   let #(client, first) = ready(h.hello(scenario.gateway.port), "t-d804")
   let assert Some(seq) = first.s
