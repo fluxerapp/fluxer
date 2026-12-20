@@ -40,6 +40,7 @@ import {
 } from '@app/features/guild/utils/SelfAssignableRoles';
 import {BACK_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {useRoleHierarchy} from '@app/features/permissions/hooks/useRoleHierarchy';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -757,7 +758,7 @@ export const SelfAssignableRoleSectionsEditor: React.FC<SelfAssignableRoleSectio
 				small={draft.length > 0}
 				leftIcon={
 					<PlusIcon
-						size={16}
+						size={remFromPx(16)}
 						weight="bold"
 						data-flx="guild.self-assignable-roles.self-assignable-role-sections-editor.plus-icon"
 					/>
@@ -842,7 +843,7 @@ export const SelfAssignableRoleSectionsEditor: React.FC<SelfAssignableRoleSectio
 						small={true}
 						leftIcon={
 							<ArrowLeftIcon
-								size={16}
+								size={remFromPx(16)}
 								weight="bold"
 								data-flx="guild.self-assignable-roles.self-assignable-role-sections-editor.arrow-left-icon"
 							/>

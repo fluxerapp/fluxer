@@ -45,6 +45,7 @@ import type {Guild} from '@app/features/guild/models/Guild';
 import type {GuildRole} from '@app/features/guild/models/GuildRole';
 import type {SelfAssignableRoleDraftSection} from '@app/features/guild/state/SelfAssignableRoleEditor';
 import type {SelfAssignableRoleRowReason} from '@app/features/guild/utils/SelfAssignableRoles';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Accordion} from '@app/features/ui/accordion/Accordion';
 import {DeleteIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
 import {DataMenuRenderer} from '@app/features/ui/action_menu/DataMenuRenderer';
@@ -358,7 +359,7 @@ const EditorRoleRow: React.FC<EditorRoleRowProps> = observer(function EditorRole
 					square={true}
 					icon={
 						<XIcon
-							size={16}
+							size={remFromPx(16)}
 							weight="bold"
 							data-flx="guild.self-assignable-roles.self-assignable-role-section-card.editor-role-row.x-icon"
 						/>
@@ -570,7 +571,7 @@ export const SelfAssignableRoleSectionCard: React.FC<SelfAssignableRoleSectionCa
 						square={true}
 						icon={
 							<DotsThreeIcon
-								size={18}
+								size={remFromPx(18)}
 								weight="bold"
 								data-flx="guild.self-assignable-roles.self-assignable-role-section-card.dots-three-icon"
 							/>
@@ -689,7 +690,7 @@ export const SelfAssignableRoleSectionCard: React.FC<SelfAssignableRoleSectionCa
 								small={true}
 								leftIcon={
 									<PlusIcon
-										size={16}
+										size={remFromPx(16)}
 										weight="bold"
 										data-flx="guild.self-assignable-roles.self-assignable-role-section-card.plus-icon"
 									/>

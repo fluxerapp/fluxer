@@ -9,6 +9,7 @@ import {
 	useFocusAfterRemove,
 } from '@app/features/guild/components/self_assignable_roles/SelfAssignableRolesShared';
 import type {Guild} from '@app/features/guild/models/Guild';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import {MAX_SELF_ASSIGNABLE_ROLES_PER_SECTION} from '@fluxer/constants/src/GuildConstants';
@@ -215,7 +216,7 @@ export const SelfAssignableRoleAccessField: React.FC<SelfAssignableRoleAccessFie
 												square={true}
 												icon={
 													<XIcon
-														size={16}
+														size={remFromPx(16)}
 														weight="bold"
 														data-flx="guild.self-assignable-roles.self-assignable-role-access-field.x-icon"
 													/>
@@ -258,7 +259,7 @@ export const SelfAssignableRoleAccessField: React.FC<SelfAssignableRoleAccessFie
 								small={true}
 								leftIcon={
 									<PlusIcon
-										size={16}
+										size={remFromPx(16)}
 										weight="bold"
 										data-flx="guild.self-assignable-roles.self-assignable-role-access-field.plus-icon"
 									/>

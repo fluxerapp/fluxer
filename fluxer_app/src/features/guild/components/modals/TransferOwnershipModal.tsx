@@ -10,6 +10,7 @@ import {
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {isAbortError} from '@app/features/platform/utils/PlatformHelpers';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -82,7 +83,7 @@ export const TransferOwnershipModal: React.FC<{
 					<div className={styles.warningBox} data-flx="guild.transfer-ownership-modal.warning-box">
 						<WarningIcon
 							className={styles.warningIcon}
-							size={20}
+							size={remFromPx(20)}
 							weight="fill"
 							data-flx="guild.transfer-ownership-modal.warning-icon"
 						/>
@@ -115,7 +116,9 @@ export const TransferOwnershipModal: React.FC<{
 					variant="danger"
 					onClick={handleTransfer}
 					disabled={isTransferring || secondsRemaining > 0}
-					leftIcon={<WarningIcon size={16} weight="fill" data-flx="guild.transfer-ownership-modal.warning-icon--2" />}
+					leftIcon={
+						<WarningIcon size={remFromPx(16)} weight="fill" data-flx="guild.transfer-ownership-modal.warning-icon--2" />
+					}
 					data-flx="guild.transfer-ownership-modal.button.transfer"
 				>
 					{secondsRemaining > 0

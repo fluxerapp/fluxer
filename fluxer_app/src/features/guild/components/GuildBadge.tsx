@@ -7,6 +7,7 @@ import GuildBadgeDefinitions from '@app/features/guild/state/GuildBadgeDefinitio
 import {DISCOVERABLE_COMMUNITY_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {handleExternalLinkAuxClick} from '@app/features/messaging/utils/ExternalLinkUtils';
 import {openInAppOrExternalUrl} from '@app/features/messaging/utils/InAppLinkUtils';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {DiscoverableBadgeIcon} from '@app/features/ui/components/icons/DiscoverableBadgeIcon';
 import {PartneredBadgeIcon} from '@app/features/ui/components/icons/PartneredBadgeIcon';
@@ -144,6 +145,7 @@ function CustomGuildBadge({
 			alt={badge.name}
 			width={size}
 			height={size}
+			style={{width: remFromPx(size), height: remFromPx(size)}}
 			className={styles.customBadge}
 			data-flx="guild.guild-badge.custom-badge-image"
 		/>
@@ -260,6 +262,7 @@ const BuiltInGuildBadge = observer(function BuiltInGuildBadge({
 				alt={tooltipText}
 				width={size}
 				height={size}
+				style={{width: remFromPx(size), height: remFromPx(size)}}
 				className={styles.customBadge}
 				data-flx="guild.guild-badge.replaced-badge-image"
 			/>
