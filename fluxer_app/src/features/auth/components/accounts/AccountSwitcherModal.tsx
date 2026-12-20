@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import {getAccountDisplayLabels, resolveAccountInstanceLabel} from '@app/features/auth/AccountDisplayUtils';
 import * as AuthenticationCommands from '@app/features/auth/commands/AuthenticationCommands';
@@ -66,6 +67,7 @@ import {AuthRegisterDraftContext, useAuthRegisterDraft} from '@app/features/auth
 import {useAccountSwitcherLogic} from '@app/features/auth/utils/AccountSwitcherModalUtils';
 import {DONE_DESCRIPTOR, SIGN_OUT_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import type {Account} from '@app/features/platform/state/AuthSession';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
@@ -75,6 +77,7 @@ import {usePrefersReducedMotion} from '@app/features/ui/hooks/usePrefersReducedM
 import {ArrowLeftIcon} from '@app/features/ui/icons/DirectionalIcons';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
+import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import {ModalStackContext} from '@app/features/ui/utils/ModalStackContext';
 import Window from '@app/features/window/state/Window';
 import {moveKey} from '@app/lib/list/MoveKey';
@@ -256,10 +259,10 @@ const AccountSwitcherModal = observer(
 			!isBusy && pendingKey == null && query.trim().length === 0 && visibleAccounts.length > 1 && authPurpose == null;
 
 		const effectiveActiveKey = activeKey != null && tileKeys.includes(activeKey) ? activeKey : tileKeys[0];
-		const mediaSize = switcherAvatarMediaSize(
-			switcherTileSizePx(Window.windowSize.width),
-			globalThis.window?.devicePixelRatio ?? 1,
-		);
+		const zoomLevel = Accessibility.zoomLevel;
+		const windowWidth = Window.windowSize.width;
+		const tileSizePx = useMemo(() => switcherTileSizePx(windowWidth, getAppRemScale()), [windowWidth, zoomLevel]);
+		const mediaSize = switcherAvatarMediaSize(tileSizePx, globalThis.window?.devicePixelRatio ?? 1);
 		const expiredOthers = useMemo(
 			() => accounts.filter((account) => account.isValid === false && getAccountKey(account) !== currentAccountKey),
 			[accounts, currentAccountKey],
@@ -707,7 +710,7 @@ const AccountSwitcherModal = observer(
 								data-flx="auth.accounts.account-switcher-modal.auth-card.button.back"
 							>
 								<ArrowLeftIcon
-									size={20}
+									size={remFromPx(20)}
 									weight="bold"
 									data-flx="auth.accounts.account-switcher-modal.auth-card.back-icon"
 								/>

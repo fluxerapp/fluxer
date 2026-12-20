@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import Accessibility from '@app/features/accessibility/state/Accessibility';
 import styles from '@app/features/desktop_tabs/components/LocationSplitLayout.module.css';
 import {channelTitle, SplitConversationPane} from '@app/features/desktop_tabs/components/SplitConversationPane';
 import {type SplitPane, SplitPaneContext} from '@app/features/desktop_tabs/components/SplitPaneContext';
@@ -8,10 +9,11 @@ import {isolateBidi} from '@app/features/i18n/utils/BidiIsolate';
 import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
-import {REM_BASE_PX} from '@app/features/theme/layout/RemFromPx';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {SidePanelResizeHandle} from '@app/features/ui/resizable_pane/SidePanelResizeHandle';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import SidebarWidth, {SIDEBAR_WIDTH_DEFAULT} from '@app/features/ui/state/SidebarWidth';
+import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import VoiceCallFullscreen from '@app/features/voice/state/VoiceCallFullscreen';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -42,10 +44,6 @@ const DROP_TO_SPLIT_DESCRIPTOR = msg({
 		'Desktop tabs. Label on the highlighted half of the window while a tab is dragged to its edge, showing where the tab will open in split view.',
 });
 
-function rootFontSize(): number {
-	return Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || REM_BASE_PX;
-}
-
 interface SplitBounds {
 	readonly available: number;
 	readonly paneMin: number;
@@ -75,8 +73,8 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 	const rightTab = split === null ? undefined : LocationTabs.tabs.find((tab) => tab.id === split.rightId);
 	const channel = rightTab === undefined ? null : splitConversationChannel(rightTab.route);
 	const showing = split !== null && channel !== null && !MobileLayout.enabled && !VoiceCallFullscreen.isActive;
-	const fontSize = rootFontSize();
-	const scale = fontSize / REM_BASE_PX;
+	const zoomLevel = Accessibility.zoomLevel;
+	const scale = useMemo(() => getAppRemScale(), [zoomLevel]);
 	const bounds: SplitBounds = {
 		available: containerWidth - (SidebarWidth.width ?? SIDEBAR_WIDTH_DEFAULT) * scale,
 		paneMin: PANE_MIN_PX * scale,
@@ -203,7 +201,11 @@ export const LocationSplitLayout = observer(function LocationSplitLayout({childr
 					aria-hidden
 					data-flx="desktop-tabs.location-split-layout.drop-preview"
 				>
-					<SquareSplitHorizontalIcon size={28} weight="fill" data-flx="desktop-tabs.location-split-layout.drop-icon" />
+					<SquareSplitHorizontalIcon
+						size={remFromPx(28)}
+						weight="fill"
+						data-flx="desktop-tabs.location-split-layout.drop-icon"
+					/>
 					<span data-flx="desktop-tabs.location-split-layout.drop-label">{i18n._(DROP_TO_SPLIT_DESCRIPTOR)}</span>
 				</div>
 			)}

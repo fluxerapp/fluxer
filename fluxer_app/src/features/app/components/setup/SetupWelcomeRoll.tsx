@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {WelcomeRotationEntry} from '@app/features/app/components/setup/SetupWizardWelcomeRotation';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {flxElementClassName} from '@app/lib/react';
 import {AnimatePresence, motion, useReducedMotion} from 'framer-motion';
 import {useCallback, useLayoutEffect, useRef, useState} from 'react';
@@ -52,7 +53,10 @@ export function SetupWelcomeRoll({
 		const frame = frameRef.current;
 		const measure = measureRef.current;
 		if (frame == null || measure == null) return;
-		const availableWidth = Math.max(0, frame.clientWidth - WELCOME_WORD_INLINE_PADDING_PX);
+		const availableWidth = Math.max(
+			0,
+			frame.clientWidth - appZoomPx(WELCOME_WORD_INLINE_PADDING_PX, frame.ownerDocument),
+		);
 		const measuredWidth = Math.max(measure.scrollWidth, measure.getBoundingClientRect().width);
 		const nextScale = measuredWidth > 0 && availableWidth > 0 ? Math.min(1, availableWidth / measuredWidth) : 1;
 		setScale((currentScale) => (Math.abs(currentScale - nextScale) > WELCOME_SCALE_EPSILON ? nextScale : currentScale));

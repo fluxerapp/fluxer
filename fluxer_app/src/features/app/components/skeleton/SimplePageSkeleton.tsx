@@ -14,6 +14,7 @@ import {SkeletonLine} from '@app/features/app/components/skeleton/SkeletonLine';
 import {createSkeletonRandomFromKey} from '@app/features/app/components/skeleton/SkeletonSeed';
 import {SkeletonEmphasis, SkeletonRadius} from '@app/features/app/components/skeleton/SkeletonStyle';
 import {DEFAULT_PAGE_SIZE} from '@app/features/channel/components/guild_members_page/GuildMembersPageShared';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {flxElementClassName} from '@app/lib/react';
 import {Fragment, useMemo, useState} from 'react';
 
@@ -89,7 +90,7 @@ function resolveViewportRowCount(body: SkeletonSimplePageBody): number {
 		return 0;
 	}
 	const rowHeightPx = BODY_ROW_HEIGHTS_PX[body];
-	return Math.min(MAX_DERIVED_ROW_COUNT, Math.max(1, Math.ceil(window.innerHeight / rowHeightPx)));
+	return Math.min(MAX_DERIVED_ROW_COUNT, Math.max(1, Math.ceil(window.innerHeight / appZoomPx(rowHeightPx))));
 }
 
 function resolveSimplePageLayout(route: SkeletonSimplePageRoute): RememberedSkeletonSimplePageLayout {

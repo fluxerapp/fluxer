@@ -29,6 +29,7 @@ import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scrolle
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {SegmentedTabs} from '@app/features/ui/segmented_tabs/SegmentedTabs';
 import * as Sheet from '@app/features/ui/sheet/Sheet';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {QuickSwitcherResultTypes} from '@fluxer/constants/src/QuickSwitcherConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -348,7 +349,7 @@ export const QuickSwitcherBottomSheet: React.FC<QuickSwitcherBottomSheetProps> =
 		shouldScrollToSelection.current = false;
 		const node = rowRefs.current[keyboardFocusIndex];
 		if (node) {
-			scrollerRef.current?.revealElement({node: node as HTMLElement, padding: 32});
+			scrollerRef.current?.revealElement({node: node as HTMLElement, padding: appZoomPx(32, node.ownerDocument)});
 		}
 	}, [keyboardFocusIndex, activeTab]);
 	const sections = useMemo(() => createSections(results), [results]);

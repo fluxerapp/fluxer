@@ -3,6 +3,7 @@
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {clamp} from '@app/features/ui/components/slider/SliderMath';
 import type {PopoutResizePositionSession} from '@app/features/ui/popover/PopoutResizePositionContext';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {getAdaptivePadding} from '@app/features/ui/utils/Positioning';
 import {
 	autoUpdate,
@@ -274,7 +275,9 @@ export function useAntiShiftFloating(target: ReferenceElement | null, options: U
 		setFloatingElement(element);
 	}, []);
 	const [state, setState] = useState<FloatingState>(() => {
-		const {x, y} = target ? getInitialGuess(target, placement, offsetMainAxis, offsetCrossAxis) : {x: -9999, y: -9999};
+		const {x, y} = target
+			? getInitialGuess(target, placement, appZoomPx(offsetMainAxis), appZoomPx(offsetCrossAxis))
+			: {x: -9999, y: -9999};
 		return {x, y, isReady: false, offsetX: 0, offsetY: 0, placement};
 	});
 	const cleanupRef = useRef<(() => void) | null>(null);
@@ -304,10 +307,13 @@ export function useAntiShiftFloating(target: ReferenceElement | null, options: U
 			const ownerWindow = ownerDocument.defaultView;
 			if (ownerWindow == null) return;
 			const adaptivePadding = getAdaptivePadding(ownerWindow);
-			const shiftPadding = Math.max(6, adaptivePadding);
+			const shiftPadding = appZoomPx(Math.max(6, adaptivePadding), ownerDocument);
 			const boundaryPadding = ignoreTitlebarBoundary ? shiftPadding : getBoundaryPadding(ownerDocument, shiftPadding);
 			const middleware: Array<Middleware> = [
-				offset({mainAxis: offsetMainAxis, crossAxis: offsetCrossAxis}),
+				offset({
+					mainAxis: appZoomPx(offsetMainAxis, ownerDocument),
+					crossAxis: appZoomPx(offsetCrossAxis, ownerDocument),
+				}),
 				flip({padding: boundaryPadding}),
 				shift({padding: boundaryPadding, crossAxis: true}),
 			];

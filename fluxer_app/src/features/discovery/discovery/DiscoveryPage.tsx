@@ -18,9 +18,10 @@ import styles from '@app/features/discovery/discovery/DiscoveryPage.module.css';
 import {DiscoverySearchFilters} from '@app/features/discovery/discovery/DiscoverySearchFilters';
 import {DiscoveryMotionKind, DiscoveryTransition} from '@app/features/discovery/discovery/DiscoveryTransition';
 import Discovery from '@app/features/discovery/state/Discovery';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
 import {Spinner} from '@app/features/ui/components/Spinner';
-import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
+import {appZoomPx, getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {useVirtualizer} from '@tanstack/react-virtual';
@@ -99,7 +100,7 @@ export const DiscoveryPage = observer(function DiscoveryPage() {
 	const virtualizer = useVirtualizer({
 		count: rowCount,
 		getScrollElement: () => scrollerRef.current?.getViewportElement() ?? null,
-		estimateSize: () => SKELETON_DISCOVERY_ESTIMATED_ROW_HEIGHT_PX,
+		estimateSize: () => appZoomPx(SKELETON_DISCOVERY_ESTIMATED_ROW_HEIGHT_PX),
 		overscan: OVERSCAN_ROWS,
 		scrollMargin: gridOffsetTop,
 	});
@@ -186,7 +187,7 @@ export const DiscoveryPage = observer(function DiscoveryPage() {
 	const gridColumnsStyle =
 		columns > 0
 			? `repeat(${columns}, minmax(0, var(--discovery-card-max-width)))`
-			: `repeat(auto-fill, minmax(${SKELETON_DISCOVERY_MIN_CARD_WIDTH_PX}px, var(--discovery-card-max-width)))`;
+			: `repeat(auto-fill, minmax(${remFromPx(SKELETON_DISCOVERY_MIN_CARD_WIDTH_PX)}, var(--discovery-card-max-width)))`;
 	const resultsTransitionKey = searchActive ? 'search' : 'browse';
 	const categoriesSettled = useCategoriesSettledLatch();
 	const resultsSettled = useFirstResultsSettledLatch();

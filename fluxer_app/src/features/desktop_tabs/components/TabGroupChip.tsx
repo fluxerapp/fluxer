@@ -13,6 +13,7 @@ import ReadStates from '@app/features/read_state/state/ReadStates';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {CaretDownIcon} from '@phosphor-icons/react';
@@ -67,7 +68,9 @@ export const TabGroupChip = observer(function TabGroupChip({group}: TabGroupChip
 		if ((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu') {
 			event.preventDefault();
 			const rect = event.currentTarget.getBoundingClientRect();
-			ContextMenuCommands.openForElement(event.currentTarget, renderMenu, {point: {x: rect.left, y: rect.bottom + 4}});
+			ContextMenuCommands.openForElement(event.currentTarget, renderMenu, {
+				point: {x: rect.left, y: rect.bottom + appZoomPx(4, event.currentTarget.ownerDocument)},
+			});
 		}
 	};
 	return (

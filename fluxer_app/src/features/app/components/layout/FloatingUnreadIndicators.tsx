@@ -14,6 +14,7 @@ import {Edge, type VerticalEdge} from '@app/features/ui/AxisOrientation';
 import type {ScrollerHandle} from '@app/features/ui/components/Scroller';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {AnimeButton, AnimePresence} from '@app/features/ui/motion/AnimeElement';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {
 	cancelOwnedAnimationFrame,
 	type OwnedAnimationFrame,
@@ -214,9 +215,10 @@ function alignMountedTarget({animate, direction, scroller, targetNode}: AlignMou
 	const targetRect = targetNode.getBoundingClientRect();
 	const targetTop = container.scrollTop + targetRect.top - containerRect.top;
 	const targetBottom = container.scrollTop + targetRect.bottom - containerRect.top;
-	let to = targetBottom + SCROLL_TARGET_PADDING_PX - resolveVisibleScrollViewportHeight(container);
+	const padding = appZoomPx(SCROLL_TARGET_PADDING_PX, container.ownerDocument);
+	let to = targetBottom + padding - resolveVisibleScrollViewportHeight(container);
 	if (direction === Edge.TOP) {
-		to = targetTop - SCROLL_TARGET_PADDING_PX;
+		to = targetTop - padding;
 	}
 	scroller.scrollTo({to, animate});
 	return true;
