@@ -32,6 +32,7 @@
   <a href="https://fluxer.com/download"><img alt="macOS" src="https://img.shields.io/badge/macOS-4641D9?style=for-the-badge&logo=apple&logoColor=white" height="40"></a>
   <a href="https://fluxer.com/download"><img alt="Linux" src="https://img.shields.io/badge/Linux-4641D9?style=for-the-badge&logo=linux&logoColor=white" height="40"></a>
   <a href="https://play.google.com/store/apps/details?id=com.fluxer"><img alt="Android" src="https://img.shields.io/badge/Android-4641D9?style=for-the-badge&logo=android&logoColor=white" height="40"></a>
+  <a href="https://github.com/fluxerapp/flutter_client/releases/latest"><img alt="Android APK" src="https://img.shields.io/badge/APK-4641D9?style=for-the-badge&logo=android&logoColor=white" height="40"></a>
   <a href="https://apps.apple.com/app/id6761338365"><img alt="iOS" src="https://img.shields.io/badge/iOS-4641D9?style=for-the-badge&logo=appstore&logoColor=white" height="40"></a>
   <a href="https://fluxer.com/app"><img alt="Open in your browser" src="https://img.shields.io/badge/Browser-4641D9?style=for-the-badge" height="40"></a>
 </p>
