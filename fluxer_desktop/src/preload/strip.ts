@@ -7,6 +7,7 @@ import {
 	type DesktopStripDescriptors,
 	type DesktopStripDownload,
 	type DesktopStripDownloadAction,
+	type DesktopStripFront,
 	type DesktopStripLegacy,
 	type DesktopStripLoadResult,
 	type DesktopStripShowRequest,
@@ -34,6 +35,8 @@ const api: DesktopStripAPI = {
 	},
 	onAccountFocused: (callback: (focus: DesktopStripAccountFocus) => void): (() => void) =>
 		subscribe(DESKTOP_STRIP_CHANNELS.accountFocused, callback),
+	onFront: (callback: (front: DesktopStripFront) => void): (() => void) =>
+		subscribe(DESKTOP_STRIP_CHANNELS.front, callback),
 	onAccountAdded: (callback: (accountRef: string) => void): (() => void) =>
 		subscribe(DESKTOP_STRIP_CHANNELS.accountAdded, callback),
 	onAccountRemoved: (callback: (accountRef: string) => void): (() => void) =>

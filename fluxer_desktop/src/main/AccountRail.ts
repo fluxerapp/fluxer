@@ -40,7 +40,6 @@ export interface AccountRailActions {
 interface RailMenuItem {
 	readonly id: string;
 	readonly label: string;
-	readonly icon: string;
 	readonly enabled: boolean;
 	readonly danger: boolean;
 	readonly run: () => void;
@@ -57,11 +56,10 @@ export function railTheme(theme: string): string {
 function menuItem(
 	id: string,
 	label: string,
-	icon: string,
 	run: () => void,
 	options: {readonly enabled?: boolean; readonly danger?: boolean} = {},
 ): RailMenuItem {
-	return {id, label, icon, run, enabled: options.enabled ?? true, danger: options.danger ?? false};
+	return {id, label, run, enabled: options.enabled ?? true, danger: options.danger ?? false};
 }
 
 const SEPARATOR = Object.freeze({separator: true as const});
@@ -232,36 +230,30 @@ export class AccountRail {
 		const index = entries.findIndex((entry) => entry.railId === railId);
 		const entry = entries[index];
 		if (entry === undefined) return;
-		const open = menuItem('open', t('desktop.tabs.menu.open'), 'open', () => this.actions.focus(railId));
-		const hideRail = menuItem('hideRail', t('desktop.tabs.menu.hideRail'), 'hideRail', () => this.actions.toggleRail());
+		const open = menuItem('open', t('desktop.tabs.menu.open'), () => this.actions.focus(railId));
+		const hideRail = menuItem('hideRail', t('desktop.tabs.menu.hideRail'), () => this.actions.toggleRail());
 		const items: ReadonlyArray<RailMenuEntry> =
 			entry.state === 'pending'
 				? [
 						open,
-						menuItem('cancelSignIn', t('desktop.tabs.cancelSignIn'), 'cancelSignIn', () =>
-							this.actions.signOut(railId),
-						),
+						menuItem('cancelSignIn', t('desktop.tabs.cancelSignIn'), () => this.actions.signOut(railId)),
 						SEPARATOR,
 						hideRail,
 					]
 				: [
 						open,
 						SEPARATOR,
-						menuItem('moveUp', t('desktop.tabs.menu.moveUp'), 'moveUp', () => this.actions.move(railId, index - 1), {
+						menuItem('moveUp', t('desktop.tabs.menu.moveUp'), () => this.actions.move(railId, index - 1), {
 							enabled: entries[index - 1]?.groupKey === entry.groupKey,
 						}),
-						menuItem(
-							'moveDown',
-							t('desktop.tabs.menu.moveDown'),
-							'moveDown',
-							() => this.actions.move(railId, index + 1),
-							{enabled: entries[index + 1]?.groupKey === entry.groupKey},
-						),
+						menuItem('moveDown', t('desktop.tabs.menu.moveDown'), () => this.actions.move(railId, index + 1), {
+							enabled: entries[index + 1]?.groupKey === entry.groupKey,
+						}),
 						SEPARATOR,
-						menuItem('unload', t('desktop.tabs.menu.unload'), 'unload', () => this.actions.unload(railId), {
+						menuItem('unload', t('desktop.tabs.menu.unload'), () => this.actions.unload(railId), {
 							enabled: this.actions.canUnload(railId),
 						}),
-						menuItem('signOut', t('desktop.tabs.menu.signOut'), 'signOut', () => this.actions.signOut(railId), {
+						menuItem('signOut', t('desktop.tabs.menu.signOut'), () => this.actions.signOut(railId), {
 							danger: true,
 						}),
 						SEPARATOR,
@@ -293,13 +285,12 @@ export class AccountRail {
 				(item): DesktopOverlayMenuEntry =>
 					'separator' in item
 						? SEPARATOR
-						: {id: item.id, label: item.label, enabled: item.enabled, danger: item.danger, icon: item.icon},
+						: {id: item.id, label: item.label, enabled: item.enabled, danger: item.danger},
 			),
 			anchor:
 				anchorY === null
 					? null
 					: {x: Math.round(RAIL_WIDTH * scale), y: Math.round(Math.max(0, Math.min(height, anchorY * scale)))},
-			keyboard: anchorY !== null,
 			theme: railTheme(this.actions.theme()),
 			direction: railDirection(),
 			onSelect: (itemId) => runs.get(itemId)?.(),

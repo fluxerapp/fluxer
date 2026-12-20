@@ -71,7 +71,7 @@ import {stopNativeAudioCaptureFor} from '@electron/main/NativeAudio';
 import {closeNotificationsForScope} from '@electron/main/NotificationsIpc';
 import {releaseAllStreamingPriorityHeldBy, setCallHolderBackgroundThrottling} from '@electron/main/StreamingPriority';
 import {readTabCommand, readTabDescriptorBatch, readTabRoute, readTabShown, TabStrip} from '@electron/main/TabStrip';
-import {resolveGlobalStrip, resolveShellOverlay} from '@electron/main/TabsMode';
+import {requestsGlobalStrip, resolveGlobalStrip, resolveShellOverlay} from '@electron/main/TabsMode';
 import {installTabsViewLookup, type TabsViewBinding, type TabsViewLookup} from '@electron/main/TabsViewLookup';
 import {
 	listTrackedDownloads,
@@ -96,6 +96,7 @@ import {
 	type DesktopRailEntry,
 	type DesktopRailEntryState,
 	type DesktopStripAccount,
+	type DesktopStripFront,
 	type DesktopStripLegacy,
 	type DesktopStripLoadResult,
 	type DesktopStripShowRequest,
@@ -124,6 +125,8 @@ const log = createChildLogger('AccountViewRegistry');
 
 const SHELL_TABS_STATE_KEY = 'state';
 const SHELL_TABS_STRIP_KEY = 'strip';
+const SHELL_TABS_STRIP_STALE_KEY = 'stripStale';
+const SHELL_TABS_STRIP_STALE_VALUE = '1';
 const STRIP_SHOW_WAIT_MS = 1000;
 const ACCOUNT_REF_LENGTH = 32;
 const SHELL_TABS_HANDED_BACK_KEY = 'handedBack';
@@ -174,7 +177,7 @@ interface AccountEntry {
 	switchPrompt: boolean;
 	deferredDeliveries: Array<DeferredDelivery>;
 	stripShowWait: NodeJS.Timeout | null;
-	stripFocusReply: number | null;
+	shownTabId: string | null;
 	theme: string | null;
 	uiScale: number;
 	lastRoute: string | null;
@@ -309,13 +312,25 @@ async function writeHandbackKeys(storage: DesktopAppStorage, accountKey: string 
 	return true;
 }
 
-export function forgetStoredTabStrip(storage: DesktopAppStorage): Promise<void> {
-	return storage.deleteEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_STRIP_KEY).catch((error: unknown) => {
+export async function forgetStoredTabStrip(storage: DesktopAppStorage): Promise<void> {
+	try {
+		await storage.deleteEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_STRIP_KEY);
+		await storage.deleteEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_STRIP_STALE_KEY);
+	} catch (error) {
 		log.warn('Failed to clear the saved tab strip', {error});
-	});
+	}
+}
+
+function markStoredTabStripStale(storage: DesktopAppStorage): Promise<void> {
+	return storage
+		.setEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_STRIP_STALE_KEY, SHELL_TABS_STRIP_STALE_VALUE)
+		.catch((error: unknown) => {
+			log.warn('Failed to mark the saved tab strip as older than the account tabs', {error});
+		});
 }
 
 export async function handBackStoredTabsWorkspace(storage: DesktopAppStorage): Promise<void> {
+	await markStoredTabStripStale(storage);
 	try {
 		const raw = (await storage.getEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_STATE_KEY))?.value ?? null;
 		if (raw === null || (await storage.getEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_HANDED_BACK_KEY)) !== null) return;
@@ -357,6 +372,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 	private pendingSwap: {readonly viewId: string; readonly tabId: string; readonly resolve: () => void} | null = null;
 	private stripSaveTail: Promise<void> = Promise.resolve();
 	private stripLoadFailed = false;
+	private stripStale = false;
 	private readonly legacyReadFailed = new Set<string>();
 	private stopDownloads: (() => void) | null = null;
 	private active: AccountEntry | null = null;
@@ -657,6 +673,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 		const entry = this.stripSenderEntry(contents);
 		const shown = readTabShown(tabId, path);
 		if (entry === null || shown === null) return;
+		entry.shownTabId = shown.tabId;
 		this.strip?.tabShown({accountRef: accountRefFor(entry.accountKey as string), tabId: shown.tabId, path: shown.path});
 		const swap = this.pendingSwap;
 		if (swap === null || swap.viewId !== entry.viewId || swap.tabId !== shown.tabId) return;
@@ -700,14 +717,11 @@ export class AccountViewRegistry implements TabsViewLookup {
 
 	private showFromStrip(request: DesktopStripShowRequest): void {
 		const entry = this.entryByAccountRef(request.accountRef);
-		if (entry === null || entry.signingOut) return;
-		if (request.focus === undefined) {
-			this.stripFocus += 1;
-		} else if (request.focus !== this.stripFocus || entry.stripFocusReply !== request.focus) {
-			log.info('Dropped a tab strip show that replied to an older focus');
+		if (entry === null || entry.signingOut || request.focus < this.stripFocus) {
+			log.info('Refused a tab strip show for an older focus or a signed out account');
+			this.strip?.sendFront();
 			return;
 		}
-		entry.stripFocusReply = null;
 		const painted =
 			entry !== this.active && entry.phase === 'ready' && this.contentsOf(entry) !== null
 				? this.awaitTabShown(entry, request.tabId)
@@ -726,6 +740,16 @@ export class AccountViewRegistry implements TabsViewLookup {
 		];
 		this.endStripShowWait(entry);
 		if (entry !== this.active) this.focusEntry(entry, {fromStrip: true, painted});
+	}
+
+	private stripFront(): DesktopStripFront {
+		const active = this.active;
+		const front = active !== null && active.kind === 'bound' && !active.signingOut ? active : null;
+		return {
+			accountRef: front === null ? null : accountRefFor(front.accountKey as string),
+			tabId: front?.shownTabId ?? null,
+			focus: this.stripFocus,
+		};
 	}
 
 	private awaitTabShown(entry: AccountEntry, tabId: string): Promise<void> {
@@ -753,6 +777,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 			railVisible: () => this.railVisible(),
 			hostWindow: () => this.window,
 			show: (request) => this.showFromStrip(request),
+			front: () => this.stripFront(),
 			returnFocus: () => this.activeContents()?.focus(),
 			setOverlayHeight: (height) => this.frame?.setStripOverlayHeight(height),
 			confirmOverlayHeight: (height) => this.frame?.confirmStripOverlay(height),
@@ -794,10 +819,17 @@ export class AccountViewRegistry implements TabsViewLookup {
 
 	private loadStripBlob(): Promise<DesktopStripLoadResult> {
 		return this.stripSaveTail
-			.then(() => this.storage.getEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_STRIP_KEY))
-			.then((entry): DesktopStripLoadResult => {
+			.then(() =>
+				Promise.all([
+					this.storage.getEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_STRIP_KEY),
+					this.storage.getEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_STRIP_STALE_KEY),
+				]),
+			)
+			.then(([entry, stale]): DesktopStripLoadResult => {
 				this.stripLoadFailed = false;
-				return entry === null ? {status: 'missing'} : {status: 'found', blob: entry.value};
+				this.stripStale = stale !== null;
+				if (entry === null) return {status: 'missing'};
+				return {status: stale === null ? 'found' : 'stale', blob: entry.value};
 			})
 			.catch((error: unknown): DesktopStripLoadResult => {
 				log.warn('Failed to read the saved tab strip', {error});
@@ -813,7 +845,12 @@ export class AccountViewRegistry implements TabsViewLookup {
 			return;
 		}
 		this.stripSaveTail = this.stripSaveTail
-			.then(() => this.storage.setEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_STRIP_KEY, blob))
+			.then(async () => {
+				await this.storage.setEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_STRIP_KEY, blob);
+				if (!this.stripStale) return;
+				await this.storage.deleteEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_STRIP_STALE_KEY);
+				this.stripStale = false;
+			})
 			.catch((error: unknown) => {
 				log.warn('Failed to save the tab strip', {error});
 			});
@@ -829,6 +866,9 @@ export class AccountViewRegistry implements TabsViewLookup {
 		const [globalStrip, overlaySupported] = await Promise.all([resolveGlobalStrip(), resolveShellOverlay()]);
 		this.globalStrip = globalStrip === 'on';
 		this.overlaySupported = overlaySupported;
+		if (this.globalStrip || !requestsGlobalStrip(getTabsFeaturesSetting())) return;
+		this.stripSaveTail = this.stripSaveTail.then(() => markStoredTabStripStale(this.storage));
+		await this.stripSaveTail;
 	}
 
 	private async readLegacyTabs(): Promise<DesktopStripLegacy> {
@@ -1531,7 +1571,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 			switchPrompt: false,
 			deferredDeliveries: [],
 			stripShowWait: null,
-			stripFocusReply: null,
+			shownTabId: null,
 			theme: null,
 			uiScale: 1,
 			lastRoute: null,
@@ -1574,7 +1614,6 @@ export class AccountViewRegistry implements TabsViewLookup {
 			this.syncHandback(false);
 			if (options.fromStrip !== true && previous !== entry && this.strip !== null) {
 				this.stripFocus += 1;
-				entry.stripFocusReply = this.stripFocus;
 				this.awaitStripShow(entry);
 				this.strip.accountFocused({accountRef: accountRefFor(entry.accountKey as string), focus: this.stripFocus});
 			}
@@ -1590,6 +1629,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 		}
 		entry.generation += 1;
 		entry.phase = 'loading';
+		entry.shownTabId = null;
 		const ses = session.fromPartition(entry.partition);
 		installAccountSession(ses, {
 			runtimeScope: entry.viewId,
@@ -2162,8 +2202,11 @@ export class AccountViewRegistry implements TabsViewLookup {
 		if (entry.stripShowWait !== null) clearTimeout(entry.stripShowWait);
 		entry.stripShowWait = setTimeout(() => {
 			log.warn('The tab strip did not show a tab in time, delivering to the account view');
-			if (entry.deferredDeliveries.some((delivery) => delivery.route !== null)) entry.stripFocusReply = null;
+			const routeHeld = entry.deferredDeliveries.some((delivery) => delivery.route !== null);
 			this.endStripShowWait(entry);
+			if (!routeHeld || entry !== this.active) return;
+			this.stripFocus += 1;
+			this.strip?.sendFront();
 		}, STRIP_SHOW_WAIT_MS);
 	}
 

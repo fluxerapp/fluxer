@@ -29,8 +29,8 @@ interface MenuPosition {
 	readonly top: number;
 }
 
-function MenuIcon({name}: {readonly name: string | null}) {
-	switch (name) {
+function MenuIcon({id}: {readonly id: string}) {
+	switch (id) {
 		case 'open':
 			return (
 				<UserSwitchIcon
@@ -129,7 +129,7 @@ function OverlayMenu({menu, api}: {readonly menu: DesktopOverlayMenu; readonly a
 	}, [menu]);
 	useEffect(() => {
 		if (position === null) return;
-		if (menu.keyboard) moveFocus(menuRef.current, 'first');
+		if (menu.align === 'side') moveFocus(menuRef.current, 'first');
 		else menuRef.current?.focus();
 		const frame = window.requestAnimationFrame(() => api.shown(menu.menuId));
 		return () => window.cancelAnimationFrame(frame);
@@ -193,7 +193,7 @@ function OverlayMenu({menu, api}: {readonly menu: DesktopOverlayMenu; readonly a
 							{entry.label}
 						</span>
 						<span className={styles.icon} aria-hidden data-flx="shell-overlay.overlay-app.overlay-menu.icon">
-							<MenuIcon name={entry.icon} data-flx="shell-overlay.overlay-app.overlay-menu.menu-icon" />
+							<MenuIcon id={entry.id} data-flx="shell-overlay.overlay-app.overlay-menu.menu-icon" />
 						</span>
 					</button>
 				) : (

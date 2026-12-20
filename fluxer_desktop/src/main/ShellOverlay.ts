@@ -22,7 +22,6 @@ export interface ShellOverlayMenuRequest {
 	readonly label: string;
 	readonly entries: ReadonlyArray<DesktopOverlayMenuEntry>;
 	readonly anchor: {readonly x: number; readonly y: number} | null;
-	readonly keyboard: boolean;
 	readonly theme: string;
 	readonly direction: 'ltr' | 'rtl';
 	readonly onSelect: (itemId: string) => void;
@@ -126,7 +125,6 @@ export class ShellOverlay {
 			align: request.anchor === null ? 'pointer' : 'side',
 			theme: request.theme,
 			direction: request.direction,
-			keyboard: request.keyboard,
 			label: request.label,
 			entries: request.entries,
 		};

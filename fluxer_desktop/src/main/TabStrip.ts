@@ -16,6 +16,7 @@ import {
 	type DesktopStripAccountFocus,
 	type DesktopStripDescriptors,
 	type DesktopStripDownloadAction,
+	type DesktopStripFront,
 	type DesktopStripLegacy,
 	type DesktopStripLoadResult,
 	type DesktopStripShowRequest,
@@ -80,9 +81,9 @@ function readStripShowRequest(value: unknown): DesktopStripShowRequest | null {
 	const tabId = readId(record.tabId);
 	const route = readRoute(record.route);
 	const split = readSplitPair(record.split);
-	const focus = record.focus === undefined ? undefined : readCount(record.focus);
+	const focus = readCount(record.focus);
 	if (accountRef === null || tabId === null || route === null || split === undefined || focus === null) return null;
-	return focus === undefined ? {accountRef, tabId, route, split} : {accountRef, tabId, route, split, focus};
+	return {accountRef, tabId, route, split, focus};
 }
 
 export function readTabRoute(value: unknown): DesktopTabsTabRoute | null {
@@ -196,6 +197,7 @@ export interface TabStripActions {
 	readonly railVisible: () => boolean;
 	readonly hostWindow: () => Electron.BrowserWindow | null;
 	readonly show: (request: DesktopStripShowRequest) => void;
+	readonly front: () => DesktopStripFront;
 	readonly returnFocus: () => void;
 	readonly setOverlayHeight: (height: number) => void;
 	readonly confirmOverlayHeight: (height: number) => void;
@@ -238,7 +240,13 @@ export class TabStrip {
 
 	private routes(): ReadonlyArray<readonly [string, StripListener]> {
 		return [
-			[DESKTOP_STRIP_CHANNELS.ready, () => this.publish()],
+			[
+				DESKTOP_STRIP_CHANNELS.ready,
+				() => {
+					this.publish();
+					this.sendFront();
+				},
+			],
 			[
 				DESKTOP_STRIP_CHANNELS.show,
 				(_event, value) => {
@@ -344,6 +352,10 @@ export class TabStrip {
 
 	public accountFocused(focus: DesktopStripAccountFocus): void {
 		this.contents()?.send(DESKTOP_STRIP_CHANNELS.accountFocused, focus);
+	}
+
+	public sendFront(): void {
+		this.contents()?.send(DESKTOP_STRIP_CHANNELS.front, this.actions.front());
 	}
 
 	public accountAdded(accountRef: string): void {

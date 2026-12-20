@@ -75,6 +75,7 @@ export const DESKTOP_STRIP_CHANNELS = Object.freeze({
 	ready: 'desktop-strip:ready',
 	show: 'desktop-strip:show',
 	accountFocused: 'desktop-strip:account-focused',
+	front: 'desktop-strip:front',
 	accountAdded: 'desktop-strip:account-added',
 	accountRemoved: 'desktop-strip:account-removed',
 	descriptors: 'desktop-strip:descriptors',
@@ -487,7 +488,13 @@ export interface DesktopStripAccountFocus {
 
 export interface DesktopStripShowRequest extends DesktopTabsShowTab {
 	readonly accountRef: string;
-	readonly focus?: number;
+	readonly focus: number;
+}
+
+export interface DesktopStripFront {
+	readonly accountRef: string | null;
+	readonly tabId: string | null;
+	readonly focus: number;
 }
 
 export interface DesktopStripDescriptors extends DesktopTabDescriptorBatch {
@@ -513,6 +520,7 @@ export interface DesktopStripLegacySet {
 
 export type DesktopStripLoadResult =
 	| {readonly status: 'found'; readonly blob: string}
+	| {readonly status: 'stale'; readonly blob: string}
 	| {readonly status: 'missing'}
 	| {readonly status: 'failed'};
 
@@ -537,6 +545,7 @@ export type DesktopStripDownloadAction = 'cancel' | 'open' | 'reveal' | 'dismiss
 export interface DesktopStripAPI {
 	onState: (callback: (state: DesktopStripState) => void) => () => void;
 	onAccountFocused: (callback: (focus: DesktopStripAccountFocus) => void) => () => void;
+	onFront: (callback: (front: DesktopStripFront) => void) => () => void;
 	onAccountAdded: (callback: (accountRef: string) => void) => () => void;
 	onAccountRemoved: (callback: (accountRef: string) => void) => () => void;
 	onDescriptors: (callback: (descriptors: DesktopStripDescriptors) => void) => () => void;
@@ -568,7 +577,6 @@ export interface DesktopOverlayMenuItem {
 	readonly label: string;
 	readonly enabled: boolean;
 	readonly danger: boolean;
-	readonly icon: string | null;
 }
 
 export type DesktopOverlayMenuEntry = DesktopOverlayMenuItem | {readonly separator: true};
@@ -580,7 +588,6 @@ export interface DesktopOverlayMenu {
 	readonly align: 'pointer' | 'side';
 	readonly theme: string;
 	readonly direction: 'ltr' | 'rtl';
-	readonly keyboard: boolean;
 	readonly label: string;
 	readonly entries: ReadonlyArray<DesktopOverlayMenuEntry>;
 }
