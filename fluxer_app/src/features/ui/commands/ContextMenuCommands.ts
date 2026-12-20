@@ -23,6 +23,7 @@ const nativeContextMenuTarget: ContextMenuTargetElement = {
 };
 const CONTEXT_MENU_OFFSET = 4;
 const ELEMENT_CONTEXT_MENU_GUTTER = 8;
+const CONTEXT_MENU_POINTER_NUDGE = 2;
 const makeId = (prefix: string) => `${prefix}-${Date.now()}-${Math.random()}`;
 const getViewportCenterForElement = (el: Element) => {
 	const rect = el.getBoundingClientRect();
@@ -112,12 +113,13 @@ export function openFromEvent(
 		nativeEvent.detail === 0 &&
 		nativeEvent.button === 0
 	);
+	const nudge = appZoomPx(CONTEXT_MENU_POINTER_NUDGE, anchor?.ownerDocument);
 	let point = {x: 0, y: 0};
 	if (hasPointerCoords) {
-		point = {x: event.clientX + 2, y: event.clientY + 2};
+		point = {x: event.clientX + nudge, y: event.clientY + nudge};
 	} else if (anchor) {
 		const center = getViewportCenterForElement(anchor);
-		point = {x: center.x + 2, y: center.y + 2};
+		point = {x: center.x + nudge, y: center.y + nudge};
 	}
 	openAtPoint(point, render, config, anchor ?? nativeContextMenuTarget);
 }
