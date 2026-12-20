@@ -1060,14 +1060,17 @@ export class AccountViewRegistry implements TabsViewLookup {
 		});
 	}
 
-	public async handBackWorkspace(): Promise<void> {
+	public async restartWithoutTabs(beforeRelaunch: () => void): Promise<void> {
 		this.handingBack = true;
 		try {
 			await this.writeHandback();
+			await this.prepareRestart();
 		} catch (error) {
 			this.handingBack = false;
 			throw error;
 		}
+		beforeRelaunch();
+		relaunchAndExit();
 	}
 
 	private handbackCandidates(): Array<string> {
@@ -1083,6 +1086,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 		const accountKey = await firstSignedInAccountKey(this.storage, this.handbackCandidates());
 		const entry = accountKey === null ? null : this.entryByAccountKey(accountKey);
 		const handedBack = await writeHandbackKeys(this.storage, accountKey);
+		this.mirroredAccountKey = accountKey;
 		await handBackPrivateSettings(
 			this.storage,
 			handedBack ? accountKey : null,
@@ -1773,9 +1777,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 		}
 		if (!supported) {
 			log.warn('The updated renderer has no tabs support, restarting into a single window');
-			await this.handBackWorkspace();
-			await this.prepareRestart();
-			relaunchAndExit();
+			await this.restartWithoutTabs(() => undefined);
 			return true;
 		}
 		await closeAppWindows();
