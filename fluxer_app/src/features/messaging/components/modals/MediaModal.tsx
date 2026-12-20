@@ -45,6 +45,7 @@ import MediaViewer from '@app/features/ui/state/MediaViewer';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import OverlayStack from '@app/features/ui/state/OverlayStack';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {getModalFocusInsideElements} from '@app/features/ui/utils/ModalUtils';
 import {formatRoundedPercentage} from '@app/features/ui/utils/PercentageFormatting';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
@@ -154,6 +155,7 @@ export const MediaModal: FC<MediaModalProps> = observer(
 	}: MediaModalProps) => {
 		const {enabled: isMobile} = MobileLayout;
 		const prefersReducedMotion = Accessibility.useReducedMotion;
+		const zoomLevel = Accessibility.zoomLevel;
 		const [zoomState, setZoomState] = useState<ZoomState>('fit');
 		const [rotation, setRotation] = useState(0);
 		const [panZoomInfo, setPanZoomInfo] = useState<PanZoomInfo>(FITTED_PAN_ZOOM_INFO);
@@ -183,14 +185,15 @@ export const MediaModal: FC<MediaModalProps> = observer(
 			const infoBarRect = bottomInfoBarRef.current?.getBoundingClientRect();
 			const actionBarHeight = actionBarRect?.height ?? 0;
 			const infoBarHeight = infoBarRect?.height ?? 0;
+			const bottomHudGap = appZoomPx(BOTTOM_HUD_GAP_PX);
 			const nextIsBottomHudStacked =
 				actionBarRect != null &&
 				infoBarRect != null &&
 				infoBarRect.width > 0 &&
-				actionBarRect.right + BOTTOM_HUD_GAP_PX > infoBarRect.left;
+				actionBarRect.right + bottomHudGap > infoBarRect.left;
 			const nextBottomOverlayHeight = Math.ceil(
 				nextIsBottomHudStacked
-					? actionBarHeight + BOTTOM_HUD_GAP_PX + infoBarHeight
+					? actionBarHeight + bottomHudGap + infoBarHeight
 					: Math.max(actionBarHeight, infoBarHeight),
 			);
 			setIsBottomHudStacked(nextIsBottomHudStacked);
@@ -255,7 +258,7 @@ export const MediaModal: FC<MediaModalProps> = observer(
 			updateViewportInsets();
 			window.addEventListener('resize', updateViewportInsets);
 			return () => window.removeEventListener('resize', updateViewportInsets);
-		}, []);
+		}, [zoomLevel]);
 		const thumbnailCount = thumbnails?.length ?? 0;
 		const thumbnailButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 		const [rovingThumbnailIndex, setRovingThumbnailIndex] = useState<number>(() => currentIndex ?? 0);
@@ -319,14 +322,14 @@ export const MediaModal: FC<MediaModalProps> = observer(
 			const hudTopOffset = isMobile ? 12 : Math.round(clamp(viewportPadding * 0.22, 10, 16));
 			const hudBottomOffset = isMobile ? 12 : Math.round(clamp(viewportPadding * 0.28, 12, 22));
 			return {
-				'--media-content-padding': `${viewportPadding}px`,
-				'--media-hud-inline-offset': `${hudInlineOffset}px`,
-				'--media-hud-top-offset': `${hudTopOffset}px`,
-				'--media-hud-bottom-offset': `${hudBottomOffset}px`,
-				'--media-top-overlay-height': `${Math.max(topOverlayHeight, minimumTopOverlayHeight)}px`,
-				'--media-bottom-overlay-height': `${Math.max(bottomOverlayHeight, minimumBottomOverlayHeight)}px`,
-				'--media-overlay-gap': isMobile ? '8px' : '12px',
-				'--media-side-overlay-width': `${sideOverlayWidth}px`,
+				'--media-content-padding': remFromPx(viewportPadding),
+				'--media-hud-inline-offset': remFromPx(hudInlineOffset),
+				'--media-hud-top-offset': remFromPx(hudTopOffset),
+				'--media-hud-bottom-offset': remFromPx(hudBottomOffset),
+				'--media-top-overlay-height': `max(${topOverlayHeight}px, ${remFromPx(minimumTopOverlayHeight)})`,
+				'--media-bottom-overlay-height': `max(${bottomOverlayHeight}px, ${remFromPx(minimumBottomOverlayHeight)})`,
+				'--media-overlay-gap': remFromPx(isMobile ? 8 : 12),
+				'--media-side-overlay-width': remFromPx(sideOverlayWidth),
 			} as CSSProperties;
 		}, [
 			viewportPadding,

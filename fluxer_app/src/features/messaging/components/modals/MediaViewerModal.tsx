@@ -37,6 +37,7 @@ import {
 	isGifvRenderedAsImage,
 	isViewerImageItem,
 } from '@app/features/messaging/utils/MediaViewerItemUtils';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {openThread} from '@app/features/threads/commands/ThreadNavigation';
 import {
 	copyMediaLinkToClipboard,
@@ -280,7 +281,7 @@ const MobileMediaOptionsSheet: FC<MobileMediaOptionsSheetProps> = observer(funct
 			id: 'media-view-post',
 			icon: (
 				<ChatCircleIcon
-					size={20}
+					size={remFromPx(20)}
 					weight="bold"
 					data-flx="messaging.media-viewer-modal.mobile-media-options-sheet.chat-circle-icon"
 				/>
@@ -654,7 +655,7 @@ const MediaViewerModalComponent: FC = observer(() => {
 					className={styles.videoPlayerContainer}
 					style={
 						{
-							'--video-natural-width': hasNaturalVideoDimensions ? `${currentItem.naturalWidth}px` : '960px',
+							'--video-natural-width': hasNaturalVideoDimensions ? `${currentItem.naturalWidth}px` : remFromPx(960),
 							'--video-aspect-ratio': hasNaturalVideoDimensions
 								? currentItem.naturalWidth / currentItem.naturalHeight
 								: 16 / 9,

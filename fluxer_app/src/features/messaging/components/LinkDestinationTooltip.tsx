@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import linkRendererStyles from '@app/features/theme/styles/LinkRenderer.module.css';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
@@ -24,7 +25,7 @@ export const LinkDestinationTooltip = observer(function LinkDestinationTooltip({
 				<span className={linkRendererStyles.destination} data-flx="messaging.markdown.renderers.link-renderer.span">
 					{untrusted && (
 						<WarningIcon
-							size={16}
+							size={remFromPx(16)}
 							weight="fill"
 							className={linkRendererStyles.destinationWarningIcon}
 							data-flx="messaging.markdown.renderers.link-renderer.warning-icon"

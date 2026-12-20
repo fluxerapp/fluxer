@@ -18,6 +18,7 @@ import {
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {SafeMarkdown} from '@app/features/messaging/components/markdown';
 import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import markupStyles from '@app/features/theme/styles/Markup.module.css';
 import {Button} from '@app/features/ui/button/Button';
 import {Spinner} from '@app/features/ui/components/Spinner';
@@ -44,7 +45,7 @@ const ForumGuidelines = observer(({forum}: {forum: Channel}) => {
 					aria-label={i18n._(expanded ? D.HIDE_GUIDELINES_DESCRIPTOR : D.SHOW_GUIDELINES_DESCRIPTOR)}
 					data-flx="forum.forum-channel-view.forum-guidelines.guidelines-toggle.set-expanded.button"
 				>
-					<InfoIcon size={18} data-flx="forum.forum-channel-view.forum-guidelines.info-icon" />
+					<InfoIcon size={remFromPx(18)} data-flx="forum.forum-channel-view.forum-guidelines.info-icon" />
 					<span
 						className={styles.guidelinesTitle}
 						data-flx="forum.forum-channel-view.forum-guidelines.guidelines-title"
@@ -52,10 +53,14 @@ const ForumGuidelines = observer(({forum}: {forum: Channel}) => {
 						{i18n._(D.GUIDELINES_DESCRIPTOR)}
 					</span>
 					{expanded ? (
-						<CaretUpIcon size={16} weight="bold" data-flx="forum.forum-channel-view.forum-guidelines.caret-up-icon" />
+						<CaretUpIcon
+							size={remFromPx(16)}
+							weight="bold"
+							data-flx="forum.forum-channel-view.forum-guidelines.caret-up-icon"
+						/>
 					) : (
 						<CaretDownIcon
-							size={16}
+							size={remFromPx(16)}
 							weight="bold"
 							data-flx="forum.forum-channel-view.forum-guidelines.caret-down-icon"
 						/>
