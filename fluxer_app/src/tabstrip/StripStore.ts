@@ -558,7 +558,8 @@ export class StripStore {
 		this.model.load({
 			tabs,
 			groups,
-			split: pairIn(focusedSplit, kept) ?? pairIn(stored.split, unchanged),
+			split:
+				this.api.showSplitDrop === undefined ? null : (pairIn(focusedSplit, kept) ?? pairIn(stored.split, unchanged)),
 			activeId: stored.activeId !== null && kept.has(stored.activeId) ? stored.activeId : (focused ?? null),
 		});
 		if (isDesktopTabsNewTabTarget(data.newTabTarget)) this.model.setNewTabTarget(data.newTabTarget);
@@ -587,7 +588,7 @@ export class StripStore {
 			this.lastActiveByAccount.set(set.accountRef, migrated.activeId);
 			if (set.accountRef !== legacy.lastFocused) continue;
 			activeId = migrated.activeId;
-			split = migrated.split;
+			if (this.api.showSplitDrop !== undefined) split = migrated.split;
 			if (migrated.newTabTarget !== null) this.model.setNewTabTarget(migrated.newTabTarget);
 		}
 		this.model.load({tabs, groups, split, activeId});
@@ -747,6 +748,7 @@ export class StripStore {
 				conversation: descriptor.conversation,
 			});
 		}
+		this.model.normalizeLayout();
 	}
 
 	private ownedTab(accountRef: string, tabId: string): LocationTab | undefined {

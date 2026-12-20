@@ -609,7 +609,7 @@ export class TabStripModel {
 		const items = this.stripItems;
 		const position = items.findIndex((item) => item.kind === 'tab' && item.tab.id === id);
 		const others = items.filter((_, index) => index !== position);
-		const split = this.split;
+		const split = this.pairedSplit;
 		const slots: Array<StripSlot> = [];
 		for (let index = 0; index <= others.length; index++) {
 			const previous = others[index - 1];
@@ -640,7 +640,7 @@ export class TabStripModel {
 		const items = this.stripItems.filter((item) => item.kind !== 'tab' || item.tab.id !== id);
 		const previous = items[slot.index - 1];
 		const next = items[slot.index];
-		const split = this.split;
+		const split = this.pairedSplit;
 		if (split?.leftId === id && previous?.kind === 'tab' && previous.tab.id === split.rightId) {
 			this.shiftTab(split.rightId, 1);
 			return;
@@ -673,7 +673,7 @@ export class TabStripModel {
 		const items = this.stripItems;
 		const position = items.findIndex((item) => item.kind === 'group' && item.group.id === groupId);
 		const others = items.filter((item) => stripItemGroupId(item) !== groupId);
-		const split = this.split;
+		const split = this.pairedSplit;
 		const slots: Array<StripSlot> = [];
 		for (let index = 0; index <= others.length; index++) {
 			const previous = others[index - 1];
@@ -779,7 +779,7 @@ export class TabStripModel {
 		return last === undefined ? undefined : this.tabs[this.tabs.indexOf(last) + 1];
 	}
 
-	private normalizeLayout(anchorId?: string): void {
+	normalizeLayout(anchorId?: string): void {
 		this.normalizeSplit(anchorId);
 		this.normalizeGroups();
 	}
@@ -793,6 +793,7 @@ export class TabStripModel {
 			this.exitSplit();
 			return;
 		}
+		if (this.pairedSplit === null) return;
 		const anchor = anchorId === right.id ? right : left;
 		const partner = anchor === left ? right : left;
 		partner.groupId = anchor.groupId;
