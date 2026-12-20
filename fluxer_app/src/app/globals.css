@@ -496,7 +496,7 @@ html.platform-native.window-focus-activation-guard .fluxer-native-titlebar {
 	border: 0;
 	background: transparent;
 	color: var(--text-secondary);
-	width: 48px;
+	width: calc(var(--native-titlebar-unit) * 48);
 	height: 100%;
 	padding: 0;
 	border-radius: 0;
@@ -510,8 +510,8 @@ html.platform-native.window-focus-activation-guard .fluxer-native-titlebar {
 }
 
 .fluxer-native-titlebar__control svg {
-	width: 17px;
-	height: 17px;
+	width: calc(var(--native-titlebar-unit) * 17);
+	height: calc(var(--native-titlebar-unit) * 17);
 }
 
 .fluxer-native-titlebar__control:hover {
