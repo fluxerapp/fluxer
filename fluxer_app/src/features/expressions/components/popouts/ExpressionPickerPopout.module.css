@@ -6,8 +6,8 @@
 	box-sizing: border-box;
 	min-width: 0;
 	min-height: 0;
-	max-height: calc(100dvh - 1rem);
-	max-width: calc(100dvw - 1rem);
+	max-height: min(calc(100dvh - 1rem), var(--popout-available-height, 100dvh));
+	max-width: min(calc(100dvw - 1rem), var(--popout-available-width, 100dvw));
 	overflow: hidden;
 	border-radius: 0.5rem;
 	border: 0.0625rem solid var(--background-modifier-accent);

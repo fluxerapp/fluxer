@@ -102,6 +102,34 @@ function clampToViewportBoundary(
 	};
 }
 
+function keepClearOfReference(
+	position: {x: number; y: number},
+	floating: HTMLElement,
+	reference: ReferenceElement,
+	placement: Placement,
+	gap: number,
+	padding: Padding,
+): {x: number; y: number} {
+	const ownerWindow = floating.ownerDocument.defaultView;
+	if (ownerWindow == null) return position;
+	const width = floating.offsetWidth;
+	const height = floating.offsetHeight;
+	const referenceRect = reference.getBoundingClientRect();
+	const overlapsX = position.x < referenceRect.right && position.x + width > referenceRect.left;
+	const overlapsY = position.y < referenceRect.bottom && position.y + height > referenceRect.top;
+	if (!overlapsX || !overlapsY) return position;
+	const side = placement.split('-')[0];
+	let cleared: {x: number; y: number};
+	if (side === 'top') cleared = {x: position.x, y: referenceRect.top - gap - height};
+	else if (side === 'bottom') cleared = {x: position.x, y: referenceRect.bottom + gap};
+	else if (side === 'left') cleared = {x: referenceRect.left - gap - width, y: position.y};
+	else cleared = {x: referenceRect.right + gap, y: position.y};
+	const bounds = normalizePadding(padding);
+	const fitsX = cleared.x >= bounds.left && cleared.x + width <= ownerWindow.innerWidth - bounds.right;
+	const fitsY = cleared.y >= bounds.top && cleared.y + height <= ownerWindow.innerHeight - bounds.bottom;
+	return fitsX && fitsY ? cleared : position;
+}
+
 function scheduleFloatingUpdates(registry: FloatingUpdateRegistry, callbacks: Iterable<FloatingUpdateCallback>): void {
 	for (const callback of callbacks) {
 		registry.scheduledCallbacks.add(callback);
@@ -315,36 +343,26 @@ export function useAntiShiftFloating(target: ReferenceElement | null, options: U
 					crossAxis: appZoomPx(offsetCrossAxis, ownerDocument),
 				}),
 				flip({padding: boundaryPadding}),
-				shift({padding: boundaryPadding, crossAxis: true}),
+				shift({padding: boundaryPadding}),
+				size({
+					apply({availableWidth, availableHeight, elements}) {
+						const maxWidth = Math.max(0, availableWidth);
+						const maxHeight = Math.max(0, availableHeight);
+						const floatingStyle = elements.floating.style;
+						floatingStyle.setProperty('--popout-available-width', `${maxWidth}px`);
+						floatingStyle.setProperty('--popout-available-height', `${maxHeight}px`);
+						if (!constrainHeight) return;
+						Object.assign(floatingStyle, {
+							maxWidth: `${maxWidth}px`,
+							maxHeight: `${maxHeight}px`,
+							overflowX: 'hidden',
+							overflowY: 'auto',
+							overscrollBehavior: 'contain',
+						});
+					},
+					padding: boundaryPadding,
+				}),
 			];
-			if (constrainHeight) {
-				middleware.push(
-					size({
-						apply({
-							availableWidth,
-							availableHeight,
-							elements,
-						}: {
-							availableWidth: number;
-							availableHeight: number;
-							elements: {
-								floating: HTMLElement;
-							};
-						}) {
-							const maxWidth = Math.max(0, availableWidth);
-							const maxHeight = Math.max(0, availableHeight);
-							Object.assign(elements.floating.style, {
-								maxWidth: `${maxWidth}px`,
-								maxHeight: `${maxHeight}px`,
-								overflowX: 'hidden',
-								overflowY: 'auto',
-								overscrollBehavior: 'contain',
-							});
-						},
-						padding: boundaryPadding,
-					}),
-				);
-			}
 			const {
 				x,
 				y,
@@ -361,7 +379,15 @@ export function useAntiShiftFloating(target: ReferenceElement | null, options: U
 				pendingUpdateRef.current = true;
 				return;
 			}
-			const safeBasePosition = clampToViewportBoundary(x, y, floating, boundaryPadding);
+			const referenceGap = Math.max(0, appZoomPx(offsetMainAxis, ownerDocument));
+			const safeBasePosition = keepClearOfReference(
+				clampToViewportBoundary(x, y, floating, boundaryPadding),
+				floating,
+				target,
+				resolvedPlacement,
+				referenceGap,
+				boundaryPadding,
+			);
 			const manualAbsolutePosition = manualAbsolutePositionRef.current;
 			let desiredPosition: {x: number; y: number};
 			if (manualAbsolutePosition == null) {
@@ -372,7 +398,14 @@ export function useAntiShiftFloating(target: ReferenceElement | null, options: U
 			} else {
 				desiredPosition = manualAbsolutePosition;
 			}
-			const safePosition = clampToViewportBoundary(desiredPosition.x, desiredPosition.y, floating, boundaryPadding);
+			const safePosition = keepClearOfReference(
+				clampToViewportBoundary(desiredPosition.x, desiredPosition.y, floating, boundaryPadding),
+				floating,
+				target,
+				resolvedPlacement,
+				referenceGap,
+				boundaryPadding,
+			);
 			const nextOffset = {
 				x: safePosition.x - safeBasePosition.x,
 				y: safePosition.y - safeBasePosition.y,
