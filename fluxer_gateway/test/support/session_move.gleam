@@ -305,28 +305,8 @@ pub fn describe(found: List(Seen)) -> String {
   |> string.join(" ")
 }
 
-pub fn ids_of(sock: Sock, event: String) -> List(String) {
-  named(seen(sock), event)
-}
-
-pub fn count_of(sock: Sock, event: String) -> Int {
-  count(seen(sock), event)
-}
-
-pub fn follows(sock: Sock) -> Bool {
-  seqs_follow(seen(sock))
-}
-
 pub fn reconnected(sock: Sock) -> Bool {
   list.contains(seen(sock), Reconnect)
-}
-
-pub fn ready_of(sock: Sock) -> Int {
-  option.unwrap(ready_seq(seen(sock)), -1)
-}
-
-pub fn described(sock: Sock) -> String {
-  describe(seen(sock))
 }
 
 fn span(from: Int, count: Int) -> List(Int) {
