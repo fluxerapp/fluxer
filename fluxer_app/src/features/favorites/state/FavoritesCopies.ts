@@ -121,7 +121,7 @@ class FavoritesCopiesState {
 	}
 
 	canRestore(item: FavoriteItem): boolean {
-		return item.isUnavailable && this.hasLocalCopy(item.id);
+		return item.isUnavailable && this.hasLocalCopy(item.id) && !this.restoreFailedIds.has(item.id);
 	}
 
 	sendsFromLocalCopy(item: FavoriteItem): boolean {
@@ -349,7 +349,7 @@ class FavoritesCopiesState {
 			: 'failed';
 		runInAction(() => {
 			if (outcome === 'restored' || outcome === 'unchanged') this.restoreFailedIds.delete(item.id);
-			else this.restoreFailedIds.add(item.id);
+			else if (!file || outcome === 'mismatch') this.restoreFailedIds.add(item.id);
 		});
 		return outcome;
 	}
