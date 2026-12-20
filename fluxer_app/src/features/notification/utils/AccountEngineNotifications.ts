@@ -6,6 +6,7 @@ import AccountEngine from '@app/features/account_engine/state/AccountEngine';
 import {SENSITIVE_MESSAGE_PREVIEW_DESCRIPTOR} from '@app/features/account_engine/state/AccountEngineMessages';
 import {resolveAccountInstanceLabel} from '@app/features/auth/AccountDisplayUtils';
 import {parseAccountStorageKey} from '@app/features/auth/state/AccountStorageKey';
+import {getDesktopTabsBridge} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {GROUP_DM_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {
 	type AccountNotificationPreferences,
@@ -26,6 +27,7 @@ import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 import {formatNameForStreamerMode, formatNicknameForStreamerMode} from '@app/features/user/utils/NicknameUtils';
 import {ChannelTypes, isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
 import type {AccountEngineNotification} from '@fluxer/desktop_ipc/src/AccountEngineContract';
+import type {DesktopTabsOtherAccountNotification} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import type {Message as WireMessage} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import {msg} from '@lingui/core/macro';
 import {LRUCache} from 'lru-cache';
@@ -138,9 +140,8 @@ function accountNotificationLabel(account: Account, includeHost: boolean): strin
 	return host === null ? accountName : i18n._(ACCOUNT_ON_HOST_DESCRIPTOR, {accountName, host});
 }
 
-function notificationIcon(account: Account, message: WireMessage): string {
+function notificationIcon(endpoint: string | null | undefined, message: WireMessage): string {
 	const author = message.author;
-	const endpoint = account.instance?.mediaEndpoint;
 	if (typeof endpoint !== 'string' || endpoint.length === 0) {
 		return AvatarUtils.getDefaultAvatarURL(author.id);
 	}
@@ -206,23 +207,22 @@ function gate(
 	return allowed ? account : null;
 }
 
-async function showAccountEngineNotification(notification: AccountEngineNotification): Promise<void> {
+async function deliverAccountNotification(
+	notification: AccountEngineNotification,
+	message: WireMessage,
+	accountLabel: string,
+	mediaEndpoint: string | null | undefined,
+	soundEnabled: boolean,
+): Promise<void> {
 	const {accountKey} = notification;
-	const message = parseWireMessage(notification.message);
-	if (message === null) return;
 	const notificationKey = `${accountKey}:${message.id}`;
-	if (gate(accountKey, notificationKey, null) === null) return;
-	const guildId = message.guild_id ?? null;
-	const soundType = guildId === null ? SoundType.DirectMessage : SoundType.Message;
-	const preferences = await readAccountNotificationPreferences(accountKey, soundType);
-	const account = gate(accountKey, notificationKey, preferences);
-	if (account === null) return;
 	notifiedMessages.set(notificationKey, true);
 	const body = notification.gated
 		? i18n._(SENSITIVE_MESSAGE_PREVIEW_DESCRIPTOR)
 		: buildWireMessageNotificationBody(message, i18n);
 	if (!body) return;
-	if (preferences.soundEnabled) {
+	const guildId = message.guild_id ?? null;
+	if (soundEnabled) {
 		if (guildId === null) {
 			NotificationUtils.playDirectMessageNotificationSoundIfEnabled();
 		} else {
@@ -232,7 +232,7 @@ async function showAccountEngineNotification(notification: AccountEngineNotifica
 	const {title, subtitle} = presentAccountNotification(
 		notification,
 		message,
-		accountNotificationLabel(account, accountsSpanSeveralInstances()),
+		accountLabel,
 		NotificationUtils.isMacOSDesktopNotification(),
 	);
 	try {
@@ -241,7 +241,7 @@ async function showAccountEngineNotification(notification: AccountEngineNotifica
 			title,
 			subtitle,
 			body,
-			icon: notificationIcon(account, message),
+			icon: notificationIcon(mediaEndpoint, message),
 			url:
 				guildId === null
 					? Routes.dmChannelMessage(message.channel_id, message.id)
@@ -258,6 +258,61 @@ async function showAccountEngineNotification(notification: AccountEngineNotifica
 	}
 }
 
+function soundTypeFor(message: WireMessage): SoundType {
+	return (message.guild_id ?? null) === null ? SoundType.DirectMessage : SoundType.Message;
+}
+
+async function showAccountEngineNotification(notification: AccountEngineNotification): Promise<void> {
+	const {accountKey} = notification;
+	const message = parseWireMessage(notification.message);
+	if (message === null) return;
+	const notificationKey = `${accountKey}:${message.id}`;
+	if (gate(accountKey, notificationKey, null) === null) return;
+	const preferences = await readAccountNotificationPreferences(accountKey, soundTypeFor(message));
+	const account = gate(accountKey, notificationKey, preferences);
+	if (account === null) return;
+	await deliverAccountNotification(
+		notification,
+		message,
+		accountNotificationLabel(account, accountsSpanSeveralInstances()),
+		account.instance?.mediaEndpoint,
+		preferences.soundEnabled,
+	);
+}
+
+function readPresenceIntent(value: unknown): Account['presenceIntent'] {
+	return typeof value === 'object' && value !== null ? (value as Account['presenceIntent']) : undefined;
+}
+
+async function showOtherAccountNotification(forwarded: DesktopTabsOtherAccountNotification): Promise<void> {
+	const {notification, account} = forwarded;
+	const message = parseWireMessage(notification.message);
+	if (message === null) return;
+	const preferences: AccountNotificationPreferences = {
+		notificationsEnabled:
+			forwarded.storedNotification === null ? false : parseNotificationsEnabled(forwarded.storedNotification),
+		soundEnabled: accountSoundEnabled(forwarded.storedSyncedPreferences, soundTypeFor(message)),
+	};
+	const allowed = shouldShowAccountNotification({
+		accountKey: notification.accountKey,
+		currentAccountKey: SessionManager.currentAccountKey,
+		account: {isValid: account.isValid, presenceIntent: readPresenceIntent(account.presenceIntent)},
+		streamerModeBlocksNotifications: StreamerMode.shouldDisableNotifications,
+		alreadyNotified: notifiedMessages.has(`${notification.accountKey}:${message.id}`),
+		preferences,
+		now: Date.now(),
+	});
+	if (!allowed) return;
+	const accountName = formatNameForStreamerMode(account.displayName);
+	await deliverAccountNotification(
+		notification,
+		message,
+		account.host === null ? accountName : i18n._(ACCOUNT_ON_HOST_DESCRIPTOR, {accountName, host: account.host}),
+		account.mediaEndpoint,
+		preferences.soundEnabled,
+	);
+}
+
 let stopListening: (() => void) | null = null;
 
 export function startAccountEngineNotifications(): () => void {
@@ -268,9 +323,13 @@ export function startAccountEngineNotifications(): () => void {
 	const disposeChannelRead = AccountEngine.onChannelRead((accountKey, channelId) => {
 		clearChannelNotifications(accountKey, channelId);
 	});
+	const disposeOtherAccountNotification = getDesktopTabsBridge()?.onOtherAccountNotification?.((forwarded) => {
+		void showOtherAccountNotification(forwarded);
+	});
 	stopListening = () => {
 		disposeNotification();
 		disposeChannelRead();
+		disposeOtherAccountNotification?.();
 		stopListening = null;
 	};
 	return stopListening;
