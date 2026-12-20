@@ -17,6 +17,7 @@
 .addButton,
 .slotButton {
 	-webkit-app-region: no-drag;
+	position: relative;
 	appearance: none;
 	flex: 0 0 auto;
 	display: grid;
@@ -26,6 +27,18 @@
 	background: transparent;
 	color: var(--text-secondary);
 	cursor: pointer;
+}
+
+.tab::before,
+.navButton::before,
+.addButton::before,
+.slotButton::before {
+	content: '';
+	position: absolute;
+	inset-inline: 0;
+	top: calc(50% - var(--native-titlebar-height) / 2);
+	height: var(--native-titlebar-height);
+	-webkit-app-region: no-drag;
 }
 
 .navButton,
@@ -59,6 +72,7 @@
 	display: flex;
 	align-items: center;
 	gap: 0.125rem;
+	align-self: stretch;
 	min-width: 0;
 	flex: 0 1 auto;
 	overflow-x: auto;
@@ -143,7 +157,7 @@
 	border-end-start-radius: 0;
 }
 
-.tab.tabSplitEnd::before {
+.tab.tabSplitEnd::after {
 	content: '';
 	position: absolute;
 	inset-block: 0.4375rem;
