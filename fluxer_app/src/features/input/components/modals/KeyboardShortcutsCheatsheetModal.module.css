@@ -12,7 +12,9 @@
 	background-color: var(--background-secondary);
 }
 
-.search .searchInput {
+.search input.searchInput,
+.search input.searchInput:hover,
+.search input.searchInput:focus-within {
 	border-color: transparent;
 	background-color: var(--background-secondary-alt);
 }
