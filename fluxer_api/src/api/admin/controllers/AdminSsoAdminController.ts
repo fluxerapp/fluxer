@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {AdminPortOnlyMiddleware} from '@app/api/admin/AdminAccessGate';
 import {signInWithAdminSso} from '@app/api/admin/AdminSsoSignIn';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
@@ -11,6 +12,7 @@ import {AdminSsoSignInRequest, AdminSsoSignInResponse} from '@fluxer/schema/src/
 export function AdminSsoAdminController(app: HonoApp) {
 	app.post(
 		'/admin/sso/sign-in',
+		AdminPortOnlyMiddleware,
 		RateLimitMiddleware(RateLimitConfigs.ADMIN_SSO_SIGN_IN),
 		Validator('json', AdminSsoSignInRequest),
 		OpenAPI({

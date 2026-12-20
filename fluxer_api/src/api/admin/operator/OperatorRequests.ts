@@ -23,7 +23,7 @@ export function isOperatorRequest(ctx: Context): boolean {
 	return incoming !== undefined && operatorMessages.has(incoming);
 }
 
-export function isOperatorPath(path: string): boolean {
+export function isAdminPath(path: string): boolean {
 	const stripped = stripApiPrefix(path);
 	return stripped === '/admin' || stripped.startsWith('/admin/');
 }

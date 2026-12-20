@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {PublicPortAdminPathMiddleware} from '@app/api/admin/AdminAccessGate';
 import {ProductEventContextMiddleware} from '@app/api/infrastructure/events/ProductEvents';
 import {RequestOutcomeMiddleware} from '@app/api/infrastructure/events/RequestOutcomeCounts';
 import {allowedOriginsForLegacyHost} from '@app/api/instance/LegacyWebOrigins';
@@ -134,6 +135,7 @@ export function configureMiddleware(routes: HonoApp, options: MiddlewarePipeline
 	routes.use(RequireClientIpMiddleware());
 	routes.use(ServiceMiddleware);
 	routes.use(NetworkBlockExemptionMiddleware);
+	routes.use(PublicPortAdminPathMiddleware);
 	routes.use(UserMiddleware);
 	routes.use(DateOfBirthGateMiddleware);
 	routes.use(GuildVisitorRequestContextMiddleware);
