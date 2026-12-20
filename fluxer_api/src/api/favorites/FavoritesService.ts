@@ -55,7 +55,7 @@ import {type FavoritesStateStore, stateToResponse} from '@app/api/favorites/Favo
 import {MessageMediaFinder} from '@app/api/favorites/MessageMediaFinder';
 import type {NatsGifProvider} from '@app/api/gif/NatsGifProvider';
 import type {IPurgeQueue} from '@app/api/infrastructure/CachePurgeQueue';
-import {contentModerationService} from '@app/api/infrastructure/ContentModerationService';
+import {contentModerationService, type ModerationContext} from '@app/api/infrastructure/ContentModerationService';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {IMediaService, MediaProxyMetadataResponse} from '@app/api/infrastructure/IMediaService';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
@@ -802,14 +802,15 @@ export class FavoritesService {
 			await discard();
 			return null;
 		}
+		const moderation: ModerationContext = {
+			userId: user.id,
+			guildId: null,
+			channelId: null,
+			messageId: null,
+			surface: 'favorite_file',
+		};
 		try {
-			contentModerationService.scanSha256(metadata.content_hash, {
-				userId: user.id,
-				guildId: null,
-				channelId: null,
-				messageId: null,
-				surface: 'favorite_file',
-			});
+			contentModerationService.scanSha256(metadata.content_hash, moderation);
 		} catch (error) {
 			await discard();
 			throw error;
@@ -817,7 +818,13 @@ export class FavoritesService {
 		if (expectedHash === null || metadata.content_hash === expectedHash) {
 			return {attachmentId, filename, key, metadata};
 		}
-		const stripped = await this.storeStrippedMatch(key, metadata.content_type, expectedHash).catch(() => null);
+		const stripped = await this.storeStrippedMatch(key, metadata.content_type, expectedHash, moderation).catch(
+			async (error) => {
+				if (!(error instanceof ContentBlockedError)) return null;
+				await discard();
+				throw error;
+			},
+		);
 		if (stripped === null) {
 			await discard();
 			return null;
@@ -829,6 +836,7 @@ export class FavoritesService {
 		key: string,
 		contentType: string,
 		expectedHash: string,
+		moderation: ModerationContext,
 	): Promise<Pick<MediaProxyMetadataResponse, 'content_hash' | 'content_type' | 'size'> | null> {
 		if (!isSupportedMediaContentType(contentType)) return null;
 		const bucket = Config.s3.buckets.cdn;
@@ -838,6 +846,7 @@ export class FavoritesService {
 			if (!stripped) return null;
 			const [contentHash, {size}] = await Promise.all([hashFileSha256(strippedPath), fs.promises.stat(strippedPath)]);
 			if (contentHash !== expectedHash) return null;
+			contentModerationService.scanSha256(contentHash, moderation);
 			await this.deps.storage.uploadObjectFromFile({
 				bucket,
 				key,
