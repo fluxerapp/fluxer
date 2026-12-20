@@ -2322,10 +2322,15 @@ msgstr ""
 
 #. Desktop tabs. Accessible name of a collapsed tab group whose hidden tabs have unread mentions. {label} is the group name and tab count.
 #. Desktop tabs. Accessible name of a tab with unread mentions. {label} is the tab name such as a channel name.
-#: src/features/desktop_tabs/components/TabGroupChip.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 #: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "{label}, {count, plural, one {# mention} other {# mentions}}"
 msgstr "{label}, {count, plural, one {# αναφορά} other {# αναφορές}}"
+
+#. Desktop tabs. Accessible name of a tab whose account cannot connect to its server. {label} is the tab name with its account and unread state. {host} is the server address.
+#: src/tabstrip/StripMessages.ts
+msgid "{label}, can't connect to {host}"
+msgstr ""
 
 #. Desktop tabs. Accessible name of a tab whose channel has your ongoing call. {label} is the tab name, possibly followed by its unread state.
 #: src/features/desktop_tabs/components/TabStripMessages.ts
@@ -2344,7 +2349,7 @@ msgstr ""
 
 #. Desktop tabs. Accessible name of a collapsed tab group whose hidden tabs have unread messages. {label} is the group name and tab count.
 #. Desktop tabs. Accessible name of a tab with unread messages. {label} is the tab name.
-#: src/features/desktop_tabs/components/TabGroupChip.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 #: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "{label}, unread messages"
 msgstr "{label}, μη αναγνωσμένα μηνύματα"
@@ -2551,9 +2556,7 @@ msgid "{name} is waiting"
 msgstr "{name} περιμένει"
 
 #. Desktop tabs. Accessible name of a tab group in the tab strip. {name} is the group name, or "Unnamed group". {count} is how many tabs the group holds.
-#. Desktop tabs. Accessible name of a tab group in the tab strip. {name} is the group name, or "Unnamed group". {count} is how many tabs the group holds.
-#: src/features/desktop_tabs/components/TabGroupChip.tsx
-#: src/tabstrip/StripMessages.ts
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "{name}, {count, plural, one {# tab} other {# tabs}}"
 msgstr "{name}, {count, plural, one {# καρτέλα} other {# καρτέλες}}"
 
@@ -2988,7 +2991,7 @@ msgid "{productName} wordmark"
 msgstr "Λεκτικό λογότυπο {productName}"
 
 #. Download progress shown under a file name in the downloads panel. {progress} is the formatted percentage downloaded so far, for example 42%. {total} is the formatted size of the whole file, for example 3.2 MB.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "{progress} of {total}"
 msgstr "{progress} από {total}"
 
@@ -5112,13 +5115,13 @@ msgstr "Κουμπί Προσθήκη στα Αγαπημένα"
 
 #. Desktop tabs. Tab menu item that opens a list of existing tab groups to move the tab into.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
 msgid "Add to group"
 msgstr "Προσθήκη σε ομάδα"
 
 #. Desktop tabs. Tab menu item that puts the tab in a new tab group.
-#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "Add to new group"
 msgstr "Προσθήκη σε νέα ομάδα"
 
@@ -8622,6 +8625,11 @@ msgstr "Δεν μπορεί να παραληφθεί αυτήν τη στιγμ
 msgid "Can't connect"
 msgstr "Δεν είναι δυνατή η σύνδεση"
 
+#. Desktop tabs. Tooltip line on a tab whose account cannot connect to its server. {host} is the server address, for example chat.example.com.
+#: src/tabstrip/StripMessages.ts
+msgid "Can't connect to {host}"
+msgstr ""
+
 #. Shown for a linked theme in Settings > Themes when its CSS file was moved or deleted. {path} is the full path of the CSS file.
 #: src/features/theme_settings/utils/LinkedThemeFile.ts
 msgid "Can't find {path}. Using the last loaded version."
@@ -8701,7 +8709,7 @@ msgid "Cancel"
 msgstr "Ακύρωση"
 
 #. Stops an in-progress download and deletes the partial file.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Cancel download"
 msgstr "Ακύρωση λήψης"
 
@@ -8791,7 +8799,7 @@ msgid "Cancellation"
 msgstr "Ακύρωση ηχούς"
 
 #. Status shown under a file name in the downloads panel after the user cancels the download. The part of the file that had already downloaded is deleted.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Cancelled. The partial file was deleted."
 msgstr "Ακυρώθηκε. Το μερικώς ληφθέν αρχείο διαγράφηκε."
 
@@ -9918,6 +9926,11 @@ msgstr "Επιλέξτε ένα παράθυρο από τον επιλογέα 
 msgid "Choose an account"
 msgstr "Επιλέξτε λογαριασμό"
 
+#. Desktop tabs. Small arrow button next to the new tab button, shown with two or more accounts. It opens a menu with a new tab item for each account.
+#: src/tabstrip/StripMessages.ts
+msgid "Choose an account for a new tab"
+msgstr ""
+
 #. Hint under the account switcher heading while manage mode is on. The order of accounts also sets which number key switches to each one.
 #: src/features/auth/components/accounts/account_switcher/AccountSwitcherMessages.ts
 msgid "Choose an account to manage it, or drag accounts to reorder them."
@@ -10328,7 +10341,7 @@ msgid "Clear friends search"
 msgstr "Εκκαθάριση αναζήτησης φίλων"
 
 #. Removes finished downloads from the downloads panel. Downloaded files stay on disk and in-progress downloads stay in the list.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Clear list"
 msgstr "Εκκαθάριση λίστας"
 
@@ -10567,7 +10580,7 @@ msgid "Close DM"
 msgstr "Κλείσιμο DM"
 
 #. Desktop tabs. Tab group menu item that closes every tab in the group.
-#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Close group"
 msgstr "Κλείσιμο ομάδας"
 
@@ -10582,16 +10595,14 @@ msgid "Close modal"
 msgstr "Κλείσιμο παραθύρου"
 
 #. Desktop tabs. Tab menu item that closes every other tab except pinned tabs.
-#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "Close other tabs"
 msgstr "Κλείσιμο των άλλων καρτελών"
 
 #. Desktop tabs. Button on a tab that closes it.
 #. Desktop tabs. Menu item in the split view pane menu that closes the tab shown in that pane.
-#. Desktop tabs. Tab menu item that closes the tab.
 #. Keyboard shortcut label for desktop tabs. Closes the current tab.
 #. macOS File menu item in desktop tabs mode. Closes the current tab.
-#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
 #: src/features/desktop_tabs/components/SplitViewMenu.tsx
 #: src/features/desktop_tabs/components/TabStripMessages.ts
 #: src/features/input/state/InputKeybind.ts
@@ -10600,7 +10611,7 @@ msgid "Close tab"
 msgstr "Κλείσιμο καρτέλας"
 
 #. Desktop tabs. Tab menu item that closes the tabs after this one except pinned tabs.
-#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "Close tabs to the right"
 msgstr "Κλείσιμο καρτελών στα δεξιά"
 
@@ -10790,7 +10801,7 @@ msgid "Collapse devices"
 msgstr "Σύμπτυξη συσκευών"
 
 #. Desktop tabs. Tab group menu item that folds the group so only its name shows.
-#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Collapse group"
 msgstr "Σύμπτυξη ομάδας"
 
@@ -10829,7 +10840,7 @@ msgstr "χρώμα"
 #. Desktop tabs. Label of the colour choices in the tab group dialog.
 #. Label of the role color choice.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/desktop_tabs/components/TabGroupEditModal.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleMessages.ts
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Color"
@@ -11228,7 +11239,7 @@ msgid "Complete payment"
 msgstr "Ολοκλήρωση πληρωμής"
 
 #. Status shown under a file name in the downloads panel once the file has finished downloading. Keep it short.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Completed"
 msgstr "Ολοκληρώθηκε"
 
@@ -16253,7 +16264,7 @@ msgid "Downloading update {current} of {total}…"
 msgstr "Λήψη ενημέρωσης {current} από {total}…"
 
 #. Heading of the downloads panel.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Downloads"
 msgstr "Λήψεις"
 
@@ -16598,10 +16609,8 @@ msgstr "Επεξεργασία γενικών ρυθμίσεων, όπως όν�
 
 #. Action label for editing a group DM (name, icon, members).
 #. Desktop tabs. Tab group menu item that opens the dialog to rename the group and change its colour.
-#. Desktop tabs. Title of the dialog that names a tab group and picks its colour.
 #: src/features/channel/components/direct_message/GroupDMWelcomeSection.tsx
-#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
-#: src/features/desktop_tabs/components/TabGroupEditModal.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Edit group"
 msgstr "Επεξεργασία ομάδας"
@@ -18060,7 +18069,7 @@ msgid "Expand channel topic"
 msgstr "Ανάπτυξη θέματος καναλιού"
 
 #. Desktop tabs. Tab group menu item that unfolds a collapsed group to show its tabs.
-#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Expand group"
 msgstr "Ανάπτυξη ομάδας"
 
@@ -18336,7 +18345,7 @@ msgid "Fail message sends"
 msgstr "Αποτυχία αποστολής μηνυμάτων"
 
 #. Status shown under a file name in the downloads panel when the download did not finish. Keep it short.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Failed"
 msgstr "Απέτυχε"
 
@@ -20719,7 +20728,7 @@ msgstr "Ομαδικό μήνυμα"
 #. Desktop tabs. Label of the name field in the tab group dialog.
 #. Short label in the edit group modal. Keep it concise.
 #: src/features/channel/components/modals/EditGroupModal.tsx
-#: src/features/desktop_tabs/components/TabGroupEditModal.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Group name"
 msgstr "Όνομα ομάδας"
 
@@ -26341,6 +26350,11 @@ msgstr "Μετακίνηση συσκευής σε…"
 msgid "Move down"
 msgstr "Μετακίνηση προς τα κάτω"
 
+#. Keyboard shortcut label for desktop tabs when tabs from all accounts share one bar. Moves keyboard focus from the page to the tab bar at the top of the window.
+#: src/features/input/state/InputKeybind.ts
+msgid "Move focus to the tab bar"
+msgstr ""
+
 #. Label in the keybinds tab.
 #: src/features/user/components/modals/tabs/keybinds_tab/AssignableActionOptions.ts
 msgid "Move forward through page history"
@@ -27233,6 +27247,11 @@ msgstr "Οι νέες ρυθμίσεις παραμένουν εδώ για 30 �
 #: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "New tab"
 msgstr "Νέα καρτέλα"
+
+#. Desktop tabs. Item in the new tab menu that opens a tab for one signed-in account. {account} says which account, for example "alex on fluxer.app".
+#: src/tabstrip/StripMessages.ts
+msgid "New tab in {account}"
+msgstr ""
 
 #. Accessible name of the menu that chooses what a new desktop tab shows when it opens.
 #. Settings entry label for choosing what a new desktop tab shows when it opens.
@@ -28252,7 +28271,9 @@ msgid "Not listed."
 msgstr "Δεν εμφανίζεται στον τοίχο."
 
 #. Desktop tabs. Third tooltip line for an account that is signed in but not loaded to save memory.
+#. Desktop tabs. Tooltip line on a tab whose account is signed in but not loaded to save memory.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
+#: src/tabstrip/StripMessages.ts
 msgid "Not loaded"
 msgstr "Δεν έχει φορτωθεί"
 
@@ -30979,7 +31000,7 @@ msgid "Pin post"
 msgstr "Καρφίτσωμα δημοσίευσης"
 
 #. Desktop tabs. Tab menu item that pins the tab so navigating away opens a new tab instead.
-#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "Pin tab"
 msgstr "Καρφίτσωμα καρτέλας"
 
@@ -33165,14 +33186,14 @@ msgstr "Αφαίρεση από τα Αγαπημένα"
 #. Desktop tabs. Tab menu item that takes the tab out of its tab group.
 #. Group DM action that removes the selected member from the group.
 #. Group DM action that removes the selected member from the group.
-#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 #: src/features/ui/action_menu/GroupDMContextMenu.tsx
 #: src/features/ui/action_menu/UserContextMenu.tsx
 msgid "Remove from group"
 msgstr "Αφαίρεση από την ομάδα"
 
 #. Removes a finished download from the downloads panel.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Remove from list"
 msgstr "Αφαίρεση από τη λίστα"
 
@@ -37667,7 +37688,7 @@ msgstr "Εμφάνιση στο μενού εφαρμογών"
 
 #. Desktop app menu item that shows the copy of a favorite in the folder on this computer.
 #. Opens the folder containing a downloaded file.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Show in folder"
 msgstr "Εμφάνιση στον φάκελο"
@@ -39502,7 +39523,7 @@ msgid "Started displaying members with this role separately"
 msgstr "Άρχισε η ξεχωριστή εμφάνιση των μελών με αυτόν τον ρόλο"
 
 #. Status shown under a file name in the downloads panel while the download is starting and no data has arrived yet. Keep it short.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Starting"
 msgstr "Έναρξη"
 
@@ -39952,7 +39973,9 @@ msgid "Stopped the member from hearing others in this community"
 msgstr "Αφαιρέθηκε από το μέλος η δυνατότητα να ακούει τους άλλους σε αυτήν την κοινότητα"
 
 #. Desktop tabs. Part of the accessible name of an account on the rail whose window part crashed.
+#. Desktop tabs. Tooltip line on a tab whose account stopped working and needs a reload.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
+#: src/tabstrip/StripMessages.ts
 msgid "Stopped working"
 msgstr "Σταμάτησε να λειτουργεί"
 
@@ -41219,7 +41242,7 @@ msgid "The file contains the verification token we will fetch from <0>{dnsUrl}</
 msgstr "Το αρχείο περιέχει το διακριτικό επαλήθευσης που θα ανακτήσουμε από το <0>{dnsUrl}</0>."
 
 #. Status shown under a file name in the downloads panel when the download finished but the file is no longer where it was saved.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "The file was moved or deleted."
 msgstr "Το αρχείο μετακινήθηκε ή διαγράφηκε."
 
@@ -44773,7 +44796,7 @@ msgid "Unfurl debugger"
 msgstr "Εντοπισμός σφαλμάτων ενσωματώσεων"
 
 #. Desktop tabs. Tab group menu item that removes the group and keeps its tabs open.
-#: src/features/desktop_tabs/components/TabGroupContextMenu.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Ungroup"
 msgstr "Κατάργηση ομαδοποίησης"
 
@@ -45134,7 +45157,7 @@ msgid "Unpin post"
 msgstr "Ξεκαρφίτσωμα δημοσίευσης"
 
 #. Desktop tabs. Tab menu item that unpins a pinned tab.
-#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "Unpin tab"
 msgstr "Ξεκαρφίτσωμα καρτέλας"
 
@@ -46795,12 +46818,12 @@ msgid "View devices that are signed in to your account"
 msgstr "Προβολή συσκευών που είναι συνδεδεμένες στον λογαριασμό σας"
 
 #. Button in the app layout native titlebar that opens the downloads panel.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "View downloads"
 msgstr "Προβολή λήψεων"
 
 #. Screen reader label of the titlebar button that opens the downloads panel, used while downloads are running. {count} is the number of downloads in progress.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "View downloads. {count, plural, one {# download in progress} other {# downloads in progress}}"
 msgstr "Προβολή λήψεων. {count, plural, one {# λήψη σε εξέλιξη} other {# λήψεις σε εξέλιξη}}"
 
@@ -48721,19 +48744,14 @@ msgid "You can have up to {count} sections."
 msgstr "Μπορείτε να έχετε έως {count} ενότητες."
 
 #. Desktop tabs. Tooltip on the disabled new tab button when the most tabs allowed are open. {count} is that number.
-#: src/tabstrip/StripMessages.ts
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "You can have up to {count} tabs open"
 msgstr ""
 
-#. Desktop tabs. Tooltip on the disabled new tab button when 9 tabs are open.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
-msgid "You can have up to 9 tabs open"
-msgstr "Μπορείτε να έχετε έως 9 ανοιχτές καρτέλες"
-
-#. Desktop tabs. Toast shown when opening a tab while 9 tabs are already open.
-#: src/features/desktop_tabs/state/DesktopTabsCommands.ts
-msgid "You can have up to 9 tabs open. Close one to open another."
-msgstr "Μπορείτε να έχετε έως 9 ανοιχτές καρτέλες. Κλείστε μία για να ανοίξετε άλλη."
+#. Desktop tabs. Toast shown when opening a tab while the most tabs allowed are open. {count} is that number.
+#: src/features/desktop_tabs/components/TabStripMessages.ts
+msgid "You can have up to {count} tabs open. Close one to open another."
+msgstr ""
 
 #. Shown to listeners on a stage that has not started yet, above the Join button.
 #: src/features/voice/utils/StageMessageDescriptors.ts

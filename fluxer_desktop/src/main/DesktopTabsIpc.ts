@@ -253,12 +253,12 @@ export function registerDesktopTabsIpc(): void {
 		if (registry === null || !activeBoundSender(registry, event, 'search')) return [];
 		return registry.searchOtherAccounts(event.sender, request);
 	});
-	ipcMain.on(DESKTOP_TABS_CHANNELS.openAccountRoute, (event, railId: unknown, path: unknown) => {
+	ipcMain.on(DESKTOP_TABS_CHANNELS.openAccountRoute, (event, railId: unknown, path: unknown, newTab: unknown) => {
 		const registry = getAccountViewRegistry();
 		const route = path === null ? null : readAccountRoute(path);
 		if (registry === null || typeof railId !== 'string' || (path !== null && route === null)) return;
 		if (!activeBoundSender(registry, event, 'openAccountRoute')) return;
-		registry.openAccountRoute(railId, route);
+		registry.openAccountRoute(railId, route, newTab === true);
 	});
 	ipcMain.handle(DESKTOP_TABS_CHANNELS.ackAccountChannel, async (event, railId: unknown, value: unknown) => {
 		const registry = getAccountViewRegistry();

@@ -101,13 +101,14 @@
 	border-radius: 6px;
 }
 
-.navButton:disabled {
+.navButton:disabled,
+.navButton[aria-disabled='true'] {
 	color: var(--strip-muted);
 	opacity: 0.5;
 	cursor: default;
 }
 
-.navButton:not(:disabled):hover {
+.navButton:not(:disabled):not([aria-disabled='true']):hover {
 	background: var(--strip-hover);
 	color: var(--strip-text);
 }
@@ -115,6 +116,37 @@
 .addSlot {
 	flex: 0 0 auto;
 	display: flex;
+	align-items: center;
+}
+
+.chevronButton {
+	width: 16px;
+	margin-inline-start: -2px;
+	border-radius: 4px;
+}
+
+.downloadsButton {
+	position: relative;
+	margin-inline-end: 4px;
+}
+
+.downloadsCount {
+	position: absolute;
+	top: 1px;
+	inset-inline-end: 1px;
+	min-width: 14px;
+	height: 14px;
+	padding: 0 3px;
+	box-sizing: border-box;
+	border-radius: 7px;
+	background: var(--brand-primary);
+	color: var(--brand-primary-fill);
+	font-size: 10px;
+	font-weight: 600;
+	line-height: 14px;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+	pointer-events: none;
 }
 
 .drag {
@@ -172,6 +204,19 @@
 	color: var(--strip-text-secondary);
 	cursor: pointer;
 	outline: none;
+	touch-action: pan-y;
+	transition:
+		transform 180ms ease,
+		opacity 180ms ease;
+}
+
+.tab[data-dragging] {
+	z-index: 1;
+	transition: none;
+	--tab-layer: linear-gradient(var(--strip-selected), var(--strip-selected));
+	background-color: color-mix(in srgb, var(--tab-group-color, transparent) 12%, var(--strip-background));
+	color: var(--strip-text);
+	cursor: grabbing;
 }
 
 .tab:hover {
@@ -285,6 +330,34 @@
 
 .badgeDimmed .badgeFace {
 	opacity: 0.5;
+}
+
+.badgeOffline .badgeFace {
+	filter: grayscale(1);
+	opacity: 0.6;
+}
+
+.badgeMark {
+	position: absolute;
+	bottom: -1px;
+	inset-inline-end: -2px;
+	box-sizing: border-box;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--strip-muted);
+	box-shadow: 0 0 0 1.5px var(--strip-background);
+}
+
+.badgeMarkMention {
+	background: var(--strip-text);
+}
+
+.badgeMarkOffline {
+	background: var(--strip-background);
+	box-shadow:
+		inset 0 0 0 1.5px var(--strip-muted),
+		0 0 0 1.5px var(--strip-background);
 }
 
 .badgeLoading .badgeFace {
@@ -462,9 +535,19 @@
 	font: inherit;
 	cursor: pointer;
 	outline: none;
+	transition:
+		transform 180ms ease,
+		opacity 180ms ease;
 }
 
-.groupChip:hover {
+.groupChip[data-dragging],
+.tab[data-drag-member] {
+	z-index: 1;
+	transition: none;
+}
+
+.groupChip:hover,
+.groupChip[data-drop-target] {
 	background: color-mix(in srgb, var(--tab-group-color) 32%, transparent);
 }
 

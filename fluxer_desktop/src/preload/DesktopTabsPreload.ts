@@ -299,8 +299,8 @@ export function createDesktopTabsPreloadAPI(renderer: IpcRenderer): {tabs: Deskt
 					renderer.removeListener(DESKTOP_TABS_CHANNELS.searchRequest, handler);
 				};
 			},
-			openAccountRoute: (railId: string, path: string | null): void => {
-				renderer.send(DESKTOP_TABS_CHANNELS.openAccountRoute, railId, path);
+			openAccountRoute: (railId: string, path: string | null, newTab?: boolean): void => {
+				renderer.send(DESKTOP_TABS_CHANNELS.openAccountRoute, railId, path, newTab === true);
 			},
 			ackAccountChannel: async (railId: string, channelId: string, messageId: string): Promise<boolean> =>
 				(await renderer.invoke(DESKTOP_TABS_CHANNELS.ackAccountChannel, railId, {channelId, messageId})) === true,

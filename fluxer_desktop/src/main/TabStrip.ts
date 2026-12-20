@@ -210,7 +210,7 @@ function readTabList(value: unknown): DesktopTabsTabList | null {
 		if (tab === null) return null;
 		tabs.push(tab);
 	}
-	return {tabs, newTabTarget: record.newTabTarget};
+	return {tabs, newTabTarget: record.newTabTarget, atCap: record.atCap === true};
 }
 
 function readBlob(value: unknown, maxBytes: number): string | null {

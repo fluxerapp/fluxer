@@ -22,6 +22,7 @@ import {
 	CLOSE_TAB_DESCRIPTOR,
 	FORWARD_DESCRIPTOR,
 	NEW_TAB_DESCRIPTOR,
+	TAB_CAP_TOOLTIP_DESCRIPTOR,
 	TAB_IN_CALL_DESCRIPTOR,
 	TAB_WITH_MENTIONS_DESCRIPTOR,
 	TAB_WITH_UNREAD_DESCRIPTOR,
@@ -57,6 +58,7 @@ import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {appZoomPx, getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import Users from '@app/features/user/state/Users';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
+import {DESKTOP_TABS_MAX_LOCATION_TABS} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {
@@ -83,10 +85,6 @@ const ME_SEGMENT = '@me';
 const TAB_OPTIONS_DESCRIPTOR = msg({
 	message: 'Tab options',
 	comment: 'Desktop tabs. Button on a pinned tab that opens its menu with pin and close actions.',
-});
-const TAB_CAP_TOOLTIP_DESCRIPTOR = msg({
-	message: 'You can have up to 9 tabs open',
-	comment: 'Desktop tabs. Tooltip on the disabled new tab button when 9 tabs are open.',
 });
 const TAB_IN_SPLIT_VIEW_DESCRIPTOR = msg({
 	message: '{name}, in split view',
@@ -699,7 +697,10 @@ export const LocationTabStrip = observer(function LocationTabStrip() {
 				data-flx="desktop-tabs.location-tab-strip.new-tab.slot"
 			>
 				{atCap ? (
-					<Tooltip text={i18n._(TAB_CAP_TOOLTIP_DESCRIPTOR)} data-flx="desktop-tabs.location-tab-strip.new-tab.tooltip">
+					<Tooltip
+						text={i18n._(TAB_CAP_TOOLTIP_DESCRIPTOR, {count: DESKTOP_TABS_MAX_LOCATION_TABS})}
+						data-flx="desktop-tabs.location-tab-strip.new-tab.tooltip"
+					>
 						<span className={styles.addSlot} data-flx="desktop-tabs.location-tab-strip.new-tab.cap">
 							{newTabButton}
 						</span>

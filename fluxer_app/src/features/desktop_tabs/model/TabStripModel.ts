@@ -79,6 +79,7 @@ interface OpenTabOptions {
 	readonly background: boolean;
 	readonly accountRef?: string | null;
 	readonly overCap?: boolean;
+	readonly atEnd?: boolean;
 }
 
 function isTabGroupColor(value: unknown): value is TabGroupColor {
@@ -522,12 +523,12 @@ export class TabStripModel {
 		return this.openNewTab(route, options);
 	}
 
-	openNewTab(route: string, {background, accountRef, overCap}: OpenTabOptions): OpenTabOutcome {
+	openNewTab(route: string, {background, accountRef, overCap, atEnd}: OpenTabOptions): OpenTabOutcome {
 		if (this.atCap && overCap !== true) return 'cap_reached';
-		const source = this.activeTab;
+		const source = atEnd === true ? null : this.activeTab;
 		const tab: LocationTab = {
 			id: newTabId(),
-			accountRef: accountRef ?? source?.accountRef ?? null,
+			accountRef: accountRef ?? this.activeTab?.accountRef ?? null,
 			route,
 			back: [],
 			forward: [],
@@ -834,6 +835,11 @@ export class TabStripModel {
 
 	goTo(position: number): void {
 		const tab = this.stops[position - 1];
+		if (tab !== undefined) this.activate(tab.id);
+	}
+
+	goToLast(): void {
+		const tab = this.stops.at(-1);
 		if (tab !== undefined) this.activate(tab.id);
 	}
 

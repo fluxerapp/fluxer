@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import styles from '@app/shell_overlay/OverlayApp.module.css';
+import '@app/shell_overlay/OverlayApp.module.css';
+import styles from '@app/shell_overlay/ShellMenu.module.css';
+import {clampMenuStart, fitsMenuEnd, fitsMenuStart, moveMenuFocus} from '@app/shell_overlay/ShellMenuFocus';
 import type {
 	DesktopOverlayAPI,
 	DesktopOverlayMenu,
@@ -20,7 +22,6 @@ import {clsx} from 'clsx';
 import type React from 'react';
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 
-const VIEWPORT_MARGIN_PX = 8;
 const SIDE_GAP_PX = 4;
 const ICON_SIZE_PX = 18;
 
@@ -76,45 +77,21 @@ function isItem(entry: DesktopOverlayMenuEntry): entry is DesktopOverlayMenuItem
 	return !('separator' in entry);
 }
 
-function clampStart(start: number, size: number, viewport: number): number {
-	return Math.max(VIEWPORT_MARGIN_PX, Math.min(start, viewport - size - VIEWPORT_MARGIN_PX));
-}
-
 function placeMenu(menu: DesktopOverlayMenu, width: number, height: number): MenuPosition {
 	const viewportWidth = window.innerWidth;
 	const viewportHeight = window.innerHeight;
 	if (menu.align === 'side') {
 		return {
-			left: clampStart(menu.x + SIDE_GAP_PX, width, viewportWidth),
-			top: clampStart(menu.y, height, viewportHeight),
+			left: clampMenuStart(menu.x + SIDE_GAP_PX, width, viewportWidth),
+			top: clampMenuStart(menu.y, height, viewportHeight),
 		};
 	}
 	const opensBackwards = menu.direction === 'rtl';
 	let left = opensBackwards ? menu.x - width : menu.x;
-	if (!opensBackwards && left + width > viewportWidth - VIEWPORT_MARGIN_PX) left = menu.x - width;
-	if (opensBackwards && left < VIEWPORT_MARGIN_PX) left = menu.x;
-	const top = menu.y + height > viewportHeight - VIEWPORT_MARGIN_PX ? menu.y - height : menu.y;
-	return {left: clampStart(left, width, viewportWidth), top: clampStart(top, height, viewportHeight)};
-}
-
-function enabledItems(container: HTMLElement | null): Array<HTMLElement> {
-	if (container === null) return [];
-	return Array.from(container.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])'));
-}
-
-function moveFocus(container: HTMLElement | null, step: 1 | -1 | 'first' | 'last'): void {
-	const items = enabledItems(container);
-	if (items.length === 0) return;
-	if (step === 'first' || step === 'last') {
-		items[step === 'first' ? 0 : items.length - 1]?.focus();
-		return;
-	}
-	const index = items.indexOf(document.activeElement as HTMLElement);
-	if (index === -1) {
-		items[step === 1 ? 0 : items.length - 1]?.focus();
-		return;
-	}
-	items[(index + step + items.length) % items.length]?.focus();
+	if (!opensBackwards && !fitsMenuEnd(left + width, viewportWidth)) left = menu.x - width;
+	if (opensBackwards && !fitsMenuStart(left)) left = menu.x;
+	const top = fitsMenuEnd(menu.y + height, viewportHeight) ? menu.y : menu.y - height;
+	return {left: clampMenuStart(left, width, viewportWidth), top: clampMenuStart(top, height, viewportHeight)};
 }
 
 function OverlayMenu({menu, api}: {readonly menu: DesktopOverlayMenu; readonly api: DesktopOverlayAPI}) {
@@ -129,7 +106,7 @@ function OverlayMenu({menu, api}: {readonly menu: DesktopOverlayMenu; readonly a
 	}, [menu]);
 	useEffect(() => {
 		if (position === null) return;
-		if (menu.align === 'side') moveFocus(menuRef.current, 'first');
+		if (menu.align === 'side') moveMenuFocus(menuRef.current, 'first');
 		else menuRef.current?.focus();
 		const frame = window.requestAnimationFrame(() => api.shown(menu.menuId));
 		return () => window.cancelAnimationFrame(frame);
@@ -150,10 +127,10 @@ function OverlayMenu({menu, api}: {readonly menu: DesktopOverlayMenu; readonly a
 		};
 	}, [api, menu.menuId]);
 	const onKeyDown = (event: React.KeyboardEvent) => {
-		if (event.key === 'ArrowDown') moveFocus(menuRef.current, 1);
-		else if (event.key === 'ArrowUp') moveFocus(menuRef.current, -1);
-		else if (event.key === 'Home') moveFocus(menuRef.current, 'first');
-		else if (event.key === 'End') moveFocus(menuRef.current, 'last');
+		if (event.key === 'ArrowDown') moveMenuFocus(menuRef.current, 1);
+		else if (event.key === 'ArrowUp') moveMenuFocus(menuRef.current, -1);
+		else if (event.key === 'Home') moveMenuFocus(menuRef.current, 'first');
+		else if (event.key === 'End') moveMenuFocus(menuRef.current, 'last');
 		else if (event.key === 'Escape' || event.key === 'Tab') dismiss();
 		else return;
 		event.preventDefault();

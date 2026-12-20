@@ -36,3 +36,40 @@ export const TAB_WITH_UNREAD_DESCRIPTOR = msg({
 	message: '{label}, unread messages',
 	comment: 'Desktop tabs. Accessible name of a tab with unread messages. {label} is the tab name.',
 });
+export const PIN_TAB_DESCRIPTOR = msg({
+	message: 'Pin tab',
+	comment: 'Desktop tabs. Tab menu item that pins the tab so navigating away opens a new tab instead.',
+});
+export const UNPIN_TAB_DESCRIPTOR = msg({
+	message: 'Unpin tab',
+	comment: 'Desktop tabs. Tab menu item that unpins a pinned tab.',
+});
+export const CLOSE_OTHER_TABS_DESCRIPTOR = msg({
+	message: 'Close other tabs',
+	comment: 'Desktop tabs. Tab menu item that closes every other tab except pinned tabs.',
+});
+export const CLOSE_TABS_TO_THE_RIGHT_DESCRIPTOR = msg({
+	message: 'Close tabs to the right',
+	comment: 'Desktop tabs. Tab menu item that closes the tabs after this one except pinned tabs.',
+});
+export const ADD_TO_NEW_GROUP_DESCRIPTOR = msg({
+	message: 'Add to new group',
+	comment: 'Desktop tabs. Tab menu item that puts the tab in a new tab group.',
+});
+export const ADD_TO_GROUP_DESCRIPTOR = msg({
+	message: 'Add to group',
+	comment: 'Desktop tabs. Tab menu item that opens a list of existing tab groups to move the tab into.',
+});
+export const REMOVE_FROM_GROUP_DESCRIPTOR = msg({
+	message: 'Remove from group',
+	comment: 'Desktop tabs. Tab menu item that takes the tab out of its tab group.',
+});
+export const TAB_CAP_TOOLTIP_DESCRIPTOR = msg({
+	message: 'You can have up to {count} tabs open',
+	comment:
+		'Desktop tabs. Tooltip on the disabled new tab button when the most tabs allowed are open. {count} is that number.',
+});
+export const TAB_CAP_TOAST_DESCRIPTOR = msg({
+	message: 'You can have up to {count} tabs open. Close one to open another.',
+	comment: 'Desktop tabs. Toast shown when opening a tab while the most tabs allowed are open. {count} is that number.',
+});

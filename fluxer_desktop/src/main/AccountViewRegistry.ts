@@ -1102,9 +1102,13 @@ export class AccountViewRegistry implements TabsViewLookup {
 			});
 	}
 
-	public openAccountRoute(railId: string, path: string | null): void {
+	public openAccountRoute(railId: string, path: string | null, newTab: boolean): void {
 		const entry = this.entryByViewId(railId);
 		if (entry === null || entry.kind !== 'bound' || entry.signingOut) return;
+		if (newTab && path !== null && this.globalStrip) {
+			const accountRef = accountRefFor(entry.accountKey as string);
+			if (this.sendStripCommand({name: 'tabs_open', route: path, background: false, accountRef})) return;
+		}
 		this.focusEntry(entry);
 		if (path !== null) this.whenReady(entry, (contents) => contents.send(DESKTOP_TABS_CHANNELS.route, {path}), path);
 	}

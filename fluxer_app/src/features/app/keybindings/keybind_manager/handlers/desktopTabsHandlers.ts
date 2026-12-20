@@ -69,4 +69,7 @@ export function registerDesktopTabsKeybindHandlers(host: HandlerHost): void {
 			else sendGlobalTabCommand(command);
 		});
 	}
+	host.register('tabs_focus_strip', ({type}) => {
+		if (type === 'press' && isGlobalStripActive()) sendGlobalTabCommand({name: 'tabs_focus_strip'});
+	});
 }

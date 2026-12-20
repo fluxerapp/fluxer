@@ -19,6 +19,7 @@ import {
 	type DesktopStripAPI,
 	type DesktopStripCommand,
 	type DesktopStripDescriptors,
+	type DesktopStripDownload,
 	type DesktopStripFront,
 	type DesktopStripLegacy,
 	type DesktopStripLegacySet,
@@ -31,7 +32,7 @@ import {
 	isDesktopTabsNewTabTarget,
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {i18n} from '@lingui/core';
-import {makeAutoObservable, observable, reaction, runInAction} from 'mobx';
+import {compareStructural, makeAutoObservable, observable, observableRef, reaction, runInAction} from 'mobx';
 
 const SAVE_DELAY_MS = 500;
 const LOAD_RETRY_MS = 2000;
@@ -39,11 +40,32 @@ const LOAD_ATTEMPTS = 3;
 const HOME_ROUTE = '/channels/@me';
 const BLOB_VERSION = 1;
 const MIRROR_VERSION = 1;
+const LAST_SLOT = 9;
 
 export interface TabLook {
 	readonly label: string;
 	readonly iconKind: string;
 	readonly iconUrl: string | null;
+}
+
+export interface PopoverAnchor {
+	readonly x: number;
+	readonly y: number;
+	readonly keyboard: boolean;
+	readonly opener: HTMLElement | null;
+}
+
+export type StripPopover =
+	| {readonly kind: 'tab'; readonly tabId: string; readonly anchor: PopoverAnchor}
+	| {readonly kind: 'group'; readonly groupId: string; readonly anchor: PopoverAnchor}
+	| {readonly kind: 'groupEdit'; readonly groupId: string; readonly anchor: PopoverAnchor | null}
+	| {readonly kind: 'newTab'; readonly anchor: PopoverAnchor}
+	| {readonly kind: 'downloads'; readonly anchor: PopoverAnchor};
+
+export interface StripTooltip {
+	readonly lines: ReadonlyArray<string>;
+	readonly x: number;
+	readonly width: number;
 }
 
 interface CachedLook extends TabLook {
@@ -124,6 +146,10 @@ function readMirrorHashes(value: unknown): ReadonlyMap<string, string> {
 export class StripStore {
 	state: DesktopStripState | null = null;
 	loaded = false;
+	popover: StripPopover | null = null;
+	tooltip: StripTooltip | null = null;
+	downloads: ReadonlyArray<DesktopStripDownload> = [];
+	readonly offline = observable.map<string, boolean>();
 	readonly descriptors = observable.map<string, DesktopTabDescriptor>({}, {deep: false});
 	readonly cached = observable.map<string, CachedLook>({}, {deep: false});
 	readonly lastActiveByAccount = observable.map<string, string>();
@@ -133,6 +159,7 @@ export class StripStore {
 	private lastShowFocus = -1;
 	private lastShownTabId: string | null = null;
 	private pendingFocus: PendingFocus | null = null;
+	private quickSwitcherTabId: string | null = null;
 	private saveTimer: number | null = null;
 	private loadFailures = 0;
 	private readonly mirrored = new Map<string, string>();
@@ -154,6 +181,7 @@ export class StripStore {
 			| 'lastShowFocus'
 			| 'lastShownTabId'
 			| 'pendingFocus'
+			| 'quickSwitcherTabId'
 			| 'saveTimer'
 			| 'loadFailures'
 			| 'mirrored'
@@ -168,6 +196,10 @@ export class StripStore {
 				lastShowFocus: false,
 				lastShownTabId: false,
 				pendingFocus: false,
+				quickSwitcherTabId: false,
+				popover: observableRef,
+				tooltip: observableRef,
+				downloads: observableRef,
 				saveTimer: false,
 				loadFailures: false,
 				mirrored: false,
@@ -183,11 +215,14 @@ export class StripStore {
 			this.api.onState(this.applyState),
 			this.api.onAccountFocused(this.accountFocused),
 			this.api.onFront(this.front),
+			this.api.onAccountAdded(this.accountAdded),
 			this.api.onAccountRemoved(this.accountRemoved),
+			this.api.onDownloads(this.applyDownloads),
+			this.api.onOverlayDismissed(this.dismissOverlay),
 			this.api.onDescriptors(this.applyDescriptors),
 			this.api.onTabRoute(this.tabRoute),
 			this.api.onTabShown(this.tabShown),
-			this.api.onCommand(this.command),
+			this.api.onCommand(this.runCommand),
 			this.api.onFlush(this.saveNow),
 			reaction(
 				() => this.model.activeId,
@@ -209,6 +244,7 @@ export class StripStore {
 				(closable) => this.api.reportClosable(closable),
 				{fireImmediately: true},
 			),
+			reaction(() => this.notLiveAccounts(), this.dropLiveState, {equals: compareStructural}),
 			reaction(() => (this.loaded ? this.serialize(true) : null), this.scheduleSave),
 			reaction(() => (this.loaded ? this.tabListsByAccount() : null), this.publishTabLists),
 		];
@@ -250,6 +286,37 @@ export class StripStore {
 		return unnamedLook(tab.route);
 	}
 
+	get signedInAccounts(): ReadonlyArray<DesktopStripAccount> {
+		return this.accounts.filter((account) => account.accountRef !== null);
+	}
+
+	isOffline(accountRef: string | null): boolean {
+		return accountRef !== null && this.offline.get(accountRef) === true;
+	}
+
+	openPopover(popover: StripPopover): void {
+		this.tooltip = null;
+		this.popover = popover;
+	}
+
+	closePopover(): void {
+		this.popover = null;
+	}
+
+	showTooltip(tooltip: StripTooltip | null): void {
+		this.tooltip = this.popover === null ? tooltip : null;
+	}
+
+	private dismissOverlay(): void {
+		this.popover = null;
+		this.tooltip = null;
+	}
+
+	private applyDownloads(downloads: ReadonlyArray<DesktopStripDownload>): void {
+		this.downloads = downloads;
+		if (downloads.length === 0 && this.popover?.kind === 'downloads') this.popover = null;
+	}
+
 	selectTab(id: string): void {
 		const tab = this.model.tabs.find((candidate) => candidate.id === id);
 		if (tab === undefined) return;
@@ -262,6 +329,30 @@ export class StripStore {
 
 	closeTab(id: string): void {
 		this.model.close(id, {evenIfPinned: false});
+	}
+
+	newTabFor(accountRef: string): void {
+		if (this.model.atCap) return;
+		const active = this.model.activeTab;
+		if (active !== null && active.accountRef === accountRef && this.isShown(active)) {
+			this.newTab();
+			return;
+		}
+		if (this.model.newTabTarget === 'quick_switcher') {
+			this.showAccount(accountRef);
+			this.quickSwitcherTabId = this.model.activeTab?.accountRef === accountRef ? this.model.activeId : null;
+			return;
+		}
+		const tabs = this.model.accountTabs(accountRef);
+		const remembered = this.lastActiveByAccount.get(accountRef);
+		const anchor = tabs.find((tab) => tab.id === remembered) ?? tabs.at(-1);
+		if (anchor !== undefined) this.model.adopt(anchor.id);
+		if (this.model.newTabTarget === 'duplicate' && anchor !== undefined) {
+			this.model.duplicateActiveTab();
+			return;
+		}
+		const route = this.model.newTabTarget === 'home' ? HOME_ROUTE : (this.account(accountRef)?.lastRoute ?? HOME_ROUTE);
+		this.model.openNewTab(route, {background: false, accountRef});
 	}
 
 	newTab(): void {
@@ -471,6 +562,7 @@ export class StripStore {
 	private showActive(adopt = false): void {
 		const tab = this.model.activeTab;
 		if (!this.loaded || tab === null || tab.accountRef === null) return;
+		if (tab.id !== this.quickSwitcherTabId) this.quickSwitcherTabId = null;
 		this.lastShownTabId = tab.id;
 		this.lastShowFocus = this.focus;
 		this.api.show({accountRef: tab.accountRef, tabId: tab.id, route: tab.route, split: null, focus: this.focus, adopt});
@@ -497,6 +589,30 @@ export class StripStore {
 		this.bringForward(pending);
 	}
 
+	private accountAdded(accountRef: string): void {
+		if (!this.loaded || this.model.accountTabs(accountRef).length > 0) return;
+		const before = new Set(this.model.tabs.map((tab) => tab.id));
+		const route = this.account(accountRef)?.lastRoute ?? HOME_ROUTE;
+		this.model.openNewTab(route, {background: true, accountRef, overCap: true, atEnd: true});
+		const added = this.model.tabs.find((tab) => !before.has(tab.id));
+		if (added !== undefined) this.lastActiveByAccount.set(accountRef, added.id);
+	}
+
+	private notLiveAccounts(): ReadonlyArray<string> {
+		return this.accounts.flatMap((account) =>
+			account.accountRef !== null && (account.state === 'unloaded' || account.state === 'crashed')
+				? [account.accountRef]
+				: [],
+		);
+	}
+
+	private dropLiveState(accountRefs: ReadonlyArray<string>): void {
+		for (const accountRef of accountRefs) {
+			this.offline.delete(accountRef);
+			for (const tab of this.model.accountTabs(accountRef)) this.descriptors.delete(tab.id);
+		}
+	}
+
 	private accountRemoved(accountRef: string): void {
 		const removed = this.model.accountTabs(accountRef).map((tab) => tab.id);
 		this.model.removeAccount(accountRef);
@@ -506,13 +622,16 @@ export class StripStore {
 			this.cached.delete(id);
 		}
 		this.lastActiveByAccount.delete(accountRef);
+		this.offline.delete(accountRef);
 		this.mirrored.delete(accountRef);
 		this.tabLists.delete(accountRef);
 		this.emptyTabIds.delete(accountRef);
 		this.saveNow();
 	}
 
-	private applyDescriptors({accountRef, tabs}: DesktopStripDescriptors): void {
+	private applyDescriptors({accountRef, tabs, offline}: DesktopStripDescriptors): void {
+		if (this.account(accountRef) === undefined) return;
+		this.offline.set(accountRef, offline);
 		for (const descriptor of tabs) {
 			const tab = this.model.tabs.find((candidate) => candidate.id === descriptor.tabId);
 			if (tab === undefined || tab.accountRef !== accountRef) continue;
@@ -539,10 +658,14 @@ export class StripStore {
 	}
 
 	private tabShown({accountRef, tabId, path}: DesktopStripTabShown): void {
-		if (this.ownedTab(accountRef, tabId) !== undefined) this.model.setTabRoute(tabId, path);
+		if (this.ownedTab(accountRef, tabId) === undefined) return;
+		this.model.setTabRoute(tabId, path);
+		if (tabId !== this.quickSwitcherTabId) return;
+		this.quickSwitcherTabId = null;
+		this.api.openQuickSwitcher(accountRef);
 	}
 
-	private command(command: DesktopStripCommand): void {
+	runCommand(command: DesktopStripCommand): void {
 		if (!this.loaded) return;
 		const activeId = this.model.activeId;
 		switch (command.name) {
@@ -572,7 +695,8 @@ export class StripStore {
 				);
 				return;
 			case 'tabs_slot':
-				if (command.slot !== undefined) this.model.goTo(command.slot);
+				if (command.slot === LAST_SLOT) this.model.goToLast();
+				else if (command.slot !== undefined) this.model.goTo(command.slot);
 				return;
 			case 'tabs_open':
 				if (command.accountRef === null || command.route === undefined) return;
@@ -673,12 +797,14 @@ export class StripStore {
 
 	private tabListsByAccount(): ReadonlyMap<string, string> {
 		const newTabTarget = this.model.newTabTarget;
+		const atCap = this.model.atCap;
 		return new Map(
 			[...this.signedIn()].map((accountRef) => [
 				accountRef,
 				JSON.stringify({
 					tabs: this.model.accountTabs(accountRef).map((tab) => ({tabId: tab.id, route: tab.route})),
 					newTabTarget,
+					atCap,
 				}),
 			]),
 		);

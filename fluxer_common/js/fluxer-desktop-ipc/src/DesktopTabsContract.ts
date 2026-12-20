@@ -363,6 +363,7 @@ export interface DesktopTabsTabListEntry {
 export interface DesktopTabsTabList {
 	readonly tabs: ReadonlyArray<DesktopTabsTabListEntry>;
 	readonly newTabTarget: DesktopTabsNewTabTarget;
+	readonly atCap?: boolean;
 }
 
 export const DESKTOP_TAB_DESCRIPTOR_LIMITS = Object.freeze({
@@ -399,7 +400,7 @@ export interface DesktopTabsAPI {
 	onSearch: (
 		answer: (request: DesktopTabsAnswerRequest) => DesktopTabsSearchAnswer | Promise<DesktopTabsSearchAnswer>,
 	) => () => void;
-	openAccountRoute: (railId: string, path: string | null) => void;
+	openAccountRoute: (railId: string, path: string | null, newTab?: boolean) => void;
 	ackAccountChannel: (railId: string, channelId: string, messageId: string) => Promise<boolean>;
 	onAckChannel: (answer: (ack: DesktopTabsChannelAck) => boolean | Promise<boolean>) => () => void;
 	onAccountsChanged: (callback: () => void) => () => void;

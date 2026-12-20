@@ -3,7 +3,12 @@
 import styles from '@app/features/desktop_tabs/components/LocationTabStrip.module.css';
 import colorStyles from '@app/features/desktop_tabs/components/TabGroupColors.module.css';
 import {TabGroupContextMenu} from '@app/features/desktop_tabs/components/TabGroupContextMenu';
-import {UNNAMED_GROUP_DESCRIPTOR} from '@app/features/desktop_tabs/components/TabGroupMessages';
+import {
+	GROUP_LABEL_DESCRIPTOR,
+	GROUP_WITH_MENTIONS_DESCRIPTOR,
+	GROUP_WITH_UNREAD_DESCRIPTOR,
+	UNNAMED_GROUP_DESCRIPTOR,
+} from '@app/features/desktop_tabs/components/TabGroupMessages';
 import {groupStripItemId, locationTabChannelId, type TabGroup} from '@app/features/desktop_tabs/model/TabStripModel';
 import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
 import ReadStates from '@app/features/read_state/state/ReadStates';
@@ -11,7 +16,6 @@ import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
-import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {CaretDownIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
@@ -19,22 +23,6 @@ import {observer} from 'mobx-react-lite';
 import type React from 'react';
 
 const MAX_MENTION_COUNT = 99;
-
-const GROUP_LABEL_DESCRIPTOR = msg({
-	message: '{name}, {count, plural, one {# tab} other {# tabs}}',
-	comment:
-		'Desktop tabs. Accessible name of a tab group in the tab strip. {name} is the group name, or "Unnamed group". {count} is how many tabs the group holds.',
-});
-const GROUP_WITH_MENTIONS_DESCRIPTOR = msg({
-	message: '{label}, {count, plural, one {# mention} other {# mentions}}',
-	comment:
-		'Desktop tabs. Accessible name of a collapsed tab group whose hidden tabs have unread mentions. {label} is the group name and tab count.',
-});
-const GROUP_WITH_UNREAD_DESCRIPTOR = msg({
-	message: '{label}, unread messages',
-	comment:
-		'Desktop tabs. Accessible name of a collapsed tab group whose hidden tabs have unread messages. {label} is the group name and tab count.',
-});
 
 interface TabGroupChipProps {
 	readonly group: TabGroup;

@@ -22,6 +22,7 @@ const DESCRIPTOR_DELAY_MS = 250;
 class GlobalTabList {
 	tabs: ReadonlyArray<DesktopTabsTabListEntry> = [];
 	newTabTarget: NewTabTarget = 'quick_switcher';
+	atCap = false;
 
 	constructor() {
 		makeAutoObservable(this, {}, {autoBind: true});
@@ -30,6 +31,7 @@ class GlobalTabList {
 	apply(list: DesktopTabsTabList): void {
 		this.tabs = list.tabs;
 		this.newTabTarget = list.newTabTarget;
+		this.atCap = list.atCap === true;
 	}
 }
 

@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {DOWNLOADS_ACTIVE_DESCRIPTOR, DOWNLOADS_DESCRIPTOR} from '@app/features/app/components/layout/DownloadsMessages';
 import colorStyles from '@app/features/desktop_tabs/components/TabGroupColors.module.css';
-import {UNNAMED_GROUP_DESCRIPTOR} from '@app/features/desktop_tabs/components/TabGroupMessages';
+import {
+	GROUP_LABEL_DESCRIPTOR,
+	GROUP_WITH_MENTIONS_DESCRIPTOR,
+	GROUP_WITH_UNREAD_DESCRIPTOR,
+	UNNAMED_GROUP_DESCRIPTOR,
+} from '@app/features/desktop_tabs/components/TabGroupMessages';
 import {TabGlyph} from '@app/features/desktop_tabs/components/TabIcons';
 import {
 	formatElapsed,
@@ -16,12 +22,19 @@ import {
 	CLOSE_TAB_DESCRIPTOR,
 	FORWARD_DESCRIPTOR,
 	NEW_TAB_DESCRIPTOR,
+	TAB_CAP_TOOLTIP_DESCRIPTOR,
 	TAB_IN_CALL_DESCRIPTOR,
 	TAB_WITH_MENTIONS_DESCRIPTOR,
 	TAB_WITH_UNREAD_DESCRIPTOR,
 	TABS_LABEL_DESCRIPTOR,
 } from '@app/features/desktop_tabs/components/TabStripMessages';
-import type {LocationTab, TabGroup} from '@app/features/desktop_tabs/model/TabStripModel';
+import {type TabStripDragRules, useTabStripMotion} from '@app/features/desktop_tabs/components/useTabStripMotion';
+import {
+	groupIdOfStripItem,
+	groupStripItemId,
+	type LocationTab,
+	type TabGroup,
+} from '@app/features/desktop_tabs/model/TabStripModel';
 import {isolateBidi} from '@app/features/i18n/utils/BidiIsolate';
 import {FluxerIconMark} from '@app/features/ui/components/icons/FluxerIconMark';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
@@ -31,24 +44,37 @@ import {ArrowLeftIcon, ArrowRightIcon} from '@app/features/ui/icons/DirectionalI
 import styles from '@app/tabstrip/StripApp.module.css';
 import {
 	CANCEL_SIGN_IN_DESCRIPTOR,
-	GROUP_LABEL_DESCRIPTOR,
+	CANT_REACH_HOST_DESCRIPTOR,
+	NEW_TAB_ACCOUNTS_DESCRIPTOR,
+	NOT_LOADED_DESCRIPTOR,
+	STOPPED_WORKING_DESCRIPTOR,
 	TAB_ACCOUNT_CRASHED_DESCRIPTOR,
 	TAB_ACCOUNT_NOT_LOADED_DESCRIPTOR,
-	TAB_CAP_TOOLTIP_DESCRIPTOR,
+	TAB_ACCOUNT_OFFLINE_DESCRIPTOR,
 	TAB_OF_ACCOUNT_DESCRIPTOR,
 } from '@app/tabstrip/StripMessages';
+import {anchorBelow, anchorFromEvent, fillLabel, StripOverlayLayer, tooltipHandlers} from '@app/tabstrip/StripPopovers';
 import type {StripStore, TabLook} from '@app/tabstrip/StripStore';
 import {splitGraphemes} from '@fluxer/constants/src/GraphemeUtils';
 import {
 	DESKTOP_TABS_MAX_GLOBAL_TABS,
 	type DesktopStripAccount,
 	type DesktopStripAPI,
+	type DesktopStripCommand,
 	type DesktopStripState,
 	type DesktopStripWindowControl,
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {NATIVE_TITLEBAR_CONTROL_ICON_PATH} from '@fluxer/desktop_ipc/src/NativeTitlebarShell';
 import {i18n} from '@lingui/core';
-import {CaretDownIcon, PlusIcon, PushPinIcon, SignInIcon, SpeakerHighIcon, XIcon} from '@phosphor-icons/react';
+import {
+	CaretDownIcon,
+	DownloadSimpleIcon,
+	PlusIcon,
+	PushPinIcon,
+	SignInIcon,
+	SpeakerHighIcon,
+	XIcon,
+} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
@@ -63,17 +89,17 @@ const STRIP_TAB_STOP_SELECTOR = 'button:not([tabindex="-1"]):not(:disabled), [ro
 const RING_OFFSET = 2;
 const CUT_MIN_VISIBLE_PX = 32;
 const CUT_HIDDEN_PX = 16;
-
-function fill(template: string, values: Readonly<Record<string, string>>): string {
-	return template.replace(/\{(\w+)\}/gu, (match, name: string) => values[name] ?? match);
-}
+const LAST_SLOT = 9;
 
 function initialOf(text: string): string {
 	return (splitGraphemes(text.trim())[0] ?? '').toUpperCase();
 }
 
 function accountName(account: DesktopStripAccount, state: DesktopStripState): string {
-	return fill(state.labels.usernameOnHost, {username: isolateBidi(account.username), host: isolateBidi(account.host)});
+	return fillLabel(state.labels.usernameOnHost, {
+		username: isolateBidi(account.username),
+		host: isolateBidi(account.host),
+	});
 }
 
 function useNow(active: boolean): number {
@@ -115,12 +141,30 @@ function TabIcon({look}: {readonly look: TabLook}) {
 	);
 }
 
+type BadgeMark = 'offline' | 'mention' | 'unread' | null;
+
+function badgeMark(store: StripStore, account: DesktopStripAccount): BadgeMark {
+	if (store.isOffline(account.accountRef)) return 'offline';
+	if (account.state === 'ready' || account.state === 'loading') return null;
+	if (account.mentions > 0) return 'mention';
+	return account.unread ? 'unread' : null;
+}
+
+function accountStateLine(store: StripStore, account: DesktopStripAccount): string | null {
+	if (store.isOffline(account.accountRef)) return i18n._(CANT_REACH_HOST_DESCRIPTOR, {host: isolateBidi(account.host)});
+	if (account.state === 'unloaded') return i18n._(NOT_LOADED_DESCRIPTOR);
+	if (account.state === 'crashed') return i18n._(STOPPED_WORKING_DESCRIPTOR);
+	return null;
+}
+
 function AccountBadge({
 	account,
 	instanceIcons,
+	mark,
 }: {
 	readonly account: DesktopStripAccount;
 	readonly instanceIcons: boolean;
+	readonly mark: BadgeMark;
 }) {
 	const image = instanceIcons ? account.instanceIconDataUrl : account.avatarDataUrl;
 	let content: React.ReactNode;
@@ -145,6 +189,7 @@ function AccountBadge({
 				styles.badge,
 				(account.state === 'unloaded' || account.state === 'crashed') && styles.badgeDimmed,
 				account.state === 'loading' && styles.badgeLoading,
+				mark === 'offline' && styles.badgeOffline,
 			)}
 			aria-hidden
 			data-flx="tabstrip.strip-app.badge"
@@ -152,6 +197,16 @@ function AccountBadge({
 			<span className={styles.badgeFace} data-flx="tabstrip.strip-app.badge.face">
 				{content}
 			</span>
+			{mark !== null && (
+				<span
+					className={clsx(
+						styles.badgeMark,
+						mark === 'offline' && styles.badgeMarkOffline,
+						mark === 'mention' && styles.badgeMarkMention,
+					)}
+					data-flx="tabstrip.strip-app.badge.mark"
+				/>
+			)}
 		</span>
 	);
 }
@@ -187,13 +242,26 @@ const StripTab = observer(function StripTab({store, tab, position, iconOnly}: St
 			? i18n._(TAB_IN_CALL_DESCRIPTOR, {label: stateName ?? isolateBidi(withAccount)})
 			: (stateName ?? withAccount);
 	let accessibleName = baseName;
-	if (account?.state === 'unloaded') {
+	if (account !== undefined && store.isOffline(account.accountRef)) {
+		accessibleName = i18n._(TAB_ACCOUNT_OFFLINE_DESCRIPTOR, {
+			label: isolateBidi(baseName),
+			host: isolateBidi(account.host),
+		});
+	} else if (account?.state === 'unloaded') {
 		accessibleName = i18n._(TAB_ACCOUNT_NOT_LOADED_DESCRIPTOR, {label: isolateBidi(baseName)});
 	} else if (account?.state === 'crashed') {
 		accessibleName = i18n._(TAB_ACCOUNT_CRASHED_DESCRIPTOR, {label: isolateBidi(baseName)});
 	}
 	const close = () => store.closeTab(tab.id);
 	const badged = store.showsAccounts && account !== undefined;
+	const tooltip = tooltipHandlers(store, () => {
+		const lines = [look.label];
+		if (account === undefined) return lines;
+		if (store.showsAccounts) lines.push(accountName(account, state));
+		const stateLine = accountStateLine(store, account);
+		if (stateLine !== null) lines.push(stateLine);
+		return lines;
+	});
 	return (
 		<FocusRing offset={RING_OFFSET} data-flx="tabstrip.strip-app.tab.focus-ring">
 			<div
@@ -216,6 +284,10 @@ const StripTab = observer(function StripTab({store, tab, position, iconOnly}: St
 					event.preventDefault();
 					close();
 				}}
+				onContextMenu={(event) => {
+					event.preventDefault();
+					store.openPopover({kind: 'tab', tabId: tab.id, anchor: anchorFromEvent(event)});
+				}}
 				onKeyDown={(event) => {
 					if (event.target !== event.currentTarget) return;
 					if (event.key === 'Enter' || event.key === ' ') {
@@ -223,10 +295,20 @@ const StripTab = observer(function StripTab({store, tab, position, iconOnly}: St
 						store.selectTab(tab.id);
 					} else if ((event.key === 'Delete' || event.key === 'Backspace') && closable) {
 						event.preventDefault();
+						const container = event.currentTarget.closest<HTMLElement>('[role="tablist"]');
 						close();
+						window.requestAnimationFrame(() => focusActiveTab(container));
+					} else if ((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu') {
+						event.preventDefault();
+						store.openPopover({kind: 'tab', tabId: tab.id, anchor: anchorBelow(event.currentTarget, true)});
 					}
 				}}
+				onPointerEnter={tooltip.onPointerEnter}
+				onPointerLeave={tooltip.onPointerLeave}
+				onPointerDown={tooltip.onPointerDown}
 				data-tab-id={tab.id}
+				data-strip-item={tab.id}
+				data-strip-draggable=""
 				data-group-color={tab.groupId === null ? undefined : store.model.group(tab.groupId)?.color}
 				data-flx="tabstrip.strip-app.tab"
 			>
@@ -236,6 +318,7 @@ const StripTab = observer(function StripTab({store, tab, position, iconOnly}: St
 						<AccountBadge
 							account={account}
 							instanceIcons={state.instanceIcons}
+							mark={badgeMark(store, account)}
 							data-flx="tabstrip.strip-app.tab.account-badge"
 						/>
 					)}
@@ -310,7 +393,14 @@ const StripGroupChip = observer(function StripGroupChip({
 	readonly group: TabGroup;
 }) {
 	const name = group.name === '' ? i18n._(UNNAMED_GROUP_DESCRIPTOR) : group.name;
-	const count = store.model.groupTabs(group.id).length;
+	const tabs = store.model.groupTabs(group.id);
+	const hidden = group.collapsed ? tabs.filter((tab) => tab.id !== store.model.activeId) : [];
+	const mentions = hidden.reduce((total, tab) => total + (store.descriptors.get(tab.id)?.mentions ?? 0), 0);
+	const unread = mentions === 0 && hidden.some((tab) => store.descriptors.get(tab.id)?.unread === true);
+	const label = i18n._(GROUP_LABEL_DESCRIPTOR, {name, count: tabs.length});
+	let accessibleName = label;
+	if (mentions > 0) accessibleName = i18n._(GROUP_WITH_MENTIONS_DESCRIPTOR, {label, count: mentions});
+	else if (unread) accessibleName = i18n._(GROUP_WITH_UNREAD_DESCRIPTOR, {label});
 	return (
 		<FocusRing offset={RING_OFFSET} data-flx="tabstrip.strip-app.group-chip.focus-ring">
 			<button
@@ -318,10 +408,23 @@ const StripGroupChip = observer(function StripGroupChip({
 				tabIndex={-1}
 				className={clsx(styles.groupChip, colorStyles.color, group.name === '' && styles.groupChipUnnamed)}
 				aria-expanded={!group.collapsed}
-				aria-label={i18n._(GROUP_LABEL_DESCRIPTOR, {name, count})}
+				aria-label={accessibleName}
 				onClick={() => store.model.toggleGroupCollapsed(group.id)}
+				onContextMenu={(event) => {
+					event.preventDefault();
+					store.openPopover({kind: 'group', groupId: group.id, anchor: anchorFromEvent(event)});
+				}}
+				onKeyDown={(event) => {
+					if (!((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu')) return;
+					event.preventDefault();
+					store.openPopover({kind: 'group', groupId: group.id, anchor: anchorBelow(event.currentTarget, true)});
+				}}
 				data-group-color={group.color}
 				data-group-chip=""
+				data-group-chip-id={group.id}
+				data-strip-item={groupStripItemId(group.id)}
+				data-strip-draggable=""
+				data-collapsed-group={group.collapsed ? group.id : undefined}
 				data-flx="tabstrip.strip-app.group-chip"
 			>
 				{group.name === '' ? (
@@ -331,6 +434,12 @@ const StripGroupChip = observer(function StripGroupChip({
 						{group.name}
 					</span>
 				)}
+				{mentions > 0 && (
+					<span className={styles.mentionCount} aria-hidden dir="ltr" data-flx="tabstrip.strip-app.group-chip.mentions">
+						{mentions > MAX_MENTION_COUNT ? `${MAX_MENTION_COUNT}+` : mentions}
+					</span>
+				)}
+				{unread && <span className={styles.unreadDot} data-flx="tabstrip.strip-app.group-chip.unread" />}
 				<CaretDownIcon
 					size={10}
 					weight="bold"
@@ -502,6 +611,66 @@ function trimOverflow(tablist: HTMLElement, rtl: boolean): void {
 	tablist.style.maxWidth = `${width - (edge - target)}px`;
 }
 
+function dragRules(store: StripStore): TabStripDragRules {
+	const model = store.model;
+	return {
+		slotsFor: (id) => {
+			const groupId = groupIdOfStripItem(id);
+			return groupId === null ? model.slotsFor(id) : model.groupSlotsFor(groupId);
+		},
+		blockOf: (id) => {
+			const groupId = groupIdOfStripItem(id);
+			if (groupId === null) return [id];
+			return [
+				id,
+				...model.stripItems.flatMap((item) =>
+					item.kind === 'tab' && item.tab.groupId === groupId ? [item.tab.id] : [],
+				),
+			];
+		},
+		colorOf: (id, groupId) => {
+			if (groupIdOfStripItem(id) !== null) return undefined;
+			return groupId === null ? 'none' : (model.group(groupId)?.color ?? 'none');
+		},
+		place: (id, slot) => {
+			const groupId = groupIdOfStripItem(id);
+			if (groupId === null) model.placeTab(id, slot);
+			else model.placeGroup(groupId, slot);
+		},
+		canSplit: () => false,
+		split: () => undefined,
+		showSplitDrop: () => undefined,
+	};
+}
+
+function shortcutCommand(event: React.KeyboardEvent, mac: boolean): DesktopStripCommand | null {
+	const mod = mac ? event.metaKey : event.ctrlKey;
+	const key = event.key.toLowerCase();
+	if (event.altKey) return null;
+	if (mod && !event.shiftKey && key === 't') return {name: 'tabs_new', accountRef: null};
+	if (mod && !event.shiftKey && key === 'w') return {name: 'tabs_close', accountRef: null};
+	if (mod && event.shiftKey && key === 'p') return {name: 'tabs_toggle_pin', accountRef: null};
+	if (!event.ctrlKey || event.metaKey) return null;
+	if (event.key === 'Tab') return {name: event.shiftKey ? 'tabs_prev' : 'tabs_next', accountRef: null};
+	const digit = /^Digit([1-9])$/u.exec(event.code);
+	if (event.shiftKey && digit !== null) return {name: 'tabs_slot', slot: Number(digit[1]), accountRef: null};
+	return null;
+}
+
+function moveFocusedItem(store: StripStore, event: React.KeyboardEvent, rtl: boolean): boolean {
+	if (!event.ctrlKey || !event.shiftKey || (event.key !== 'PageUp' && event.key !== 'PageDown')) return false;
+	const step = (event.key === 'PageDown') !== rtl ? 1 : -1;
+	const focused = document.activeElement as HTMLElement | null;
+	const groupId = focused?.closest<HTMLElement>('[data-group-chip-id]')?.dataset.groupChipId;
+	if (groupId !== undefined) {
+		store.model.shiftGroup(groupId, step);
+		return true;
+	}
+	const tabId = focused?.closest<HTMLElement>('[data-tab-id]')?.dataset.tabId ?? store.model.activeId;
+	if (tabId !== null && tabId !== undefined) store.model.shiftTab(tabId, step);
+	return true;
+}
+
 function revealItem(target: EventTarget): void {
 	if (target instanceof HTMLElement && target.matches(STRIP_FOCUS_SELECTOR)) {
 		target.scrollIntoView({block: 'nearest', inline: 'nearest'});
@@ -529,7 +698,11 @@ export const StripApp = observer(function StripApp({
 	const pending = store.pendingAccount;
 	const activeId = pending?.selected === true ? null : model.activeId;
 	const orderKey = items
-		.map((item) => (item.kind === 'group' ? `group:${item.group.id}:${item.group.collapsed}` : item.tab.id))
+		.map((item) =>
+			item.kind === 'group'
+				? `group:${item.group.id}:${item.group.collapsed}:${item.group.color}:${item.group.name}`
+				: `${item.tab.id}:${item.tab.groupId ?? ''}`,
+		)
 		.join(' ');
 	const tabCount = tabs.length + (pending === undefined ? 0 : 1);
 	const badged = store.showsAccounts;
@@ -581,7 +754,7 @@ export const StripApp = observer(function StripApp({
 				root.clientWidth -
 				(Number.parseFloat(rootStyle.paddingInlineStart) || 0) -
 				(Number.parseFloat(rootStyle.paddingInlineEnd) || 0) -
-				add.getBoundingClientRect().width -
+				(add.parentElement ?? add).getBoundingClientRect().width -
 				gap -
 				reserved;
 			const next = layoutTabs(tabCount, available, tabGap, 1, badged ? BADGED_LABEL_EXTRA_PX : 0);
@@ -600,7 +773,17 @@ export const StripApp = observer(function StripApp({
 			observer.disconnect();
 			tablist.removeEventListener('scroll', onScroll);
 		};
-	}, [tabCount, orderKey, badged, rtl, store.loaded, state?.navigationBar, state?.windowControls]);
+	}, [
+		tabCount,
+		orderKey,
+		badged,
+		rtl,
+		store.loaded,
+		state?.navigationBar,
+		state?.windowControls,
+		store.signedInAccounts.length > 1,
+		store.downloads.length > 0,
+	]);
 	useLayoutEffect(() => {
 		if (activeId === null) return;
 		tabsRef.current
@@ -615,132 +798,236 @@ export const StripApp = observer(function StripApp({
 		trimOverflow(tablist, rtl);
 		setFade(readOverflowFade(tablist));
 	});
+	const motion = useTabStripMotion(tabsRef, orderKey, dragRules(store));
 	if (state === null) {
 		return <div className={styles.strip} data-flx="tabstrip.strip-app.loading" />;
 	}
 	const atCap = model.atCap;
 	const mac = state.platform === 'darwin';
+	const chooseAccount = store.signedInAccounts.length > 1;
+	const downloads = store.downloads;
+	const activeDownloads = downloads.filter(
+		(entry) => entry.state === 'started' || entry.state === 'progressing',
+	).length;
+	const newTabLabel = atCap
+		? i18n._(TAB_CAP_TOOLTIP_DESCRIPTOR, {count: DESKTOP_TABS_MAX_GLOBAL_TABS})
+		: i18n._(NEW_TAB_DESCRIPTOR);
+	const downloadsLabel =
+		activeDownloads > 0 ? i18n._(DOWNLOADS_ACTIVE_DESCRIPTOR, {count: activeDownloads}) : i18n._(DOWNLOADS_DESCRIPTOR);
+	const togglePopover = (kind: 'newTab' | 'downloads', element: HTMLElement, keyboard: boolean) => {
+		if (store.popover?.kind === kind) store.closePopover();
+		else store.openPopover({kind, anchor: anchorBelow(element, keyboard, kind === 'downloads')});
+	};
+	const backTooltip = tooltipHandlers(store, () => [i18n._(BACK_DESCRIPTOR)]);
+	const forwardTooltip = tooltipHandlers(store, () => [i18n._(FORWARD_DESCRIPTOR)]);
+	const newTabTooltip = tooltipHandlers(store, () => [newTabLabel]);
+	const accountsTooltip = tooltipHandlers(store, () => [i18n._(NEW_TAB_ACCOUNTS_DESCRIPTOR)]);
+	const downloadsTooltip = tooltipHandlers(store, () => [downloadsLabel]);
 	return (
-		<div
-			ref={rootRef}
-			role="group"
-			className={clsx(styles.strip, mac && (state.railVisible ? styles.macBesideRail : styles.macInset))}
-			onKeyDown={(event) => {
-				const root = rootRef.current;
-				if (root === null) return;
-				const leaves =
-					event.key === 'Escape' || (event.key === 'Tab' && !hasTabStop(root, event.target as Element, event.shiftKey));
-				if (!leaves) return;
-				event.preventDefault();
-				api.returnFocus();
-			}}
-			onDoubleClick={(event) => {
-				if (state.platform === 'darwin' || (event.target as Element).closest('button, [role="tab"]') !== null) return;
-				api.windowControl('maximize');
-			}}
-			data-flx="tabstrip.strip-app.strip"
-		>
-			<FocusRingScope containerRef={rootRef} data-flx="tabstrip.strip-app.focus-ring-scope">
-				{store.loaded && (
-					<>
-						{state.navigationBar && (
-							<div className={styles.navGroup} data-flx="tabstrip.strip-app.nav">
-								<FocusRing offset={RING_OFFSET} data-flx="tabstrip.strip-app.back.focus-ring">
-									<button
-										type="button"
-										className={styles.navButton}
-										disabled={!model.canGoBack()}
-										aria-label={i18n._(BACK_DESCRIPTOR)}
-										onClick={model.goBack}
-										data-flx="tabstrip.strip-app.back"
-									>
-										<ArrowLeftIcon size={16} weight="bold" data-flx="tabstrip.strip-app.back-icon" />
-									</button>
-								</FocusRing>
-								<FocusRing offset={RING_OFFSET} data-flx="tabstrip.strip-app.forward.focus-ring">
-									<button
-										type="button"
-										className={styles.navButton}
-										disabled={!model.canGoForward()}
-										aria-label={i18n._(FORWARD_DESCRIPTOR)}
-										onClick={model.goForward}
-										data-flx="tabstrip.strip-app.forward"
-									>
-										<ArrowRightIcon size={16} weight="bold" data-flx="tabstrip.strip-app.forward-icon" />
-									</button>
-								</FocusRing>
+		<>
+			<div
+				ref={rootRef}
+				role="group"
+				className={clsx(styles.strip, mac && (state.railVisible ? styles.macBesideRail : styles.macInset))}
+				onKeyDown={(event) => {
+					const root = rootRef.current;
+					if (root === null) return;
+					if (event.key === 'F6') {
+						event.preventDefault();
+						api.returnFocus();
+						return;
+					}
+					const command = store.loaded ? shortcutCommand(event, mac) : null;
+					if (command !== null || (store.loaded && moveFocusedItem(store, event, state.direction === 'rtl'))) {
+						event.preventDefault();
+						if (command?.name === 'tabs_slot' && command.slot === LAST_SLOT) store.model.goToLast();
+						else if (command !== null) store.runCommand(command);
+						return;
+					}
+					const leaves =
+						event.key === 'Escape' ||
+						(event.key === 'Tab' && !hasTabStop(root, event.target as Element, event.shiftKey));
+					if (!leaves) return;
+					event.preventDefault();
+					api.returnFocus();
+				}}
+				onDoubleClick={(event) => {
+					if (state.platform === 'darwin' || (event.target as Element).closest('button, [role="tab"]') !== null) return;
+					api.windowControl('maximize');
+				}}
+				data-flx="tabstrip.strip-app.strip"
+			>
+				<FocusRingScope containerRef={rootRef} data-flx="tabstrip.strip-app.focus-ring-scope">
+					{store.loaded && (
+						<>
+							{state.navigationBar && (
+								<div className={styles.navGroup} data-flx="tabstrip.strip-app.nav">
+									<FocusRing offset={RING_OFFSET} data-flx="tabstrip.strip-app.back.focus-ring">
+										<button
+											type="button"
+											className={styles.navButton}
+											disabled={!model.canGoBack()}
+											aria-label={i18n._(BACK_DESCRIPTOR)}
+											onClick={model.goBack}
+											onPointerEnter={backTooltip.onPointerEnter}
+											onPointerLeave={backTooltip.onPointerLeave}
+											onPointerDown={backTooltip.onPointerDown}
+											data-flx="tabstrip.strip-app.back"
+										>
+											<ArrowLeftIcon size={16} weight="bold" data-flx="tabstrip.strip-app.back-icon" />
+										</button>
+									</FocusRing>
+									<FocusRing offset={RING_OFFSET} data-flx="tabstrip.strip-app.forward.focus-ring">
+										<button
+											type="button"
+											className={styles.navButton}
+											disabled={!model.canGoForward()}
+											aria-label={i18n._(FORWARD_DESCRIPTOR)}
+											onClick={model.goForward}
+											onPointerEnter={forwardTooltip.onPointerEnter}
+											onPointerLeave={forwardTooltip.onPointerLeave}
+											onPointerDown={forwardTooltip.onPointerDown}
+											data-flx="tabstrip.strip-app.forward"
+										>
+											<ArrowRightIcon size={16} weight="bold" data-flx="tabstrip.strip-app.forward-icon" />
+										</button>
+									</FocusRing>
+								</div>
+							)}
+							<div
+								ref={tabsRef}
+								role="tablist"
+								aria-label={i18n._(TABS_LABEL_DESCRIPTOR)}
+								className={styles.tabs}
+								data-overflow-fade={fade}
+								onFocus={(event) => revealItem(event.target)}
+								onWheel={(event) => {
+									const tablist = event.currentTarget;
+									if (event.deltaX !== 0 || tablist.scrollWidth <= tablist.clientWidth) return;
+									tablist.scrollLeft += event.deltaY;
+								}}
+								onPointerDown={motion.onPointerDown}
+								onPointerMove={motion.onPointerMove}
+								onPointerUp={motion.onPointerUp}
+								onPointerCancel={motion.onPointerCancel}
+								onKeyDown={(event) => {
+									const rtl = state.direction === 'rtl';
+									if (event.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) moveFocus(tabsRef.current, 1);
+									else if (event.key === (rtl ? 'ArrowRight' : 'ArrowLeft')) moveFocus(tabsRef.current, -1);
+									else if (event.key === 'Home') moveFocus(tabsRef.current, 'first');
+									else if (event.key === 'End') moveFocus(tabsRef.current, 'last');
+									else return;
+									event.preventDefault();
+								}}
+								data-flx="tabstrip.strip-app.tabs"
+							>
+								{items.map((item) =>
+									item.kind === 'group' ? (
+										<StripGroupChip
+											key={item.group.id}
+											store={store}
+											group={item.group}
+											data-flx="tabstrip.strip-app.group"
+										/>
+									) : (
+										<StripTab
+											key={item.tab.id}
+											store={store}
+											tab={item.tab}
+											position={tabs.indexOf(item.tab) + 1}
+											iconOnly={layout.fit === 'compact' && item.tab.id !== activeId && !labelled.has(item.tab.id)}
+											data-flx="tabstrip.strip-app.tab-item"
+										/>
+									),
+								)}
+								{pending !== undefined && (
+									<PendingTab store={store} api={api} account={pending} data-flx="tabstrip.strip-app.pending-tab" />
+								)}
 							</div>
-						)}
-						<div
-							ref={tabsRef}
-							role="tablist"
-							aria-label={i18n._(TABS_LABEL_DESCRIPTOR)}
-							className={styles.tabs}
-							data-overflow-fade={fade}
-							onFocus={(event) => revealItem(event.target)}
-							onWheel={(event) => {
-								const tablist = event.currentTarget;
-								if (event.deltaX !== 0 || tablist.scrollWidth <= tablist.clientWidth) return;
-								tablist.scrollLeft += event.deltaY;
-							}}
-							onKeyDown={(event) => {
-								const rtl = state.direction === 'rtl';
-								if (event.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) moveFocus(tabsRef.current, 1);
-								else if (event.key === (rtl ? 'ArrowRight' : 'ArrowLeft')) moveFocus(tabsRef.current, -1);
-								else if (event.key === 'Home') moveFocus(tabsRef.current, 'first');
-								else if (event.key === 'End') moveFocus(tabsRef.current, 'last');
-								else return;
-								event.preventDefault();
-							}}
-							data-flx="tabstrip.strip-app.tabs"
-						>
-							{items.map((item) =>
-								item.kind === 'group' ? (
-									<StripGroupChip
-										key={item.group.id}
-										store={store}
-										group={item.group}
-										data-flx="tabstrip.strip-app.group"
-									/>
-								) : (
-									<StripTab
-										key={item.tab.id}
-										store={store}
-										tab={item.tab}
-										position={tabs.indexOf(item.tab) + 1}
-										iconOnly={layout.fit === 'compact' && item.tab.id !== activeId && !labelled.has(item.tab.id)}
-										data-flx="tabstrip.strip-app.tab-item"
-									/>
-								),
-							)}
-							{pending !== undefined && (
-								<PendingTab store={store} api={api} account={pending} data-flx="tabstrip.strip-app.pending-tab" />
-							)}
-						</div>
-						<span className={styles.addSlot} data-flx="tabstrip.strip-app.add-slot">
-							<FocusRing offset={RING_OFFSET} data-flx="tabstrip.strip-app.new-tab.focus-ring">
-								<button
-									ref={addRef}
-									type="button"
-									className={styles.navButton}
-									disabled={atCap}
-									aria-label={
-										atCap
-											? i18n._(TAB_CAP_TOOLTIP_DESCRIPTOR, {count: DESKTOP_TABS_MAX_GLOBAL_TABS})
-											: i18n._(NEW_TAB_DESCRIPTOR)
-									}
-									onClick={store.newTab}
-									data-flx="tabstrip.strip-app.new-tab"
-								>
-									<PlusIcon size={16} weight="bold" data-flx="tabstrip.strip-app.new-tab-icon" />
-								</button>
-							</FocusRing>
-						</span>
-					</>
-				)}
-				<div ref={dragRef} className={styles.drag} data-flx="tabstrip.strip-app.drag" />
-				{state.windowControls && <WindowControls state={state} api={api} data-flx="tabstrip.strip-app.controls" />}
-			</FocusRingScope>
-		</div>
+							<span className={styles.addSlot} data-flx="tabstrip.strip-app.add-slot">
+								<FocusRing offset={RING_OFFSET} data-flx="tabstrip.strip-app.new-tab.focus-ring">
+									<button
+										ref={addRef}
+										type="button"
+										className={styles.navButton}
+										aria-disabled={atCap}
+										aria-label={newTabLabel}
+										onClick={() => {
+											if (!atCap) store.newTab();
+										}}
+										onContextMenu={(event) => {
+											event.preventDefault();
+											store.openPopover({kind: 'newTab', anchor: anchorFromEvent(event)});
+										}}
+										onKeyDown={(event) => {
+											if (!((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu')) return;
+											event.preventDefault();
+											store.openPopover({kind: 'newTab', anchor: anchorBelow(event.currentTarget, true)});
+										}}
+										onPointerEnter={newTabTooltip.onPointerEnter}
+										onPointerLeave={newTabTooltip.onPointerLeave}
+										onPointerDown={newTabTooltip.onPointerDown}
+										data-flx="tabstrip.strip-app.new-tab"
+									>
+										<PlusIcon size={16} weight="bold" data-flx="tabstrip.strip-app.new-tab-icon" />
+									</button>
+								</FocusRing>
+								{chooseAccount && (
+									<FocusRing offset={RING_OFFSET} data-flx="tabstrip.strip-app.new-tab-accounts.focus-ring">
+										<button
+											type="button"
+											className={clsx(styles.navButton, styles.chevronButton)}
+											aria-label={i18n._(NEW_TAB_ACCOUNTS_DESCRIPTOR)}
+											aria-haspopup="menu"
+											aria-expanded={store.popover?.kind === 'newTab'}
+											onClick={(event) => togglePopover('newTab', event.currentTarget, event.detail === 0)}
+											onPointerEnter={accountsTooltip.onPointerEnter}
+											onPointerLeave={accountsTooltip.onPointerLeave}
+											onPointerDown={accountsTooltip.onPointerDown}
+											data-popover-toggle=""
+											data-flx="tabstrip.strip-app.new-tab-accounts"
+										>
+											<CaretDownIcon size={12} weight="bold" data-flx="tabstrip.strip-app.new-tab-accounts-icon" />
+										</button>
+									</FocusRing>
+								)}
+							</span>
+						</>
+					)}
+					<div ref={dragRef} className={styles.drag} data-flx="tabstrip.strip-app.drag" />
+					{downloads.length > 0 && (
+						<FocusRing offset={RING_OFFSET} data-flx="tabstrip.strip-app.downloads.focus-ring">
+							<button
+								type="button"
+								className={clsx(styles.navButton, styles.downloadsButton)}
+								aria-label={downloadsLabel}
+								aria-haspopup="dialog"
+								aria-expanded={store.popover?.kind === 'downloads'}
+								onClick={(event) => togglePopover('downloads', event.currentTarget, event.detail === 0)}
+								onPointerEnter={downloadsTooltip.onPointerEnter}
+								onPointerLeave={downloadsTooltip.onPointerLeave}
+								onPointerDown={downloadsTooltip.onPointerDown}
+								data-popover-toggle=""
+								data-flx="tabstrip.strip-app.downloads"
+							>
+								<DownloadSimpleIcon size={16} weight="bold" data-flx="tabstrip.strip-app.downloads-icon" />
+								{activeDownloads > 0 && (
+									<span
+										className={styles.downloadsCount}
+										aria-hidden
+										dir="ltr"
+										data-flx="tabstrip.strip-app.downloads-count"
+									>
+										{activeDownloads}
+									</span>
+								)}
+							</button>
+						</FocusRing>
+					)}
+					{state.windowControls && <WindowControls state={state} api={api} data-flx="tabstrip.strip-app.controls" />}
+				</FocusRingScope>
+			</div>
+			{store.loaded && <StripOverlayLayer store={store} api={api} data-flx="tabstrip.strip-app.overlay" />}
+		</>
 	);
 });

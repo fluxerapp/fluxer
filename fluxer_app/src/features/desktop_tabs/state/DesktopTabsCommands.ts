@@ -2,13 +2,18 @@
 
 import {Routes} from '@app/app/Routes';
 import Accounts from '@app/features/auth/state/Accounts';
+import {TAB_CAP_TOAST_DESCRIPTOR} from '@app/features/desktop_tabs/components/TabStripMessages';
 import {
 	getDesktopTabsBridge,
 	isDesktopTabsActive,
 	isGlobalStripActive,
 	isLocationTabsActive,
 } from '@app/features/desktop_tabs/state/DesktopTabsMode';
-import {sendGlobalTabCommand, startGlobalTabsClient} from '@app/features/desktop_tabs/state/GlobalTabsClient';
+import {
+	globalTabList,
+	sendGlobalTabCommand,
+	startGlobalTabsClient,
+} from '@app/features/desktop_tabs/state/GlobalTabsClient';
 import LocationTabs, {startLocationTabs} from '@app/features/desktop_tabs/state/LocationTabs';
 import TabsOtherAccounts from '@app/features/desktop_tabs/state/TabsOtherAccounts';
 import {answerTabsSearch} from '@app/features/desktop_tabs/state/TabsSearchAnswer';
@@ -19,7 +24,12 @@ import ReadStates from '@app/features/read_state/state/ReadStates';
 import QuickSwitcher from '@app/features/search/state/QuickSwitcher';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import Users from '@app/features/user/state/Users';
-import {type DesktopTabsChannelAck, DesktopTabsNotice} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
+import {
+	DESKTOP_TABS_MAX_GLOBAL_TABS,
+	DESKTOP_TABS_MAX_LOCATION_TABS,
+	type DesktopTabsChannelAck,
+	DesktopTabsNotice,
+} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {compare as compareSnowflakes} from '@fluxer/snowflake/src/SnowflakeUtils';
 import {i18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
@@ -27,10 +37,6 @@ import {reaction} from 'mobx';
 
 const logger = new Logger('DesktopTabsCommands');
 
-const TAB_CAP_TOAST_DESCRIPTOR = msg({
-	message: 'You can have up to 9 tabs open. Close one to open another.',
-	comment: 'Desktop tabs. Toast shown when opening a tab while 9 tabs are already open.',
-});
 const ALREADY_SIGNED_IN_DESCRIPTOR = msg({
 	message: "You're already signed in to this account.",
 	comment: 'Desktop tabs. Toast shown in the existing account when someone signs in to it again with Add an account.',
@@ -50,7 +56,8 @@ let noticesInstalled = false;
 let newTabIntent = false;
 
 function toastCapReached(): void {
-	ToastCommands.createToast({type: 'info', children: i18n._(TAB_CAP_TOAST_DESCRIPTOR)});
+	const count = isGlobalStripActive() ? DESKTOP_TABS_MAX_GLOBAL_TABS : DESKTOP_TABS_MAX_LOCATION_TABS;
+	ToastCommands.createToast({type: 'info', children: i18n._(TAB_CAP_TOAST_DESCRIPTOR, {count})});
 }
 
 function showQuickSwitcherForNewTab(): void {
@@ -64,7 +71,8 @@ export function openNewLocationTab(): void {
 		return;
 	}
 	if (isGlobalStripActive()) {
-		sendGlobalTabCommand({name: 'tabs_new'});
+		if (globalTabList.atCap) toastCapReached();
+		else sendGlobalTabCommand({name: 'tabs_new'});
 		return;
 	}
 	if (LocationTabs.atCap) {
@@ -92,7 +100,8 @@ export function takeNewLocationTabIntent(): boolean {
 
 export function openRouteInLocationTab(route: string, {background}: {readonly background: boolean}): void {
 	if (isGlobalStripActive()) {
-		sendGlobalTabCommand({name: 'tabs_open', route, background});
+		if (globalTabList.atCap && !globalTabList.tabs.some((tab) => tab.route === route)) toastCapReached();
+		else sendGlobalTabCommand({name: 'tabs_open', route, background});
 		return;
 	}
 	if (LocationTabs.openTab(route, {background}) === 'cap_reached') toastCapReached();
