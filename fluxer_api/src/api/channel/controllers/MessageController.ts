@@ -513,6 +513,9 @@ export function MessageController(app: HonoApp) {
 	app.post(
 		'/channels/:channel_id/typing',
 		RateLimitMiddleware(RateLimitConfigs.CHANNEL_TYPING),
+		RateLimitMiddleware(RateLimitConfigs.CHANNEL_TYPING_ALL_CHANNELS, {
+			skipRouteLimit: async (ctx) => ctx.get('user')?.isBot === true,
+		}),
 		LoginRequired,
 		Validator('param', ChannelIdParam),
 		OpenAPI({

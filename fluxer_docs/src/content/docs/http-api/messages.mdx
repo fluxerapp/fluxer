@@ -1467,7 +1467,7 @@ Fluxer only returns this body during a slowmode cooldown, and only to a session 
 | 204 | empty | You're typing |
 | 400 | [error response](/http-api/#error-response) | `INVALID_CHANNEL_TYPE` for a forum or media channel |
 
-The rate limit is 20 requests per 10 seconds, on the `channel:typing::channel_id` bucket.
+The rate limit is 20 requests per 10 seconds, on the `channel:typing::channel_id` bucket. A user account also has a limit of 10 requests per 10 seconds across all channels, on the `channel:typing` bucket. Bots only have the limit for each channel.
 
 ## Acknowledge message
 

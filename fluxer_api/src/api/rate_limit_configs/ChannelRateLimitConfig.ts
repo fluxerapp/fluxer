@@ -80,6 +80,10 @@ export const ChannelRateLimitConfigs = {
 		bucket: 'channel:typing::channel_id',
 		config: {limit: 20, windowMs: ms('10 seconds')},
 	} as RouteRateLimitConfig,
+	CHANNEL_TYPING_ALL_CHANNELS: {
+		bucket: 'channel:typing',
+		config: {limit: 10, windowMs: ms('10 seconds'), exemptFromGlobal: true},
+	} as RouteRateLimitConfig,
 	CHANNEL_PINS: {
 		bucket: 'channel:pins::channel_id',
 		config: {limit: 20, windowMs: ms('10 seconds')},
