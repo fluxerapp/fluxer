@@ -20,9 +20,9 @@
 	--pl-wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'%3E%3Cpath d='M0 60V30C100 6 200 6 300 24C400 42 500 52 600 36C700 20 800 0 900 8C1000 16 1100 40 1200 30V60Z'/%3E%3C/svg%3E");
 	--pl-wave-size: clamp(1.5rem, 4cqw, 3.5rem);
 	--pl-overlap: 3rem;
-	--pl-ledge-m: 4px;
-	--pl-lift: 1px;
-	--pl-press: 3px;
+	--pl-ledge-m: 0.25rem;
+	--pl-lift: 0.0625rem;
+	--pl-press: 0.1875rem;
 	--pl-radius-s: 0.5rem;
 	--pl-radius-m: 0.75rem;
 	--pl-radius-l: 1rem;
@@ -390,7 +390,7 @@
 	background-color: var(--pl-band-stars);
 	opacity: 0.6;
 	mask:
-		var(--pl-stars) top center / 2000px 560px repeat,
+		var(--pl-stars) top center / 125rem 35rem repeat,
 		linear-gradient(
 			to right,
 			#000 calc(50% - 36rem),
@@ -617,7 +617,7 @@
 	text-decoration-line: underline;
 	text-decoration-thickness: 1px;
 	text-decoration-color: transparent;
-	text-underline-offset: 4px;
+	text-underline-offset: 0.25rem;
 	cursor: pointer;
 	transition:
 		text-decoration-color 150ms var(--pl-ease),
@@ -836,7 +836,7 @@
 	text-decoration-line: underline;
 	text-decoration-thickness: 1px;
 	text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
-	text-underline-offset: 4px;
+	text-underline-offset: 0.25rem;
 	cursor: pointer;
 }
 
@@ -1279,7 +1279,7 @@
 	text-decoration-line: underline;
 	text-decoration-thickness: 1px;
 	text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
-	text-underline-offset: 4px;
+	text-underline-offset: 0.25rem;
 	cursor: pointer;
 }
 
