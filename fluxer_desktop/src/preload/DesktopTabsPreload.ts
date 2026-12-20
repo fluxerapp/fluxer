@@ -328,6 +328,13 @@ export function createDesktopTabsPreloadAPI(renderer: IpcRenderer): {tabs: Deskt
 					() => true,
 					() => callback(),
 				),
+			onMarkAccountRead: (callback: () => void): (() => void) =>
+				subscribe(
+					renderer,
+					DESKTOP_TABS_CHANNELS.markAccountRead,
+					() => true,
+					() => callback(),
+				),
 			onSharedStorageChanged: (callback: (key: string) => void): (() => void) =>
 				subscribe(
 					renderer,

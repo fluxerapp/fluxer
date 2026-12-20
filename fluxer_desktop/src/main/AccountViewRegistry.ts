@@ -535,6 +535,9 @@ export class AccountViewRegistry implements TabsViewLookup {
 			signOut: (railId) => void this.requestSignOut(this.entryByViewId(railId)),
 			move: (railId, toIndex) => this.move(railId, toIndex),
 			canUnload: (railId) => this.canUnload(this.entryByViewId(railId)),
+			canMarkRead: (railId) => this.markReadContents(this.entryByViewId(railId)) !== null,
+			markRead: (railId) =>
+				this.markReadContents(this.entryByViewId(railId))?.send(DESKTOP_TABS_CHANNELS.markAccountRead),
 			railHidden: () => this.railHidden(),
 			toggleRail: () => this.toggleRail(),
 			setOverlayWidth: (width) => this.frame?.setRailOverlayWidth(width),
@@ -1114,6 +1117,13 @@ export class AccountViewRegistry implements TabsViewLookup {
 				: this.contentsOf(entry);
 		if (contents === null) return false;
 		return askViewToAck(contents, ack);
+	}
+
+	private markReadContents(entry: AccountEntry | null): Electron.WebContents | null {
+		if (entry === null || entry.kind !== 'bound' || entry.removed || entry.signingOut || entry.phase !== 'ready') {
+			return null;
+		}
+		return this.contentsOf(entry);
 	}
 
 	private notifyAccountsChanged(accountKey: string | null): void {

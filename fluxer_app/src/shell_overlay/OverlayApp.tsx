@@ -12,6 +12,7 @@ import type {
 import {
 	ArrowDownIcon,
 	ArrowUpIcon,
+	EyeIcon,
 	MoonIcon,
 	SidebarSimpleIcon,
 	SignOutIcon,
@@ -40,6 +41,8 @@ function MenuIcon({id}: {readonly id: string}) {
 					data-flx="shell-overlay.overlay-app.menu-icon.user-switch-icon"
 				/>
 			);
+		case 'markRead':
+			return <EyeIcon size={ICON_SIZE_PX} weight="fill" data-flx="shell-overlay.overlay-app.menu-icon.eye-icon" />;
 		case 'moveUp':
 			return (
 				<ArrowUpIcon size={ICON_SIZE_PX} weight="bold" data-flx="shell-overlay.overlay-app.menu-icon.arrow-up-icon" />

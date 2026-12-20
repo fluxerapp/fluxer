@@ -182,6 +182,7 @@ const FALLBACK_STRINGS: Readonly<Record<string, string>> = Object.freeze({
 	'desktop.tabs.inCall': 'In a call',
 	'desktop.tabs.crashed': 'Stopped working',
 	'desktop.tabs.menu.open': 'Open',
+	'desktop.tabs.menu.markAllRead': 'Mark all as read',
 	'desktop.tabs.menu.moveUp': 'Move up',
 	'desktop.tabs.menu.moveDown': 'Move down',
 	'desktop.tabs.menu.unload': 'Unload',

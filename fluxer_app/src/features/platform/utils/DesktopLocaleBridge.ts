@@ -56,6 +56,11 @@ const TABS_MENU_OPEN_DESCRIPTOR = msg({
 	message: 'Open',
 	comment: 'Desktop tabs. Account rail menu item that shows this account.',
 });
+const TABS_MENU_MARK_ALL_READ_DESCRIPTOR = msg({
+	message: 'Mark all as read',
+	comment:
+		'Desktop tabs. Account bar menu item that marks every community, channel and direct message of this account as read.',
+});
 const TABS_MENU_MOVE_UP_DESCRIPTOR = msg({
 	message: 'Move up',
 	comment: 'Desktop tabs. Account rail menu item that moves the account one place up.',
@@ -913,6 +918,7 @@ const NATIVE_MESSAGES: Record<string, NativeMessage> = {
 	'desktop.tabs.inCall': TABS_IN_CALL_DESCRIPTOR,
 	'desktop.tabs.crashed': TABS_CRASHED_DESCRIPTOR,
 	'desktop.tabs.menu.open': TABS_MENU_OPEN_DESCRIPTOR,
+	'desktop.tabs.menu.markAllRead': TABS_MENU_MARK_ALL_READ_DESCRIPTOR,
 	'desktop.tabs.menu.moveUp': TABS_MENU_MOVE_UP_DESCRIPTOR,
 	'desktop.tabs.menu.moveDown': TABS_MENU_MOVE_DOWN_DESCRIPTOR,
 	'desktop.tabs.menu.unload': TABS_MENU_UNLOAD_DESCRIPTOR,

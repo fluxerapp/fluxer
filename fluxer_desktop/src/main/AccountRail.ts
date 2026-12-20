@@ -27,6 +27,8 @@ export interface AccountRailActions {
 	readonly signOut: (railId: string) => void;
 	readonly move: (railId: string, toIndex: number) => void;
 	readonly canUnload: (railId: string) => boolean;
+	readonly canMarkRead: (railId: string) => boolean;
+	readonly markRead: (railId: string) => void;
 	readonly railHidden: () => boolean;
 	readonly toggleRail: () => void;
 	readonly setOverlayWidth: (width: number) => void;
@@ -242,6 +244,9 @@ export class AccountRail {
 					]
 				: [
 						open,
+						...(this.actions.canMarkRead(railId)
+							? [menuItem('markRead', t('desktop.tabs.menu.markAllRead'), () => this.actions.markRead(railId))]
+							: []),
 						SEPARATOR,
 						menuItem('moveUp', t('desktop.tabs.menu.moveUp'), () => this.actions.move(railId, index - 1), {
 							enabled: entries[index - 1]?.groupKey === entry.groupKey,
