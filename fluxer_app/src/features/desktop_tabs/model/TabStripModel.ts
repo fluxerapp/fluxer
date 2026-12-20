@@ -60,7 +60,6 @@ export interface TabStripHost {
 }
 
 type OpenTabOutcome = 'opened' | 'cap_reached';
-type RestoreOutcome = 'fresh' | 'kept' | 'active_reset';
 
 function isTabGroupColor(value: unknown): value is TabGroupColor {
 	return TAB_GROUP_COLORS.includes(value as TabGroupColor);
@@ -123,7 +122,7 @@ function readStoredTabs(value: unknown): Array<LocationTab> {
 		if (typeof record.id !== 'string' || !isRestorableRoute(record.route)) continue;
 		tabs.push({
 			id: record.id,
-			accountRef: typeof record.accountRef === 'string' ? record.accountRef : null,
+			accountRef: null,
 			route: record.route,
 			back: Array.isArray(record.back) ? record.back.filter(isRestorableRoute).slice(-HISTORY_LIMIT) : [],
 			forward: Array.isArray(record.forward) ? record.forward.filter(isRestorableRoute).slice(-HISTORY_LIMIT) : [],
@@ -239,7 +238,7 @@ export class TabStripModel {
 		return this.tabs.length >= DESKTOP_TABS_MAX_LOCATION_TABS;
 	}
 
-	restore(fallbackRoute: string): RestoreOutcome {
+	restore(fallbackRoute: string): boolean {
 		const tabs = readStoredTabs(this.tabs);
 		if (tabs.length === 0) {
 			const tab: LocationTab = {
@@ -255,7 +254,7 @@ export class TabStripModel {
 			this.groups = [];
 			this.split = null;
 			this.activeId = tab.id;
-			return 'fresh';
+			return false;
 		}
 		const groups = readStoredGroups(this.groups);
 		for (const tab of tabs) {
@@ -266,9 +265,9 @@ export class TabStripModel {
 		this.split = readStoredSplit(this.split, tabs);
 		this.splitFocus = 'left';
 		this.normalizeLayout();
-		if (tabs.some((tab) => tab.id === this.activeId)) return 'kept';
+		if (tabs.some((tab) => tab.id === this.activeId)) return false;
 		this.activeId = tabs[0].id;
-		return 'active_reset';
+		return true;
 	}
 
 	applyRoute(path: string, cause: RouteCause): void {

@@ -49,8 +49,8 @@ const LocationTabs = new TabStripModel({
 });
 
 function adoptHydratedState(): void {
-	const outcome = LocationTabs.restore(RouterUtils.getCurrentPath() || Routes.ME);
-	if (outcome === 'active_reset') logger.info('The stored active tab is gone, activating the first tab');
+	const activeReset = LocationTabs.restore(RouterUtils.getCurrentPath() || Routes.ME);
+	if (activeReset) logger.info('The stored active tab is gone, activating the first tab');
 }
 
 function notePop(): void {
