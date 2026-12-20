@@ -4,6 +4,7 @@ import {
 	DESKTOP_STRIP_CHANNELS,
 	type DesktopStripAccountFocus,
 	type DesktopStripAPI,
+	type DesktopStripCommand,
 	type DesktopStripDescriptors,
 	type DesktopStripDownload,
 	type DesktopStripDownloadAction,
@@ -15,7 +16,7 @@ import {
 	type DesktopStripTabRoute,
 	type DesktopStripTabShown,
 	type DesktopStripWindowControl,
-	type DesktopTabCommand,
+	type DesktopTabsTabList,
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {contextBridge, type IpcRendererEvent, ipcRenderer} from 'electron';
 
@@ -47,7 +48,7 @@ const api: DesktopStripAPI = {
 		subscribe(DESKTOP_STRIP_CHANNELS.tabRoute, callback),
 	onTabShown: (callback: (shown: DesktopStripTabShown) => void): (() => void) =>
 		subscribe(DESKTOP_STRIP_CHANNELS.tabShown, callback),
-	onCommand: (callback: (command: DesktopTabCommand) => void): (() => void) =>
+	onCommand: (callback: (command: DesktopStripCommand) => void): (() => void) =>
 		subscribe(DESKTOP_STRIP_CHANNELS.command, callback),
 	onKeyboardFocus: (callback: () => void): (() => void) =>
 		subscribe(DESKTOP_STRIP_CHANNELS.keyboardFocus, () => callback()),
@@ -102,6 +103,12 @@ const api: DesktopStripAPI = {
 	},
 	downloadAction: (action: DesktopStripDownloadAction, id: string | null): void => {
 		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.downloadAction, action, id);
+	},
+	setTabList: (accountRef: string, list: DesktopTabsTabList): void => {
+		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.tabList, accountRef, list);
+	},
+	openQuickSwitcher: (accountRef: string): void => {
+		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.quickSwitcher, accountRef);
 	},
 };
 

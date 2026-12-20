@@ -82,6 +82,7 @@ import {createOtherPlatformTemplatePreloadAPI} from '@electron/preload/OtherPlat
 import {DESKTOP_API_ATTACHMENT_AUTHORIZATION_CHANNEL} from '@fluxer/desktop_ipc/src/ApiAttachmentAuthorizationContract';
 import type {DesktopCapabilityManifest} from '@fluxer/desktop_ipc/src/CapabilityManifest';
 import {DESKTOP_CAPABILITY_MANIFEST_CHANNEL} from '@fluxer/desktop_ipc/src/CapabilityManifest';
+import {DESKTOP_TABS_CHANNELS} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {DESKTOP_DIRECT_MESSAGES_AVAILABLE_CHANNEL} from '@fluxer/desktop_ipc/src/DirectMessagesContract';
 import {FAVORITES_COPIES_CHANNELS, type FavoritesCopiesStatus} from '@fluxer/desktop_ipc/src/FavoritesCopiesContract';
 import {
@@ -369,8 +370,14 @@ function installStartupNativeTitlebar(activeUseNativeTitleBar: boolean): void {
 	document.addEventListener('DOMContentLoaded', install, {once: true});
 }
 
+function startsUnderGlobalStrip(): boolean {
+	const mode: unknown = ipcRenderer.sendSync(DESKTOP_TABS_CHANNELS.getMode);
+	return isRecord(mode) && mode.enabled === true && mode.globalStrip === true;
+}
+
 function applyStartupDesktopWindowClasses(): void {
 	const activeUseNativeTitleBar = process.argv.includes(ACTIVE_USE_NATIVE_TITLEBAR_RENDERER_ARG);
+	const globalStrip = startsUnderGlobalStrip();
 	withDocumentElement((root) => {
 		root.classList.remove(
 			'platform-web',
@@ -385,10 +392,10 @@ function applyStartupDesktopWindowClasses(): void {
 		root.classList.toggle('native-system-titlebar', activeUseNativeTitleBar);
 		root.style.setProperty(
 			'--native-titlebar-height',
-			activeUseNativeTitleBar ? NATIVE_TITLEBAR_HEIGHT : CUSTOM_TITLEBAR_HEIGHT,
+			activeUseNativeTitleBar || globalStrip ? NATIVE_TITLEBAR_HEIGHT : CUSTOM_TITLEBAR_HEIGHT,
 		);
 	});
-	installStartupNativeTitlebar(activeUseNativeTitleBar);
+	if (!globalStrip) installStartupNativeTitlebar(activeUseNativeTitleBar);
 }
 
 function applyStartupAccessibilitySettings(): void {

@@ -1,0 +1,560 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import {
+	type LocationTab,
+	readStoredTabSet,
+	type StoredTabSet,
+	type TabGroup,
+	TabStripModel,
+} from '@app/features/desktop_tabs/model/TabStripModel';
+import {activateStripLocale} from '@app/tabstrip/StripCatalogs';
+import {
+	DESKTOP_STRIP_BLOB_MAX_BYTES,
+	DESKTOP_TABS_MAX_GLOBAL_TABS,
+	DESKTOP_TABS_MAX_LOCATION_TABS,
+	type DesktopStripAccount,
+	type DesktopStripAccountFocus,
+	type DesktopStripAPI,
+	type DesktopStripCommand,
+	type DesktopStripDescriptors,
+	type DesktopStripFront,
+	type DesktopStripLegacy,
+	type DesktopStripLoadResult,
+	type DesktopStripState,
+	type DesktopStripTabRoute,
+	type DesktopStripTabShown,
+	type DesktopTabDescriptor,
+	isDesktopTabsNewTabTarget,
+} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
+import {makeAutoObservable, observable, reaction, runInAction} from 'mobx';
+
+const SAVE_DELAY_MS = 500;
+const LOAD_RETRY_MS = 2000;
+const HOME_ROUTE = '/channels/@me';
+const BLOB_VERSION = 1;
+const MIRROR_VERSION = 1;
+
+export interface TabLook {
+	readonly label: string;
+	readonly iconKind: string;
+	readonly iconUrl: string | null;
+}
+
+interface CachedLook extends TabLook {
+	readonly conversation: boolean;
+}
+
+interface PendingFocus {
+	readonly accountRef: string;
+	readonly tabId: string | null;
+}
+
+function readCachedLook(value: unknown): CachedLook | null {
+	if (typeof value !== 'object' || value === null) return null;
+	const record = value as Record<string, unknown>;
+	if (typeof record.label !== 'string' || typeof record.iconKind !== 'string') return null;
+	return {
+		label: record.label,
+		iconKind: record.iconKind,
+		iconUrl: typeof record.iconUrl === 'string' && record.iconUrl.startsWith('data:image/') ? record.iconUrl : null,
+		conversation: record.conversation === true,
+	};
+}
+
+function readAccountRef(record: Record<string, unknown>): string | null {
+	return typeof record.accountRef === 'string' ? record.accountRef : null;
+}
+
+function parseJson(value: string): unknown {
+	try {
+		return JSON.parse(value);
+	} catch {
+		return null;
+	}
+}
+
+function byteLength(value: string): number {
+	return new TextEncoder().encode(value).byteLength;
+}
+
+export class StripStore {
+	state: DesktopStripState | null = null;
+	loaded = false;
+	readonly descriptors = observable.map<string, DesktopTabDescriptor>({}, {deep: false});
+	readonly cached = observable.map<string, CachedLook>({}, {deep: false});
+	readonly lastActiveByAccount = observable.map<string, string>();
+	readonly model: TabStripModel;
+	private readonly api: DesktopStripAPI;
+	private focus = 0;
+	private lastShowFocus = -1;
+	private lastShownTabId: string | null = null;
+	private pendingFocus: PendingFocus | null = null;
+	private saveTimer: number | null = null;
+	private readonly mirrored = new Map<string, string>();
+	private readonly tabLists = new Map<string, string>();
+
+	constructor(api: DesktopStripAPI) {
+		this.api = api;
+		this.model = new TabStripModel({
+			maxTabs: DESKTOP_TABS_MAX_GLOBAL_TABS,
+			navigate: () => this.showActive(),
+			isConversation: () => false,
+			locationTabsActive: () => true,
+		});
+		makeAutoObservable<
+			StripStore,
+			'api' | 'focus' | 'lastShowFocus' | 'lastShownTabId' | 'pendingFocus' | 'saveTimer' | 'mirrored' | 'tabLists'
+		>(
+			this,
+			{
+				model: false,
+				api: false,
+				focus: false,
+				lastShowFocus: false,
+				lastShownTabId: false,
+				pendingFocus: false,
+				saveTimer: false,
+				mirrored: false,
+				tabLists: false,
+			},
+			{autoBind: true},
+		);
+	}
+
+	start(): () => void {
+		const stops = [
+			this.api.onState(this.applyState),
+			this.api.onAccountFocused(this.accountFocused),
+			this.api.onFront(this.front),
+			this.api.onAccountRemoved(this.accountRemoved),
+			this.api.onDescriptors(this.applyDescriptors),
+			this.api.onTabRoute(this.tabRoute),
+			this.api.onTabShown(this.tabShown),
+			this.api.onCommand(this.command),
+			this.api.onFlush(this.saveNow),
+			reaction(
+				() => this.model.activeId,
+				(id) => {
+					if (id !== null && id !== this.lastShownTabId) this.showActive();
+				},
+			),
+			reaction(
+				() => this.model.activeTab,
+				(tab) => {
+					if (tab?.accountRef != null) this.lastActiveByAccount.set(tab.accountRef, tab.id);
+				},
+			),
+			reaction(
+				() => {
+					const id = this.model.activeId;
+					return this.loaded && id !== null && this.model.canClose(id, {evenIfPinned: false});
+				},
+				(closable) => this.api.reportClosable(closable),
+				{fireImmediately: true},
+			),
+			reaction(() => (this.loaded ? this.serialize(true) : null), this.scheduleSave),
+			reaction(() => (this.loaded ? this.tabListsByAccount() : null), this.publishTabLists),
+		];
+		return () => {
+			for (const stop of stops) stop();
+			if (this.saveTimer !== null) window.clearTimeout(this.saveTimer);
+		};
+	}
+
+	get accounts(): ReadonlyArray<DesktopStripAccount> {
+		return this.state?.accounts ?? [];
+	}
+
+	account(accountRef: string | null): DesktopStripAccount | undefined {
+		return accountRef === null ? undefined : this.accounts.find((account) => account.accountRef === accountRef);
+	}
+
+	get frontAccount(): DesktopStripAccount | undefined {
+		return this.accounts.find((account) => account.selected);
+	}
+
+	get pendingAccount(): DesktopStripAccount | undefined {
+		return this.accounts.find((account) => account.state === 'pending');
+	}
+
+	get showsAccounts(): boolean {
+		return new Set(this.model.tabs.map((tab) => tab.accountRef)).size > 1;
+	}
+
+	isShown(tab: LocationTab): boolean {
+		return tab.id === this.model.activeId && this.frontAccount?.accountRef === tab.accountRef;
+	}
+
+	look(tab: LocationTab): TabLook {
+		const look = this.descriptors.get(tab.id) ?? this.cached.get(tab.id);
+		if (look !== undefined) return look;
+		const account = this.account(tab.accountRef);
+		return {label: account?.displayName || account?.username || '', iconKind: 'fallback', iconUrl: null};
+	}
+
+	selectTab(id: string): void {
+		const tab = this.model.tabs.find((candidate) => candidate.id === id);
+		if (tab === undefined) return;
+		if (id === this.model.activeId && !this.isShown(tab)) {
+			this.showActive();
+			return;
+		}
+		this.model.selectTab(id);
+	}
+
+	closeTab(id: string): void {
+		this.model.close(id, {evenIfPinned: false});
+	}
+
+	newTab(): void {
+		if (this.model.atCap) return;
+		const accountRef = this.model.activeTab?.accountRef ?? this.frontAccount?.accountRef ?? null;
+		if (accountRef === null) return;
+		switch (this.model.newTabTarget) {
+			case 'quick_switcher':
+				this.api.openQuickSwitcher(accountRef);
+				return;
+			case 'home':
+				this.model.openNewTab(HOME_ROUTE, {background: false, accountRef});
+				return;
+			case 'duplicate':
+				this.model.duplicateActiveTab();
+				return;
+		}
+	}
+
+	private applyState(state: DesktopStripState): void {
+		const first = this.state === null;
+		activateStripLocale(state.locale);
+		this.state = state;
+		if (first) void this.load();
+	}
+
+	private signedIn(): ReadonlySet<string> {
+		return new Set(this.accounts.flatMap((account) => (account.accountRef === null ? [] : [account.accountRef])));
+	}
+
+	private async load(): Promise<void> {
+		const result: DesktopStripLoadResult = await this.api.load();
+		if (result.status === 'failed') {
+			window.setTimeout(() => void this.load(), LOAD_RETRY_MS);
+			return;
+		}
+		if (result.status === 'found' && runInAction(() => this.restore(result.blob))) {
+			this.finishLoad();
+			return;
+		}
+		const legacy = await this.api.readLegacy();
+		runInAction(() => this.migrate(legacy));
+		this.finishLoad();
+	}
+
+	private restore(blob: string): boolean {
+		const record = parseJson(blob);
+		if (typeof record !== 'object' || record === null) return false;
+		const data = record as Record<string, unknown>;
+		const signedIn = this.signedIn();
+		const stored = readStoredTabSet(data, DESKTOP_TABS_MAX_GLOBAL_TABS, readAccountRef);
+		const tabs = stored.tabs.filter((tab) => tab.accountRef !== null && signedIn.has(tab.accountRef));
+		const kept = new Set(tabs.map((tab) => tab.id));
+		this.model.load({
+			...stored,
+			tabs,
+			split: stored.split !== null && kept.has(stored.split.leftId) ? stored.split : null,
+		});
+		if (isDesktopTabsNewTabTarget(data.newTabTarget)) this.model.setNewTabTarget(data.newTabTarget);
+		for (const entry of Array.isArray(data.tabs) ? data.tabs : []) {
+			const tabRecord = typeof entry === 'object' && entry !== null ? (entry as Record<string, unknown>) : {};
+			const look = readCachedLook(tabRecord.cached);
+			if (typeof tabRecord.id === 'string' && kept.has(tabRecord.id) && look !== null) {
+				this.cached.set(tabRecord.id, look);
+			}
+		}
+		const lastActive = data.lastActiveByAccount;
+		if (typeof lastActive === 'object' && lastActive !== null) {
+			for (const [accountRef, tabId] of Object.entries(lastActive)) {
+				const tab = tabs.find((candidate) => candidate.id === tabId);
+				if (tab?.accountRef === accountRef) this.lastActiveByAccount.set(accountRef, tab.id);
+			}
+		}
+		return true;
+	}
+
+	private migrate(legacy: DesktopStripLegacy): void {
+		const signedIn = this.signedIn();
+		const tabs: Array<LocationTab> = [];
+		const groups: Array<TabGroup> = [];
+		let split: StoredTabSet['split'] = null;
+		let activeId: string | null = null;
+		for (const set of legacy.sets) {
+			if (!signedIn.has(set.accountRef)) continue;
+			const parsed = set.readFailed || set.value === null ? null : parseJson(set.value);
+			const stored = readStoredTabSet(parsed, DESKTOP_TABS_MAX_LOCATION_TABS, () => set.accountRef);
+			const fresh = stored.tabs.filter((tab) => !tabs.some((existing) => existing.id === tab.id));
+			if (fresh.length === 0) {
+				const tab: LocationTab = {
+					id: crypto.randomUUID(),
+					accountRef: set.accountRef,
+					route: set.lastRoute ?? HOME_ROUTE,
+					back: [],
+					forward: [],
+					pinned: false,
+					groupId: null,
+				};
+				fresh.push(tab);
+			}
+			tabs.push(...fresh);
+			for (const group of stored.groups) if (!groups.some((existing) => existing.id === group.id)) groups.push(group);
+			const active = fresh.find((tab) => tab.id === stored.activeId)?.id ?? fresh[0].id;
+			this.lastActiveByAccount.set(set.accountRef, active);
+			if (set.accountRef !== legacy.lastFocused) continue;
+			activeId = active;
+			split = stored.split;
+			const target =
+				parsed !== null && typeof parsed === 'object' ? (parsed as Record<string, unknown>).newTabTarget : null;
+			if (isDesktopTabsNewTabTarget(target)) this.model.setNewTabTarget(target);
+		}
+		this.model.load({tabs, groups, split, activeId});
+	}
+
+	private finishLoad(): void {
+		runInAction(() => {
+			this.loaded = true;
+		});
+		const pending = this.pendingFocus;
+		this.pendingFocus = null;
+		if (pending !== null) this.bringForward(pending);
+		this.saveNow();
+	}
+
+	private bringForward({accountRef, tabId}: PendingFocus): void {
+		const tab = tabId === null ? undefined : this.model.tabs.find((candidate) => candidate.id === tabId);
+		if (tab !== undefined && tab.accountRef === accountRef) {
+			this.lastShownTabId = tab.id;
+			this.model.adopt(tab.id);
+			return;
+		}
+		this.showAccount(accountRef);
+	}
+
+	private showAccount(accountRef: string): void {
+		if (this.account(accountRef) === undefined) return;
+		const tabs = this.model.accountTabs(accountRef);
+		const remembered = this.lastActiveByAccount.get(accountRef);
+		let id: string | undefined = tabs.find((tab) => tab.id === remembered)?.id ?? tabs.at(0)?.id;
+		if (id === undefined) {
+			const before = new Set(this.model.tabs.map((tab) => tab.id));
+			const route = this.account(accountRef)?.lastRoute ?? HOME_ROUTE;
+			this.model.openNewTab(route, {background: true, accountRef, overCap: true});
+			id = this.model.tabs.find((tab) => !before.has(tab.id))?.id;
+		}
+		if (id === undefined) return;
+		this.lastShownTabId = id;
+		this.model.adopt(id);
+		this.showActive();
+	}
+
+	private showActive(): void {
+		const tab = this.model.activeTab;
+		if (!this.loaded || tab === null || tab.accountRef === null) return;
+		this.lastShownTabId = tab.id;
+		this.lastShowFocus = this.focus;
+		this.api.show({accountRef: tab.accountRef, tabId: tab.id, route: tab.route, split: null, focus: this.focus});
+	}
+
+	private accountFocused({accountRef, focus}: DesktopStripAccountFocus): void {
+		this.focus = Math.max(this.focus, focus);
+		if (!this.loaded) {
+			this.pendingFocus = {accountRef, tabId: null};
+			return;
+		}
+		this.showAccount(accountRef);
+	}
+
+	private front({accountRef, tabId, focus}: DesktopStripFront): void {
+		this.focus = Math.max(this.focus, focus);
+		if (accountRef === null) return;
+		if (!this.loaded) {
+			this.pendingFocus = {accountRef, tabId};
+			return;
+		}
+		if (this.lastShowFocus >= focus) return;
+		this.bringForward({accountRef, tabId});
+	}
+
+	private accountRemoved(accountRef: string): void {
+		const removed = this.model.accountTabs(accountRef).map((tab) => tab.id);
+		this.model.removeAccount(accountRef);
+		this.lastShownTabId = this.model.activeId;
+		for (const id of removed) {
+			this.descriptors.delete(id);
+			this.cached.delete(id);
+		}
+		this.lastActiveByAccount.delete(accountRef);
+		this.mirrored.delete(accountRef);
+		this.tabLists.delete(accountRef);
+		this.saveNow();
+	}
+
+	private applyDescriptors({accountRef, tabs}: DesktopStripDescriptors): void {
+		for (const descriptor of tabs) {
+			const tab = this.model.tabs.find((candidate) => candidate.id === descriptor.tabId);
+			if (tab === undefined || tab.accountRef !== accountRef) continue;
+			this.descriptors.set(tab.id, descriptor);
+			this.cached.set(tab.id, {
+				label: descriptor.label,
+				iconKind: descriptor.iconKind,
+				iconUrl: descriptor.iconUrl,
+				conversation: descriptor.conversation,
+			});
+		}
+	}
+
+	private ownedTab(accountRef: string, tabId: string): LocationTab | undefined {
+		const tab = this.model.tabs.find((candidate) => candidate.id === tabId);
+		return tab?.accountRef === accountRef ? tab : undefined;
+	}
+
+	private tabRoute({accountRef, tabId, path, cause}: DesktopStripTabRoute): void {
+		const tab = this.ownedTab(accountRef, tabId);
+		if (tab === undefined) return;
+		if (tab.id === this.model.activeId) this.model.applyRoute(path, cause);
+		else this.model.setTabRoute(tab.id, path);
+	}
+
+	private tabShown({accountRef, tabId, path}: DesktopStripTabShown): void {
+		if (this.ownedTab(accountRef, tabId) !== undefined) this.model.setTabRoute(tabId, path);
+	}
+
+	private command(command: DesktopStripCommand): void {
+		if (!this.loaded) return;
+		const activeId = this.model.activeId;
+		switch (command.name) {
+			case 'tabs_new':
+				this.newTab();
+				return;
+			case 'tabs_close':
+				if (activeId !== null) this.closeTab(activeId);
+				return;
+			case 'tabs_next':
+				this.model.cycle(1);
+				return;
+			case 'tabs_prev':
+				this.model.cycle(-1);
+				return;
+			case 'tabs_toggle_pin':
+				if (activeId !== null) this.model.togglePin(activeId);
+				return;
+			case 'tabs_move_left':
+			case 'tabs_move_right':
+				if (activeId === null) return;
+				this.model.shiftTab(
+					activeId,
+					(command.name === 'tabs_move_right') === (this.state?.direction !== 'rtl') ? 1 : -1,
+				);
+				return;
+			case 'tabs_slot':
+				if (command.slot !== undefined) this.model.goTo(command.slot);
+				return;
+			case 'tabs_open':
+				if (command.accountRef === null || command.route === undefined) return;
+				this.model.openTab(command.route, {background: command.background === true, accountRef: command.accountRef});
+				return;
+			case 'tabs_back':
+				this.model.goBack();
+				return;
+			case 'tabs_forward':
+				this.model.goForward();
+				return;
+			case 'tabs_new_tab_target':
+				if (command.target !== undefined) this.model.setNewTabTarget(command.target);
+				return;
+			case 'tabs_toggle_split':
+			case 'tabs_focus_strip':
+				return;
+		}
+	}
+
+	private serialize(withIcons: boolean): string {
+		return JSON.stringify({
+			version: BLOB_VERSION,
+			tabs: this.model.tabs.map((tab) => {
+				const cached = this.cached.get(tab.id);
+				return {
+					...tab,
+					cached: cached === undefined ? null : {...cached, iconUrl: withIcons ? cached.iconUrl : null},
+				};
+			}),
+			groups: this.model.groups,
+			split: this.model.split,
+			activeId: this.model.activeId,
+			newTabTarget: this.model.newTabTarget,
+			lastActiveByAccount: Object.fromEntries(this.lastActiveByAccount),
+		});
+	}
+
+	private scheduleSave(): void {
+		if (this.saveTimer !== null) window.clearTimeout(this.saveTimer);
+		this.saveTimer = window.setTimeout(this.saveNow, SAVE_DELAY_MS);
+	}
+
+	saveNow(): void {
+		if (this.saveTimer !== null) window.clearTimeout(this.saveTimer);
+		this.saveTimer = null;
+		if (!this.loaded) return;
+		const blob = this.serialize(true);
+		this.api.save(byteLength(blob) <= DESKTOP_STRIP_BLOB_MAX_BYTES ? blob : this.serialize(false));
+		for (const accountRef of this.signedIn()) {
+			const value = this.mirrorValue(accountRef);
+			if (value === null || this.mirrored.get(accountRef) === value) continue;
+			this.mirrored.set(accountRef, value);
+			this.api.mirror(accountRef, value);
+		}
+	}
+
+	private mirrorValue(accountRef: string): string | null {
+		const tabs = this.model.accountTabs(accountRef);
+		if (tabs.length === 0) return null;
+		const active = this.lastActiveByAccount.get(accountRef) ?? null;
+		const chosen = new Set<string>();
+		const choose = (id: string) => {
+			if (chosen.size < DESKTOP_TABS_MAX_LOCATION_TABS) chosen.add(id);
+		};
+		for (const tab of tabs) if (tab.pinned) choose(tab.id);
+		if (active !== null && tabs.some((tab) => tab.id === active)) choose(active);
+		for (const tab of tabs) choose(tab.id);
+		const kept = tabs.filter((tab) => chosen.has(tab.id));
+		const groupIds = new Set(kept.flatMap((tab) => (tab.groupId === null ? [] : [tab.groupId])));
+		const split = this.model.split;
+		return JSON.stringify({
+			tabs: kept.map((tab) => ({...tab, accountRef: null})),
+			groups: this.model.groups.filter((group) => groupIds.has(group.id)),
+			activeId: active !== null && chosen.has(active) ? active : kept[0].id,
+			newTabTarget: this.model.newTabTarget,
+			split: split !== null && chosen.has(split.leftId) && chosen.has(split.rightId) ? split : null,
+			__mps__: {version: MIRROR_VERSION},
+		});
+	}
+
+	private tabListsByAccount(): ReadonlyMap<string, string> {
+		const newTabTarget = this.model.newTabTarget;
+		return new Map(
+			[...this.signedIn()].map((accountRef) => [
+				accountRef,
+				JSON.stringify({
+					tabs: this.model.accountTabs(accountRef).map((tab) => ({tabId: tab.id, route: tab.route})),
+					newTabTarget,
+				}),
+			]),
+		);
+	}
+
+	private publishTabLists(lists: ReadonlyMap<string, string> | null): void {
+		if (lists === null) return;
+		for (const [accountRef, list] of lists) {
+			if (this.tabLists.get(accountRef) === list) continue;
+			this.tabLists.set(accountRef, list);
+			this.api.setTabList(accountRef, JSON.parse(list));
+		}
+	}
+}

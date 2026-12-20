@@ -19,9 +19,12 @@ import {
 	type DesktopTabsSearchRequest,
 	type DesktopTabsShowTab,
 	type DesktopTabsSplitPair,
+	type DesktopTabsTabList,
+	type DesktopTabsTabListEntry,
 	type DesktopTabsTabRoute,
 	type DesktopTabsVoiceAcquireRequest,
 	type DesktopTabsVoiceAcquireResult,
+	isDesktopTabsNewTabTarget,
 	isDesktopTabsNotice,
 	isDesktopTabsRefusal,
 	readDesktopTabsFeatures,
@@ -47,6 +50,7 @@ function readMode(value: unknown): DesktopTabsMode {
 		},
 		railVisible: record.railVisible === true,
 		railHidden: record.railHidden === true,
+		globalStrip: record.globalStrip === true,
 	};
 }
 
@@ -63,6 +67,30 @@ function subscribe<T>(
 	renderer.on(channel, handler);
 	return () => {
 		renderer.removeListener(channel, handler);
+	};
+}
+
+function subscribeHeld<T>(
+	renderer: IpcRenderer,
+	channel: string,
+	read: (value: unknown) => T | null,
+): (callback: (value: T) => void) => () => void {
+	const callbacks = new Set<(value: T) => void>();
+	let held: T | null = null;
+	renderer.on(channel, (_event: IpcRendererEvent, value: unknown): void => {
+		const parsed = read(value);
+		if (parsed === null) return;
+		if (callbacks.size === 0) held = parsed;
+		for (const callback of callbacks) callback(parsed);
+	});
+	return (callback) => {
+		callbacks.add(callback);
+		const value = held;
+		held = null;
+		if (value !== null) queueMicrotask(() => callback(value));
+		return () => {
+			callbacks.delete(callback);
+		};
 	};
 }
 
@@ -126,6 +154,27 @@ function readShowTab(value: unknown): DesktopTabsShowTab | null {
 	return {tabId: record.tabId, route: record.route, split: readSplitPair(record.split)};
 }
 
+function readTabListEntry(value: unknown): DesktopTabsTabListEntry | null {
+	if (typeof value !== 'object' || value === null) return null;
+	const record = value as Record<string, unknown>;
+	return typeof record.tabId === 'string' && typeof record.route === 'string' && record.route.startsWith('/')
+		? {tabId: record.tabId, route: record.route}
+		: null;
+}
+
+function readTabList(value: unknown): DesktopTabsTabList | null {
+	if (typeof value !== 'object' || value === null) return null;
+	const record = value as Record<string, unknown>;
+	if (!Array.isArray(record.tabs) || !isDesktopTabsNewTabTarget(record.newTabTarget)) return null;
+	return {
+		tabs: record.tabs.flatMap((entry: unknown) => {
+			const tab = readTabListEntry(entry);
+			return tab === null ? [] : [tab];
+		}),
+		newTabTarget: record.newTabTarget,
+	};
+}
+
 function readAcquireResult(value: unknown): DesktopTabsVoiceAcquireResult {
 	if (typeof value !== 'object' || value === null) return {granted: false};
 	const record = value as Record<string, unknown>;
@@ -135,6 +184,8 @@ function readAcquireResult(value: unknown): DesktopTabsVoiceAcquireResult {
 }
 
 export function createDesktopTabsPreloadAPI(renderer: IpcRenderer): {tabs: DesktopTabsAPI} {
+	const onShowTab = subscribeHeld(renderer, DESKTOP_TABS_CHANNELS.showTab, readShowTab);
+	const onTabList = subscribeHeld(renderer, DESKTOP_TABS_CHANNELS.tabList, readTabList);
 	return {
 		tabs: {
 			getMode: (): DesktopTabsMode => readMode(renderer.sendSync(DESKTOP_TABS_CHANNELS.getMode)),
@@ -286,8 +337,15 @@ export function createDesktopTabsPreloadAPI(renderer: IpcRenderer): {tabs: Deskt
 			storageImportCommitted: (): void => {
 				renderer.send(DESKTOP_TABS_CHANNELS.storageImportCommitted);
 			},
-			onShowTab: (callback: (show: DesktopTabsShowTab) => void): (() => void) =>
-				subscribe(renderer, DESKTOP_TABS_CHANNELS.showTab, readShowTab, callback),
+			onShowTab,
+			onTabList,
+			onQuickSwitcher: (callback: () => void): (() => void) =>
+				subscribe(
+					renderer,
+					DESKTOP_TABS_CHANNELS.quickSwitcher,
+					() => true,
+					() => callback(),
+				),
 			reportTabShown: (tabId: string, path: string): void => {
 				renderer.send(DESKTOP_TABS_CHANNELS.tabShown, tabId, path);
 			},

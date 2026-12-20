@@ -68,6 +68,7 @@ function modeFor(sender: Electron.WebContents): DesktopTabsMode {
 		binding: {state: binding.state, instanceKey: binding.instanceKey},
 		railVisible: registry.railVisible(),
 		railHidden: registry.railHidden(),
+		globalStrip: registry.globalStripOn(),
 	};
 }
 

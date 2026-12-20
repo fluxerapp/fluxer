@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {Routes} from '@app/app/Routes';
-import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
@@ -10,6 +8,15 @@ import {LocationTabContextMenu} from '@app/features/desktop_tabs/components/Loca
 import styles from '@app/features/desktop_tabs/components/LocationTabStrip.module.css';
 import {TabGroupChip} from '@app/features/desktop_tabs/components/TabGroupChip';
 import colorStyles from '@app/features/desktop_tabs/components/TabGroupColors.module.css';
+import {TabGlyph} from '@app/features/desktop_tabs/components/TabIcons';
+import {
+	formatElapsed,
+	labelledTabIds,
+	layoutTabs,
+	type OverflowFade,
+	readOverflowFade,
+	type TabLayout,
+} from '@app/features/desktop_tabs/components/TabStripLayout';
 import {type TabStripDragRules, useTabStripMotion} from '@app/features/desktop_tabs/components/useTabStripMotion';
 import {
 	groupIdOfStripItem,
@@ -21,11 +28,16 @@ import {
 import {openNewLocationTab} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
 import {isLocationTabsActive, isNavigationBarActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
+import {
+	type NamedRouteLabels,
+	namedRouteLabels,
+	namedTabRoute,
+	profileUserId,
+} from '@app/features/desktop_tabs/state/TabDescriptors';
 import {desktopVoiceCallSince} from '@app/features/desktop_tabs/state/VoiceLeaseClient';
 import {GuildIcon} from '@app/features/guild/components/popouts/GuildIcon';
 import Guilds from '@app/features/guild/state/Guilds';
 import {isolateBidi} from '@app/features/i18n/utils/BidiIsolate';
-import {getPremiumProductName, shouldShowFluxerPremiumIcon} from '@app/features/premium/utils/PremiumUtils';
 import ReadStates from '@app/features/read_state/state/ReadStates';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
@@ -40,23 +52,11 @@ import {useLingui} from '@lingui/react/macro';
 import {
 	ArrowLeftIcon,
 	ArrowRightIcon,
-	AtIcon,
-	AtomIcon,
-	BellIcon,
-	BookmarkSimpleIcon,
-	ChatCircleIcon,
-	CompassIcon,
-	CrownIcon,
 	DotsThreeIcon,
 	PlusIcon,
 	PushPinIcon,
 	SpeakerHighIcon,
 	SquareSplitHorizontalIcon,
-	StarIcon,
-	TicketIcon,
-	UserCircleIcon,
-	UserIcon,
-	UsersIcon,
 	XIcon,
 } from '@phosphor-icons/react';
 import {clsx} from 'clsx';
@@ -64,9 +64,6 @@ import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 
-const TAB_MIN_WIDTH_PX = 96;
-const TAB_ACTIVE_MIN_WIDTH_PX = 128;
-const TAB_ICON_ONLY_WIDTH_PX = 40;
 const VOICE_TICK_MS = 1000;
 const MAX_MENTION_COUNT = 99;
 const MAX_CORNER_MENTION_COUNT = 9;
@@ -101,10 +98,6 @@ const TAB_CAP_TOOLTIP_DESCRIPTOR = msg({
 	message: 'You can have up to 9 tabs open',
 	comment: 'Desktop tabs. Tooltip on the disabled new tab button when 9 tabs are open.',
 });
-const FRIENDS_DESCRIPTOR = msg({
-	message: 'Friends',
-	comment: 'Desktop tabs. Label of a tab showing the friends list.',
-});
 const TAB_IN_CALL_DESCRIPTOR = msg({
 	message: '{label}, in a call',
 	comment:
@@ -125,40 +118,6 @@ const TAB_WITH_UNREAD_DESCRIPTOR = msg({
 	comment: 'Desktop tabs. Accessible name of a tab with unread messages. {label} is the tab name.',
 });
 
-const FAVORITES_DESCRIPTOR = msg({
-	message: 'Favorite channels',
-	comment: 'Desktop tabs. Label of a tab showing the Favorite channels list.',
-});
-const EXPLORE_DESCRIPTOR = msg({
-	message: 'Explore',
-	comment: 'Desktop tabs. Label of a tab showing the Explore page where people find communities.',
-});
-const BOOKMARKS_DESCRIPTOR = msg({
-	message: 'Bookmarks',
-	comment: 'Desktop tabs. Label of a tab showing saved messages.',
-});
-const MENTIONS_DESCRIPTOR = msg({
-	message: 'Mentions',
-	comment: 'Desktop tabs. Label of a tab showing recent mentions.',
-});
-const NOTIFICATIONS_DESCRIPTOR = msg({
-	message: 'Notifications',
-	comment: 'Desktop tabs. Label of a tab showing notifications.',
-});
-const YOU_DESCRIPTOR = msg({
-	message: 'You',
-	comment: 'Desktop tabs. Label of a tab showing the You page with your own profile and status.',
-});
-const OPERATOR_PASS_DESCRIPTOR = msg({
-	message: 'Operator Pass',
-	comment: 'Desktop tabs. Label of a tab showing the Operator Pass page. Operator Pass is a product name.',
-});
-const PROFILE_DESCRIPTOR = msg({
-	message: 'Profile',
-	comment: 'Desktop tabs. Label of a tab opening the profile of someone whose name is not loaded yet.',
-});
-
-const USER_PROFILE_PREFIX = '/users/';
 const STRIP_FOCUS_SELECTOR = '[role="tab"], [data-tab-group-chip]';
 
 const DRAG_RULES: TabStripDragRules = {
@@ -200,87 +159,6 @@ function stripKey(items: ReadonlyArray<StripItem>): string {
 		.join(' ');
 }
 
-type NamedRouteLabel =
-	| 'friends'
-	| 'favorites'
-	| 'explore'
-	| 'bookmarks'
-	| 'mentions'
-	| 'notifications'
-	| 'you'
-	| 'plutonium'
-	| 'operatorPass';
-type NamedRouteLabels = Readonly<Record<NamedRouteLabel | 'profile' | 'product', string>>;
-
-const NAMED_ROUTES: ReadonlyArray<{
-	readonly paths: ReadonlyArray<string>;
-	readonly label: NamedRouteLabel;
-	readonly icon: () => React.ReactNode;
-}> = [
-	{
-		paths: [Routes.ME],
-		label: 'friends',
-		icon: () => <UsersIcon size={remFromPx(16)} weight="fill" data-flx="desktop-tabs.location-tab-strip.users-icon" />,
-	},
-	{
-		paths: [Routes.FAVORITES],
-		label: 'favorites',
-		icon: () => <StarIcon size={remFromPx(16)} weight="fill" data-flx="desktop-tabs.location-tab-strip.star-icon" />,
-	},
-	{
-		paths: [Routes.DISCOVER, Routes.LEGACY_DISCOVER],
-		label: 'explore',
-		icon: () => (
-			<CompassIcon size={remFromPx(16)} weight="fill" data-flx="desktop-tabs.location-tab-strip.compass-icon" />
-		),
-	},
-	{
-		paths: [Routes.BOOKMARKS],
-		label: 'bookmarks',
-		icon: () => (
-			<BookmarkSimpleIcon
-				size={remFromPx(16)}
-				weight="fill"
-				data-flx="desktop-tabs.location-tab-strip.bookmark-simple-icon"
-			/>
-		),
-	},
-	{
-		paths: [Routes.MENTIONS],
-		label: 'mentions',
-		icon: () => <AtIcon size={remFromPx(16)} weight="bold" data-flx="desktop-tabs.location-tab-strip.at-icon" />,
-	},
-	{
-		paths: [Routes.NOTIFICATIONS],
-		label: 'notifications',
-		icon: () => <BellIcon size={remFromPx(16)} weight="fill" data-flx="desktop-tabs.location-tab-strip.bell-icon" />,
-	},
-	{
-		paths: [Routes.YOU],
-		label: 'you',
-		icon: () => (
-			<UserCircleIcon size={remFromPx(16)} weight="fill" data-flx="desktop-tabs.location-tab-strip.user-circle-icon" />
-		),
-	},
-	{
-		paths: [Routes.PLUTONIUM, Routes.LEGACY_PLUTONIUM],
-		label: 'plutonium',
-		icon: () =>
-			shouldShowFluxerPremiumIcon() ? (
-				<AtomIcon size={remFromPx(16)} weight="fill" data-flx="desktop-tabs.location-tab-strip.atom-icon" />
-			) : (
-				<CrownIcon size={remFromPx(16)} weight="fill" data-flx="desktop-tabs.location-tab-strip.crown-icon" />
-			),
-	},
-	{
-		paths: [Routes.OPERATOR_PASS],
-		label: 'operatorPass',
-		icon: () => (
-			<TicketIcon size={remFromPx(16)} weight="fill" data-flx="desktop-tabs.location-tab-strip.ticket-icon" />
-		),
-	},
-];
-
 interface TabDescription {
 	readonly label: string;
 	readonly channelId: string | null;
@@ -291,15 +169,6 @@ function routeSegments(route: string): Array<string> {
 	const path = route.split(/[?#]/u)[0] ?? route;
 	if (!path.startsWith(CHANNEL_ROUTE_PREFIX)) return [];
 	return path.slice(CHANNEL_ROUTE_PREFIX.length).split('/');
-}
-
-function formatElapsed(ms: number): string {
-	const totalSeconds = Math.max(0, Math.floor(ms / 1000));
-	const hours = Math.floor(totalSeconds / 3600);
-	const minutes = Math.floor((totalSeconds % 3600) / 60);
-	const seconds = totalSeconds % 60;
-	const pad = (value: number) => value.toString().padStart(2, '0');
-	return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${minutes}:${pad(seconds)}`;
 }
 
 function channelIconFor(channel: Channel): React.ReactNode {
@@ -335,23 +204,26 @@ function iconSpan(glyph: React.ReactNode, flx: string): React.ReactNode {
 }
 
 function describeNamedRoute(route: string, labels: NamedRouteLabels): TabDescription | null {
-	const path = route.split(/[?#]/u)[0] ?? route;
-	const named = NAMED_ROUTES.find((candidate) => candidate.paths.includes(path));
-	if (named !== undefined) {
+	const named = namedTabRoute(route, labels);
+	if (named !== null) {
 		return {
-			label: labels[named.label],
+			label: named.label,
 			channelId: null,
-			icon: iconSpan(named.icon(), 'desktop-tabs.location-tab.route-icon'),
+			icon: iconSpan(
+				<TabGlyph kind={named.kind} size={remFromPx(16)} data-flx="desktop-tabs.location-tab-strip.route-glyph" />,
+				'desktop-tabs.location-tab.route-icon',
+			),
 		};
 	}
-	if (!path.startsWith(USER_PROFILE_PREFIX)) return null;
-	const user = Users.getUser(path.slice(USER_PROFILE_PREFIX.length).split('/')[0] ?? '');
+	const userId = profileUserId(route);
+	if (userId === null) return null;
+	const user = Users.getUser(userId);
 	if (user === undefined) {
 		return {
 			label: labels.profile,
 			channelId: null,
 			icon: iconSpan(
-				<UserIcon size={remFromPx(16)} weight="fill" data-flx="desktop-tabs.location-tab-strip.user-icon" />,
+				<TabGlyph kind="profile" size={remFromPx(16)} data-flx="desktop-tabs.location-tab-strip.user-icon" />,
 				'desktop-tabs.location-tab.route-icon',
 			),
 		};
@@ -406,7 +278,7 @@ function describeTab(tab: LocationTab, labels: NamedRouteLabels): TabDescription
 		label: labels.product,
 		channelId: null,
 		icon: iconSpan(
-			<ChatCircleIcon size={remFromPx(16)} weight="fill" data-flx="desktop-tabs.location-tab-strip.chat-circle-icon" />,
+			<TabGlyph kind="fallback" size={remFromPx(16)} data-flx="desktop-tabs.location-tab-strip.chat-circle-icon" />,
 			'desktop-tabs.location-tab.fallback-icon',
 		),
 	};
@@ -449,40 +321,6 @@ function tabGroupColor(tab: LocationTab): string | undefined {
 	return tab.groupId === null ? undefined : LocationTabs.group(tab.groupId)?.color;
 }
 
-type TabFit = 'full' | 'compact';
-
-interface TabLayout {
-	readonly fit: TabFit;
-	readonly labelledInactive: number;
-}
-
-function layoutTabs(count: number, available: number, tabGap: number, scale: number): TabLayout {
-	const inactive = Math.max(0, count - 1);
-	const minWidth = TAB_MIN_WIDTH_PX * scale;
-	const iconOnlyWidth = TAB_ICON_ONLY_WIDTH_PX * scale;
-	const spare = available - inactive * tabGap - TAB_ACTIVE_MIN_WIDTH_PX * scale;
-	if (inactive * minWidth <= spare) return {fit: 'full', labelledInactive: inactive};
-	const labelCost = minWidth - iconOnlyWidth;
-	const labelled = Math.floor((spare - inactive * iconOnlyWidth) / labelCost);
-	return {fit: 'compact', labelledInactive: Math.min(inactive, Math.max(0, labelled))};
-}
-
-function labelledTabIds(
-	tabs: ReadonlyArray<LocationTab>,
-	activeId: string | null,
-	layout: TabLayout,
-): ReadonlySet<string> {
-	const activeIndex = Math.max(
-		0,
-		tabs.findIndex((tab) => tab.id === activeId),
-	);
-	const byDistance = tabs
-		.map((tab, index) => ({id: tab.id, distance: Math.abs(index - activeIndex), index}))
-		.filter((entry) => entry.id !== activeId)
-		.sort((left, right) => left.distance - right.distance || left.index - right.index);
-	return new Set(byDistance.slice(0, layout.labelledInactive).map((entry) => entry.id));
-}
-
 const LocationTabItem = observer(function LocationTabItem({
 	tab,
 	active,
@@ -492,19 +330,7 @@ const LocationTabItem = observer(function LocationTabItem({
 	iconOnly,
 }: LocationTabItemProps) {
 	const {i18n} = useLingui();
-	const description = describeTab(tab, {
-		friends: i18n._(FRIENDS_DESCRIPTOR),
-		favorites: i18n._(FAVORITES_DESCRIPTOR),
-		explore: i18n._(EXPLORE_DESCRIPTOR),
-		bookmarks: i18n._(BOOKMARKS_DESCRIPTOR),
-		mentions: i18n._(MENTIONS_DESCRIPTOR),
-		notifications: i18n._(NOTIFICATIONS_DESCRIPTOR),
-		you: i18n._(YOU_DESCRIPTOR),
-		plutonium: getPremiumProductName(),
-		operatorPass: i18n._(OPERATOR_PASS_DESCRIPTOR),
-		profile: i18n._(PROFILE_DESCRIPTOR),
-		product: RuntimeConfig.productName,
-	});
+	const description = describeTab(tab, namedRouteLabels(i18n));
 	const channelId = description.channelId;
 	const inCall = channelId !== null && VoiceRuntime.channelId === channelId;
 	const elapsed = useCallElapsed(inCall ? desktopVoiceCallSince() : null);
@@ -685,23 +511,6 @@ const LocationTabItem = observer(function LocationTabItem({
 		</Tooltip>
 	);
 });
-
-type OverflowFade = 'none' | 'left' | 'right' | 'both';
-
-function readOverflowFade(tablist: HTMLElement): OverflowFade {
-	if (tablist.scrollWidth <= tablist.clientWidth) return 'none';
-	const bounds = tablist.getBoundingClientRect();
-	let left = false;
-	let right = false;
-	for (const tab of tablist.querySelectorAll<HTMLElement>('[role="tab"]')) {
-		const rect = tab.getBoundingClientRect();
-		if (rect.left < bounds.left - 1) left = true;
-		if (rect.right > bounds.right + 1) right = true;
-	}
-	if (left && right) return 'both';
-	if (left) return 'left';
-	return right ? 'right' : 'none';
-}
 
 function revealTab(tab: Element | null): void {
 	tab?.scrollIntoView({block: 'nearest', inline: 'nearest'});

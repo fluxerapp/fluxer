@@ -5,8 +5,10 @@ import Accounts from '@app/features/auth/state/Accounts';
 import {
 	getDesktopTabsBridge,
 	isDesktopTabsActive,
+	isGlobalStripActive,
 	isLocationTabsActive,
 } from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {sendGlobalTabCommand, startGlobalTabsClient} from '@app/features/desktop_tabs/state/GlobalTabsClient';
 import LocationTabs, {startLocationTabs} from '@app/features/desktop_tabs/state/LocationTabs';
 import TabsOtherAccounts from '@app/features/desktop_tabs/state/TabsOtherAccounts';
 import {answerTabsSearch} from '@app/features/desktop_tabs/state/TabsSearchAnswer';
@@ -51,9 +53,18 @@ function toastCapReached(): void {
 	ToastCommands.createToast({type: 'info', children: i18n._(TAB_CAP_TOAST_DESCRIPTOR)});
 }
 
+function showQuickSwitcherForNewTab(): void {
+	newTabIntent = true;
+	QuickSwitcher.show();
+}
+
 export function openNewLocationTab(): void {
 	if (QuickSwitcher.getIsOpen()) {
 		QuickSwitcher.hide();
+		return;
+	}
+	if (isGlobalStripActive()) {
+		sendGlobalTabCommand({name: 'tabs_new'});
 		return;
 	}
 	if (LocationTabs.atCap) {
@@ -62,8 +73,7 @@ export function openNewLocationTab(): void {
 	}
 	switch (LocationTabs.newTabTarget) {
 		case 'quick_switcher':
-			newTabIntent = true;
-			QuickSwitcher.show();
+			showQuickSwitcherForNewTab();
 			return;
 		case 'home':
 			LocationTabs.openNewTab(Routes.ME, {background: false});
@@ -81,10 +91,18 @@ export function takeNewLocationTabIntent(): boolean {
 }
 
 export function openRouteInLocationTab(route: string, {background}: {readonly background: boolean}): void {
+	if (isGlobalStripActive()) {
+		sendGlobalTabCommand({name: 'tabs_open', route, background});
+		return;
+	}
 	if (LocationTabs.openTab(route, {background}) === 'cap_reached') toastCapReached();
 }
 
 export function closeActiveLocationTab(): void {
+	if (isGlobalStripActive()) {
+		sendGlobalTabCommand({name: 'tabs_close'});
+		return;
+	}
 	const focused = LocationTabs.focusedTabId;
 	if (focused !== null) LocationTabs.close(focused, {evenIfPinned: false});
 }
@@ -141,6 +159,10 @@ export function startDesktopTabs(): void {
 			if (!open) newTabIntent = false;
 		},
 	);
+	if (isGlobalStripActive()) {
+		startGlobalTabsClient(showQuickSwitcherForNewTab);
+		return;
+	}
 	reaction(activeTabClosable, (closable) => bridge.reportTabClosable(closable), {fireImmediately: true});
 	reaction(() => LocationTabs.capRefusals, toastCapReached);
 }

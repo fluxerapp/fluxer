@@ -14,6 +14,7 @@ import {
 	DESKTOP_TABS_MAX_GLOBAL_TABS,
 	type DesktopStripAccount,
 	type DesktopStripAccountFocus,
+	type DesktopStripCommand,
 	type DesktopStripDescriptors,
 	type DesktopStripDownloadAction,
 	type DesktopStripFront,
@@ -28,7 +29,10 @@ import {
 	type DesktopTabDescriptorBatch,
 	type DesktopTabsRouteCause,
 	type DesktopTabsSplitPair,
+	type DesktopTabsTabList,
+	type DesktopTabsTabListEntry,
 	type DesktopTabsTabRoute,
+	isDesktopTabsNewTabTarget,
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {ipcMain} from 'electron';
 
@@ -161,12 +165,52 @@ export function readTabCommand(value: unknown): DesktopTabCommand | null {
 	const record = value as Record<string, unknown>;
 	if (typeof record.name !== 'string' || !TAB_COMMANDS.has(record.name)) return null;
 	const name = record.name as DesktopTabCommand['name'];
-	if (name !== 'tabs_slot') return {name};
-	const slot = record.slot;
-	if (typeof slot !== 'number' || !Number.isSafeInteger(slot) || slot < 1 || slot > DESKTOP_TABS_MAX_GLOBAL_TABS) {
+	switch (name) {
+		case 'tabs_slot': {
+			const slot = record.slot;
+			if (typeof slot !== 'number' || !Number.isSafeInteger(slot) || slot < 1 || slot > DESKTOP_TABS_MAX_GLOBAL_TABS) {
+				return null;
+			}
+			return {name, slot};
+		}
+		case 'tabs_open': {
+			const route = readRoute(record.route);
+			return route === null || typeof record.background !== 'boolean'
+				? null
+				: {name, route, background: record.background};
+		}
+		case 'tabs_new_tab_target':
+			return isDesktopTabsNewTabTarget(record.target) ? {name, target: record.target} : null;
+		default:
+			return {name};
+	}
+}
+
+function readTabListEntry(value: unknown): DesktopTabsTabListEntry | null {
+	if (typeof value !== 'object' || value === null) return null;
+	const record = value as Record<string, unknown>;
+	const tabId = readId(record.tabId);
+	const route = readRoute(record.route);
+	return tabId === null || route === null ? null : {tabId, route};
+}
+
+function readTabList(value: unknown): DesktopTabsTabList | null {
+	if (typeof value !== 'object' || value === null) return null;
+	const record = value as Record<string, unknown>;
+	if (
+		!Array.isArray(record.tabs) ||
+		record.tabs.length > DESKTOP_TAB_DESCRIPTOR_LIMITS.tabsMax ||
+		!isDesktopTabsNewTabTarget(record.newTabTarget)
+	) {
 		return null;
 	}
-	return {name, slot};
+	const tabs: Array<DesktopTabsTabListEntry> = [];
+	for (const entry of record.tabs) {
+		const tab = readTabListEntry(entry);
+		if (tab === null) return null;
+		tabs.push(tab);
+	}
+	return {tabs, newTabTarget: record.newTabTarget};
 }
 
 function readBlob(value: unknown, maxBytes: number): string | null {
@@ -211,6 +255,8 @@ export interface TabStripActions {
 	readonly cancelSignIn: () => void;
 	readonly downloads: () => ReadonlyArray<DownloadEntryEvent>;
 	readonly downloadAction: (action: DesktopStripDownloadAction, id: string | null) => void;
+	readonly setTabList: (accountRef: string, list: DesktopTabsTabList) => void;
+	readonly openQuickSwitcher: (accountRef: string) => void;
 }
 
 type StripListener = (event: Electron.IpcMainEvent, ...args: Array<unknown>) => void;
@@ -313,6 +359,21 @@ export class TabStrip {
 					this.actions.downloadAction(action as DesktopStripDownloadAction, id);
 				},
 			],
+			[
+				DESKTOP_STRIP_CHANNELS.tabList,
+				(_event, accountRef, value) => {
+					const ref = readId(accountRef);
+					const list = readTabList(value);
+					if (ref !== null && list !== null) this.actions.setTabList(ref, list);
+				},
+			],
+			[
+				DESKTOP_STRIP_CHANNELS.quickSwitcher,
+				(_event, accountRef) => {
+					const ref = readId(accountRef);
+					if (ref !== null) this.actions.openQuickSwitcher(ref);
+				},
+			],
 		];
 	}
 
@@ -332,6 +393,7 @@ export class TabStrip {
 			maximized: window !== null && !window.isDestroyed() && window.isMaximized(),
 			railVisible: this.actions.railVisible(),
 			instanceIcons: getTabsFeaturesSetting().railInstanceIcons === true,
+			navigationBar: getTabsFeaturesSetting().navigationBar,
 			labels: {
 				usernameOnHost: t('desktop.tabs.usernameOnHost'),
 				notLoaded: t('desktop.tabs.notLoaded'),
@@ -379,7 +441,7 @@ export class TabStrip {
 		this.contents()?.send(DESKTOP_STRIP_CHANNELS.tabShown, shown);
 	}
 
-	public command(command: DesktopTabCommand): boolean {
+	public command(command: DesktopStripCommand): boolean {
 		const contents = this.contents();
 		if (contents === null) return false;
 		contents.send(DESKTOP_STRIP_CHANNELS.command, command);

@@ -50,6 +50,15 @@ export function isDesktopTabsView(): boolean {
 	return getDesktopTabsMode().enabled;
 }
 
+export function isGlobalStripView(): boolean {
+	const mode = getDesktopTabsMode();
+	return mode.enabled && mode.globalStrip === true;
+}
+
+export function isGlobalStripActive(): boolean {
+	return isGlobalStripView() && isDesktopTabsActive();
+}
+
 export function canToggleDesktopTabsFeature(feature: DesktopTabsFeature): boolean {
 	const bridge = getDesktopTabsBridge();
 	return bridge?.setFeature !== undefined && (isCanaryDesktop() || desktopTabsFeatures[feature] === true);
@@ -152,6 +161,15 @@ function isFeatureActive(enabled: boolean): boolean {
 	if (!enabled) return false;
 	const mode = getDesktopTabsMode();
 	return !mode.enabled || mode.binding.state === 'bound';
+}
+
+export function canToggleGlobalTabs(): boolean {
+	return (
+		isDesktopTabsView() &&
+		desktopTabsFeatures.globalTabs !== undefined &&
+		desktopTabsFeatures.locationTabs &&
+		canToggleDesktopTabsFeature('globalTabs')
+	);
 }
 
 export function canChooseAccountBarIcons(): boolean {

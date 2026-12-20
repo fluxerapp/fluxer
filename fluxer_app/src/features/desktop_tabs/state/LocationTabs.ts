@@ -4,12 +4,17 @@ import {Routes} from '@app/app/Routes';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import {locationTabChannelId, TabStripModel} from '@app/features/desktop_tabs/model/TabStripModel';
-import {isLocationTabsActive, isTitlebarStripActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {
+	isGlobalStripView,
+	isLocationTabsActive,
+	isTitlebarStripActive,
+} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import Navigation from '@app/features/navigation/state/Navigation';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {makePersistent} from '@app/features/platform/utils/MobXPersistence';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {DESKTOP_TABS_MAX_LOCATION_TABS} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {reaction} from 'mobx';
 
 const logger = new Logger('LocationTabs');
@@ -43,6 +48,7 @@ function navigateActiveTo(route: string): void {
 }
 
 const LocationTabs = new TabStripModel({
+	maxTabs: DESKTOP_TABS_MAX_LOCATION_TABS,
 	navigate: navigateActiveTo,
 	isConversation: (tab) => splitConversationChannel(tab.route) !== null,
 	locationTabsActive: isLocationTabsActive,
@@ -72,7 +78,7 @@ function onRouteChanged(path: string): void {
 }
 
 export async function startLocationTabs(): Promise<void> {
-	if (started || !isTitlebarStripActive()) return;
+	if (started || !isTitlebarStripActive() || isGlobalStripView()) return;
 	started = true;
 	const bootPath = RouterUtils.getCurrentPath();
 	await makePersistent(LocationTabs, 'DesktopLocationTabs', ['tabs', 'groups', 'activeId', 'newTabTarget', 'split'], {

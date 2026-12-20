@@ -40,6 +40,8 @@ export const DESKTOP_TABS_CHANNELS = Object.freeze({
 	tabRoute: 'desktop-tabs:tab-route',
 	tabDescriptors: 'desktop-tabs:tab-descriptors',
 	tabCommand: 'desktop-tabs:tab-command',
+	tabList: 'desktop-tabs:tab-list',
+	quickSwitcher: 'desktop-tabs:quick-switcher',
 } as const);
 
 export const DESKTOP_TABS_SEARCH_LIMITS = Object.freeze({
@@ -100,6 +102,8 @@ export const DESKTOP_STRIP_CHANNELS = Object.freeze({
 	downloadAction: 'desktop-strip:download-action',
 	flush: 'desktop-strip:flush',
 	flushDone: 'desktop-strip:flush-done',
+	tabList: 'desktop-strip:tab-list',
+	quickSwitcher: 'desktop-strip:quick-switcher',
 } as const);
 
 export const DESKTOP_OVERLAY_CHANNELS = Object.freeze({
@@ -164,6 +168,7 @@ export type DesktopTabsMode =
 			readonly binding: {readonly state: DesktopTabsBindingState; readonly instanceKey: string | null};
 			readonly railVisible: boolean;
 			readonly railHidden: boolean;
+			readonly globalStrip?: boolean;
 	  };
 
 export type DesktopTabsFocusTarget =
@@ -320,13 +325,42 @@ export const DESKTOP_TAB_COMMANDS = Object.freeze([
 	'tabs_toggle_split',
 	'tabs_focus_strip',
 	'tabs_slot',
+	'tabs_open',
+	'tabs_back',
+	'tabs_forward',
+	'tabs_new_tab_target',
 ] as const);
 
 export type DesktopTabCommandName = (typeof DESKTOP_TAB_COMMANDS)[number];
 
+export const DESKTOP_TABS_NEW_TAB_TARGETS = Object.freeze(['quick_switcher', 'home', 'duplicate'] as const);
+
+export type DesktopTabsNewTabTarget = (typeof DESKTOP_TABS_NEW_TAB_TARGETS)[number];
+
+export function isDesktopTabsNewTabTarget(value: unknown): value is DesktopTabsNewTabTarget {
+	return DESKTOP_TABS_NEW_TAB_TARGETS.includes(value as DesktopTabsNewTabTarget);
+}
+
 export interface DesktopTabCommand {
 	readonly name: DesktopTabCommandName;
 	readonly slot?: number;
+	readonly route?: string;
+	readonly background?: boolean;
+	readonly target?: DesktopTabsNewTabTarget;
+}
+
+export interface DesktopStripCommand extends DesktopTabCommand {
+	readonly accountRef: string | null;
+}
+
+export interface DesktopTabsTabListEntry {
+	readonly tabId: string;
+	readonly route: string;
+}
+
+export interface DesktopTabsTabList {
+	readonly tabs: ReadonlyArray<DesktopTabsTabListEntry>;
+	readonly newTabTarget: DesktopTabsNewTabTarget;
 }
 
 export const DESKTOP_TAB_DESCRIPTOR_LIMITS = Object.freeze({
@@ -374,6 +408,8 @@ export interface DesktopTabsAPI {
 	reportTabRoute?: (route: DesktopTabsTabRoute) => void;
 	reportTabDescriptors?: (batch: DesktopTabDescriptorBatch) => void;
 	sendTabCommand?: (command: DesktopTabCommand) => void;
+	onTabList?: (callback: (list: DesktopTabsTabList) => void) => () => void;
+	onQuickSwitcher?: (callback: () => void) => () => void;
 	voice: {
 		acquire: (request: DesktopTabsVoiceAcquireRequest) => Promise<DesktopTabsVoiceAcquireResult>;
 		release: (gen: number) => void;
@@ -478,6 +514,7 @@ export interface DesktopStripState {
 	readonly maximized: boolean;
 	readonly railVisible: boolean;
 	readonly instanceIcons: boolean;
+	readonly navigationBar: boolean;
 	readonly labels: DesktopStripLabels;
 }
 
@@ -551,7 +588,7 @@ export interface DesktopStripAPI {
 	onDescriptors: (callback: (descriptors: DesktopStripDescriptors) => void) => () => void;
 	onTabRoute: (callback: (route: DesktopStripTabRoute) => void) => () => void;
 	onTabShown: (callback: (shown: DesktopStripTabShown) => void) => () => void;
-	onCommand: (callback: (command: DesktopTabCommand) => void) => () => void;
+	onCommand: (callback: (command: DesktopStripCommand) => void) => () => void;
 	onKeyboardFocus: (callback: () => void) => () => void;
 	onOverlayDismissed: (callback: () => void) => () => void;
 	onDownloads: (callback: (downloads: ReadonlyArray<DesktopStripDownload>) => void) => () => void;
@@ -570,6 +607,8 @@ export interface DesktopStripAPI {
 	addAccount: () => void;
 	cancelSignIn: () => void;
 	downloadAction: (action: DesktopStripDownloadAction, id: string | null) => void;
+	setTabList: (accountRef: string, list: DesktopTabsTabList) => void;
+	openQuickSwitcher: (accountRef: string) => void;
 }
 
 export interface DesktopOverlayMenuItem {

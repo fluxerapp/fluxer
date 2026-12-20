@@ -348,7 +348,11 @@ export default [
 		},
 	},
 	{
-		files: ['fluxer_app/src/rail/**/*.tsx', 'fluxer_app/src/shell_overlay/**/*.tsx'],
+		files: [
+			'fluxer_app/src/rail/**/*.tsx',
+			'fluxer_app/src/shell_overlay/**/*.tsx',
+			'fluxer_app/src/tabstrip/**/*.tsx',
+		],
 		rules: {
 			'fluxer/no-px-icon-size': 'off',
 		},

@@ -96,11 +96,11 @@ import {
 	type DesktopRailEntry,
 	type DesktopRailEntryState,
 	type DesktopStripAccount,
+	type DesktopStripCommand,
 	type DesktopStripFront,
 	type DesktopStripLegacy,
 	type DesktopStripLoadResult,
 	type DesktopStripShowRequest,
-	type DesktopTabCommand,
 	type DesktopTabsChannelAck,
 	type DesktopTabsFeatures,
 	type DesktopTabsFocusTarget,
@@ -108,6 +108,7 @@ import {
 	DesktopTabsNotice,
 	type DesktopTabsSearchAccount,
 	type DesktopTabsShowTab,
+	type DesktopTabsTabList,
 	type DesktopTabsVoiceAcquireResult,
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {
@@ -178,6 +179,7 @@ interface AccountEntry {
 	deferredDeliveries: Array<DeferredDelivery>;
 	stripShowWait: NodeJS.Timeout | null;
 	shownTabId: string | null;
+	stripTabList: DesktopTabsTabList | null;
 	theme: string | null;
 	uiScale: number;
 	lastRoute: string | null;
@@ -665,7 +667,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 		);
 	}
 
-	public sendStripCommand(command: DesktopTabCommand): boolean {
+	public sendStripCommand(command: DesktopStripCommand): boolean {
 		return this.strip?.command(command) ?? false;
 	}
 
@@ -697,13 +699,32 @@ export class AccountViewRegistry implements TabsViewLookup {
 
 	public relayTabCommand(contents: Electron.WebContents, value: unknown): void {
 		const command = readTabCommand(value);
-		if (this.stripSenderEntry(contents) === null || command === null) return;
+		const entry = this.stripSenderEntry(contents);
+		if (entry === null || command === null) return;
 		if (command.name === 'tabs_focus_strip') {
 			this.frame?.focusStrip();
 			this.strip?.keyboardFocus();
 			return;
 		}
-		this.sendStripCommand(command);
+		this.sendStripCommand({...command, accountRef: accountRefFor(entry.accountKey as string)});
+	}
+
+	public globalStripOn(): boolean {
+		return this.globalStrip;
+	}
+
+	private setStripTabList(accountRef: string, list: DesktopTabsTabList): void {
+		const entry = this.entryByAccountRef(accountRef);
+		if (entry === null || entry.signingOut) return;
+		entry.stripTabList = list;
+		const contents = this.contentsOf(entry);
+		if (contents !== null && entry.phase === 'ready') contents.send(DESKTOP_TABS_CHANNELS.tabList, list);
+	}
+
+	private openStripQuickSwitcher(accountRef: string): void {
+		const entry = this.entryByAccountRef(accountRef);
+		if (entry === null || entry !== this.active || entry.phase !== 'ready') return;
+		this.contentsOf(entry)?.send(DESKTOP_TABS_CHANNELS.quickSwitcher);
 	}
 
 	private stripSenderEntry(contents: Electron.WebContents): AccountEntry | null {
@@ -802,6 +823,8 @@ export class AccountViewRegistry implements TabsViewLookup {
 				const contents = this.activeContents();
 				if (contents !== null) runTrackedDownloadAction(contents, action, id);
 			},
+			setTabList: (accountRef, list) => this.setStripTabList(accountRef, list),
+			openQuickSwitcher: (accountRef) => this.openStripQuickSwitcher(accountRef),
 		});
 		frame.setStripEnabled(true);
 	}
@@ -1572,6 +1595,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 			deferredDeliveries: [],
 			stripShowWait: null,
 			shownTabId: null,
+			stripTabList: null,
 			theme: null,
 			uiScale: 1,
 			lastRoute: null,
@@ -1677,6 +1701,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 				this.warmBackgroundViews();
 			}
 			contents.send(DESKTOP_TABS_CHANNELS.layout, this.layoutState());
+			if (entry.stripTabList !== null) contents.send(DESKTOP_TABS_CHANNELS.tabList, entry.stripTabList);
 			this.flushDeliveries(entry, contents);
 		});
 		contents.on('did-fail-load', (_event, errorCode, _errorDescription, _validatedURL, isMainFrame) => {
@@ -2218,7 +2243,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 	}
 
 	private layoutState(): DesktopTabsLayout {
-		return {railVisible: this.railVisible(), railHidden: this.railHidden(), globalStrip: this.strip !== null};
+		return {railVisible: this.railVisible(), railHidden: this.railHidden(), globalStrip: this.globalStrip};
 	}
 
 	private broadcastLayout(): void {

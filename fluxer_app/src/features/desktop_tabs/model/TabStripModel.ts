@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {DESKTOP_TABS_MAX_LOCATION_TABS} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
+import {
+	DESKTOP_TABS_MAX_LOCATION_TABS,
+	type DesktopTabsNewTabTarget,
+} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {makeAutoObservable} from 'mobx';
 
 const HISTORY_LIMIT = 20;
@@ -14,8 +17,7 @@ const SPLIT_MAX_RATIO = 0.8;
 export const TAB_GROUP_COLORS = ['grey', 'blue', 'teal', 'green', 'yellow', 'orange', 'red', 'pink', 'purple'] as const;
 export type TabGroupColor = (typeof TAB_GROUP_COLORS)[number];
 
-export const NEW_TAB_TARGETS = ['quick_switcher', 'home', 'duplicate'] as const;
-export type NewTabTarget = (typeof NEW_TAB_TARGETS)[number];
+export type NewTabTarget = DesktopTabsNewTabTarget;
 
 export interface LocationTab {
 	readonly id: string;
@@ -54,12 +56,30 @@ export interface StripSlot {
 export type RouteCause = 'expected' | 'pop' | 'push';
 
 export interface TabStripHost {
+	readonly maxTabs: number;
 	navigate(route: string): void;
 	isConversation(tab: LocationTab): boolean;
 	locationTabsActive(): boolean;
 }
 
+export interface StoredTabSet {
+	readonly tabs: Array<LocationTab>;
+	readonly groups: Array<TabGroup>;
+	readonly split: LocationSplit | null;
+	readonly activeId: string | null;
+}
+
+type AccountRefReader = (record: Record<string, unknown>) => string | null;
+
+const NO_ACCOUNT_REF: AccountRefReader = () => null;
+
 type OpenTabOutcome = 'opened' | 'cap_reached';
+
+interface OpenTabOptions {
+	readonly background: boolean;
+	readonly accountRef?: string | null;
+	readonly overCap?: boolean;
+}
 
 function isTabGroupColor(value: unknown): value is TabGroupColor {
 	return TAB_GROUP_COLORS.includes(value as TabGroupColor);
@@ -113,16 +133,16 @@ function isRestorableRoute(route: unknown): route is string {
 	return typeof route === 'string' && route.startsWith('/') && !route.startsWith('//');
 }
 
-function readStoredTabs(value: unknown): Array<LocationTab> {
+function readStoredTabs(value: unknown, limit: number, refOf: AccountRefReader): Array<LocationTab> {
 	if (!Array.isArray(value)) return [];
 	const tabs: Array<LocationTab> = [];
-	for (const entry of value.slice(0, DESKTOP_TABS_MAX_LOCATION_TABS)) {
+	for (const entry of value.slice(0, limit)) {
 		if (typeof entry !== 'object' || entry === null) continue;
 		const record = entry as Record<string, unknown>;
 		if (typeof record.id !== 'string' || !isRestorableRoute(record.route)) continue;
 		tabs.push({
 			id: record.id,
-			accountRef: null,
+			accountRef: refOf(record),
 			route: record.route,
 			back: Array.isArray(record.back) ? record.back.filter(isRestorableRoute).slice(-HISTORY_LIMIT) : [],
 			forward: Array.isArray(record.forward) ? record.forward.filter(isRestorableRoute).slice(-HISTORY_LIMIT) : [],
@@ -158,6 +178,17 @@ function readStoredSplit(value: unknown, tabs: ReadonlyArray<LocationTab>): Loca
 	if (!tabs.some((tab) => tab.id === record.leftId) || locationTabChannelId(right.route) === null) return null;
 	const ratio = typeof record.ratio === 'number' && Number.isFinite(record.ratio) ? record.ratio : SPLIT_DEFAULT_RATIO;
 	return {leftId: record.leftId, rightId: right.id, ratio: clampSplitRatio(ratio)};
+}
+
+export function readStoredTabSet(value: unknown, limit: number, refOf: AccountRefReader): StoredTabSet {
+	const record = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+	const tabs = readStoredTabs(record.tabs, limit, refOf);
+	const groups = readStoredGroups(record.groups);
+	for (const tab of tabs) {
+		if (tab.groupId !== null && !groups.some((group) => group.id === tab.groupId)) tab.groupId = null;
+	}
+	const activeId = tabs.find((tab) => tab.id === record.activeId)?.id ?? null;
+	return {tabs, groups, split: readStoredSplit(record.split, tabs), activeId};
 }
 
 export class TabStripModel {
@@ -235,11 +266,12 @@ export class TabStripModel {
 	}
 
 	get atCap(): boolean {
-		return this.tabs.length >= DESKTOP_TABS_MAX_LOCATION_TABS;
+		return this.tabs.length >= this.host.maxTabs;
 	}
 
 	restore(fallbackRoute: string): boolean {
-		const tabs = readStoredTabs(this.tabs);
+		const stored = readStoredTabSet(this, DESKTOP_TABS_MAX_LOCATION_TABS, NO_ACCOUNT_REF);
+		const tabs = stored.tabs;
 		if (tabs.length === 0) {
 			const tab: LocationTab = {
 				id: newTabId(),
@@ -256,18 +288,50 @@ export class TabStripModel {
 			this.activeId = tab.id;
 			return false;
 		}
-		const groups = readStoredGroups(this.groups);
-		for (const tab of tabs) {
-			if (tab.groupId !== null && !groups.some((group) => group.id === tab.groupId)) tab.groupId = null;
-		}
 		this.tabs = tabs;
-		this.groups = groups;
-		this.split = readStoredSplit(this.split, tabs);
+		this.groups = stored.groups;
+		this.split = stored.split;
 		this.splitFocus = 'left';
 		this.normalizeLayout();
 		if (tabs.some((tab) => tab.id === this.activeId)) return false;
 		this.activeId = tabs[0].id;
 		return true;
+	}
+
+	load(stored: StoredTabSet): void {
+		this.tabs = stored.tabs;
+		this.groups = stored.groups;
+		this.split = stored.split;
+		this.splitFocus = 'left';
+		this.normalizeLayout();
+		this.activeId = this.tabs.some((tab) => tab.id === stored.activeId) ? stored.activeId : (this.tabs[0]?.id ?? null);
+	}
+
+	accountTabs(accountRef: string): Array<LocationTab> {
+		return this.tabs.filter((tab) => tab.accountRef === accountRef);
+	}
+
+	adopt(id: string): void {
+		if (!this.tabs.some((tab) => tab.id === id)) return;
+		this.activeId = id;
+		this.splitFocus = 'left';
+	}
+
+	setTabRoute(id: string, route: string): void {
+		const tab = this.tabs.find((candidate) => candidate.id === id);
+		if (tab !== undefined && tab.route !== route) tab.route = route;
+	}
+
+	removeAccount(accountRef: string): void {
+		const index = this.tabs.findIndex((tab) => tab.id === this.activeId);
+		const kept = this.tabs.filter((tab) => tab.accountRef !== accountRef);
+		if (kept.length === this.tabs.length) return;
+		const before = this.tabs.slice(0, Math.max(0, index)).filter((tab) => tab.accountRef !== accountRef).length;
+		this.tabs = kept;
+		this.normalizeLayout();
+		if (kept.some((tab) => tab.id === this.activeId)) return;
+		this.activeId = (kept[before] ?? kept[before - 1])?.id ?? null;
+		this.splitFocus = 'left';
 	}
 
 	applyRoute(path: string, cause: RouteCause): void {
@@ -448,22 +512,22 @@ export class TabStripModel {
 		if (partner !== undefined) this.openSplit(active.id, partner.id);
 	}
 
-	openTab(route: string, {background}: {readonly background: boolean}): OpenTabOutcome {
-		const accountRef = this.activeTab?.accountRef ?? null;
+	openTab(route: string, options: OpenTabOptions): OpenTabOutcome {
+		const accountRef = options.accountRef ?? this.activeTab?.accountRef ?? null;
 		const existing = this.tabs.find((tab) => tab.route === route && tab.accountRef === accountRef);
 		if (existing !== undefined) {
-			if (!background) this.activate(existing.id);
+			if (!options.background) this.activate(existing.id);
 			return 'opened';
 		}
-		return this.openNewTab(route, {background});
+		return this.openNewTab(route, options);
 	}
 
-	openNewTab(route: string, {background}: {readonly background: boolean}): OpenTabOutcome {
-		if (this.atCap) return 'cap_reached';
+	openNewTab(route: string, {background, accountRef, overCap}: OpenTabOptions): OpenTabOutcome {
+		if (this.atCap && overCap !== true) return 'cap_reached';
 		const source = this.activeTab;
 		const tab: LocationTab = {
 			id: newTabId(),
-			accountRef: source?.accountRef ?? null,
+			accountRef: accountRef ?? source?.accountRef ?? null,
 			route,
 			back: [],
 			forward: [],

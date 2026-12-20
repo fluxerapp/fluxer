@@ -74,7 +74,7 @@ function macFileMenuItems(): Array<MenuItemConstructorOptions> {
 					return;
 				}
 				if (activeTabClosable()) {
-					if (getAccountViewRegistry()?.sendStripCommand({name: 'tabs_close'}) !== true) {
+					if (getAccountViewRegistry()?.sendStripCommand({name: 'tabs_close', accountRef: null}) !== true) {
 						sendToAppContents(DESKTOP_TABS_CHANNELS.notice, DesktopTabsNotice.CLOSE_TAB);
 					}
 					return;
