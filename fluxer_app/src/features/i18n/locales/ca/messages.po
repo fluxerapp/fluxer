@@ -1978,7 +1978,7 @@ msgstr "{displayName} ara és amic teu!"
 #. Desktop tabs. Accessible name of an account on the rail. {host} is the instance host such as fluxer.com.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "{displayName} on {host}"
-msgstr ""
+msgstr "{displayName} a {host}"
 
 #. Toast title announcing an incoming friend request.
 #: src/features/ui/state/Notification.ts
@@ -2319,7 +2319,7 @@ msgstr "{label}, {count, plural, one {# menció} many {# mencions} other {# menc
 #. Desktop tabs. Accessible name of a tab whose channel has your ongoing call. {label} is the tab name, possibly followed by its unread state.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
 msgid "{label}, in a call"
-msgstr ""
+msgstr "{label}, en una trucada"
 
 #. Desktop tabs. Accessible name of a collapsed tab group whose hidden tabs have unread messages. {label} is the group name and tab count.
 #. Desktop tabs. Accessible name of a tab with unread messages. {label} is the tab name.
@@ -3278,12 +3278,12 @@ msgstr "{username} ha sortit del grup."
 #. Desktop tabs. Body of the leave call dialog. {channel} is the channel name.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "{username} is in a call in {channel}."
-msgstr ""
+msgstr "{username} és en una trucada a {channel}."
 
 #. Desktop tabs. Body of the leave call dialog when the call has no channel name. {username} is the account.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "{username} is in a call."
-msgstr ""
+msgstr "{username} és en una trucada."
 
 #. Plain text of the system message posted when someone goes on stage in a stage channel.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
@@ -3294,7 +3294,7 @@ msgstr "{username} ara és a l'escenari."
 #. Desktop tabs. Second tooltip line on the account rail. {host} is the instance host such as fluxer.com.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "{username} on {host}"
-msgstr ""
+msgstr "{username} a {host}"
 
 #. Option under "Theme to edit" for the current account's own theme. {username} is the account's username and {instanceName} is the instance it is on, like fluxer.app.
 #: src/features/theme_settings/components/ThisAccountSection.tsx
@@ -4436,7 +4436,7 @@ msgstr "Afegeix un amic per començar."
 #. Shown in the empty Favorite GIFs view of the GIF picker.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
 msgid "Add a GIF to Favorites to see it here."
-msgstr ""
+msgstr "Afegeix un GIF als Preferits per veure'l aquí."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -4519,6 +4519,7 @@ msgstr "Afegeix una acció."
 #. Desktop tabs. Button and tooltip at the bottom of the account rail that starts signing in to another account.
 #. Last tile in the account switcher grid, and the title of the step it opens, where another saved account is added by signing in or registering.
 #: src/features/app/components/BootstrapErrorScreen.tsx
+#: src/features/app/components/floating/UserAreaAccountSwitchMenu.tsx
 #: src/features/app/components/floating/UserAreaPopout.tsx
 #: src/features/auth/components/accounts/account_switcher_modal/AccountSwitcherAuthFlow.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -5084,7 +5085,7 @@ msgstr "Afegeix als Preferits"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Add to Favorites button"
-msgstr ""
+msgstr "Botó Afegeix als Preferits"
 
 #. Desktop tabs. Tab menu item that opens a list of existing tab groups to move the tab into.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -5206,7 +5207,7 @@ msgstr "Afegit als marcadors"
 #. Toast confirming a channel, DM or group DM was added to the Favorite channels list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Added to Favorite channels"
-msgstr ""
+msgstr "S'ha afegit als canals preferits"
 
 #. Toast shown after adding something to Favorites. Followed by an Open action.
 #: src/features/favorites/commands/FavoriteItemCommands.tsx
@@ -7956,7 +7957,7 @@ msgstr "Marcador"
 #. Shown under "No bookmarks yet" on the empty Bookmarks page.
 #: src/features/favorites/components/BookmarkMessages.ts
 msgid "Bookmark a message to find it here later."
-msgstr ""
+msgstr "Afegeix un missatge als marcadors per trobar-lo aquí més endavant."
 
 #. Generic action label that saves a message to the bookmarks list.
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
@@ -7970,7 +7971,7 @@ msgstr "Afegeix el missatge als marcadors"
 #. When a message was bookmarked. {date} is a date such as 9 Dec 2026.
 #: src/features/favorites/components/BookmarkMessages.ts
 msgid "Bookmarked {date}"
-msgstr ""
+msgstr "Afegit als marcadors el {date}"
 
 #. Short label in the buttons tab. Keep it concise.
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabButtonsTab.tsx
@@ -8725,7 +8726,7 @@ msgstr "Cancel·la el canvi programat"
 #: src/features/desktop_tabs/components/PendingSignInCancel.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Cancel sign-in"
-msgstr ""
+msgstr "Cancel·la l'inici de sessió"
 
 #. Billing button that starts subscription cancellation.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -10556,7 +10557,7 @@ msgstr "Tanca la finestra modal"
 #. Desktop tabs. Tab menu item that closes every other tab except pinned tabs.
 #: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
 msgid "Close other tabs"
-msgstr ""
+msgstr "Tanca les altres pestanyes"
 
 #. Desktop tabs. Button on a tab that closes it.
 #. Desktop tabs. Menu item in the split view pane menu that closes the tab shown in that pane.
@@ -10569,12 +10570,12 @@ msgstr ""
 #: src/features/input/state/InputKeybind.ts
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Close tab"
-msgstr ""
+msgstr "Tanca la pestanya"
 
 #. Desktop tabs. Tab menu item that closes the tabs after this one except pinned tabs.
 #: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
 msgid "Close tabs to the right"
-msgstr ""
+msgstr "Tanca les pestanyes de la dreta"
 
 #. Body of the close confirmation alert for a group DM. Reassures that the DM can be reopened.
 #: src/features/channel/components/direct_message/useDMListItemHandlers.tsx
@@ -13505,7 +13506,7 @@ msgstr "Crear emojis i adhesius"
 #. Accessible label for the form that creates a category in the Favorite channels list.
 #: src/features/expressions/components/modals/CreateFavoriteCategoryModal.tsx
 msgid "Create Favorite channels category form"
-msgstr ""
+msgstr "Formulari de creació de categoria dels canals preferits"
 
 #. Accessible label for the create-from-template form element. Used by assistive tech only.
 #: src/features/guild/components/modals/add_guild_modal/shared.ts
@@ -16758,7 +16759,7 @@ msgstr "editat"
 #. Shown on a bookmarked message when the original was edited after the bookmark was made. The bookmark keeps the old text.
 #: src/features/favorites/components/BookmarkMessages.ts
 msgid "Edited after you bookmarked it"
-msgstr ""
+msgstr "Editat després d'afegir-lo als marcadors"
 
 #. Activity log detail row under a forum channel whose post tag was renamed or changed. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. {name} is the new tag name in bold.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogForumPresentation.ts
@@ -18646,7 +18647,7 @@ msgstr "Preferits"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Favorites autocomplete"
-msgstr ""
+msgstr "Emplenament automàtic dels Preferits"
 
 #. Tooltip and accessible label of the menu button next to the Favorites search box.
 #: src/features/favorites/components/FavoritesMessages.ts
@@ -19031,7 +19032,7 @@ msgstr "Fluxer no pot llegir aquesta carpeta."
 #. Description of the switch that keeps copies of favorites on this computer.
 #: src/features/favorites/components/FavoritesSettings.tsx
 msgid "Fluxer copies every favorite into a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from its copy in that folder."
-msgstr ""
+msgstr "Fluxer copia cada preferit en una carpeta que triïs i l'actualitza quan afegeixes o treus preferits. Si el fitxer original d'un preferit ja no està disponible, el pots restaurar des de la seva còpia en aquesta carpeta."
 
 #. Problem shown at the top of the quick CSS editor when the whole sheet was left out.
 #: src/features/theme_settings/editor/CssLint.ts
@@ -20521,7 +20522,7 @@ msgstr "Vés a la sisena comunitat"
 #. Keyboard shortcut label for desktop tabs. {number} is the tab position from 1 to 9.
 #: src/features/input/state/InputKeybind.ts
 msgid "Go to tab {number}"
-msgstr ""
+msgstr "Vés a la pestanya {number}"
 
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
@@ -20990,6 +20991,7 @@ msgid "Hide {productName} button"
 msgstr "Amaga el botó de {productName}"
 
 #. Desktop tabs. Menu item that hides the bar of signed-in accounts on the left edge of the window.
+#: src/features/app/components/floating/UserAreaAccountSwitchMenu.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Hide account bar"
 msgstr "Amaga la barra de comptes"
@@ -21046,7 +21048,7 @@ msgstr "Amaga les notes de caducitat"
 #. Action label that hides the Favorite channels list and its buttons and menu items everywhere in the app.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Hide Favorite channels"
-msgstr ""
+msgstr "Amaga els canals preferits"
 
 #. Button in the forum header that collapses the post guidelines.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -21974,7 +21976,7 @@ msgstr "En una trucada"
 #. Desktop tabs. Third tooltip line on the account rail. {duration} is a timer such as 4:05 or 1:02:30.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "In a call for {duration}"
-msgstr ""
+msgstr "En una trucada des de fa {duration}"
 
 #. Tooltip on the anonymous poll icon in a small group, when the vote counts are shown while the poll is open. Others could work out how you voted from which count went up.
 #: src/features/messaging/components/poll/PollPrivacyLine.tsx
@@ -23265,7 +23267,7 @@ msgstr "Mantén quiet el Neko"
 #. Button label in a popped-out voice window titlebar that keeps the window above other windows.
 #: src/features/ui/popout_window/PopoutTitlebar.tsx
 msgid "Keep on top"
-msgstr ""
+msgstr "Mantén al davant"
 
 #. Button that closes the dialog that withdraws from one Operator Pass, without withdrawing.
 #: src/features/premium/components/operator_pass/OperatorPassWithdrawModal.tsx
@@ -23637,7 +23639,7 @@ msgstr "Surt sense avisar"
 #. Desktop tabs. Title of the dialog shown before unloading or signing out of the account that is in a call.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Leave the call?"
-msgstr ""
+msgstr "Vols sortir de la trucada?"
 
 #. Button for a stage speaker that moves them back to the audience and turns off their camera and screen share. They stay connected and keep listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -25486,7 +25488,7 @@ msgstr "Només mencions"
 #. Desktop tabs. Part of the accessible name of an account on the rail, read after the account name. {count} is a number. Plural forms are not available here, so keep the number after a colon.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Mentions: {count}"
-msgstr ""
+msgstr "Mencions: {count}"
 
 #: src/features/input/utils/KeybindUtils.ts
 msgctxt "keyboard-key-name"
@@ -26632,7 +26634,7 @@ msgstr "Silencia el so d'entrada"
 #. Action label that mutes notifications for every channel in the Favorite channels list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Mute Favorite channels"
-msgstr ""
+msgstr "Silencia els canals preferits"
 
 #. Settings search entry label. Names the settings search entry in the settings UI.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -27201,7 +27203,7 @@ msgstr "Les opcions noves es mostren aquí durant 30 dies."
 #. Desktop tabs. Button after the last tab that opens a new tab.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
 msgid "New tab"
-msgstr ""
+msgstr "Pestanya nova"
 
 #. Accessible name of the menu that chooses what a new desktop tab shows when it opens.
 #. Settings entry label for choosing what a new desktop tab shows when it opens.
@@ -27255,7 +27257,7 @@ msgstr "Fitxer adjunt següent"
 #. Keyboard shortcut label for desktop tabs. Moves to the next tab.
 #: src/features/input/state/InputKeybind.ts
 msgid "Next tab"
-msgstr ""
+msgstr "Pestanya següent"
 
 #. Security settings: second paragraph of the confirmation modal for turning on passkey-based two-factor authentication. The button below it opens the passkey prompt of the browser or device.
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
@@ -27532,7 +27534,7 @@ msgstr "No tens cap GIF preferit de {gifProviderName}"
 #. Empty state shown in the Favorite channels list when nothing has been added to it yet.
 #: src/features/app/components/layout/FavoritesChannelListContent.tsx
 msgid "No favorite channels yet"
-msgstr ""
+msgstr "Encara no hi ha canals preferits"
 
 #. Empty-state text in the channel and chat gif picker view.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
@@ -27610,6 +27612,11 @@ msgstr "No s'ha creat cap invitació"
 #: src/features/input/components/KeybindRecorder.tsx
 msgid "No keybind set"
 msgstr "No hi ha cap drecera configurada"
+
+#. Shown in the keyboard shortcuts cheatsheet when no shortcut matches the search.
+#: src/features/input/components/modals/KeyboardShortcutsCheatsheetModal.tsx
+msgid "No keybinds found"
+msgstr "No s'ha trobat cap drecera"
 
 #: src/features/user/components/modals/tabs/keybinds_tab/DefaultKeybindsList.tsx
 msgid "No keybinds match that search."
@@ -28218,7 +28225,7 @@ msgstr "No apareix a la llista."
 #. Desktop tabs. Third tooltip line for an account that is signed in but not loaded to save memory.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Not loaded"
-msgstr ""
+msgstr "No carregat"
 
 #. Button in the bar above the message box that hides the send gift question. The gift stays ready to send.
 #. Button that cancels a subscription billing change.
@@ -29283,7 +29290,7 @@ msgstr "Obre el receptor d'esdeveniments"
 #. Accessible label of the button in the Favorite channels header that opens its menu.
 #: src/features/app/components/layout/FavoritesGuildHeader.tsx
 msgid "Open Favorite channels menu"
-msgstr ""
+msgstr "Obre el menú dels canals preferits"
 
 #. Shown next to the keyboard shortcut that opens the Favorites tab.
 #: src/features/favorites/components/FavoritesMessages.ts
@@ -29412,7 +29419,7 @@ msgstr "Icona d'obrir el menú"
 #. Keyboard shortcut label for desktop tabs. Opens a new tab with the quick switcher.
 #: src/features/input/state/InputKeybind.ts
 msgid "Open new tab"
-msgstr ""
+msgstr "Obre una pestanya nova"
 
 #. Button in the invite accept modal that switches to the signed-in account on another instance and opens the invite there, used when the account name is unknown. instanceName is a server or instance domain.
 #: src/features/invite/components/modals/InviteAcceptModal.tsx
@@ -30935,7 +30942,7 @@ msgstr "Fixa o deixa de fixar qualsevol missatge."
 #. Keyboard shortcut label for desktop tabs. Pins or unpins the current tab.
 #: src/features/input/state/InputKeybind.ts
 msgid "Pin or unpin tab"
-msgstr ""
+msgstr "Fixa o deixa de fixar la pestanya"
 
 #. Post menu action that pins a forum post to the top of the forum.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -30945,7 +30952,7 @@ msgstr "Fixa la publicació"
 #. Desktop tabs. Tab menu item that pins the tab so navigating away opens a new tab instead.
 #: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
 msgid "Pin tab"
-msgstr ""
+msgstr "Fixa la pestanya"
 
 #. Body of the confirmation alert shown when pinning a message.
 #: src/features/channel/components/MessageActionUtils.tsx
@@ -30978,13 +30985,13 @@ msgstr "Rosa"
 #: src/features/channel/components/direct_message/DMListItem.tsx
 msgctxt "pinned DM"
 msgid "pinned"
-msgstr ""
+msgstr "fixat"
 
 #. Screen reader fragment for a pinned message. Lowercase because it appears inside a longer sentence.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgctxt "pinned message"
 msgid "pinned"
-msgstr ""
+msgstr "fixat"
 
 #. Label on a pinned forum post card.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -31615,7 +31622,7 @@ msgstr "L'hora anterior"
 #. Keyboard shortcut label for desktop tabs. Moves to the previous tab.
 #: src/features/input/state/InputKeybind.ts
 msgid "Previous tab"
-msgstr ""
+msgstr "Pestanya anterior"
 
 #. Label for the SHA-256 fingerprint of the instance certificate the person trusted before it changed.
 #: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
@@ -33328,7 +33335,7 @@ msgstr "S'ha tret dels marcadors"
 #. Toast confirming a channel, DM or group DM was removed from the Favorite channels list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Removed from Favorite channels"
-msgstr ""
+msgstr "S'ha tret dels canals preferits"
 
 #. Toast shown after an item was removed from Favorites. Followed by an Undo action.
 #: src/features/favorites/commands/FavoriteItemCommands.tsx
@@ -34329,7 +34336,7 @@ msgstr "Previsualitzacions i continguts incrustats resolts, no fitxers pujats"
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 msgid "Restart"
-msgstr ""
+msgstr "Reinicia"
 
 #. Tray menu item that restarts the desktop app process.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -34358,7 +34365,7 @@ msgstr "Vols reiniciar {productName}?"
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 msgid "Restart Fluxer?"
-msgstr ""
+msgstr "Vols reiniciar Fluxer?"
 
 #. Button in the instance selector that restarts the desktop app after trusting a replacement certificate.
 #. Confirm button that restarts the desktop app.
@@ -34377,7 +34384,7 @@ msgstr "Reinicia per actualitzar"
 #. Desktop tabs. Title of the dialog shown before applying an update while a call is active.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Restart to update?"
-msgstr ""
+msgstr "Vols reiniciar per actualitzar?"
 
 #. Status line in the desktop update window right before the desktop app restarts to apply an update.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -35528,6 +35535,8 @@ msgid "Search is getting ready for this community. Trying again shortly..."
 msgstr "La cerca s'està preparant per a aquesta comunitat. Es tornarà a provar d'aquí a poc…"
 
 #. Button or menu action label in the keybinds tab. Keep it concise.
+#. Placeholder for the search field in the keyboard shortcuts cheatsheet. Filters by action or key.
+#: src/features/input/components/modals/KeyboardShortcutsCheatsheetModal.tsx
 #: src/features/user/components/modals/tabs/KeybindsTab.tsx
 msgid "Search keybinds"
 msgstr "Cerca dreceres de teclat"
@@ -37377,6 +37386,7 @@ msgid "Show accent color only, ignoring your global profile"
 msgstr "Mostra només el color d'accent i ignora el perfil global"
 
 #. Desktop tabs. Menu item that shows the bar of signed-in accounts on the left edge of the window again.
+#: src/features/app/components/floating/UserAreaAccountSwitchMenu.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Show account bar"
 msgstr "Mostra la barra de comptes"
@@ -37397,7 +37407,7 @@ msgstr "Mostra l'activitat d'altres comptes"
 #. Toggle label for showing the Add to Favorites button on images, GIFs and videos in messages.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
 msgid "Show Add to Favorites button on media"
-msgstr ""
+msgstr "Mostra el botó Afegeix als Preferits als fitxers multimèdia"
 
 #. Button on the stage card at the top of the channel list right after you hid it. Brings the card back. The card closes on your next click elsewhere.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -37558,12 +37568,12 @@ msgstr "Mostra les reaccions amb emojis als missatges"
 #. Toggle label and settings search entry for showing the Favorite channels list in the community list and its buttons and menu items.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Show Favorite channels"
-msgstr ""
+msgstr "Mostra els canals preferits"
 
 #. Settings search entry description. One-line summary of what the setting controls.
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
 msgid "Show Favorite channels in the community list and menus"
-msgstr ""
+msgstr "Mostra els canals preferits a la llista de comunitats i als menús"
 
 #. Switch that shows the Favorites button next to the message box.
 #. Switch that shows the Favorites button next to the message box.
@@ -38174,7 +38184,7 @@ msgstr "Vols tancar la sessió de {displayName}?"
 #. Desktop tabs. Sign out confirmation title. {host} is the instance host such as fluxer.com.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Sign out of {username} on {host}?"
-msgstr ""
+msgstr "Vols tancar la sessió de {username} a {host}?"
 
 #. Button under the saved account list, and in the account switcher while managing accounts, that signs out every saved account whose session has expired, except the account in use. Only shown when two or more of those sessions have expired.
 #: src/features/auth/components/accounts/account_switcher_modal/AccountPickerShared.ts
@@ -39276,12 +39286,12 @@ msgstr "Estrella"
 #. Emoji context menu action that stars the emoji so it shows under Starred at the top of the emoji picker.
 #: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
 msgid "Star emoji"
-msgstr ""
+msgstr "Marca l'emoji amb una estrella"
 
 #. Sticker context menu action that stars the sticker so it shows under Starred at the top of the sticker picker.
 #: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
 msgid "Star sticker"
-msgstr ""
+msgstr "Marca l'adhesiu amb una estrella"
 
 #. Heading of the section at the top of the emoji picker that shows the emoji someone starred.
 #. Heading of the section at the top of the sticker picker that shows the stickers someone starred.
@@ -39289,7 +39299,7 @@ msgstr ""
 #: src/features/channel/components/sticker_picker/hooks/useVirtualRows.ts
 msgctxt "expression picker section"
 msgid "Starred"
-msgstr ""
+msgstr "Amb estrella"
 
 #: src/features/user/components/modals/EmailChangeModal.tsx
 #: src/features/user/components/modals/PasswordChangeModal.tsx
@@ -39759,7 +39769,7 @@ msgstr "Vols deixar d'amagar els canals silenciats per defecte?"
 #. Button label in a popped-out voice window titlebar that stops keeping the window above other windows.
 #: src/features/ui/popout_window/PopoutTitlebar.tsx
 msgid "Stop keeping on top"
-msgstr ""
+msgstr "Deixa de mantenir al davant"
 
 #. Menu action on a sent gift in the gift inventory. The link stops working and the gift goes back to ready to send.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
@@ -39908,7 +39918,7 @@ msgstr "Ha impedit que el membre senti els altres en aquesta comunitat"
 #. Desktop tabs. Part of the accessible name of an account on the rail whose window part crashed.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Stopped working"
-msgstr ""
+msgstr "Ha deixat de funcionar"
 
 #. Description for the echo cancellation toggle in the custom voice processing settings.
 #: src/features/voice/components/voice_connection_status/AudioProcessingModal.tsx
@@ -40230,12 +40240,12 @@ msgstr "Canvia entre el perfil global i els perfils de cada comunitat"
 #. Desktop tabs. Confirm button that leaves the other account call and joins this one.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Switch call"
-msgstr ""
+msgstr "Canvia de trucada"
 
 #. Desktop tabs. Title of the dialog shown when joining a call while another signed-in account is already in a call.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Switch calls?"
-msgstr ""
+msgstr "Vols canviar de trucada?"
 
 #. Short label in the authentication new device monitoring. Keep the tone plain and specific.
 #: src/features/auth/state/NewDeviceMonitoring.tsx
@@ -40620,7 +40630,7 @@ msgstr "Tab sagna la línia. Per sortir de l'editor amb el teclat, prem Esc i de
 #. Desktop tabs. Button on a pinned tab that opens its menu with pin and close actions.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
 msgid "Tab options"
-msgstr ""
+msgstr "Opcions de la pestanya"
 
 #. Setting in "Editor settings" of the quick CSS editor. How many spaces wide one level of indentation is.
 #: src/features/theme_settings/components/QuickCssEditorSettings.tsx
@@ -41838,7 +41848,7 @@ msgstr "Aquest compte"
 #. Desktop tabs. Shown when signing in again inside an account with credentials for a different account. {displayName} is the name of the account this tab belongs to.
 #: src/features/desktop_tabs/state/DesktopTabsCommands.ts
 msgid "This account belongs to {displayName}. Sign in with that account, or use Add an account for a different one."
-msgstr ""
+msgstr "Aquest compte pertany a {displayName}. Inicia la sessió amb aquell compte o fes servir Afegeix un compte per a un altre."
 
 #. Body of the block-user error modal when the target is a system account that cannot be blocked.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
@@ -41893,7 +41903,7 @@ msgstr "Aquest compte o la xarxa on ets està bandejat de {labsName}, així que 
 #. Desktop tabs. Title shown in place of an account whose window part crashed.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "This account stopped working"
-msgstr ""
+msgstr "Aquest compte ha deixat de funcionar"
 
 #. Shown in the inbox under another signed-in account when that account filters out @everyone, role or community mentions that this inbox would show.
 #: src/features/messaging/components/popouts/inbox/OtherAccountsInboxSection.tsx
@@ -42410,7 +42420,7 @@ msgstr "Aquest codi de transferència ha caducat. Genera'n un de nou per continu
 
 #: src/features/messaging/commands/FavoritesCommands.tsx
 msgid "This hides the Favorite channels list and its buttons and menu items everywhere. Your favorite channels aren't removed, and you can turn this back on in <0>{favoritesSettingsPath}</0>."
-msgstr ""
+msgstr "Això amaga la llista de canals preferits i els seus botons i opcions de menú a tota l'aplicació. Els teus canals preferits no s'eliminen i ho pots tornar a activar a <0>{favoritesSettingsPath}</0>."
 
 #. Error on a branding image field in the setup wizard when the image was uploaded but loading it from the server failed. "Continue" is the label of the button that saves the step.
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
@@ -44880,7 +44890,7 @@ msgstr "Desvincula"
 #. Desktop tabs. Account rail menu item that frees memory by closing the account until it is opened again.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Unload"
-msgstr ""
+msgstr "Descarrega de la memòria"
 
 #: src/features/channel/components/EmojiPicker.tsx
 #: src/features/channel/components/MobileEmojiPicker.tsx
@@ -45000,7 +45010,7 @@ msgstr "Deixa de silenciar els MD"
 #. Action label that unmutes notifications for every channel in the Favorite channels list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Unmute Favorite channels"
-msgstr ""
+msgstr "Deixa de silenciar els canals preferits"
 
 #. Short label in the app layout user area.
 #. Tray menu item shown while in a voice call. Unmutes the local microphone.
@@ -45085,7 +45095,7 @@ msgstr "Deixa de fixar la publicació"
 #. Desktop tabs. Tab menu item that unpins a pinned tab.
 #: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
 msgid "Unpin tab"
-msgstr ""
+msgstr "Deixa de fixar la pestanya"
 
 #. Body of the confirmation alert shown when unpinning a message.
 #: src/features/channel/components/MessageActionUtils.tsx
@@ -45210,12 +45220,12 @@ msgstr "Canvis sense desar"
 #. Emoji context menu action that unstars the emoji so it no longer shows under Starred at the top of the emoji picker.
 #: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
 msgid "Unstar emoji"
-msgstr ""
+msgstr "Treu l'estrella de l'emoji"
 
 #. Sticker context menu action that unstars the sticker so it no longer shows under Starred at the top of the sticker picker.
 #: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
 msgid "Unstar sticker"
-msgstr ""
+msgstr "Treu l'estrella de l'adhesiu"
 
 #. Error modal body shown when an entrance sound upload has an unsupported audio format.
 #: src/features/user/components/modals/tabs/hooks/useEntranceSound.ts
@@ -47836,7 +47846,7 @@ msgstr "Et donem la benvinguda a <0>{displayName}</0>. Afegeix amics per animar 
 
 #: src/features/expressions/components/FavoritesWelcomeSection.tsx
 msgid "Welcome to Favorite channels"
-msgstr ""
+msgstr "Et donem la benvinguda als canals preferits"
 
 #. Randomly selected welcome message that appears as a system message when a user joins a community. Plural placeholder is the new member username. Tone is friendly and warm; keep variety across these strings.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
@@ -48627,7 +48637,7 @@ msgstr "Pots canviar-ho quan vulguis a la configuració de privadesa, també per
 #. Note under the setup wizard choice of whether usernames are unique. An admin can change it later.
 #: src/features/app/components/setup/SetupIdentitySteps.tsx
 msgid "You can change this later in the admin panel."
-msgstr ""
+msgstr "Ho pots canviar més endavant al tauler d'administració."
 
 #. Line after a successful Operator Pass purchase. The linked text opens the Operator Pass tab in the user settings, where the person can change how they show on the Operators' wall and the welcome in #operators. The Operators' wall is the list of Operators on the homepage. Keep #operators as is, it is a channel name. {OPERATOR_PASS_NAME} is a product name and stays untranslated.
 #: src/features/premium/components/operator_pass/checkout/CheckoutDoneStage.tsx
@@ -48672,12 +48682,12 @@ msgstr "Pots tenir fins a {count} seccions."
 #. Desktop tabs. Tooltip on the disabled new tab button when 9 tabs are open.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
 msgid "You can have up to 9 tabs open"
-msgstr ""
+msgstr "Pots tenir fins a 9 pestanyes obertes"
 
 #. Desktop tabs. Toast shown when opening a tab while 9 tabs are already open.
 #: src/features/desktop_tabs/state/DesktopTabsCommands.ts
 msgid "You can have up to 9 tabs open. Close one to open another."
-msgstr ""
+msgstr "Pots tenir fins a 9 pestanyes obertes. Tanca'n una per obrir-ne una altra."
 
 #. Shown to listeners on a stage that has not started yet, above the Join button.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -49240,7 +49250,7 @@ msgstr "Perds tots els avantatges de {PREMIUM_PRODUCT_NAME} immediatament i el t
 #. Shown on a bookmark when the person no longer has access to the bookmarked message, with an option to remove the bookmark.
 #: src/features/app/components/shared/SavedMessageMissingCard.tsx
 msgid "You lost access to this bookmarked message. Remove the bookmark?"
-msgstr ""
+msgstr "Ja no tens accés a aquest missatge dels marcadors. Vols treure el marcador?"
 
 #: src/features/channel/components/CallMessage.tsx
 msgid "You missed a call from <0/> that lasted {durationText}."
@@ -49485,7 +49495,7 @@ msgstr "Ja ets amic d'aquest usuari."
 #. Desktop tabs. Toast shown in the existing account when someone signs in to it again with Add an account.
 #: src/features/desktop_tabs/state/DesktopTabsCommands.ts
 msgid "You're already signed in to this account."
-msgstr ""
+msgstr "Ja has iniciat la sessió en aquest compte."
 
 #. Modal title shown when a lifetime Visionary tier user tries to start a recurring Plutonium subscription.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx
@@ -49574,12 +49584,12 @@ msgstr "Ja ets aquí, {username}! És un plaer tenir-te amb nosaltres."
 #. Desktop tabs. Body of the switch calls dialog when the current call has no channel name. {username} is the other account, {host} is its instance host such as fluxer.com.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "You're in a call as {username} on {host}. Joining this one will leave that call."
-msgstr ""
+msgstr "Ets en una trucada com a {username} a {host}. Si t'uneixes a aquesta, sortiràs d'aquella trucada."
 
 #. Desktop tabs. Body of the switch calls dialog. {channel} is the channel name of the current call, {username} is the other account, {host} is its instance host such as fluxer.com.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "You're in a call in {channel} as {username} on {host}. Joining this one will leave that call."
-msgstr ""
+msgstr "Ets en una trucada a {channel} com a {username} a {host}. Si t'uneixes a aquesta, sortiràs d'aquella trucada."
 
 #: src/features/invite/components/modals/InvitePagePreviewModal.tsx
 msgid "You're in preview mode"
@@ -49917,7 +49927,7 @@ msgstr "El navegador requereix que interactuïs amb la pàgina abans de poder re
 #. Desktop tabs. Body of the update dialog shown while a call is active.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Your call will end."
-msgstr ""
+msgstr "La trucada acabarà."
 
 #. Line in the dialog where you pick who gets one of your Operator Passes. The certificate is the Operator certificate PDF with the name chosen at checkout, and passing the pass on does not change it.
 #: src/features/premium/components/operator_pass/OperatorPassPassItOnModal.tsx
@@ -50260,7 +50270,7 @@ msgstr "Les teves opcions"
 #. Desktop tabs. Body shown in place of an account whose window part crashed.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Your other accounts are fine."
-msgstr ""
+msgstr "Els altres comptes funcionen amb normalitat."
 
 #. Error after trying to pass on an Operator Pass when all your other passes are already offered to someone. A confirmation for passing on your last pass opens next.
 #: src/features/premium/components/operator_pass/OperatorPassPassItOnModal.tsx
@@ -50312,11 +50322,11 @@ msgstr "S'ha cancel·lat el canvi de facturació pendent."
 
 #: src/features/expressions/components/FavoritesWelcomeSection.tsx
 msgid "Your personal space for quick access to channels, DMs and group DMs you love. Select Add to Favorite channels on any channel or DM to add it here."
-msgstr ""
+msgstr "El teu espai personal per accedir ràpidament als canals, MD i MD de grup que més t'agraden. Selecciona Afegeix als canals preferits a qualsevol canal o MD per afegir-lo aquí."
 
 #: src/features/expressions/components/FavoritesWelcomeSection.tsx
 msgid "Your personal space for quick access to the channels you love. Select Add to Favorite channels on any channel to add it here."
-msgstr ""
+msgstr "El teu espai personal per accedir ràpidament als canals que més t'agraden. Selecciona Afegeix als canals preferits a qualsevol canal per afegir-lo aquí."
 
 #: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelInfoHeader.tsx
 msgid "Your private space"
@@ -50499,7 +50509,7 @@ msgstr "El teu nom d'usuari prové del teu proveïdor d'inici de sessió."
 #. Hint under the username field on the sign-in form of an instance where usernames have tags.
 #: src/features/auth/flow/auth_login_core/AuthLoginEmailPasswordForm.tsx
 msgid "Your username, with the tag if it has one, like alex#4821"
-msgstr ""
+msgstr "El teu nom d'usuari, amb l'etiqueta si en té, com ara alex#4821"
 
 #. Success toast after removing a community vanity invite URL.
 #: src/features/guild/components/modals/guild_tabs/GuildVanityURLTab.tsx

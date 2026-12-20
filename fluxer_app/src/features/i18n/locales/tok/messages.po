@@ -4523,6 +4523,7 @@ msgstr ""
 #. Desktop tabs. Button and tooltip at the bottom of the account rail that starts signing in to another account.
 #. Last tile in the account switcher grid, and the title of the step it opens, where another saved account is added by signing in or registering.
 #: src/features/app/components/BootstrapErrorScreen.tsx
+#: src/features/app/components/floating/UserAreaAccountSwitchMenu.tsx
 #: src/features/app/components/floating/UserAreaPopout.tsx
 #: src/features/auth/components/accounts/account_switcher_modal/AccountSwitcherAuthFlow.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -20994,6 +20995,7 @@ msgid "Hide {productName} button"
 msgstr ""
 
 #. Desktop tabs. Menu item that hides the bar of signed-in accounts on the left edge of the window.
+#: src/features/app/components/floating/UserAreaAccountSwitchMenu.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Hide account bar"
 msgstr "o len e linja sijelo"
@@ -27613,6 +27615,11 @@ msgstr ""
 #. Empty-state text in the keyboard shortcuts keybind recorder.
 #: src/features/input/components/KeybindRecorder.tsx
 msgid "No keybind set"
+msgstr ""
+
+#. Shown in the keyboard shortcuts cheatsheet when no shortcut matches the search.
+#: src/features/input/components/modals/KeyboardShortcutsCheatsheetModal.tsx
+msgid "No keybinds found"
 msgstr ""
 
 #: src/features/user/components/modals/tabs/keybinds_tab/DefaultKeybindsList.tsx
@@ -35532,6 +35539,8 @@ msgid "Search is getting ready for this community. Trying again shortly..."
 msgstr ""
 
 #. Button or menu action label in the keybinds tab. Keep it concise.
+#. Placeholder for the search field in the keyboard shortcuts cheatsheet. Filters by action or key.
+#: src/features/input/components/modals/KeyboardShortcutsCheatsheetModal.tsx
 #: src/features/user/components/modals/tabs/KeybindsTab.tsx
 msgid "Search keybinds"
 msgstr ""
@@ -37381,6 +37390,7 @@ msgid "Show accent color only, ignoring your global profile"
 msgstr ""
 
 #. Desktop tabs. Menu item that shows the bar of signed-in accounts on the left edge of the window again.
+#: src/features/app/components/floating/UserAreaAccountSwitchMenu.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Show account bar"
 msgstr "o lukin e linja sijelo"

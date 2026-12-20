@@ -1984,7 +1984,7 @@ msgstr "{displayName} vam je sada prijatelj!"
 #. Desktop tabs. Accessible name of an account on the rail. {host} is the instance host such as fluxer.com.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "{displayName} on {host}"
-msgstr ""
+msgstr "{displayName} na {host}"
 
 #. Toast title announcing an incoming friend request.
 #: src/features/ui/state/Notification.ts
@@ -2325,7 +2325,7 @@ msgstr "{label}, {count, plural, one {# spominjanje} few {# spominjanja} other {
 #. Desktop tabs. Accessible name of a tab whose channel has your ongoing call. {label} is the tab name, possibly followed by its unread state.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
 msgid "{label}, in a call"
-msgstr ""
+msgstr "{label}, u pozivu"
 
 #. Desktop tabs. Accessible name of a collapsed tab group whose hidden tabs have unread messages. {label} is the group name and tab count.
 #. Desktop tabs. Accessible name of a tab with unread messages. {label} is the tab name.
@@ -3284,12 +3284,12 @@ msgstr "{username} je napustio/la grupu."
 #. Desktop tabs. Body of the leave call dialog. {channel} is the channel name.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "{username} is in a call in {channel}."
-msgstr ""
+msgstr "{username} je u pozivu u kanalu {channel}."
 
 #. Desktop tabs. Body of the leave call dialog when the call has no channel name. {username} is the account.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "{username} is in a call."
-msgstr ""
+msgstr "{username} je u pozivu."
 
 #. Plain text of the system message posted when someone goes on stage in a stage channel.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
@@ -3300,7 +3300,7 @@ msgstr "{username} je sada na pozornici."
 #. Desktop tabs. Second tooltip line on the account rail. {host} is the instance host such as fluxer.com.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "{username} on {host}"
-msgstr ""
+msgstr "{username} na {host}"
 
 #. Option under "Theme to edit" for the current account's own theme. {username} is the account's username and {instanceName} is the instance it is on, like fluxer.app.
 #: src/features/theme_settings/components/ThisAccountSection.tsx
@@ -4442,7 +4442,7 @@ msgstr "Dodajte prijatelja za početak."
 #. Shown in the empty Favorite GIFs view of the GIF picker.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
 msgid "Add a GIF to Favorites to see it here."
-msgstr ""
+msgstr "Dodajte GIF u favorite da biste ga vidjeli ovdje."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -4525,6 +4525,7 @@ msgstr "Dodaj radnju."
 #. Desktop tabs. Button and tooltip at the bottom of the account rail that starts signing in to another account.
 #. Last tile in the account switcher grid, and the title of the step it opens, where another saved account is added by signing in or registering.
 #: src/features/app/components/BootstrapErrorScreen.tsx
+#: src/features/app/components/floating/UserAreaAccountSwitchMenu.tsx
 #: src/features/app/components/floating/UserAreaPopout.tsx
 #: src/features/auth/components/accounts/account_switcher_modal/AccountSwitcherAuthFlow.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -5090,7 +5091,7 @@ msgstr "Dodaj u favorite"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Add to Favorites button"
-msgstr ""
+msgstr "Gumb „Dodaj u favorite”"
 
 #. Desktop tabs. Tab menu item that opens a list of existing tab groups to move the tab into.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -5212,7 +5213,7 @@ msgstr "Dodano u oznake"
 #. Toast confirming a channel, DM or group DM was added to the Favorite channels list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Added to Favorite channels"
-msgstr ""
+msgstr "Dodano u omiljene kanale"
 
 #. Toast shown after adding something to Favorites. Followed by an Open action.
 #: src/features/favorites/commands/FavoriteItemCommands.tsx
@@ -7962,7 +7963,7 @@ msgstr "Oznaka"
 #. Shown under "No bookmarks yet" on the empty Bookmarks page.
 #: src/features/favorites/components/BookmarkMessages.ts
 msgid "Bookmark a message to find it here later."
-msgstr ""
+msgstr "Dodajte poruku u oznake da biste je kasnije pronašli ovdje."
 
 #. Generic action label that saves a message to the bookmarks list.
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
@@ -7976,7 +7977,7 @@ msgstr "Dodaj poruku u oznake"
 #. When a message was bookmarked. {date} is a date such as 9 Dec 2026.
 #: src/features/favorites/components/BookmarkMessages.ts
 msgid "Bookmarked {date}"
-msgstr ""
+msgstr "Dodano u oznake {date}"
 
 #. Short label in the buttons tab. Keep it concise.
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabButtonsTab.tsx
@@ -8731,7 +8732,7 @@ msgstr "Poništi zakazanu promjenu"
 #: src/features/desktop_tabs/components/PendingSignInCancel.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Cancel sign-in"
-msgstr ""
+msgstr "Otkaži prijavu"
 
 #. Billing button that starts subscription cancellation.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -10562,7 +10563,7 @@ msgstr "Zatvori prozor"
 #. Desktop tabs. Tab menu item that closes every other tab except pinned tabs.
 #: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
 msgid "Close other tabs"
-msgstr ""
+msgstr "Zatvori ostale kartice"
 
 #. Desktop tabs. Button on a tab that closes it.
 #. Desktop tabs. Menu item in the split view pane menu that closes the tab shown in that pane.
@@ -10575,12 +10576,12 @@ msgstr ""
 #: src/features/input/state/InputKeybind.ts
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Close tab"
-msgstr ""
+msgstr "Zatvori karticu"
 
 #. Desktop tabs. Tab menu item that closes the tabs after this one except pinned tabs.
 #: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
 msgid "Close tabs to the right"
-msgstr ""
+msgstr "Zatvori kartice s desne strane"
 
 #. Body of the close confirmation alert for a group DM. Reassures that the DM can be reopened.
 #: src/features/channel/components/direct_message/useDMListItemHandlers.tsx
@@ -13511,7 +13512,7 @@ msgstr "Stvaranje emojija i naljepnica"
 #. Accessible label for the form that creates a category in the Favorite channels list.
 #: src/features/expressions/components/modals/CreateFavoriteCategoryModal.tsx
 msgid "Create Favorite channels category form"
-msgstr ""
+msgstr "Obrazac za stvaranje kategorije omiljenih kanala"
 
 #. Accessible label for the create-from-template form element. Used by assistive tech only.
 #: src/features/guild/components/modals/add_guild_modal/shared.ts
@@ -16764,7 +16765,7 @@ msgstr "uređeno"
 #. Shown on a bookmarked message when the original was edited after the bookmark was made. The bookmark keeps the old text.
 #: src/features/favorites/components/BookmarkMessages.ts
 msgid "Edited after you bookmarked it"
-msgstr ""
+msgstr "Uređeno nakon dodavanja u oznake"
 
 #. Activity log detail row under a forum channel whose post tag was renamed or changed. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. {name} is the new tag name in bold.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogForumPresentation.ts
@@ -18652,7 +18653,7 @@ msgstr "Favoriti"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
 msgid "Favorites autocomplete"
-msgstr ""
+msgstr "Automatsko dovršavanje favorita"
 
 #. Tooltip and accessible label of the menu button next to the Favorites search box.
 #: src/features/favorites/components/FavoritesMessages.ts
@@ -19037,7 +19038,7 @@ msgstr "Fluxer ne može pročitati ovu mapu."
 #. Description of the switch that keeps copies of favorites on this computer.
 #: src/features/favorites/components/FavoritesSettings.tsx
 msgid "Fluxer copies every favorite into a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from its copy in that folder."
-msgstr ""
+msgstr "Fluxer kopira svaki favorit u mapu koju odaberete i ažurira mapu kad dodajete ili uklanjate favorite. Ako izvorna datoteka favorita više nije dostupna, možete je vratiti iz njezine kopije u toj mapi."
 
 #. Problem shown at the top of the quick CSS editor when the whole sheet was left out.
 #: src/features/theme_settings/editor/CssLint.ts
@@ -20527,7 +20528,7 @@ msgstr "Idi na šestu zajednicu"
 #. Keyboard shortcut label for desktop tabs. {number} is the tab position from 1 to 9.
 #: src/features/input/state/InputKeybind.ts
 msgid "Go to tab {number}"
-msgstr ""
+msgstr "Idi na karticu {number}"
 
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
@@ -20996,6 +20997,7 @@ msgid "Hide {productName} button"
 msgstr "Sakrij gumb {productName}"
 
 #. Desktop tabs. Menu item that hides the bar of signed-in accounts on the left edge of the window.
+#: src/features/app/components/floating/UserAreaAccountSwitchMenu.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Hide account bar"
 msgstr "Sakrij traku računa"
@@ -21052,7 +21054,7 @@ msgstr "Sakrij bilješke o isteku"
 #. Action label that hides the Favorite channels list and its buttons and menu items everywhere in the app.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Hide Favorite channels"
-msgstr ""
+msgstr "Sakrij omiljene kanale"
 
 #. Button in the forum header that collapses the post guidelines.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -21980,7 +21982,7 @@ msgstr "U pozivu"
 #. Desktop tabs. Third tooltip line on the account rail. {duration} is a timer such as 4:05 or 1:02:30.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "In a call for {duration}"
-msgstr ""
+msgstr "U pozivu {duration}"
 
 #. Tooltip on the anonymous poll icon in a small group, when the vote counts are shown while the poll is open. Others could work out how you voted from which count went up.
 #: src/features/messaging/components/poll/PollPrivacyLine.tsx
@@ -23271,7 +23273,7 @@ msgstr "Neka Neko miruje"
 #. Button label in a popped-out voice window titlebar that keeps the window above other windows.
 #: src/features/ui/popout_window/PopoutTitlebar.tsx
 msgid "Keep on top"
-msgstr ""
+msgstr "Zadrži na vrhu"
 
 #. Button that closes the dialog that withdraws from one Operator Pass, without withdrawing.
 #: src/features/premium/components/operator_pass/OperatorPassWithdrawModal.tsx
@@ -23643,7 +23645,7 @@ msgstr "Napusti tiho"
 #. Desktop tabs. Title of the dialog shown before unloading or signing out of the account that is in a call.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Leave the call?"
-msgstr ""
+msgstr "Napustiti poziv?"
 
 #. Button for a stage speaker that moves them back to the audience and turns off their camera and screen share. They stay connected and keep listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -25492,7 +25494,7 @@ msgstr "Samo spominjanja"
 #. Desktop tabs. Part of the accessible name of an account on the rail, read after the account name. {count} is a number. Plural forms are not available here, so keep the number after a colon.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Mentions: {count}"
-msgstr ""
+msgstr "Spominjanja: {count}"
 
 #: src/features/input/utils/KeybindUtils.ts
 msgctxt "keyboard-key-name"
@@ -26638,7 +26640,7 @@ msgstr "Isključi zvuk ulaska"
 #. Action label that mutes notifications for every channel in the Favorite channels list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Mute Favorite channels"
-msgstr ""
+msgstr "Isključi obavijesti za omiljene kanale"
 
 #. Settings search entry label. Names the settings search entry in the settings UI.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -27207,7 +27209,7 @@ msgstr "Nove postavke ostaju ovdje 30 dana."
 #. Desktop tabs. Button after the last tab that opens a new tab.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
 msgid "New tab"
-msgstr ""
+msgstr "Nova kartica"
 
 #. Accessible name of the menu that chooses what a new desktop tab shows when it opens.
 #. Settings entry label for choosing what a new desktop tab shows when it opens.
@@ -27261,7 +27263,7 @@ msgstr "Sljedeći privitak"
 #. Keyboard shortcut label for desktop tabs. Moves to the next tab.
 #: src/features/input/state/InputKeybind.ts
 msgid "Next tab"
-msgstr ""
+msgstr "Sljedeća kartica"
 
 #. Security settings: second paragraph of the confirmation modal for turning on passkey-based two-factor authentication. The button below it opens the passkey prompt of the browser or device.
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
@@ -27538,7 +27540,7 @@ msgstr "Nema omiljenih GIF-ova usluge {gifProviderName}"
 #. Empty state shown in the Favorite channels list when nothing has been added to it yet.
 #: src/features/app/components/layout/FavoritesChannelListContent.tsx
 msgid "No favorite channels yet"
-msgstr ""
+msgstr "Još nema omiljenih kanala"
 
 #. Empty-state text in the channel and chat gif picker view.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
@@ -27616,6 +27618,11 @@ msgstr "Nema izrađenih pozivnica"
 #: src/features/input/components/KeybindRecorder.tsx
 msgid "No keybind set"
 msgstr "Prečac nije postavljen"
+
+#. Shown in the keyboard shortcuts cheatsheet when no shortcut matches the search.
+#: src/features/input/components/modals/KeyboardShortcutsCheatsheetModal.tsx
+msgid "No keybinds found"
+msgstr "Nema pronađenih prečaca"
 
 #: src/features/user/components/modals/tabs/keybinds_tab/DefaultKeybindsList.tsx
 msgid "No keybinds match that search."
@@ -28224,7 +28231,7 @@ msgstr "Niste na zidu."
 #. Desktop tabs. Third tooltip line for an account that is signed in but not loaded to save memory.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Not loaded"
-msgstr ""
+msgstr "Nije učitano"
 
 #. Button in the bar above the message box that hides the send gift question. The gift stays ready to send.
 #. Button that cancels a subscription billing change.
@@ -29289,7 +29296,7 @@ msgstr "Otvori sink događaja"
 #. Accessible label of the button in the Favorite channels header that opens its menu.
 #: src/features/app/components/layout/FavoritesGuildHeader.tsx
 msgid "Open Favorite channels menu"
-msgstr ""
+msgstr "Otvori izbornik omiljenih kanala"
 
 #. Shown next to the keyboard shortcut that opens the Favorites tab.
 #: src/features/favorites/components/FavoritesMessages.ts
@@ -29418,7 +29425,7 @@ msgstr "Ikona za otvaranje izbornika"
 #. Keyboard shortcut label for desktop tabs. Opens a new tab with the quick switcher.
 #: src/features/input/state/InputKeybind.ts
 msgid "Open new tab"
-msgstr ""
+msgstr "Otvori novu karticu"
 
 #. Button in the invite accept modal that switches to the signed-in account on another instance and opens the invite there, used when the account name is unknown. instanceName is a server or instance domain.
 #: src/features/invite/components/modals/InviteAcceptModal.tsx
@@ -30941,7 +30948,7 @@ msgstr "Prikvači ili otkvači bilo koju poruku."
 #. Keyboard shortcut label for desktop tabs. Pins or unpins the current tab.
 #: src/features/input/state/InputKeybind.ts
 msgid "Pin or unpin tab"
-msgstr ""
+msgstr "Prikvači ili otkvači karticu"
 
 #. Post menu action that pins a forum post to the top of the forum.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -30951,7 +30958,7 @@ msgstr "Prikvači objavu"
 #. Desktop tabs. Tab menu item that pins the tab so navigating away opens a new tab instead.
 #: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
 msgid "Pin tab"
-msgstr ""
+msgstr "Prikvači karticu"
 
 #. Body of the confirmation alert shown when pinning a message.
 #: src/features/channel/components/MessageActionUtils.tsx
@@ -30984,13 +30991,13 @@ msgstr "Ružičasta"
 #: src/features/channel/components/direct_message/DMListItem.tsx
 msgctxt "pinned DM"
 msgid "pinned"
-msgstr ""
+msgstr "prikvačena"
 
 #. Screen reader fragment for a pinned message. Lowercase because it appears inside a longer sentence.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgctxt "pinned message"
 msgid "pinned"
-msgstr ""
+msgstr "prikvačena"
 
 #. Label on a pinned forum post card.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -31621,7 +31628,7 @@ msgstr "Prethodni sat"
 #. Keyboard shortcut label for desktop tabs. Moves to the previous tab.
 #: src/features/input/state/InputKeybind.ts
 msgid "Previous tab"
-msgstr ""
+msgstr "Prethodna kartica"
 
 #. Label for the SHA-256 fingerprint of the instance certificate the person trusted before it changed.
 #: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
@@ -33334,7 +33341,7 @@ msgstr "Uklonjeno iz oznaka"
 #. Toast confirming a channel, DM or group DM was removed from the Favorite channels list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Removed from Favorite channels"
-msgstr ""
+msgstr "Uklonjeno iz omiljenih kanala"
 
 #. Toast shown after an item was removed from Favorites. Followed by an Undo action.
 #: src/features/favorites/commands/FavoriteItemCommands.tsx
@@ -34335,7 +34342,7 @@ msgstr "Dohvaćeni pretpregledi i obogaćeni ugrađeni sadržaj, ne prijenosi"
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 msgid "Restart"
-msgstr ""
+msgstr "Ponovno pokreni"
 
 #. Tray menu item that restarts the desktop app process.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -34364,7 +34371,7 @@ msgstr "Ponovno pokrenuti {productName}?"
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 msgid "Restart Fluxer?"
-msgstr ""
+msgstr "Ponovno pokrenuti Fluxer?"
 
 #. Button in the instance selector that restarts the desktop app after trusting a replacement certificate.
 #. Confirm button that restarts the desktop app.
@@ -34383,7 +34390,7 @@ msgstr "Ponovno pokreni za ažuriranje"
 #. Desktop tabs. Title of the dialog shown before applying an update while a call is active.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Restart to update?"
-msgstr ""
+msgstr "Ponovno pokrenuti radi ažuriranja?"
 
 #. Status line in the desktop update window right before the desktop app restarts to apply an update.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -35534,6 +35541,8 @@ msgid "Search is getting ready for this community. Trying again shortly..."
 msgstr "Pretraživanje za ovu zajednicu još se priprema. Uskoro ćemo pokušati ponovno…"
 
 #. Button or menu action label in the keybinds tab. Keep it concise.
+#. Placeholder for the search field in the keyboard shortcuts cheatsheet. Filters by action or key.
+#: src/features/input/components/modals/KeyboardShortcutsCheatsheetModal.tsx
 #: src/features/user/components/modals/tabs/KeybindsTab.tsx
 msgid "Search keybinds"
 msgstr "Pretražite prečace"
@@ -37383,6 +37392,7 @@ msgid "Show accent color only, ignoring your global profile"
 msgstr "Prikaži samo boju naglaska, zanemarujući vaš globalni profil"
 
 #. Desktop tabs. Menu item that shows the bar of signed-in accounts on the left edge of the window again.
+#: src/features/app/components/floating/UserAreaAccountSwitchMenu.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Show account bar"
 msgstr "Prikaži traku računa"
@@ -37403,7 +37413,7 @@ msgstr "Prikaži aktivnost na drugim računima"
 #. Toggle label for showing the Add to Favorites button on images, GIFs and videos in messages.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
 msgid "Show Add to Favorites button on media"
-msgstr ""
+msgstr "Prikaži gumb „Dodaj u favorite” na medijima"
 
 #. Button on the stage card at the top of the channel list right after you hid it. Brings the card back. The card closes on your next click elsewhere.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -37564,12 +37574,12 @@ msgstr "Prikaži reakcije emojijima na porukama"
 #. Toggle label and settings search entry for showing the Favorite channels list in the community list and its buttons and menu items.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Show Favorite channels"
-msgstr ""
+msgstr "Prikaži omiljene kanale"
 
 #. Settings search entry description. One-line summary of what the setting controls.
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
 msgid "Show Favorite channels in the community list and menus"
-msgstr ""
+msgstr "Prikaži omiljene kanale na popisu zajednica i u izbornicima"
 
 #. Switch that shows the Favorites button next to the message box.
 #. Switch that shows the Favorites button next to the message box.
@@ -38180,7 +38190,7 @@ msgstr "Odjaviti se s računa {displayName}?"
 #. Desktop tabs. Sign out confirmation title. {host} is the instance host such as fluxer.com.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Sign out of {username} on {host}?"
-msgstr ""
+msgstr "Odjaviti se s računa {username} na {host}?"
 
 #. Button under the saved account list, and in the account switcher while managing accounts, that signs out every saved account whose session has expired, except the account in use. Only shown when two or more of those sessions have expired.
 #: src/features/auth/components/accounts/account_switcher_modal/AccountPickerShared.ts
@@ -39282,12 +39292,12 @@ msgstr "Zvijezda"
 #. Emoji context menu action that stars the emoji so it shows under Starred at the top of the emoji picker.
 #: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
 msgid "Star emoji"
-msgstr ""
+msgstr "Označi emoji zvjezdicom"
 
 #. Sticker context menu action that stars the sticker so it shows under Starred at the top of the sticker picker.
 #: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
 msgid "Star sticker"
-msgstr ""
+msgstr "Označi naljepnicu zvjezdicom"
 
 #. Heading of the section at the top of the emoji picker that shows the emoji someone starred.
 #. Heading of the section at the top of the sticker picker that shows the stickers someone starred.
@@ -39295,7 +39305,7 @@ msgstr ""
 #: src/features/channel/components/sticker_picker/hooks/useVirtualRows.ts
 msgctxt "expression picker section"
 msgid "Starred"
-msgstr ""
+msgstr "Označeno zvjezdicom"
 
 #: src/features/user/components/modals/EmailChangeModal.tsx
 #: src/features/user/components/modals/PasswordChangeModal.tsx
@@ -39765,7 +39775,7 @@ msgstr "Prestati skrivati utišane kanale po zadanim postavkama?"
 #. Button label in a popped-out voice window titlebar that stops keeping the window above other windows.
 #: src/features/ui/popout_window/PopoutTitlebar.tsx
 msgid "Stop keeping on top"
-msgstr ""
+msgstr "Prestani zadržavati na vrhu"
 
 #. Menu action on a sent gift in the gift inventory. The link stops working and the gift goes back to ready to send.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
@@ -39914,7 +39924,7 @@ msgstr "Članu je onemogućeno slušanje drugih u ovoj zajednici"
 #. Desktop tabs. Part of the accessible name of an account on the rail whose window part crashed.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Stopped working"
-msgstr ""
+msgstr "Prestao raditi"
 
 #. Description for the echo cancellation toggle in the custom voice processing settings.
 #: src/features/voice/components/voice_connection_status/AudioProcessingModal.tsx
@@ -40236,12 +40246,12 @@ msgstr "Prebacujte se između globalnog profila i profila za pojedine zajednice"
 #. Desktop tabs. Confirm button that leaves the other account call and joins this one.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Switch call"
-msgstr ""
+msgstr "Promijeni poziv"
 
 #. Desktop tabs. Title of the dialog shown when joining a call while another signed-in account is already in a call.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Switch calls?"
-msgstr ""
+msgstr "Promijeniti poziv?"
 
 #. Short label in the authentication new device monitoring. Keep the tone plain and specific.
 #: src/features/auth/state/NewDeviceMonitoring.tsx
@@ -40626,7 +40636,7 @@ msgstr "Tipka Tab uvlači redak. Za izlazak iz uređivača tipkovnicom pritisnit
 #. Desktop tabs. Button on a pinned tab that opens its menu with pin and close actions.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
 msgid "Tab options"
-msgstr ""
+msgstr "Opcije kartice"
 
 #. Setting in "Editor settings" of the quick CSS editor. How many spaces wide one level of indentation is.
 #: src/features/theme_settings/components/QuickCssEditorSettings.tsx
@@ -41844,7 +41854,7 @@ msgstr "Ovaj račun"
 #. Desktop tabs. Shown when signing in again inside an account with credentials for a different account. {displayName} is the name of the account this tab belongs to.
 #: src/features/desktop_tabs/state/DesktopTabsCommands.ts
 msgid "This account belongs to {displayName}. Sign in with that account, or use Add an account for a different one."
-msgstr ""
+msgstr "Ovaj račun pripada korisniku {displayName}. Prijavite se tim računom ili za drugi račun upotrijebite „Dodaj račun”."
 
 #. Body of the block-user error modal when the target is a system account that cannot be blocked.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
@@ -41899,7 +41909,7 @@ msgstr "Ovaj račun ili mreža koju koristite ima zabranu pristupa zajednici {la
 #. Desktop tabs. Title shown in place of an account whose window part crashed.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "This account stopped working"
-msgstr ""
+msgstr "Ovaj je račun prestao raditi"
 
 #. Shown in the inbox under another signed-in account when that account filters out @everyone, role or community mentions that this inbox would show.
 #: src/features/messaging/components/popouts/inbox/OtherAccountsInboxSection.tsx
@@ -42416,7 +42426,7 @@ msgstr "Ovaj je kod za prijenos istekao. Generirajte novi za nastavak."
 
 #: src/features/messaging/commands/FavoritesCommands.tsx
 msgid "This hides the Favorite channels list and its buttons and menu items everywhere. Your favorite channels aren't removed, and you can turn this back on in <0>{favoritesSettingsPath}</0>."
-msgstr ""
+msgstr "Time se popis omiljenih kanala te povezani gumbi i stavke izbornika skrivaju svugdje u aplikaciji. Vaši omiljeni kanali neće biti uklonjeni, a ovo možete ponovno uključiti u <0>{favoritesSettingsPath}</0>."
 
 #. Error on a branding image field in the setup wizard when the image was uploaded but loading it from the server failed. "Continue" is the label of the button that saves the step.
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
@@ -44886,7 +44896,7 @@ msgstr "Prekini vezu"
 #. Desktop tabs. Account rail menu item that frees memory by closing the account until it is opened again.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Unload"
-msgstr ""
+msgstr "Ukloni iz memorije"
 
 #: src/features/channel/components/EmojiPicker.tsx
 #: src/features/channel/components/MobileEmojiPicker.tsx
@@ -45006,7 +45016,7 @@ msgstr "Uključi obavijesti za izravne poruke"
 #. Action label that unmutes notifications for every channel in the Favorite channels list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Unmute Favorite channels"
-msgstr ""
+msgstr "Uključi obavijesti za omiljene kanale"
 
 #. Short label in the app layout user area.
 #. Tray menu item shown while in a voice call. Unmutes the local microphone.
@@ -45091,7 +45101,7 @@ msgstr "Otkvači objavu"
 #. Desktop tabs. Tab menu item that unpins a pinned tab.
 #: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
 msgid "Unpin tab"
-msgstr ""
+msgstr "Otkvači karticu"
 
 #. Body of the confirmation alert shown when unpinning a message.
 #: src/features/channel/components/MessageActionUtils.tsx
@@ -45216,12 +45226,12 @@ msgstr "Nespremljene promjene"
 #. Emoji context menu action that unstars the emoji so it no longer shows under Starred at the top of the emoji picker.
 #: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
 msgid "Unstar emoji"
-msgstr ""
+msgstr "Ukloni zvjezdicu s emojija"
 
 #. Sticker context menu action that unstars the sticker so it no longer shows under Starred at the top of the sticker picker.
 #: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
 msgid "Unstar sticker"
-msgstr ""
+msgstr "Ukloni zvjezdicu s naljepnice"
 
 #. Error modal body shown when an entrance sound upload has an unsupported audio format.
 #: src/features/user/components/modals/tabs/hooks/useEntranceSound.ts
@@ -47842,7 +47852,7 @@ msgstr "Dobro došli u <0>{displayName}</0>. Dodajte prijatelje kako biste pokre
 
 #: src/features/expressions/components/FavoritesWelcomeSection.tsx
 msgid "Welcome to Favorite channels"
-msgstr ""
+msgstr "Dobro došli u omiljene kanale"
 
 #. Randomly selected welcome message that appears as a system message when a user joins a community. Plural placeholder is the new member username. Tone is friendly and warm; keep variety across these strings.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
@@ -48633,7 +48643,7 @@ msgstr "Ovo možete promijeniti u bilo kojem trenutku u postavkama privatnosti, 
 #. Note under the setup wizard choice of whether usernames are unique. An admin can change it later.
 #: src/features/app/components/setup/SetupIdentitySteps.tsx
 msgid "You can change this later in the admin panel."
-msgstr ""
+msgstr "To možete kasnije promijeniti na administratorskoj ploči."
 
 #. Line after a successful Operator Pass purchase. The linked text opens the Operator Pass tab in the user settings, where the person can change how they show on the Operators' wall and the welcome in #operators. The Operators' wall is the list of Operators on the homepage. Keep #operators as is, it is a channel name. {OPERATOR_PASS_NAME} is a product name and stays untranslated.
 #: src/features/premium/components/operator_pass/checkout/CheckoutDoneStage.tsx
@@ -48678,12 +48688,12 @@ msgstr "Možeš imati najviše {count} odjeljaka."
 #. Desktop tabs. Tooltip on the disabled new tab button when 9 tabs are open.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
 msgid "You can have up to 9 tabs open"
-msgstr ""
+msgstr "Možete imati najviše 9 otvorenih kartica"
 
 #. Desktop tabs. Toast shown when opening a tab while 9 tabs are already open.
 #: src/features/desktop_tabs/state/DesktopTabsCommands.ts
 msgid "You can have up to 9 tabs open. Close one to open another."
-msgstr ""
+msgstr "Možete imati najviše 9 otvorenih kartica. Zatvorite jednu da biste otvorili drugu."
 
 #. Shown to listeners on a stage that has not started yet, above the Join button.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -49246,7 +49256,7 @@ msgstr "Odmah gubite sve pogodnosti {PREMIUM_PRODUCT_NAME} i vaša se povijest p
 #. Shown on a bookmark when the person no longer has access to the bookmarked message, with an option to remove the bookmark.
 #: src/features/app/components/shared/SavedMessageMissingCard.tsx
 msgid "You lost access to this bookmarked message. Remove the bookmark?"
-msgstr ""
+msgstr "Više nemate pristup ovoj poruci iz oznaka. Ukloniti oznaku?"
 
 #: src/features/channel/components/CallMessage.tsx
 msgid "You missed a call from <0/> that lasted {durationText}."
@@ -49491,7 +49501,7 @@ msgstr "Već ste prijatelji s ovim korisnikom."
 #. Desktop tabs. Toast shown in the existing account when someone signs in to it again with Add an account.
 #: src/features/desktop_tabs/state/DesktopTabsCommands.ts
 msgid "You're already signed in to this account."
-msgstr ""
+msgstr "Već ste prijavljeni u ovaj račun."
 
 #. Modal title shown when a lifetime Visionary tier user tries to start a recurring Plutonium subscription.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx
@@ -49580,12 +49590,12 @@ msgstr "Tu ste, {username}! Drago nam je što ste s nama."
 #. Desktop tabs. Body of the switch calls dialog when the current call has no channel name. {username} is the other account, {host} is its instance host such as fluxer.com.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "You're in a call as {username} on {host}. Joining this one will leave that call."
-msgstr ""
+msgstr "U pozivu ste kao {username} na {host}. Pridruživanjem ovom pozivu napustit ćete onaj prethodni."
 
 #. Desktop tabs. Body of the switch calls dialog. {channel} is the channel name of the current call, {username} is the other account, {host} is its instance host such as fluxer.com.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "You're in a call in {channel} as {username} on {host}. Joining this one will leave that call."
-msgstr ""
+msgstr "U pozivu ste u kanalu {channel} kao {username} na {host}. Pridruživanjem ovom pozivu napustit ćete onaj prethodni."
 
 #: src/features/invite/components/modals/InvitePagePreviewModal.tsx
 msgid "You're in preview mode"
@@ -49923,7 +49933,7 @@ msgstr "Vaš preglednik zahtijeva interakciju korisnika prije nego što se zvuk 
 #. Desktop tabs. Body of the update dialog shown while a call is active.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Your call will end."
-msgstr ""
+msgstr "Vaš će poziv završiti."
 
 #. Line in the dialog where you pick who gets one of your Operator Passes. The certificate is the Operator certificate PDF with the name chosen at checkout, and passing the pass on does not change it.
 #: src/features/premium/components/operator_pass/OperatorPassPassItOnModal.tsx
@@ -50266,7 +50276,7 @@ msgstr "Vaše mogućnosti"
 #. Desktop tabs. Body shown in place of an account whose window part crashed.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Your other accounts are fine."
-msgstr ""
+msgstr "Vaši ostali računi rade normalno."
 
 #. Error after trying to pass on an Operator Pass when all your other passes are already offered to someone. A confirmation for passing on your last pass opens next.
 #: src/features/premium/components/operator_pass/OperatorPassPassItOnModal.tsx
@@ -50318,11 +50328,11 @@ msgstr "Vaša nadolazeća promjena naplate je otkazana."
 
 #: src/features/expressions/components/FavoritesWelcomeSection.tsx
 msgid "Your personal space for quick access to channels, DMs and group DMs you love. Select Add to Favorite channels on any channel or DM to add it here."
-msgstr ""
+msgstr "Vaš osobni prostor za brzi pristup omiljenim kanalima, izravnim porukama i grupnim izravnim porukama. Odaberite „Dodaj u omiljene kanale” na bilo kojem kanalu ili izravnoj poruci da biste ga dodali ovdje."
 
 #: src/features/expressions/components/FavoritesWelcomeSection.tsx
 msgid "Your personal space for quick access to the channels you love. Select Add to Favorite channels on any channel to add it here."
-msgstr ""
+msgstr "Vaš osobni prostor za brzi pristup kanalima koje volite. Odaberite „Dodaj u omiljene kanale” na bilo kojem kanalu da biste ga dodali ovdje."
 
 #: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelInfoHeader.tsx
 msgid "Your private space"
@@ -50505,7 +50515,7 @@ msgstr "Vaše korisničko ime dolazi od vašeg davatelja prijave."
 #. Hint under the username field on the sign-in form of an instance where usernames have tags.
 #: src/features/auth/flow/auth_login_core/AuthLoginEmailPasswordForm.tsx
 msgid "Your username, with the tag if it has one, like alex#4821"
-msgstr ""
+msgstr "Vaše korisničko ime, s oznakom ako je ima, npr. alex#4821"
 
 #. Success toast after removing a community vanity invite URL.
 #: src/features/guild/components/modals/guild_tabs/GuildVanityURLTab.tsx
