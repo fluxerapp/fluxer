@@ -31010,6 +31010,16 @@ msgstr "Épingler l’onglet"
 msgid "Pin this message to the channel for everyone to see."
 msgstr "Épingler ce message au salon pour que tout le monde puisse le voir."
 
+#. Emoji context menu action that pins the emoji to the Pinned section at the top of your emoji picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Pin to emoji picker"
+msgstr "Épingler dans le sélecteur d’emojis"
+
+#. Sticker context menu action that pins the sticker to the Pinned section at the top of your sticker picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Pin to sticker picker"
+msgstr "Épingler dans le sélecteur de stickers"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Voice stats field label (mobile voice lobby). Shows current latency in ms.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -31048,6 +31058,12 @@ msgstr "épinglé"
 #: src/features/forum/utils/ForumMessageDescriptors.ts
 msgid "Pinned"
 msgstr "Épinglé"
+
+#. Heading of the section at the top of the emoji and sticker pickers that holds the emojis and stickers you pinned there.
+#: src/features/channel/components/pickers/shared/PickerRows.ts
+msgctxt "picker section"
+msgid "Pinned"
+msgstr "Épinglés"
 
 #. Generic short toast / status label confirming a DM was pinned.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -39341,24 +39357,6 @@ msgstr "Curseur standard avec marqueurs"
 msgid "Star"
 msgstr "Étoile"
 
-#. Emoji context menu action that stars the emoji so it shows under Starred at the top of the emoji picker.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Star emoji"
-msgstr "Marquer l’emoji d’une étoile"
-
-#. Sticker context menu action that stars the sticker so it shows under Starred at the top of the sticker picker.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Star sticker"
-msgstr "Marquer le sticker d’une étoile"
-
-#. Heading of the section at the top of the emoji picker that shows the emoji someone starred.
-#. Heading of the section at the top of the sticker picker that shows the stickers someone starred.
-#: src/features/channel/components/emoji_picker/hooks/useVirtualRows.ts
-#: src/features/channel/components/sticker_picker/hooks/useVirtualRows.ts
-msgctxt "expression picker section"
-msgid "Starred"
-msgstr "Marqués d’une étoile"
-
 #: src/features/user/components/modals/EmailChangeModal.tsx
 #: src/features/user/components/modals/PasswordChangeModal.tsx
 msgid "Start"
@@ -45137,6 +45135,16 @@ msgstr "Désépingler"
 msgid "Unpin DM"
 msgstr "Désépingler la conversation privée"
 
+#. Emoji context menu action that removes the emoji from the Pinned section at the top of your emoji picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Unpin from emoji picker"
+msgstr "Désépingler du sélecteur d’emojis"
+
+#. Sticker context menu action that removes the sticker from the Pinned section at the top of your sticker picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Unpin from sticker picker"
+msgstr "Désépingler du sélecteur de stickers"
+
 #. Action label for removing a group DM from the pinned DM list.
 #: src/features/channel/utils/ChannelMessageDescriptors.ts
 msgid "Unpin group DM"
@@ -45281,16 +45289,6 @@ msgstr "Non lus"
 #: src/features/theme_settings/components/QuickCssFiles.tsx
 msgid "Unsaved changes"
 msgstr "Modifications non enregistrées"
-
-#. Emoji context menu action that unstars the emoji so it no longer shows under Starred at the top of the emoji picker.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Unstar emoji"
-msgstr "Retirer l’étoile de l’emoji"
-
-#. Sticker context menu action that unstars the sticker so it no longer shows under Starred at the top of the sticker picker.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Unstar sticker"
-msgstr "Retirer l’étoile du sticker"
 
 #. Error modal body shown when an entrance sound upload has an unsupported audio format.
 #: src/features/user/components/modals/tabs/hooks/useEntranceSound.ts

@@ -26,6 +26,7 @@ import Permission from '@app/features/permissions/state/Permission';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {isApplePlatform} from '@app/features/platform/utils/PlatformHelpers';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
+import {FavoriteIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
 import {copyMediaLinkToClipboard} from '@app/features/ui/action_menu/items/MediaMenuData';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
@@ -44,7 +45,6 @@ import {
 	LinkIcon,
 	PaperPlaneRightIcon,
 	PencilSimpleIcon,
-	StarIcon,
 	TagIcon,
 	TrashIcon,
 	UploadSimpleIcon,
@@ -275,13 +275,7 @@ export const FavoriteToggleMenuItem = observer(
 		if (!target) return null;
 		return (
 			<MenuItem
-				icon={
-					<StarIcon
-						weight={favorite.isFavorited ? 'fill' : 'bold'}
-						size={remFromPx(20)}
-						data-flx="favorites.favorite-toggle-menu-item.icon"
-					/>
-				}
+				icon={<FavoriteIcon size={20} data-flx="favorites.favorite-toggle-menu-item.icon" />}
 				onClick={() => {
 					favorite.toggle();
 					onClose();

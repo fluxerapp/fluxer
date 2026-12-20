@@ -31010,6 +31010,16 @@ msgstr "Tab anpinnen"
 msgid "Pin this message to the channel for everyone to see."
 msgstr "Diese Nachricht für alle sichtbar im Kanal anpinnen."
 
+#. Emoji context menu action that pins the emoji to the Pinned section at the top of your emoji picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Pin to emoji picker"
+msgstr "In der Emoji-Auswahl anpinnen"
+
+#. Sticker context menu action that pins the sticker to the Pinned section at the top of your sticker picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Pin to sticker picker"
+msgstr "In der Sticker-Auswahl anpinnen"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Voice stats field label (mobile voice lobby). Shows current latency in ms.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -31046,6 +31056,12 @@ msgstr "angepinnt"
 
 #. Label on a pinned forum post card.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
+msgid "Pinned"
+msgstr "Angepinnt"
+
+#. Heading of the section at the top of the emoji and sticker pickers that holds the emojis and stickers you pinned there.
+#: src/features/channel/components/pickers/shared/PickerRows.ts
+msgctxt "picker section"
 msgid "Pinned"
 msgstr "Angepinnt"
 
@@ -39341,24 +39357,6 @@ msgstr "Standard-Schieberegler mit Markierungen"
 msgid "Star"
 msgstr "Stern"
 
-#. Emoji context menu action that stars the emoji so it shows under Starred at the top of the emoji picker.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Star emoji"
-msgstr "Emoji mit Stern markieren"
-
-#. Sticker context menu action that stars the sticker so it shows under Starred at the top of the sticker picker.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Star sticker"
-msgstr "Sticker mit Stern markieren"
-
-#. Heading of the section at the top of the emoji picker that shows the emoji someone starred.
-#. Heading of the section at the top of the sticker picker that shows the stickers someone starred.
-#: src/features/channel/components/emoji_picker/hooks/useVirtualRows.ts
-#: src/features/channel/components/sticker_picker/hooks/useVirtualRows.ts
-msgctxt "expression picker section"
-msgid "Starred"
-msgstr "Mit Stern markiert"
-
 #: src/features/user/components/modals/EmailChangeModal.tsx
 #: src/features/user/components/modals/PasswordChangeModal.tsx
 msgid "Start"
@@ -45137,6 +45135,16 @@ msgstr "Nicht mehr anpinnen"
 msgid "Unpin DM"
 msgstr "DM nicht mehr anpinnen"
 
+#. Emoji context menu action that removes the emoji from the Pinned section at the top of your emoji picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Unpin from emoji picker"
+msgstr "In der Emoji-Auswahl nicht mehr anpinnen"
+
+#. Sticker context menu action that removes the sticker from the Pinned section at the top of your sticker picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Unpin from sticker picker"
+msgstr "In der Sticker-Auswahl nicht mehr anpinnen"
+
 #. Action label for removing a group DM from the pinned DM list.
 #: src/features/channel/utils/ChannelMessageDescriptors.ts
 msgid "Unpin group DM"
@@ -45281,16 +45289,6 @@ msgstr "Ungelesene"
 #: src/features/theme_settings/components/QuickCssFiles.tsx
 msgid "Unsaved changes"
 msgstr "Ungespeicherte Änderungen"
-
-#. Emoji context menu action that unstars the emoji so it no longer shows under Starred at the top of the emoji picker.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Unstar emoji"
-msgstr "Sternmarkierung vom Emoji entfernen"
-
-#. Sticker context menu action that unstars the sticker so it no longer shows under Starred at the top of the sticker picker.
-#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Unstar sticker"
-msgstr "Sternmarkierung vom Sticker entfernen"
 
 #. Error modal body shown when an entrance sound upload has an unsupported audio format.
 #: src/features/user/components/modals/tabs/hooks/useEntranceSound.ts

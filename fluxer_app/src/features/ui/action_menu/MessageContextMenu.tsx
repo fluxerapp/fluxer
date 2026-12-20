@@ -111,7 +111,6 @@ interface MessageContextMenuProps {
 	attachmentExtraContent?: React.ReactNode;
 	inlineMediaItems?: React.ReactNode;
 	inlineStickerOrEmojiItems?: React.ReactNode;
-	stickerFavorite?: {url: string; name: string} | null;
 	hideReply?: boolean;
 }
 
@@ -299,7 +298,6 @@ export const MessageContextMenu: React.FC<MessageContextMenuProps> = observer(
 		attachmentExtraContent,
 		inlineMediaItems,
 		inlineStickerOrEmojiItems,
-		stickerFavorite,
 		hideReply,
 	}) => {
 		const {i18n} = useLingui();
@@ -818,29 +816,7 @@ export const MessageContextMenu: React.FC<MessageContextMenuProps> = observer(
 			<>
 				{!hasSelectionGroup && renderReactionsHeader()}
 				{renderMediaInlineGroups()}
-				{inlineStickerOrEmojiItems && (
-					<>
-						{stickerFavorite && (
-							<MenuGroup data-flx="ui.action-menu.message-context-menu.sticker-favorite-group">
-								<FavoriteToggleMenuItem
-									target={embedFavoriteTarget({
-										channelId: message.channelId,
-										messageId: message.id,
-										kind: 'sticker',
-										kindHint: 'sticker',
-										url: stickerFavorite.url,
-										name: stickerFavorite.name,
-										isGifv: false,
-										contentType: 'image/webp',
-									})}
-									onClose={onClose}
-									data-flx="ui.action-menu.message-context-menu.sticker-favorite"
-								/>
-							</MenuGroup>
-						)}
-						{inlineStickerOrEmojiItems}
-					</>
-				)}
+				{inlineStickerOrEmojiItems}
 				{hasSelectionGroup && (
 					<SelectedTextMenuItems
 						selectionText={selectionText}

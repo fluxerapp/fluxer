@@ -3,6 +3,14 @@
 import GuildList from '@app/features/guild/state/GuildList';
 import Guilds from '@app/features/guild/state/Guilds';
 import SelectedGuild from '@app/features/navigation/state/SelectedGuild';
+import {msg} from '@lingui/core/macro';
+
+export const PINNED_DESCRIPTOR = msg({
+	message: 'Pinned',
+	context: 'picker section',
+	comment:
+		'Heading of the section at the top of the emoji and sticker pickers that holds the emojis and stickers you pinned there.',
+});
 export const EMPTY_PICKER_MAP: ReadonlyMap<string, unknown> = new Map();
 export interface PickerHeaderRow {
 	type: 'header';

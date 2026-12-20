@@ -24,8 +24,8 @@ import {
 	ChangeNicknameIcon,
 	CopyLinkIcon,
 	DeleteIcon,
+	FavoriteIcon,
 	OpenInCommunityIcon,
-	RemoveFromFavoritesIcon,
 } from '@app/features/ui/action_menu/ContextMenuIcons';
 import {
 	ChannelNotificationSettingsMenuItem,
@@ -276,9 +276,7 @@ export const FavoritesChannelContextMenu: React.FC<FavoritesChannelContextMenuPr
 				</MenuGroup>
 				<MenuGroup data-flx="ui.action-menu.favorites-channel-context-menu.menu-group--9">
 					<MenuItem
-						icon={
-							<RemoveFromFavoritesIcon data-flx="ui.action-menu.favorites-channel-context-menu.remove-from-favorites-icon" />
-						}
+						icon={<FavoriteIcon data-flx="ui.action-menu.favorites-channel-context-menu.remove-from-favorites-icon" />}
 						onClick={handleRemoveFromFavorites}
 						danger
 						data-flx="ui.action-menu.favorites-channel-context-menu.menu-item.remove-from-favorites--2"
