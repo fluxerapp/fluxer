@@ -305,8 +305,20 @@ func setMemoryLimit(jetStreamMemory int64) {
 	}
 }
 
+func raiseOpenFileLimit() error {
+	var lim syscall.Rlimit
+	if err := syscall.Getrlimit(syscall.RLIMIT_NOFILE, &lim); err != nil {
+		return err
+	}
+	lim.Cur = lim.Max
+	return syscall.Setrlimit(syscall.RLIMIT_NOFILE, &lim)
+}
+
 func runDaemon(args []string, out *logs.Output) (int, error) {
 	setMemoryLimit(0)
+	if err := raiseOpenFileLimit(); err != nil {
+		out.Logf(logs.PrioWarning, "raise the open file limit for the children: %v", err)
+	}
 	fs := flag.NewFlagSet("run", flag.ContinueOnError)
 	cf := addConfigFlags(fs)
 	cf.daemon = true

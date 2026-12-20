@@ -65,6 +65,7 @@ type SingleSpec struct {
 	SecurityOpt  []string
 	GroupAdd     []string
 	ExtraHosts   []string
+	OpenFiles    int64
 	Network      string
 	Address      string
 	Aliases      []string
@@ -172,6 +173,9 @@ func createOptions(s SingleSpec) (client.ContainerCreateOptions, error) {
 		cfg.AttachStdout, cfg.AttachStderr = true, true
 	}
 	hc := &container.HostConfig{Sysctls: s.Sysctls, Binds: s.Binds, Tmpfs: s.Tmpfs, CapDrop: s.CapDrop, CapAdd: s.CapAdd, SecurityOpt: s.SecurityOpt, GroupAdd: s.GroupAdd, ExtraHosts: s.ExtraHosts}
+	if s.OpenFiles > 0 {
+		hc.Ulimits = []*container.Ulimit{{Name: "nofile", Soft: s.OpenFiles, Hard: s.OpenFiles}}
+	}
 	var nc *network.NetworkingConfig
 	switch {
 	case s.HostNetwork:
