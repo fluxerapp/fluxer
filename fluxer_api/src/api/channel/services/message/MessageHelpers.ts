@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {AttachmentDecayPayload} from '@app/api/attachment/AttachmentDecayService';
-import type {AttachmentID, ChannelID, MessageID} from '@app/api/BrandedTypes';
+import type {AttachmentID, ChannelID, MessageID, UserID} from '@app/api/BrandedTypes';
 import {createAttachmentID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
@@ -12,7 +12,7 @@ import type {
 	MessageEmbed,
 	MessageEmbedMedia,
 } from '@app/api/database/types/MessageTypes';
-import {noteFavoriteSourcesGone} from '@app/api/favorites/FavoritesJobs';
+import {keepOwnFavoritesBeforeDelete, noteFavoriteSourcesGone} from '@app/api/favorites/FavoritesJobs';
 import type {IPurgeQueue} from '@app/api/infrastructure/CachePurgeQueue';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
 import {type IStorageService, isStorageObjectMissing} from '@app/api/infrastructure/IStorageService';
@@ -434,6 +434,7 @@ export async function purgeMessageAttachments(
 	message: Message,
 	storageService: IStorageService,
 	purgeQueue: IPurgeQueue,
+	keepFavoritesOf: UserID | null = null,
 ): Promise<void> {
 	if (isCrosspostCopy(message)) {
 		return;
@@ -455,6 +456,7 @@ export async function purgeMessageAttachments(
 		cdnKeys.add(embedKey);
 		cdnUrls.push(`${Config.endpoints.media}/${embedKey}`);
 	}
+	if (keepFavoritesOf !== null && cdnKeys.size > 0) await keepOwnFavoritesBeforeDelete(keepFavoritesOf, cdnKeys);
 	await Promise.all([...cdnKeys].map((cdnKey) => storageService.deleteObject(Config.s3.buckets.cdn, cdnKey)));
 	if (cdnUrls.length > 0) {
 		await purgeQueue.addUrls(cdnUrls);

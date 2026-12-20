@@ -166,7 +166,7 @@ function entriesFor(i18n: I18n, item: FavoriteItem, actions: FavoriteItemActions
 			},
 		});
 	}
-	if (item.copyExpired && !FavoritesCopies.sendsFromLocalCopy(item)) {
+	if (FavoritesCopies.canUploadAgain(item)) {
 		entries.push({
 			key: 'upload-again',
 			group: 2,

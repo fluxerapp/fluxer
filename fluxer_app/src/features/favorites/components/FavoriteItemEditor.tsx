@@ -143,7 +143,7 @@ export const FavoriteItemEditor = observer(
 									{i18n._(JUMP_TO_MESSAGE_DESCRIPTOR)}
 								</Button>
 							)}
-							{item.copyExpired && !FavoritesCopies.sendsFromLocalCopy(item) && (
+							{FavoritesCopies.canUploadAgain(item) && (
 								<Button
 									variant="secondary"
 									small

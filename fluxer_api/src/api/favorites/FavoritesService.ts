@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import fs from 'node:fs';
 import {Readable} from 'node:stream';
 import type {ReadableStream as WebReadableStream} from 'node:stream/web';
 import {ownAttachmentLocation} from '@app/api/attachment/AttachmentPublicUrl';
@@ -40,6 +41,7 @@ import {
 	enqueueFavoritesSourceCheck,
 } from '@app/api/favorites/FavoritesJobs';
 import {
+	attachmentIdFromStorageKey,
 	bucketForItemId,
 	compareBigInt,
 	filenameFromUrl,
@@ -53,12 +55,13 @@ import {type FavoritesStateStore, stateToResponse} from '@app/api/favorites/Favo
 import {MessageMediaFinder} from '@app/api/favorites/MessageMediaFinder';
 import type {NatsGifProvider} from '@app/api/gif/NatsGifProvider';
 import type {IPurgeQueue} from '@app/api/infrastructure/CachePurgeQueue';
-import {contentModerationService} from '@app/api/infrastructure/ContentModerationService';
+import {contentModerationService, type ModerationContext} from '@app/api/infrastructure/ContentModerationService';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {IMediaService, MediaProxyMetadataResponse} from '@app/api/infrastructure/IMediaService';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
 import type {IUnfurlerService} from '@app/api/infrastructure/IUnfurlerService';
+import {hashFileSha256} from '@app/api/infrastructure/StorageObjectHelpers';
 import {isApiProxiedAttachments} from '@app/api/instance/AttachmentAccessMode';
 import {Logger} from '@app/api/Logger';
 import {resolveAttachmentMaxFileSize} from '@app/api/limits/AttachmentFileSizeLimit';
@@ -97,7 +100,9 @@ import {
 	attachmentStorageKeyFromUrl,
 	stripAttachmentSignature,
 } from '@pkgs/media_proxy_utils/src/AttachmentUrlSignature';
+import {isSupportedMediaContentType} from '@pkgs/mime_utils/src/ContentTypeUtils';
 import mime from 'mime';
+import {temporaryFile} from 'tempy';
 
 const EVENT_BATCH = 100;
 const RESYNC_THRESHOLD = 200;
@@ -797,23 +802,87 @@ export class FavoritesService {
 			await discard();
 			return null;
 		}
+		const moderation: ModerationContext = {
+			userId: user.id,
+			guildId: null,
+			channelId: null,
+			messageId: null,
+			surface: 'favorite_file',
+		};
 		try {
-			contentModerationService.scanSha256(metadata.content_hash, {
-				userId: user.id,
-				guildId: null,
-				channelId: null,
-				messageId: null,
-				surface: 'favorite_file',
-			});
+			contentModerationService.scanSha256(metadata.content_hash, moderation);
 		} catch (error) {
 			await discard();
 			throw error;
 		}
-		if (expectedHash !== null && metadata.content_hash !== expectedHash) {
+		if (expectedHash === null || metadata.content_hash === expectedHash) {
+			return {attachmentId, filename, key, metadata};
+		}
+		const stripped = await this.storeStrippedMatch(key, metadata.content_type, expectedHash, moderation).catch(
+			async (error) => {
+				if (!(error instanceof ContentBlockedError)) return null;
+				await discard();
+				throw error;
+			},
+		);
+		if (stripped === null) {
 			await discard();
 			return null;
 		}
-		return {attachmentId, filename, key, metadata};
+		return {attachmentId, filename, key, metadata: {...metadata, ...stripped}};
+	}
+
+	private async storeStrippedMatch(
+		key: string,
+		contentType: string,
+		expectedHash: string,
+		moderation: ModerationContext,
+	): Promise<Pick<MediaProxyMetadataResponse, 'content_hash' | 'content_type' | 'size'> | null> {
+		if (!isSupportedMediaContentType(contentType)) return null;
+		const bucket = Config.s3.buckets.cdn;
+		const strippedPath = temporaryFile();
+		try {
+			const stripped = await this.deps.media.stripObjectMetadata({bucket, key}, contentType, strippedPath);
+			if (!stripped) return null;
+			const [contentHash, {size}] = await Promise.all([hashFileSha256(strippedPath), fs.promises.stat(strippedPath)]);
+			if (contentHash !== expectedHash) return null;
+			contentModerationService.scanSha256(contentHash, moderation);
+			await this.deps.storage.uploadObjectFromFile({
+				bucket,
+				key,
+				filePath: strippedPath,
+				contentType: stripped.contentType,
+				contentLength: size,
+			});
+			return {content_hash: contentHash, content_type: stripped.contentType, size};
+		} finally {
+			await fs.promises.unlink(strippedPath).catch(() => undefined);
+		}
+	}
+
+	async keepOwnCopiesBeforeDelete(userId: UserID, storageKeys: Iterable<string>): Promise<void> {
+		const rows: Array<FavoriteItemRow> = [];
+		for (const key of new Set(storageKeys)) {
+			const raw = attachmentIdFromStorageKey(key);
+			if (raw === null) continue;
+			const attachmentId = createAttachmentID(raw);
+			for (const ref of await this.deps.repository.sourceRefs(attachmentId)) {
+				if (ref.user_id !== userId) continue;
+				const row = await this.deps.repository.getItem(userId, ref.item_id);
+				if (row !== null && referencedAttachmentId(row) === attachmentId) rows.push(row);
+			}
+		}
+		if (rows.length === 0) return;
+		const user = await this.deps.findUser(userId);
+		if (!user) return;
+		for (const row of rows) {
+			await this.keepCopy(user, row).catch((error) =>
+				Logger.warn(
+					{error, itemId: row.item_id.toString()},
+					'Failed to keep a favorite before its message was deleted',
+				),
+			);
+		}
 	}
 
 	async readableSourceKey(row: FavoriteItemRow): Promise<string | null> {

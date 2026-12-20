@@ -775,7 +775,8 @@ const FavoritesPicker = observer(({onClose}: FavoritesCollectionProps) => {
 		(item: FavoriteItem, shiftKey: boolean) => {
 			if (hintId !== null) dismissHint();
 			if (item.isUnavailable && !item.copyExpired) {
-				if (FavoritesCopies.canRestore(item)) void FavoritesCopies.restore(i18n, item);
+				if (FavoritesCopies.canUploadAgain(item)) void FavoritesCopies.uploadAgain(item);
+				else if (FavoritesCopies.canRestore(item)) void FavoritesCopies.restore(i18n, item);
 				return;
 			}
 			FavoritesCopies.sendItem(item, {shiftKey, onClose});
