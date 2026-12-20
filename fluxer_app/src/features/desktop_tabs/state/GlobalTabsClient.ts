@@ -145,7 +145,7 @@ function sendDescriptors(bridge: DesktopTabsAPI, batch: DesktopTabDescriptorBatc
 		heldDescriptors = batch;
 		return;
 	}
-	bridge.reportTabDescriptors?.(toJS(batch));
+	bridge.reportTabDescriptors?.(batch);
 	descriptorTimer = window.setTimeout(() => {
 		descriptorTimer = null;
 		const held = heldDescriptors;
@@ -173,7 +173,7 @@ export function startGlobalTabsClient(openQuickSwitcher: () => void): void {
 	reaction(
 		() => ({
 			revision: globalTabList.revision,
-			batch: {...describeTabs(globalTabList.tabs, namedRouteLabels(i18n)), splitArea: LocationSplit.area},
+			batch: {...describeTabs(globalTabList.tabs, namedRouteLabels(i18n)), splitArea: toJS(LocationSplit.area)},
 		}),
 		({batch}) => sendDescriptors(bridge, batch),
 		{equals: compareStructural, fireImmediately: true},
