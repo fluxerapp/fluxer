@@ -13,6 +13,7 @@ import {
 	DESKTOP_TAB_DESCRIPTOR_LIMITS,
 	DESKTOP_TABS_MAX_GLOBAL_TABS,
 	type DesktopStripAccount,
+	type DesktopStripAccountFocus,
 	type DesktopStripDescriptors,
 	type DesktopStripDownloadAction,
 	type DesktopStripLegacy,
@@ -79,8 +80,9 @@ function readStripShowRequest(value: unknown): DesktopStripShowRequest | null {
 	const tabId = readId(record.tabId);
 	const route = readRoute(record.route);
 	const split = readSplitPair(record.split);
-	if (accountRef === null || tabId === null || route === null || split === undefined) return null;
-	return {accountRef, tabId, route, split};
+	const focus = record.focus === undefined ? undefined : readCount(record.focus);
+	if (accountRef === null || tabId === null || route === null || split === undefined || focus === null) return null;
+	return focus === undefined ? {accountRef, tabId, route, split} : {accountRef, tabId, route, split, focus};
 }
 
 export function readTabRoute(value: unknown): DesktopTabsTabRoute | null {
@@ -340,8 +342,8 @@ export class TabStrip {
 		this.contents()?.send(DESKTOP_STRIP_CHANNELS.downloads, this.actions.downloads());
 	}
 
-	public accountFocused(accountRef: string): void {
-		this.contents()?.send(DESKTOP_STRIP_CHANNELS.accountFocused, accountRef);
+	public accountFocused(focus: DesktopStripAccountFocus): void {
+		this.contents()?.send(DESKTOP_STRIP_CHANNELS.accountFocused, focus);
 	}
 
 	public accountAdded(accountRef: string): void {

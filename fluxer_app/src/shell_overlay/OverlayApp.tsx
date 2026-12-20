@@ -215,6 +215,13 @@ export function OverlayApp({api}: {readonly api: DesktopOverlayAPI}) {
 	useLayoutEffect(() => {
 		if (menu !== null) document.documentElement.dataset.theme = menu.theme;
 	}, [menu]);
+	useEffect(() => {
+		if (menu !== null) return;
+		let frame = window.requestAnimationFrame(() => {
+			frame = window.requestAnimationFrame(() => api.cleared());
+		});
+		return () => window.cancelAnimationFrame(frame);
+	}, [api, menu]);
 	if (menu === null) return null;
 	return <OverlayMenu key={menu.menuId} menu={menu} api={api} data-flx="shell-overlay.overlay-app.overlay-menu" />;
 }

@@ -14,6 +14,7 @@ const log = createChildLogger('ShellOverlay');
 
 const OVERLAY_PARTITION = 'fluxer-shell-overlay';
 const OVERLAY_SHOWN_TIMEOUT_MS = 2000;
+const OVERLAY_CLEAR_TIMEOUT_MS = 250;
 const OVERLAY_CRASH_WINDOW_MS = 60_000;
 const OVERLAY_CRASH_RELOAD_LIMIT = 3;
 
@@ -25,13 +26,13 @@ export interface ShellOverlayMenuRequest {
 	readonly theme: string;
 	readonly direction: 'ltr' | 'rtl';
 	readonly onSelect: (itemId: string) => void;
-	readonly onClose: () => void;
+	readonly onClose: (restoreFocus: boolean) => void;
 }
 
 interface OpenMenu {
 	readonly menuId: number;
 	readonly onSelect: (itemId: string) => void;
-	readonly onClose: () => void;
+	readonly onClose: (restoreFocus: boolean) => void;
 	readonly timer: NodeJS.Timeout;
 }
 
@@ -40,6 +41,8 @@ export class ShellOverlay {
 	private ready = false;
 	private supported = false;
 	private open: OpenMenu | null = null;
+	private attached = false;
+	private clearTimer: NodeJS.Timeout | null = null;
 	private nextMenuId = 0;
 	private scale = 1;
 	private crashTimes: Array<number> = [];
@@ -55,12 +58,16 @@ export class ShellOverlay {
 	private readonly onSelect = (event: Electron.IpcMainEvent, menuId: unknown, itemId: unknown): void => {
 		const open = this.open;
 		if (!this.isOverlaySender(event) || open === null || open.menuId !== menuId || typeof itemId !== 'string') return;
-		this.close();
+		this.close(true);
 		open.onSelect(itemId);
 	};
 	private readonly onDismiss = (event: Electron.IpcMainEvent, menuId: unknown): void => {
 		if (!this.isOverlaySender(event) || this.open?.menuId !== menuId) return;
-		this.close();
+		this.close(true);
+	};
+	private readonly onCleared = (event: Electron.IpcMainEvent): void => {
+		if (!this.isOverlaySender(event) || this.clearTimer === null) return;
+		this.detach();
 	};
 
 	public constructor(private readonly window: BrowserWindow) {
@@ -68,6 +75,7 @@ export class ShellOverlay {
 		ipcMain.on(DESKTOP_OVERLAY_CHANNELS.shown, this.onShown);
 		ipcMain.on(DESKTOP_OVERLAY_CHANNELS.select, this.onSelect);
 		ipcMain.on(DESKTOP_OVERLAY_CHANNELS.dismiss, this.onDismiss);
+		ipcMain.on(DESKTOP_OVERLAY_CHANNELS.cleared, this.onCleared);
 	}
 
 	public setSupported(supported: boolean): void {
@@ -82,9 +90,10 @@ export class ShellOverlay {
 	}
 
 	public reload(): void {
-		this.close();
-		this.crashTimes = [];
 		this.ready = false;
+		this.close();
+		this.detach();
+		this.crashTimes = [];
 		const contents = this.view?.webContents;
 		if (contents !== undefined && !contents.isDestroyed()) contents.reload();
 	}
@@ -123,29 +132,40 @@ export class ShellOverlay {
 		};
 		const timer = setTimeout(() => {
 			if (this.open?.menuId !== menuId) return;
-			log.warn('The overlay did not show a menu in time, closing it');
-			this.close();
+			this.recover('The overlay did not show a menu in time, reloading it');
 		}, OVERLAY_SHOWN_TIMEOUT_MS);
 		this.open = {menuId, onSelect: request.onSelect, onClose: request.onClose, timer};
+		this.cancelClear();
 		const {width, height} = this.window.contentView.getBounds();
 		view.setBounds({x: 0, y: 0, width, height});
-		this.window.contentView.addChildView(view);
+		if (!this.attached) {
+			this.window.contentView.addChildView(view);
+			this.attached = true;
+		}
 		view.webContents.send(DESKTOP_OVERLAY_CHANNELS.menu, menu);
 		view.webContents.focus();
 		return true;
 	}
 
-	public close(): void {
+	public close(restoreFocus = false): void {
 		const open = this.open;
 		if (open === null) return;
 		this.open = null;
 		clearTimeout(open.timer);
-		const view = this.view;
-		if (view !== null && !this.window.isDestroyed()) {
-			this.window.contentView.removeChildView(view);
-			if (!view.webContents.isDestroyed()) view.webContents.send(DESKTOP_OVERLAY_CHANNELS.menu, null);
+		const contents = this.view?.webContents;
+		if (this.ready && contents !== undefined && !contents.isDestroyed()) {
+			contents.send(DESKTOP_OVERLAY_CHANNELS.menu, null);
+			this.cancelClear();
+			this.clearTimer = setTimeout(() => {
+				log.info('The overlay did not paint its cleared menu in time, reloading it');
+				this.detach();
+				this.ready = false;
+				if (!contents.isDestroyed()) contents.reload();
+			}, OVERLAY_CLEAR_TIMEOUT_MS);
+		} else {
+			this.detach();
 		}
-		open.onClose();
+		open.onClose(restoreFocus);
 	}
 
 	public dispose(): void {
@@ -155,6 +175,36 @@ export class ShellOverlay {
 		ipcMain.removeListener(DESKTOP_OVERLAY_CHANNELS.shown, this.onShown);
 		ipcMain.removeListener(DESKTOP_OVERLAY_CHANNELS.select, this.onSelect);
 		ipcMain.removeListener(DESKTOP_OVERLAY_CHANNELS.dismiss, this.onDismiss);
+		ipcMain.removeListener(DESKTOP_OVERLAY_CHANNELS.cleared, this.onCleared);
+	}
+
+	private cancelClear(): void {
+		if (this.clearTimer !== null) clearTimeout(this.clearTimer);
+		this.clearTimer = null;
+	}
+
+	private detach(): void {
+		this.cancelClear();
+		const view = this.view;
+		if (!this.attached || view === null) return;
+		this.attached = false;
+		if (!this.window.isDestroyed()) this.window.contentView.removeChildView(view);
+	}
+
+	private recover(reason: string): void {
+		this.ready = false;
+		this.close();
+		this.detach();
+		const contents = this.view?.webContents;
+		if (contents === undefined || contents.isDestroyed()) return;
+		const now = Date.now();
+		this.crashTimes = [...this.crashTimes.filter((at) => now - at < OVERLAY_CRASH_WINDOW_MS), now];
+		if (this.crashTimes.length > OVERLAY_CRASH_RELOAD_LIMIT) {
+			log.error('The shell overlay renderer keeps failing, leaving it unloaded', {reason});
+			return;
+		}
+		log.warn(reason);
+		contents.reload();
 	}
 
 	private cursorPoint(): {readonly x: number; readonly y: number} {
@@ -167,26 +217,20 @@ export class ShellOverlay {
 		if (this.view !== null) return;
 		const view = createShellDocumentView(OVERLAY_PARTITION, 'overlay.cjs', DESKTOP_SHELL_OVERLAY_DOCUMENT);
 		const contents = view.webContents;
-		contents.on('render-process-gone', (_event, details) => {
-			this.ready = false;
-			this.close();
-			const now = Date.now();
-			this.crashTimes = [...this.crashTimes.filter((at) => now - at < OVERLAY_CRASH_WINDOW_MS), now];
-			if (this.crashTimes.length > OVERLAY_CRASH_RELOAD_LIMIT) {
-				log.error('The shell overlay renderer keeps stopping, leaving it unloaded', {reason: details.reason});
-				return;
-			}
-			log.warn('The shell overlay renderer stopped, reloading it', {reason: details.reason});
-			if (!contents.isDestroyed()) contents.reload();
-		});
+		contents.on('render-process-gone', (_event, details) =>
+			this.recover(`The shell overlay renderer stopped (${details.reason}), reloading it`),
+		);
 		contents.on('did-start-loading', () => {
 			this.ready = false;
+			this.close();
+			this.detach();
 		});
 		contents.on('did-finish-load', () => contents.setZoomFactor(this.scale));
 		this.view = view;
 	}
 
 	private release(): void {
+		this.detach();
 		const view = this.view;
 		this.view = null;
 		this.ready = false;

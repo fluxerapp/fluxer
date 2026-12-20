@@ -25,6 +25,9 @@ const api: DesktopOverlayAPI = {
 	dismiss: (menuId: number): void => {
 		ipcRenderer.send(DESKTOP_OVERLAY_CHANNELS.dismiss, menuId);
 	},
+	cleared: (): void => {
+		ipcRenderer.send(DESKTOP_OVERLAY_CHANNELS.cleared);
+	},
 };
 
 contextBridge.exposeInMainWorld('fluxerOverlay', api);

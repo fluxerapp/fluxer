@@ -7,14 +7,19 @@ import {
 	setTabsFeatureSetting,
 } from '@electron/common/DesktopConfig';
 import {createChildLogger} from '@electron/common/Logger';
-import {type AccountViewRegistry, getAccountViewRegistry} from '@electron/main/AccountViewRegistry';
+import {
+	type AccountViewRegistry,
+	forgetStoredTabStrip,
+	getAccountViewRegistry,
+} from '@electron/main/AccountViewRegistry';
+import {getDesktopAppStorage} from '@electron/main/DesktopAppStorage';
 import {readAccountRoute, readChannelAck, registerDesktopTabsSearchAnswers} from '@electron/main/DesktopTabsSearch';
 import {createApplicationMenu, noteSingleWindowTabClosable} from '@electron/main/Menu';
 import {
 	isPrivilegedRendererDocumentSender,
 	requirePrivilegedRendererDocumentSender,
 } from '@electron/main/PrivilegedRendererDocuments';
-import {getTabsRefusal, resolveTabsModeAfterFirstImport} from '@electron/main/TabsMode';
+import {getTabsRefusal, requestsGlobalStrip, resolveTabsModeAfterFirstImport} from '@electron/main/TabsMode';
 import {sendToAppContentsOf} from '@electron/main/TabsViewLookup';
 import {relaunchAndExit} from '@electron/main/Troubleshooting';
 import {applyTitlebarScale, getMainWindow} from '@electron/main/Window';
@@ -90,6 +95,12 @@ function activeBoundSender(
 
 let registered = false;
 
+async function leaveGlobalStrip(registry: AccountViewRegistry | null): Promise<void> {
+	if (registry !== null) return registry.leaveGlobalStrip();
+	const storage = getDesktopAppStorage();
+	if (storage !== null) await forgetStoredTabStrip(storage);
+}
+
 export function registerDesktopTabsIpc(): void {
 	if (registered) return;
 	registered = true;
@@ -110,11 +121,13 @@ export function registerDesktopTabsIpc(): void {
 			throw new Error('Only the account in front can change the tabs setting');
 		}
 		if (registry === null) {
+			if (!enabled) await leaveGlobalStrip(null);
 			setTabsEnabledSetting(enabled);
 			log.info('Tabs setting changed, it applies on the next launch', {enabled});
 			return true;
 		}
 		if (enabled || !(await registry.confirmTurnTabsOff())) return false;
+		await registry.leaveGlobalStrip();
 		await registry.restartWithoutTabs(() => {
 			setTabsEnabledSetting(false);
 			log.info('Turned tabs off, restarting');
@@ -130,17 +143,20 @@ export function registerDesktopTabsIpc(): void {
 			throw new TypeError('Only a known tabs feature can be turned on or off');
 		}
 		const registry = getAccountViewRegistry();
-		const restart =
-			registry !== null && (await registry.globalStripChangesWith({...getTabsFeaturesSetting(), [feature]: enabled}));
+		const features = {...getTabsFeaturesSetting(), [feature]: enabled};
+		const leaving = requestsGlobalStrip(getTabsFeaturesSetting()) && !requestsGlobalStrip(features);
+		const restart = registry !== null && (await registry.globalStripChangesWith(features));
 		if (restart && !(await registry.confirmTurnTabsOff())) return;
 		setTabsFeatureSetting(feature, enabled);
 		log.info('Tabs feature setting changed', {feature, enabled});
 		if (restart) {
 			log.info('Global tabs changed, restarting');
 			await registry.prepareRestart();
+			if (leaving) await registry.leaveGlobalStrip();
 			relaunchAndExit();
 			return;
 		}
+		if (leaving) await leaveGlobalStrip(registry);
 		const mainWindow = getMainWindow();
 		if (mainWindow !== null) sendToAppContentsOf(mainWindow, DESKTOP_TABS_CHANNELS.features, getTabsFeaturesSetting());
 		getAccountViewRegistry()?.publishRail();

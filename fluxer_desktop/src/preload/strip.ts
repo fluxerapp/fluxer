@@ -2,6 +2,7 @@
 
 import {
 	DESKTOP_STRIP_CHANNELS,
+	type DesktopStripAccountFocus,
 	type DesktopStripAPI,
 	type DesktopStripDescriptors,
 	type DesktopStripDownload,
@@ -31,7 +32,7 @@ const api: DesktopStripAPI = {
 		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.ready);
 		return unsubscribe;
 	},
-	onAccountFocused: (callback: (accountRef: string) => void): (() => void) =>
+	onAccountFocused: (callback: (focus: DesktopStripAccountFocus) => void): (() => void) =>
 		subscribe(DESKTOP_STRIP_CHANNELS.accountFocused, callback),
 	onAccountAdded: (callback: (accountRef: string) => void): (() => void) =>
 		subscribe(DESKTOP_STRIP_CHANNELS.accountAdded, callback),

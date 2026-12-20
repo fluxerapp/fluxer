@@ -34,7 +34,7 @@ export interface AccountRailActions {
 	readonly theme: () => string;
 	readonly hostWindow: () => Electron.BrowserWindow | null;
 	readonly overlayMenu: (request: ShellOverlayMenuRequest) => boolean;
-	readonly menuClosed: () => void;
+	readonly menuClosed: (restoreFocus: boolean) => void;
 }
 
 interface RailMenuItem {
@@ -303,7 +303,7 @@ export class AccountRail {
 			theme: railTheme(this.actions.theme()),
 			direction: railDirection(),
 			onSelect: (itemId) => runs.get(itemId)?.(),
-			onClose: () => this.actions.menuClosed(),
+			onClose: (restoreFocus) => this.actions.menuClosed(restoreFocus),
 		});
 	}
 }

@@ -76,13 +76,19 @@ export async function resolveTabsModeAfterFirstImport(): Promise<boolean> {
 	return resolveTabsMode();
 }
 
-export async function resolveGlobalStrip(features: DesktopTabsFeatures = getTabsFeaturesSetting()): Promise<boolean> {
-	if (features.globalTabs !== true || !features.locationTabs) return false;
+export function requestsGlobalStrip(features: DesktopTabsFeatures): boolean {
+	return features.globalTabs === true && features.locationTabs;
+}
+
+export async function resolveGlobalStrip(
+	features: DesktopTabsFeatures = getTabsFeaturesSetting(),
+): Promise<'on' | 'off' | 'unknown'> {
+	if (!requestsGlobalStrip(features)) return 'off';
 	try {
-		return await getDesktopLocalAppProtocol().readServedPayloadSupportsGlobalTabs();
+		return (await getDesktopLocalAppProtocol().readServedPayloadSupportsGlobalTabs()) ? 'on' : 'off';
 	} catch (error) {
 		log.warn('Could not read the renderer payload while deciding on global tabs', {error});
-		return false;
+		return 'unknown';
 	}
 }
 

@@ -107,6 +107,7 @@ export const DESKTOP_OVERLAY_CHANNELS = Object.freeze({
 	shown: 'desktop-overlay:shown',
 	select: 'desktop-overlay:select',
 	dismiss: 'desktop-overlay:dismiss',
+	cleared: 'desktop-overlay:cleared',
 } as const);
 
 export const DESKTOP_TABS_RAIL_DOCUMENT = 'rail.html';
@@ -479,8 +480,14 @@ export interface DesktopStripState {
 	readonly labels: DesktopStripLabels;
 }
 
+export interface DesktopStripAccountFocus {
+	readonly accountRef: string;
+	readonly focus: number;
+}
+
 export interface DesktopStripShowRequest extends DesktopTabsShowTab {
 	readonly accountRef: string;
+	readonly focus?: number;
 }
 
 export interface DesktopStripDescriptors extends DesktopTabDescriptorBatch {
@@ -529,7 +536,7 @@ export type DesktopStripDownloadAction = 'cancel' | 'open' | 'reveal' | 'dismiss
 
 export interface DesktopStripAPI {
 	onState: (callback: (state: DesktopStripState) => void) => () => void;
-	onAccountFocused: (callback: (accountRef: string) => void) => () => void;
+	onAccountFocused: (callback: (focus: DesktopStripAccountFocus) => void) => () => void;
 	onAccountAdded: (callback: (accountRef: string) => void) => () => void;
 	onAccountRemoved: (callback: (accountRef: string) => void) => () => void;
 	onDescriptors: (callback: (descriptors: DesktopStripDescriptors) => void) => () => void;
@@ -583,4 +590,5 @@ export interface DesktopOverlayAPI {
 	shown: (menuId: number) => void;
 	select: (menuId: number, itemId: string) => void;
 	dismiss: (menuId: number) => void;
+	cleared: () => void;
 }
