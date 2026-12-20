@@ -35,6 +35,11 @@ export const DESKTOP_TABS_CHANNELS = Object.freeze({
 	accountsChanged: 'desktop-tabs:accounts-changed',
 	sharedStorageChanged: 'desktop-tabs:shared-storage-changed',
 	storageImportCommitted: 'desktop-tabs:storage-import-committed',
+	showTab: 'desktop-tabs:show-tab',
+	tabShown: 'desktop-tabs:tab-shown',
+	tabRoute: 'desktop-tabs:tab-route',
+	tabDescriptors: 'desktop-tabs:tab-descriptors',
+	tabCommand: 'desktop-tabs:tab-command',
 } as const);
 
 export const DESKTOP_TABS_SEARCH_LIMITS = Object.freeze({
@@ -65,10 +70,54 @@ export const DESKTOP_RAIL_CHANNELS = Object.freeze({
 
 export const DESKTOP_RAIL_OVERLAY_MAX_WIDTH = 320;
 
+export const DESKTOP_STRIP_CHANNELS = Object.freeze({
+	state: 'desktop-strip:state',
+	ready: 'desktop-strip:ready',
+	show: 'desktop-strip:show',
+	accountFocused: 'desktop-strip:account-focused',
+	accountAdded: 'desktop-strip:account-added',
+	accountRemoved: 'desktop-strip:account-removed',
+	descriptors: 'desktop-strip:descriptors',
+	tabRoute: 'desktop-strip:tab-route',
+	tabShown: 'desktop-strip:tab-shown',
+	command: 'desktop-strip:command',
+	keyboardFocus: 'desktop-strip:keyboard-focus',
+	returnFocus: 'desktop-strip:return-focus',
+	overlay: 'desktop-strip:overlay',
+	overlayDismissed: 'desktop-strip:overlay-dismissed',
+	load: 'desktop-strip:load',
+	save: 'desktop-strip:save',
+	readLegacy: 'desktop-strip:read-legacy',
+	mirror: 'desktop-strip:mirror',
+	closable: 'desktop-strip:closable',
+	windowControl: 'desktop-strip:window-control',
+	focusAccount: 'desktop-strip:focus-account',
+	addAccount: 'desktop-strip:add-account',
+	cancelSignIn: 'desktop-strip:cancel-sign-in',
+	downloads: 'desktop-strip:downloads',
+	downloadAction: 'desktop-strip:download-action',
+	flush: 'desktop-strip:flush',
+	flushDone: 'desktop-strip:flush-done',
+} as const);
+
+export const DESKTOP_OVERLAY_CHANNELS = Object.freeze({
+	menu: 'desktop-overlay:menu',
+	ready: 'desktop-overlay:ready',
+	shown: 'desktop-overlay:shown',
+	select: 'desktop-overlay:select',
+	dismiss: 'desktop-overlay:dismiss',
+} as const);
+
 export const DESKTOP_TABS_RAIL_DOCUMENT = 'rail.html';
+export const DESKTOP_TABS_STRIP_DOCUMENT = 'strip.html';
+export const DESKTOP_SHELL_OVERLAY_DOCUMENT = 'overlay.html';
 export const DESKTOP_TABS_PAYLOAD_META_NAME = 'fluxer-desktop-tabs';
 export const DESKTOP_TABS_PAYLOAD_META_VALUE = '1';
+export const DESKTOP_GLOBAL_TABS_PAYLOAD_META_NAME = 'fluxer-desktop-global-tabs';
+export const DESKTOP_GLOBAL_TABS_PAYLOAD_META_VALUE = '1';
 export const DESKTOP_TABS_MAX_LOCATION_TABS = 9;
+export const DESKTOP_TABS_MAX_GLOBAL_TABS = 30;
+export const DESKTOP_TABS_LOCATION_TABS_STORAGE_KEY = 'DesktopLocationTabs';
 export const DESKTOP_TABS_SIGN_IN_ROUTE = '/login';
 
 export const DesktopTabsNotice = Object.freeze({
@@ -124,12 +173,15 @@ export interface DesktopTabsFeatures {
 	readonly locationTabs: boolean;
 	readonly navigationBar: boolean;
 	readonly railInstanceIcons?: boolean;
+	readonly globalTabs?: boolean;
 }
 
 export type DesktopTabsFeature = keyof DesktopTabsFeatures;
 
 export function isDesktopTabsFeature(value: unknown): value is DesktopTabsFeature {
-	return value === 'locationTabs' || value === 'navigationBar' || value === 'railInstanceIcons';
+	return (
+		value === 'locationTabs' || value === 'navigationBar' || value === 'railInstanceIcons' || value === 'globalTabs'
+	);
 }
 
 export function readDesktopTabsFeatures(value: unknown): DesktopTabsFeatures | null {
@@ -139,12 +191,14 @@ export function readDesktopTabsFeatures(value: unknown): DesktopTabsFeatures | n
 		locationTabs: record.locationTabs === true,
 		navigationBar: record.navigationBar === true,
 		railInstanceIcons: record.railInstanceIcons === true,
+		...(typeof record.globalTabs === 'boolean' ? {globalTabs: record.globalTabs} : {}),
 	};
 }
 
 export interface DesktopTabsLayout {
 	readonly railVisible: boolean;
 	readonly railHidden: boolean;
+	readonly globalStrip?: boolean;
 }
 
 export interface DesktopTabsRoute {
@@ -215,6 +269,75 @@ export interface DesktopTabsSearchAccount {
 	readonly answer: DesktopTabsSearchAnswer | null;
 }
 
+export interface DesktopTabsSplitPair {
+	readonly rightTabId: string;
+	readonly rightRoute: string;
+	readonly ratio: number;
+	readonly focus: 'left' | 'right';
+}
+
+export interface DesktopTabsShowTab {
+	readonly tabId: string;
+	readonly route: string;
+	readonly split: DesktopTabsSplitPair | null;
+}
+
+export type DesktopTabsRouteCause = 'expected' | 'pop' | 'push';
+
+export interface DesktopTabsTabRoute {
+	readonly tabId: string;
+	readonly path: string;
+	readonly cause: DesktopTabsRouteCause;
+}
+
+export interface DesktopTabDescriptor {
+	readonly tabId: string;
+	readonly label: string;
+	readonly iconKind: string;
+	readonly iconUrl: string | null;
+	readonly mentions: number;
+	readonly unread: boolean;
+	readonly voiceSince: number | null;
+	readonly conversation: boolean;
+}
+
+export interface DesktopTabDescriptorBatch {
+	readonly tabs: ReadonlyArray<DesktopTabDescriptor>;
+	readonly offline: boolean;
+}
+
+export const DESKTOP_TAB_COMMANDS = Object.freeze([
+	'tabs_new',
+	'tabs_close',
+	'tabs_next',
+	'tabs_prev',
+	'tabs_toggle_pin',
+	'tabs_move_left',
+	'tabs_move_right',
+	'tabs_toggle_split',
+	'tabs_focus_strip',
+	'tabs_slot',
+] as const);
+
+export type DesktopTabCommandName = (typeof DESKTOP_TAB_COMMANDS)[number];
+
+export interface DesktopTabCommand {
+	readonly name: DesktopTabCommandName;
+	readonly slot?: number;
+}
+
+export const DESKTOP_TAB_DESCRIPTOR_LIMITS = Object.freeze({
+	tabsMax: 64,
+	idMaxLength: 64,
+	routeMaxLength: 2048,
+	labelMaxLength: 200,
+	iconKindMaxLength: 32,
+	iconUrlMaxLength: 24 * 1024,
+});
+
+export const DESKTOP_STRIP_BLOB_MAX_BYTES = 256 * 1024;
+export const DESKTOP_STRIP_MIRROR_MAX_BYTES = 64 * 1024;
+
 export interface DesktopTabsAPI {
 	getMode: () => DesktopTabsMode;
 	getEnabledSetting: () => boolean;
@@ -243,6 +366,11 @@ export interface DesktopTabsAPI {
 	onAccountsChanged: (callback: () => void) => () => void;
 	onSharedStorageChanged: (callback: (key: string) => void) => () => void;
 	storageImportCommitted: () => void;
+	onShowTab?: (callback: (show: DesktopTabsShowTab) => void) => () => void;
+	reportTabShown?: (tabId: string, path: string) => void;
+	reportTabRoute?: (route: DesktopTabsTabRoute) => void;
+	reportTabDescriptors?: (batch: DesktopTabDescriptorBatch) => void;
+	sendTabCommand?: (command: DesktopTabCommand) => void;
 	voice: {
 		acquire: (request: DesktopTabsVoiceAcquireRequest) => Promise<DesktopTabsVoiceAcquireResult>;
 		release: (gen: number) => void;
@@ -307,4 +435,144 @@ export interface DesktopRailAPI {
 	menu: (railId: string, anchorY: number | null) => void;
 	reorder: (railId: string, toIndex: number) => void;
 	setOverlayWidth: (width: number) => void;
+}
+
+export interface DesktopStripAccount {
+	readonly accountRef: string | null;
+	readonly railId: string;
+	readonly displayName: string;
+	readonly username: string;
+	readonly host: string;
+	readonly selfHosted: boolean;
+	readonly avatarDataUrl: string | null;
+	readonly instanceIconDataUrl: string | null;
+	readonly unread: boolean;
+	readonly mentions: number;
+	readonly voiceSince: number | null;
+	readonly state: DesktopRailEntryState;
+	readonly selected: boolean;
+	readonly lastRoute: string | null;
+}
+
+export interface DesktopStripLabels {
+	readonly usernameOnHost: string;
+	readonly notLoaded: string;
+	readonly crashed: string;
+	readonly signIn: string;
+	readonly addAccount: string;
+	readonly windowMinimize: string;
+	readonly windowMaximize: string;
+	readonly windowClose: string;
+}
+
+export interface DesktopStripState {
+	readonly accounts: ReadonlyArray<DesktopStripAccount>;
+	readonly theme: string;
+	readonly direction: 'ltr' | 'rtl';
+	readonly locale: string;
+	readonly platform: 'darwin' | 'win32' | 'linux';
+	readonly windowControls: boolean;
+	readonly maximized: boolean;
+	readonly railVisible: boolean;
+	readonly instanceIcons: boolean;
+	readonly labels: DesktopStripLabels;
+}
+
+export interface DesktopStripShowRequest extends DesktopTabsShowTab {
+	readonly accountRef: string;
+}
+
+export interface DesktopStripDescriptors extends DesktopTabDescriptorBatch {
+	readonly accountRef: string;
+}
+
+export interface DesktopStripTabRoute extends DesktopTabsTabRoute {
+	readonly accountRef: string;
+}
+
+export interface DesktopStripTabShown {
+	readonly accountRef: string;
+	readonly tabId: string;
+	readonly path: string;
+}
+
+export interface DesktopStripLegacySet {
+	readonly accountRef: string;
+	readonly value: string | null;
+	readonly lastRoute: string | null;
+}
+
+export interface DesktopStripLegacy {
+	readonly sets: ReadonlyArray<DesktopStripLegacySet>;
+	readonly lastFocused: string | null;
+}
+
+export type DesktopStripWindowControl = 'minimize' | 'maximize' | 'close';
+
+export interface DesktopStripDownload {
+	readonly id: string;
+	readonly fileName: string;
+	readonly state: 'started' | 'progressing' | 'completed' | 'failed' | 'canceled';
+	readonly receivedBytes: number;
+	readonly totalBytes: number | null;
+	readonly fileExists: boolean;
+}
+
+export type DesktopStripDownloadAction = 'cancel' | 'open' | 'reveal' | 'dismiss' | 'clear';
+
+export interface DesktopStripAPI {
+	onState: (callback: (state: DesktopStripState) => void) => () => void;
+	onAccountFocused: (callback: (accountRef: string) => void) => () => void;
+	onAccountAdded: (callback: (accountRef: string) => void) => () => void;
+	onAccountRemoved: (callback: (accountRef: string) => void) => () => void;
+	onDescriptors: (callback: (descriptors: DesktopStripDescriptors) => void) => () => void;
+	onTabRoute: (callback: (route: DesktopStripTabRoute) => void) => () => void;
+	onTabShown: (callback: (shown: DesktopStripTabShown) => void) => () => void;
+	onCommand: (callback: (command: DesktopTabCommand) => void) => () => void;
+	onKeyboardFocus: (callback: () => void) => () => void;
+	onOverlayDismissed: (callback: () => void) => () => void;
+	onDownloads: (callback: (downloads: ReadonlyArray<DesktopStripDownload>) => void) => () => void;
+	onFlush: (callback: () => Promise<void> | void) => () => void;
+	show: (request: DesktopStripShowRequest) => void;
+	returnFocus: () => void;
+	setOverlayHeight: (height: number) => void;
+	load: () => Promise<string | null>;
+	save: (blob: string) => void;
+	readLegacy: () => Promise<DesktopStripLegacy>;
+	mirror: (accountRef: string, value: string) => void;
+	reportClosable: (closable: boolean) => void;
+	windowControl: (control: DesktopStripWindowControl) => void;
+	focusAccount: (railId: string) => void;
+	addAccount: () => void;
+	cancelSignIn: () => void;
+	downloadAction: (action: DesktopStripDownloadAction, id: string | null) => void;
+}
+
+export interface DesktopOverlayMenuItem {
+	readonly id: string;
+	readonly label: string;
+	readonly enabled: boolean;
+	readonly danger: boolean;
+	readonly icon: string | null;
+}
+
+export type DesktopOverlayMenuEntry = DesktopOverlayMenuItem | {readonly separator: true};
+
+export interface DesktopOverlayMenu {
+	readonly menuId: number;
+	readonly x: number;
+	readonly y: number;
+	readonly align: 'pointer' | 'side';
+	readonly theme: string;
+	readonly direction: 'ltr' | 'rtl';
+	readonly keyboard: boolean;
+	readonly label: string;
+	readonly entries: ReadonlyArray<DesktopOverlayMenuEntry>;
+}
+
+export interface DesktopOverlayAPI {
+	onMenu: (callback: (menu: DesktopOverlayMenu | null) => void) => () => void;
+	shown: (menuId: number) => void;
+	select: (menuId: number, itemId: string) => void;
+	dismiss: (menuId: number) => void;
 }

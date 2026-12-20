@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {randomBytes} from 'node:crypto';
+import {createHash, randomBytes} from 'node:crypto';
 import {isolateBidiText} from '@electron/common/BidiIsolation';
 import {
 	DESKTOP_APP_LANDING_URL,
@@ -70,7 +70,14 @@ import {t} from '@electron/main/MainI18n';
 import {stopNativeAudioCaptureFor} from '@electron/main/NativeAudio';
 import {closeNotificationsForScope} from '@electron/main/NotificationsIpc';
 import {releaseAllStreamingPriorityHeldBy, setCallHolderBackgroundThrottling} from '@electron/main/StreamingPriority';
+import {readTabCommand, readTabDescriptorBatch, readTabRoute, readTabShown, TabStrip} from '@electron/main/TabStrip';
+import {resolveGlobalStrip, resolveShellOverlay} from '@electron/main/TabsMode';
 import {installTabsViewLookup, type TabsViewBinding, type TabsViewLookup} from '@electron/main/TabsViewLookup';
+import {
+	listTrackedDownloads,
+	onTrackedDownloadsChanged,
+	runTrackedDownloadAction,
+} from '@electron/main/TrackedDownloads';
 import {relaunchAndExit} from '@electron/main/Troubleshooting';
 import {VoiceLease} from '@electron/main/VoiceLease';
 import {
@@ -83,14 +90,22 @@ import {
 } from '@electron/main/Window';
 import type {DesktopAccountRecord} from '@fluxer/desktop_ipc/src/AccountContract';
 import {
+	DESKTOP_STRIP_CHANNELS,
 	DESKTOP_TABS_CHANNELS,
+	DESKTOP_TABS_LOCATION_TABS_STORAGE_KEY,
 	type DesktopRailEntry,
 	type DesktopRailEntryState,
+	type DesktopStripAccount,
+	type DesktopStripLegacy,
+	type DesktopStripShowRequest,
+	type DesktopTabCommand,
 	type DesktopTabsChannelAck,
+	type DesktopTabsFeatures,
 	type DesktopTabsFocusTarget,
 	type DesktopTabsLayout,
 	DesktopTabsNotice,
 	type DesktopTabsSearchAccount,
+	type DesktopTabsShowTab,
 	type DesktopTabsVoiceAcquireResult,
 } from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {
@@ -107,6 +122,8 @@ import {app, type BrowserWindow, dialog, ipcMain, session, WebContentsView} from
 const log = createChildLogger('AccountViewRegistry');
 
 const SHELL_TABS_STATE_KEY = 'state';
+const SHELL_TABS_STRIP_KEY = 'strip';
+const ACCOUNT_REF_LENGTH = 32;
 const SHELL_TABS_HANDED_BACK_KEY = 'handedBack';
 const SHELL_TABS_HANDED_BACK_VALUE = '1';
 const SHELL_TABS_STATE_VERSION = 1;
@@ -181,6 +198,15 @@ function sameAccountLabel(a: AccountLabel, b: AccountLabel): boolean {
 
 function newViewId(): string {
 	return randomBytes(12).toString('hex');
+}
+
+function accountRefFor(accountKey: string): string {
+	return createHash('sha256').update(accountKey).digest('hex').slice(0, ACCOUNT_REF_LENGTH);
+}
+
+interface FocusOptions {
+	readonly fromStrip?: boolean;
+	readonly painted?: Promise<void> | null;
 }
 
 function readShellTabsState(raw: string | null): ShellTabsState {
@@ -308,6 +334,13 @@ export class AccountViewRegistry implements TabsViewLookup {
 	private window: BrowserWindow | null = null;
 	private frame: AccountViewFrame | null = null;
 	private rail: AccountRail | null = null;
+	private strip: TabStrip | null = null;
+	private globalStrip = false;
+	private overlaySupported = false;
+	private stripClosable = false;
+	private pendingSwap: {readonly viewId: string; readonly tabId: string; readonly resolve: () => void} | null = null;
+	private stripSaveTail: Promise<void> = Promise.resolve();
+	private stopDownloads: (() => void) | null = null;
 	private active: AccountEntry | null = null;
 	private recent: AccountEntry | null = null;
 	private markContentPainted: (() => void) | null = null;
@@ -405,6 +438,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 		await this.directories.load(new Set(this.boundEntries().map((entry) => entry.accountKey as string)));
 		const lastFocused = this.entries.find((entry) => entry.accountKey === lastFocusedKey);
 		this.recent = lastFocused ?? this.entries[0] ?? null;
+		[this.globalStrip, this.overlaySupported] = await Promise.all([resolveGlobalStrip(), resolveShellOverlay()]);
 		this.persist();
 		await this.persistTail;
 		if (handedBack) await this.storage.deleteEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_HANDED_BACK_KEY);
@@ -432,6 +466,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 		});
 		ipcMain.on(DESKTOP_FIRST_CONTENT_PAINTED_CHANNEL, this.onFirstContentPainted);
 		ipcMain.on(DESKTOP_TABS_CHANNELS.flushDone, this.onFlushDone);
+		ipcMain.on(DESKTOP_STRIP_CHANNELS.flushDone, this.onFlushDone);
 	}
 
 	private attach(window: BrowserWindow, markContentPainted: () => void): void {
@@ -453,6 +488,14 @@ export class AccountViewRegistry implements TabsViewLookup {
 			theme: () => this.theme(),
 			onReloadCrashed: () => this.reloadCrashedActive(),
 			onRailReady: (contents) => this.rail?.attach(contents),
+			onStripReady: () => {
+				this.strip?.publish();
+				this.strip?.publishDownloads();
+			},
+			onStripGone: () => {
+				this.stripClosable = false;
+			},
+			onWindowState: () => this.strip?.publish(),
 			onLayout: () => this.broadcastLayout(),
 			backgroundViews: () =>
 				this.entries.flatMap((entry) => (entry.view === null || entry === this.active ? [] : [entry.view])),
@@ -471,6 +514,14 @@ export class AccountViewRegistry implements TabsViewLookup {
 			uiScale: () => this.frame?.uiScale ?? 1,
 			theme: () => this.theme(),
 			hostWindow: () => this.window,
+			overlayMenu: (request) => this.frame?.overlay.showMenu(request) ?? false,
+			menuClosed: () => this.frame?.focusRail(),
+		});
+		this.frame.overlay.setSupported(this.overlaySupported);
+		this.syncStrip();
+		this.stopDownloads?.();
+		this.stopDownloads = onTrackedDownloadsChanged((owner) => {
+			if (owner === this.activeContents()) this.strip?.publishDownloads();
 		});
 		window.once('closed', () => {
 			if (this.window === window) this.detachWindow();
@@ -502,6 +553,13 @@ export class AccountViewRegistry implements TabsViewLookup {
 		if (this.recent?.removed === true) this.recent = null;
 		this.rail?.dispose();
 		this.rail = null;
+		this.strip?.dispose();
+		this.strip = null;
+		this.stripClosable = false;
+		this.pendingSwap?.resolve();
+		this.pendingSwap = null;
+		this.stopDownloads?.();
+		this.stopDownloads = null;
 		this.stopEngineSummaries?.();
 		this.stopEngineSummaries = null;
 		this.frame?.dispose();
@@ -562,10 +620,185 @@ export class AccountViewRegistry implements TabsViewLookup {
 	}
 
 	public activeTabClosable(): boolean {
+		if (this.strip !== null) return this.stripClosable && this.strip.contents() !== null;
 		const entry = this.active;
 		return (
 			entry !== null && entry.kind === 'bound' && entry.phase === 'ready' && entry.view !== null && entry.tabClosable
 		);
+	}
+
+	public sendStripCommand(command: DesktopTabCommand): boolean {
+		return this.strip?.command(command) ?? false;
+	}
+
+	public noteTabShown(contents: Electron.WebContents, tabId: unknown, path: unknown): void {
+		const entry = this.stripSenderEntry(contents);
+		const shown = readTabShown(tabId, path);
+		if (entry === null || shown === null) return;
+		this.strip?.tabShown({accountRef: accountRefFor(entry.accountKey as string), tabId: shown.tabId, path: shown.path});
+		const swap = this.pendingSwap;
+		if (swap === null || swap.viewId !== entry.viewId || swap.tabId !== shown.tabId) return;
+		this.pendingSwap = null;
+		swap.resolve();
+	}
+
+	public relayTabRoute(contents: Electron.WebContents, value: unknown): void {
+		const entry = this.stripSenderEntry(contents);
+		const route = readTabRoute(value);
+		if (entry === null || route === null) return;
+		this.strip?.tabRoute({...route, accountRef: accountRefFor(entry.accountKey as string)});
+	}
+
+	public relayTabDescriptors(contents: Electron.WebContents, value: unknown): void {
+		const entry = this.stripSenderEntry(contents);
+		const batch = readTabDescriptorBatch(value);
+		if (entry === null || batch === null) return;
+		this.strip?.descriptors({...batch, accountRef: accountRefFor(entry.accountKey as string)});
+	}
+
+	public relayTabCommand(contents: Electron.WebContents, value: unknown): void {
+		const command = readTabCommand(value);
+		if (this.stripSenderEntry(contents) === null || command === null) return;
+		if (command.name === 'tabs_focus_strip') {
+			this.frame?.focusStrip();
+			this.strip?.keyboardFocus();
+			return;
+		}
+		this.sendStripCommand(command);
+	}
+
+	private stripSenderEntry(contents: Electron.WebContents): AccountEntry | null {
+		if (this.strip === null) return null;
+		const entry = this.byContentsId.get(contents.id) ?? null;
+		if (entry === null || entry.kind !== 'bound' || entry.removed || entry.signingOut || entry.view === null) {
+			return null;
+		}
+		return entry;
+	}
+
+	private showFromStrip(request: DesktopStripShowRequest): void {
+		const entry = this.entryByAccountRef(request.accountRef);
+		if (entry === null || entry.signingOut) return;
+		const show: DesktopTabsShowTab = {tabId: request.tabId, route: request.route, split: request.split};
+		const painted =
+			entry !== this.active && entry.phase === 'ready' && this.contentsOf(entry) !== null
+				? this.awaitTabShown(entry, request.tabId)
+				: null;
+		this.whenReady(entry, (contents) => contents.send(DESKTOP_TABS_CHANNELS.showTab, show));
+		if (entry !== this.active) this.focusEntry(entry, {fromStrip: true, painted});
+	}
+
+	private awaitTabShown(entry: AccountEntry, tabId: string): Promise<void> {
+		this.pendingSwap?.resolve();
+		return new Promise<void>((resolve) => {
+			this.pendingSwap = {viewId: entry.viewId, tabId, resolve};
+		});
+	}
+
+	private syncStrip(): void {
+		const frame = this.frame;
+		if (frame === null) return;
+		if (!this.globalStrip) {
+			this.strip?.dispose();
+			this.strip = null;
+			this.stripClosable = false;
+			frame.setStripEnabled(false);
+			return;
+		}
+		this.strip ??= new TabStrip({
+			contents: () => this.frame?.stripContents ?? null,
+			accounts: () => this.stripAccounts(),
+			theme: () => this.theme(),
+			railVisible: () => this.railVisible(),
+			hostWindow: () => this.window,
+			show: (request) => this.showFromStrip(request),
+			returnFocus: () => this.activeContents()?.focus(),
+			setOverlayHeight: (height) => this.frame?.setStripOverlayHeight(height),
+			loadBlob: () => this.loadStripBlob(),
+			saveBlob: (blob) => this.saveStripBlob(blob),
+			readLegacy: () => this.readLegacyTabs(),
+			mirror: (accountRef, value) => this.mirrorLocationTabs(accountRef, value),
+			noteClosable: (closable) => {
+				this.stripClosable = closable;
+			},
+			focusAccount: (railId) => this.focusEntry(this.entryByViewId(railId)),
+			addAccount: () => this.addAccount(),
+			cancelSignIn: () => {
+				const pending = this.entries.find((entry) => entry.kind === 'pending') ?? null;
+				void this.requestSignOut(pending);
+			},
+			downloads: () => {
+				const contents = this.activeContents();
+				return contents === null ? [] : listTrackedDownloads(contents);
+			},
+			downloadAction: (action, id) => {
+				const contents = this.activeContents();
+				if (contents !== null) runTrackedDownloadAction(contents, action, id);
+			},
+		});
+		frame.setStripEnabled(true);
+	}
+
+	private stripAccounts(): Array<DesktopStripAccount> {
+		return this.entries.map((entry) => {
+			const {groupKey: _groupKey, ...shown} = this.railEntryOf(entry);
+			return {
+				...shown,
+				accountRef: entry.kind === 'bound' ? accountRefFor(entry.accountKey as string) : null,
+				lastRoute: entry.lastRoute,
+			};
+		});
+	}
+
+	private loadStripBlob(): Promise<string | null> {
+		return this.storage
+			.getEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_STRIP_KEY)
+			.then((entry) => entry?.value ?? null)
+			.catch((error: unknown) => {
+				log.warn('Failed to read the saved tab strip', {error});
+				return null;
+			});
+	}
+
+	private saveStripBlob(blob: string): void {
+		this.stripSaveTail = this.stripSaveTail
+			.then(() => this.storage.setEntry(SHELL_TABS_STORAGE_SCOPE, SHELL_TABS_STRIP_KEY, blob))
+			.catch((error: unknown) => {
+				log.warn('Failed to save the tab strip', {error});
+			});
+	}
+
+	private async readLegacyTabs(): Promise<DesktopStripLegacy> {
+		const bound = this.boundEntries().filter((entry) => !entry.signingOut);
+		const sets = await Promise.all(
+			bound.map(async (entry) => {
+				const accountKey = entry.accountKey as string;
+				const stored = await this.storage
+					.getEntry(accountKey, DESKTOP_TABS_LOCATION_TABS_STORAGE_KEY)
+					.catch(() => null);
+				return {accountRef: accountRefFor(accountKey), value: stored?.value ?? null, lastRoute: entry.lastRoute};
+			}),
+		);
+		const focused = [this.active, this.recent].find((entry) => entry?.kind === 'bound') ?? null;
+		return {sets, lastFocused: focused === null ? null : accountRefFor(focused.accountKey as string)};
+	}
+
+	private mirrorLocationTabs(accountRef: string, value: string): void {
+		const entry = this.entryByAccountRef(accountRef);
+		if (entry === null || entry.signingOut) return;
+		const accountKey = entry.accountKey as string;
+		this.stripSaveTail = this.stripSaveTail
+			.then(async () => {
+				if (entry.removed || entry.signingOut) return;
+				await this.storage.setEntry(accountKey, DESKTOP_TABS_LOCATION_TABS_STORAGE_KEY, value);
+			})
+			.catch((error: unknown) => {
+				log.warn('Failed to copy the tabs of an account back to its own store', {error});
+			});
+	}
+
+	public async globalStripChangesWith(features: DesktopTabsFeatures): Promise<boolean> {
+		return (await resolveGlobalStrip(features)) !== this.globalStrip;
 	}
 
 	public boundInstanceKeys(): ReadonlyArray<string> {
@@ -957,6 +1190,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 			this.normalizeOrder();
 			this.persist();
 			setImmediate(() => {
+				this.strip?.accountAdded(accountRefFor(account.storageKey));
 				this.focusEntry(bound);
 				this.discardPending(entry);
 			});
@@ -1150,7 +1384,13 @@ export class AccountViewRegistry implements TabsViewLookup {
 	}
 
 	public flushAll(): Promise<void> {
-		return Promise.all(this.entries.map((entry) => this.flush(entry))).then(() => undefined);
+		const strip = this.strip?.contents() ?? null;
+		return Promise.all([
+			...this.entries.map((entry) => this.flush(entry)),
+			strip === null ? undefined : this.flushContents(strip, DESKTOP_STRIP_CHANNELS.flush),
+		])
+			.then(() => this.stripSaveTail)
+			.then(() => undefined);
 	}
 
 	public flushBootStateAll(timeoutMs: number): Promise<void> {
@@ -1228,7 +1468,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 		};
 	}
 
-	private focusEntry(entry: AccountEntry | null): void {
+	private focusEntry(entry: AccountEntry | null, options: FocusOptions = {}): void {
 		if (entry === null || entry.removed || this.frame === null) return;
 		if (this.handingBack) {
 			log.info('Kept the focused account while the tabs hand the workspace back');
@@ -1252,11 +1492,15 @@ export class AccountViewRegistry implements TabsViewLookup {
 		}
 		this.syncRail();
 		this.frame.setUiScale(entry.uiScale);
-		this.frame.show(entry.view, entry.phase === 'crashed');
+		this.frame.show(entry.view, entry.phase === 'crashed', options.painted ?? null);
 		if (entry.kind === 'bound') {
 			this.persist();
 			this.syncHandback(false);
+			if (options.fromStrip !== true && previous !== entry) {
+				this.strip?.accountFocused(accountRefFor(entry.accountKey as string));
+			}
 		}
+		this.strip?.publishDownloads();
 		this.applyActiveTheme();
 	}
 
@@ -1470,7 +1714,10 @@ export class AccountViewRegistry implements TabsViewLookup {
 
 	private flush(entry: AccountEntry): Promise<void> {
 		const contents = this.contentsOf(entry);
-		if (contents === null) return Promise.resolve();
+		return contents === null ? Promise.resolve() : this.flushContents(contents, DESKTOP_TABS_CHANNELS.flush);
+	}
+
+	private flushContents(contents: Electron.WebContents, channel: string): Promise<void> {
 		const contentsId = contents.id;
 		const inFlight = this.flushes.get(contentsId);
 		if (inFlight !== undefined) return inFlight.done;
@@ -1486,7 +1733,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 		this.nextFlushId += 1;
 		const id = this.nextFlushId;
 		this.flushes.set(contentsId, {id, done, finish});
-		contents.send(DESKTOP_TABS_CHANNELS.flush, id);
+		contents.send(channel, id);
 		return done;
 	}
 
@@ -1551,6 +1798,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 		this.signingOutKeys.add(accountKey);
 		this.releaseView(entry, 'sign-out');
 		closeNotificationsForScope(entry.viewId);
+		this.strip?.accountRemoved(accountRefFor(accountKey));
 		const needsFocus = this.active === entry || this.active === null;
 		this.removeEntry(entry);
 		if (this.active === entry) this.active = null;
@@ -1785,7 +2033,14 @@ export class AccountViewRegistry implements TabsViewLookup {
 			this.flushBootStateAll(BOOT_STATE_FLUSH_TIMEOUT_MS),
 			this.captureAllDirectories(),
 		]);
+		const wasGlobal = this.globalStrip;
+		const overlayWasSupported = this.overlaySupported;
+		[this.globalStrip, this.overlaySupported] = await Promise.all([resolveGlobalStrip(), resolveShellOverlay()]);
 		this.frame?.reloadRail();
+		if (overlayWasSupported && this.overlaySupported) this.frame?.overlay.reload();
+		else this.frame?.overlay.setSupported(this.overlaySupported);
+		if (wasGlobal && this.globalStrip) this.frame?.reloadStrip();
+		this.syncStrip();
 		this.warmed = false;
 		for (const entry of this.entries) {
 			if (entry.view === null) continue;
@@ -1811,7 +2066,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 	}
 
 	private layoutState(): DesktopTabsLayout {
-		return {railVisible: this.railVisible(), railHidden: this.railHidden()};
+		return {railVisible: this.railVisible(), railHidden: this.railHidden(), globalStrip: this.strip !== null};
 	}
 
 	private broadcastLayout(): void {
@@ -1819,6 +2074,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 		for (const contents of this.loadedContents()) {
 			contents.send(DESKTOP_TABS_CHANNELS.layout, layout);
 		}
+		this.strip?.publish();
 	}
 
 	private refreshAvatar(entry: AccountEntry): void {
@@ -1879,26 +2135,28 @@ export class AccountViewRegistry implements TabsViewLookup {
 	}
 
 	private railEntries(): Array<DesktopRailEntry> {
-		return this.entries.map((entry) => {
-			const counts =
-				entry.kind === 'bound' ? desktopBadgeCountsFor(entry.accountKey as string) : {mentions: 0, unread: false};
-			const label = entry.label;
-			return {
-				railId: entry.viewId,
-				displayName: label?.displayName ?? '',
-				username: label?.username ?? '',
-				host: label?.host ?? '',
-				selfHosted: label?.selfHosted ?? false,
-				groupKey: this.groupKeyOf(entry),
-				avatarDataUrl: entry.avatarDataUrl,
-				instanceIconDataUrl: this.instanceIconOf(entry),
-				unread: counts.unread,
-				mentions: counts.mentions,
-				voiceSince: this.lease.holderSince(entry.viewId),
-				state: this.railState(entry),
-				selected: entry === this.active,
-			};
-		});
+		return this.entries.map((entry) => this.railEntryOf(entry));
+	}
+
+	private railEntryOf(entry: AccountEntry): DesktopRailEntry {
+		const counts =
+			entry.kind === 'bound' ? desktopBadgeCountsFor(entry.accountKey as string) : {mentions: 0, unread: false};
+		const label = entry.label;
+		return {
+			railId: entry.viewId,
+			displayName: label?.displayName ?? '',
+			username: label?.username ?? '',
+			host: label?.host ?? '',
+			selfHosted: label?.selfHosted ?? false,
+			groupKey: this.groupKeyOf(entry),
+			avatarDataUrl: entry.avatarDataUrl,
+			instanceIconDataUrl: this.instanceIconOf(entry),
+			unread: counts.unread,
+			mentions: counts.mentions,
+			voiceSince: this.lease.holderSince(entry.viewId),
+			state: this.railState(entry),
+			selected: entry === this.active,
+		};
 	}
 
 	private railState(entry: AccountEntry): DesktopRailEntryState {
@@ -1931,6 +2189,7 @@ export class AccountViewRegistry implements TabsViewLookup {
 	public publishRail(): void {
 		this.refreshInstanceIcons();
 		this.rail?.publish();
+		this.strip?.publish();
 	}
 
 	private persist(): void {
@@ -1955,6 +2214,14 @@ export class AccountViewRegistry implements TabsViewLookup {
 
 	private entryByViewId(viewId: string): AccountEntry | null {
 		return this.entries.find((entry) => entry.viewId === viewId) ?? null;
+	}
+
+	private entryByAccountRef(accountRef: string): AccountEntry | null {
+		return (
+			this.entries.find(
+				(entry) => entry.kind === 'bound' && !entry.removed && accountRefFor(entry.accountKey as string) === accountRef,
+			) ?? null
+		);
 	}
 
 	private entryByAccountKey(accountKey: string): AccountEntry | null {

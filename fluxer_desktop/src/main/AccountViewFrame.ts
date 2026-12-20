@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import fs from 'node:fs';
-import {DESKTOP_APP_URL, WINDOW_SHOWN_CHANGE_CHANNEL} from '@electron/common/Constants';
+import {WINDOW_SHOWN_CHANGE_CHANNEL} from '@electron/common/Constants';
 import {createChildLogger} from '@electron/common/Logger';
-import {installShellSession} from '@electron/main/AccountViewSession';
+import {createShellDocumentView, installShellSession} from '@electron/main/AccountViewSession';
 import {getDesktopDistributionPath} from '@electron/main/DesktopDistributionPath';
 import {t} from '@electron/main/MainI18n';
+import {ShellOverlay} from '@electron/main/ShellOverlay';
 import {
 	applyTitlebarScale,
 	closeWindowFromUser,
@@ -13,7 +14,11 @@ import {
 	getAppViewBackgroundColor,
 } from '@electron/main/Window';
 import {isWindowShown} from '@electron/main/WindowShown';
-import {DESKTOP_TABS_RAIL_DOCUMENT} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
+import {
+	DESKTOP_STRIP_CHANNELS,
+	DESKTOP_TABS_RAIL_DOCUMENT,
+	DESKTOP_TABS_STRIP_DOCUMENT,
+} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {
 	NATIVE_TITLEBAR_CLOSE_HOVER_BACKGROUND,
 	NATIVE_TITLEBAR_CONTROL_ICON_PATH,
@@ -30,8 +35,10 @@ function sendWindowShown(view: WebContentsView, shown: boolean): void {
 
 export const RAIL_WIDTH = 56;
 const RAIL_PARTITION = 'fluxer-shell-rail';
+const STRIP_PARTITION = 'fluxer-shell-strip';
 const RAIL_CRASH_WINDOW_MS = 60_000;
 const RAIL_CRASH_RELOAD_LIMIT = 3;
+const SWAP_TIMEOUT_MS = 150;
 const CRASH_PARTITION = 'fluxer-shell-crash';
 const CRASH_RELOAD_URL = 'https://reload.fluxer.invalid/';
 const CRASH_MINIMIZE_URL = 'https://minimize.fluxer.invalid/';
@@ -158,8 +165,16 @@ export interface AccountViewFrameDependencies {
 	readonly theme: () => string;
 	readonly onReloadCrashed: () => void;
 	readonly onRailReady: (contents: Electron.WebContents) => void;
+	readonly onStripReady: (contents: Electron.WebContents) => void;
+	readonly onStripGone: () => void;
+	readonly onWindowState: () => void;
 	readonly onLayout: (railVisible: boolean) => void;
 	readonly backgroundViews: () => ReadonlyArray<WebContentsView>;
+}
+
+function recentCrashes(times: ReadonlyArray<number>): Array<number> {
+	const now = Date.now();
+	return [...times.filter((at) => now - at < RAIL_CRASH_WINDOW_MS), now];
 }
 
 export class AccountViewFrame {
@@ -167,12 +182,17 @@ export class AccountViewFrame {
 	private background: string;
 	private windowBackgroundStale = true;
 	private readonly railView: WebContentsView;
+	public readonly overlay: ShellOverlay;
+	private stripView: WebContentsView | null = null;
 	private crashView: WebContentsView | null = null;
 	private activeView: WebContentsView | null = null;
+	private readonly onScreen = new Set<WebContentsView>();
 	private railVisible = false;
 	private railOverlayWidth = 0;
+	private stripOverlayHeight = 0;
 	private scale = 1;
 	private railCrashTimes: Array<number> = [];
+	private stripCrashTimes: Array<number> = [];
 	private crashVisible = false;
 
 	public constructor(
@@ -182,26 +202,11 @@ export class AccountViewFrame {
 		this.background = getAppViewBackgroundColor(deps.theme());
 		this.backdrop.setBackgroundColor(this.background);
 		window.contentView.addChildView(this.backdrop, 0);
-		const railSession = session.fromPartition(RAIL_PARTITION);
-		installShellSession(railSession, true);
-		this.railView = new WebContentsView({
-			webPreferences: {
-				session: railSession,
-				preload: getDesktopDistributionPath('preload', 'rail.cjs'),
-				sandbox: true,
-				contextIsolation: true,
-				nodeIntegration: false,
-				spellcheck: false,
-				webSecurity: true,
-			},
-		});
-		this.railView.setBackgroundColor('#00000000');
+		this.overlay = new ShellOverlay(window);
+		this.railView = createShellDocumentView(RAIL_PARTITION, 'rail.cjs', DESKTOP_TABS_RAIL_DOCUMENT);
 		const railContents = this.railView.webContents;
-		railContents.setWindowOpenHandler(() => ({action: 'deny'}));
-		railContents.on('will-navigate', (event) => event.preventDefault());
 		railContents.on('render-process-gone', (_event, details) => {
-			const now = Date.now();
-			this.railCrashTimes = [...this.railCrashTimes.filter((at) => now - at < RAIL_CRASH_WINDOW_MS), now];
+			this.railCrashTimes = recentCrashes(this.railCrashTimes);
 			this.railOverlayWidth = 0;
 			this.layout();
 			if (this.railCrashTimes.length > RAIL_CRASH_RELOAD_LIMIT) {
@@ -215,18 +220,27 @@ export class AccountViewFrame {
 			railContents.setZoomFactor(this.scale);
 			this.deps.onRailReady(railContents);
 		});
-		void railContents.loadURL(`${DESKTOP_APP_URL}${DESKTOP_TABS_RAIL_DOCUMENT}`).catch((error: unknown) => {
-			log.error('Failed to load the account rail', {error});
+		window.contentView.on('bounds-changed', () => {
+			this.overlay.close();
+			this.layout();
 		});
-		window.contentView.on('bounds-changed', () => this.layout());
-		window.on('maximize', () => this.refreshCrashPanel());
-		window.on('unmaximize', () => this.refreshCrashPanel());
+		window.on('maximize', () => this.onWindowState());
+		window.on('unmaximize', () => this.onWindowState());
+		window.on('blur', () => {
+			this.overlay.close();
+			this.dismissStripOverlay();
+		});
 		window.on('leave-full-screen', () => this.syncWindowBackground());
 		window.on('focus', () => {
 			if (this.activeView !== null && !this.activeView.webContents.isDestroyed()) {
 				this.activeView.webContents.focus();
 			}
 		});
+	}
+
+	private onWindowState(): void {
+		this.refreshCrashPanel();
+		this.deps.onWindowState();
 	}
 
 	public get railContents(): Electron.WebContents {
@@ -237,16 +251,94 @@ export class AccountViewFrame {
 		return this.scale;
 	}
 
+	public get stripContents(): Electron.WebContents | null {
+		const contents = this.stripView?.webContents;
+		return contents === undefined || contents.isDestroyed() ? null : contents;
+	}
+
 	public setUiScale(scale: number): void {
 		if (this.scale === scale) return;
 		this.scale = scale;
 		if (!this.railView.webContents.isDestroyed()) this.railView.webContents.setZoomFactor(scale);
+		this.stripContents?.setZoomFactor(scale);
+		this.overlay.setUiScale(scale);
 		applyTitlebarScale(this.window, scale);
 		this.layout();
 	}
 
 	private railWidth(): number {
 		return this.railVisible ? Math.round(RAIL_WIDTH * this.scale) : 0;
+	}
+
+	private stripHeight(): number {
+		return this.stripView === null ? 0 : Math.round(TITLEBAR_HEIGHT * this.scale);
+	}
+
+	public setStripEnabled(enabled: boolean): void {
+		if ((this.stripView !== null) === enabled) return;
+		if (!enabled) {
+			const view = this.stripView;
+			this.stripView = null;
+			this.stripOverlayHeight = 0;
+			if (view !== null) {
+				this.window.contentView.removeChildView(view);
+				if (!view.webContents.isDestroyed()) view.webContents.close();
+			}
+			this.layout();
+			return;
+		}
+		const view = createShellDocumentView(STRIP_PARTITION, 'strip.cjs', DESKTOP_TABS_STRIP_DOCUMENT);
+		const contents = view.webContents;
+		contents.on('render-process-gone', (_event, details) => {
+			if (this.stripView !== view) return;
+			this.stripCrashTimes = recentCrashes(this.stripCrashTimes);
+			this.stripOverlayHeight = 0;
+			this.layout();
+			this.deps.onStripGone();
+			if (this.stripCrashTimes.length > RAIL_CRASH_RELOAD_LIMIT) {
+				log.error('The tab strip renderer keeps stopping, leaving it unloaded', {reason: details.reason});
+				return;
+			}
+			log.warn('The tab strip renderer stopped, reloading only the strip', {reason: details.reason});
+			if (!contents.isDestroyed()) contents.reload();
+		});
+		contents.on('did-finish-load', () => {
+			if (this.stripView !== view) return;
+			contents.setZoomFactor(this.scale);
+			this.deps.onStripReady(contents);
+		});
+		this.stripView = view;
+		this.stripCrashTimes = [];
+		this.raiseShellViews();
+		this.layout();
+	}
+
+	public setStripOverlayHeight(height: number): void {
+		if (this.stripOverlayHeight === height || this.stripView === null) return;
+		this.stripOverlayHeight = height;
+		this.layout();
+	}
+
+	private dismissStripOverlay(): void {
+		if (this.stripOverlayHeight === 0) return;
+		this.stripOverlayHeight = 0;
+		this.layout();
+		this.stripContents?.send(DESKTOP_STRIP_CHANNELS.overlayDismissed);
+	}
+
+	public focusStrip(): void {
+		this.stripContents?.focus();
+	}
+
+	public reloadStrip(): void {
+		this.stripCrashTimes = [];
+		this.stripOverlayHeight = 0;
+		this.stripContents?.reload();
+	}
+
+	private raiseShellViews(): void {
+		if (this.stripView !== null) this.window.contentView.addChildView(this.stripView);
+		if (this.railVisible && this.railOverlayWidth > 0) this.window.contentView.addChildView(this.railView);
 	}
 
 	public isRailVisible(): boolean {
@@ -274,18 +366,41 @@ export class AccountViewFrame {
 		this.layout();
 	}
 
-	public show(view: WebContentsView | null, crashed: boolean): void {
+	public show(view: WebContentsView | null, crashed: boolean, painted: Promise<void> | null = null): void {
+		this.overlay.close();
 		const previous = this.activeView;
 		this.activeView = view;
+		const swap = painted !== null && view !== null && !crashed && previous !== null && previous !== view;
 		if (view !== null) {
 			view.setVisible(true);
-			this.window.contentView.addChildView(view);
+			const children = this.window.contentView.children;
+			const below = swap ? children.indexOf(previous) : -1;
+			if (below === -1) this.window.contentView.addChildView(view);
+			else this.window.contentView.addChildView(view, below);
+			this.onScreen.add(view);
 			if (previous !== view) sendWindowShown(view, isWindowShown(this.window));
 		}
 		this.setCrashPanel(crashed);
-		if (this.railVisible && this.railOverlayWidth > 0) this.window.contentView.addChildView(this.railView);
+		this.raiseShellViews();
 		this.layout();
-		if (previous !== null && previous !== view) this.moveToBackground(previous);
+		if (!swap) {
+			this.finishShow(view, crashed);
+			return;
+		}
+		let timer: NodeJS.Timeout | null = null;
+		const timeout = new Promise<void>((resolve) => {
+			timer = setTimeout(resolve, SWAP_TIMEOUT_MS);
+		});
+		void Promise.race([painted, timeout]).then(() => {
+			if (timer !== null) clearTimeout(timer);
+			if (this.activeView === view) this.finishShow(view, false);
+		});
+	}
+
+	private finishShow(view: WebContentsView | null, crashed: boolean): void {
+		for (const shown of [...this.onScreen]) {
+			if (shown !== view) this.moveToBackground(shown);
+		}
 		if (view !== null && !crashed && this.window.isFocused() && !view.webContents.isDestroyed()) {
 			view.webContents.focus();
 		}
@@ -299,6 +414,7 @@ export class AccountViewFrame {
 	}
 
 	private moveToBackground(view: WebContentsView): void {
+		this.onScreen.delete(view);
 		if (this.window.isDestroyed()) return;
 		view.setVisible(false);
 		this.window.contentView.removeChildView(view);
@@ -338,6 +454,8 @@ export class AccountViewFrame {
 	}
 
 	public dispose(): void {
+		this.overlay.dispose();
+		this.setStripEnabled(false);
 		if (!this.railView.webContents.isDestroyed()) this.railView.webContents.close();
 		if (this.crashView !== null && !this.crashView.webContents.isDestroyed()) this.crashView.webContents.close();
 		this.crashView = null;
@@ -393,6 +511,13 @@ export class AccountViewFrame {
 		}
 	}
 
+	private contentBounds(): Electron.Rectangle {
+		const {width, height} = this.window.contentView.getBounds();
+		const left = this.railWidth();
+		const top = Math.min(height, this.stripHeight());
+		return {x: left, y: top, width: Math.max(0, width - left), height: Math.max(0, height - top)};
+	}
+
 	private layout(): void {
 		if (this.window.isDestroyed()) return;
 		const {width, height} = this.window.contentView.getBounds();
@@ -402,7 +527,9 @@ export class AccountViewFrame {
 			const overlayWidth = Math.ceil(this.railOverlayWidth * this.scale);
 			this.railView.setBounds({x: 0, y: 0, width: Math.min(width, left + overlayWidth), height});
 		}
-		const contentBounds = {x: left, y: 0, width: Math.max(0, width - left), height};
+		const stripHeight = this.stripHeight() + Math.ceil(this.stripOverlayHeight * this.scale);
+		this.stripView?.setBounds({x: left, y: 0, width: Math.max(0, width - left), height: Math.min(height, stripHeight)});
+		const contentBounds = this.contentBounds();
 		this.activeView?.setBounds(contentBounds);
 		this.crashView?.setBounds(contentBounds);
 		for (const view of this.deps.backgroundViews()) {
@@ -412,8 +539,6 @@ export class AccountViewFrame {
 
 	public fitBackgroundView(view: WebContentsView): void {
 		if (this.window.isDestroyed() || view === this.activeView) return;
-		const {width, height} = this.window.contentView.getBounds();
-		const left = this.railWidth();
-		view.setBounds({x: left, y: 0, width: Math.max(0, width - left), height});
+		view.setBounds(this.contentBounds());
 	}
 }

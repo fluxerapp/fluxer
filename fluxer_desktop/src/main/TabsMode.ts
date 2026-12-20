@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {getTabsEnabledSetting} from '@electron/common/DesktopConfig';
+import {getTabsEnabledSetting, getTabsFeaturesSetting} from '@electron/common/DesktopConfig';
 import {createChildLogger} from '@electron/common/Logger';
 import {getDesktopAppStorage} from '@electron/main/DesktopAppStorage';
 import {isStagedHarvestReplanted, readStagedHarvest} from '@electron/main/LegacyOriginHarvestStore';
 import {getDesktopLocalAppProtocol} from '@electron/main/LocalAppProtocol';
-import {DesktopTabsRefusal} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
+import {type DesktopTabsFeatures, DesktopTabsRefusal} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {
 	DESKTOP_LEGACY_AUTHORITY_MARKER_KEY,
 	DESKTOP_LEGACY_AUTHORITY_MARKER_VALUE,
@@ -74,4 +74,23 @@ export async function resolveTabsModeAfterFirstImport(): Promise<boolean> {
 	if (!waitingForFirstImport) return false;
 	waitingForFirstImport = false;
 	return resolveTabsMode();
+}
+
+export async function resolveGlobalStrip(features: DesktopTabsFeatures = getTabsFeaturesSetting()): Promise<boolean> {
+	if (features.globalTabs !== true || !features.locationTabs) return false;
+	try {
+		return await getDesktopLocalAppProtocol().readServedPayloadSupportsGlobalTabs();
+	} catch (error) {
+		log.warn('Could not read the renderer payload while deciding on global tabs', {error});
+		return false;
+	}
+}
+
+export async function resolveShellOverlay(): Promise<boolean> {
+	try {
+		return await getDesktopLocalAppProtocol().readServedPayloadHasOverlay();
+	} catch (error) {
+		log.warn('Could not read the renderer payload while deciding on the shell overlay', {error});
+		return false;
+	}
 }

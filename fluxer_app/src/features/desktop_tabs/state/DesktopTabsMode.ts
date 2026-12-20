@@ -120,6 +120,7 @@ class DesktopTabsFeatureSettings implements DesktopTabsFeatures {
 	locationTabs = false;
 	navigationBar = false;
 	railInstanceIcons: boolean | undefined = undefined;
+	globalTabs: boolean | undefined = undefined;
 
 	constructor() {
 		makeAutoObservable(this, {}, {autoBind: true});
@@ -137,6 +138,7 @@ class DesktopTabsFeatureSettings implements DesktopTabsFeatures {
 		this.locationTabs = features.locationTabs;
 		this.navigationBar = features.navigationBar;
 		this.railInstanceIcons = features.railInstanceIcons;
+		this.globalTabs = features.globalTabs;
 	}
 
 	async set(feature: DesktopTabsFeature, enabled: boolean): Promise<void> {

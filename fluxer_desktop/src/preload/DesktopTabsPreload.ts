@@ -2,6 +2,8 @@
 
 import {
 	DESKTOP_TABS_CHANNELS,
+	type DesktopTabCommand,
+	type DesktopTabDescriptorBatch,
 	type DesktopTabsAnswerRequest,
 	type DesktopTabsAPI,
 	type DesktopTabsChannelAck,
@@ -15,6 +17,9 @@ import {
 	type DesktopTabsSearchAccount,
 	type DesktopTabsSearchAnswer,
 	type DesktopTabsSearchRequest,
+	type DesktopTabsShowTab,
+	type DesktopTabsSplitPair,
+	type DesktopTabsTabRoute,
 	type DesktopTabsVoiceAcquireRequest,
 	type DesktopTabsVoiceAcquireResult,
 	isDesktopTabsNotice,
@@ -97,6 +102,30 @@ function readAck(value: unknown): DesktopTabsChannelAck | null {
 	return {channelId: record.channelId, messageId: record.messageId};
 }
 
+function readSplitPair(value: unknown): DesktopTabsSplitPair | null {
+	if (typeof value !== 'object' || value === null) return null;
+	const record = value as Record<string, unknown>;
+	if (
+		typeof record.rightTabId !== 'string' ||
+		typeof record.rightRoute !== 'string' ||
+		typeof record.ratio !== 'number' ||
+		!Number.isFinite(record.ratio) ||
+		(record.focus !== 'left' && record.focus !== 'right')
+	) {
+		return null;
+	}
+	return {rightTabId: record.rightTabId, rightRoute: record.rightRoute, ratio: record.ratio, focus: record.focus};
+}
+
+function readShowTab(value: unknown): DesktopTabsShowTab | null {
+	if (typeof value !== 'object' || value === null) return null;
+	const record = value as Record<string, unknown>;
+	if (typeof record.tabId !== 'string' || typeof record.route !== 'string' || !record.route.startsWith('/')) {
+		return null;
+	}
+	return {tabId: record.tabId, route: record.route, split: readSplitPair(record.split)};
+}
+
 function readAcquireResult(value: unknown): DesktopTabsVoiceAcquireResult {
 	if (typeof value !== 'object' || value === null) return {granted: false};
 	const record = value as Record<string, unknown>;
@@ -117,6 +146,7 @@ export function createDesktopTabsPreloadAPI(renderer: IpcRenderer): {tabs: Deskt
 					locationTabs: false,
 					navigationBar: false,
 					railInstanceIcons: false,
+					globalTabs: false,
 				},
 			setFeature: async (feature: DesktopTabsFeature, enabled: boolean): Promise<void> => {
 				await renderer.invoke(DESKTOP_TABS_CHANNELS.setFeature, feature, enabled);
@@ -147,6 +177,7 @@ export function createDesktopTabsPreloadAPI(renderer: IpcRenderer): {tabs: Deskt
 							? {
 									railVisible: (value as Record<string, unknown>).railVisible === true,
 									railHidden: (value as Record<string, unknown>).railHidden === true,
+									globalStrip: (value as Record<string, unknown>).globalStrip === true,
 								}
 							: null,
 					callback,
@@ -254,6 +285,20 @@ export function createDesktopTabsPreloadAPI(renderer: IpcRenderer): {tabs: Deskt
 				),
 			storageImportCommitted: (): void => {
 				renderer.send(DESKTOP_TABS_CHANNELS.storageImportCommitted);
+			},
+			onShowTab: (callback: (show: DesktopTabsShowTab) => void): (() => void) =>
+				subscribe(renderer, DESKTOP_TABS_CHANNELS.showTab, readShowTab, callback),
+			reportTabShown: (tabId: string, path: string): void => {
+				renderer.send(DESKTOP_TABS_CHANNELS.tabShown, tabId, path);
+			},
+			reportTabRoute: (route: DesktopTabsTabRoute): void => {
+				renderer.send(DESKTOP_TABS_CHANNELS.tabRoute, {tabId: route.tabId, path: route.path, cause: route.cause});
+			},
+			reportTabDescriptors: (batch: DesktopTabDescriptorBatch): void => {
+				renderer.send(DESKTOP_TABS_CHANNELS.tabDescriptors, batch);
+			},
+			sendTabCommand: (command: DesktopTabCommand): void => {
+				renderer.send(DESKTOP_TABS_CHANNELS.tabCommand, command);
 			},
 			voice: {
 				acquire: async (request: DesktopTabsVoiceAcquireRequest): Promise<DesktopTabsVoiceAcquireResult> =>

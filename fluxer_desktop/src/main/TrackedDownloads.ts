@@ -30,6 +30,7 @@ interface TrackedDownload {
 
 const trackedDownloads = new Map<string, TrackedDownload>();
 const watchedOwners = new WeakSet<WebContents>();
+const changeListeners = new Set<(owner: WebContents) => void>();
 
 function isInProgress(download: TrackedDownload): boolean {
 	return download.state === 'started' || download.state === 'progressing';
@@ -61,6 +62,65 @@ function refreshFileExists(download: TrackedDownload): void {
 function sendDownloads(owner: WebContents): void {
 	if (owner.isDestroyed()) return;
 	owner.send('downloads-changed', listDownloads(owner));
+	for (const listener of changeListeners) listener(owner);
+}
+
+export function onTrackedDownloadsChanged(listener: (owner: WebContents) => void): () => void {
+	changeListeners.add(listener);
+	return () => {
+		changeListeners.delete(listener);
+	};
+}
+
+export function listTrackedDownloads(owner: WebContents): Array<DownloadEntryEvent> {
+	for (const download of trackedDownloads.values()) {
+		if (download.owner === owner) refreshFileExists(download);
+	}
+	return listDownloads(owner);
+}
+
+type TrackedDownloadAction = 'cancel' | 'open' | 'reveal' | 'dismiss' | 'clear';
+
+export function runTrackedDownloadAction(owner: WebContents, action: TrackedDownloadAction, id: unknown): void {
+	if (action === 'clear') {
+		for (const [trackedId, download] of trackedDownloads) {
+			if (download.owner === owner && !isInProgress(download)) trackedDownloads.delete(trackedId);
+		}
+		sendDownloads(owner);
+		return;
+	}
+	const download = typeof id === 'string' ? trackedDownloads.get(id) : undefined;
+	if (download === undefined || download.owner !== owner) return;
+	switch (action) {
+		case 'cancel':
+			if (isInProgress(download)) download.controller.abort();
+			return;
+		case 'open': {
+			const filePath = completedFilePath(download);
+			if (filePath !== null) void shell.openPath(filePath);
+			return;
+		}
+		case 'reveal': {
+			const filePath = completedFilePath(download);
+			if (filePath !== null) shell.showItemInFolder(filePath);
+			return;
+		}
+		case 'dismiss':
+			if (isInProgress(download)) return;
+			trackedDownloads.delete(download.id);
+			sendDownloads(owner);
+			return;
+	}
+}
+
+function completedFilePath(download: TrackedDownload): string | null {
+	if (download.state !== 'completed') return null;
+	refreshFileExists(download);
+	if (!download.fileExists) {
+		sendDownloads(download.owner);
+		return null;
+	}
+	return download.filePath;
 }
 
 function releaseOwner(owner: WebContents): void {
@@ -152,58 +212,26 @@ export async function downloadTrackedFile(
 	}
 }
 
-function getOwnedDownload(event: IpcMainEvent, id: unknown): TrackedDownload | null {
-	if (!isPrivilegedRendererDocumentSender(event) || typeof id !== 'string') return null;
-	const download = trackedDownloads.get(id);
-	if (download == null || download.owner !== event.sender) return null;
-	return download;
-}
-
-function getCompletedFile(event: IpcMainEvent, id: unknown): string | null {
-	const download = getOwnedDownload(event, id);
-	if (download == null || download.state !== 'completed') return null;
-	refreshFileExists(download);
-	if (!download.fileExists) {
-		sendDownloads(download.owner);
-		return null;
-	}
-	return download.filePath;
+function privilegedOwner(event: IpcMainEvent): WebContents | null {
+	return isPrivilegedRendererDocumentSender(event) ? event.sender : null;
 }
 
 export function registerTrackedDownloadsIpcHandlers(): void {
 	ipcMain.handle('downloads-list', (event): Array<DownloadEntryEvent> => {
 		requirePrivilegedRendererDocumentSender(event, 'downloads-list');
-		for (const download of trackedDownloads.values()) {
-			if (download.owner === event.sender) refreshFileExists(download);
-		}
-		return listDownloads(event.sender);
+		return listTrackedDownloads(event.sender);
 	});
-	ipcMain.on('download-cancel', (event, id: unknown) => {
-		const download = getOwnedDownload(event, id);
-		if (download == null || !isInProgress(download)) return;
-		download.controller.abort();
-	});
-	ipcMain.on('download-open', (event, id: unknown) => {
-		const filePath = getCompletedFile(event, id);
-		if (filePath == null) return;
-		void shell.openPath(filePath);
-	});
-	ipcMain.on('download-reveal', (event, id: unknown) => {
-		const filePath = getCompletedFile(event, id);
-		if (filePath == null) return;
-		shell.showItemInFolder(filePath);
-	});
-	ipcMain.on('download-dismiss', (event, id: unknown) => {
-		const download = getOwnedDownload(event, id);
-		if (download == null || isInProgress(download)) return;
-		trackedDownloads.delete(download.id);
-		sendDownloads(event.sender);
-	});
-	ipcMain.on('downloads-clear', (event) => {
-		if (!isPrivilegedRendererDocumentSender(event)) return;
-		for (const [id, download] of trackedDownloads) {
-			if (download.owner === event.sender && !isInProgress(download)) trackedDownloads.delete(id);
-		}
-		sendDownloads(event.sender);
-	});
+	const actions: ReadonlyArray<[string, TrackedDownloadAction]> = [
+		['download-cancel', 'cancel'],
+		['download-open', 'open'],
+		['download-reveal', 'reveal'],
+		['download-dismiss', 'dismiss'],
+		['downloads-clear', 'clear'],
+	];
+	for (const [channel, action] of actions) {
+		ipcMain.on(channel, (event, id: unknown) => {
+			const owner = privilegedOwner(event);
+			if (owner !== null) runTrackedDownloadAction(owner, action, id);
+		});
+	}
 }

@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import {
+	DESKTOP_STRIP_CHANNELS,
+	type DesktopStripAPI,
+	type DesktopStripDescriptors,
+	type DesktopStripDownload,
+	type DesktopStripDownloadAction,
+	type DesktopStripLegacy,
+	type DesktopStripShowRequest,
+	type DesktopStripState,
+	type DesktopStripTabRoute,
+	type DesktopStripTabShown,
+	type DesktopStripWindowControl,
+	type DesktopTabCommand,
+} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
+import {contextBridge, type IpcRendererEvent, ipcRenderer} from 'electron';
+
+function subscribe<T>(channel: string, callback: (value: T) => void): () => void {
+	const handler = (_event: IpcRendererEvent, value: T): void => callback(value);
+	ipcRenderer.on(channel, handler);
+	return () => {
+		ipcRenderer.removeListener(channel, handler);
+	};
+}
+
+const api: DesktopStripAPI = {
+	onState: (callback: (state: DesktopStripState) => void): (() => void) => {
+		const unsubscribe = subscribe(DESKTOP_STRIP_CHANNELS.state, callback);
+		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.ready);
+		return unsubscribe;
+	},
+	onAccountFocused: (callback: (accountRef: string) => void): (() => void) =>
+		subscribe(DESKTOP_STRIP_CHANNELS.accountFocused, callback),
+	onAccountAdded: (callback: (accountRef: string) => void): (() => void) =>
+		subscribe(DESKTOP_STRIP_CHANNELS.accountAdded, callback),
+	onAccountRemoved: (callback: (accountRef: string) => void): (() => void) =>
+		subscribe(DESKTOP_STRIP_CHANNELS.accountRemoved, callback),
+	onDescriptors: (callback: (descriptors: DesktopStripDescriptors) => void): (() => void) =>
+		subscribe(DESKTOP_STRIP_CHANNELS.descriptors, callback),
+	onTabRoute: (callback: (route: DesktopStripTabRoute) => void): (() => void) =>
+		subscribe(DESKTOP_STRIP_CHANNELS.tabRoute, callback),
+	onTabShown: (callback: (shown: DesktopStripTabShown) => void): (() => void) =>
+		subscribe(DESKTOP_STRIP_CHANNELS.tabShown, callback),
+	onCommand: (callback: (command: DesktopTabCommand) => void): (() => void) =>
+		subscribe(DESKTOP_STRIP_CHANNELS.command, callback),
+	onKeyboardFocus: (callback: () => void): (() => void) =>
+		subscribe(DESKTOP_STRIP_CHANNELS.keyboardFocus, () => callback()),
+	onOverlayDismissed: (callback: () => void): (() => void) =>
+		subscribe(DESKTOP_STRIP_CHANNELS.overlayDismissed, () => callback()),
+	onDownloads: (callback: (downloads: ReadonlyArray<DesktopStripDownload>) => void): (() => void) =>
+		subscribe(DESKTOP_STRIP_CHANNELS.downloads, callback),
+	onFlush: (callback: () => Promise<void> | void): (() => void) =>
+		subscribe(DESKTOP_STRIP_CHANNELS.flush, (id: unknown) => {
+			if (typeof id !== 'number' || !Number.isSafeInteger(id)) return;
+			void Promise.resolve()
+				.then(callback)
+				.catch(() => undefined)
+				.finally(() => ipcRenderer.send(DESKTOP_STRIP_CHANNELS.flushDone, id));
+		}),
+	show: (request: DesktopStripShowRequest): void => {
+		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.show, request);
+	},
+	returnFocus: (): void => {
+		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.returnFocus);
+	},
+	setOverlayHeight: (height: number): void => {
+		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.overlay, height);
+	},
+	load: async (): Promise<string | null> => {
+		const blob: unknown = await ipcRenderer.invoke(DESKTOP_STRIP_CHANNELS.load);
+		return typeof blob === 'string' ? blob : null;
+	},
+	save: (blob: string): void => {
+		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.save, blob);
+	},
+	readLegacy: async (): Promise<DesktopStripLegacy> =>
+		(await ipcRenderer.invoke(DESKTOP_STRIP_CHANNELS.readLegacy)) as DesktopStripLegacy,
+	mirror: (accountRef: string, value: string): void => {
+		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.mirror, accountRef, value);
+	},
+	reportClosable: (closable: boolean): void => {
+		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.closable, closable === true);
+	},
+	windowControl: (control: DesktopStripWindowControl): void => {
+		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.windowControl, control);
+	},
+	focusAccount: (railId: string): void => {
+		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.focusAccount, railId);
+	},
+	addAccount: (): void => {
+		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.addAccount);
+	},
+	cancelSignIn: (): void => {
+		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.cancelSignIn);
+	},
+	downloadAction: (action: DesktopStripDownloadAction, id: string | null): void => {
+		ipcRenderer.send(DESKTOP_STRIP_CHANNELS.downloadAction, action, id);
+	},
+};
+
+contextBridge.exposeInMainWorld('fluxerStrip', api);

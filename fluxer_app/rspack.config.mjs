@@ -27,6 +27,7 @@ import {
 	bootStatePayloadFormat,
 } from '../fluxer_common/js/fluxer-desktop-ipc/src/BootStateContract.ts';
 import {
+	DESKTOP_SHELL_OVERLAY_DOCUMENT,
 	DESKTOP_TABS_PAYLOAD_META_NAME,
 	DESKTOP_TABS_PAYLOAD_META_VALUE,
 	DESKTOP_TABS_RAIL_DOCUMENT,
@@ -660,7 +661,11 @@ export default () => {
 	return {
 		mode,
 		entry: isDesktopRenderer
-			? {main: path.join(SRC_DIR, 'index.tsx'), rail: {import: path.join(SRC_DIR, 'rail', 'index.tsx'), runtime: false}}
+			? {
+					main: path.join(SRC_DIR, 'index.tsx'),
+					rail: {import: path.join(SRC_DIR, 'rail', 'index.tsx'), runtime: false},
+					overlay: {import: path.join(SRC_DIR, 'shell_overlay', 'index.tsx'), runtime: false},
+				}
 			: {
 					main: path.join(SRC_DIR, 'index.tsx'),
 					sw: {import: path.join(SRC_DIR, 'features', 'platform', 'service_worker', 'Worker.ts'), runtime: false},
@@ -950,7 +955,7 @@ export default () => {
 				hash: isDevelopment,
 				inject: 'body',
 				scriptLoading: 'module',
-				excludeChunks: ['sw', 'rail'],
+				excludeChunks: ['sw', 'rail', 'overlay'],
 				...(isDesktopRenderer
 					? {
 							publicPath: '/',
@@ -969,6 +974,14 @@ export default () => {
 							inject: 'body',
 							scriptLoading: 'module',
 							chunks: ['rail'],
+							publicPath: '/',
+						}),
+						new HtmlRspackPlugin({
+							template: path.join(ROOT_DIR, DESKTOP_SHELL_OVERLAY_DOCUMENT),
+							filename: DESKTOP_SHELL_OVERLAY_DOCUMENT,
+							inject: 'body',
+							scriptLoading: 'module',
+							chunks: ['overlay'],
 							publicPath: '/',
 						}),
 					]

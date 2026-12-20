@@ -124,13 +124,23 @@ export function registerDesktopTabsIpc(): void {
 	ipcMain.on(DESKTOP_TABS_CHANNELS.getFeatures, (event) => {
 		event.returnValue = getTabsFeaturesSetting();
 	});
-	ipcMain.handle(DESKTOP_TABS_CHANNELS.setFeature, (event, feature: unknown, enabled: unknown) => {
+	ipcMain.handle(DESKTOP_TABS_CHANNELS.setFeature, async (event, feature: unknown, enabled: unknown) => {
 		requirePrivilegedRendererDocumentSender(event, DESKTOP_TABS_CHANNELS.setFeature);
 		if (!isDesktopTabsFeature(feature) || typeof enabled !== 'boolean') {
 			throw new TypeError('Only a known tabs feature can be turned on or off');
 		}
+		const registry = getAccountViewRegistry();
+		const restart =
+			registry !== null && (await registry.globalStripChangesWith({...getTabsFeaturesSetting(), [feature]: enabled}));
+		if (restart && !(await registry.confirmTurnTabsOff())) return;
 		setTabsFeatureSetting(feature, enabled);
 		log.info('Tabs feature setting changed', {feature, enabled});
+		if (restart) {
+			log.info('Global tabs changed, restarting');
+			await registry.prepareRestart();
+			relaunchAndExit();
+			return;
+		}
 		const mainWindow = getMainWindow();
 		if (mainWindow !== null) sendToAppContentsOf(mainWindow, DESKTOP_TABS_CHANNELS.features, getTabsFeaturesSetting());
 		getAccountViewRegistry()?.publishRail();
@@ -192,6 +202,22 @@ export function registerDesktopTabsIpc(): void {
 			return;
 		}
 		if (event.sender === getMainWindow()?.webContents) noteSingleWindowTabClosable(closable === true);
+	});
+	ipcMain.on(DESKTOP_TABS_CHANNELS.tabShown, (event, tabId: unknown, path: unknown) => {
+		if (!isPrivilegedRendererDocumentSender(event)) return;
+		getAccountViewRegistry()?.noteTabShown(event.sender, tabId, path);
+	});
+	ipcMain.on(DESKTOP_TABS_CHANNELS.tabRoute, (event, route: unknown) => {
+		if (!isPrivilegedRendererDocumentSender(event)) return;
+		getAccountViewRegistry()?.relayTabRoute(event.sender, route);
+	});
+	ipcMain.on(DESKTOP_TABS_CHANNELS.tabDescriptors, (event, batch: unknown) => {
+		if (!isPrivilegedRendererDocumentSender(event)) return;
+		getAccountViewRegistry()?.relayTabDescriptors(event.sender, batch);
+	});
+	ipcMain.on(DESKTOP_TABS_CHANNELS.tabCommand, (event, command: unknown) => {
+		if (!isPrivilegedRendererDocumentSender(event)) return;
+		getAccountViewRegistry()?.relayTabCommand(event.sender, command);
 	});
 	ipcMain.on(DESKTOP_TABS_CHANNELS.uiScale, (event, value: unknown) => {
 		if (typeof value !== 'number' || !Number.isFinite(value) || !isPrivilegedRendererDocumentSender(event)) return;
