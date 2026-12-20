@@ -13,6 +13,7 @@ import type {MessageSearchParams, MessageSearchScope} from '@app/features/search
 import {isIndexing, type SearchContext, searchMessages} from '@app/features/search/utils/SearchUtils';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {TextChannelIcon} from '@app/features/ui/components/icons/TextChannelIcon';
+import Window from '@app/features/window/state/Window';
 import * as FormUtils from '@app/lib/forms';
 import {MESSAGE_SEARCH_MAX_PAGE} from '@fluxer/constants/src/LimitConstants';
 import type {I18n, MessageDescriptor} from '@lingui/core';
@@ -119,8 +120,9 @@ const getChannelGuild = (channel: Channel): Guild | null => {
 	return Guilds.getGuild(channel.guildId) ?? null;
 };
 export const getAdaptiveVisiblePageCount = (): number => {
-	if (window.innerWidth <= 420) return 3;
-	if (window.innerWidth <= 640) return 5;
+	const designWidth = Window.designSize.width;
+	if (designWidth <= 420) return 3;
+	if (designWidth <= 640) return 5;
 	return DEFAULT_MAX_VISIBLE_PAGES;
 };
 export const getSortModeOptions = (i18n: I18n): Array<{mode: ChannelSearchSortMode; label: string}> => [

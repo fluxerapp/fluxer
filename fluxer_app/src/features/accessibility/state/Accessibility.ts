@@ -22,6 +22,7 @@ import {initializeStore} from '@app/features/platform/utils/StoreInitialization'
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {applyAppZoomToDocument} from '@app/features/ui/utils/AppZoomUtils';
 import {makeSyncedField} from '@app/features/user/state/SyncedField';
+import Window from '@app/features/window/state/Window';
 import {StickerAnimationOptions} from '@fluxer/constants/src/UserConstants';
 import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 import {decodeSyncedPreferencesLenient} from '@fluxer/schema/src/domains/user/SyncedPreferencesCodec';
@@ -1459,6 +1460,7 @@ class Accessibility {
 	async applyZoom(level: number): Promise<void> {
 		const zoomLevel = clampZoomLevel(level);
 		applyAppZoomToDocument(zoomLevel * 100, window.electron);
+		Window.updateWindowSize();
 		writeZoomPrebootMirror(zoomLevel, window.electron != null);
 	}
 

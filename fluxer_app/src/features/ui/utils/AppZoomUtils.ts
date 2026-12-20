@@ -63,3 +63,9 @@ export function getAppZoomViewportSize(ownerDocument: Document | null = getDefau
 		height,
 	};
 }
+
+export function getAppZoomDesignViewportSize(ownerDocument: Document | null = getDefaultDocument()): AppZoomSize {
+	const {width, height} = getAppZoomViewportSize(ownerDocument);
+	const remScale = getAppRemScale(ownerDocument);
+	return {width: width / remScale, height: height / remScale};
+}

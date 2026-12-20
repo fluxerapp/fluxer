@@ -3,7 +3,11 @@
 import i18n, {initI18n, isI18nInitialized} from '@app/app/I18n';
 import styles from '@app/features/app/components/layout/AuthLayout.module.css';
 import {AuthShell, resolveLayoutAuthBrand, useAuthLayoutVariant} from '@app/features/app/components/layout/AuthShell';
-import {AuthShellHintKind, useAuthShellHintCapture} from '@app/features/app/components/skeleton/AuthShellHint';
+import {
+	AuthShellHintKind,
+	isWideAuthViewport,
+	useAuthShellHintCapture,
+} from '@app/features/app/components/skeleton/AuthShellHint';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import type {RuntimeConfigSnapshot} from '@app/features/app/state/RuntimeConfigSnapshot';
 import {AuthBrandLayout, AuthBrandPanel, useAuthBrandLogo} from '@app/features/auth/components/AuthBrandPanel';
@@ -39,8 +43,6 @@ import {
 	useState,
 } from 'react';
 
-const SPLIT_CARD_MEDIA_QUERY = '(min-width: 55rem)';
-
 interface ResolveAuthLayoutContentModeRequest {
 	current: AuthLayoutContentMode | null;
 	value: SetStateAction<AuthLayoutContentMode>;
@@ -59,10 +61,6 @@ function resolveAuthLayoutContentMode({current, value}: ResolveAuthLayoutContent
 		return value(currentMode);
 	}
 	return value;
-}
-
-function isWideAuthViewport(): boolean {
-	return typeof window.matchMedia === 'function' && window.matchMedia(SPLIT_CARD_MEDIA_QUERY).matches;
 }
 
 const AuthLayoutContent = observer(function AuthLayoutContent({children}: {children?: ReactNode}) {
