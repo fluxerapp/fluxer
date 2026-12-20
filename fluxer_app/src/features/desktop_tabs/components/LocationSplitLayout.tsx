@@ -3,7 +3,8 @@
 import styles from '@app/features/desktop_tabs/components/LocationSplitLayout.module.css';
 import {channelTitle, SplitConversationPane} from '@app/features/desktop_tabs/components/SplitConversationPane';
 import {type SplitPane, SplitPaneContext} from '@app/features/desktop_tabs/components/SplitPaneContext';
-import LocationTabs, {type SplitSide, splitConversationChannel} from '@app/features/desktop_tabs/state/LocationTabs';
+import type {SplitSide} from '@app/features/desktop_tabs/model/TabStripModel';
+import LocationTabs, {splitConversationChannel} from '@app/features/desktop_tabs/state/LocationTabs';
 import {isolateBidi} from '@app/features/i18n/utils/BidiIsolate';
 import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';

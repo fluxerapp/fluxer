@@ -5,7 +5,8 @@ import {SplitViewMenu} from '@app/features/desktop_tabs/components/SplitViewMenu
 import colorStyles from '@app/features/desktop_tabs/components/TabGroupColors.module.css';
 import {openTabGroupEditor} from '@app/features/desktop_tabs/components/TabGroupContextMenu';
 import {UNNAMED_GROUP_DESCRIPTOR} from '@app/features/desktop_tabs/components/TabGroupMessages';
-import LocationTabs, {type LocationTab} from '@app/features/desktop_tabs/state/LocationTabs';
+import type {LocationTab} from '@app/features/desktop_tabs/model/TabStripModel';
+import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
 import {SubMenu} from '@app/features/ui/action_menu/ContextMenu';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {SplitSide, StripSlot} from '@app/features/desktop_tabs/state/LocationTabs';
+import type {SplitSide, StripSlot} from '@app/features/desktop_tabs/model/TabStripModel';
 import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import type React from 'react';
 import {useEffect, useLayoutEffect, useRef} from 'react';

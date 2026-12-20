@@ -7,7 +7,7 @@ import {
 	isDesktopTabsActive,
 	isLocationTabsActive,
 } from '@app/features/desktop_tabs/state/DesktopTabsMode';
-import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
+import LocationTabs, {startLocationTabs} from '@app/features/desktop_tabs/state/LocationTabs';
 import TabsOtherAccounts from '@app/features/desktop_tabs/state/TabsOtherAccounts';
 import {answerTabsSearch} from '@app/features/desktop_tabs/state/TabsSearchAnswer';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
@@ -125,7 +125,7 @@ function activeTabClosable(): boolean {
 }
 
 export function startDesktopTabs(): void {
-	void LocationTabs.start().catch((error: unknown) => logger.error('Failed to start location tabs', error));
+	void startLocationTabs().catch((error: unknown) => logger.error('Failed to start location tabs', error));
 	if (noticesInstalled || (!isDesktopTabsActive() && !isLocationTabsActive())) return;
 	noticesInstalled = true;
 	const bridge = getDesktopTabsBridge();

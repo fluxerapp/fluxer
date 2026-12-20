@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
+import type {NewTabTarget} from '@app/features/desktop_tabs/model/TabStripModel';
 import {
 	desktopTabsFeatures,
 	desktopTabsSetting,
@@ -9,7 +10,7 @@ import {
 	getDesktopTabsMode,
 	getDesktopTabsRefusal,
 } from '@app/features/desktop_tabs/state/DesktopTabsMode';
-import LocationTabs, {type NewTabTarget} from '@app/features/desktop_tabs/state/LocationTabs';
+import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {modal, push as pushModal} from '@app/features/ui/commands/ModalCommands';
 import {Combobox, type ComboboxOption} from '@app/features/ui/components/form/FormCombobox';

@@ -11,15 +11,16 @@ import styles from '@app/features/desktop_tabs/components/LocationTabStrip.modul
 import {TabGroupChip} from '@app/features/desktop_tabs/components/TabGroupChip';
 import colorStyles from '@app/features/desktop_tabs/components/TabGroupColors.module.css';
 import {type TabStripDragRules, useTabStripMotion} from '@app/features/desktop_tabs/components/useTabStripMotion';
-import {openNewLocationTab} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
-import {isLocationTabsActive, isNavigationBarActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
-import LocationTabs, {
+import {
 	groupIdOfStripItem,
 	type LocationSplit,
 	type LocationTab,
 	locationTabChannelId,
 	type StripItem,
-} from '@app/features/desktop_tabs/state/LocationTabs';
+} from '@app/features/desktop_tabs/model/TabStripModel';
+import {openNewLocationTab} from '@app/features/desktop_tabs/state/DesktopTabsCommands';
+import {isLocationTabsActive, isNavigationBarActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
 import {desktopVoiceCallSince} from '@app/features/desktop_tabs/state/VoiceLeaseClient';
 import {GuildIcon} from '@app/features/guild/components/popouts/GuildIcon';
 import Guilds from '@app/features/guild/state/Guilds';

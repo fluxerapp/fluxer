@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {TabGroupEditModal} from '@app/features/desktop_tabs/components/TabGroupEditModal';
-import LocationTabs, {type TabGroup} from '@app/features/desktop_tabs/state/LocationTabs';
+import type {TabGroup} from '@app/features/desktop_tabs/model/TabStripModel';
+import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
 import {CollapseIcon, EditSimpleIcon, ExpandIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';

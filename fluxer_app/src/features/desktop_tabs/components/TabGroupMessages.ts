@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {TabGroupColor} from '@app/features/desktop_tabs/state/LocationTabs';
+import type {TabGroupColor} from '@app/features/desktop_tabs/model/TabStripModel';
 import type {MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 

@@ -4,11 +4,8 @@ import styles from '@app/features/desktop_tabs/components/LocationTabStrip.modul
 import colorStyles from '@app/features/desktop_tabs/components/TabGroupColors.module.css';
 import {TabGroupContextMenu} from '@app/features/desktop_tabs/components/TabGroupContextMenu';
 import {UNNAMED_GROUP_DESCRIPTOR} from '@app/features/desktop_tabs/components/TabGroupMessages';
-import LocationTabs, {
-	groupStripItemId,
-	locationTabChannelId,
-	type TabGroup,
-} from '@app/features/desktop_tabs/state/LocationTabs';
+import {groupStripItemId, locationTabChannelId, type TabGroup} from '@app/features/desktop_tabs/model/TabStripModel';
+import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
 import ReadStates from '@app/features/read_state/state/ReadStates';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
