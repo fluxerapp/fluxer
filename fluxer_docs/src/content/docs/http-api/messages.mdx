@@ -447,7 +447,7 @@ An allowed mentions object picks which mentions in the text notify anyone.
 | roles? | array[snowflake] | The roles that can be mentioned (at most 100) |
 | replied_user? | boolean | Whether a reply mentions the author of the message it replies to (default true) |
 
-<sup>1</sup> Leaving out the whole object allows every value. Sending `users` or `roles` without `parse` allows none of them. You can't send `parse` together with `users` or `roles`
+<sup>1</sup> Leaving out the whole object allows every value, except on webhook messages, where it allows only `users`. Sending `users` or `roles` without `parse` allows none of them. You can't send `parse` together with `users` or `roles`
 
 :::caution
 Sending `allowed_mentions` as `{}` turns off every mention, `@everyone` and `@here` included.

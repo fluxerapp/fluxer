@@ -24,6 +24,7 @@ export function transformSlackWebhookRequest(payload: SlackWebhookRequest): Webh
 		username: payload.username,
 		avatar_url: safeUrl(payload.icon_url),
 		embeds: embeds.length > 0 ? embeds : undefined,
+		allowed_mentions: {parse: []},
 	};
 }
 

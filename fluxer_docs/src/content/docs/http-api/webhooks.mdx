@@ -139,7 +139,7 @@ Token routes return this shorter form of the [webhook object](#webhook-object).
 
 <sup>2</sup> The referenced message must be in the webhook's channel, or in the thread that `thread_id` points to. A forward must reference a message the webhook posted. A reply can reference any message there, but the returned message has `referenced_message` only when the webhook posted it. When the webhook didn't post it, the returned message's `mentions` has only the users that `content` mentions. The reply still pings the author of the referenced message unless `allowed_mentions.replied_user` is false
 
-<sup>3</sup> When omitted, no mention notifies anyone
+<sup>3</sup> When omitted, only user mentions notify. Role mentions, `@everyone` and `@here` notify only when `allowed_mentions` allows them
 
 <sup>4</sup> Repeating a nonce within five minutes returns the first message and creates no new one
 
@@ -156,7 +156,7 @@ Token routes return this shorter form of the [webhook object](#webhook-object).
 | content? | ?string | The new message content |
 | embeds? | array[[rich embed](/http-api/messages/#rich-embed-object) object] | The new embeds, where an empty array removes them all |
 | flags? | integer | The new [message flags](/http-api/messages/#message-flags) |
-| allowed_mentions? | ?[allowed mentions](/http-api/messages/#allowed-mentions-object) object | Ignored, and the original mentions stay |
+| allowed_mentions? | ?[allowed mentions](/http-api/messages/#allowed-mentions-object) object | Which mentions the edited message keeps, where leaving it out keeps only user mentions. An edit never notifies anyone |
 
 ## List guild webhooks
 
