@@ -1,20 +1,16 @@
 ---
 # SPDX-License-Identifier: AGPL-3.0-or-later
 title: Contributing
-description: Who can open a pull request to Fluxer, how to use AI tools, and what every commit and pull request needs.
+description: When to check with us before you open a pull request to Fluxer, how to use AI tools, and what every commit and pull request needs.
 ---
 
 Fluxer's code is on [GitHub](https://github.com/fluxerapp/fluxer). These rules apply when you contribute to Fluxer.
 
 ## Before you start
 
-Only contributors a maintainer has approved can open pull requests, and each pull request needs a maintainer's go-ahead on its feedback post first. To get it, follow these steps:
+Small bug fixes are welcome without asking first. For bigger changes or features, check with us first in [Fluxer Labs](https://fluxer.gg/fluxer-labs), our community on Fluxer, or on [Fluxer Feedback](https://feedback.fluxer.com). On Fluxer Feedback, comment on the post for the change, or post a feature request if there is none yet.
 
-1. Find the post on [feedback.fluxer.com](https://feedback.fluxer.com) that your change resolves. If there is none, post a bug report or, for anything bigger than a bug fix, a feature request there first.
-2. Comment on the post and ask to work on it.
-3. Once a maintainer says you can work on it, open your pull request.
-
-Every pull request targets the default branch, links each post it resolves on its own line, and needs a maintainer's approval before it merges.
+Every pull request targets the default branch and needs a maintainer's approval before it merges. If it resolves posts on Fluxer Feedback, link each one on its own line.
 
 ```text
 Resolves https://feedback.fluxer.com/p/123
@@ -42,7 +38,7 @@ Every commit needs:
 - A [Developer Certificate of Origin](https://developercertificate.org) sign-off. Commit with `git commit -s`, and use the same name and email as the commit author.
 - A signature that GitHub shows as verified.
 
-The sign-off confirms that you wrote the change, or have the right to submit it, under the [AGPL-3.0-or-later licence](https://github.com/fluxerapp/fluxer/blob/main/LICENSE), which covers all of Fluxer's code.
+The sign-off confirms that you wrote the change, or have the right to submit it, under the [AGPL-3.0-or-later licence](https://github.com/fluxerapp/fluxer/blob/main/LICENSE), which applies to all of Fluxer's code.
 
 ## Pull requests
 
@@ -69,9 +65,9 @@ The desktop release workflows set both, and the web app release sets only `BUILD
 
 ## Other ways to help
 
-- Report bugs and request features at [feedback.fluxer.com](https://feedback.fluxer.com).
+- Report bugs and request features on [Fluxer Feedback](https://feedback.fluxer.com).
 - Report security problems privately through [fluxer.com/security](https://fluxer.com/security), never in public.
 - Translate Fluxer on [Weblate](https://weblate.fluxer.tools). Pull requests that change translations aren't accepted.
 - [Fund Fluxer's open source work](https://fluxer.com/help/fund-fluxer) with a donation or, for organisations, a grant.
 
-The [code of conduct](/code-of-conduct/) applies to everything you do in the Fluxer repository, and feedback.fluxer.com has its own [code of conduct](https://feedback.fluxer.com/conduct).
+The [code of conduct](/code-of-conduct/) applies to everything you do in the Fluxer repository, and Fluxer Feedback has its own [code of conduct](https://feedback.fluxer.com/conduct).
