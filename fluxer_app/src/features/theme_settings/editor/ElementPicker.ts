@@ -4,6 +4,7 @@ import {isPrimaryModifierPressed} from '@app/features/platform/utils/PlatformHel
 import {APP_HIGHLIGHT_ATTRIBUTE, excludeEditorPanel} from '@app/features/theme_settings/editor/AppHighlights';
 import {findSelectorMatches, SEMANTIC_ATTRIBUTES} from '@app/features/theme_settings/editor/AppSelectors';
 import {describeSelectorMatches} from '@app/features/theme_settings/editor/CssHover';
+import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import {indentUnit, syntaxTree} from '@codemirror/language';
 import type {EditorState} from '@codemirror/state';
 import type {EditorView} from '@codemirror/view';
@@ -45,7 +46,7 @@ const BOX_STYLE = [
 	'box-sizing: border-box',
 	'border: 2px solid var(--brand-primary, #4641d9)',
 	'background: color-mix(in srgb, var(--brand-primary, #4641d9) 18%, transparent)',
-	'border-radius: 2px',
+	'border-radius: 0.125rem',
 	'display: none',
 ].join(';');
 
@@ -53,17 +54,17 @@ const MATCH_BOX_STYLE = [
 	'position: absolute',
 	'box-sizing: border-box',
 	'border: 1px dashed var(--brand-primary, #4641d9)',
-	'border-radius: 2px',
+	'border-radius: 0.125rem',
 ].join(';');
 
 const LABEL_STYLE = [
 	'position: absolute',
-	'max-width: min(560px, calc(100vw - 16px))',
-	'padding: 4px 8px',
-	'border-radius: 4px',
+	'max-width: min(35rem, calc(100vw - 1rem))',
+	'padding: 0.25rem 0.5rem',
+	'border-radius: 0.25rem',
 	'background: var(--brand-primary, #4641d9)',
 	'color: var(--brand-primary-fill, #ffffff)',
-	'font: 500 12px/1.4 var(--font-sans, system-ui, sans-serif)',
+	'font: 500 0.75rem/1.4 var(--font-sans, system-ui, sans-serif)',
 	'display: none',
 ].join(';');
 
@@ -90,14 +91,14 @@ const HINT_EDGE = 16;
 
 const HINT_STYLE = [
 	'position: absolute',
-	'bottom: 24px',
+	'bottom: 1.5rem',
 	'transform: translateX(-50%)',
-	'padding: 8px 12px',
-	'border-radius: 8px',
+	'padding: 0.5rem 0.75rem',
+	'border-radius: 0.5rem',
 	'background: var(--background-floating, #111214)',
 	'color: var(--text-primary, #ffffff)',
-	'box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32)',
-	'font: 500 14px/1.4 var(--font-sans, system-ui, sans-serif)',
+	'box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.32)',
+	'font: 500 0.875rem/1.4 var(--font-sans, system-ui, sans-serif)',
 	'text-align: center',
 ].join(';');
 
@@ -212,17 +213,18 @@ function siblingFlxElement(element: Element, step: 1 | -1): Element | null {
 }
 
 function placeHint(current: PickerSession): void {
+	const remScale = getAppRemScale();
 	const panel = document.querySelector('[data-quick-css-panel]')?.getBoundingClientRect();
 	let start = 0;
 	let end = innerWidth;
-	if (panel && panel.width > 0 && panel.bottom > innerHeight - 96) {
+	if (panel && panel.width > 0 && panel.bottom > innerHeight - 96 * remScale) {
 		const leftSpace = panel.left;
 		const rightSpace = innerWidth - panel.right;
 		if (leftSpace >= rightSpace) end = panel.left;
 		else start = panel.right;
 	}
 	current.hint.style.left = `${(start + end) / 2}px`;
-	current.hint.style.maxWidth = `${Math.max(160, end - start - HINT_EDGE * 2)}px`;
+	current.hint.style.maxWidth = `${Math.max(160 * remScale, end - start - HINT_EDGE * 2 * remScale)}px`;
 }
 
 function renderMatches(current: PickerSession, target: Element): string {
@@ -268,9 +270,14 @@ function render(current: PickerSession): void {
 	if (current.liveRegion.textContent !== announcement) current.liveRegion.textContent = announcement;
 	current.label.style.display = 'block';
 	const labelHeight = current.label.offsetHeight;
+	const remScale = getAppRemScale();
+	const gap = 4 * remScale;
+	const inset = 8 * remScale;
 	const top =
-		rect.top - labelHeight - 4 >= 0 ? rect.top - labelHeight - 4 : Math.min(rect.bottom + 4, innerHeight - labelHeight);
-	current.label.style.left = `${Math.max(8, Math.min(rect.left, innerWidth - current.label.offsetWidth - 8))}px`;
+		rect.top - labelHeight - gap >= 0
+			? rect.top - labelHeight - gap
+			: Math.min(rect.bottom + gap, innerHeight - labelHeight);
+	current.label.style.left = `${Math.max(inset, Math.min(rect.left, innerWidth - current.label.offsetWidth - inset))}px`;
 	current.label.style.top = `${Math.max(0, top)}px`;
 }
 

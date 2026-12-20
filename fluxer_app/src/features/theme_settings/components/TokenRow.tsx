@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {ColorPickerPopover} from '@app/features/app/components/floating/ColorPickerPopover';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import type {ThemeVariableKind} from '@app/features/theme/variables/ThemeVariableManifest';
@@ -7,6 +8,7 @@ import styles from '@app/features/theme_settings/components/TokenRow.module.css'
 import surfaceStyles from '@app/features/ui/components/form/FormSurface.module.css';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {PortalHostContext} from '@app/features/ui/overlay/PortalHostContext';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {
 	cssColorStringToHex,
 	stripCssColorPriority,
@@ -15,8 +17,9 @@ import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {ArrowCounterClockwiseIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
+import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useCallback, useContext, useEffect, useState} from 'react';
+import {useCallback, useContext, useEffect, useMemo, useState} from 'react';
 import {Button as AriaButton, Dialog, DialogTrigger, Popover} from 'react-aria-components';
 
 const EDIT_COLOR_FOR_DESCRIPTOR = msg({
@@ -66,10 +69,12 @@ function commitOnEnter(commit: () => void) {
 	};
 }
 
-const ColorControl: React.FC<TokenRowProps> = ({label, currentValue, defaultValue, onChange}) => {
+const ColorControl: React.FC<TokenRowProps> = observer(({label, currentValue, defaultValue, onChange}) => {
 	const {i18n} = useLingui();
 	const [open, setOpen] = useState(false);
 	const portalHost = useContext(PortalHostContext);
+	const zoomLevel = Accessibility.zoomLevel;
+	const popoverOffset = useMemo(() => appZoomPx(8, portalHost?.ownerDocument), [portalHost, zoomLevel]);
 	const colorValue = currentValue || defaultValue;
 	const swatchCss = stripCssColorPriority(colorValue) || 'transparent';
 	const [draft, setDraft] = useDraft(cssColorStringToHex(colorValue) ?? colorValue);
@@ -123,7 +128,7 @@ const ColorControl: React.FC<TokenRowProps> = ({label, currentValue, defaultValu
 					/>
 					<Popover
 						placement="bottom end"
-						offset={8}
+						offset={popoverOffset}
 						className={styles.popover}
 						UNSTABLE_portalContainer={portalHost ?? undefined}
 						data-flx="theme-settings.token-row.color-control.popover"
@@ -147,7 +152,7 @@ const ColorControl: React.FC<TokenRowProps> = ({label, currentValue, defaultValu
 			</div>
 		</FocusRing>
 	);
-};
+});
 
 const TextControl: React.FC<TokenRowProps> = ({kind, label, currentValue, defaultValue, onChange}) => {
 	const {i18n} = useLingui();

@@ -17,10 +17,11 @@ export interface PanelViewport {
 	width: number;
 	height: number;
 	top: number;
+	remScale: number;
 }
 
-export const PANEL_EDGE_PADDING = 16;
-export const PANEL_MIN_SIZE = {width: 420, height: 360};
+const PANEL_EDGE_PADDING = 16;
+const PANEL_MIN_SIZE = {width: 420, height: 360};
 const PANEL_DEFAULT_SIZE = {width: 600, height: 640};
 const DOCK_DEFAULT_WIDTH = 480;
 const DOCK_MIN_WIDTH = 360;
@@ -33,47 +34,57 @@ function clamp(value: number, min: number, max: number): number {
 	return Math.min(max, Math.max(min, value));
 }
 
+export function panelEdgePadding(viewport: PanelViewport): number {
+	return PANEL_EDGE_PADDING * viewport.remScale;
+}
+
+export function panelMinSize(viewport: PanelViewport): {width: number; height: number} {
+	return {width: PANEL_MIN_SIZE.width * viewport.remScale, height: PANEL_MIN_SIZE.height * viewport.remScale};
+}
+
 export function clampFloatingRect(rect: PanelRect, viewport: PanelViewport): PanelRect {
-	const maxWidth = Math.max(0, viewport.width - PANEL_EDGE_PADDING * 2);
-	const maxHeight = Math.max(0, viewport.height - viewport.top - PANEL_EDGE_PADDING * 2);
-	const width = Math.round(clamp(rect.width, Math.min(PANEL_MIN_SIZE.width, maxWidth), maxWidth));
-	const height = Math.round(clamp(rect.height, Math.min(PANEL_MIN_SIZE.height, maxHeight), maxHeight));
-	const minY = viewport.top + PANEL_EDGE_PADDING;
+	const padding = panelEdgePadding(viewport);
+	const minSize = panelMinSize(viewport);
+	const maxWidth = Math.max(0, viewport.width - padding * 2);
+	const maxHeight = Math.max(0, viewport.height - viewport.top - padding * 2);
+	const width = Math.round(clamp(rect.width, Math.min(minSize.width, maxWidth), maxWidth));
+	const height = Math.round(clamp(rect.height, Math.min(minSize.height, maxHeight), maxHeight));
+	const minY = viewport.top + padding;
 	return {
-		x: Math.round(clamp(rect.x, PANEL_EDGE_PADDING, viewport.width - width - PANEL_EDGE_PADDING)),
-		y: Math.round(clamp(rect.y, minY, viewport.height - height - PANEL_EDGE_PADDING)),
+		x: Math.round(clamp(rect.x, padding, viewport.width - width - padding)),
+		y: Math.round(clamp(rect.y, minY, viewport.height - height - padding)),
 		width,
 		height,
 	};
 }
 
 function defaultFloatingRect(viewport: PanelViewport): PanelRect {
+	const padding = panelEdgePadding(viewport);
+	const width = PANEL_DEFAULT_SIZE.width * viewport.remScale;
+	const height = PANEL_DEFAULT_SIZE.height * viewport.remScale;
 	return clampFloatingRect(
-		{
-			x: viewport.width - PANEL_DEFAULT_SIZE.width - PANEL_EDGE_PADDING,
-			y: viewport.height - PANEL_DEFAULT_SIZE.height - PANEL_EDGE_PADDING,
-			...PANEL_DEFAULT_SIZE,
-		},
+		{x: viewport.width - width - padding, y: viewport.height - height - padding, width, height},
 		viewport,
 	);
 }
 
 export function clampDockWidth(width: number, viewport: PanelViewport): number {
+	const minWidth = DOCK_MIN_WIDTH * viewport.remScale;
 	const max = Math.min(
 		Math.floor(viewport.width * DOCK_MAX_VIEWPORT_RATIO),
-		viewport.width - APP_MIN_WIDTH_BESIDE_DOCK,
+		viewport.width - APP_MIN_WIDTH_BESIDE_DOCK * viewport.remScale,
 	);
-	return Math.round(clamp(width, DOCK_MIN_WIDTH, Math.max(DOCK_MIN_WIDTH, max)));
+	return Math.round(clamp(width, minWidth, Math.max(minWidth, max)));
 }
 
 export function canDockPanel(viewport: PanelViewport): boolean {
-	return viewport.width - APP_MIN_WIDTH_BESIDE_DOCK >= DOCK_MIN_WIDTH;
+	return viewport.width - APP_MIN_WIDTH_BESIDE_DOCK * viewport.remScale >= DOCK_MIN_WIDTH * viewport.remScale;
 }
 
 interface StoredLayout {
 	mode: QuickCssPanelMode;
 	floatingRect: PanelRect | null;
-	dockWidth: number;
+	dockWidth: number | null;
 }
 
 function isFiniteRect(value: unknown): value is PanelRect {
@@ -83,7 +94,7 @@ function isFiniteRect(value: unknown): value is PanelRect {
 }
 
 function readStoredLayout(): StoredLayout {
-	const fallback: StoredLayout = {mode: 'floating', floatingRect: null, dockWidth: DOCK_DEFAULT_WIDTH};
+	const fallback: StoredLayout = {mode: 'floating', floatingRect: null, dockWidth: null};
 	try {
 		const raw = AppStorage.getItem(AppStorageKey.QUICK_CSS_EDITOR_PANEL_LAYOUT);
 		if (raw === null) return fallback;
@@ -108,7 +119,7 @@ function readStoredLayout(): StoredLayout {
 class QuickCssPanelLayout {
 	mode: QuickCssPanelMode;
 	floatingRect: PanelRect | null;
-	dockWidth: number;
+	dockWidth: number | null;
 
 	constructor() {
 		const stored = readStoredLayout();
@@ -127,7 +138,7 @@ class QuickCssPanelLayout {
 		if (mode === 'floating') {
 			return this.floatingRect ? clampFloatingRect(this.floatingRect, viewport) : defaultFloatingRect(viewport);
 		}
-		const width = clampDockWidth(this.dockWidth, viewport);
+		const width = clampDockWidth(this.dockWidth ?? DOCK_DEFAULT_WIDTH * viewport.remScale, viewport);
 		return {
 			x: mode === 'dock-left' ? 0 : viewport.width - width,
 			y: viewport.top,

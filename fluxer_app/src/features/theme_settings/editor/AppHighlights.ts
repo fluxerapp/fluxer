@@ -25,7 +25,7 @@ const BOX_STYLE = [
 	'box-sizing: border-box',
 	'border: 2px solid var(--brand-primary, #4641d9)',
 	'background: color-mix(in srgb, var(--brand-primary, #4641d9) 14%, transparent)',
-	'border-radius: 2px',
+	'border-radius: 0.125rem',
 ].join(';');
 
 export function excludeEditorPanel(host: HTMLElement): void {

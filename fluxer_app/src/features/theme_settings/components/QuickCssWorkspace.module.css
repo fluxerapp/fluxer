@@ -91,7 +91,7 @@
 	margin-inline-start: auto;
 }
 
-@container quick-css-workspace (width < 600px) {
+@container quick-css-workspace (width < 37.5rem) {
 	.tabs {
 		order: 2;
 		flex-basis: 100%;
