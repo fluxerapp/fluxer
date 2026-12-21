@@ -57,8 +57,6 @@ pub struct InstanceConfigResponse {
     #[serde(default)]
     pub self_assignable_roles: SelfAssignableRolesConfigResponse,
     #[serde(default)]
-    pub token_send_warning: TokenSendWarningConfigResponse,
-    #[serde(default)]
     pub stage_channels: StageChannelsConfigResponse,
     #[serde(default)]
     pub public_stats: PublicStatsConfigResponse,
@@ -1093,8 +1091,6 @@ pub struct InstanceConfigUpdateRequest {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub self_assignable_roles: Option<SelfAssignableRolesConfigUpdateRequest>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub token_send_warning: Option<TokenSendWarningConfigUpdateRequest>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub stage_channels: Option<StageChannelsConfigUpdateRequest>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub public_stats: Option<PublicStatsConfigUpdateRequest>,
@@ -1480,44 +1476,6 @@ impl Default for GuildVisitsConfigResponse {
 
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct GuildVisitsConfigUpdateRequest {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub enabled: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub user_basis_points: Option<u32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub user_salt: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub included_user_ids: Option<Vec<String>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub excluded_user_ids: Option<Vec<String>>,
-}
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(default)]
-pub struct TokenSendWarningConfigResponse {
-    pub enabled: bool,
-    pub user_basis_points: u32,
-    pub user_salt: String,
-    pub included_user_ids: Vec<String>,
-    pub excluded_user_ids: Vec<String>,
-}
-
-pub const TOKEN_SEND_WARNING_DEFAULT_SALT: &str = "token-send-warning-user-v1";
-
-impl Default for TokenSendWarningConfigResponse {
-    fn default() -> Self {
-        Self {
-            enabled: false,
-            user_basis_points: 0,
-            user_salt: TOKEN_SEND_WARNING_DEFAULT_SALT.to_owned(),
-            included_user_ids: Vec::new(),
-            excluded_user_ids: Vec::new(),
-        }
-    }
-}
-
-#[derive(Clone, Debug, Default, Serialize)]
-pub struct TokenSendWarningConfigUpdateRequest {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub enabled: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]

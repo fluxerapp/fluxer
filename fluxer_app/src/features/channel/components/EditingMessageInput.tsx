@@ -26,7 +26,6 @@ import {LexicalRichInput, type LexicalRichInputHandle} from '@app/features/lexic
 import {useMarkdownKeybinds} from '@app/features/messaging/hooks/useMarkdownKeybinds';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import MessageEdit from '@app/features/messaging/state/MessageEdit';
-import TokenSendWarningRollout from '@app/features/messaging/state/TokenSendWarningRollout';
 import {applyMarkdownSegments} from '@app/features/messaging/utils/MarkdownToSegmentUtils';
 import type {MentionSegment} from '@app/features/messaging/utils/TextareaSegmentManager';
 import {TextareaSegmentManager} from '@app/features/messaging/utils/TextareaSegmentManager';
@@ -158,8 +157,7 @@ export const EditingMessageInput = observer(
 			if (editingDisabled || resolvedContent.length > maxMessageLength) {
 				return;
 			}
-			const tokenKind =
-				TokenSendWarningRollout.enabled && !channel.isPersonalNotes() ? detectAuthTokenKind(resolvedContent) : null;
+			const tokenKind = !channel.isPersonalNotes() ? detectAuthTokenKind(resolvedContent) : null;
 			const containerElement = containerRef.current;
 			if (tokenKind === null || containerElement === null) {
 				onSubmit(resolvedContent);

@@ -16691,7 +16691,6 @@
 					"accounts": {"$ref": "#/components/schemas/AccountsConfigSchema"},
 					"guild_visits": {"$ref": "#/components/schemas/GuildVisitsConfigResponse"},
 					"self_assignable_roles": {"$ref": "#/components/schemas/SelfAssignableRolesConfigResponse"},
-					"token_send_warning": {"$ref": "#/components/schemas/TokenSendWarningConfigResponse"},
 					"stage_channels": {"$ref": "#/components/schemas/StageChannelsConfigResponse"},
 					"public_stats": {"$ref": "#/components/schemas/PublicStatsConfigResponse"},
 					"experiment_delivery": {"$ref": "#/components/schemas/ExperimentDeliveryConfigResponse"},
@@ -17222,7 +17221,6 @@
 					"accounts",
 					"guild_visits",
 					"self_assignable_roles",
-					"token_send_warning",
 					"stage_channels",
 					"public_stats",
 					"experiment_delivery",
@@ -17453,10 +17451,6 @@
 					"self_assignable_roles": {
 						"nullable": true,
 						"allOf": [{"$ref": "#/components/schemas/SelfAssignableRolesConfigUpdateRequest"}]
-					},
-					"token_send_warning": {
-						"nullable": true,
-						"allOf": [{"$ref": "#/components/schemas/TokenSendWarningConfigUpdateRequest"}]
 					},
 					"stage_channels": {
 						"nullable": true,
@@ -24187,40 +24181,6 @@
 					}
 				}
 			},
-			"TokenSendWarningConfigUpdateRequest": {
-				"type": "object",
-				"properties": {
-					"enabled": {
-						"type": "boolean",
-						"description": "Whether people picked by the rollout get a warning before sending a message with a sign-in token"
-					},
-					"user_basis_points": {
-						"type": "integer",
-						"minimum": 0,
-						"maximum": 10000,
-						"description": "Share of people who get the token warning, in basis points where 10000 is everyone"
-					},
-					"user_salt": {
-						"type": "string",
-						"minLength": 1,
-						"maxLength": 64,
-						"pattern": "^[\\x20-\\x7e]+$",
-						"description": "Text mixed into the rollout pick, where a new value picks a different set of people"
-					},
-					"included_user_ids": {
-						"maxItems": 1000,
-						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
-						"description": "People who always get the token warning"
-					},
-					"excluded_user_ids": {
-						"maxItems": 1000,
-						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
-						"description": "People who never get the token warning, checked before the included list"
-					}
-				}
-			},
 			"SelfAssignableRolesConfigUpdateRequest": {
 				"type": "object",
 				"properties": {
@@ -25224,47 +25184,6 @@
 					"moderator_grace_ms",
 					"watch_coalesce_ms"
 				],
-				"additionalProperties": false
-			},
-			"TokenSendWarningConfigResponse": {
-				"type": "object",
-				"properties": {
-					"enabled": {
-						"default": false,
-						"type": "boolean",
-						"description": "Whether people picked by the rollout get a warning before sending a message with a sign-in token"
-					},
-					"user_basis_points": {
-						"default": 0,
-						"type": "integer",
-						"minimum": 0,
-						"maximum": 10000,
-						"description": "Share of people who get the token warning, in basis points where 10000 is everyone"
-					},
-					"user_salt": {
-						"default": "token-send-warning-user-v1",
-						"type": "string",
-						"minLength": 1,
-						"maxLength": 64,
-						"pattern": "^[\\x20-\\x7e]+$",
-						"description": "Text mixed into the rollout pick, where a new value picks a different set of people"
-					},
-					"included_user_ids": {
-						"default": [],
-						"maxItems": 1000,
-						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
-						"description": "People who always get the token warning"
-					},
-					"excluded_user_ids": {
-						"default": [],
-						"maxItems": 1000,
-						"type": "array",
-						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
-						"description": "People who never get the token warning, checked before the included list"
-					}
-				},
-				"required": ["enabled", "user_basis_points", "user_salt", "included_user_ids", "excluded_user_ids"],
 				"additionalProperties": false
 			},
 			"SelfAssignableRolesConfigResponse": {

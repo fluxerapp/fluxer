@@ -2882,9 +2882,8 @@ type InstanceConfigResponse struct {
 		// UsernameFromProvider On username instances, each SSO sign-in sets the username from the provider and people can't change it in Fluxer
 		UsernameFromProvider bool `json:"username_from_provider"`
 	} `json:"sso"`
-	StageChannels    StageChannelsConfigResponse    `json:"stage_channels"`
-	TokenSendWarning TokenSendWarningConfigResponse `json:"token_send_warning"`
-	VoiceP2p         VoiceP2pConfigResponse         `json:"voice_p2p"`
+	StageChannels StageChannelsConfigResponse `json:"stage_channels"`
+	VoiceP2p      VoiceP2pConfigResponse      `json:"voice_p2p"`
 
 	// Warnings Problems the save found that did not stop it. Always empty outside a save response
 	Warnings []string `json:"warnings"`
@@ -3229,9 +3228,8 @@ type InstanceConfigUpdateRequest struct {
 		// UsernameFromProvider On username instances, each SSO sign-in sets the username from the provider and people can't change it in Fluxer
 		UsernameFromProvider *bool `json:"username_from_provider,omitempty"`
 	} `json:"sso,omitempty"`
-	StageChannels    *StageChannelsConfigUpdateRequest    `json:"stage_channels,omitempty"`
-	TokenSendWarning *TokenSendWarningConfigUpdateRequest `json:"token_send_warning,omitempty"`
-	VoiceP2p         *VoiceP2pConfigUpdateRequest         `json:"voice_p2p,omitempty"`
+	StageChannels *StageChannelsConfigUpdateRequest `json:"stage_channels,omitempty"`
+	VoiceP2p      *VoiceP2pConfigUpdateRequest      `json:"voice_p2p,omitempty"`
 }
 
 // InstanceConfigUpdateRequestIntegrationsEmailProvider Deprecated, use delivery
@@ -3773,42 +3771,6 @@ type ThrottledError struct {
 	// RetryAfter Seconds to wait before retrying
 	RetryAfter           *float32               `json:"retry_after,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
-}
-
-// TokenSendWarningConfigResponse defines model for TokenSendWarningConfigResponse.
-type TokenSendWarningConfigResponse struct {
-	// Enabled Whether people picked by the rollout get a warning before sending a message with a sign-in token
-	Enabled bool `json:"enabled"`
-
-	// ExcludedUserIds People who never get the token warning, checked before the included list
-	ExcludedUserIds []string `json:"excluded_user_ids"`
-
-	// IncludedUserIds People who always get the token warning
-	IncludedUserIds []string `json:"included_user_ids"`
-
-	// UserBasisPoints Share of people who get the token warning, in basis points where 10000 is everyone
-	UserBasisPoints int `json:"user_basis_points"`
-
-	// UserSalt Text mixed into the rollout pick, where a new value picks a different set of people
-	UserSalt string `json:"user_salt"`
-}
-
-// TokenSendWarningConfigUpdateRequest defines model for TokenSendWarningConfigUpdateRequest.
-type TokenSendWarningConfigUpdateRequest struct {
-	// Enabled Whether people picked by the rollout get a warning before sending a message with a sign-in token
-	Enabled *bool `json:"enabled,omitempty"`
-
-	// ExcludedUserIds People who never get the token warning, checked before the included list
-	ExcludedUserIds *[]string `json:"excluded_user_ids,omitempty"`
-
-	// IncludedUserIds People who always get the token warning
-	IncludedUserIds *[]string `json:"included_user_ids,omitempty"`
-
-	// UserBasisPoints Share of people who get the token warning, in basis points where 10000 is everyone
-	UserBasisPoints *int `json:"user_basis_points,omitempty"`
-
-	// UserSalt Text mixed into the rollout pick, where a new value picks a different set of people
-	UserSalt *string `json:"user_salt,omitempty"`
 }
 
 // UpdateVoiceServerRequestBody defines model for UpdateVoiceServerRequestBody.
