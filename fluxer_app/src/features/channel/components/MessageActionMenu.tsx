@@ -372,7 +372,13 @@ export const useMessageActionMenuData = (
 			if (canBookmark) {
 				managementActions.push({
 					id: messageActionMenuItemIds.bookmarkMessage,
-					icon: <BookmarkIcon size={20} data-flx="channel.message-action-menu.groups.bookmark-icon" />,
+					icon: (
+						<BookmarkIcon
+							size={20}
+							saved={saved === true}
+							data-flx="channel.message-action-menu.groups.bookmark-icon"
+						/>
+					),
 					label: saved === true ? i18n._(REMOVE_BOOKMARK_DESCRIPTOR) : i18n._(BOOKMARK_MESSAGE_DESCRIPTOR),
 					onClick: handlers.handleSaveMessage(saved),
 					shortcut: (

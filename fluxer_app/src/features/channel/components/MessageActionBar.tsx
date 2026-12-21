@@ -22,6 +22,7 @@ import {buildCustomEmojiURL} from '@app/features/expressions/utils/CustomEmojiIm
 import {getEmojiDisplayData} from '@app/features/expressions/utils/SkinToneUtils';
 import {
 	ADD_REACTION_DESCRIPTOR,
+	BOOKMARK_MESSAGE_DESCRIPTOR,
 	COPY_MESSAGE_ID_DESCRIPTOR,
 	COPY_MESSAGE_LINK_DESCRIPTOR,
 	DELETE_MESSAGE_DESCRIPTOR,
@@ -29,11 +30,14 @@ import {
 	MARK_AS_UNREAD_DESCRIPTOR,
 	MORE_DESCRIPTOR,
 	PIN_MESSAGE_DESCRIPTOR,
+	REMOVE_BOOKMARK_DESCRIPTOR,
 	REPLY_DESCRIPTOR,
 	TRY_AGAIN_DESCRIPTOR,
 	UNPIN_MESSAGE_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
+import * as SavedMessageCommands from '@app/features/messaging/commands/SavedMessageCommands';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
+import SavedMessageState from '@app/features/messaging/state/SavedMessageState';
 import {createEnclosingMessageReturnFocusRef} from '@app/features/messaging/utils/MessageNodeSelectors';
 import {getEmojiNameWithColons, toReactionEmoji} from '@app/features/messaging/utils/ReactionUtils';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
@@ -41,6 +45,7 @@ import {openCreateThread} from '@app/features/threads/commands/ThreadNavigation'
 import {CREATE_THREAD_DESCRIPTOR} from '@app/features/threads/utils/ThreadMessageDescriptors';
 import {
 	AddReactionIcon,
+	BookmarkIcon,
 	CopyIdIcon,
 	CopyLinkIcon,
 	CreateThreadIcon,
@@ -297,6 +302,13 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 		} = permissions;
 		const showsEditInTail = canEditMessage || editBlock !== null;
 		const supportsInteractiveActions = useMemo(() => !isClientSystemMessage(message), [message]);
+		const canBookmark = message.isUserMessage() && supportsInteractiveActions;
+		const saved = SavedMessageState.get(message.id);
+		useEffect(() => {
+			if (showFullActions && canBookmark && message.state === MessageStates.SENT) {
+				SavedMessageCommands.refreshSavedStateIfStale(message.channelId, message.id);
+			}
+		}, [showFullActions, canBookmark, message.state, message.channelId, message.id]);
 		const handlers = useMemo(
 			() => createMessageActionHandlers(message, {i18n, channel: permissions.channel}),
 			[message, i18n.locale, permissions.channel],
@@ -564,6 +576,22 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 												data-flx="channel.message-action-bar.message-action-bar-core.message-action-bar-button.mark-as-unread"
 											/>
 										)}
+										{canBookmark && (
+											<MessageActionBarButton
+												icon={
+													<BookmarkIcon
+														size={20}
+														saved={saved === true}
+														data-flx="channel.message-action-bar.message-action-bar-core.bookmark-icon"
+													/>
+												}
+												label={
+													saved === true ? i18n._(REMOVE_BOOKMARK_DESCRIPTOR) : i18n._(BOOKMARK_MESSAGE_DESCRIPTOR)
+												}
+												onClick={handlers.handleSaveMessage(saved)}
+												data-flx="channel.message-action-bar.message-action-bar-core.message-action-bar-button.bookmark-message"
+											/>
+										)}
 										{message.isUserMessage() && canPinMessage && (
 											<MessageActionBarButton
 												icon={
@@ -574,7 +602,20 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 												data-flx="channel.message-action-bar.message-action-bar-core.message-action-bar-button.pin-message"
 											/>
 										)}
-										{showsEditInTail && supportsInteractiveActions && canSendMessages && (
+										{permissions.canCreateThread && (
+											<MessageActionBarButton
+												icon={
+													<CreateThreadIcon
+														size={20}
+														data-flx="channel.message-action-bar.message-action-bar-core.create-thread-icon--2"
+													/>
+												}
+												label={i18n._(CREATE_THREAD_DESCRIPTOR)}
+												onClick={() => openCreateThread(channel, message.id)}
+												data-flx="channel.message-action-bar.message-action-bar-core.message-action-bar-button.create-thread--2"
+											/>
+										)}
+										{message.isUserMessage() && supportsInteractiveActions && canSendMessages && (
 											<MessageActionBarButton
 												icon={
 													<ReplyIcon
@@ -641,16 +682,20 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 										data-flx="channel.message-action-bar.message-action-bar-core.message-action-bar-button.edit-message"
 									/>
 								)}
-								{message.isUserMessage() && supportsInteractiveActions && canSendMessages && !showsEditInTail && (
-									<MessageActionBarButton
-										icon={
-											<ReplyIcon size={20} data-flx="channel.message-action-bar.message-action-bar-core.reply-icon" />
-										}
-										label={i18n._(REPLY_DESCRIPTOR)}
-										onClick={handlers.handleReply}
-										data-flx="channel.message-action-bar.message-action-bar-core.message-action-bar-button.reply"
-									/>
-								)}
+								{!showFullActions &&
+									message.isUserMessage() &&
+									supportsInteractiveActions &&
+									canSendMessages &&
+									!showsEditInTail && (
+										<MessageActionBarButton
+											icon={
+												<ReplyIcon size={20} data-flx="channel.message-action-bar.message-action-bar-core.reply-icon" />
+											}
+											label={i18n._(REPLY_DESCRIPTOR)}
+											onClick={handlers.handleReply}
+											data-flx="channel.message-action-bar.message-action-bar-core.message-action-bar-button.reply"
+										/>
+									)}
 								{message.isUserMessage() && supportsInteractiveActions && canForwardMessage && (
 									<MessageActionBarButton
 										icon={
@@ -678,7 +723,7 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 										data-flx="channel.message-action-bar.message-action-bar-core.message-action-bar-button.crosspost"
 									/>
 								)}
-								{permissions.canCreateThread && (
+								{!showFullActions && permissions.canCreateThread && (
 									<MessageActionBarButton
 										icon={
 											<CreateThreadIcon
