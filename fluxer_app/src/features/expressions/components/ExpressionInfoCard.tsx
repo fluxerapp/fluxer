@@ -20,6 +20,7 @@ import {
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
+import {PresetSrcImage} from '@app/features/ui/components/PresetSrcImage';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import type {MessageDescriptor} from '@lingui/core';
@@ -424,10 +425,9 @@ export const ExpressionInfoCard = observer(function ExpressionInfoCard(props: Ex
 		<div className={clsx(styles.card, className)} data-flx="expressions.expression-info-card.card">
 			<div className={styles.summarySection} data-flx="expressions.expression-info-card.summary-section">
 				{previewUrl && (
-					<img
+					<PresetSrcImage
 						src={previewUrl}
 						alt=""
-						draggable={false}
 						className={styles.preview}
 						data-flx="expressions.expression-info-card.preview"
 					/>

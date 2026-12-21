@@ -100,7 +100,6 @@ const ArmedReactionTooltip = observer(
 		const {fetchStatus} = useReactionUsers(message.id, reaction.emoji);
 		const isLoading = fetchStatus === 'pending';
 		const tooltipText = getReactionTooltip(message, reaction.emoji);
-		const tooltipEmojiKey = reaction.emoji.id ?? reaction.emoji.name;
 		const fallbackEmojiUrl = useEmojiURL({emoji: reaction.emoji});
 		const emojiUrl = hoveredEmojiUrl ?? fallbackEmojiUrl;
 		const errorRetryRef = useRef(false);
@@ -150,7 +149,6 @@ const ArmedReactionTooltip = observer(
 				<EmojiTooltipContent
 					emojiUrl={emojiUrl}
 					emojiAlt={reaction.emoji.name}
-					emojiKey={tooltipEmojiKey}
 					primaryContent={tooltipText}
 					subtext={i18n._(CLICK_TO_VIEW_ALL_REACTIONS_DESCRIPTOR)}
 					isLoading={isLoading}
