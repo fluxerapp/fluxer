@@ -42,6 +42,8 @@ var Twins = map[string]string{
 	"FLUXER_SSO_ENFORCED":                         "sso.enforced",
 	"FLUXER_SSO_ISSUER":                           "sso.issuer",
 	"FLUXER_SSO_SCOPE":                            "sso.scope",
+	"FLUXER_SSO_SESSION_LIFETIME_DAYS":            "sso.session_lifetime_days",
+	"FLUXER_SSO_SESSION_LIFETIME_MODE":            "sso.session_lifetime_mode",
 	"FLUXER_STRIPE_ENABLED":                       "billing.enabled",
 	"FLUXER_STRIPE_LEGACY_PRICES":                 "billing.legacy_prices",
 	"FLUXER_STRIPE_PRICES":                        "billing.prices",

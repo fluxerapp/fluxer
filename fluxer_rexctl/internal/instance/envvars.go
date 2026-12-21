@@ -186,6 +186,8 @@ var envVars = []envVar{
 	{"FLUXER_SSO_SCOPE", "sso", "The scopes Fluxer asks for, separated by spaces. When it's empty, Fluxer uses `openid email profile`."},
 	{"FLUXER_SSO_DISPLAY_NAME", "sso", "The provider name the sign-in page shows."},
 	{"FLUXER_SSO_AUTO_PROVISION", "sso", "Whether someone new gets an account at their first sign-in through the provider. Use `true` or `false`. When it's empty, Fluxer uses `true`."},
+	{"FLUXER_SSO_SESSION_LIFETIME_MODE", "sso", "When sessions from the provider end. Use `inactivity` to sign people out after the set number of days without using Fluxer, `fixed` to sign them out that many days after they signed in, or `never` to keep them signed in. When it's empty, Fluxer uses `inactivity`."},
+	{"FLUXER_SSO_SESSION_LIFETIME_DAYS", "sso", "Days before a session from the provider ends, counted as `FLUXER_SSO_SESSION_LIFETIME_MODE` says, from 1 to 3650. Not used when the mode is `never`. When it's empty, Fluxer uses 30."},
 	{"FLUXER_SSO_ALLOWED_DOMAINS", "sso", "Email domains that can sign in through the provider, separated by commas, such as `example.com,example.org`. When it's empty, every domain can."},
 	{"FLUXER_SSO_ENFORCED", "sso", "Whether everyone has to sign in through the provider, with passwords, passkeys and local registration off. Use `true` or `false`. When it's empty, Fluxer uses `false`. Turn it on only after an admin has signed in through your provider."},
 	{"FLUXER_SSO_ALLOW_PRIVATE_ADDRESSES", "sso", "Use `true` or `false`. When it's empty, Fluxer uses `false`."},

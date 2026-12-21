@@ -3,6 +3,7 @@
 import {recordAdminWrite} from '@app/api/admin/AdminAuditRecorder';
 import {createApplicationID} from '@app/api/BrandedTypes';
 import {Logger} from '@app/api/Logger';
+import {getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
 import type {HonoEnv} from '@app/api/types/HonoEnv';
 import {ADMIN_OAUTH2_APPLICATION_ID} from '@fluxer/constants/src/Core';
@@ -21,10 +22,13 @@ export async function revokeAdminAccess(ctx: Context<HonoEnv>, user: User): Prom
 export async function revokeAdminAccessAfterLogout(ctx: Context<HonoEnv>, user: User): Promise<void> {
 	if (user.acls.size === 0) return;
 	const currentSessionIdHash = ctx.get('authSession')?.sessionIdHash;
-	const remaining = await ctx.get('apiContext').services.users.listAuthSessions(user.id);
+	const [remaining, lifetime] = await Promise.all([
+		ctx.get('apiContext').services.users.listAuthSessions(user.id),
+		getInstanceConfigRepository().getSsoSessionLifetime(),
+	]);
 	const othersLeft = remaining.some(
 		(session) =>
-			!session.isExpiredSsoSession() &&
+			!session.isExpiredSsoSession(lifetime) &&
 			(currentSessionIdHash === undefined || !session.sessionIdHash.equals(currentSessionIdHash)),
 	);
 	if (!othersLeft) {

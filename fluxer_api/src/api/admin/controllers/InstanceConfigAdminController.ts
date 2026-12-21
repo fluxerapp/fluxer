@@ -314,6 +314,8 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 			redirect_uri: deriveSsoRedirectUri(Config.endpoints.webApp),
 			groups_claim: ssoConfig.groupsClaim,
 			group_role_mappings: ssoConfig.groupRoleMappings.map(({group, roleId}) => ({group, role_id: roleId})),
+			session_lifetime_mode: ssoConfig.sessionLifetimeMode,
+			session_lifetime_days: ssoConfig.sessionLifetimeDays,
 		},
 		gateway_rollout: gatewayRollout,
 		push_relay: pushRelay,
@@ -845,6 +847,8 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 				usernameFromProvider: readOptionalField(sso, 'username_from_provider'),
 				groupsClaim: readOptionalField(sso, 'groups_claim'),
 				groupRoleMappings: await validateSsoGroupRoleMappings(readOptionalField(sso, 'group_role_mappings')),
+				sessionLifetimeMode: readOptionalField(sso, 'session_lifetime_mode'),
+				sessionLifetimeDays: readOptionalField(sso, 'session_lifetime_days'),
 			});
 			if (moveIdentities) {
 				await migrateSsoIdentities(ctx, ssoProviderIdOf(current), ssoProviderIdOf(validated));

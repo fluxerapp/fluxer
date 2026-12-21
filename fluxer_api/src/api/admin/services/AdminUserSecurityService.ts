@@ -727,9 +727,10 @@ export class AdminUserSecurityService {
 		const {auditService} = this.deps;
 		const userIdTyped = createUserID(userId);
 		await userRepository.findUniqueAssert(userIdTyped);
-		const [activeSessions, tombstones] = await Promise.all([
+		const [activeSessions, tombstones, lifetime] = await Promise.all([
 			userRepository.listAuthSessions(userIdTyped),
 			userRepository.listAuthSessionTombstones(userIdTyped),
+			getInstanceConfigRepository().getSsoSessionLifetime(),
 		]);
 		const entries: Array<{
 			sessionIdHash: Buffer;
@@ -742,7 +743,7 @@ export class AdminUserSecurityService {
 			deletedAt: Date | null;
 		}> = [
 			...activeSessions
-				.filter((s) => !s.isExpiredSsoSession())
+				.filter((s) => !s.isExpiredSsoSession(lifetime))
 				.map((s) => ({
 					sessionIdHash: s.sessionIdHash,
 					createdAt: s.createdAt,

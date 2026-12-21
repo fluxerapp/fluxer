@@ -254,6 +254,8 @@ var fluxerEnv = with(postgresEnv, map[string]string{
 	"FLUXER_SSO_ENABLED":                                    "${FLUXER_SSO_ENABLED:-}",
 	"FLUXER_SSO_ENFORCED":                                   "${FLUXER_SSO_ENFORCED:-}",
 	"FLUXER_SSO_AUTO_PROVISION":                             "${FLUXER_SSO_AUTO_PROVISION:-}",
+	"FLUXER_SSO_SESSION_LIFETIME_MODE":                      "${FLUXER_SSO_SESSION_LIFETIME_MODE:-}",
+	"FLUXER_SSO_SESSION_LIFETIME_DAYS":                      "${FLUXER_SSO_SESSION_LIFETIME_DAYS:-}",
 	"FLUXER_SSO_ISSUER":                                     "${FLUXER_SSO_ISSUER:-}",
 	"FLUXER_SSO_CLIENT_ID":                                  "${FLUXER_SSO_CLIENT_ID:-}",
 	"FLUXER_SSO_CLIENT_SECRET":                              "${FLUXER_SSO_CLIENT_SECRET:-}",

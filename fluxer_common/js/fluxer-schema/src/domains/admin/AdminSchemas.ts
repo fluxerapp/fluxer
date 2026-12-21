@@ -627,6 +627,21 @@ const SsoGroupsClaimSchema = z
 	.max(128)
 	.describe("The claim that lists a member's groups, with groups used when it is empty");
 
+const SsoSessionLifetimeModeSchema = z
+	.enum(['inactivity', 'fixed', 'never'])
+	.describe(
+		'When single sign-on sessions end: after the set number of days without use, that many days after sign-in, or never',
+	);
+
+const SsoSessionLifetimeDaysSchema = z
+	.number()
+	.int()
+	.min(1)
+	.max(3650)
+	.describe(
+		'Days before a single sign-on session ends, counted as the lifetime mode says, and unused when it is never',
+	);
+
 const SsoConfigResponse = z.object({
 	enabled: z.boolean(),
 	enforced: z.boolean(),
@@ -650,6 +665,8 @@ const SsoConfigResponse = z.object({
 	redirect_uri: z.string().nullable(),
 	groups_claim: SsoGroupsClaimSchema.nullable(),
 	group_role_mappings: SsoGroupRoleMappingsSchema,
+	session_lifetime_mode: SsoSessionLifetimeModeSchema,
+	session_lifetime_days: SsoSessionLifetimeDaysSchema,
 });
 
 const InstanceRegistrationConfigResponse = z.object({
@@ -1320,6 +1337,8 @@ export const InstanceConfigUpdateRequest = z.object({
 				),
 			groups_claim: SsoGroupsClaimSchema.nullish(),
 			group_role_mappings: SsoGroupRoleMappingsSchema.optional(),
+			session_lifetime_mode: SsoSessionLifetimeModeSchema.optional(),
+			session_lifetime_days: SsoSessionLifetimeDaysSchema.optional(),
 			migrate_identities: z
 				.boolean()
 				.optional()

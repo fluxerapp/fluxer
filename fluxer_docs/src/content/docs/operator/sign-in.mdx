@@ -58,6 +58,8 @@ You can also set single sign-on in `fluxer.env`, or under `config` in the Helm c
 | [`FLUXER_SSO_AUTO_PROVISION`](/operator/settings/#fluxer_sso_auto_provision) | "Automatically provision users on first SSO login" |
 | [`FLUXER_SSO_ALLOWED_DOMAINS`](/operator/settings/#fluxer_sso_allowed_domains) | "Allowed Email Domains" |
 | [`FLUXER_SSO_ENFORCED`](/operator/settings/#fluxer_sso_enforced) | "Require SSO" |
+| [`FLUXER_SSO_SESSION_LIFETIME_MODE`](/operator/settings/#fluxer_sso_session_lifetime_mode) | "Sign People Out" |
+| [`FLUXER_SSO_SESSION_LIFETIME_DAYS`](/operator/settings/#fluxer_sso_session_lifetime_days) | "Days" |
 
 ### Require SSO
 
@@ -73,6 +75,10 @@ curl -X PATCH https://chat.example.com/api/v1/admin/instance/config \
 ```
 
 Try that command once with `true` and once with `false` while your provider still works.
+
+### How long SSO sessions last
+
+By default, someone who signed in through your provider is signed out after 30 days without using Fluxer, so people who use it every day stay signed in. To sign everyone out a set time after they signed in instead, choose "This many days after sign-in" under "Sign People Out". To keep people signed in until they sign out themselves, choose "Never sign people out". Every choice applies to sessions that already exist. Sessions from passwords and passkeys don't expire this way.
 
 ### Usernames from your provider
 

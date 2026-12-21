@@ -522,6 +522,8 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 				scope: master.auth.sso.scope,
 				displayName: master.auth.sso.display_name,
 				allowedDomains: master.auth.sso.allowed_domains,
+				sessionLifetimeMode: master.auth.sso.session_lifetime_mode,
+				sessionLifetimeDays: master.auth.sso.session_lifetime_days,
 			},
 			passkeys: {
 				rpName: master.auth.passkeys.rp_name,

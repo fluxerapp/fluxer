@@ -16630,6 +16630,17 @@
 									"additionalProperties": false
 								},
 								"description": "Groups whose members get a role in the single community, where single sign-on adds or removes each listed role to match the groups at every sign-in"
+							},
+							"session_lifetime_mode": {
+								"type": "string",
+								"enum": ["inactivity", "fixed", "never"],
+								"description": "When single sign-on sessions end: after the set number of days without use, that many days after sign-in, or never"
+							},
+							"session_lifetime_days": {
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 3650,
+								"description": "Days before a single sign-on session ends, counted as the lifetime mode says, and unused when it is never"
 							}
 						},
 						"required": [
@@ -16650,7 +16661,9 @@
 							"username_from_provider",
 							"redirect_uri",
 							"groups_claim",
-							"group_role_mappings"
+							"group_role_mappings",
+							"session_lifetime_mode",
+							"session_lifetime_days"
 						],
 						"additionalProperties": false
 					},
@@ -17588,6 +17601,17 @@
 									"required": ["group", "role_id"]
 								},
 								"description": "Groups whose members get a role in the single community, where single sign-on adds or removes each listed role to match the groups at every sign-in"
+							},
+							"session_lifetime_mode": {
+								"type": "string",
+								"enum": ["inactivity", "fixed", "never"],
+								"description": "When single sign-on sessions end: after the set number of days without use, that many days after sign-in, or never"
+							},
+							"session_lifetime_days": {
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 3650,
+								"description": "Days before a single sign-on session ends, counted as the lifetime mode says, and unused when it is never"
 							},
 							"migrate_identities": {
 								"description": "Only for a save that changes the issuer while accounts are linked to the old one. True moves those links to the new issuer, false leaves them on the old one. Applies to this save only and is never stored",

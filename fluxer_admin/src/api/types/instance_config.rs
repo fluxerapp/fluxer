@@ -612,6 +612,18 @@ pub struct SsoConfigResponse {
     pub groups_claim: Option<String>,
     #[serde(default)]
     pub group_role_mappings: Vec<SsoGroupRoleMapping>,
+    #[serde(default = "default_sso_session_lifetime_mode")]
+    pub session_lifetime_mode: String,
+    #[serde(default = "default_sso_session_lifetime_days")]
+    pub session_lifetime_days: u32,
+}
+
+fn default_sso_session_lifetime_mode() -> String {
+    "inactivity".to_string()
+}
+
+const fn default_sso_session_lifetime_days() -> u32 {
+    30
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -1386,6 +1398,10 @@ pub struct SsoConfigUpdateRequest {
     pub groups_claim: Option<Option<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub group_role_mappings: Option<Vec<SsoGroupRoleMapping>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub session_lifetime_mode: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub session_lifetime_days: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub migrate_identities: Option<bool>,
 }

@@ -212,6 +212,8 @@ function defaultConfig(): MasterConfig {
 				scope: '',
 				display_name: '',
 				allowed_domains: [],
+				session_lifetime_mode: '',
+				session_lifetime_days: null,
 			},
 			passkeys: {
 				rp_name: 'Fluxer',

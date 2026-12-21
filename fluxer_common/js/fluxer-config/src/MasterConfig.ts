@@ -246,6 +246,8 @@ export interface MasterConfig {
 			scope: string;
 			display_name: string;
 			allowed_domains: Array<string>;
+			session_lifetime_mode: string;
+			session_lifetime_days: number | null;
 		};
 		passkeys: {
 			rp_name: string;
