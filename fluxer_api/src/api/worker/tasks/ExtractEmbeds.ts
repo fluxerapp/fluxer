@@ -13,7 +13,7 @@ import {
 	buildBroadcastMessageData,
 	findContentHiddenAuthorId,
 } from '@app/api/channel/services/message/MessageGatewayDispatch';
-import {decrementThreadMessageCount} from '@app/api/channel/services/message/MessageHelpers';
+import {decrementThreadMessageCount, embedsKeptOnLinkChange} from '@app/api/channel/services/message/MessageHelpers';
 import type {MessageEmbed, MessageEmbedChild} from '@app/api/database/types/MessageTypes';
 import type {ModerationContext} from '@app/api/infrastructure/ContentModerationService';
 import {contentModerationService} from '@app/api/infrastructure/ContentModerationService';
@@ -370,8 +370,7 @@ async function updateMessageEmbeds(
 	orderedEmbeds: Array<MessageEmbed>,
 ): Promise<Message | null> {
 	const existingEmbeds = (freshMessage.embeds ?? []).map((embed) => embed.toMessageEmbed());
-	const preservedEmbeds = existingEmbeds.filter((embed) => embed.type === 'rich');
-	const nextEmbeds = [...preservedEmbeds, ...orderedEmbeds];
+	const nextEmbeds = [...embedsKeptOnLinkChange(freshMessage), ...orderedEmbeds];
 	if (areEmbedsEquivalent(existingEmbeds, nextEmbeds)) {
 		Logger.debug({messageId: freshMessage.id.toString()}, 'Embeds unchanged, skipping update');
 		return freshMessage;

@@ -39,6 +39,7 @@ export function resolveTextThreadType(parentType: number, requestedType: number)
 export const ServerMessageFlags = {
 	HAS_THREAD: 1 << 5,
 	FAILED_TO_MENTION_SOME_ROLES_IN_THREAD: 1 << 8,
+	EMBEDS_FROM_LINKS: 1 << 9,
 } as const;
 export const THREAD_MESSAGE_FLAG_MASK =
 	ServerMessageFlags.HAS_THREAD | ServerMessageFlags.FAILED_TO_MENTION_SOME_ROLES_IN_THREAD;
