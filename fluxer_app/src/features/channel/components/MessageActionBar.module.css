@@ -69,6 +69,17 @@
 	display: none;
 }
 
+.divider {
+	width: 0.0625rem;
+	height: 1.25rem;
+	margin-inline: 0.25rem;
+	background: var(--message-action-bar-border);
+}
+
+.divider[hidden] {
+	display: none;
+}
+
 .button.disabled {
 	color: var(--text-chat-muted);
 	cursor: default;
