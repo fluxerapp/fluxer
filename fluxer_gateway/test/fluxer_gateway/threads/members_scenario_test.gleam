@@ -307,7 +307,7 @@ pub fn paged_thread_members_load_and_failures_retry_test_() {
   )
   let handle = kit.started(api, found)
   let member = joined(handle, 2)
-  assert wait.until(2000, fn() { kit.flip_calls(api) >= 2 })
+  assert wait.until(2000, fn() { kit.flip_calls(api, found) >= 2 })
   guild_api.override(
     api,
     "list_thread_members",

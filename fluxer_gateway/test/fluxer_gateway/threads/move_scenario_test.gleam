@@ -161,6 +161,7 @@ fn finish(
 }
 
 fn message_ids(found: fake.FakeSession, channel: Int) -> List(String) {
+  use <- arrived
   fake.dispatches(found, 150)
   |> kit.named("MESSAGE_CREATE")
   |> list.filter(fn(payload) {
@@ -172,9 +173,21 @@ fn message_ids(found: fake.FakeSession, channel: Int) -> List(String) {
 }
 
 fn thread_lists(found: fake.FakeSession) -> List(List(String)) {
+  use <- arrived
   fake.dispatches(found, 150)
   |> kit.named("THREAD_MEMBER_LIST_UPDATE")
   |> list.map(kit.list_user_ids)
+}
+
+fn arrived(collect: fn() -> List(a)) -> List(a) {
+  arrived_within(collect, 13)
+}
+
+fn arrived_within(collect: fn() -> List(a), tries: Int) -> List(a) {
+  case collect(), tries > 1 {
+    [], True -> arrived_within(collect, tries - 1)
+    found, _ -> found
+  }
 }
 
 fn watching(handle: Handle) -> fake.FakeSession {

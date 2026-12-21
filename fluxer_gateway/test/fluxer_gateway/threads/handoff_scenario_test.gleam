@@ -69,11 +69,11 @@ pub fn a_fresh_handoff_keeps_rows_and_replays_buffered_events_test_() {
   kit.serve_standard(api, found, 0)
   let handle = kit.started(api, found)
   assert kit.threads_loaded(handle)
-  assert kit.flip_calls(api) == 1
+  assert kit.flip_calls(api, found) == 1
   let target = hand_over(api, found, handle)
   process.sleep(100)
   assert joined_threads(target) == ["100", "130"]
-  assert kit.flip_calls(api) == 1
+  assert kit.flip_calls(api, found) == 1
   fixture.stop(found)
 }
 
@@ -106,7 +106,7 @@ pub fn a_stale_handoff_refetches_test_() {
     ),
   )
   let target = hand_over(api, found, handle)
-  assert wait.until(2000, fn() { kit.flip_calls(api) == 2 })
+  assert wait.until(2000, fn() { kit.flip_calls(api, found) == 2 })
   process.sleep(200)
   assert joined_threads(target) == ["100", "130"]
   fixture.stop(found)
