@@ -26,7 +26,7 @@ type DmVariables = EmailTemplateVariables['support_resources_dm'];
 
 const FALLBACK_LOCALE = 'en-US';
 
-export interface HoursWords {
+interface HoursWords {
 	join: (first: string, second: string) => string | null;
 	everyDay: (time: string) => string | null;
 	toMidnight: (time: string) => string | null;
@@ -102,7 +102,7 @@ function formatSlot(
 	return `${days.join(separator)} ${times}`;
 }
 
-export function formatHelplineHours(
+function formatHelplineHours(
 	hours: Exclude<HelplineHours, 'always'>,
 	locale: string,
 	words: HoursWords,

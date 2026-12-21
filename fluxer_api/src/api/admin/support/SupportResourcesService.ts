@@ -57,7 +57,7 @@ const SEND_LOCK_TTL_SECONDS = seconds('1 minute');
 const OPEN_REPORT_LIMIT = 25;
 const PANEL_LOCALE = 'en-GB';
 
-export type CountryLookup = (ip: string) => Promise<string | null>;
+type CountryLookup = (ip: string) => Promise<string | null>;
 
 export interface DetectedCountry {
 	country: string | null;
@@ -93,7 +93,7 @@ interface MessageOptions {
 	emergencyNumber: string | null;
 }
 
-export async function detectCountry(
+async function detectCountry(
 	user: Pick<User, 'lastActiveIp' | 'locale'>,
 	sessions: ReadonlyArray<Pick<AuthSession, 'clientIp' | 'approximateLastUsedAt'>>,
 	lookup: CountryLookup,
@@ -124,7 +124,7 @@ function languageCountry(user: Pick<User, 'locale'>): DetectedCountry {
 	return fromLanguage ? {country: fromLanguage, source: 'language'} : {country: null, source: 'unknown'};
 }
 
-export function supportRecipientFor(
+function supportRecipientFor(
 	user: Pick<User, 'dateOfBirth'>,
 	topic: SupportTopic,
 	acls: ReadonlySet<string>,

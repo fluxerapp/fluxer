@@ -3,7 +3,7 @@
 import {isCountryCode} from '@fluxer/constants/src/CountryCodes';
 import {SUPPORT_TOPICS, type SupportTopic} from '@fluxer/schema/src/domains/admin/AdminSupportSchemas';
 
-export const INTERNATIONAL = 'INTL';
+const INTERNATIONAL = 'INTL';
 
 export const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 
@@ -41,7 +41,7 @@ export interface HelplineMatch extends Helpline {
 
 const GENERAL_TOPICS: ReadonlyArray<SupportTopic> = ['suicide_self_harm', 'mental_health'];
 
-export const SUPPORT_DIRECTORY: ReadonlyArray<Helpline> = [
+const SUPPORT_DIRECTORY: ReadonlyArray<Helpline> = [
 	{
 		id: 'intl_find_a_helpline',
 		name: 'Find A Helpline',
@@ -694,7 +694,7 @@ export const SUPPORT_DIRECTORY: ReadonlyArray<Helpline> = [
 	},
 ];
 
-export interface EmergencyNumber {
+interface EmergencyNumber {
 	number: string;
 	topics: ReadonlyArray<SupportTopic>;
 	source_url: string;
@@ -712,7 +712,7 @@ const EU_112: ReadonlyArray<EmergencyNumber> = [
 	},
 ];
 
-export const EMERGENCY_NUMBERS: Readonly<Record<string, ReadonlyArray<EmergencyNumber>>> = {
+const EMERGENCY_NUMBERS: Readonly<Record<string, ReadonlyArray<EmergencyNumber>>> = {
 	AU: [
 		{
 			number: '000',
