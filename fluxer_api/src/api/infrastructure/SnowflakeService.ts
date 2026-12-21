@@ -20,6 +20,7 @@ const MAX_REMOTE_BATCH_SIZE = 512;
 const MAX_PENDING_GENERATIONS = 1024;
 const MAX_REMOTE_RESPONSE_BYTES = 16 * 1024;
 const MAX_REMOTE_ID = 0xffffffffffffffffn;
+const TRANSIENT_SNOWFLAKE_ERRORS = new Set(['shard_unavailable', 'overloaded']);
 
 class SnowflakeServiceStoppedError extends Error {
 	constructor() {
@@ -285,7 +286,11 @@ export class SnowflakeService implements ISnowflakeService {
 			throw new Error('Snowflake service returned an invalid response');
 		}
 		if (response.error !== undefined) {
-			throw new Error(`Snowflake service error: ${response.error}`);
+			const message = `Snowflake service error: ${response.error}`;
+			if (TRANSIENT_SNOWFLAKE_ERRORS.has(response.error)) {
+				throw new ServiceUnavailableError({message});
+			}
+			throw new Error(message);
 		}
 		if (!response.ids || response.ids.length !== count) {
 			throw new Error('Snowflake service returned an incorrect batch size');

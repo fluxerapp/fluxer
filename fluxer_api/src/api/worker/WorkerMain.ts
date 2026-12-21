@@ -270,6 +270,7 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 				ledger: jobLedger,
 				concurrency: lane.concurrency,
 				maxDeliver: lane.maxDeliver,
+				transientRetryDelaysMs: lane.transientRetryDelaysMs,
 				ackWaitMs: lane.ackWaitMs,
 				eraseHandledMessages: lane.eraseHandledMessages,
 				heartbeat,
