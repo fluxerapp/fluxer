@@ -17,7 +17,6 @@ import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {
 	type ForumLayoutType,
 	type ForumSortOrderType,
-	ForumSortOrderTypes,
 	type ForumTagSetting,
 	POST_DATA_MAX_IDS,
 	THREAD_SEARCH_MAX_LIMIT,
@@ -139,20 +138,17 @@ function isSearchDisabledError(error: unknown): boolean {
 function buildSearchPath(
 	forumId: string,
 	params: {
-		name: string | null;
+		name: string;
 		tagIds: ReadonlyArray<string>;
 		tagSetting: ForumTagSetting;
-		archived: boolean | null;
-		sortBy: 'last_message_time' | 'creation_time' | 'relevance';
 		offset: number;
 	},
 ): string {
 	const search = new URLSearchParams();
-	if (params.name) search.set('name', params.name);
+	search.set('name', params.name);
 	for (const tagId of params.tagIds) search.append('tag', tagId);
 	if (params.tagIds.length > 1) search.set('tag_setting', params.tagSetting);
-	if (params.archived != null) search.set('archived', String(params.archived));
-	search.set('sort_by', params.sortBy);
+	search.set('sort_by', 'relevance');
 	search.set('sort_order', 'desc');
 	search.set('limit', String(THREAD_SEARCH_MAX_LIMIT));
 	search.set('offset', String(params.offset));
@@ -248,12 +244,10 @@ class ForumPosts {
 	setSortOrder(forum: Channel, sortOrder: ForumSortOrderType): void {
 		if (this.getSortOrder(forum) === sortOrder) return;
 		this.sortOverrides.set(forum.id, sortOrder);
-		this.resetList(forum.id, 'archived');
 	}
 
 	setTagFilter(forum: Channel, tagIds: ReadonlyArray<string>): void {
 		this.tagFilters.set(forum.id, [...tagIds]);
-		this.resetList(forum.id, 'archived');
 		if (this.isSearching(forum.id)) {
 			this.cancelSearchTimer(forum.id);
 			void this.fetchList(forum, 'search', false);
@@ -417,25 +411,14 @@ class ForumPosts {
 		this.cancelRetry(key);
 		const base = append ? current : EMPTY_LIST;
 		this.lists.set(key, {...base, loading: true, failed: false});
-		if (kind === 'archived' && this.searchUnavailable) {
-			await this.fetchArchivedFallback(forum, append, base, generation);
+		if (kind === 'archived') {
+			await this.fetchArchived(forum, append, base, generation);
 			return;
 		}
-		const sortOrder = this.getSortOrder(forum);
-		let sortBy: 'last_message_time' | 'creation_time' | 'relevance';
-		if (kind === 'search') {
-			sortBy = 'relevance';
-		} else if (sortOrder === ForumSortOrderTypes.CREATION_TIME) {
-			sortBy = 'creation_time';
-		} else {
-			sortBy = 'last_message_time';
-		}
 		const path = buildSearchPath(forum.id, {
-			name: kind === 'search' ? query : null,
+			name: query,
 			tagIds: this.getTagFilter(forum.id),
 			tagSetting: getDefaultTagSetting(forum),
-			archived: kind === 'archived' ? true : null,
-			sortBy,
 			offset: append ? current.ids.length : 0,
 		});
 		try {
@@ -467,7 +450,6 @@ class ForumPosts {
 			if (this.generations.get(key) !== generation) return;
 			if (isSearchDisabledError(error)) {
 				this.disableSearch();
-				if (kind === 'archived') await this.fetchArchivedFallback(forum, append, base, generation);
 				return;
 			}
 			logger.warn(`Failed to load ${kind} posts for forum ${forum.id}`, error);
@@ -485,7 +467,7 @@ class ForumPosts {
 		this.queries.clear();
 	}
 
-	private async fetchArchivedFallback(
+	private async fetchArchived(
 		forum: Channel,
 		append: boolean,
 		base: ForumListState,

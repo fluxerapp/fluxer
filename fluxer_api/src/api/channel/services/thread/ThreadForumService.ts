@@ -7,7 +7,7 @@ import {assertThreadAllowed} from '@app/api/channel/services/thread/ThreadDenial
 import {mapThreadMemberToResponse, mapThreadToResponse} from '@app/api/channel/services/thread/ThreadMappers';
 import type {ThreadServiceContext} from '@app/api/channel/services/thread/ThreadServiceContext';
 import {loadThreadViews} from '@app/api/channel/services/thread/ThreadViews';
-import {enqueueThreadSearchBackfill} from '@app/api/channel/threads/ThreadJobs';
+import {enqueueThreadSearchBackfill, enqueueThreadSearchReconcile} from '@app/api/channel/threads/ThreadJobs';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
 import {mapGuildMemberToResponse} from '@app/api/guild/GuildModel';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
@@ -117,6 +117,7 @@ export class ThreadForumService {
 			await enqueueThreadSearchBackfill(guildId.toString());
 			throw new SearchIndexNotReadyError(SEARCH_INDEX_RETRY_AFTER_SECONDS);
 		}
+		if (params.query.offset === 0) enqueueThreadSearchReconcile(guildId, parent.id);
 		const actor = await this.ctx.parentActor(parentAuth, params.userId);
 		const moderator = isThreadModerator(withImplicitThreadBits(actor.permissions), actor);
 		const {query} = params;

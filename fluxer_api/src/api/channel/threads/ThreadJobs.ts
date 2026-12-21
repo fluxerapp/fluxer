@@ -5,6 +5,7 @@ import {Logger} from '@app/api/Logger';
 
 const REPAIR_DEBOUNCE_MS = 30_000;
 const THREAD_SEARCH_ACTIVITY_WINDOW_MS = 30_000;
+const THREAD_SEARCH_RECONCILE_WINDOW_MS = 15 * 60_000;
 
 async function workerService() {
 	const {getWorkerService} = await import('@app/api/middleware/ServiceRegistry');
@@ -54,6 +55,19 @@ export function enqueueThreadSearchSync(threadId: ChannelID, opts: {activity?: b
 			),
 		)
 		.catch((error) => Logger.warn({error}, 'Failed to enqueue thread search sync'));
+}
+
+export function enqueueThreadSearchReconcile(guildId: GuildID, parentId: ChannelID): void {
+	const window = Math.floor(Date.now() / THREAD_SEARCH_RECONCILE_WINDOW_MS);
+	workerService()
+		.then((service) =>
+			service.addJob(
+				'reconcileThreadSearch',
+				{guildId: guildId.toString(), parentId: parentId.toString()},
+				{jobKey: `reconcile-thread-search-${parentId}-${window}`},
+			),
+		)
+		.catch((error) => Logger.warn({error}, 'Failed to enqueue thread search reconcile'));
 }
 
 export async function enqueueThreadSearchBackfill(guildId: string): Promise<void> {
