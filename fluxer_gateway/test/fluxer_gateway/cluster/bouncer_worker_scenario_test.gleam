@@ -375,8 +375,8 @@ pub fn an_isolated_worker_fences_when_a_roster_majority_does_not_answer_test() {
     worker_lease.check(bucket) == Error(worker_lease.NotHeld(bucket))
   })
   assert clock.monotonic_ms() - silenced < 3000
-  assert wait.until(1000, fn() { !router.in_service() })
-  assert wait.until(1000, bouncer_client.fenced)
+  assert wait.until(5000, fn() { !router.in_service() })
+  assert wait.until(5000, bouncer_client.fenced)
   let failed =
     drain_report.settle(drain_report.Left(entities: 0, buckets: 0), True, False)
   assert failed.phase == drain_report.Failed

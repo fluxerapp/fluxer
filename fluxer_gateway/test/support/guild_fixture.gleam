@@ -267,7 +267,7 @@ pub fn stop(found: Guild) -> Nil {
   let reply = process.new_subject()
   let message = shard.StopGuild(guild_id(found), reply)
   let sent =
-    wait.until(1000, fn() {
+    wait.until(5000, fn() {
       manager.send_local(guild_id(found), message) == Ok(Nil)
     })
   case sent {

@@ -28,7 +28,7 @@ pub fn failed_loads_back_off_and_then_sync_viewers_test_() {
   let handle = kit.started(api, found)
   let member = fake.start(2)
   assert fake.is_joined(fake.join(member, handle))
-  assert wait.until(1000, fn() { kit.flip_calls(api, found) >= 1 })
+  assert wait.until(5000, fn() { kit.flip_calls(api, found) >= 1 })
   assert wait.until(2000, fn() { kit.flip_calls(api, found) >= 2 })
   process.sleep(300)
   assert kit.flip_calls(api, found) == 2

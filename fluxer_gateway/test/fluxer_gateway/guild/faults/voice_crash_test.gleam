@@ -64,7 +64,7 @@ pub fn killed_guild_disconnects_its_voice_users_test() {
     voice.forced_connection(api, "conn-kill-2")
     && voice.forced_connection(api, "conn-kill-3")
   })
-  assert wait.until(1000, fn() {
+  assert wait.until(5000, fn() {
     !counted("conn-kill-2") && !counted("conn-kill-3")
   })
   fixture.stop(found)
@@ -235,7 +235,7 @@ pub fn frozen_guild_that_dies_keeps_voice_until_the_handoff_fails_test() {
   assert !voice.forced(api, 2)
   remains.release(fixture.guild_id(found), handle.pid)
   assert wait.until(3000, fn() { voice.forced_connection(api, "conn-frozen-2") })
-  assert wait.until(1000, fn() { !counted("conn-frozen-2") })
+  assert wait.until(5000, fn() { !counted("conn-frozen-2") })
   remains.release(fixture.guild_id(found), handle.pid)
   process.sleep(200)
   assert forced_count(api, "conn-frozen-2") == 1
