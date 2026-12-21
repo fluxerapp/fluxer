@@ -1129,9 +1129,11 @@ export class GuildOperationsService {
 		const threadsActive = true;
 		const permissionMask = threadsActive ? THREAD_AWARE_ALL_PERMISSIONS : ALL_PERMISSIONS;
 		const templateEveryonePermissions =
-			this.parseTemplatePermissionBitfield(
-				everyoneRole?.permissions_new ?? everyoneRole?.permissions,
-				permissionMask,
+			this.withMemberListPermission(
+				this.parseTemplatePermissionBitfield(
+					everyoneRole?.permissions_new ?? everyoneRole?.permissions,
+					permissionMask,
+				),
 			) || DEFAULT_PERMISSIONS;
 		const everyonePermissions =
 			threadsActive &&
@@ -1167,7 +1169,9 @@ export class GuildOperationsService {
 					guild_id: guildId,
 					role_id: roleId,
 					name: normalizeString(role.name) || 'new role',
-					permissions: this.parseTemplatePermissionBitfield(role.permissions_new ?? role.permissions, permissionMask),
+					permissions: this.withMemberListPermission(
+						this.parseTemplatePermissionBitfield(role.permissions_new ?? role.permissions, permissionMask),
+					),
 					position: nextRolePosition,
 					hoist_position: null,
 					color: role.color ?? 0,
@@ -1198,8 +1202,10 @@ export class GuildOperationsService {
 					if (overwrite.type !== 0) continue;
 					const mappedRoleId = roleIdMap.get(this.getTemplateEntityKey(overwrite.id));
 					if (!mappedRoleId) continue;
-					const allow = this.parseTemplatePermissionBitfield(overwrite.allow, permissionMask);
-					const deny = this.parseTemplatePermissionBitfield(overwrite.deny, permissionMask);
+					const allow = this.withMemberListPermission(
+						this.parseTemplatePermissionBitfield(overwrite.allow, permissionMask),
+					);
+					const deny = this.withMemberListPermission(this.parseTemplatePermissionBitfield(overwrite.deny, permissionMask));
 					permissionOverwrites.set(mappedRoleId, {
 						type: overwrite.type,
 						allow_: allow,
@@ -1328,6 +1334,10 @@ export class GuildOperationsService {
 		} catch {
 			throw new GuildTemplateInvalidError();
 		}
+	}
+
+	private withMemberListPermission(permissions: bigint): bigint {
+		return (permissions & Permissions.VIEW_CHANNEL) !== 0n ? permissions | Permissions.VIEW_CHANNEL_MEMBERS : permissions;
 	}
 
 	private getTemplateEntityKey(id: number | string): string {
