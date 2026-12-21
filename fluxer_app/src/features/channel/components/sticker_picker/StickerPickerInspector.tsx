@@ -3,6 +3,7 @@
 import styles from '@app/features/channel/components/EmojiPicker.module.css';
 import {useStickerAnimation} from '@app/features/emoji/hooks/useStickerAnimation';
 import type {GuildSticker} from '@app/features/expressions/models/GuildSticker';
+import {PresetSrcImage} from '@app/features/ui/components/PresetSrcImage';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
@@ -35,8 +36,7 @@ export const StickerPickerInspector = observer(({hoveredSticker, style}: Sticker
 		>
 			{hoveredSticker && (
 				<>
-					<img
-						key={previewUrl}
+					<PresetSrcImage
 						src={previewUrl}
 						alt={hoveredSticker.name}
 						className={styles.inspectorEmoji}

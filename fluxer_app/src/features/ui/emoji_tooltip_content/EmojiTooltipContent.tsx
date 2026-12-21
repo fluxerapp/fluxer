@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {PresetSrcImage} from '@app/features/ui/components/PresetSrcImage';
 import {Spinner} from '@app/features/ui/components/Spinner';
 import styles from '@app/features/ui/emoji_tooltip_content/EmojiTooltipContent.module.css';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
@@ -10,7 +11,6 @@ interface EmojiTooltipContentProps {
 	emoji?: React.ReactNode;
 	emojiUrl?: string | null;
 	emojiAlt?: string;
-	emojiKey?: string;
 	primaryContent?: React.ReactNode;
 	subtext?: React.ReactNode;
 	isLoading?: boolean;
@@ -26,7 +26,6 @@ export const EmojiTooltipContent = React.forwardRef<HTMLDivElement, EmojiTooltip
 			emoji,
 			emojiUrl,
 			emojiAlt,
-			emojiKey,
 			primaryContent,
 			subtext,
 			isLoading = false,
@@ -43,11 +42,9 @@ export const EmojiTooltipContent = React.forwardRef<HTMLDivElement, EmojiTooltip
 			}
 			if (emojiUrl) {
 				return (
-					<img
-						key={emojiKey}
+					<PresetSrcImage
 						src={emojiUrl}
-						alt={emojiAlt}
-						draggable={false}
+						alt={emojiAlt ?? ''}
 						className={clsx(styles.emoji, emojiClassName)}
 						data-flx="ui.emoji-tooltip-content.emoji-tooltip-content.render-emoji.emoji"
 					/>

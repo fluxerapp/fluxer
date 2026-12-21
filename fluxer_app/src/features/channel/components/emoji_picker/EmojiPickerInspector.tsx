@@ -12,6 +12,7 @@ import {getEmojiDisplayDataWithSkinTone} from '@app/features/expressions/utils/S
 import UnicodeEmojis, {EMOJI_SPRITES} from '@app/features/expressions/utils/UnicodeEmojis';
 import Guilds from '@app/features/guild/state/Guilds';
 import {getEmojiRenderUrl} from '@app/features/messaging/utils/markdown/EmojiDetector';
+import {PresetSrcImage} from '@app/features/ui/components/PresetSrcImage';
 import {isFirefoxBrowser} from '@app/features/ui/utils/NativeUtils';
 import {Trans} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
@@ -71,8 +72,7 @@ export const EmojiPickerInspector = observer(({hoveredEmoji}: EmojiPickerInspect
 		if (!emojiDisplay || !hoveredEmoji) return null;
 		if (emojiDisplay.useImg) {
 			return (
-				<img
-					key={emojiDisplay.url}
+				<PresetSrcImage
 					src={emojiDisplay.url ?? ''}
 					alt={hoveredEmoji.displayName ?? hoveredEmoji.name}
 					className={styles.inspectorEmoji}
