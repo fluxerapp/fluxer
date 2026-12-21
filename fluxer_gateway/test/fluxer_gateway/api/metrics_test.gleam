@@ -60,22 +60,27 @@ pub fn every_api_attempt_is_counted_and_timed_by_request_type_test() {
 
 pub fn a_retried_api_request_counts_each_retry_test() {
   let stub = api.start()
-  api.set(stub, "guild_collection", api.Reply(api.Status(503, "busy")))
+  api.set(stub, "validate_custom_status", api.Reply(api.Status(503, "busy")))
   let before =
     metrics.value(metrics.read_all(), api_metrics.retries, [
-      #("request_type", "guild_collection"),
+      #("request_type", "validate_custom_status"),
     ])
-  let attempts = requests("guild_collection", "server_error")
+  let attempts = requests("validate_custom_status", "server_error")
   let assert Error(_) =
-    client.call_with_retry("guild_collection", [], clock.deadline_in(3000))
+    client.call_with_retry(
+      "validate_custom_status",
+      [],
+      clock.deadline_in(3000),
+    )
   api.stop(stub)
   let retried =
     metrics.value(metrics.read_all(), api_metrics.retries, [
-      #("request_type", "guild_collection"),
+      #("request_type", "validate_custom_status"),
     ])
     - before
   assert retried >= 1
-  assert requests("guild_collection", "server_error") == attempts + retried + 1
+  assert requests("validate_custom_status", "server_error")
+    == attempts + retried + 1
 }
 
 pub fn api_requests_in_flight_are_sampled_at_scrape_test() {
