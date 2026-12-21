@@ -300,8 +300,11 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 			canForwardMessage,
 			canCrosspostMessage,
 		} = permissions;
-		const showsEditInTail = canEditMessage || editBlock !== null;
 		const supportsInteractiveActions = useMemo(() => !isClientSystemMessage(message), [message]);
+		const canReply = message.isUserMessage() && supportsInteractiveActions && canSendMessages;
+		const showsEditInTail = showFullActions
+			? canEditMessage || editBlock !== null
+			: canEditMessage || (editBlock !== null && !canReply);
 		const canBookmark = message.isUserMessage() && supportsInteractiveActions;
 		const saved = SavedMessageState.get(message.id);
 		useEffect(() => {
@@ -524,6 +527,15 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 											data-flx="channel.message-action-bar.message-action-bar-core.quick-reaction-button"
 										/>
 									))}
+								{canAddReactions && showQuickReactions && quickReactionEmojis.length > 0 && (
+									<div
+										className={styles.divider}
+										role="separator"
+										aria-orientation="vertical"
+										hidden={showFullActions}
+										data-flx="channel.message-action-bar.message-action-bar-core.divider"
+									/>
+								)}
 								{showFullActions && (
 									<>
 										{developerMode && (
@@ -615,7 +627,7 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 												data-flx="channel.message-action-bar.message-action-bar-core.message-action-bar-button.create-thread--2"
 											/>
 										)}
-										{message.isUserMessage() && supportsInteractiveActions && canSendMessages && (
+										{canReply && (
 											<MessageActionBarButton
 												icon={
 													<ReplyIcon
@@ -682,20 +694,16 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 										data-flx="channel.message-action-bar.message-action-bar-core.message-action-bar-button.edit-message"
 									/>
 								)}
-								{!showFullActions &&
-									message.isUserMessage() &&
-									supportsInteractiveActions &&
-									canSendMessages &&
-									!showsEditInTail && (
-										<MessageActionBarButton
-											icon={
-												<ReplyIcon size={20} data-flx="channel.message-action-bar.message-action-bar-core.reply-icon" />
-											}
-											label={i18n._(REPLY_DESCRIPTOR)}
-											onClick={handlers.handleReply}
-											data-flx="channel.message-action-bar.message-action-bar-core.message-action-bar-button.reply"
-										/>
-									)}
+								{!showFullActions && canReply && !showsEditInTail && (
+									<MessageActionBarButton
+										icon={
+											<ReplyIcon size={20} data-flx="channel.message-action-bar.message-action-bar-core.reply-icon" />
+										}
+										label={i18n._(REPLY_DESCRIPTOR)}
+										onClick={handlers.handleReply}
+										data-flx="channel.message-action-bar.message-action-bar-core.message-action-bar-button.reply"
+									/>
+								)}
 								{message.isUserMessage() && supportsInteractiveActions && canForwardMessage && (
 									<MessageActionBarButton
 										icon={
@@ -721,19 +729,6 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 										disabled={message.isCrossposted}
 										onClick={handlers.handleCrosspostMessage}
 										data-flx="channel.message-action-bar.message-action-bar-core.message-action-bar-button.crosspost"
-									/>
-								)}
-								{!showFullActions && permissions.canCreateThread && (
-									<MessageActionBarButton
-										icon={
-											<CreateThreadIcon
-												size={20}
-												data-flx="channel.message-action-bar.message-action-bar-core.create-thread-icon"
-											/>
-										}
-										label={i18n._(CREATE_THREAD_DESCRIPTOR)}
-										onClick={() => openCreateThread(channel, message.id)}
-										data-flx="channel.message-action-bar.message-action-bar-core.message-action-bar-button.create-thread"
 									/>
 								)}
 								{showFullActions && canDeleteMessage && (
