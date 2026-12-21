@@ -17,6 +17,7 @@ BUILT = (
     ("libavcodec", "ffmpeg"), ("libavfilter", "ffmpeg"), ("libavformat", "ffmpeg"), ("libavutil", "ffmpeg"),
     ("libswresample", "ffmpeg"), ("libswscale", "ffmpeg"), ("libheif", "libheif"), ("libdav1d", "dav1d"),
     ("libhwy", "highway"), ("libjxl", "libjxl"), ("libcgif", "cgif"), ("libvips", "libvips"),
+    ("libgdk_pixbuf", "gdk-pixbuf"),
 )
 INDEX = "share/LICENSES/libraries"
 INDEX_HEAD = (

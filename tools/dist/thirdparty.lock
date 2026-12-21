@@ -19,5 +19,6 @@ dav1d/COPYING any license dd92c3c2247c5651606fc23a5e2d6a1ebc5ace9a3e49cbde0e12f0
 highway/LICENSE any license e340270d4f64384569a91d546acb5b094d69ce47f0c015db77abb74dc6f815af https://raw.githubusercontent.com/google/highway/1.4.0/LICENSE
 libjxl/LICENSE any license 8405932022a556380c2d8c272eff154a923feb197233f348ce5f7334fb0a5ede https://raw.githubusercontent.com/libjxl/libjxl/v0.11.2/LICENSE
 libjxl/PATENTS any license 91915f8ae056a68a3c5bdf05d9f6f78bb6903e27a8ca3a8434c9e4ac87300575 https://raw.githubusercontent.com/libjxl/libjxl/v0.11.2/PATENTS
+gdk-pixbuf/COPYING any license dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551 https://gitlab.gnome.org/GNOME/gdk-pixbuf/-/raw/2.42.12/COPYING
 cgif/LICENSE any license 7264dede477abab4ac3fe8236beb8153845c04ccd33b18f281085087e219fc6d https://raw.githubusercontent.com/dloebl/cgif/v0.5.4/LICENSE
 openssl/LICENSE.txt any license 7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a https://raw.githubusercontent.com/openssl/openssl/openssl-3.5.9/LICENSE.txt

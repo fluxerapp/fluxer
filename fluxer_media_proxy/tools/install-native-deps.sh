@@ -29,6 +29,10 @@ CGIF_VERSION=0.5.4
 CGIF_SHA256=83a70a15bc2da41f081a44ebc58ee48e2e1d524a6d3fdb4a24064afa08d5ad4d
 CGIF_URL="https://github.com/dloebl/cgif/archive/refs/tags/v${CGIF_VERSION}.tar.gz"
 
+GDK_PIXBUF_VERSION=2.42.12
+GDK_PIXBUF_SHA256=b9505b3445b9a7e48ced34760c3bcb73e966df3ac94c95a148cb669ab748e3c7
+GDK_PIXBUF_URL="https://download.gnome.org/sources/gdk-pixbuf/${GDK_PIXBUF_VERSION%.*}/gdk-pixbuf-${GDK_PIXBUF_VERSION}.tar.xz"
+
 VIPS_VERSION=8.18.7
 VIPS_SHA256=5baaead3b0bb20ffdb9e9ff09aa9fda08620923df77b63b436654cb5e0b3bf94
 VIPS_URL="https://github.com/libvips/libvips/releases/download/v${VIPS_VERSION}/vips-${VIPS_VERSION}.tar.xz"
@@ -44,6 +48,7 @@ LIBHEIF_FLOOR_REASON="src/native_shim/heif_pixels.c compiles a different HEIF de
 FFMPEG_BUILD_MODULES="zlib dav1d aom"
 VIPS_BUILD_MODULES="glib-2.0 expat libjpeg libpng libwebp libtiff-4 libexif librsvg-2.0 lcms2 imagequant"
 LIBHEIF_BUILD_MODULES="libde265 dav1d aom"
+GDK_PIXBUF_BUILD_MODULES="glib-2.0 libpng"
 REQUIRED_DECODERS="apng gif h264 hevc vp8 vp9 libdav1d libaom-av1 mjpeg png webp bmp aac mp3float vorbis opus flac alac pcm_s16le"
 REQUIRED_ENCODERS="gif"
 REQUIRED_DEMUXERS="apng bmp_pipe gif mov,mp4,m4a,3gp,3g2,mj2 matroska,webm avi flv mpegts mpeg asf mp3 wav flac aac aiff ogg"
@@ -212,6 +217,14 @@ build_libjxl() {
 build_cgif() {
     fetch_source "$CGIF_URL" "$CGIF_SHA256" "${WORKDIR}/cgif.tar.gz" "${WORKDIR}/cgif"
     meson_build cgif -Dexamples=false -Dtests=false
+}
+
+build_gdk_pixbuf() {
+    require_build_modules "$GDK_PIXBUF_BUILD_MODULES"
+    fetch_source "$GDK_PIXBUF_URL" "$GDK_PIXBUF_SHA256" "${WORKDIR}/gdk-pixbuf.tar.xz" "${WORKDIR}/gdk-pixbuf"
+    meson_build gdk-pixbuf \
+        -Dpng=enabled -Djpeg=disabled -Dtiff=disabled -Dgif=disabled -Dothers=disabled -Dbuiltin_loaders=png \
+        -Dgio_sniffing=false -Dintrospection=disabled -Dman=false -Dgtk_doc=false -Dtests=false -Dinstalled_tests=false
 }
 
 build_vips() {
@@ -389,6 +402,12 @@ if [ "$BUNDLE" = 1 ]; then
     else
         log "building cgif ${CGIF_VERSION} into ${PREFIX}"
         build_cgif
+    fi
+    if installed_here gdk-pixbuf-2.0 && pc --exact-version="$GDK_PIXBUF_VERSION" gdk-pixbuf-2.0; then
+        log "gdk-pixbuf ${GDK_PIXBUF_VERSION} already installed under ${PREFIX}"
+    else
+        log "building gdk-pixbuf ${GDK_PIXBUF_VERSION} into ${PREFIX}"
+        build_gdk_pixbuf
     fi
     if installed_here vips && pc --exact-version="$VIPS_VERSION" vips; then
         log "libvips ${VIPS_VERSION} already installed under ${PREFIX}"
