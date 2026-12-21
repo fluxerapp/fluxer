@@ -932,15 +932,16 @@
   {
     "key": "sso.session_lifetime_days",
     "type": "integer",
-    "help": "Days before a single sign-on session ends, counted as the lifetime mode says"
+    "help": "Days before a single sign-on session ends, counted as the lifetime mode says, and unused when it is never"
   },
   {
     "key": "sso.session_lifetime_mode",
     "type": "string",
-    "help": "When single sign-on sessions end, either after the set number of days without use or that many days after sign-in",
+    "help": "When single sign-on sessions end: after the set number of days without use, that many days after sign-in, or never",
     "options": [
       "inactivity",
-      "fixed"
+      "fixed",
+      "never"
     ]
   },
   {

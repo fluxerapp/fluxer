@@ -1183,6 +1183,7 @@ func (e InstanceConfigResponsePolicyPremiumMode) Valid() bool {
 const (
 	InstanceConfigResponseSsoSessionLifetimeModeFixed      InstanceConfigResponseSsoSessionLifetimeMode = "fixed"
 	InstanceConfigResponseSsoSessionLifetimeModeInactivity InstanceConfigResponseSsoSessionLifetimeMode = "inactivity"
+	InstanceConfigResponseSsoSessionLifetimeModeNever      InstanceConfigResponseSsoSessionLifetimeMode = "never"
 )
 
 // Valid indicates whether the value is a known member of the InstanceConfigResponseSsoSessionLifetimeMode enum.
@@ -1191,6 +1192,8 @@ func (e InstanceConfigResponseSsoSessionLifetimeMode) Valid() bool {
 	case InstanceConfigResponseSsoSessionLifetimeModeFixed:
 		return true
 	case InstanceConfigResponseSsoSessionLifetimeModeInactivity:
+		return true
+	case InstanceConfigResponseSsoSessionLifetimeModeNever:
 		return true
 	default:
 		return false
@@ -1276,6 +1279,7 @@ func (e InstanceConfigUpdateRequestPolicyPremiumMode) Valid() bool {
 const (
 	InstanceConfigUpdateRequestSsoSessionLifetimeModeFixed      InstanceConfigUpdateRequestSsoSessionLifetimeMode = "fixed"
 	InstanceConfigUpdateRequestSsoSessionLifetimeModeInactivity InstanceConfigUpdateRequestSsoSessionLifetimeMode = "inactivity"
+	InstanceConfigUpdateRequestSsoSessionLifetimeModeNever      InstanceConfigUpdateRequestSsoSessionLifetimeMode = "never"
 )
 
 // Valid indicates whether the value is a known member of the InstanceConfigUpdateRequestSsoSessionLifetimeMode enum.
@@ -1284,6 +1288,8 @@ func (e InstanceConfigUpdateRequestSsoSessionLifetimeMode) Valid() bool {
 	case InstanceConfigUpdateRequestSsoSessionLifetimeModeFixed:
 		return true
 	case InstanceConfigUpdateRequestSsoSessionLifetimeModeInactivity:
+		return true
+	case InstanceConfigUpdateRequestSsoSessionLifetimeModeNever:
 		return true
 	default:
 		return false
@@ -2913,10 +2919,10 @@ type InstanceConfigResponse struct {
 		RedirectUri *string `json:"redirect_uri"`
 		Scope       *string `json:"scope"`
 
-		// SessionLifetimeDays Days before a single sign-on session ends, counted as the lifetime mode says
+		// SessionLifetimeDays Days before a single sign-on session ends, counted as the lifetime mode says, and unused when it is never
 		SessionLifetimeDays int `json:"session_lifetime_days"`
 
-		// SessionLifetimeMode When single sign-on sessions end, either after the set number of days without use or that many days after sign-in
+		// SessionLifetimeMode When single sign-on sessions end: after the set number of days without use, that many days after sign-in, or never
 		SessionLifetimeMode InstanceConfigResponseSsoSessionLifetimeMode `json:"session_lifetime_mode"`
 		TokenUrl            *string                                      `json:"token_url"`
 		UserinfoUrl         *string                                      `json:"userinfo_url"`
@@ -2946,7 +2952,7 @@ type InstanceConfigResponseIntegrationsEmailSmtpTlsMode string
 // InstanceConfigResponsePolicyPremiumMode defines model for InstanceConfigResponse.Policy.PremiumMode.
 type InstanceConfigResponsePolicyPremiumMode string
 
-// InstanceConfigResponseSsoSessionLifetimeMode When single sign-on sessions end, either after the set number of days without use or that many days after sign-in
+// InstanceConfigResponseSsoSessionLifetimeMode When single sign-on sessions end: after the set number of days without use, that many days after sign-in, or never
 type InstanceConfigResponseSsoSessionLifetimeMode string
 
 // InstanceConfigUpdateRequest defines model for InstanceConfigUpdateRequest.
@@ -3264,10 +3270,10 @@ type InstanceConfigUpdateRequest struct {
 		// Scope Space-separated scopes that Fluxer asks the provider for, or empty for openid email profile
 		Scope *string `json:"scope,omitempty"`
 
-		// SessionLifetimeDays Days before a single sign-on session ends, counted as the lifetime mode says
+		// SessionLifetimeDays Days before a single sign-on session ends, counted as the lifetime mode says, and unused when it is never
 		SessionLifetimeDays *int `json:"session_lifetime_days,omitempty"`
 
-		// SessionLifetimeMode When single sign-on sessions end, either after the set number of days without use or that many days after sign-in
+		// SessionLifetimeMode When single sign-on sessions end: after the set number of days without use, that many days after sign-in, or never
 		SessionLifetimeMode *InstanceConfigUpdateRequestSsoSessionLifetimeMode `json:"session_lifetime_mode,omitempty"`
 
 		// TokenUrl Provider endpoint that Fluxer gets tokens from, or empty to look it up from the issuer
@@ -3295,7 +3301,7 @@ type InstanceConfigUpdateRequestPolicyDirectMessagesLocked bool
 // InstanceConfigUpdateRequestPolicyPremiumMode Whether every account has the paid tier (everyone) or only accounts with a subscription have it (mirror)
 type InstanceConfigUpdateRequestPolicyPremiumMode string
 
-// InstanceConfigUpdateRequestSsoSessionLifetimeMode When single sign-on sessions end, either after the set number of days without use or that many days after sign-in
+// InstanceConfigUpdateRequestSsoSessionLifetimeMode When single sign-on sessions end: after the set number of days without use, that many days after sign-in, or never
 type InstanceConfigUpdateRequestSsoSessionLifetimeMode string
 
 // InstanceEmailSmtpTestRequest defines model for InstanceEmailSmtpTestRequest.

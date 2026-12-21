@@ -1631,16 +1631,16 @@ export interface InstanceSsoConfig extends InstanceSsoFlags {
 	sessionLifetimeDays: number;
 }
 
-export type SsoSessionLifetimeMode = 'inactivity' | 'fixed' | 'never';
+type SsoSessionLifetimeMode = 'inactivity' | 'fixed' | 'never';
 
 export interface SsoSessionLifetime {
 	mode: SsoSessionLifetimeMode;
 	days: number;
 }
 
-export const SSO_SESSION_LIFETIME_MODES: ReadonlyArray<SsoSessionLifetimeMode> = ['inactivity', 'fixed', 'never'];
-export const DEFAULT_SSO_SESSION_LIFETIME: SsoSessionLifetime = {mode: 'inactivity', days: 30};
-export const MAX_SSO_SESSION_LIFETIME_DAYS = 3650;
+const SSO_SESSION_LIFETIME_MODES: ReadonlyArray<SsoSessionLifetimeMode> = ['inactivity', 'fixed', 'never'];
+const DEFAULT_SSO_SESSION_LIFETIME: SsoSessionLifetime = {mode: 'inactivity', days: 30};
+const MAX_SSO_SESSION_LIFETIME_DAYS = 3650;
 
 function readStoredSsoSessionLifetime(configs: ReadonlyMap<string, string>): SsoSessionLifetime {
 	const mode = configs.get('sso_session_lifetime_mode')?.trim();
