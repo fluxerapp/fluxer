@@ -19,15 +19,18 @@ import {
 	INTERNAL_NOTE,
 	listDecisions,
 	loadUser,
+	markSupportSent,
 	suspend,
 	warn,
 } from '@app/api/enforcement/tests/EnforcementTestUtils';
 import {setInjectedWorkerService} from '@app/api/middleware/ServiceRegistry';
 import {getGuildRepository} from '@app/api/middleware/ServiceSingletons';
+import {ReportStatus} from '@app/api/report/ReportModels';
 import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHarness';
 import {RecordingWorkerService} from '@app/api/test/RecordingWorkerService';
 import {HTTP_STATUS} from '@app/api/test/TestConstants';
 import {createBuilder} from '@app/api/test/TestRequestBuilder';
+import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
 import {DeletionReasons} from '@fluxer/constants/src/Core';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {afterAll, beforeAll, beforeEach, describe, expect, test} from 'vitest';
@@ -450,7 +453,9 @@ describe('Enforcement content, profile and community decisions', () => {
 			for (const body of [
 				{resolution: 'actioned'},
 				{resolution: 'actioned', outcome: 'no_violation'},
+				{resolution: 'actioned', outcome: 'support_offered'},
 				{resolution: 'duplicate'},
+				{resolution: 'duplicate', outcome: 'support_offered', duplicate_of: reportId},
 				{resolution: 'duplicate', outcome: 'restricted', duplicate_of: reportId},
 				{resolution: 'duplicate', duplicate_of: reportId},
 				{resolution: 'no_violation', outcome: 'removed'},
@@ -458,6 +463,192 @@ describe('Enforcement content, profile and community decisions', () => {
 			]) {
 				expect(await refused(resolve(body))).toBe(ValidationErrorCodes.REPORT_OUTCOME_INVALID);
 			}
+		});
+
+		test('a guild report cannot be closed as support offered', async () => {
+			const {reporter, guildId, entries} = await guildMessages(1);
+			const {report_id: guildReportId} = await createBuilder<{report_id: string}>(harness, reporter.token)
+				.post('/reports/guild')
+				.body({guild_id: guildId, category: 'harassment'})
+				.expect(HTTP_STATUS.OK)
+				.execute();
+			const messageReportId = await reportMessage(reporter, entries[0]!);
+			const body = {resolution: 'no_violation', outcome: 'support_offered'};
+			expect(
+				await refused(
+					createBuilder<ValidationErrorBody>(harness, staff.token)
+						.patch(`/admin/reports/${guildReportId}`)
+						.body({status: 'resolved', ...body}),
+				),
+			).toBe(ValidationErrorCodes.REPORT_OUTCOME_INVALID);
+			expect(
+				await refused(
+					createBuilder<ValidationErrorBody>(harness, staff.token)
+						.post('/admin/reports/resolve')
+						.body({report_ids: [messageReportId, guildReportId], ...body}),
+				),
+			).toBe(ValidationErrorCodes.REPORT_OUTCOME_INVALID);
+			const {status} = await createBuilder<{status: number}>(harness, staff.token)
+				.get(`/admin/reports/${messageReportId}`)
+				.expect(HTTP_STATUS.OK)
+				.execute();
+			expect(status).toBe(ReportStatus.PENDING);
+		});
+
+		test('a child safety report cannot be closed as support offered', async () => {
+			const {reporter, entries} = await guildMessages(2);
+			const {report_id: childSafetyId} = await createBuilder<{report_id: string}>(harness, reporter.token)
+				.post('/reports/message')
+				.body({...entries[0]!, category: 'child_safety'})
+				.expect(HTTP_STATUS.OK)
+				.execute();
+			const messageReportId = await reportMessage(reporter, entries[1]!);
+			const body = {resolution: 'no_violation', outcome: 'support_offered'};
+			expect(
+				await refused(
+					createBuilder<ValidationErrorBody>(harness, staff.token)
+						.patch(`/admin/reports/${childSafetyId}`)
+						.body({status: 'resolved', ...body}),
+				),
+			).toBe(ValidationErrorCodes.REPORT_OUTCOME_INVALID);
+			expect(
+				await refused(
+					createBuilder<ValidationErrorBody>(harness, staff.token)
+						.post('/admin/reports/resolve')
+						.body({report_ids: [messageReportId, childSafetyId], ...body}),
+				),
+			).toBe(ValidationErrorCodes.REPORT_OUTCOME_INVALID);
+			for (const reportId of [childSafetyId, messageReportId]) {
+				const {status} = await createBuilder<{status: number}>(harness, staff.token)
+					.get(`/admin/reports/${reportId}`)
+					.expect(HTTP_STATUS.OK)
+					.execute();
+				expect(status).toBe(ReportStatus.PENDING);
+			}
+		});
+
+		test('a guild report cannot repeat a report closed as support offered', async () => {
+			const {owner: second, reporter, target, guildId, entries} = await guildMessages(1);
+			const originalId = await reportMessage(reporter, entries[0]!);
+			const pendingId = await reportMessage(second, entries[0]!);
+			const {report_id: guildReportId} = await createBuilder<{report_id: string}>(harness, reporter.token)
+				.post('/reports/guild')
+				.body({guild_id: guildId, category: 'harassment'})
+				.expect(HTTP_STATUS.OK)
+				.execute();
+			await markSupportSent(target.userId);
+			await createBuilder(harness, staff.token)
+				.patch(`/admin/reports/${originalId}`)
+				.body({status: 'resolved', resolution: 'no_violation', outcome: 'support_offered'})
+				.expect(HTTP_STATUS.OK)
+				.execute();
+			await clearTestEmails(harness);
+			const body = {resolution: 'duplicate', duplicate_of: originalId};
+			expect(
+				await refused(
+					createBuilder<ValidationErrorBody>(harness, staff.token)
+						.patch(`/admin/reports/${guildReportId}`)
+						.body({status: 'resolved', ...body}),
+				),
+			).toBe(ValidationErrorCodes.REPORT_OUTCOME_INVALID);
+			expect(
+				await refused(
+					createBuilder<ValidationErrorBody>(harness, staff.token)
+						.post('/admin/reports/resolve')
+						.body({report_ids: [pendingId, guildReportId], ...body}),
+				),
+			).toBe(ValidationErrorCodes.REPORT_OUTCOME_INVALID);
+			for (const reportId of [pendingId, guildReportId]) {
+				const {status} = await createBuilder<{status: number}>(harness, staff.token)
+					.get(`/admin/reports/${reportId}`)
+					.expect(HTTP_STATUS.OK)
+					.execute();
+				expect(status).toBe(ReportStatus.PENDING);
+			}
+			expect(await emailsTo(harness, reporter, 'report_resolved')).toEqual([]);
+		});
+
+		test('support offered needs a support message sent to the reported account', async () => {
+			const {reporter, target, entries} = await guildMessages(2);
+			const first = await reportMessage(reporter, entries[0]!);
+			const second = await reportMessage(reporter, entries[1]!);
+			const body = {resolution: 'no_violation', outcome: 'support_offered'};
+			expect(
+				await refused(
+					createBuilder<ValidationErrorBody>(harness, staff.token)
+						.patch(`/admin/reports/${first}`)
+						.body({status: 'resolved', ...body}),
+				),
+			).toBe(ValidationErrorCodes.SUPPORT_RESOURCES_NOT_SENT);
+			expect(
+				await refused(
+					createBuilder<ValidationErrorBody>(harness, staff.token)
+						.post('/admin/reports/resolve')
+						.body({report_ids: [first, second], ...body}),
+				),
+			).toBe(ValidationErrorCodes.SUPPORT_RESOURCES_NOT_SENT);
+			await markSupportSent(target.userId);
+			await createBuilder(harness, staff.token)
+				.post('/admin/reports/resolve')
+				.body({report_ids: [first, second], ...body})
+				.expect(HTTP_STATUS.OK)
+				.execute();
+			for (const reportId of [first, second]) {
+				const report = await createBuilder<{reporter_outcome: string | null}>(harness, staff.token)
+					.get(`/admin/reports/${reportId}`)
+					.expect(HTTP_STATUS.OK)
+					.execute();
+				expect(report.reporter_outcome).toBe('support_offered');
+			}
+		});
+
+		test('support offered needs support_resources:send even after a send', async () => {
+			const {reporter, target, entries} = await guildMessages(1);
+			const reportId = await reportMessage(reporter, entries[0]!);
+			await markSupportSent(target.userId);
+			const resolver = await createStaff(harness, [AdminACLs.REPORT_VIEW, AdminACLs.REPORT_RESOLVE]);
+			const body = {resolution: 'no_violation', outcome: 'support_offered'};
+			await createBuilder(harness, resolver.token)
+				.patch(`/admin/reports/${reportId}`)
+				.body({status: 'resolved', ...body})
+				.expect(HTTP_STATUS.FORBIDDEN)
+				.execute();
+			await createBuilder(harness, resolver.token)
+				.post('/admin/reports/resolve')
+				.body({report_ids: [reportId], ...body})
+				.expect(HTTP_STATUS.FORBIDDEN)
+				.execute();
+			const {status} = await createBuilder<{status: number}>(harness, staff.token)
+				.get(`/admin/reports/${reportId}`)
+				.expect(HTTP_STATUS.OK)
+				.execute();
+			expect(status).toBe(ReportStatus.PENDING);
+		});
+
+		test('a duplicate about another account cannot take support offered from the report it repeats', async () => {
+			const {reporter, target, entries} = await guildMessages(1);
+			const originalId = await reportMessage(reporter, entries[0]!);
+			const other = await createTestAccount(harness);
+			const {report_id: otherId} = await createBuilder<{report_id: string}>(harness, reporter.token)
+				.post('/reports/user')
+				.body({user_id: other.userId, category: 'harassment'})
+				.expect(HTTP_STATUS.OK)
+				.execute();
+			await markSupportSent(target.userId);
+			await createBuilder(harness, staff.token)
+				.patch(`/admin/reports/${originalId}`)
+				.body({status: 'resolved', resolution: 'no_violation', outcome: 'support_offered'})
+				.expect(HTTP_STATUS.OK)
+				.execute();
+			await clearTestEmails(harness);
+			expect(
+				await refused(
+					createBuilder<ValidationErrorBody>(harness, staff.token)
+						.patch(`/admin/reports/${otherId}`)
+						.body({status: 'resolved', resolution: 'duplicate', duplicate_of: originalId}),
+				),
+			).toBe(ValidationErrorCodes.SUPPORT_RESOURCES_NOT_SENT);
+			expect(await emailsTo(harness, reporter, 'report_resolved')).toEqual([]);
 		});
 
 		test('a duplicate tells the reporter the outcome of the report it repeats', async () => {
@@ -501,6 +692,43 @@ describe('Enforcement content, profile and community decisions', () => {
 				.execute();
 			const [email] = await emailsTo(harness, reporter, 'report_resolved');
 			expect(email?.metadata.outcome).toBe('no_violation');
+		});
+
+		test('a support offered resolution tells the reporter support was offered and keeps it on the report', async () => {
+			const {reporter, target, entries} = await guildMessages(1);
+			const reportId = await reportMessage(reporter, entries[0]!);
+			await clearTestEmails(harness);
+			await markSupportSent(target.userId);
+			await createBuilder(harness, staff.token)
+				.patch(`/admin/reports/${reportId}`)
+				.body({status: 'resolved', resolution: 'no_violation', outcome: 'support_offered'})
+				.expect(HTTP_STATUS.OK)
+				.execute();
+			const [email] = await emailsTo(harness, reporter, 'report_resolved');
+			expect(email?.metadata.outcome).toBe('support_offered');
+			const report = await createBuilder<{reporter_outcome: string | null}>(harness, staff.token)
+				.get(`/admin/reports/${reportId}`)
+				.expect(HTTP_STATUS.OK)
+				.execute();
+			expect(report.reporter_outcome).toBe('support_offered');
+		});
+
+		test('a duplicate of a support offered report tells its reporter support was offered', async () => {
+			const {owner: second, reporter, target, entries} = await guildMessages(1);
+			const originalId = await reportMessage(reporter, entries[0]!);
+			const duplicateId = await reportMessage(second, entries[0]!);
+			const resolve = (reportId: string, body: Record<string, unknown>) =>
+				createBuilder(harness, staff.token)
+					.patch(`/admin/reports/${reportId}`)
+					.body({status: 'resolved', ...body})
+					.expect(HTTP_STATUS.OK)
+					.execute();
+			await markSupportSent(target.userId);
+			await resolve(originalId, {resolution: 'no_violation', outcome: 'support_offered'});
+			await clearTestEmails(harness);
+			await resolve(duplicateId, {resolution: 'duplicate', duplicate_of: originalId});
+			const [email] = await emailsTo(harness, second, 'report_resolved');
+			expect(email?.metadata.outcome).toBe('support_offered');
 		});
 	});
 });

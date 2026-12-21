@@ -24,6 +24,7 @@ pub mod messages;
 pub mod premium_refunds;
 pub mod reports;
 pub mod search;
+pub mod support_resources;
 pub mod system;
 pub mod system_dm;
 pub mod types;

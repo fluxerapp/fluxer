@@ -20,6 +20,7 @@ import {AdminUserRelationshipService} from '@app/api/admin/services/AdminUserRel
 import {AdminUserService} from '@app/api/admin/services/AdminUserService';
 import {AdminVoiceService} from '@app/api/admin/services/AdminVoiceService';
 import {ReporterResolutionNotifier} from '@app/api/admin/services/ReporterResolutionNotifier';
+import {SupportResourcesService} from '@app/api/admin/support/SupportResourcesService';
 import type {UserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
@@ -56,10 +57,13 @@ import {
 	queuePaymentDisputeClosures,
 } from '@app/api/payment_disputes/PaymentDisputeEnforcement';
 import type {ReportService} from '@app/api/report/ReportService';
-import {systemDmsHidden} from '@app/api/user/services/SystemDmMessage';
+import {getReportSearchService} from '@app/api/SearchFactory';
+import {systemDmsHidden, trySendSystemDm} from '@app/api/user/services/SystemDmMessage';
 import type {UserService} from '@app/api/user/services/UserService';
+import {lookupGeoip} from '@app/api/utils/IpUtils';
 import {VoiceJoinTokenRepository} from '@app/api/voice/VoiceJoinTokenRepository';
 import type {VoiceRepository} from '@app/api/voice/VoiceRepository';
+import {isCountryCode} from '@fluxer/constants/src/CountryCodes';
 import {DirectMessagesDisabledError} from '@fluxer/errors/src/domains/channel/DirectMessagesDisabledError';
 import type {SendSystemDmResponse} from '@fluxer/schema/src/domains/admin/AdminSchemas';
 import {ms} from 'itty-time';
@@ -86,6 +90,7 @@ export class AdminService {
 	readonly relationshipService: AdminUserRelationshipService;
 	readonly paymentDisputeEnforcement: PaymentDisputeEnforcementService;
 	readonly restrictionService: AdminRestrictionService;
+	readonly supportResources: SupportResourcesService;
 
 	constructor(
 		private readonly apiContext: ApiContext,
@@ -282,6 +287,20 @@ export class AdminService {
 			guildRepository: this.guildRepository,
 		});
 		this.jobAdminService = new JobAdminService(this.jobLedger, worker);
+		this.supportResources = new SupportResourcesService({
+			users,
+			reports: getReportRepository(),
+			reportSearch: getReportSearchService,
+			adminReports: this.reportServiceAggregate,
+			audit: this.auditService,
+			cache: this.apiContext.services.cache,
+			sendDm: (recipientId, content) => trySendSystemDm(systemDm, users, recipientId, content),
+			systemDmsHidden: () => systemDmsHidden(),
+			countryOf: async (ip) => {
+				const {countryCode} = await lookupGeoip(ip);
+				return countryCode && isCountryCode(countryCode) ? countryCode : null;
+			},
+		});
 		this.relationshipService = new AdminUserRelationshipService({
 			apiContext: this.apiContext,
 			auditService: this.auditService,

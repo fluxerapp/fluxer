@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::templates::components::report_category::{
-    message_lookup_href, report_queue_next_href, report_queue_view_switch, report_status,
-    report_target_key, report_type, reported_guild_icon,
+    ACTIONED_OUTCOMES, message_lookup_href, report_outcome_label, report_queue_next_href,
+    report_queue_view_switch, report_status, report_target_key, report_type, reported_guild_icon,
 };
 
 use crate::{
@@ -50,6 +50,7 @@ use crate::{
             resource_link::{ResourceType, resource_link},
             section_card::section_card,
             staff_notes::{StaffNote, StaffNoteForm, staff_notes_section},
+            support::{SupportOrigin, can_offer_support, support_href},
             user_display::user_link,
         },
         layout::admin_layout,
@@ -502,6 +503,12 @@ fn status_card(config: &AdminConfig, report: &ReportEntry) -> Markup {
                     (format_admin_timestamp(resolved_at))
                 }
             }
+            @if let Some(label) = report.reporter_outcome.as_deref().and_then(report_outcome_label) {
+                p class="text-sm text-neutral-500" data-report-outcome=[report.reporter_outcome.as_deref()] {
+                    span class="font-medium" { "Outcome: " }
+                    (label)
+                }
+            }
             @if let Some(ref resolved_by) = report.resolved_by_admin_id {
                 p class="text-sm text-neutral-500" {
                     span class="font-medium" { "Resolved by: " }
@@ -601,13 +608,23 @@ fn actions_card(
         (section_card(Some("Actions"), None, None, html! {
             div class="flex flex-col gap-3" {
                 @if report.status == 0 {
-                    (resolve_report_form(base, &report.report_id, csrf_token, in_queue))
+                    (resolve_report_form(base, auth.acls(), report, csrf_token, in_queue))
                 }
                 @if let Some(reported_id) = take_action_subject(report) {
                     @if can_take_action(auth.acls()) {
                         (nav_link(
                             &take_action_href(base, reported_id, Some(&report.report_id), reported_message),
                             "Take action",
+                        ))
+                    }
+                    @if can_offer_support(auth.acls()) {
+                        (nav_link(
+                            &support_href(base, &SupportOrigin {
+                                user_id: reported_id,
+                                report_id: Some(&report.report_id),
+                                message: reported_message,
+                            }),
+                            "Offer support",
                         ))
                     }
                     (nav_link(&format!("{base}/users/{reported_id}"), "View Reported User"))
@@ -752,30 +769,71 @@ fn custom_status_card(
     }
 }
 
-const RESOLUTION_CHOICES: [(UpdateReportRequestResolution, &str); 3] = [
-    (UpdateReportRequestResolution::Actioned, "Action taken"),
-    (UpdateReportRequestResolution::NoViolation, "No violation"),
-    (UpdateReportRequestResolution::Duplicate, "Duplicate"),
-];
-
-pub fn resolution_choice(
-    value: Option<&str>,
-) -> Option<(UpdateReportRequestResolution, &'static str)> {
-    let value = value?.trim();
-    RESOLUTION_CHOICES
-        .into_iter()
-        .find(|(resolution, _)| resolution.to_string() == value)
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ResolutionChoice {
+    Actioned,
+    NoViolation,
+    SupportOffered,
+    Duplicate,
 }
 
-fn resolve_report_form(base: &str, report_id: &str, csrf_token: &str, in_queue: bool) -> Markup {
+impl ResolutionChoice {
+    const ALL: [Self; 4] = [
+        Self::Actioned,
+        Self::NoViolation,
+        Self::SupportOffered,
+        Self::Duplicate,
+    ];
+
+    pub fn value(self) -> &'static str {
+        match self {
+            Self::Actioned => "actioned",
+            Self::NoViolation => "no_violation",
+            Self::SupportOffered => "support_offered",
+            Self::Duplicate => "duplicate",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Actioned => "Action taken",
+            Self::NoViolation => "No violation",
+            Self::SupportOffered => "Support offered",
+            Self::Duplicate => "Duplicate",
+        }
+    }
+
+    pub fn resolution(self) -> UpdateReportRequestResolution {
+        match self {
+            Self::Actioned => UpdateReportRequestResolution::Actioned,
+            Self::NoViolation | Self::SupportOffered => UpdateReportRequestResolution::NoViolation,
+            Self::Duplicate => UpdateReportRequestResolution::Duplicate,
+        }
+    }
+}
+
+pub fn resolution_choice(value: Option<&str>) -> Option<ResolutionChoice> {
+    let value = value?.trim();
+    ResolutionChoice::ALL
+        .into_iter()
+        .find(|choice| choice.value() == value)
+}
+
+fn resolve_report_form(
+    base: &str,
+    admin_acls: &[String],
+    report: &ReportEntry,
+    csrf_token: &str,
+    in_queue: bool,
+) -> Markup {
     html! {
-        form method="post" action={(base) "/reports/" (report_id) "/resolve"} class="flex flex-col gap-3"
+        form method="post" action={(base) "/reports/" (report.report_id) "/resolve"} class="flex flex-col gap-3"
             data-admin-refresh-on-success="#report-detail" {
             (csrf_input(csrf_token))
             @if in_queue {
                 input type="hidden" name="queue" value="1";
             }
-            (resolve_fields(""))
+            (resolve_fields("", offers_support(admin_acls, &[report])))
             button type="submit"
                 class="inline-flex w-full items-center justify-center gap-2 \
                        font-medium rounded-lg bg-neutral-900 text-white \
@@ -786,7 +844,20 @@ fn resolve_report_form(base: &str, report_id: &str, csrf_token: &str, in_queue: 
     }
 }
 
-pub(crate) fn resolve_fields(id_prefix: &str) -> Markup {
+pub(crate) fn offers_support(admin_acls: &[String], reports: &[&ReportEntry]) -> bool {
+    can_offer_support(admin_acls)
+        && reports.iter().all(|report| {
+            report.report_type != 2
+                && !matches!(
+                    report.category.as_deref(),
+                    Some("child_safety" | "underage_user")
+                )
+                && (report.reason.as_deref() == Some("wellbeing_concern")
+                    || report.reason_highest_priority != Some(true))
+        })
+}
+
+pub(crate) fn resolve_fields(id_prefix: &str, offers_support: bool) -> Markup {
     let id = |name: &str| format!("{id_prefix}{name}");
     html! {
         label for=(id("resolution")) class=(FORM_LABEL_CLASS) { "Resolution" }
@@ -794,8 +865,10 @@ pub(crate) fn resolve_fields(id_prefix: &str) -> Markup {
             select id=(id("resolution")) name="resolution" required
                 class={(FORM_CONTROL_CLASS) " h-8 appearance-none px-3 py-1.5 pr-10"} {
                 option value="" selected disabled { "Choose one" }
-                @for (resolution, label) in RESOLUTION_CHOICES {
-                    option value=(resolution) { (label) }
+                @for choice in ResolutionChoice::ALL {
+                    @if offers_support || choice != ResolutionChoice::SupportOffered {
+                        option value=(choice.value()) { (choice.label()) }
+                    }
                 }
             }
             (select_chevron())
@@ -806,15 +879,19 @@ pub(crate) fn resolve_fields(id_prefix: &str) -> Markup {
                 select id=(id("outcome")) name="outcome" required
                     class={(FORM_CONTROL_CLASS) " h-8 appearance-none px-3 py-1.5 pr-10"} {
                     option value="" selected disabled { "Choose one" }
-                    option value="removed" { "Content removed" }
-                    option value="warned" { "Warning given" }
-                    option value="restricted" { "Account restricted" }
-                    option value="action_taken" { "Other action taken" }
+                    @for outcome in ACTIONED_OUTCOMES {
+                        option value=(outcome) { (report_outcome_label(outcome).unwrap_or(outcome)) }
+                    }
                 }
                 (select_chevron())
             }
             p class="text-neutral-500 text-xs" {
                 "What happened to the reported content or account. The reporter is told it. Warning given and other action taken tell them we acted but not how."
+            }
+        }
+        @if offers_support {
+            p class="text-neutral-500 text-xs" data-show-for-resolution="support_offered" hidden {
+                "Use this within a day of sending them a support message with Offer support. Nothing is removed, and the reporter is told our team sent them support resources."
             }
         }
         fieldset class="flex flex-col gap-3" data-show-for-resolution="duplicate" hidden disabled {

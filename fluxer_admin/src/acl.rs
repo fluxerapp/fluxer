@@ -83,6 +83,7 @@ pub const REPORT_DELETE: &str = "report:delete";
 pub const REPORT_RESOLVE: &str = "report:resolve";
 pub const REPORT_VIEW: &str = "report:view";
 pub const REPORT_VIEW_REPORTER_PII: &str = "report:view:reporter_pii";
+pub const SUPPORT_RESOURCES_SEND: &str = "support_resources:send";
 pub const SYSTEM_DM_SEND: &str = "system_dm:send";
 pub const USER_CANCEL_BULK_MESSAGE_DELETION: &str = "user:cancel:bulk_message_deletion";
 pub const USER_CREATE_PASSWORD_RESET_LINK: &str = "user:create:password_reset_link";
@@ -204,6 +205,7 @@ pub const ALL_ACLS: &[&str] = &[
     REPORT_RESOLVE,
     REPORT_VIEW,
     REPORT_VIEW_REPORTER_PII,
+    SUPPORT_RESOURCES_SEND,
     SYSTEM_DM_SEND,
     USER_CANCEL_BULK_MESSAGE_DELETION,
     USER_CREATE_PASSWORD_RESET_LINK,

@@ -7517,7 +7517,7 @@
 					}
 				},
 				"summary": "Resolve several reports",
-				"description": "Resolves several reports with the same outcome. Requires the REPORT_RESOLVE permission.",
+				"description": "Resolves several reports with the same outcome. Requires the REPORT_RESOLVE permission, and SUPPORT_RESOURCES_SEND for the outcome support offered.",
 				"security": [{"adminApiKey": []}],
 				"requestBody": {
 					"required": true,
@@ -7637,7 +7637,7 @@
 					}
 				},
 				"summary": "Update report",
-				"description": "Resolves a report and notifies the reporter. Requires the REPORT_RESOLVE permission.",
+				"description": "Resolves a report and notifies the reporter. Requires the REPORT_RESOLVE permission, and SUPPORT_RESOURCES_SEND for the outcome support offered.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
 					{
@@ -11683,6 +11683,181 @@
 				]
 			}
 		},
+		"/admin/users/{user_id}/support-resources": {
+			"get": {
+				"operationId": "get_admin_user_support_resources",
+				"tags": ["Admin"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/SupportResourcesResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Get support resources for a user",
+				"description": "Works out the country of a user, lists the helplines for a topic and builds the support message in the chosen language. Lists open reports about the user with REPORT_VIEW. Requires the SUPPORT_RESOURCES_SEND permission.",
+				"security": [{"adminApiKey": []}],
+				"parameters": [
+					{
+						"name": "user_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the user", "allOf": [{"$ref": "#/components/schemas/SnowflakeType"}]},
+						"description": "The ID of the user"
+					},
+					{
+						"name": "topic",
+						"in": "query",
+						"required": false,
+						"schema": {"default": "suicide_self_harm", "allOf": [{"$ref": "#/components/schemas/SupportTopicSchema"}]},
+						"description": "The situation the support resources are for"
+					},
+					{
+						"name": "reason",
+						"in": "query",
+						"required": false,
+						"schema": {"default": "check_in", "allOf": [{"$ref": "#/components/schemas/SupportResourcesReasonSchema"}]},
+						"description": "How the message opens"
+					},
+					{
+						"name": "country",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"description": "Use this country instead of the detected one, or unknown for none",
+							"anyOf": [
+								{"type": "string", "pattern": "^[A-Z]{2}$", "description": "ISO 3166-1 alpha-2 country code"},
+								{"type": "string", "enum": ["unknown"]}
+							]
+						},
+						"description": "Use this country instead of the detected one, or unknown for none"
+					},
+					{
+						"name": "language",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"description": "The language of the message, by default the account language",
+							"allOf": [{"$ref": "#/components/schemas/Locale"}]
+						},
+						"description": "The language of the message, by default the account language"
+					},
+					{
+						"name": "helpline_ids",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"description": "Comma list of the helplines to put in the message, by default every one that fits. Empty for none",
+							"nullable": true,
+							"type": "string",
+							"maxLength": 2048
+						},
+						"description": "Comma list of the helplines to put in the message, by default every one that fits. Empty for none"
+					}
+				]
+			},
+			"post": {
+				"operationId": "send_admin_user_support_resources",
+				"tags": ["Admin"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/SendSupportResourcesResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Send support resources to a user",
+				"description": "Sends the support message as a system direct message, records it in the audit log without its text and closes the listed reports as support offered. Requires the SUPPORT_RESOURCES_SEND permission, and REPORT_RESOLVE to close reports.",
+				"security": [{"adminApiKey": []}],
+				"parameters": [
+					{
+						"name": "user_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the user", "allOf": [{"$ref": "#/components/schemas/SnowflakeType"}]},
+						"description": "The ID of the user"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/SendSupportResourcesRequest"}}}
+				}
+			}
+		},
 		"/admin/users/{user_id}/system-status": {
 			"put": {
 				"operationId": "set_admin_user_system_status",
@@ -13895,6 +14070,412 @@
 				},
 				"required": ["system"]
 			},
+			"SendSupportResourcesRequest": {
+				"type": "object",
+				"properties": {
+					"topic": {"allOf": [{"$ref": "#/components/schemas/SupportTopicSchema"}]},
+					"reason": {"allOf": [{"$ref": "#/components/schemas/SupportResourcesReasonSchema"}]},
+					"country": {
+						"nullable": true,
+						"description": "The country the helplines are for, or null for none",
+						"type": "string",
+						"pattern": "^[A-Z]{2}$"
+					},
+					"language": {"allOf": [{"$ref": "#/components/schemas/Locale"}]},
+					"helpline_ids": {
+						"maxItems": 50,
+						"type": "array",
+						"items": {"type": "string", "pattern": "^[a-z0-9_]{1,64}$"},
+						"description": "The helplines in the message, at least one"
+					},
+					"content": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 4000,
+						"description": "The message to send. It counts as edited when it differs from the message these options build"
+					},
+					"message_id": {
+						"description": "The reported message the staff member started from",
+						"allOf": [{"$ref": "#/components/schemas/SnowflakeType"}]
+					},
+					"resolve_report_ids": {
+						"description": "Open reports about the account to close as support offered",
+						"maxItems": 25,
+						"type": "array",
+						"items": {"$ref": "#/components/schemas/SnowflakeType"}
+					}
+				},
+				"required": ["topic", "reason", "country", "language", "helpline_ids", "content"]
+			},
+			"SendSupportResourcesResponse": {
+				"type": "object",
+				"properties": {
+					"sent": {"type": "boolean", "enum": [true]},
+					"resolved_report_ids": {"type": "array", "items": {"$ref": "#/components/schemas/SnowflakeStringType"}},
+					"failed_report_ids": {"type": "array", "items": {"$ref": "#/components/schemas/SnowflakeStringType"}}
+				},
+				"required": ["sent", "resolved_report_ids", "failed_report_ids"],
+				"additionalProperties": false
+			},
+			"Locale": {
+				"description": "The locale code for the user interface language",
+				"x-enumNames": [
+					"AR",
+					"BE",
+					"BG",
+					"BN",
+					"CA",
+					"CS",
+					"DA",
+					"DE",
+					"EL",
+					"EN_GB",
+					"EN_US",
+					"ES_ES",
+					"ES_419",
+					"FI",
+					"FIL",
+					"FR",
+					"HE",
+					"HI",
+					"HR",
+					"HU",
+					"ID",
+					"IT",
+					"JA",
+					"KO",
+					"LT",
+					"LV",
+					"NL",
+					"NO",
+					"PL",
+					"PT_BR",
+					"PT_PT",
+					"RO",
+					"RU",
+					"SK",
+					"SL",
+					"SQ",
+					"SV_SE",
+					"TH",
+					"TOK",
+					"TR",
+					"UK",
+					"VI",
+					"ZH_CN",
+					"ZH_TW"
+				],
+				"x-enumDescriptions": [
+					"Arabic",
+					"Belarusian",
+					"Bulgarian",
+					"Bangla",
+					"Catalan",
+					"Czech",
+					"Danish",
+					"German",
+					"Greek",
+					"English (United Kingdom)",
+					"English (United States)",
+					"Spanish (Spain)",
+					"Spanish (Latin America)",
+					"Finnish",
+					"Filipino",
+					"French",
+					"Hebrew",
+					"Hindi",
+					"Croatian",
+					"Hungarian",
+					"Indonesian",
+					"Italian",
+					"Japanese",
+					"Korean",
+					"Lithuanian",
+					"Latvian",
+					"Dutch",
+					"Norwegian",
+					"Polish",
+					"Portuguese (Brazil)",
+					"Portuguese (Portugal)",
+					"Romanian",
+					"Russian",
+					"Slovak",
+					"Slovenian",
+					"Albanian",
+					"Swedish",
+					"Thai",
+					"Toki Pona",
+					"Turkish",
+					"Ukrainian",
+					"Vietnamese",
+					"Chinese (Simplified)",
+					"Chinese (Traditional)"
+				],
+				"enum": [
+					"ar",
+					"be",
+					"bg",
+					"bn",
+					"ca",
+					"cs",
+					"da",
+					"de",
+					"el",
+					"en-GB",
+					"en-US",
+					"es-ES",
+					"es-419",
+					"fi",
+					"fil",
+					"fr",
+					"he",
+					"hi",
+					"hr",
+					"hu",
+					"id",
+					"it",
+					"ja",
+					"ko",
+					"lt",
+					"lv",
+					"nl",
+					"no",
+					"pl",
+					"pt-BR",
+					"pt-PT",
+					"ro",
+					"ru",
+					"sk",
+					"sl",
+					"sq",
+					"sv-SE",
+					"th",
+					"tok",
+					"tr",
+					"uk",
+					"vi",
+					"zh-CN",
+					"zh-TW"
+				],
+				"type": "string"
+			},
+			"SupportResourcesReasonSchema": {
+				"description": "How the message opens",
+				"x-enumNames": ["CONCERN", "CHECK_IN"],
+				"x-enumDescriptions": [
+					"Someone was worried about the person, said when the message closes a report or starts from a reported message",
+					"The team checks in without saying anyone was worried"
+				],
+				"enum": ["concern", "check_in"],
+				"type": "string"
+			},
+			"SupportTopicSchema": {
+				"description": "The situation the support resources are for",
+				"x-enumNames": [
+					"SUICIDE_SELF_HARM",
+					"MENTAL_HEALTH",
+					"EATING_DISORDERS",
+					"ABUSE",
+					"CHILD_EXPLOITATION",
+					"SUBSTANCE_USE"
+				],
+				"x-enumDescriptions": [
+					"Suicide and self-harm",
+					"Mental health in general",
+					"Eating disorders",
+					"Abuse and domestic violence",
+					"Sexual exploitation of a young person, for the young person",
+					"Drugs and alcohol"
+				],
+				"enum": [
+					"suicide_self_harm",
+					"mental_health",
+					"eating_disorders",
+					"abuse",
+					"child_exploitation",
+					"substance_use"
+				],
+				"type": "string"
+			},
+			"SupportResourcesResponse": {
+				"type": "object",
+				"properties": {
+					"user": {
+						"type": "object",
+						"properties": {
+							"id": {"$ref": "#/components/schemas/SnowflakeStringType"},
+							"username": {"type": "string"},
+							"locale": {"nullable": true, "type": "string"},
+							"deleted": {"type": "boolean"},
+							"bot": {"type": "boolean"}
+						},
+						"required": ["id", "username", "locale", "deleted", "bot"],
+						"additionalProperties": false
+					},
+					"detected_country": {
+						"type": "object",
+						"properties": {
+							"country": {"nullable": true, "description": "The detected country code, or null", "type": "string"},
+							"source": {"allOf": [{"$ref": "#/components/schemas/SupportCountrySourceSchema"}]}
+						},
+						"required": ["country", "source"],
+						"additionalProperties": false
+					},
+					"country": {
+						"nullable": true,
+						"description": "The country the helplines are for, or null for none",
+						"type": "string"
+					},
+					"topic": {"allOf": [{"$ref": "#/components/schemas/SupportTopicSchema"}]},
+					"reason": {"allOf": [{"$ref": "#/components/schemas/SupportResourcesReasonSchema"}]},
+					"language": {"allOf": [{"$ref": "#/components/schemas/Locale"}]},
+					"helplines": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"id": {"type": "string", "description": "Stable ID of the helpline"},
+								"name": {"type": "string", "description": "The service name in its own language"},
+								"languages": {
+									"type": "array",
+									"items": {"type": "string"},
+									"description": "Languages the service works in"
+								},
+								"phone": {
+									"nullable": true,
+									"description": "Phone number as the service shows it to local callers",
+									"type": "string"
+								},
+								"sms": {
+									"nullable": true,
+									"description": "How to text the service",
+									"type": "object",
+									"properties": {
+										"number": {"type": "string", "description": "Number to text"},
+										"keyword": {
+											"nullable": true,
+											"description": "Word to text, if the service needs one",
+											"type": "string"
+										}
+									},
+									"required": ["number", "keyword"],
+									"additionalProperties": false
+								},
+								"chat_url": {"nullable": true, "description": "Web chat address", "type": "string"},
+								"web_url": {"type": "string", "description": "Website address"},
+								"open": {
+									"nullable": true,
+									"description": "always when open 24 hours, scheduled when open at set times, null for a website",
+									"type": "string",
+									"enum": ["always", "scheduled"]
+								},
+								"hours": {
+									"nullable": true,
+									"description": "Opening times in English, when open is scheduled",
+									"type": "string"
+								},
+								"audience": {
+									"type": "string",
+									"enum": ["everyone", "young_people"],
+									"description": "Who the service is for"
+								},
+								"fallback": {
+									"type": "boolean",
+									"description": "Whether this is a general crisis line listed because the country has no line for the topic"
+								}
+							},
+							"required": [
+								"id",
+								"name",
+								"languages",
+								"phone",
+								"sms",
+								"chat_url",
+								"web_url",
+								"open",
+								"hours",
+								"audience",
+								"fallback"
+							],
+							"additionalProperties": false
+						},
+						"description": "Every helpline that fits, national lines first"
+					},
+					"selected_helpline_ids": {
+						"type": "array",
+						"items": {"type": "string"},
+						"description": "The helplines in the message"
+					},
+					"listed_countries": {
+						"type": "array",
+						"items": {"type": "string"},
+						"description": "Countries with national helplines in the directory"
+					},
+					"emergency_number": {
+						"nullable": true,
+						"description": "The emergency number for the country and topic, or null",
+						"type": "string"
+					},
+					"content": {"type": "string", "description": "The message in the chosen language"},
+					"content_en": {
+						"nullable": true,
+						"description": "The message in English, or null when it is already in English",
+						"type": "string"
+					},
+					"can_send": {"type": "boolean"},
+					"blocked_reason": {
+						"nullable": true,
+						"allOf": [{"$ref": "#/components/schemas/SupportResourcesBlockedReasonSchema"}]
+					},
+					"last_sent_at": {
+						"nullable": true,
+						"description": "When a support message last went to the account in the last 24 hours, or null",
+						"type": "string",
+						"format": "date-time",
+						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+					},
+					"open_reports": {
+						"nullable": true,
+						"description": "Open reports about the account and its messages that can close as support offered, newest first. Null without report:view",
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"report_id": {"$ref": "#/components/schemas/SnowflakeStringType"},
+								"reason": {"nullable": true, "description": "The report reason key", "type": "string"},
+								"reason_label": {"nullable": true, "description": "The report reason label", "type": "string"},
+								"reported_at": {
+									"type": "string",
+									"format": "date-time",
+									"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+								},
+								"wellbeing": {"type": "boolean", "description": "Whether the reporter was worried about the person"}
+							},
+							"required": ["report_id", "reason", "reason_label", "reported_at", "wellbeing"],
+							"additionalProperties": false
+						}
+					}
+				},
+				"required": [
+					"user",
+					"detected_country",
+					"country",
+					"topic",
+					"reason",
+					"language",
+					"helplines",
+					"selected_helpline_ids",
+					"listed_countries",
+					"emergency_number",
+					"content",
+					"content_en",
+					"can_send",
+					"blocked_reason",
+					"last_sent_at",
+					"open_reports"
+				],
+				"additionalProperties": false
+			},
 			"AdminUserSsoIdentityListResponse": {
 				"type": "object",
 				"properties": {
@@ -14733,7 +15314,7 @@
 				"type": "object",
 				"properties": {
 					"acls": {
-						"maxItems": 120,
+						"maxItems": 121,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/AdminAclType"},
 						"description": "List of access control permissions to assign"
@@ -14873,6 +15454,7 @@
 					"report:resolve",
 					"report:view",
 					"report:view:reporter_pii",
+					"support_resources:send",
 					"system_dm:send",
 					"user:cancel:bulk_message_deletion",
 					"user:create:password_reset_link",
@@ -15197,16 +15779,17 @@
 						"type": "string"
 					},
 					"outcome": {
-						"description": "What happened to the reported content or account. Required for actioned, where no_violation is refused. Optional for no_violation, where it can only be no_violation. Refused for duplicate. The reporter is told it",
-						"x-enumNames": ["removed", "warned", "restricted", "action_taken", "no_violation"],
+						"description": "What happened to the reported content or account. Required for actioned, where no_violation and support_offered are refused. Optional for no_violation, where it can be no_violation or support_offered. Refused for duplicate. The reporter is told it",
+						"x-enumNames": ["removed", "warned", "restricted", "action_taken", "no_violation", "support_offered"],
 						"x-enumDescriptions": [
 							"The reported content, profile field or community was removed",
 							"The account responsible for the reported item was warned",
 							"The reported account was restricted and the content was left up",
 							"Action was taken under the rules, and the reporter is not told which",
-							"The reported content or account does not break the rules and was left as it is"
+							"The reported content or account does not break the rules and was left as it is",
+							"The team sent the person support resources and left the content as it is"
 						],
-						"enum": ["removed", "warned", "restricted", "action_taken", "no_violation"],
+						"enum": ["removed", "warned", "restricted", "action_taken", "no_violation", "support_offered"],
 						"type": "string"
 					},
 					"duplicate_of": {
@@ -15313,6 +15896,21 @@
 					"resolved_at": {"nullable": true, "type": "string"},
 					"resolved_by_admin_id": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]},
 					"public_comment": {"nullable": true, "type": "string"},
+					"reporter_outcome": {
+						"description": "What happened to the reported item, as recorded when the report was resolved. Null while the report is open, and for a duplicate of a report that had no outcome yet",
+						"nullable": true,
+						"x-enumNames": ["removed", "warned", "restricted", "action_taken", "no_violation", "support_offered"],
+						"x-enumDescriptions": [
+							"The reported content, profile field or community was removed",
+							"The account responsible for the reported item was warned",
+							"The reported account was restricted and the content was left up",
+							"Action was taken under the rules, and the reporter is not told which",
+							"The reported content or account does not break the rules and was left as it is",
+							"The team sent the person support resources and left the content as it is"
+						],
+						"enum": ["removed", "warned", "restricted", "action_taken", "no_violation", "support_offered"],
+						"type": "string"
+					},
 					"mutual_dm_channel_id": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]},
 					"message_context": {
 						"type": "array",
@@ -15768,16 +16366,17 @@
 						"type": "string"
 					},
 					"outcome": {
-						"description": "What happened to the reported content or account. Required for actioned, where no_violation is refused. Optional for no_violation, where it can only be no_violation. Refused for duplicate. The reporter is told it",
-						"x-enumNames": ["removed", "warned", "restricted", "action_taken", "no_violation"],
+						"description": "What happened to the reported content or account. Required for actioned, where no_violation and support_offered are refused. Optional for no_violation, where it can be no_violation or support_offered. Refused for duplicate. The reporter is told it",
+						"x-enumNames": ["removed", "warned", "restricted", "action_taken", "no_violation", "support_offered"],
 						"x-enumDescriptions": [
 							"The reported content, profile field or community was removed",
 							"The account responsible for the reported item was warned",
 							"The reported account was restricted and the content was left up",
 							"Action was taken under the rules, and the reporter is not told which",
-							"The reported content or account does not break the rules and was left as it is"
+							"The reported content or account does not break the rules and was left as it is",
+							"The team sent the person support resources and left the content as it is"
 						],
-						"enum": ["removed", "warned", "restricted", "action_taken", "no_violation"],
+						"enum": ["removed", "warned", "restricted", "action_taken", "no_violation", "support_offered"],
 						"type": "string"
 					},
 					"duplicate_of": {
@@ -20449,7 +21048,7 @@
 					},
 					"acls": {
 						"description": "Replacement list of access control permissions for the key",
-						"maxItems": 120,
+						"maxItems": 121,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/AdminAclType"}
 					}
@@ -20467,7 +21066,7 @@
 						"type": "string"
 					},
 					"acls": {
-						"maxItems": 120,
+						"maxItems": 121,
 						"type": "array",
 						"items": {"type": "string"},
 						"description": "List of access control permissions for the key"
@@ -20501,7 +21100,7 @@
 						"type": "boolean"
 					},
 					"acls": {
-						"maxItems": 120,
+						"maxItems": 121,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/AdminAclType"},
 						"description": "List of access control permissions for the key"
@@ -20522,7 +21121,7 @@
 						"type": "string"
 					},
 					"acls": {
-						"maxItems": 120,
+						"maxItems": 121,
 						"type": "array",
 						"items": {"type": "string"},
 						"description": "List of access control permissions for the key"
@@ -20535,7 +21134,7 @@
 				"type": "object",
 				"properties": {
 					"acls": {
-						"maxItems": 120,
+						"maxItems": 121,
 						"type": "array",
 						"items": {"type": "string", "minLength": 1, "maxLength": 64},
 						"description": "Every admin access control permission the admin API recognises"
@@ -26011,7 +26610,7 @@
 						"description": "The enforcement decision behind the current suspension or closure, null when none owns it",
 						"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
 					},
-					"acls": {"maxItems": 120, "type": "array", "items": {"type": "string"}},
+					"acls": {"maxItems": 121, "type": "array", "items": {"type": "string"}},
 					"traits": {"maxItems": 100, "type": "array", "items": {"type": "string"}},
 					"badge_ids": {"allOf": [{"$ref": "#/components/schemas/CustomBadgeIdListResponse"}]},
 					"has_totp": {"type": "boolean"},
@@ -26421,6 +27020,32 @@
 				},
 				"required": ["target_user_id", "category", "nickname", "since", "target"],
 				"additionalProperties": false
+			},
+			"SupportResourcesBlockedReasonSchema": {
+				"description": "Why the support message cannot be sent",
+				"x-enumNames": ["SYSTEM_DMS_HIDDEN", "USER_DELETED", "BOT", "SYSTEM_USER", "NO_HELPLINES"],
+				"x-enumDescriptions": [
+					"The instance has direct messages turned off",
+					"The account is deleted",
+					"The account is a bot",
+					"The account is a system account",
+					"No helpline is picked for the message"
+				],
+				"enum": ["system_dms_hidden", "user_deleted", "bot", "system_user", "no_helplines"],
+				"type": "string"
+			},
+			"SupportCountrySourceSchema": {
+				"description": "Where the country came from",
+				"x-enumNames": ["LAST_SIGN_IN_IP", "SESSION_IP", "LANGUAGE", "UNKNOWN", "STAFF"],
+				"x-enumDescriptions": [
+					"The location of the address the account was last active from",
+					"The location of the newest signed-in session that has one",
+					"The region of the account language",
+					"No country could be worked out",
+					"Chosen by the staff member"
+				],
+				"enum": ["last_sign_in_ip", "session_ip", "language", "unknown", "staff"],
+				"type": "string"
 			},
 			"DiscriminatorType": {"anyOf": [{"type": "string"}, {"type": "number"}]},
 			"WebAuthnCredentialResponse": {
@@ -26949,6 +27574,8 @@
 					"STRIPE_WEBHOOK_NOT_AVAILABLE",
 					"STRIPE_WEBHOOK_SIGNATURE_INVALID",
 					"STRIPE_WEBHOOK_SIGNATURE_MISSING",
+					"SUPPORT_RESOURCES_BLOCKED",
+					"SUPPORT_RESOURCES_SEND_FAILED",
 					"DIRECT_MESSAGES_DISABLED",
 					"FRIENDS_DISABLED",
 					"PERSONAL_NOTES_DISABLED",
@@ -27360,6 +27987,8 @@
 					"Webhook processing isn't available.",
 					"Stripe webhook signature is invalid.",
 					"Stripe webhook signature is missing.",
+					"This account can't get support messages. It's deleted, a bot or a system account, or direct messages are turned off on this instance.",
+					"The support message couldn't be sent. Nothing was changed.",
 					"Direct messages are disabled on this instance.",
 					"Friend requests are disabled on this instance.",
 					"Personal notes are turned off on this instance.",

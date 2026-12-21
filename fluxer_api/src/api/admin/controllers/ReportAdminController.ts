@@ -186,7 +186,8 @@ export function ReportAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'resolve_admin_reports',
 			summary: 'Resolve several reports',
-			description: 'Resolves several reports with the same outcome. Requires the REPORT_RESOLVE permission.',
+			description:
+				'Resolves several reports with the same outcome. Requires the REPORT_RESOLVE permission, and SUPPORT_RESOURCES_SEND for the outcome support offered.',
 			responseSchema: ResolveReportsResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -197,6 +198,7 @@ export function ReportAdminController(app: HonoApp) {
 			return ctx.json(
 				await ctx.get('adminService').reportServiceAggregate.resolveReports(report_ids.map(createReportID), {
 					adminUserId: ctx.get('adminUserId'),
+					acls: ctx.get('adminUserAcls'),
 					publicComment: public_comment || null,
 					auditLogReason: ctx.get('auditLogReason'),
 					notifyReporter: notify_reporter,
@@ -272,7 +274,8 @@ export function ReportAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'update_admin_report',
 			summary: 'Update report',
-			description: 'Resolves a report and notifies the reporter. Requires the REPORT_RESOLVE permission.',
+			description:
+				'Resolves a report and notifies the reporter. Requires the REPORT_RESOLVE permission, and SUPPORT_RESOURCES_SEND for the outcome support offered.',
 			responseSchema: ResolveReportResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -287,6 +290,7 @@ export function ReportAdminController(app: HonoApp) {
 			return ctx.json(
 				await adminService.reportServiceAggregate.resolveReport(createReportID(report_id), {
 					adminUserId,
+					acls: ctx.get('adminUserAcls'),
 					publicComment: public_comment || null,
 					auditLogReason,
 					notifyReporter: notify_reporter,

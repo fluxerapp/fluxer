@@ -372,6 +372,8 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `STRIPE_WEBHOOK_SIGNATURE_MISSING` | Stripe webhook signature is missing |
 | `SUDO_MODE_REQUIRED` | Sudo mode is required |
 | `SUDO_SECOND_FACTOR_REQUIRED` | Confirm it's you with your authenticator app, passkey or a backup code |
+| `SUPPORT_RESOURCES_BLOCKED` | This account can't get support messages. It's deleted, a bot or a system account, or direct messages are turned off on this instance |
+| `SUPPORT_RESOURCES_SEND_FAILED` | The support message couldn't be sent. Nothing was changed |
 | `SYNCED_PREFERENCES_CONFLICT` | Your preferences changed on another device |
 | `TAG_ALREADY_TAKEN` | This tag is already taken |
 | `TEMPORARY_INVITE_REQUIRES_PRESENCE` | Temporary invite requires presence |
@@ -701,6 +703,10 @@ These are the values of `code` inside `errors`.
 | `SSO_USER_INFO_SIGNED_RESPONSE_UNSUPPORTED` | Your sign-in provider sent your profile in a signed format that Fluxer can't use |
 | `STRING_LENGTH_EXACT` | String must be exactly {length} characters |
 | `STRING_LENGTH_INVALID` | String length must be between {min} and {max} characters |
+| `SUPPORT_RESOURCES_HELPLINE_INVALID` | Choose helplines from the list for this topic and country |
+| `SUPPORT_RESOURCES_NOT_SENT` | Send the reported account a support message with Offer support first. Support offered only works for a day after one is sent |
+| `SUPPORT_RESOURCES_REASON_INVALID` | The message can only say someone was worried when it closes a report or starts from a reported message |
+| `SUPPORT_RESOURCES_REPORT_INVALID` | Only open reports about this account or its messages can be closed with a support message |
 | `SYSTEM_CHANNEL_MUST_BE_IN_GUILD` | System channel must be in this community |
 | `SYSTEM_CHANNEL_MUST_BE_TEXT` | System channel must be a text channel |
 | `TAG_ALREADY_TAKEN` | This tag is already taken |

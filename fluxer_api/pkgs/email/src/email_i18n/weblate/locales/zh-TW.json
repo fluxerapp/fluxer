@@ -38,12 +38,12 @@
 		"about": "{target, select, message_community {您在 {reportedAt, date, long} 檢舉了「{communityName}」中 #{channelName} 裡的一則訊息。} message_dm {您在 {reportedAt, date, long} 檢舉了私訊中的一則訊息。} message {您在 {reportedAt, date, long} 檢舉了一則訊息。} user {您在 {reportedAt, date, long} 檢舉了帳號「{username}」。} community {您在 {reportedAt, date, long} 檢舉了社群「{communityName}」。} other {您在 {reportedAt, date, long} 向我們提交了一份檢舉。}}",
 		"comment_label": "團隊留言",
 		"footer_reason": "您收到此電子郵件是因為您在 {product_name} 上提交了數位服務法檢舉。",
-		"intro": "{outcome, select, removed {該內容違反了我們的規則，我們已將其移除。} restricted {該帳號違反了我們的規則，我們已對其採取措施。為了保護每個人的隱私，我們不會透露具體採取了哪種措施。} action_taken {該內容違反了我們的規則，我們已採取措施。為了保護每個人的隱私，我們不會透露具體採取了哪種措施。} no_violation {{concern, select, self_harm {謝謝您對對方的關心。我們的團隊已查看相關內容。談論情緒低落或感到不安全並不違反我們的規則，所以我們沒有移除任何內容，但我們可能會向對方提供一些支援資源。我們絕不會透露檢舉人是誰。如果您認為有人正面臨立即的危險，請撥打當地的緊急求助電話。} other {我們的團隊已查看相關內容，發現它沒有違反我們的規則，因此沒有對其採取措施。檢舉仍可能促使我們採取其他做法，例如向對方提供支援資源。我們絕不會透露檢舉人是誰。}}} other {我們已結束處理您的檢舉。}}",
+		"intro": "{outcome, select, removed {該內容違反了我們的規則，我們已將其移除。} restricted {該帳號違反了我們的規則，我們已對其採取措施。為了保護每個人的隱私，我們不會透露具體採取了哪種措施。} action_taken {該內容違反了我們的規則，我們已採取措施。為了保護每個人的隱私，我們不會透露具體採取了哪種措施。} no_violation {{concern, select, self_harm {謝謝您對對方的關心。我們的團隊已查看相關內容。談論情緒低落或感到不安全並不違反我們的規則，所以我們沒有移除任何內容，但我們可能會向對方提供一些支援資源。我們絕不會透露檢舉人是誰。如果您認為有人正面臨立即危險，請撥打當地的緊急求助電話。} other {我們的團隊已查看相關內容，發現它沒有違反我們的規則，因此沒有對其採取措施。檢舉仍可能促使我們採取其他做法，例如向對方提供支援資源。我們絕不會透露檢舉人是誰。}}} support_offered {{concern, select, self_harm {謝謝您對對方的關心。我們的團隊已向對方提供了一些支援資源。我們沒有移除任何內容。我們絕不會透露檢舉人是誰。如果您認為有人正面臨立即危險，請撥打當地的緊急求助電話。} other {我們的團隊已向對方提供了一些支援資源。我們沒有移除任何內容。我們絕不會透露檢舉人是誰。}}} other {我們已結束處理您的檢舉。}}",
 		"note": "{reply, select, yes {如果您不同意，請在 60 天內回覆這封電子郵件。} other {{appeals_email, select, null {} other {如果您不同意，請在 60 天內寄信至 <mail>{appeals_email}</mail>，並附上檢舉 ID。}}}}{appeals_email, select, null {} other {如果您身在歐盟，也可以向經認證的<dsa>庭外爭議解決機構</dsa>尋求協助，或向您所在國家的數位服務協調機構提出申訴。}}",
 		"report_label": "檢舉 ID",
 		"signoff": "{product_name} 團隊",
 		"subject": "我們已審核您的 {product_name} 檢舉",
-		"thanks": "{outcome, select, removed {感謝您的檢舉。像您這樣的檢舉能幫助 {product_name} 保障每個人的安全。} restricted {感謝您的檢舉。像您這樣的檢舉能幫助 {product_name} 保障每個人的安全。} action_taken {感謝您的檢舉。像您這樣的檢舉能幫助 {product_name} 保障每個人的安全。} other {感謝您告訴我們。即使最後發現沒有違反規則，也請繼續檢舉任何讓您擔心的內容。}}"
+		"thanks": "{outcome, select, removed {感謝您的檢舉。像您這樣的檢舉能幫助 {product_name} 保障每個人的安全。} restricted {感謝您的檢舉。像您這樣的檢舉能幫助 {product_name} 保障每個人的安全。} action_taken {感謝您的檢舉。像您這樣的檢舉能幫助 {product_name} 保障每個人的安全。} support_offered {感謝您告訴我們。請繼續檢舉任何讓您擔心的內容。} other {感謝您告訴我們。即使最後發現沒有違反規則，也請繼續檢舉任何讓您擔心的內容。}}"
 	},
 	"dsa_report_verification": {
 		"expiry": "此驗證碼將在 {minutes, plural, other {# 分鐘}}後到期。",
@@ -390,12 +390,12 @@
 		"about": "{target, select, message_community {您在 {reportedAt, date, long} 檢舉了「{communityName}」中 #{channelName} 裡的一則訊息。} message_dm {您在 {reportedAt, date, long} 檢舉了私人訊息中的一則訊息。} message {您在 {reportedAt, date, long} 檢舉了一則訊息。} user {您在 {reportedAt, date, long} 檢舉了帳號「{username}」。} community {您在 {reportedAt, date, long} 檢舉了社群「{communityName}」。} other {您在 {reportedAt, date, long} 向我們提交了一份檢舉。}}",
 		"comment_label": "團隊留言",
 		"footer_reason": "您收到此電子郵件是因為您在 {product_name} 上提交了檢舉。",
-		"intro": "{outcome, select, removed {該內容違反了我們的規則，我們已將其移除。} restricted {該帳號違反了我們的規則，我們已對其採取措施。為了保護每個人的隱私，我們不會透露具體採取了哪種措施。} action_taken {該內容違反了我們的規則，我們已採取措施。為了保護每個人的隱私，我們不會透露具體採取了哪種措施。} no_violation {{concern, select, self_harm {謝謝您對對方的關心。我們的團隊已查看相關內容。談論情緒低落或感到不安全並不違反我們的規則，所以我們沒有移除任何內容，但我們可能會向對方提供一些支援資源。我們絕不會透露檢舉人是誰。如果您認為有人正面臨立即的危險，請撥打當地的緊急求助電話。} other {我們的團隊已查看相關內容，發現它沒有違反我們的規則，因此沒有對其採取措施。檢舉仍可能促使我們採取其他做法，例如向對方提供支援資源。我們絕不會透露檢舉人是誰。}}} other {我們已結束處理您的檢舉。}}",
+		"intro": "{outcome, select, removed {該內容違反了我們的規則，我們已將其移除。} restricted {該帳號違反了我們的規則，我們已對其採取措施。為了保護每個人的隱私，我們不會透露具體採取了哪種措施。} action_taken {該內容違反了我們的規則，我們已採取措施。為了保護每個人的隱私，我們不會透露具體採取了哪種措施。} no_violation {{concern, select, self_harm {謝謝您對對方的關心。我們的團隊已查看相關內容。談論情緒低落或感到不安全並不違反我們的規則，所以我們沒有移除任何內容，但我們可能會向對方提供一些支援資源。我們絕不會透露檢舉人是誰。如果您認為有人正面臨立即危險，請撥打當地的緊急求助電話。} other {我們的團隊已查看相關內容，發現它沒有違反我們的規則，因此沒有對其採取措施。檢舉仍可能促使我們採取其他做法，例如向對方提供支援資源。我們絕不會透露檢舉人是誰。}}} support_offered {{concern, select, self_harm {謝謝您對對方的關心。我們的團隊已向對方提供了一些支援資源。我們沒有移除任何內容。我們絕不會透露檢舉人是誰。如果您認為有人正面臨立即危險，請撥打當地的緊急求助電話。} other {我們的團隊已向對方提供了一些支援資源。我們沒有移除任何內容。我們絕不會透露檢舉人是誰。}}} other {我們已結束處理您的檢舉。}}",
 		"note": "{reply, select, yes {如果您不同意，請在 60 天內回覆這封電子郵件。} other {{appeals_email, select, null {} other {如果您不同意，請在 60 天內寄信至 <mail>{appeals_email}</mail>，並附上檢舉 ID。}}}}{appeals_email, select, null {} other {如果您身在歐盟，也可以向經認證的<dsa>庭外爭議解決機構</dsa>尋求協助，或向您所在國家的數位服務協調官提出申訴。}}",
 		"report_label": "檢舉 ID",
 		"signoff": "{product_name} 團隊",
 		"subject": "我們已審核您的 {product_name} 檢舉",
-		"thanks": "{outcome, select, removed {感謝您的檢舉。像您這樣的檢舉能幫助 {product_name} 保障每個人的安全。} restricted {感謝您的檢舉。像您這樣的檢舉能幫助 {product_name} 保障每個人的安全。} action_taken {感謝您的檢舉。像您這樣的檢舉能幫助 {product_name} 保障每個人的安全。} other {感謝您告訴我們。即使最後發現沒有違反規則，也請繼續檢舉任何讓您擔心的內容。}}"
+		"thanks": "{outcome, select, removed {感謝您的檢舉。像您這樣的檢舉能幫助 {product_name} 保障每個人的安全。} restricted {感謝您的檢舉。像您這樣的檢舉能幫助 {product_name} 保障每個人的安全。} action_taken {感謝您的檢舉。像您這樣的檢舉能幫助 {product_name} 保障每個人的安全。} support_offered {感謝您告訴我們。請繼續檢舉任何讓您擔心的內容。} other {感謝您告訴我們。即使最後發現沒有違反規則，也請繼續檢舉任何讓您擔心的內容。}}"
 	},
 	"self_deletion_scheduled": {
 		"footer_reason": "您收到這封電子郵件，是因為您要求刪除您的 {product_name} 帳號。",
@@ -423,5 +423,18 @@
 		"note": "請勿與任何人分享此驗證碼。{product_name} 員工絕不會向您索取此驗證碼。如果您並未嘗試建立帳號，可以忽略這封電子郵件。\n您不需要回覆這封電子郵件。",
 		"signoff": "{product_name} 團隊",
 		"subject": "您的 {product_name} 註冊驗證碼"
+	},
+	"support_resources_dm": {
+		"emergency": "如果您現在有立即危險，請馬上撥打{emergency, select, null {當地的緊急求助電話} other {{emergency}}}。",
+		"helpline_line": "**{name}**{phone, select, null {{sms, select, null {} other {：{keyword, select, null {傳簡訊至 {sms}} other {傳送「{keyword}」至 {sms}}}}}} other {：撥打 {phone}{sms, select, null {} other {{keyword, select, null {，或傳簡訊至 {sms}} other {，或傳送「{keyword}」至 {sms}}}}}}}{open, select, always {，24 小時服務} null {} other {，{hours}}}。 {url}",
+		"helpline_link": "**{name}**：{url}",
+		"helplines_intro": "您可以透過以下管道獲得協助：",
+		"hours_every_day": "每天 {time}",
+		"hours_join": "{first}，{second}",
+		"hours_to_midnight": "{time}至午夜",
+		"intro": "{topic, select, suicide_self_harm {{username}，您好。{reason, select, concern {有人很關心您，請我們來問問您最近好不好。} other {我們想關心一下您最近好不好。}}如果您現在覺得很難熬，不必一個人承受。} mental_health {{username}，您好。{reason, select, concern {有人很關心您，請我們來問問您最近好不好。} other {我們想關心一下您最近好不好。}}如果您最近過得不太好，找人聊聊或許會有幫助。} eating_disorders {{username}，您好。{reason, select, concern {有人很關心您，請我們來問問您最近好不好。} other {我們想關心一下您最近好不好。}}如果飲食或對自己身體的看法讓您現在很困擾，有人可以幫助您。} abuse {{username}，您好。{reason, select, concern {有人很關心您，請我們來問問您最近好不好。} other {我們想關心一下您最近好不好。}}如果有人在傷害您，或讓您感到不安全，這不是您的錯，有人可以幫助您。} child_exploitation {{username}，您好。我們想讓您知道可以到哪裡尋求協助。如果有人逼您傳送照片，或做您不想做的事，這不是您的錯。尋求協助不會讓您惹上麻煩。} substance_use {{username}，您好。{reason, select, concern {有人很關心您，請我們來問問您最近好不好。} other {我們想關心一下您最近好不好。}}如果您覺得很難控制使用藥物或喝酒的情況，有人可以幫助您，而且不會批評您。} other {{username}，您好。{reason, select, concern {有人很關心您，請我們來問問您最近好不好。} other {我們想關心一下您最近好不好。}}如果您現在覺得很難熬，有人可以幫助您。}}",
+		"no_reply": "您不需要回覆這則訊息。",
+		"signoff": "{product_name} 團隊",
+		"subject": "來自 {product_name} 團隊的訊息"
 	}
 }

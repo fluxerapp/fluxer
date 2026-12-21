@@ -390,6 +390,13 @@ const previews: Record<string, Preview> = {
 			},
 			locale,
 		),
+	report_resolved_support_offered: (locale) =>
+		service.send(
+			'report_resolved',
+			USER,
+			{reportId: REPORT_ID, publicComment: '', outcome: 'support_offered', reference: REPORT_REFERENCE},
+			locale,
+		),
 	report_received: (locale) =>
 		service.send('report_received', USER, {reportId: REPORT_ID, targetKind: 'message'}, locale),
 	dsa_report_resolved: (locale) =>
@@ -409,6 +416,13 @@ const previews: Record<string, Preview> = {
 			'dsa_report_resolved',
 			USER,
 			{reportId: REPORT_ID, publicComment: '', outcome: 'no_violation', reference: REPORT_REFERENCE},
+			locale,
+		),
+	dsa_report_resolved_support_offered: (locale) =>
+		service.send(
+			'dsa_report_resolved',
+			USER,
+			{reportId: REPORT_ID, publicComment: '', outcome: 'support_offered', reference: REPORT_REFERENCE},
 			locale,
 		),
 	gift_chargeback_notification: (locale) => service.send('gift_chargeback_notification', USER, {}, locale),

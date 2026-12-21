@@ -166,6 +166,13 @@ describe('report retention dates', () => {
 		expect(dates.deleteAt).toBe(report.resolvedAt!.getTime() + 365 * day);
 	});
 
+	it('drops the context of a support offered report once the complaint window has passed', () => {
+		const report = storedReport({reporterOutcome: 'support_offered', reportedAt: daysAgo(20)});
+		const dates = reportRetentionDates(report, DEFAULT_POLICY, null);
+		expect(dates.contextExpiresAt).toBe(report.resolvedAt!.getTime() + REPORT_COMPLAINT_WINDOW_DAYS * day);
+		expect(dates.deleteAt).toBe(report.resolvedAt!.getTime() + 365 * day);
+	});
+
 	it('keeps a child safety report and its context for at least a year whatever the configured period', () => {
 		const report = storedReport({category: 'child_safety', reporterOutcome: 'no_violation'});
 		expect(reportRetentionDates(report, {retentionDays: 30}, null)).toEqual({

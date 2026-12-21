@@ -20,6 +20,7 @@ export const AdminAuditReadActions = {
 	GET_REPORT: 'get_report',
 	GET_USER: 'get_user',
 	GET_USER_CUSTOM_STATUS: 'get_user_custom_status',
+	GET_USER_SUPPORT_RESOURCES: 'get_user_support_resources',
 	GET_VOICE_REGION: 'get_voice_region',
 	GET_VOICE_SERVER: 'get_voice_server',
 	GET_VOICE_STATE_COUNTS: 'get_voice_state_counts',

@@ -41,7 +41,7 @@ function skippedNotice(reason: ReporterNoticeSkipReason): ReporterNoticeResult {
 	return {dmSent: false, emailSent: false, dsaEmailSent: false, skipped: reason};
 }
 
-function isWellbeingConcern(report: IARSubmission): boolean {
+export function isWellbeingConcern(report: IARSubmission): boolean {
 	return report.reason === null ? report.category === 'self_harm' : report.reason === 'wellbeing_concern';
 }
 

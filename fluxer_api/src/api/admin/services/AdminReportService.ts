@@ -13,6 +13,7 @@ import {
 	describeReporterNotice,
 	type ReporterResolutionNotifier,
 } from '@app/api/admin/services/ReporterResolutionNotifier';
+import {supportResourcesSentKey} from '@app/api/admin/support/SupportResourcesSent';
 import {
 	type ChannelID,
 	createReportID,
@@ -34,12 +35,13 @@ import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository'
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import {Logger} from '@app/api/Logger';
+import {requireGrantedAdminACLs} from '@app/api/middleware/AdminMiddleware';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import {createRequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {Guild} from '@app/api/models/Guild';
 import {describeReportFlowAnswers} from '@app/api/report/flows/ReportFlowRegistry';
 import {findReportReason, listReportReasons} from '@app/api/report/flows/ReportReasonCatalog';
-import {type IARMessageContext, type IARSubmission, ReportStatus} from '@app/api/report/ReportModels';
+import {type IARMessageContext, type IARSubmission, ReportStatus, ReportType} from '@app/api/report/ReportModels';
 import type {ReportRepository} from '@app/api/report/ReportRepository';
 import type {ReportService} from '@app/api/report/ReportService';
 import {getReportSearchService} from '@app/api/SearchFactory';
@@ -84,12 +86,23 @@ interface AdminReportServiceDeps {
 
 interface StaffReportResolution {
 	adminUserId: UserID;
+	acls: ReadonlySet<string>;
 	publicComment: string | null;
 	auditLogReason: string | null;
 	notifyReporter: boolean;
 	resolution: UpdateReportRequest['resolution'];
 	outcome?: ReportItemOutcome;
 	duplicateOf?: ReportID;
+}
+
+const LEFT_UP_OUTCOMES: ReadonlySet<ReportItemOutcome> = new Set(['no_violation', 'support_offered']);
+
+const SUPPORT_OFFERED_UNFIT_CATEGORIES: ReadonlySet<string> = new Set(['child_safety', 'underage_user']);
+
+export function supportOfferedFits(report: Pick<IARSubmission, 'reportType' | 'category' | 'reason'>): boolean {
+	if (report.reportType === ReportType.GUILD || SUPPORT_OFFERED_UNFIT_CATEGORIES.has(report.category)) return false;
+	const reason = report.reason ? findReportReason(report.reason) : null;
+	return reason === null || reason.key === 'wellbeing_concern' || !reason.highestPriority;
 }
 
 function refuse(path: 'outcome' | 'duplicate_of'): never {
@@ -104,10 +117,11 @@ function staffOutcome(
 	if (resolution !== 'duplicate' && duplicateOf !== undefined) refuse('duplicate_of');
 	switch (resolution) {
 		case 'no_violation':
-			if (outcome !== undefined && outcome !== 'no_violation') refuse('outcome');
-			return 'no_violation';
+			if (outcome === undefined) return 'no_violation';
+			if (!LEFT_UP_OUTCOMES.has(outcome)) refuse('outcome');
+			return outcome;
 		case 'actioned':
-			if (outcome === undefined || outcome === 'no_violation') refuse('outcome');
+			if (outcome === undefined || LEFT_UP_OUTCOMES.has(outcome)) refuse('outcome');
 			return outcome;
 		case 'duplicate':
 			if (outcome !== undefined) refuse('outcome');
@@ -256,6 +270,7 @@ export class AdminReportService {
 		reportId: ReportID,
 		{
 			adminUserId,
+			acls,
 			publicComment,
 			auditLogReason,
 			notifyReporter,
@@ -267,6 +282,7 @@ export class AdminReportService {
 		const {reportService, auditService, reporterResolutionNotifier} = this.deps;
 		const reporterOutcome =
 			staffOutcome(resolution, outcome, duplicateOf) ?? (await this.duplicatedOutcome(reportId, duplicateOf));
+		await this.refuseUnbackedSupportOffered([reportId], reporterOutcome, {acls, duplicateOf});
 		const sentComment = notifyReporter ? publicComment : null;
 		const internalComment = notifyReporter ? null : publicComment;
 		const resolvedReport = await reportService.resolveReport(reportId, adminUserId, sentComment, auditLogReason, {
@@ -303,6 +319,33 @@ export class AdminReportService {
 			resolved_at: resolvedReport.resolvedAt?.toISOString() ?? null,
 			public_comment: resolvedReport.publicComment,
 		};
+	}
+
+	private async refuseUnbackedSupportOffered(
+		reportIds: Array<ReportID>,
+		outcome: ReportItemOutcome | null,
+		{acls, duplicateOf}: Pick<StaffReportResolution, 'acls' | 'duplicateOf'>,
+	) {
+		if (outcome !== 'support_offered') return;
+		const original = duplicateOf === undefined ? null : await this.deps.reportService.getReport(duplicateOf);
+		if (original === null) requireGrantedAdminACLs(acls, [AdminACLs.SUPPORT_RESOURCES_SEND]);
+		const reports = (
+			await Promise.all([...new Set(reportIds)].map((reportId) => this.deps.reportRepository.getReport(reportId)))
+		).filter((report): report is IARSubmission => report !== null);
+		if (reports.some((report) => !supportOfferedFits(report))) refuse('outcome');
+		for (const report of reports) {
+			const sent = original
+				? original.reportedUserId !== null && original.reportedUserId === report.reportedUserId
+				: await this.supportSentTo(report.reportedUserId);
+			if (!sent) {
+				throw InputValidationError.fromCode('outcome', ValidationErrorCodes.SUPPORT_RESOURCES_NOT_SENT);
+			}
+		}
+	}
+
+	private async supportSentTo(userId: UserID | null): Promise<boolean> {
+		if (userId === null) return false;
+		return (await this.deps.apiContext.services.cache.get<string>(supportResourcesSentKey(userId))) !== null;
 	}
 
 	private async duplicatedOutcome(
@@ -410,11 +453,12 @@ export class AdminReportService {
 	}
 
 	async resolveReports(reportIds: Array<ReportID>, resolution: StaffReportResolution): Promise<ResolveReportsResponse> {
-		staffOutcome(resolution.resolution, resolution.outcome, resolution.duplicateOf);
+		let outcome = staffOutcome(resolution.resolution, resolution.outcome, resolution.duplicateOf);
 		if (resolution.duplicateOf !== undefined) {
 			if (reportIds.includes(resolution.duplicateOf)) refuse('duplicate_of');
-			await this.deps.reportService.getReport(resolution.duplicateOf);
+			outcome = (await this.deps.reportService.getReport(resolution.duplicateOf)).reporterOutcome;
 		}
+		await this.refuseUnbackedSupportOffered(reportIds, outcome, resolution);
 		const results: ResolveReportsResponse['results'] = [];
 		for (const reportId of new Set(reportIds)) {
 			results.push({report_id: reportId.toString(), result: await this.resolveOneOf(reportId, resolution)});
@@ -532,6 +576,7 @@ export class AdminReportService {
 			resolved_at: report.resolvedAt?.toISOString() ?? null,
 			resolved_by_admin_id: report.resolvedByAdminId?.toString() ?? null,
 			public_comment: report.publicComment,
+			reporter_outcome: report.reporterOutcome,
 		};
 		if (!includeContext) {
 			return baseResponse;

@@ -341,6 +341,7 @@ export default defineConfig({
 								'admin-api/messages',
 								'admin-api/blocklists',
 								'admin-api/discovery',
+								'admin-api/support-resources',
 								'admin-api/system-dms',
 								'admin-api/instance',
 								'admin-api/gift-codes',

@@ -84,6 +84,7 @@ export const AdminACLs = {
 	REPORT_RESOLVE: 'report:resolve',
 	REPORT_VIEW: 'report:view',
 	REPORT_VIEW_REPORTER_PII: 'report:view:reporter_pii',
+	SUPPORT_RESOURCES_SEND: 'support_resources:send',
 	SYSTEM_DM_SEND: 'system_dm:send',
 	USER_CANCEL_BULK_MESSAGE_DELETION: 'user:cancel:bulk_message_deletion',
 	USER_CREATE_PASSWORD_RESET_LINK: 'user:create:password_reset_link',

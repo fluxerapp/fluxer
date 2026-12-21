@@ -331,7 +331,7 @@ describe('buildEnforcementNotice', () => {
 			),
 			full('account_deletion_scheduled_requested', {deletion_date: 'Dec 13, 2026'}),
 			full('account_deletion_scheduled_inactivity', {deletion_date: 'Dec 13, 2026'}),
-			...(['removed', 'restricted', 'action_taken', 'no_violation'] as const).flatMap((outcome) => [
+			...(['removed', 'restricted', 'action_taken', 'no_violation', 'support_offered'] as const).flatMap((outcome) => [
 				full('report_resolved', {...REPORT_REFERENCE, outcome, appeals_email: contacts.appealsEmail}, (template) =>
 					reportResolvedSlots(template, '1', ''),
 				),

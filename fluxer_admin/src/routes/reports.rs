@@ -20,7 +20,8 @@ use crate::{
     state::AppState,
     templates,
     templates::{
-        components::report_category::report_queue_next_href, pages::reports_list::ReportsView,
+        components::report_category::report_queue_next_href,
+        pages::{report_detail::ResolutionChoice, reports_list::ReportsView},
     },
     utils::{
         forms::clean_string, plural::count_noun, snowflake::is_snowflake,
@@ -710,19 +711,27 @@ struct ResolveChoice {
 }
 
 fn resolve_choice(form: &ResolveForm) -> Result<ResolveChoice, &'static str> {
-    let Some((resolution, label)) =
+    let Some(choice) =
         templates::pages::report_detail::resolution_choice(form.resolution.as_deref())
     else {
         return Err(RESOLUTION_REQUIRED);
     };
-    let outcome = match resolution {
-        UpdateReportRequestResolution::NoViolation => Some(UpdateReportRequestOutcome::NoViolation),
-        UpdateReportRequestResolution::Actioned => form
+    let resolution = choice.resolution();
+    let outcome = match choice {
+        ResolutionChoice::NoViolation => Some(UpdateReportRequestOutcome::NoViolation),
+        ResolutionChoice::SupportOffered => Some(UpdateReportRequestOutcome::SupportOffered),
+        ResolutionChoice::Actioned => form
             .outcome
             .as_deref()
             .and_then(|value| UpdateReportRequestOutcome::try_from(value).ok())
-            .filter(|outcome| *outcome != UpdateReportRequestOutcome::NoViolation),
-        UpdateReportRequestResolution::Duplicate => None,
+            .filter(|outcome| {
+                !matches!(
+                    outcome,
+                    UpdateReportRequestOutcome::NoViolation
+                        | UpdateReportRequestOutcome::SupportOffered
+                )
+            }),
+        ResolutionChoice::Duplicate => None,
     };
     let duplicate_of = form
         .duplicate_of
@@ -740,7 +749,7 @@ fn resolve_choice(form: &ResolveForm) -> Result<ResolveChoice, &'static str> {
     }
     Ok(ResolveChoice {
         resolution,
-        label,
+        label: choice.label(),
         outcome,
         duplicate_of,
         public_comment: clean_string(form.public_comment.as_deref().unwrap_or("")),

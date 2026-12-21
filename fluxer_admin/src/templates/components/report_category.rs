@@ -194,6 +194,20 @@ pub(crate) fn report_status(status: i32) -> (&'static str, BadgeVariant) {
     }
 }
 
+pub(crate) const ACTIONED_OUTCOMES: [&str; 4] = ["removed", "warned", "restricted", "action_taken"];
+
+pub(crate) fn report_outcome_label(outcome: &str) -> Option<&'static str> {
+    match outcome {
+        "removed" => Some("Content removed"),
+        "warned" => Some("Warning given"),
+        "restricted" => Some("Account restricted"),
+        "action_taken" => Some("Other action taken"),
+        "no_violation" => Some("No violation"),
+        "support_offered" => Some("Support offered"),
+        _ => None,
+    }
+}
+
 pub(crate) fn report_type(report_type: i32) -> (&'static str, BadgeVariant) {
     match report_type {
         0 => ("Message", BadgeVariant::Info),

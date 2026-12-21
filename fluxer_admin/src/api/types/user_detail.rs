@@ -154,6 +154,8 @@ pub struct ReportEntry {
     pub resolved_at: Option<String>,
     pub resolved_by_admin_id: Option<String>,
     pub public_comment: Option<String>,
+    #[serde(default)]
+    pub reporter_outcome: Option<String>,
     pub mutual_dm_channel_id: Option<String>,
     pub message_context: Option<Vec<serde_json::Value>>,
     #[serde(default)]
