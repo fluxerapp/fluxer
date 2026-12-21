@@ -6,7 +6,6 @@ import gleam/erlang/atom.{type Atom}
 import gleam/float
 import gleam/int
 import gleam/list
-import gleam/result
 
 fn bucket_ms() -> Int {
   durations.push().throttle_bucket_ms
@@ -18,11 +17,9 @@ const accept_multiplier = 2
 
 pub const max_rejection = 0.9
 
-const empty_stamp = -4_611_686_018_427_387_904
+const slot_shift = 32
 
-const rotating_stamp = -4_611_686_018_427_387_903
-
-const rotate_spins = 1000
+const count_mask = 0xFFFFFFFF
 
 pub type Decision {
   Admitted
@@ -34,13 +31,6 @@ pub type RequestType {
   BlockedIds
   AdultContent
   ReadState
-}
-
-fn slot(now_ms: Int) -> Int {
-  case now_ms >= 0 {
-    True -> now_ms / bucket_ms()
-    False -> { now_ms - bucket_ms() + 1 } / bucket_ms()
-  }
 }
 
 pub fn probability_of(requests: Int, accepts: Int) -> Float {
@@ -62,7 +52,12 @@ type AtomicsOption {
 }
 
 type TimeUnit {
+  Native
   Millisecond
+}
+
+type SystemItem {
+  StartTime
 }
 
 type Key {
@@ -98,6 +93,12 @@ fn term_put(key: Key, value: List(AtomicsRef)) -> Atom
 @external(erlang, "erlang", "monotonic_time")
 fn monotonic_time(unit: TimeUnit) -> Int
 
+@external(erlang, "erlang", "system_info")
+fn system_info(item: SystemItem) -> Int
+
+@external(erlang, "erlang", "convert_time_unit")
+fn convert_time_unit(time: Int, from: TimeUnit, to: TimeUnit) -> Int
+
 @external(erlang, "rand", "uniform")
 fn uniform() -> Float
 
@@ -113,10 +114,8 @@ pub fn reset() -> Nil {
   list.each([UserGuildSettings, BlockedIds, AdultContent, ReadState], fn(kind) {
     case term_get(FluxerGatewayPushThrottle(kind), []) {
       [ref, ..] ->
-        int.range(0, bucket_count, Nil, fn(_, bucket) {
-          let _ = atomics_put(ref, bucket * 3 + 1, empty_stamp)
-          let _ = atomics_put(ref, bucket * 3 + 2, 0)
-          let _ = atomics_put(ref, bucket * 3 + 3, 0)
+        int.range(1, bucket_count * 2 + 1, Nil, fn(_, index) {
+          let _ = atomics_put(ref, index, 0)
           Nil
         })
       [] -> Nil
@@ -126,66 +125,71 @@ pub fn reset() -> Nil {
 
 @internal
 pub fn counted(kind: RequestType) -> #(Int, Int) {
-  node_totals(cells(kind), monotonic_time(Millisecond))
+  node_totals(cells(kind), current_slot())
 }
 
 fn cells(kind: RequestType) -> AtomicsRef {
   case term_get(FluxerGatewayPushThrottle(kind), []) {
     [ref, ..] -> ref
     [] -> {
-      let ref = atomics_new(bucket_count * 3, [Signed(True)])
-      int.range(0, bucket_count, Nil, fn(_, bucket) {
-        let _ = atomics_put(ref, bucket * 3 + 1, empty_stamp)
-        Nil
-      })
+      let ref = atomics_new(bucket_count * 2, [Signed(True)])
       let _ = term_put(FluxerGatewayPushThrottle(kind), [ref])
       ref
     }
   }
 }
 
-fn current_bucket(ref: AtomicsRef, now_ms: Int) -> Int {
-  let current = slot(now_ms)
-  let bucket = int.modulo(current, bucket_count) |> result.unwrap(0)
-  claim_bucket(ref, bucket * 3 + 1, current, rotate_spins)
-  bucket
+fn current_slot() -> Int {
+  let uptime =
+    convert_time_unit(
+      monotonic_time(Native) - system_info(StartTime),
+      Native,
+      Millisecond,
+    )
+  uptime / bucket_ms()
 }
 
-fn claim_bucket(
-  ref: AtomicsRef,
-  stamp_index: Int,
-  current: Int,
-  spins: Int,
-) -> Nil {
-  let stamp = atomics_get(ref, stamp_index)
-  case
-    stamp == current,
-    stamp == rotating_stamp && spins > 0,
-    stamp > current && stamp != rotating_stamp
-  {
-    True, _, _ -> Nil
-    False, True, _ -> claim_bucket(ref, stamp_index, current, spins - 1)
-    False, False, True -> Nil
-    False, False, False ->
-      rotate_bucket(ref, stamp_index, stamp, current, spins)
+fn requests_index(slot: Int) -> Int {
+  slot % bucket_count * 2 + 1
+}
+
+fn accepts_index(slot: Int) -> Int {
+  slot % bucket_count * 2 + 2
+}
+
+fn packed(slot: Int, count: Int) -> Int {
+  int.bitwise_shift_left(slot, slot_shift) + count
+}
+
+fn slot_of(cell: Int) -> Int {
+  int.bitwise_shift_right(cell, slot_shift)
+}
+
+fn count_of(cell: Int) -> Int {
+  int.bitwise_and(cell, count_mask)
+}
+
+fn count_into(ref: AtomicsRef, index: Int, slot: Int, amount: Int) -> Nil {
+  let cell = atomics_get(ref, index)
+  case slot_of(cell) >= slot {
+    True -> {
+      let _ = atomics_add(ref, index, amount)
+      Nil
+    }
+    False -> restart_cell(ref, index, cell, slot, amount)
   }
 }
 
-fn rotate_bucket(
+fn restart_cell(
   ref: AtomicsRef,
-  stamp_index: Int,
-  stamp: Int,
-  current: Int,
-  spins: Int,
+  index: Int,
+  cell: Int,
+  slot: Int,
+  amount: Int,
 ) -> Nil {
-  case swapped(ref, stamp_index, stamp, rotating_stamp) {
-    False -> claim_bucket(ref, stamp_index, current, spins)
-    True -> {
-      let _ = atomics_put(ref, stamp_index + 1, 0)
-      let _ = atomics_put(ref, stamp_index + 2, 0)
-      let _ = atomics_put(ref, stamp_index, current)
-      Nil
-    }
+  case swapped(ref, index, cell, packed(slot, amount)) {
+    True -> Nil
+    False -> count_into(ref, index, slot, amount)
   }
 }
 
@@ -194,27 +198,29 @@ fn swapped(ref: AtomicsRef, index: Int, expected: Int, desired: Int) -> Bool {
   == atom.to_dynamic(atom.create("ok"))
 }
 
-fn node_totals(ref: AtomicsRef, now_ms: Int) -> #(Int, Int) {
-  let current = slot(now_ms)
+fn node_totals(ref: AtomicsRef, slot: Int) -> #(Int, Int) {
   int.range(0, bucket_count, #(0, 0), fn(acc, bucket) {
-    let stamp = atomics_get(ref, bucket * 3 + 1)
-    case stamp > current - bucket_count && stamp <= current {
-      True -> #(
-        acc.0 + atomics_get(ref, bucket * 3 + 2),
-        acc.1 + atomics_get(ref, bucket * 3 + 3),
-      )
-      False -> acc
-    }
+    #(
+      acc.0 + live_count(atomics_get(ref, bucket * 2 + 1), slot),
+      acc.1 + live_count(atomics_get(ref, bucket * 2 + 2), slot),
+    )
   })
+}
+
+fn live_count(cell: Int, slot: Int) -> Int {
+  let from = slot_of(cell)
+  case from > slot - bucket_count && from <= slot {
+    True -> count_of(cell)
+    False -> 0
+  }
 }
 
 pub fn offer(kind: RequestType) -> Decision {
   let ref = cells(kind)
-  let now_ms = monotonic_time(Millisecond)
-  let #(requests, accepts) = node_totals(ref, now_ms)
+  let slot = current_slot()
+  let #(requests, accepts) = node_totals(ref, slot)
   let p = probability_of(requests, accepts)
-  let bucket = current_bucket(ref, now_ms)
-  let _ = atomics_add(ref, bucket * 3 + 2, 1)
+  count_into(ref, requests_index(slot), slot, 1)
   case uniform() <. p {
     True -> Rejected
     False -> Admitted
@@ -222,10 +228,8 @@ pub fn offer(kind: RequestType) -> Decision {
 }
 
 pub fn record_accept(kind: RequestType) -> Nil {
-  let ref = cells(kind)
-  let bucket = current_bucket(ref, monotonic_time(Millisecond))
-  let _ = atomics_add(ref, bucket * 3 + 3, 1)
-  Nil
+  let slot = current_slot()
+  count_into(cells(kind), accepts_index(slot), slot, 1)
 }
 
 pub fn kinds() -> List(RequestType) {
@@ -246,19 +250,22 @@ pub fn kind_of(label: String) -> Result(RequestType, Nil) {
 }
 
 pub fn snapshot() -> List(#(RequestType, Int, Int)) {
-  let now_ms = monotonic_time(Millisecond)
+  let slot = current_slot()
   list.map(kinds(), fn(kind) {
-    let #(requests, accepts) = node_totals(cells(kind), now_ms)
+    let #(requests, accepts) = node_totals(cells(kind), slot)
     #(kind, requests, accepts)
   })
 }
 
 pub fn absorb(kind: RequestType, requests: Int, accepts: Int) -> Nil {
   let ref = cells(kind)
-  let now_ms = monotonic_time(Millisecond)
-  let #(have_requests, have_accepts) = node_totals(ref, now_ms)
-  let bucket = current_bucket(ref, now_ms)
-  let _ = atomics_add(ref, bucket * 3 + 2, int.max(0, requests - have_requests))
-  let _ = atomics_add(ref, bucket * 3 + 3, int.max(0, accepts - have_accepts))
-  Nil
+  let slot = current_slot()
+  let #(have_requests, have_accepts) = node_totals(ref, slot)
+  count_into(
+    ref,
+    requests_index(slot),
+    slot,
+    int.max(0, requests - have_requests),
+  )
+  count_into(ref, accepts_index(slot), slot, int.max(0, accepts - have_accepts))
 }
