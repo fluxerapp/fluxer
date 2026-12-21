@@ -173,7 +173,10 @@ fn as_bouncer_worker_until(
 
 fn drop_sessions() -> Nil {
   list.each(registry.all(), sh.terminate)
-  assert wait.until(5000, fn() { registry.count() == 0 })
+  assert wait.until(5000, fn() {
+    let _ = registry.sweep_dead()
+    registry.count() == 0
+  })
 }
 
 fn reset_drain() -> Nil {
