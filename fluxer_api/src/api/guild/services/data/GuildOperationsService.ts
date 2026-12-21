@@ -1205,7 +1205,9 @@ export class GuildOperationsService {
 					const allow = this.withMemberListPermission(
 						this.parseTemplatePermissionBitfield(overwrite.allow, permissionMask),
 					);
-					const deny = this.withMemberListPermission(this.parseTemplatePermissionBitfield(overwrite.deny, permissionMask));
+					const deny = this.withMemberListPermission(
+						this.parseTemplatePermissionBitfield(overwrite.deny, permissionMask),
+					);
 					permissionOverwrites.set(mappedRoleId, {
 						type: overwrite.type,
 						allow_: allow,
@@ -1337,7 +1339,9 @@ export class GuildOperationsService {
 	}
 
 	private withMemberListPermission(permissions: bigint): bigint {
-		return (permissions & Permissions.VIEW_CHANNEL) !== 0n ? permissions | Permissions.VIEW_CHANNEL_MEMBERS : permissions;
+		return (permissions & Permissions.VIEW_CHANNEL) !== 0n
+			? permissions | Permissions.VIEW_CHANNEL_MEMBERS
+			: permissions;
 	}
 
 	private getTemplateEntityKey(id: number | string): string {

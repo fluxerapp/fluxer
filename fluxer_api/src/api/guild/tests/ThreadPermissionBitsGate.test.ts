@@ -354,7 +354,7 @@ describe('thread permission bits across guild modes', () => {
 		const guild = await templated(owner.token);
 		const roles = await listRoles(owner.token, guild.id, true);
 		expect(bits(roles.find((role) => role.id === guild.id)?.permissions)).toBe(
-			Permissions.VIEW_CHANNEL | ThreadPermissionFlags.CREATE_PUBLIC_THREADS,
+			Permissions.VIEW_CHANNEL | Permissions.VIEW_CHANNEL_MEMBERS | ThreadPermissionFlags.CREATE_PUBLIC_THREADS,
 		);
 		expect(bits(roles.find((role) => role.name === 'mods')?.permissions)).toBe(
 			Permissions.KICK_MEMBERS | ThreadPermissionFlags.MANAGE_THREADS,
@@ -365,8 +365,13 @@ describe('thread permission bits across guild modes', () => {
 			return bits(createdRoles.find((role) => role.id === created.id)?.permissions);
 		};
 		expect(await everyoneOf(Permissions.VIEW_CHANNEL | Permissions.SEND_MESSAGES)).toBe(
-			Permissions.VIEW_CHANNEL | Permissions.SEND_MESSAGES | DEFAULT_THREAD_PERMISSIONS,
+			Permissions.VIEW_CHANNEL |
+				Permissions.VIEW_CHANNEL_MEMBERS |
+				Permissions.SEND_MESSAGES |
+				DEFAULT_THREAD_PERMISSIONS,
 		);
-		expect(await everyoneOf(Permissions.VIEW_CHANNEL)).toBe(Permissions.VIEW_CHANNEL);
+		expect(await everyoneOf(Permissions.VIEW_CHANNEL)).toBe(
+			Permissions.VIEW_CHANNEL | Permissions.VIEW_CHANNEL_MEMBERS,
+		);
 	});
 });
