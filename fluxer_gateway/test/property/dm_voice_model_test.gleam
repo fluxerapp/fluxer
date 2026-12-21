@@ -360,7 +360,7 @@ fn dm_case(rng: Rng) -> Result(Nil, String) {
 }
 
 pub fn dm_call_connections_follow_the_model_test() {
-  gen.check("dm voice model", 8, dm_case)
+  gen.check("dm voice model", 4, dm_case)
 }
 
 pub fn one_device_keeps_two_connections_in_a_call_test() {

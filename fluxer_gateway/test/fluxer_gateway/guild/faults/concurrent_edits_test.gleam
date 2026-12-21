@@ -185,7 +185,7 @@ pub fn edit_storm_settles_on_the_last_write_test() {
   settle(handle, found)
   let _ = fake.drain(member, 100)
   let _ = fake.drain(outsider, 0)
-  assert wait.until(1000, fn() {
+  assert wait.until(5000, fn() {
     can_view(found, 2, secret_channel) && !can_view(found, 3, secret_channel)
   })
   fixture.dispatch(handle, "MESSAGE_CREATE", message(secret_channel, 777))

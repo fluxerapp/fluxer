@@ -203,8 +203,7 @@ pub fn dm_disconnect_all_with_a_pending_join_leaves_the_call_test() {
   send(one, leave())
   create_call(5002, [1, 2])
   let c2 = joined(two, g.join(5002), 1)
-  let _ = api.eventually(fn() { False })
-  let _ = api.eventually(fn() { False })
+  api.settle()
   assert connection_ids(5002) == [c2]
   send(two, leave())
   assert api.eventually(fn() { call_gone(5002) })
@@ -395,7 +394,7 @@ pub fn dm_region_switch_token_for_a_departed_member_is_dropped_test() {
   assert api.release_token(stub)
   let switched = server_update(two, 2)
   assert g.text_of(switched, "connection_id") == Some(c2)
-  let _ = api.eventually(fn() { False })
+  api.settle()
   assert list.length(fake.dispatched(one, "VOICE_SERVER_UPDATE")) == 1
   send(two, leave())
   assert api.eventually(fn() { call_gone(5006) })

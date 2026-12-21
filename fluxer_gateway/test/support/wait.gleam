@@ -35,3 +35,9 @@ fn poll(check: fn() -> Bool, deadline: Int, interval_ms: Int) -> Bool {
       }
   }
 }
+
+pub fn register_self(name: process.Name(a)) -> Nil {
+  let claimed =
+    until(1000, fn() { process.register(process.self(), name) == Ok(Nil) })
+  assert claimed as "another process still holds the name after 1 s"
+}

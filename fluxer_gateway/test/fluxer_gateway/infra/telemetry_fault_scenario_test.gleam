@@ -68,7 +68,7 @@ fn flood(target: Pid, count: Int) -> Nil {
 }
 
 fn keep_flooding(targets: List(Pid)) -> Pid {
-  process.spawn_unlinked(fn() { flood_loop(targets) })
+  process.spawn(fn() { flood_loop(targets) })
 }
 
 fn flood_loop(targets: List(Pid)) -> Nil {
@@ -107,6 +107,7 @@ pub fn watchdog_kills_a_killable_mailbox_only_after_sustained_growth_test() {
   let flooder = keep_flooding([killable, protected])
   assert wait.until(10_000, fn() { !process.is_alive(killable) })
   assert wait.until(2000, fn() { longest_mailbox("singleton") > 50_000 })
+  process.unlink(flooder)
   process.kill(flooder)
   assert watchdog_actions("kill") > kills
   assert watchdog_actions("collect") > collects

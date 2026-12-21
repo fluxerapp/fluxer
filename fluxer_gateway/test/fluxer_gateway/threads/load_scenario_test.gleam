@@ -28,24 +28,24 @@ pub fn failed_loads_back_off_and_then_sync_viewers_test_() {
   let handle = kit.started(api, found)
   let member = fake.start(2)
   assert fake.is_joined(fake.join(member, handle))
-  assert wait.until(1000, fn() { kit.flip_calls(api) >= 1 })
-  assert wait.until(2000, fn() { kit.flip_calls(api) >= 2 })
+  assert wait.until(5000, fn() { kit.flip_calls(api, found) >= 1 })
+  assert wait.until(2000, fn() { kit.flip_calls(api, found) >= 2 })
   process.sleep(300)
-  assert kit.flip_calls(api) == 2
-  assert wait.until(2000, fn() { kit.flip_calls(api) >= 3 })
+  assert kit.flip_calls(api, found) == 2
+  assert wait.until(2000, fn() { kit.flip_calls(api, found) >= 3 })
   kit.serve_standard(api, found, 0)
   process.sleep(400)
-  assert kit.flip_calls(api) == 3
+  assert kit.flip_calls(api, found) == 3
   let assert Some(sync) = fake.await_event(member, "THREAD_LIST_SYNC", 3000)
   assert kit.thread_ids(sync) == ["100"]
-  assert kit.flip_calls(api) == 4
+  assert kit.flip_calls(api, found) == 4
   process.sleep(1200)
-  assert kit.flip_calls(api) == 4
+  assert kit.flip_calls(api, found) == 4
   fixture.stop(found)
 }
 
 pub fn load_queue_overflow_drops_the_stale_load_and_refetches_test_() {
-  use <- fixture.slow(60)
+  use <- fixture.slow(30)
   use api <- guild_api.with_api
   kit.fast_timers(first: 50, second: 50, later: 50, flush: 20)
   let found = kit.guild()
@@ -55,7 +55,7 @@ pub fn load_queue_overflow_drops_the_stale_load_and_refetches_test_() {
     kit.flip_data(kit.standard_threads(found), kit.standard_members()),
   )
   let handle = kit.started(api, found)
-  assert wait.until(2000, fn() { kit.flip_calls(api) == 1 })
+  assert wait.until(2000, fn() { kit.flip_calls(api, found) == 1 })
   let fresh =
     list.append(kit.standard_threads(found), [
       kit.thread(found.id, 110, kit.open_channel, None, []),
@@ -77,7 +77,7 @@ pub fn load_queue_overflow_drops_the_stale_load_and_refetches_test_() {
     process.send(handle.control, inbox.Dispatch("THREAD_MEMBER_UPDATE", noise))
   })
   fixture.sync(handle)
-  assert wait.until(3000, fn() { kit.flip_calls(api) == 2 })
+  assert wait.until(3000, fn() { kit.flip_calls(api, found) == 2 })
   kit.dispatch(
     handle,
     "THREAD_CREATE",
@@ -90,7 +90,7 @@ pub fn load_queue_overflow_drops_the_stale_load_and_refetches_test_() {
   let member = fake.start(2)
   let assert Some(created) = fake.guild_create(fake.join(member, handle))
   assert kit.thread_ids(created) == ["100", "110", "120"]
-  assert kit.flip_calls(api) == 2
+  assert kit.flip_calls(api, found) == 2
   fixture.stop(found)
 }
 
@@ -113,7 +113,7 @@ pub fn replayed_messages_are_counted_once_test_() {
     ),
   )
   let handle = kit.started(api, found)
-  assert wait.until(2000, fn() { kit.flip_calls(api) == 1 })
+  assert wait.until(2000, fn() { kit.flip_calls(api, found) == 1 })
   kit.dispatch(handle, "MESSAGE_CREATE", kit.message(kit.open_thread, 400))
   kit.dispatch(handle, "MESSAGE_CREATE", kit.message(kit.open_thread, 600))
   kit.dispatch(
@@ -150,7 +150,7 @@ pub fn thread_messages_during_a_load_respect_parent_access_test_() {
   kit.subscribe(holder, handle, Some(True), None)
   let _ = fake.drain(member, 50)
   let _ = fake.drain(holder, 0)
-  assert kit.flip_calls(api) == 1
+  assert kit.flip_calls(api, found) == 1
   kit.dispatch(handle, "MESSAGE_CREATE", kit.message(kit.secret_thread, 970))
   kit.dispatch(
     handle,
@@ -185,7 +185,7 @@ pub fn a_crashed_guild_stops_counting_its_threads_test_() {
 }
 
 pub fn a_crashed_fetch_worker_is_retried_test_() {
-  use <- fixture.slow(60)
+  use <- fixture.slow(30)
   use api <- guild_api.with_api
   kit.fast_timers(first: 100, second: 100, later: 100, flush: 20)
   let found = kit.guild()

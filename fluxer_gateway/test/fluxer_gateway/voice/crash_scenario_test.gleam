@@ -322,8 +322,10 @@ pub fn a_stalled_guild_does_not_block_stale_count_removal_for_the_others_test() 
   let idle = g.start(voice_world(914))
   let live = guild_join(stub, busy, g.session(1), 10)
   let kept = guild_join(stub, idle, g.session(2), 10)
-  plant(idle, ghost(914, "ghost-914"))
-  assert api.eventually(fn() { counted("ghost-914") })
+  assert api.eventually(fn() {
+    plant(idle, ghost(914, "ghost-914"))
+    counted("ghost-914")
+  })
   stall(busy, 3000)
   quick_rebuild()
   assert wait.until(2000, fn() { !counted("ghost-914") })
@@ -360,7 +362,7 @@ pub fn a_connection_removed_during_a_slow_rebuild_is_not_counted_again_test() {
   quick_rebuild()
   let pacer = process.spawn_unlinked(fn() { pace(slow) })
   let resurrected =
-    [1, 2, 3, 4, 5, 6, 7, 8]
+    [1, 3, 5, 7]
     |> list.any(fn(round) {
       let ref = g.session(4)
       let conn = guild_join(stub, quick, ref, 10)

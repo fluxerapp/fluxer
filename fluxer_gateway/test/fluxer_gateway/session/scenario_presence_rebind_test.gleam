@@ -17,6 +17,7 @@ import gleam/json
 import support/isolation
 import support/presence_scenario as presence
 import support/session_harness as h
+import support/wait
 
 fn linked_to(ref: SessionRef) -> Result(Pid, Nil) {
   case h.state_of(ref).presence {
@@ -34,22 +35,12 @@ fn sink(seen: process.Subject(move.Command)) -> Pid {
   let ready = process.new_subject()
   let pid =
     process.spawn_unlinked(fn() {
-      claim_engine_name()
+      wait.register_self(move.engine_name())
       process.send(ready, Nil)
       relay(process.named_subject(move.engine_name()), seen)
     })
   let assert Ok(Nil) = process.receive(ready, 1000)
   pid
-}
-
-fn claim_engine_name() -> Nil {
-  case process.register(process.self(), move.engine_name()) {
-    Ok(Nil) -> Nil
-    Error(Nil) -> {
-      process.sleep(5)
-      claim_engine_name()
-    }
-  }
 }
 
 fn relay(

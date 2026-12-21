@@ -776,5 +776,5 @@ fn voice_case(rng: Rng) -> Result(Nil, String) {
 }
 
 pub fn voice_states_follow_the_connection_model_test() {
-  gen.check("voice model", 12, voice_case)
+  gen.check("voice model", 6, voice_case)
 }

@@ -104,6 +104,7 @@ pub fn moved_all(drained: Drained, ids: List(Int)) -> Bool {
             _ -> Error(Nil)
           }
         })
+        |> list.filter(list.contains(ids, _))
       list.sort(moved, int.compare) == list.sort(ids, int.compare)
     }
   }

@@ -208,7 +208,7 @@ jobs:
 
   gateway:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 15
     env:
       FLUXER_CI_BIN: ${{ github.workspace }}/target/debug/fluxer-ci
     steps:
@@ -253,6 +253,17 @@ jobs:
           restore-keys: |
             gleam-${{ runner.os }}-1.19.2-
 
+      - name: Restore gateway build
+        id: gateway-build-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: fluxer_gateway/build/dev
+          key: >-
+            gateway-build-${{ runner.os }}-1.19.2-${{ hashFiles('fluxer_gateway/manifest.toml') }}-${{
+            hashFiles('fluxer_gateway/src/**', 'fluxer_gateway/test/**') }}
+          restore-keys: |
+            gateway-build-${{ runner.os }}-1.19.2-${{ hashFiles('fluxer_gateway/manifest.toml') }}-
+
       - name: Check formatting
         run: |
           "$FLUXER_CI_BIN" ci --step gateway_fmt
@@ -278,8 +289,19 @@ jobs:
           "$FLUXER_CI_BIN" ci --step gateway_rust_test
 
       - name: Run gateway tests
+        env:
+          FLUXER_TEST_SHARDS: '4'
+          FLUXER_PROPERTY_SEED: ${{ github.ref == 'refs/heads/main' && github.run_id || '1' }}
         run: |
           "$FLUXER_CI_BIN" ci --step gateway_test
+
+      - name: Upload gateway test output
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: gateway-test-output
+          path: fluxer_gateway/build/test-output/*.log
+          if-no-files-found: ignore
 
       - name: Run bouncer tests
         run: |
@@ -296,6 +318,13 @@ jobs:
             fluxer_gateway/bouncer_proto/build/packages
             fluxer_gateway/lint/build/packages
           key: ${{ steps.gleam-cache.outputs.cache-primary-key }}
+
+      - name: Save gateway build
+        if: always() && github.ref == 'refs/heads/main' && steps.gateway-build-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: fluxer_gateway/build/dev
+          key: ${{ steps.gateway-build-cache.outputs.cache-primary-key }}
 
   knip:
     runs-on: ubuntu-24.04

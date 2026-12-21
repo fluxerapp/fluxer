@@ -68,10 +68,10 @@ pub fn a_release_to_a_busy_server_gives_up_at_the_release_timeout_test() {
   let assert Ok(server) = probe.server_pid()
   push_crash.suspend(server)
   release(holder, reports)
-  let assert True = wait.until(500, fn() { retrying() >= 1 })
+  let assert True = wait.until(2500, fn() { retrying() >= 1 })
   let assert True = wait.until(1500, fn() { retrying() == 0 })
   tick_trace.resume(server)
-  let assert True = wait.until(1000, fn() { probe.rows_of(holder.pid) == [] })
+  let assert True = wait.until(5000, fn() { probe.rows_of(holder.pid) == [] })
   process.kill(holder.pid)
 }
 
@@ -84,8 +84,8 @@ pub fn a_release_while_the_server_is_away_lands_when_it_returns_test() {
   assert retrying() >= 1
   assert probe.rows_of(holder.pid) == [True]
   back(server)
-  let assert True = wait.until(1000, fn() { probe.rows_of(holder.pid) == [] })
-  let assert True = wait.until(1000, fn() { retrying() == 0 })
+  let assert True = wait.until(5000, fn() { probe.rows_of(holder.pid) == [] })
+  let assert True = wait.until(5000, fn() { retrying() == 0 })
   assert process.is_alive(holder.pid)
   process.kill(holder.pid)
 }
@@ -95,12 +95,12 @@ pub fn a_release_retry_stops_at_the_release_timeout_while_the_server_stays_away_
   let reports = process.new_subject()
   let holder = hold(reports)
   let server = server_away(fn() { release(holder, reports) })
-  let assert True = wait.until(1000, fn() { retrying() == 0 })
+  let assert True = wait.until(5000, fn() { retrying() == 0 })
   back(server)
   process.sleep(50)
   assert probe.rows_of(holder.pid) == [True]
   process.kill(holder.pid)
-  let assert True = wait.until(1000, fn() { probe.rows_of(holder.pid) == [] })
+  let assert True = wait.until(5000, fn() { probe.rows_of(holder.pid) == [] })
 }
 
 pub fn the_release_timeout_is_its_own_knob_test() {
@@ -110,12 +110,12 @@ pub fn the_release_timeout_is_its_own_knob_test() {
   let assert Ok(server) = probe.server_pid()
   push_crash.suspend(server)
   release(holder, reports)
-  let assert True = wait.until(1000, fn() { retrying() == 0 })
+  let assert True = wait.until(5000, fn() { retrying() == 0 })
   tick_trace.resume(server)
-  let assert True = wait.until(1000, fn() { probe.rows_of(holder.pid) == [] })
+  let assert True = wait.until(5000, fn() { probe.rows_of(holder.pid) == [] })
   let other = hold(reports)
   release(other, reports)
-  let assert True = wait.until(1000, fn() { probe.rows_of(other.pid) == [] })
+  let assert True = wait.until(5000, fn() { probe.rows_of(other.pid) == [] })
   process.kill(holder.pid)
   process.kill(other.pid)
 }

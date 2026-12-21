@@ -52,7 +52,7 @@ fn expect_single_reconnect_then_close(client: ws.Client) -> Nil {
 }
 
 pub fn all_roles_drain_reaches_unidentified_identifying_and_ready_sockets_test_() {
-  use <- h.within(60.0)
+  use <- h.within(30.0)
   h.trust_forwarded_for()
   as_role(node.AllRoles)
   let address = "192.0.2.75"
@@ -75,7 +75,7 @@ pub fn all_roles_drain_reaches_unidentified_identifying_and_ready_sockets_test_(
 }
 
 pub fn all_roles_drain_reaches_a_socket_whose_start_is_in_flight_test_() {
-  use <- h.within(60.0)
+  use <- h.within(30.0)
   h.trust_forwarded_for()
   as_role(node.AllRoles)
   let address = "192.0.2.76"
@@ -173,7 +173,10 @@ fn as_bouncer_worker_until(
 
 fn drop_sessions() -> Nil {
   list.each(registry.all(), sh.terminate)
-  assert wait.until(5000, fn() { registry.count() == 0 })
+  assert wait.until(5000, fn() {
+    let _ = registry.sweep_dead()
+    registry.count() == 0
+  })
 }
 
 fn reset_drain() -> Nil {

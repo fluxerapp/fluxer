@@ -15,6 +15,7 @@ import gleam/json.{type Json}
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import support/guild_api.{type FakeApi}
+import support/wait
 
 pub const view_channel = 1024
 
@@ -43,8 +44,19 @@ pub type Guild {
   )
 }
 
+type UniqueOption {
+  Positive
+}
+
+@external(erlang, "erlang", "unique_integer")
+fn unique_integer(options: List(UniqueOption)) -> Int
+
+pub fn unique_id() -> Int {
+  unique_integer([Positive])
+}
+
 pub fn unique_guild_id() -> Int {
-  1_000_000_000 + int.random(1_000_000_000)
+  1_000_000_000 + unique_id()
 }
 
 pub fn new(owner: Int) -> Guild {
@@ -253,10 +265,18 @@ pub fn sync(handle: Handle) -> Nil {
 
 pub fn stop(found: Guild) -> Nil {
   let reply = process.new_subject()
-  let _ =
-    manager.send_local(guild_id(found), shard.StopGuild(guild_id(found), reply))
-  let _ = process.receive(reply, 5000)
-  Nil
+  let message = shard.StopGuild(guild_id(found), reply)
+  let sent =
+    wait.until(5000, fn() {
+      manager.send_local(guild_id(found), message) == Ok(Nil)
+    })
+  case sent {
+    True -> {
+      let _ = process.receive(reply, 5000)
+      Nil
+    }
+    False -> Nil
+  }
 }
 
 pub fn slow(seconds: Int, body: fn() -> Nil) -> #(atom.Atom, Int, fn() -> Nil) {

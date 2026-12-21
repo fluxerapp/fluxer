@@ -184,8 +184,12 @@ pub fn calls_of(api: FakeApi, kind: String) -> List(guild_api.Call) {
   guild_api.calls(api) |> list.filter(fn(call) { call.kind == kind })
 }
 
-pub fn flip_calls(api: FakeApi) -> Int {
-  list.length(calls_of(api, "guild_thread_flip_data"))
+pub fn flip_calls(api: FakeApi, found: fixture.Guild) -> Int {
+  let guild = int.to_string(found.id)
+  calls_of(api, "guild_thread_flip_data")
+  |> list.count(fn(call) {
+    decode.run(call.body, decode.at(["guild_id"], decode.string)) == Ok(guild)
+  })
 }
 
 pub fn subscribe(

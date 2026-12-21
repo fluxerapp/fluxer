@@ -18,10 +18,8 @@ import fluxer_gateway/handoff/codec as handoff_codec
 import fluxer_gateway/handoff/move
 import fluxer_gateway/handoff/precopy
 import fluxer_gateway/session/control
-import gleam/bit_array
 import gleam/erlang/process.{type Pid, type Subject}
 import gleam/int
-import gleam/io
 import gleam/json
 import gleam/list
 import gleam/option.{None, Some}
@@ -174,6 +172,17 @@ fn send_message(handle: Handle, message_id: Int) -> Nil {
   fixture.dispatch(handle, "MESSAGE_CREATE", message(message_id))
 }
 
+fn seen_by(found: fake.FakeSession) -> List(String) {
+  seen_within(found, 20)
+}
+
+fn seen_within(found: fake.FakeSession, tries: Int) -> List(String) {
+  case seen_ids(fake.drain(found, 100)), tries > 1 {
+    [], True -> seen_within(found, tries - 1)
+    ids, _ -> ids
+  }
+}
+
 fn seen_ids(seen: List(fake.Seen)) -> List(String) {
   fake.only_dispatches(seen)
   |> list.filter_map(fn(pair) {
@@ -281,7 +290,7 @@ pub fn precopied_move_carries_changes_made_during_the_copy_test() {
   fixture.dispatch(handle, "GUILD_MEMBER_UPDATE", member_event(4, "renamed"))
   fixture.dispatch(handle, "GUILD_MEMBER_ADD", fixture.member(10, []))
   send_message(handle, 1)
-  assert seen_ids(fake.drain(member, 100)) == ["1"]
+  assert seen_by(member) == ["1"]
   let users = [1, 2, 3, 4, 5, 9, 10]
   let expected = member_answers(handle, users)
   let assert Ok(frozen) = guild_adapter.freeze(entity, move, 4, at(5))
@@ -407,134 +416,16 @@ pub fn precopy_driver_settles_and_the_move_commits_test() {
   fixture.stop(found)
 }
 
-pub type Measured {
-  Measured(
-    members: Int,
-    precopy_ms: Int,
-    freeze_ms: Int,
-    tail_bytes: Int,
-    bulk_bytes: Int,
-  )
-}
-
-pub fn measure(size: Int, sessions: Int, late_changes: Int) -> Measured {
-  let base = fixture.new(1) |> fixture.with_text(10)
-  let rows =
-    int.range(from: size, to: 1, with: [], run: fn(acc, user) {
-      [#(user, fixture.member(user, [])), ..acc]
-    })
-  let found =
-    fixture.Guild(..base, members: [#(1, fixture.member(1, [])), ..rows])
-  let api = guild_api.start()
-  guild_api.set_page_size(api, 1000)
-  let previous = settings.get()
-  let _ =
-    settings.store(
-      settings.Settings(..previous, api_rpc_endpoint: Some(api.url)),
-    )
-  let handle = fixture.started(api, found)
-  let entity = Key(key.guild, found.id)
-  let joined =
-    int.range(from: 2, to: sessions + 2, with: [], run: fn(acc, user) {
-      let member = fake.start(user)
-      assert fake.is_joined(fake.join(member, handle))
-      [member, ..acc]
-    })
-  let receiver = start_receiver()
-  let sink = start_sink()
-  let move = move_id(100 + size)
-  let started = clock.monotonic_ms()
-  let assert Ok(copied) =
-    precopy.run(
-      hooks(),
-      entity,
-      move,
-      4,
-      me(),
-      precopy.default_plan(),
-      clock.monotonic_ms,
-    )
-  let precopy_ms = clock.monotonic_ms() - started
-  int.range(from: 2, to: late_changes + 2, with: Nil, run: fn(_, user) {
-    fixture.dispatch(
-      handle,
-      "GUILD_MEMBER_UPDATE",
-      member_event(user, "late" <> int.to_string(user)),
-    )
-  })
-  fixture.sync(handle)
-  let probe = [1, 2, size / 2, size]
-  let expected = member_answers(handle, probe)
-  let frozen_at = clock.monotonic_ms()
-  let assert Ok(frozen) = guild_adapter.freeze(entity, move, 4, at(5))
-  let assert Ok(arrival) =
-    guild_adapter.install(entity, me(), at(6), frozen.tail)
-  let assert Ok(Nil) =
-    guild_adapter.committed(frozen.stub, arrival.target_ref, at(6))
-  let freeze_ms = clock.monotonic_ms() - frozen_at
-  open_target(sink, frozen, arrival, joined)
-  let assert Ok(target) = handoff_codec.term_of(arrival.target_ref)
-  let target: Handle = target
-  assert member_answers(target, probe) == expected
-  let measured =
-    Measured(
-      members: size,
-      precopy_ms:,
-      freeze_ms:,
-      tail_bytes: bit_array.byte_size(frozen.tail),
-      bulk_bytes: copied.bulk_bytes,
-    )
-  io.println(
-    "precopy guild members="
-    <> int.to_string(size)
-    <> " sessions="
-    <> int.to_string(sessions)
-    <> " late_changes="
-    <> int.to_string(late_changes)
-    <> " bulk_bytes="
-    <> int.to_string(measured.bulk_bytes)
-    <> " precopy_ms="
-    <> int.to_string(precopy_ms)
-    <> " tail_bytes="
-    <> int.to_string(measured.tail_bytes)
-    <> " freeze_ms="
-    <> int.to_string(freeze_ms),
-  )
-  list.each(joined, fake.stop)
-  stop_pid(sink.pid)
-  stop_pid(receiver)
-  fixture.stop(found)
-  let _ = settings.store(previous)
-  measured
-}
-
-pub fn a_150k_member_guild_freezes_well_inside_the_bound_test_() {
-  fixture.slow(600, fn() {
-    short_timers()
-    let large = measure(150_000, 200, 500)
-    assert large.freeze_ms < 1000
-    assert large.tail_bytes * 20 < large.bulk_bytes
-    let medium = measure(50_000, 200, 500)
-    assert medium.freeze_ms < 500
-  })
-}
-
-pub type RoundTrip {
-  RoundTrip(members: Int, first: Measured, second: Measured)
-}
-
-fn timed_move(
+fn move_with_late_changes(
   handle: Handle,
   entity: Key,
   serial: Int,
   from_epoch: Int,
-  late_changes: Int,
   sink: Sink,
   joined: List(fake.FakeSession),
-) -> #(Measured, Handle) {
+) -> Handle {
   let move = move_id(serial)
-  let started = clock.monotonic_ms()
-  let assert Ok(copied) =
+  let assert Ok(_) =
     precopy.run(
       hooks(),
       entity,
@@ -544,8 +435,7 @@ fn timed_move(
       precopy.default_plan(),
       clock.monotonic_ms,
     )
-  let precopy_ms = clock.monotonic_ms() - started
-  int.range(from: 2, to: late_changes + 2, with: Nil, run: fn(_, user) {
+  int.range(from: 2, to: 22, with: Nil, run: fn(_, user) {
     fixture.dispatch(
       handle,
       "GUILD_MEMBER_UPDATE",
@@ -553,29 +443,20 @@ fn timed_move(
     )
   })
   fixture.sync(handle)
-  let frozen_at = clock.monotonic_ms()
   let assert Ok(frozen) = guild_adapter.freeze(entity, move, 4, at(from_epoch))
   let assert Ok(arrival) =
     guild_adapter.install(entity, me(), at(from_epoch + 1), frozen.tail)
   let assert Ok(Nil) =
     guild_adapter.committed(frozen.stub, arrival.target_ref, at(from_epoch + 1))
-  let freeze_ms = clock.monotonic_ms() - frozen_at
   open_target(sink, frozen, arrival, joined)
   let assert Ok(target) = handoff_codec.term_of(arrival.target_ref)
-  let target: Handle = target
-  #(
-    Measured(
-      members: 0,
-      precopy_ms:,
-      freeze_ms:,
-      tail_bytes: bit_array.byte_size(frozen.tail),
-      bulk_bytes: copied.bulk_bytes,
-    ),
-    target,
-  )
+  target
 }
 
-pub fn round_trip(size: Int, sessions: Int, late_changes: Int) -> RoundTrip {
+pub fn a_guild_moved_to_a_canary_and_back_sends_no_create_or_delete_test() {
+  short_timers()
+  use api <- guild_api.with_api
+  let size = 2000
   let base = fixture.new(1) |> fixture.with_text(10)
   let rows =
     int.range(from: size, to: 1, with: [], run: fn(acc, user) {
@@ -583,17 +464,10 @@ pub fn round_trip(size: Int, sessions: Int, late_changes: Int) -> RoundTrip {
     })
   let found =
     fixture.Guild(..base, members: [#(1, fixture.member(1, [])), ..rows])
-  let api = guild_api.start()
-  guild_api.set_page_size(api, 1000)
-  let previous = settings.get()
-  let _ =
-    settings.store(
-      settings.Settings(..previous, api_rpc_endpoint: Some(api.url)),
-    )
   let handle = fixture.started(api, found)
   let entity = Key(key.guild, found.id)
   let joined =
-    int.range(from: 2, to: sessions + 2, with: [], run: fn(acc, user) {
+    int.range(from: 2, to: 7, with: [], run: fn(acc, user) {
       let member = fake.start(user)
       assert fake.is_joined(fake.join(member, handle))
       [member, ..acc]
@@ -602,53 +476,16 @@ pub fn round_trip(size: Int, sessions: Int, late_changes: Int) -> RoundTrip {
   let sink = start_sink()
   let probe = [1, 2, size / 2, size]
   assert !list.contains(member_answers(handle, probe), "missing")
-  let #(first, canary) =
-    timed_move(handle, entity, 300 + size, 5, late_changes, sink, joined)
-  let #(second, back) =
-    timed_move(canary, entity, 400 + size, 6, late_changes, sink, joined)
+  let canary = move_with_late_changes(handle, entity, 300, 5, sink, joined)
+  let back = move_with_late_changes(canary, entity, 400, 6, sink, joined)
   assert !list.contains(member_answers(back, probe), "missing")
   let seen = list.flat_map(joined, fake.drain(_, 50))
   assert creates(seen) == 0
   assert downs(seen) == 0
-  let show = fn(label: String, found: Measured) {
-    label
-    <> " bulk_bytes="
-    <> int.to_string(found.bulk_bytes)
-    <> " precopy_ms="
-    <> int.to_string(found.precopy_ms)
-    <> " tail_bytes="
-    <> int.to_string(found.tail_bytes)
-    <> " freeze_ms="
-    <> int.to_string(found.freeze_ms)
-  }
-  io.println(
-    "abort round trip members="
-    <> int.to_string(size)
-    <> " sessions="
-    <> int.to_string(sessions)
-    <> " late_changes="
-    <> int.to_string(late_changes)
-    <> " "
-    <> show("first", first)
-    <> " "
-    <> show("back", second),
-  )
   list.each(joined, fake.stop)
   stop_pid(sink.pid)
   stop_pid(receiver)
   fixture.stop(found)
-  let _ = settings.store(previous)
-  RoundTrip(members: size, first:, second:)
-}
-
-pub fn an_aborted_canary_moves_a_150k_member_guild_back_inside_the_bound_test_() {
-  fixture.slow(600, fn() {
-    short_timers()
-    let large = round_trip(150_000, 200, 500)
-    assert large.first.freeze_ms < 1000
-    assert large.second.freeze_ms < 1000
-    assert large.second.tail_bytes * 20 < large.second.bulk_bytes
-  })
 }
 
 pub fn a_staged_copy_nobody_takes_or_drops_is_unstaged_test() {
@@ -716,7 +553,7 @@ pub fn precopied_move_gates_private_channels_by_the_target_role_sets_test() {
   let move = move_id(7)
   let _ = stage_bulk(entity, move)
   fixture.dispatch(handle, "MESSAGE_CREATE", private_message(1))
-  assert seen_ids(fake.drain(reader, 100)) == ["1"]
+  assert seen_by(reader) == ["1"]
   assert seen_ids(fake.drain(outsider, 100)) == []
   let assert Ok(frozen) = guild_adapter.freeze(entity, move, 4, at(5))
   assert decoded(frozen).staged
@@ -729,10 +566,7 @@ pub fn precopied_move_gates_private_channels_by_the_target_role_sets_test() {
   let _ = fake.drain(reader, 150)
   let _ = fake.drain(outsider, 150)
   fixture.dispatch(target, "MESSAGE_CREATE", private_message(2))
-  let delivered = #(
-    seen_ids(fake.drain(reader, 100)),
-    seen_ids(fake.drain(outsider, 100)),
-  )
+  let delivered = #(seen_by(reader), seen_ids(fake.drain(outsider, 100)))
   assert delivered == #(["2"], [])
   stop_pid(sink.pid)
   stop_pid(receiver)

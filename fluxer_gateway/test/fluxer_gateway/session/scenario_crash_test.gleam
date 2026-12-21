@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import fluxer_gateway/config/settings
 import fluxer_gateway/core/guild
 import fluxer_gateway/core/session.{GuildDown}
 import fluxer_gateway/presence/client
@@ -12,6 +13,7 @@ import gleam/json
 import gleam/option.{Some}
 import gleam/result
 import gleeunit/should
+import support/isolation
 import support/session_fake_guild as fake_guild
 import support/session_harness.{Frame} as h
 
@@ -93,7 +95,20 @@ pub fn guild_down_notice_relinks_quietly_test() {
   fake_guild.crash(fake)
 }
 
+fn short_ready_deadline() -> Nil {
+  isolation.set_durations(fn(d) {
+    settings.Durations(
+      ..d,
+      session: settings.SessionDurations(
+        ..d.session,
+        server_ready_deadline_ms: 500,
+      ),
+    )
+  })
+}
+
 pub fn silent_guild_does_not_hold_ready_past_deadline_test() {
+  short_ready_deadline()
   let guild = h.unique_user()
   let fake = fake_guild.start(guild, fake_guild.Hold)
   use <- h.with_api(
@@ -101,7 +116,7 @@ pub fn silent_guild_does_not_hold_ready_past_deadline_test() {
   )
   let socket = h.fake_socket()
   let assert Ok(ref) = h.start_session(h.identify("tok-g3"), socket)
-  let assert Ok(Frame(_, "READY", ready)) = h.await_event(socket, "READY", 9000)
+  let assert Ok(Frame(_, "READY", ready)) = h.await_event(socket, "READY", 4000)
   decode.run(
     ready,
     decode.at(["guilds"], decode.list(decode.at(["unavailable"], decode.bool))),
@@ -112,6 +127,7 @@ pub fn silent_guild_does_not_hold_ready_past_deadline_test() {
 }
 
 pub fn guild_crash_during_join_still_reaches_ready_test() {
+  short_ready_deadline()
   let guild = h.unique_user()
   let fake = fake_guild.start(guild, fake_guild.Hold)
   use <- h.with_api(
@@ -122,7 +138,7 @@ pub fn guild_crash_during_join_still_reaches_ready_test() {
   let assert Ok(_) = fake_guild.joins(fake, 2000)
   fake_guild.crash(fake)
   let back = fake_guild.start(guild, fake_guild.Accept)
-  let assert Ok(Frame(_, "READY", ready)) = h.await_event(socket, "READY", 9000)
+  let assert Ok(Frame(_, "READY", ready)) = h.await_event(socket, "READY", 4000)
   decode.run(
     ready,
     decode.at(["guilds"], decode.list(decode.at(["id"], decode.string))),

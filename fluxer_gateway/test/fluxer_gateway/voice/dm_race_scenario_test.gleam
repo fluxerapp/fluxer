@@ -274,7 +274,7 @@ pub fn dm_reissue_held_by_a_frozen_call_is_delivered_after_thaw_test() {
   assert api.await_held(stub, "voice_get_token", 1)
   let assert Ok(_) = call_server.export(call, 2000)
   assert api.release_token(stub)
-  let _ = api.eventually(fn() { False })
+  api.settle()
   assert list.length(server_updates(one)) + list.length(server_updates(two))
     == 2
   call_server.thaw(call)

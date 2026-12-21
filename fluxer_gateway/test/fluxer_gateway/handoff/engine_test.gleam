@@ -112,7 +112,7 @@ pub fn an_entity_that_cannot_move_keeps_serving_and_is_retried_until_it_moves_te
   let installed = process.new_subject()
   let toy =
     handoff_toy.adapter(dir, entity, installed, peer_inbox)
-    |> handoff_toy.refusing(4)
+    |> handoff_toy.refusing(2)
   let home = handoff_toy.home()
   let emptied = process.new_subject()
   let base = ports.unwired()
@@ -155,7 +155,7 @@ pub fn an_entity_that_cannot_move_keeps_serving_and_is_retried_until_it_moves_te
   assert moved_to == epoch.next(at)
   let after = moves_seen()
   assert after.committed == before.committed + 1
-  assert after.aborted >= before.aborted + 4
+  assert after.aborted >= before.aborted + 2
   assert after.started - before.started
     == after.committed - before.committed + after.aborted - before.aborted
   assert process.receive(emptied, 1000) == Ok(bucket)

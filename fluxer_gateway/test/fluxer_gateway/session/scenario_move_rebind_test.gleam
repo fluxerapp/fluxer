@@ -58,7 +58,7 @@ fn delivered(sock: move.Sock, event: String, total: Int) -> Bool {
 }
 
 pub fn a_moved_session_keeps_its_guild_and_loses_no_event_test_() {
-  use <- fixture.slow(90)
+  use <- fixture.slow(30)
   let user = h.unique_user()
   let found = move.guild(user)
   use <- h.with_api(move.responder(user, [found]))
@@ -110,7 +110,7 @@ pub fn a_moved_session_keeps_its_guild_and_loses_no_event_test_() {
 }
 
 pub fn a_session_moved_twice_under_traffic_keeps_every_guild_test_() {
-  use <- fixture.slow(90)
+  use <- fixture.slow(30)
   let user = h.unique_user()
   let first = move.guild(user)
   let second = move.guild(user)
@@ -160,7 +160,7 @@ fn slow_guild(user: Int, found: fixture.Guild, delay_ms: Int) -> h.Responder {
 }
 
 pub fn a_session_moved_before_ready_still_sends_one_ready_on_the_same_socket_test_() {
-  use <- fixture.slow(60)
+  use <- fixture.slow(30)
   let user = h.unique_user()
   let found = move.guild(user)
   use <- h.with_api(slow_guild(user, found, 2000))

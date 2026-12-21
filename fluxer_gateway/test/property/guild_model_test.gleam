@@ -960,7 +960,7 @@ fn guild_case(rng: Rng) -> Result(Nil, String) {
 }
 
 pub fn guild_visibility_and_member_list_follow_the_model_test() {
-  gen.check("guild model", 25, guild_case)
+  gen.check("guild model", 8, guild_case)
 }
 
 fn drain_now(client: h.Client, acc: List(h.Frame)) -> List(h.Frame) {

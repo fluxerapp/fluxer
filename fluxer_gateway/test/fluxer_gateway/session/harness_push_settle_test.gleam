@@ -12,7 +12,7 @@ import support/session_harness as h
 
 fn slow_user_lookups(kind: String, body: Dynamic) -> h.Reply {
   case string.starts_with(kind, "get_user") {
-    True -> process.sleep(500)
+    True -> process.sleep(100)
     False -> Nil
   }
   h.empty_ok(kind, body)

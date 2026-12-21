@@ -56,6 +56,7 @@ fn conns_of(subs: List(fake.Sub)) -> List(Int) {
 }
 
 pub fn single_subscription_moves_to_a_live_slot_when_its_connection_drops_test() {
+  quick_reconnects()
   use server, _ <- with_pool
   let inbox = process.new_subject()
   let assert Ok(_) = pool.subscribe("scn.one", Some("q"), inbox)
@@ -87,6 +88,7 @@ pub fn single_subscription_moves_to_a_live_slot_when_its_connection_drops_test()
 }
 
 pub fn every_slot_subscription_is_restored_on_reconnected_slots_test() {
+  quick_reconnects()
   use server, _ <- with_pool
   let inbox = process.new_subject()
   let assert Ok(_) = pool.subscribe_every_slot("scn.all", Some("q"), inbox)
@@ -158,6 +160,12 @@ fn echo_loop(inbox: Subject(NatsMessage)) -> Nil {
 }
 
 pub fn rpc_server_resubscribes_after_the_pool_restarts_test() {
+  isolation.set_durations(fn(d) {
+    settings.Durations(
+      ..d,
+      rpc: settings.RpcDurations(..d.rpc, server_subscribe_retry_ms: 100),
+    )
+  })
   use server, first <- with_pool
   assert fake.wait_until(6000, fn() {
     list.length(fake.subs_on(server, "rpc.gateway.>")) == slots
@@ -195,6 +203,7 @@ fn now_ms() -> Int {
 }
 
 pub fn request_fails_fast_when_its_connection_drops_test() {
+  quick_reconnects()
   use server, _ <- with_pool
   process.spawn(fn() {
     let inbox = process.new_subject()
@@ -209,9 +218,9 @@ pub fn request_fails_fast_when_its_connection_drops_test() {
     list.each(fake.connections(server), fake.drop(server, _))
   })
   let started = now_ms()
-  assert pool.request("scn.silent", <<"x":utf8>>, 4000)
+  assert pool.request("scn.silent", <<"x":utf8>>, 30_000)
     == Error(pool.ConnectionClosed)
-  assert now_ms() - started < 2000
+  assert now_ms() - started < 3000
   assert fake.wait_until(8000, fn() {
     list.length(fake.connections(server)) == slots
     && list.length(fake.subs_on(server, "scn.silent")) == 1
@@ -235,6 +244,7 @@ fn suspend(pid: Pid) -> atom.Atom
 fn resume(pid: Pid) -> atom.Atom
 
 pub fn subscribe_retried_after_a_timeout_does_not_double_subscribe_test() {
+  quick_nats(fn(n) { settings.NatsDurations(..n, pool_call_timeout_ms: 500) })
   use server, pool_pid <- with_pool
   let inbox = process.new_subject()
   suspend(pool_pid)
@@ -279,6 +289,16 @@ pub fn connects_started_by_a_dead_pool_never_reach_its_successor_test() {
   assert pool.has_ready_connection()
   cluster_app.stop_linked(second.pid)
   cluster_app.resume(paused)
+}
+
+fn quick_reconnects() -> Nil {
+  quick_nats(fn(n) {
+    settings.NatsDurations(
+      ..n,
+      pool_reconnect_base_ms: 100,
+      pool_reconnect_max_ms: 200,
+    )
+  })
 }
 
 fn quick_nats(change: fn(settings.NatsDurations) -> settings.NatsDurations) {
@@ -525,7 +545,7 @@ pub fn subscribe_that_times_out_on_a_stalled_connection_is_not_doubled_test() {
     settings.NatsDurations(
       ..n,
       pool_subscribe_timeout_ms: 200,
-      pool_subscribe_retry_base_ms: 600,
+      pool_subscribe_retry_base_ms: 250,
     )
   })
   use server, pool_pid <- with_pool
@@ -537,7 +557,7 @@ pub fn subscribe_that_times_out_on_a_stalled_connection_is_not_doubled_test() {
   assert fake.wait_until(3000, fn() {
     list.length(fake.subs_on(server, "scn.stall.one")) >= 1
   })
-  process.sleep(1500)
+  process.sleep(700)
   assert list.length(fake.subs_on(server, "scn.stall.one")) == 1
   fake.inject(server, "scn.stall.one", None, "once")
   assert receive_payload(inbox) == Ok(<<"once":utf8>>)

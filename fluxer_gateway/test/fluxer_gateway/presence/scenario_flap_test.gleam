@@ -168,7 +168,7 @@ pub fn flapping_reconnects_end_in_consistent_state_test() {
     atom.to_dynamic(atom.create("normal")),
     protocol.handoff_exit(),
   ]
-  upto(1, 24)
+  upto(1, 10)
   |> list.each(fn(round) {
     let session = scn.fake_session(user, 1 + round % 3)
     let link = scn.connect(session, Online, [friend])

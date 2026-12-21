@@ -66,7 +66,7 @@ pub fn a_hand_off_during_a_load_refetches_on_the_target_and_drops_the_old_answer
     ),
   )
   let handle = kit.started(api, found)
-  assert wait.until(2000, fn() { kit.flip_calls(api) == 1 })
+  assert wait.until(2000, fn() { kit.flip_calls(api, found) == 1 })
   kit.serve(
     api,
     0,
@@ -79,11 +79,11 @@ pub fn a_hand_off_during_a_load_refetches_on_the_target_and_drops_the_old_answer
     ),
   )
   let target = hand_over(api, found, handle)
-  assert wait.until(2000, fn() { kit.flip_calls(api) == 2 })
+  assert wait.until(2000, fn() { kit.flip_calls(api, found) == 2 })
   process.sleep(1500)
   fixture.sync(target)
   assert joined_threads(target) == ["100", "110"]
-  assert kit.flip_calls(api) == 2
+  assert kit.flip_calls(api, found) == 2
   fixture.stop(found)
 }
 
@@ -95,14 +95,14 @@ pub fn a_guild_killed_during_a_load_loads_once_after_its_restart_test_() {
   let found = kit.guild()
   kit.serve_standard(api, found, 800)
   let handle = kit.started(api, found)
-  assert wait.until(2000, fn() { kit.flip_calls(api) == 1 })
+  assert wait.until(2000, fn() { kit.flip_calls(api, found) == 1 })
   process.kill(handle.pid)
   let again = kit.started(api, found)
   assert again.pid != handle.pid
-  assert wait.until(2000, fn() { kit.flip_calls(api) == 2 })
+  assert wait.until(2000, fn() { kit.flip_calls(api, found) == 2 })
   process.sleep(1500)
   fixture.sync(again)
-  assert kit.flip_calls(api) == 2
+  assert kit.flip_calls(api, found) == 2
   assert metrics.held() == before + 3
   assert joined_threads(again) == ["100"]
   fixture.stop(found)

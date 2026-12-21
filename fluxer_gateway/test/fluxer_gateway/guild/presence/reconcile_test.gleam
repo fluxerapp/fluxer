@@ -11,7 +11,6 @@ import fluxer_gateway/presence/route
 import gleam/dynamic.{type Dynamic}
 import gleam/erlang/atom.{type Atom}
 import gleam/erlang/process.{type Pid, type Subject}
-import gleam/int
 import gleam/option.{None, Some}
 import support/guild_api
 import support/guild_fixture as fixture
@@ -65,10 +64,10 @@ fn without_presence_owner(run: fn() -> a) -> a {
 
 pub fn an_unroutable_presence_owner_keeps_a_connected_member_online_test() {
   use api <- guild_api.with_api
-  let user = 2_000_000_000 + int.random(1_000_000_000)
+  let user = 2_000_000_000 + fixture.unique_id()
   let found =
     fixture.new(1) |> fixture.with_text(10) |> fixture.with_member(user, [])
-  let device = scn.fake_session(user, int.random(1_000_000_000))
+  let device = scn.fake_session(user, fixture.unique_id())
   let _link = scn.connect(device, Dnd, [])
   scn.sync(user)
   let handle = fixture.started(api, found)

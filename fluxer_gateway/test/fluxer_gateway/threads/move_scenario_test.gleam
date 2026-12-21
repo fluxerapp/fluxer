@@ -21,6 +21,7 @@ import support/guild_api.{type FakeApi}
 import support/guild_fixture as fixture
 import support/guild_session as fake
 import support/isolation
+import support/wait
 
 type Sink {
   Sink(pid: Pid, seen: Subject(move.Command))
@@ -31,22 +32,12 @@ fn start_sink() -> Sink {
   let ready = process.new_subject()
   let pid =
     process.spawn_unlinked(fn() {
-      claim_engine_name()
+      wait.register_self(move.engine_name())
       process.send(ready, Nil)
       sink_loop(process.named_subject(move.engine_name()), seen)
     })
   let assert Ok(Nil) = process.receive(ready, 1000)
   Sink(pid:, seen:)
-}
-
-fn claim_engine_name() -> Nil {
-  case process.register(process.self(), move.engine_name()) {
-    Ok(Nil) -> Nil
-    Error(Nil) -> {
-      process.sleep(5)
-      claim_engine_name()
-    }
-  }
 }
 
 fn sink_loop(inbox: Subject(move.Command), seen: Subject(move.Command)) -> Nil {
@@ -170,6 +161,7 @@ fn finish(
 }
 
 fn message_ids(found: fake.FakeSession, channel: Int) -> List(String) {
+  use <- arrived
   fake.dispatches(found, 150)
   |> kit.named("MESSAGE_CREATE")
   |> list.filter(fn(payload) {
@@ -181,9 +173,21 @@ fn message_ids(found: fake.FakeSession, channel: Int) -> List(String) {
 }
 
 fn thread_lists(found: fake.FakeSession) -> List(List(String)) {
+  use <- arrived
   fake.dispatches(found, 150)
   |> kit.named("THREAD_MEMBER_LIST_UPDATE")
   |> list.map(kit.list_user_ids)
+}
+
+fn arrived(collect: fn() -> List(a)) -> List(a) {
+  arrived_within(collect, 13)
+}
+
+fn arrived_within(collect: fn() -> List(a), tries: Int) -> List(a) {
+  case collect(), tries > 1 {
+    [], True -> arrived_within(collect, tries - 1)
+    found, _ -> found
+  }
 }
 
 fn watching(handle: Handle) -> fake.FakeSession {
