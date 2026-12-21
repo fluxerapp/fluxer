@@ -1227,6 +1227,7 @@ export class EnforcementDecisionService {
 			try {
 				await this.deps.adminReportService.resolveReport(report.reportId, {
 					adminUserId: actor.adminUserId,
+					acls: actor.acls,
 					publicComment: null,
 					auditLogReason: internalNote,
 					notifyReporter: true,

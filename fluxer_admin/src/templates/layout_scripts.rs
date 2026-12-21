@@ -658,6 +658,13 @@ pub const HTMX_FLASH_SCRIPT: &str = r#"
 			refreshAfterSuccess(event.detail, serverToast.level);
 			return;
 		}
+		var elt = (event.detail.requestConfig && event.detail.requestConfig.elt) || mutationElement(event.detail);
+		var form = elt && elt.closest ? elt.closest('form') : null;
+		if (form && form.dataset.adminToast === 'false' && event.detail.successful && !isLoginResponse(xhr)) {
+			hideToast();
+			markToastHandled(event.detail);
+			return;
+		}
 		var failed = !event.detail.successful || (xhr && xhr.status >= 400) || isLoginResponse(xhr);
 		showToast(failed ? 'error' : 'success', isLoginResponse(xhr) ? 'Session expired. Sign in again.' : failed ? 'Action failed.' : 'Done.');
 		markToastHandled(event.detail);

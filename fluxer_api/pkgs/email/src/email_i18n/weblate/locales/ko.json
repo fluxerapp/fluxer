@@ -38,12 +38,12 @@
 		"about": "{target, select, message_community {{reportedAt, date, long}에 \"{communityName}\"의 #{channelName}에 있는 메시지를 신고하셨습니다.} message_dm {{reportedAt, date, long}에 DM에서 메시지를 신고하셨습니다.} message {{reportedAt, date, long}에 메시지를 신고하셨습니다.} user {{reportedAt, date, long}에 \"{username}\" 계정을 신고하셨습니다.} community {{reportedAt, date, long}에 \"{communityName}\" 커뮤니티를 신고하셨습니다.} other {{reportedAt, date, long}에 신고를 보내 주셨습니다.}}",
 		"comment_label": "팀에서 남긴 메모",
 		"footer_reason": "{product_name}에 디지털 서비스법 신고를 제출하셔서 이 이메일을 받으셨습니다.",
-		"intro": "{outcome, select, removed {규칙을 위반해서 삭제했습니다.} restricted {해당 계정이 규칙을 위반해서 조치를 취했습니다. 모두의 개인정보를 보호하기 위해 어떤 조치인지는 알려 드리지 않습니다.} action_taken {규칙을 위반해서 조치를 취했습니다. 모두의 개인정보를 보호하기 위해 어떤 조치인지는 알려 드리지 않습니다.} no_violation {{concern, select, self_harm {그분을 걱정해 주셔서 감사합니다. 저희 팀이 검토했습니다. 기분이 가라앉거나 안전하지 않다고 느끼는 것에 대해 이야기하는 건 규칙 위반이 아니라서 아무것도 삭제하지 않았지만, 당사자에게 지원 정보를 보내 드릴 수도 있습니다. 누가 신고했는지는 절대 알리지 않습니다. 누군가 당장 위험한 상황이라고 생각되면 지역 긴급 전화번호로 연락해 주세요.} other {저희 팀이 검토한 결과 규칙에 어긋나지 않아서 조치를 취하지 않았습니다. 그래도 신고를 계기로 당사자에게 지원 정보를 보내는 등 다른 조치로 이어질 수 있습니다. 누가 신고했는지는 절대 알리지 않습니다.}}} other {신고를 종료했습니다.}}",
+		"intro": "{outcome, select, removed {규칙을 위반해서 삭제했습니다.} restricted {해당 계정이 규칙을 위반해서 조치를 취했습니다. 모두의 개인정보를 보호하기 위해 어떤 조치인지는 알려 드리지 않습니다.} action_taken {규칙을 위반해서 조치를 취했습니다. 모두의 개인정보를 보호하기 위해 어떤 조치인지는 알려 드리지 않습니다.} no_violation {{concern, select, self_harm {그분을 걱정해 주셔서 감사합니다. 저희 팀이 검토했습니다. 기분이 가라앉거나 안전하지 않다고 느끼는 것에 대해 이야기하는 건 규칙 위반이 아니라서 아무것도 삭제하지 않았지만, 당사자에게 지원 정보를 보내 드릴 수도 있습니다. 누가 신고했는지는 절대 알리지 않습니다. 누군가 당장 위험한 상황이라고 생각되면 지역 긴급 전화번호로 연락해 주세요.} other {저희 팀이 검토한 결과 규칙에 어긋나지 않아서 조치를 취하지 않았습니다. 그래도 신고를 계기로 당사자에게 지원 정보를 보내는 등 다른 조치로 이어질 수 있습니다. 누가 신고했는지는 절대 알리지 않습니다.}}} support_offered {{concern, select, self_harm {그분을 걱정해 주셔서 감사합니다. 저희 팀이 당사자에게 지원 정보를 보내 드렸습니다. 아무것도 삭제하지 않았습니다. 누가 신고했는지는 절대 알리지 않습니다. 누군가 당장 위험한 상황이라고 생각되면 지역 긴급 전화번호로 연락해 주세요.} other {저희 팀이 당사자에게 지원 정보를 보내 드렸습니다. 아무것도 삭제하지 않았습니다. 누가 신고했는지는 절대 알리지 않습니다.}}} other {신고를 종료했습니다.}}",
 		"note": "{reply, select, yes {결과에 동의하지 않으시면 60일 이내에 이 이메일에 회신해 주세요.} other {{appeals_email, select, null {} other {결과에 동의하지 않으시면 60일 이내에 신고 ID를 적어 <mail>{appeals_email}</mail>로 이메일을 보내 주세요.}}}}{appeals_email, select, null {} other { EU에서는 인증된 <dsa>재판 외 분쟁 해결 기관</dsa>을 이용하거나 거주하는 국가의 디지털 서비스 조정관에게 민원을 제기할 수도 있습니다.}}",
 		"report_label": "신고 ID",
 		"signoff": "{product_name} 팀 드림",
 		"subject": "{product_name} 신고를 검토했습니다",
-		"thanks": "{outcome, select, removed {신고해 주셔서 감사합니다. 이런 신고 덕분에 {product_name}을(를) 모두에게 안전하게 지킬 수 있습니다.} restricted {신고해 주셔서 감사합니다. 이런 신고 덕분에 {product_name}을(를) 모두에게 안전하게 지킬 수 있습니다.} action_taken {신고해 주셔서 감사합니다. 이런 신고 덕분에 {product_name}을(를) 모두에게 안전하게 지킬 수 있습니다.} other {알려 주셔서 감사합니다. 결과적으로 규칙에 어긋나지 않더라도, 걱정되는 것이 있으면 계속 신고해 주세요.}}"
+		"thanks": "{outcome, select, removed {신고해 주셔서 감사합니다. 이런 신고 덕분에 {product_name}을(를) 모두에게 안전하게 지킬 수 있습니다.} restricted {신고해 주셔서 감사합니다. 이런 신고 덕분에 {product_name}을(를) 모두에게 안전하게 지킬 수 있습니다.} action_taken {신고해 주셔서 감사합니다. 이런 신고 덕분에 {product_name}을(를) 모두에게 안전하게 지킬 수 있습니다.} support_offered {알려 주셔서 감사합니다. 걱정되는 것이 있으면 계속 신고해 주세요.} other {알려 주셔서 감사합니다. 결과적으로 규칙에 어긋나지 않더라도, 걱정되는 것이 있으면 계속 신고해 주세요.}}"
 	},
 	"dsa_report_verification": {
 		"expiry": "이 코드는 {minutes, plural, other {#분}} 후에 만료됩니다.",
@@ -390,12 +390,12 @@
 		"about": "{target, select, message_community {{reportedAt, date, long}에 \"{communityName}\"의 #{channelName}에 있는 메시지를 신고하셨습니다.} message_dm {{reportedAt, date, long}에 DM에서 메시지를 신고하셨습니다.} message {{reportedAt, date, long}에 메시지를 신고하셨습니다.} user {{reportedAt, date, long}에 \"{username}\" 계정을 신고하셨습니다.} community {{reportedAt, date, long}에 \"{communityName}\" 커뮤니티를 신고하셨습니다.} other {{reportedAt, date, long}에 신고를 보내 주셨습니다.}}",
 		"comment_label": "팀에서 남긴 메모",
 		"footer_reason": "{product_name}에 신고를 제출하셔서 이 이메일을 받으셨습니다.",
-		"intro": "{outcome, select, removed {규칙을 위반해서 삭제했습니다.} restricted {해당 계정이 규칙을 위반해서 조치를 취했습니다. 모두의 개인정보를 보호하기 위해 어떤 조치인지는 알려 드리지 않습니다.} action_taken {규칙을 위반해서 조치를 취했습니다. 모두의 개인정보를 보호하기 위해 어떤 조치인지는 알려 드리지 않습니다.} no_violation {{concern, select, self_harm {그분을 걱정해 주셔서 감사합니다. 저희 팀이 검토했습니다. 기분이 가라앉거나 안전하지 않다고 느끼는 것에 대해 이야기하는 건 규칙 위반이 아니라서 아무것도 삭제하지 않았지만, 당사자에게 지원 정보를 보내 드릴 수도 있습니다. 누가 신고했는지는 절대 알리지 않습니다. 누군가 당장 위험한 상황이라고 생각되면 지역 긴급 전화번호로 연락해 주세요.} other {저희 팀이 검토한 결과 규칙에 어긋나지 않아서 조치를 취하지 않았습니다. 그래도 신고를 계기로 당사자에게 지원 정보를 보내는 등 다른 조치로 이어질 수 있습니다. 누가 신고했는지는 절대 알리지 않습니다.}}} other {신고를 종료했습니다.}}",
+		"intro": "{outcome, select, removed {규칙을 위반해서 삭제했습니다.} restricted {해당 계정이 규칙을 위반해서 조치를 취했습니다. 모두의 개인정보를 보호하기 위해 어떤 조치인지는 알려 드리지 않습니다.} action_taken {규칙을 위반해서 조치를 취했습니다. 모두의 개인정보를 보호하기 위해 어떤 조치인지는 알려 드리지 않습니다.} no_violation {{concern, select, self_harm {그분을 걱정해 주셔서 감사합니다. 저희 팀이 검토했습니다. 기분이 가라앉거나 안전하지 않다고 느끼는 것에 대해 이야기하는 건 규칙 위반이 아니라서 아무것도 삭제하지 않았지만, 당사자에게 지원 정보를 보내 드릴 수도 있습니다. 누가 신고했는지는 절대 알리지 않습니다. 누군가 당장 위험한 상황이라고 생각되면 지역 긴급 전화번호로 연락해 주세요.} other {저희 팀이 검토한 결과 규칙에 어긋나지 않아서 조치를 취하지 않았습니다. 그래도 신고를 계기로 당사자에게 지원 정보를 보내는 등 다른 조치로 이어질 수 있습니다. 누가 신고했는지는 절대 알리지 않습니다.}}} support_offered {{concern, select, self_harm {그분을 걱정해 주셔서 감사합니다. 저희 팀이 당사자에게 지원 정보를 보내 드렸습니다. 아무것도 삭제하지 않았습니다. 누가 신고했는지는 절대 알리지 않습니다. 누군가 당장 위험한 상황이라고 생각되면 지역 긴급 전화번호로 연락해 주세요.} other {저희 팀이 당사자에게 지원 정보를 보내 드렸습니다. 아무것도 삭제하지 않았습니다. 누가 신고했는지는 절대 알리지 않습니다.}}} other {신고를 종료했습니다.}}",
 		"note": "{reply, select, yes {결과에 동의하지 않으시면 60일 이내에 이 이메일에 회신해 주세요.} other {{appeals_email, select, null {} other {결과에 동의하지 않으시면 60일 이내에 신고 ID를 적어 <mail>{appeals_email}</mail>로 이메일을 보내 주세요.}}}}{appeals_email, select, null {} other { EU에서는 인증된 <dsa>재판 외 분쟁 해결 기관</dsa>을 이용하거나 거주하는 국가의 디지털 서비스 조정관에게 민원을 제기할 수도 있습니다.}}",
 		"report_label": "신고 ID",
 		"signoff": "{product_name} 팀 드림",
 		"subject": "{product_name} 신고를 검토했습니다",
-		"thanks": "{outcome, select, removed {신고해 주셔서 감사합니다. 이런 신고 덕분에 {product_name}을(를) 모두에게 안전하게 지킬 수 있습니다.} restricted {신고해 주셔서 감사합니다. 이런 신고 덕분에 {product_name}을(를) 모두에게 안전하게 지킬 수 있습니다.} action_taken {신고해 주셔서 감사합니다. 이런 신고 덕분에 {product_name}을(를) 모두에게 안전하게 지킬 수 있습니다.} other {알려 주셔서 감사합니다. 결과적으로 규칙에 어긋나지 않더라도, 걱정되는 것이 있으면 계속 신고해 주세요.}}"
+		"thanks": "{outcome, select, removed {신고해 주셔서 감사합니다. 이런 신고 덕분에 {product_name}을(를) 모두에게 안전하게 지킬 수 있습니다.} restricted {신고해 주셔서 감사합니다. 이런 신고 덕분에 {product_name}을(를) 모두에게 안전하게 지킬 수 있습니다.} action_taken {신고해 주셔서 감사합니다. 이런 신고 덕분에 {product_name}을(를) 모두에게 안전하게 지킬 수 있습니다.} support_offered {알려 주셔서 감사합니다. 걱정되는 것이 있으면 계속 신고해 주세요.} other {알려 주셔서 감사합니다. 결과적으로 규칙에 어긋나지 않더라도, 걱정되는 것이 있으면 계속 신고해 주세요.}}"
 	},
 	"self_deletion_scheduled": {
 		"footer_reason": "{product_name} 계정 삭제를 요청하셨기 때문에 이 이메일을 받으셨습니다.",
@@ -423,5 +423,18 @@
 		"note": "이 코드를 누구와도 공유하지 마세요. {product_name} 직원은 절대 이 코드를 요청하지 않습니다. 계정을 만들려고 하지 않으셨다면 이 이메일을 무시해도 됩니다.\n이 이메일에 답장하지 않으셔도 됩니다.",
 		"signoff": "{product_name} 팀 드림",
 		"subject": "{product_name} 가입 코드"
+	},
+	"support_resources_dm": {
+		"emergency": "지금 당장 위험한 상황이라면 바로 {emergency, select, null {지역 긴급 전화번호} other {{emergency}}}에 전화하세요.",
+		"helpline_line": "**{name}**{phone, select, null {{sms, select, null {} other {: {keyword, select, null {문자 {sms}} other {{sms}번으로 ‘{keyword}’ 문자}}}}} other {: 전화 {phone}{sms, select, null {} other {{keyword, select, null { 또는 문자 {sms}} other { 또는 {sms}번으로 ‘{keyword}’ 문자}}}}}}{open, select, always {, 24시간 운영} null {} other {, {hours}}}. {url}",
+		"helpline_link": "**{name}**: {url}",
+		"helplines_intro": "도움을 받을 수 있는 곳을 알려 드릴게요:",
+		"hours_every_day": "매일 {time}",
+		"hours_join": "{first} 및 {second}",
+		"hours_to_midnight": "{time}부터 자정까지",
+		"intro": "{topic, select, suicide_self_harm {{username}님, 안녕하세요. {reason, select, concern {회원님을 걱정하는 분이 저희에게 안부를 여쭤봐 달라고 부탁하셨어요.} other {잘 지내고 계신지 여쭙고 싶어 연락드려요.}} 지금 많이 힘드시다면, 혼자 견디지 않으셔도 돼요.} mental_health {{username}님, 안녕하세요. {reason, select, concern {회원님을 걱정하는 분이 저희에게 안부를 여쭤봐 달라고 부탁하셨어요.} other {잘 지내고 계신지 여쭙고 싶어 연락드려요.}} 힘든 시간을 보내고 계신다면, 누군가와 이야기하는 것만으로도 도움이 될 수 있어요.} eating_disorders {{username}님, 안녕하세요. {reason, select, concern {회원님을 걱정하는 분이 저희에게 안부를 여쭤봐 달라고 부탁하셨어요.} other {잘 지내고 계신지 여쭙고 싶어 연락드려요.}} 먹는 것이나 자신의 몸에 대한 생각 때문에 지금 힘드시다면, 도와줄 수 있는 사람들이 있어요.} abuse {{username}님, 안녕하세요. {reason, select, concern {회원님을 걱정하는 분이 저희에게 안부를 여쭤봐 달라고 부탁하셨어요.} other {잘 지내고 계신지 여쭙고 싶어 연락드려요.}} 누군가 회원님에게 상처를 주거나 위협을 느끼게 하고 있다면, 그건 회원님의 잘못이 아니에요. 도와줄 수 있는 사람들이 있어요.} child_exploitation {{username}님, 안녕하세요. 도움을 받을 수 있는 곳을 꼭 알려 드리고 싶었어요. 누군가 사진을 보내라고 하거나 원하지 않는 일을 하라고 압박했다면, 그건 회원님의 잘못이 아니에요. 도움을 요청했다고 해서 혼나거나 곤란해지는 일은 없어요.} substance_use {{username}님, 안녕하세요. {reason, select, concern {회원님을 걱정하는 분이 저희에게 안부를 여쭤봐 달라고 부탁하셨어요.} other {잘 지내고 계신지 여쭙고 싶어 연락드려요.}} 술이나 약물을 조절하기 어렵다면, 회원님을 탓하지 않고 도와줄 수 있는 사람들이 있어요.} other {{username}님, 안녕하세요. {reason, select, concern {회원님을 걱정하는 분이 저희에게 안부를 여쭤봐 달라고 부탁하셨어요.} other {잘 지내고 계신지 여쭙고 싶어 연락드려요.}} 지금 많이 힘드시다면, 도와줄 수 있는 사람들이 있어요.}}",
+		"no_reply": "이 메시지에 답장하지 않으셔도 괜찮아요.",
+		"signoff": "{product_name} 팀 드림",
+		"subject": "{product_name} 팀에서 보낸 메시지"
 	}
 }

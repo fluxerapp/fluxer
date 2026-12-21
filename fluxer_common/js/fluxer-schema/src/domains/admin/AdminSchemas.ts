@@ -321,6 +321,7 @@ const ReportItemOutcomeEnum = createNamedStringLiteralUnion(
 		['restricted', 'restricted', 'The reported account was restricted and the content was left up'],
 		['action_taken', 'action_taken', 'Action was taken under the rules, and the reporter is not told which'],
 		['no_violation', 'no_violation', 'The reported content or account does not break the rules and was left as it is'],
+		['support_offered', 'support_offered', 'The team sent the person support resources and left the content as it is'],
 	],
 	'What happened to the reported item',
 );
@@ -338,7 +339,7 @@ export const UpdateReportRequest = z.object({
 		),
 	resolution: ReportResolutionEnum.describe('How the report was resolved'),
 	outcome: ReportItemOutcomeEnum.optional().describe(
-		'What happened to the reported content or account. Required for actioned, where no_violation is refused. Optional for no_violation, where it can only be no_violation. Refused for duplicate. The reporter is told it',
+		'What happened to the reported content or account. Required for actioned, where no_violation and support_offered are refused. Optional for no_violation, where it can be no_violation or support_offered. Refused for duplicate. The reporter is told it',
 	),
 	duplicate_of: SnowflakeType.optional().describe(
 		'The report this one repeats. Required for duplicate and refused otherwise. The reporter is told the outcome of that report, or nothing while it has none',
@@ -2472,6 +2473,11 @@ export const ReportAdminResponseSchema = z.object({
 	resolved_at: z.string().nullable(),
 	resolved_by_admin_id: SnowflakeStringType.nullable(),
 	public_comment: z.string().nullable(),
+	reporter_outcome: ReportItemOutcomeEnum.nullable()
+		.optional()
+		.describe(
+			'What happened to the reported item, as recorded when the report was resolved. Null while the report is open, and for a duplicate of a report that had no outcome yet',
+		),
 	mutual_dm_channel_id: SnowflakeStringType.nullable().optional(),
 	message_context: z.array(ReportMessageContextSchema).optional(),
 	message_responses: z.array(MessageResponseSchema).optional(),

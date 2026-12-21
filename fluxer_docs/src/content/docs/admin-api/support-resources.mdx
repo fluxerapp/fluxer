@@ -1,0 +1,141 @@
+---
+# SPDX-License-Identifier: AGPL-3.0-or-later
+title: Support resources
+description: Admin API routes that build and send a support message with helplines to one account.
+---
+
+import RouteHeader from '@/components/RouteHeader.astro';
+
+A support message is a short system direct message with helplines for the account's country and situation. Staff send it when someone may be at risk. Both routes need `support_resources:send`. The helplines come from a directory in the API code, each entry checked on the service's own site.
+
+## Support topics
+
+| Value | Description |
+| --- | --- |
+| suicide_self_harm | Suicide and self-harm |
+| mental_health | Mental health in general |
+| eating_disorders | Eating disorders |
+| abuse | Abuse and domestic violence |
+| child_exploitation | Sexual exploitation of a young person, for the young person. This never replaces the child safety reporting process |
+| substance_use | Drugs and alcohol |
+
+## Country sources
+
+| Value | Description |
+| --- | --- |
+| last_sign_in_ip | The location of the address the account was last active from |
+| session_ip | The location of the newest signed-in session whose address has one |
+| language | The region of the account language, such as `pt-BR`. `en-US` gives no country |
+| unknown | No country could be worked out |
+| staff | Chosen by the staff member, only in the audit entry |
+
+The address sources need `user:view:ip`. Without it the country comes from the language region only. The response never includes an address. When the country came from an address, audit entries show the country and the helpline ids as `[redacted]` to staff without `user:view:ip`.
+
+## Support helpline object
+
+### Structure
+
+| Field | Type | Description |
+| --- | --- | --- |
+| id | string | Stable ID of the helpline, such as `gb_samaritans` |
+| name | string | The service name in its own language |
+| languages | array[string] | Languages the service works in |
+| phone | ?string | Phone number as the service shows it to local callers |
+| sms | ?object | `number` to text and the `keyword` to send, or null |
+| chat_url | ?string | Web chat address |
+| web_url | string | Website address |
+| open | ?string | `always` when open 24 hours, `scheduled` when open at set times, null for a website |
+| hours | ?string | Opening times in English when `open` is `scheduled` |
+| audience | string | `everyone`, or `young_people` for a line only for young people |
+| fallback | boolean | Whether this is a general crisis line listed because the country has no line for the topic |
+
+## Get support resources
+
+<RouteHeader method="GET" path="/v1/admin/users/{user_id}/support-resources" auditReason />
+
+Works out the account's country, lists the helplines for a topic and builds the message. The country comes from the first source that gives one: the last active address, the newest session address, then the language region. An account under 18, or the `child_exploitation` topic, gets lines for young people first. The age only counts with `user:view:dob`. Other accounts never get lines only for young people. Every list ends with international entries.
+
+### Query parameters
+
+| Field | Type | Description |
+| --- | --- | --- |
+| topic? | string | The [support topic](#support-topics) (default `suicide_self_harm`) |
+| reason? | concern \| check_in | `concern` opens with "Someone was worried about you", `check_in` with "We wanted to check in with you" (default `check_in`) |
+| country? | string | An ISO 3166-1 alpha-2 code to use instead of the detected country, or `unknown` for none |
+| language? | string | The [locale](/topics/locales/) of the message (default the account language, or `en-US`) |
+| helpline_ids? | string | Comma list of helpline IDs to put in the message, empty for none (default every helpline that fits) |
+
+### Response body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| user | object | `id`, `username`, `locale`, `deleted` and `bot` of the account |
+| detected_country | object | The detected `country` code or null, and its [`source`](#country-sources) |
+| country | ?string | The country the helplines are for |
+| topic | string | The [support topic](#support-topics) |
+| reason | string | `concern` or `check_in` |
+| language | string | The locale of `content` |
+| helplines | array[[support helpline](#support-helpline-object) object] | Every helpline that fits, national lines first |
+| selected_helpline_ids | array[string] | The helplines in `content` |
+| listed_countries | array[string] | Countries with national helplines in the directory, sorted |
+| emergency_number | ?string | The emergency number for the country and topic. The message says "your local emergency number" when null |
+| content | string | The message |
+| content_en | ?string | The message in English, or null when `content` is already English |
+| can_send | boolean | Whether the message can be sent |
+| blocked_reason | ?string | `system_dms_hidden`, `user_deleted`, `bot` or `system_user` when the account can't get it, `no_helplines` when no helpline is picked |
+| last_sent_at | ?ISO8601 timestamp | When a support message last went to the account in the last 24 hours |
+| open_reports | ?array[object] | Open reports about the account and its messages that can close as `support_offered`, newest first, at most 25. Reports that can't close as `support_offered` (see [reports](/admin-api/reports/)) are left out. Each has `report_id`, `reason`, `reason_label`, `reported_at` and `wellbeing`, which is true when the reporter was worried about the person. Null without `report:view` or without report search |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | response body | The message was built |
+| 404 | [error response](/admin-api/#error-response) | `UNKNOWN_USER` for an unknown account |
+
+The rate limit is 200 requests per minute, on the `admin:lookup` bucket.
+
+## Send support resources
+
+<RouteHeader method="POST" path="/v1/admin/users/{user_id}/support-resources" auditReason />
+
+Sends the message from the system account. The staff member can edit the text, so `support_resources:send` lets them send a system direct message to one account at a time, like `system_dm:send`. It closes the listed reports as `no_violation` with the outcome `support_offered` and tells their reporters. Closing reports also needs `report:resolve`. A report that can't be closed doesn't undo the message.
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| topic | string | The [support topic](#support-topics) |
+| reason<sup>1</sup> | concern \| check_in | How the message opens |
+| country | ?string | The country the helplines are for |
+| language | string | The locale of the message |
+| helpline_ids | array[string] | The helplines in the message (1-50 entries), all fitting the topic and country. An empty list is refused with `SUPPORT_RESOURCES_HELPLINE_INVALID` |
+| content | string | The message to send (1-4000 characters) |
+| message_id?<sup>1</sup> | snowflake | The reported message the staff member started from |
+| resolve_report_ids? | array[snowflake] | Open reports about the account or its messages to close (at most 25). Reports that can't close as `support_offered` are refused |
+
+<sup>1</sup> `concern` needs at least one report in `resolve_report_ids` or a `message_id`, so the message only says someone was worried when someone was.
+
+### Response body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| sent | boolean | Always true |
+| resolved_report_ids | array[snowflake] | The reports that were closed |
+| failed_report_ids | array[snowflake] | The reports that couldn't be closed |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | response body | The message was sent |
+| 400 | [error response](/admin-api/#error-response) | `SUPPORT_RESOURCES_BLOCKED` when the account can't get the message, or a validation error: `SUPPORT_RESOURCES_HELPLINE_INVALID`, `SUPPORT_RESOURCES_REPORT_INVALID` or `SUPPORT_RESOURCES_REASON_INVALID` |
+| 403 | [error response](/admin-api/#error-response) | `MISSING_ACL` without `report:resolve` when closing reports |
+| 409 | [error response](/admin-api/#error-response) | `CONFLICT` while another support message to the account is being sent |
+| 502 | [error response](/admin-api/#error-response) | `SUPPORT_RESOURCES_SEND_FAILED` when the message couldn't be delivered. Nothing was recorded and no report was closed |
+
+### Side effects
+
+The account gets [Channel Create](/gateway/events/#channel-create) if the channel wasn't open, then [Message Create](/gateway/events/#message-create). The `user.support_resources_sent` audit entry records the topic, reason, country, language, helpline IDs, report IDs, message ID, the length and SHA-256 of the sent text, whether the text was edited (the API builds the message again from the request options and compares) and whether another support message went out in the last 24 hours. It never stores the text. The API works out the [country source](#country-sources) itself: the detected source when the country is the one the staff member's permissions detect, otherwise `staff`. Each closed report gets its own `resolve_report` entry.
+
+The rate limit is 3 requests per 10 minutes per staff member and account, on the `admin:support_resources:send::user_id` bucket.

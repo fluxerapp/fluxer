@@ -184,6 +184,7 @@ const (
 	ReportResolve                 AdminAclType = "report:resolve"
 	ReportView                    AdminAclType = "report:view"
 	ReportViewReporterPii         AdminAclType = "report:view:reporter_pii"
+	SupportResourcesSend          AdminAclType = "support_resources:send"
 	SystemDmSend                  AdminAclType = "system_dm:send"
 	UserCancelBulkMessageDeletion AdminAclType = "user:cancel:bulk_message_deletion"
 	UserCreatePasswordResetLink   AdminAclType = "user:create:password_reset_link"
@@ -391,6 +392,8 @@ func (e AdminAclType) Valid() bool {
 	case ReportView:
 		return true
 	case ReportViewReporterPii:
+		return true
+	case SupportResourcesSend:
 		return true
 	case SystemDmSend:
 		return true

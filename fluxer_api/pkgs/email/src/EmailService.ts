@@ -303,6 +303,7 @@ const EMAIL_REPLY_INBOX: Record<EmailTemplateKey, ReplyInbox> = {
 	self_deletion_scheduled: 'support',
 	sign_in_code: 'support',
 	sign_up_code: 'support',
+	support_resources_dm: 'safety',
 };
 
 function resolveEmailReplyTo(config: EmailConfig, templateKey: EmailTemplateKey): string | null {

@@ -3,7 +3,8 @@
 use crate::templates::components::pagination::pager_with_missing;
 
 use crate::templates::components::report_category::{
-    QUEUE_SKIP_TOPICS, message_lookup_href, report_status, report_type, reported_guild_icon,
+    QUEUE_SKIP_TOPICS, message_lookup_href, report_outcome_label, report_status, report_type,
+    reported_guild_icon,
 };
 
 use crate::{
@@ -527,6 +528,17 @@ fn reported_user_avatar(
     }
 }
 
+fn outcome_note(report: &ReportEntry) -> Markup {
+    let outcome = report.reporter_outcome.as_deref();
+    html! {
+        @if let Some(label) = outcome.and_then(report_outcome_label) {
+            span class="mt-1 block text-neutral-500 text-xs" data-report-outcome=[outcome] {
+                (label)
+            }
+        }
+    }
+}
+
 fn render_reports_table(config: &AdminConfig, reports: &[ReportEntry]) -> Markup {
     let base = &config.base_path;
     let headers = &[
@@ -593,11 +605,13 @@ fn render_reports_table(config: &AdminConfig, reports: &[ReportEntry]) -> Markup
                             "Being reviewed by " (claim.admin_tag)
                         }
                     }
+                    (outcome_note(report))
                 }
                 td class="whitespace-nowrap px-3 py-3 text-sm" {
                     div class="flex flex-col items-start gap-1" {
                         span class="xl:hidden" data-status-pill-compact=(report.report_id) {
                             (badge(status_label, status_variant))
+                            (outcome_note(report))
                         }
                         button type="button"
                             data-drawer-open="report-peek"

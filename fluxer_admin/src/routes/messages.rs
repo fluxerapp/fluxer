@@ -5,7 +5,10 @@ use crate::{
     api::client::{AdminApiClient, ApiResultExt},
     middleware::{auth::AuthContext, csrf::CsrfToken},
     state::AppState,
-    templates::{self, components::enforcement_fields::can_take_action},
+    templates::{
+        self,
+        components::{enforcement_fields::can_take_action, support::can_offer_support},
+    },
 };
 use axum::{
     Router,
@@ -133,6 +136,7 @@ async fn messages_page(
             can_lookup,
             can_delete,
             can_take_action: can_take_action(admin_acls),
+            can_offer_support: can_offer_support(admin_acls),
             lookup_result: lookup_result.as_ref(),
             browse_result: browse_result.as_ref(),
             search_result: search_result.as_ref(),

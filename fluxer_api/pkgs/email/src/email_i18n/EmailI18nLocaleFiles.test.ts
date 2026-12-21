@@ -202,6 +202,22 @@ const FIXTURE: {[K in EmailTemplateKey]: EmailTemplateVariables[K]} = {
 	self_deletion_scheduled: {deletionDate: DATE},
 	sign_in_code: {minutes: 10},
 	sign_up_code: {minutes: 10},
+	support_resources_dm: {
+		topic: 'suicide_self_harm',
+		reason: 'concern',
+		username: 'example',
+		name: 'Samaritans',
+		phone: '116 123',
+		sms: null,
+		keyword: null,
+		open: 'always',
+		hours: null,
+		first: 'Mon 10:00–12:00',
+		second: 'Tue 14:00–16:00',
+		time: '09:00–23:00',
+		url: 'https://www.samaritans.org',
+		emergency: '999',
+	},
 };
 
 function withReply<K extends EmailTemplateKey>(key: K): EmailTemplateVariables[K] {

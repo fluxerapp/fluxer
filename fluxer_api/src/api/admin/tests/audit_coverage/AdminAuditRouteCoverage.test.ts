@@ -24,6 +24,7 @@ import {PaymentDisputeAdminAuditCases} from '@app/api/admin/tests/audit_coverage
 import {ReportAdminAuditCases} from '@app/api/admin/tests/audit_coverage/ReportAdminAuditCases';
 import {SearchAdminAuditCases} from '@app/api/admin/tests/audit_coverage/SearchAdminAuditCases';
 import {SsoIdentityAdminAuditCases} from '@app/api/admin/tests/audit_coverage/SsoIdentityAdminAuditCases';
+import {SupportResourcesAdminAuditCases} from '@app/api/admin/tests/audit_coverage/SupportResourcesAdminAuditCases';
 import {SystemDmAdminAuditCases} from '@app/api/admin/tests/audit_coverage/SystemDmAdminAuditCases';
 import {ThreadAdminAuditCases} from '@app/api/admin/tests/audit_coverage/ThreadAdminAuditCases';
 import {UserAdminAuditCases} from '@app/api/admin/tests/audit_coverage/UserAdminAuditCases';
@@ -56,6 +57,7 @@ const ALL_CASES = [
 	...ReportAdminAuditCases,
 	...SearchAdminAuditCases,
 	...SsoIdentityAdminAuditCases,
+	...SupportResourcesAdminAuditCases,
 	...SystemDmAdminAuditCases,
 	...ThreadAdminAuditCases,
 	...UserAdminAuditCases,

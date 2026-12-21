@@ -48,6 +48,12 @@ const ISOLATED_VARIABLES = new Set([
 	'consentText',
 	'appeal_deadline',
 	'deletion_date',
+	'name',
+	'phone',
+	'sms',
+	'keyword',
+	'hours',
+	'emergency',
 ]);
 
 function isolateForLocale(value: string, locale: string): string {

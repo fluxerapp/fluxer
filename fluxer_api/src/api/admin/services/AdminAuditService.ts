@@ -300,6 +300,8 @@ export class AdminAuditService {
 	}
 }
 
+const IP_COUNTRY_SOURCES: ReadonlySet<string> = new Set(['last_sign_in_ip', 'session_ip']);
+
 function responseMetadata(metadata: Map<string, string>, canViewIp: boolean): Record<string, string> {
 	const result = Object.fromEntries(metadata);
 	const blockedIps = metadata.get('blocked_ips');
@@ -308,6 +310,11 @@ function responseMetadata(metadata: Map<string, string>, canViewIp: boolean): Re
 			.split(',')
 			.map((ip) => maskIpForDisplay(ip) ?? '[redacted]')
 			.join(',');
+	}
+	if (!canViewIp && IP_COUNTRY_SOURCES.has(metadata.get('country_source') ?? '')) {
+		for (const key of ['country', 'helpline_ids']) {
+			if (result[key] !== undefined) result[key] = '[redacted]';
+		}
 	}
 	return result;
 }

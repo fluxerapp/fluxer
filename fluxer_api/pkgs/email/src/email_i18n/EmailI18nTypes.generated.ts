@@ -38,7 +38,8 @@ export type EmailTemplateKey =
 	| 'report_resolved'
 	| 'self_deletion_scheduled'
 	| 'sign_in_code'
-	| 'sign_up_code';
+	| 'sign_up_code'
+	| 'support_resources_dm';
 
 export interface EmailTemplate {
 	subject: string;

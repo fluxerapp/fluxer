@@ -89,7 +89,8 @@ export function reportRetentionDates(
 	if (decidedAt) {
 		ends.push(decidedAt.getTime() + DECISION_EVIDENCE_RETENTION_MS);
 	}
-	const dropsContextEarly = report.reporterOutcome === 'no_violation' && !childSafety && !decidedAt;
+	const leftUp = report.reporterOutcome === 'no_violation' || report.reporterOutcome === 'support_offered';
+	const dropsContextEarly = leftUp && !childSafety && !decidedAt;
 	const contextEnds = [
 		contentEnd,
 		dropsContextEarly ? resolvedAt + REPORT_COMPLAINT_WINDOW_DAYS * ms('1 day') : null,

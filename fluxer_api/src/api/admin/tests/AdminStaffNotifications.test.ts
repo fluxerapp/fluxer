@@ -10,8 +10,8 @@ import {
 	type TestAccount,
 } from '@app/api/auth/tests/AuthTestUtils';
 import {createReportID, createUserID} from '@app/api/BrandedTypes';
-import {setupTestGuildWithMembers} from '@app/api/channel/tests/ChannelTestUtils';
-import {decisionBody, warn} from '@app/api/enforcement/tests/EnforcementTestUtils';
+import {createChannel, sendChannelMessage, setupTestGuildWithMembers} from '@app/api/channel/tests/ChannelTestUtils';
+import {decisionBody, markSupportSent, warn} from '@app/api/enforcement/tests/EnforcementTestUtils';
 import {
 	getAdminRepository,
 	getInstanceConfigRepository,
@@ -186,18 +186,32 @@ describe('Admin staff notifications', () => {
 	});
 
 	describe('report resolve', () => {
-		async function fileReport(): Promise<{reporter: TestAccount; reportId: string}> {
+		async function fileReport(): Promise<{reporter: TestAccount; reported: TestAccount; reportId: string}> {
 			const reporter = await createTestAccount(harness);
 			const reported = await createTestAccount(harness);
 			const report = await createBuilder<{report_id: string}>(harness, reporter.token)
 				.post('/reports/user')
 				.body({user_id: reported.userId, category: 'harassment'})
 				.execute();
-			return {reporter, reportId: report.report_id};
+			return {reporter, reported, reportId: report.report_id};
 		}
 
 		async function fileDsaGuildNotice(): Promise<{email: string; reportId: string}> {
 			const {guild} = await setupTestGuildWithMembers(harness, 1);
+			return fileDsaNotice({
+				report_type: 'guild',
+				guild_id: guild.id,
+				revision_hash: getReportFlowResponse('guild', 'dsa', 'en-US').revision_hash,
+				steps: [
+					{screen_id: 'community_parts', item_ids: ['activity']},
+					{screen_id: 'root_guild', option_id: 'abuse'},
+					{screen_id: 'abuse_guild', option_id: 'raid'},
+				],
+				additional_info: 'This community organizes raids on other communities.',
+			});
+		}
+
+		async function fileDsaNotice(target: Record<string, unknown>): Promise<{email: string; reportId: string}> {
 			const email = createUniqueEmail('dsa-resolve');
 			await createBuilderWithoutAuth(harness)
 				.post('/reports/dsa/email/send')
@@ -215,16 +229,8 @@ describe('Admin staff notifications', () => {
 				.post('/reports/dsa')
 				.body({
 					ticket,
-					report_type: 'guild',
-					guild_id: guild.id,
-					revision_hash: getReportFlowResponse('guild', 'dsa', 'en-US').revision_hash,
-					steps: [
-						{screen_id: 'community_parts', item_ids: ['activity']},
-						{screen_id: 'root_guild', option_id: 'abuse'},
-						{screen_id: 'abuse_guild', option_id: 'raid'},
-					],
+					...target,
 					good_faith_confirmed: true,
-					additional_info: 'This community organizes raids on other communities.',
 					reporter_full_legal_name: 'Jane Doe',
 					reporter_country_of_residence: 'NL',
 				})
@@ -354,6 +360,59 @@ describe('Admin staff notifications', () => {
 			const metadata = await auditMetadata('resolve_report', reportId);
 			expect(metadata?.get('outcome')).toBe('warned');
 			expect(metadata?.get('reporter_dm_sent')).toBe('true');
+		});
+
+		test('a support offered resolution of a wellbeing report thanks the reporter for looking out for them', async () => {
+			const {owner: reporter, members, guild} = await setupTestGuildWithMembers(harness, 1);
+			const channel = await createChannel(harness, reporter.token, guild.id, 'worried');
+			const message = await sendChannelMessage(harness, members[0].token, channel.id, 'Not doing well');
+			const {report_id: reportId} = await createBuilder<{report_id: string}>(harness, reporter.token)
+				.post('/reports/message')
+				.body({channel_id: channel.id, message_id: message.id, category: 'self_harm'})
+				.expect(HTTP_STATUS.OK)
+				.execute();
+			await clearTestEmails(harness);
+			await markSupportSent(members[0].userId);
+			await resolve(reportId, {resolution: 'no_violation', outcome: 'support_offered'});
+			const [dm] = await systemDmMessages(reporter);
+			expect(dm?.content).toContain('Thanks for looking out for them. Our team sent them support resources.');
+			expect(dm?.content).toContain('contact your local emergency number');
+		});
+
+		test('a support offered resolution tells the reporter by system DM that support was offered', async () => {
+			const {reporter, reported, reportId} = await fileReport();
+			await clearTestEmails(harness);
+			await markSupportSent(reported.userId);
+			await resolve(reportId, {resolution: 'no_violation', outcome: 'support_offered'});
+			const sent = (await emailsTo(reporter)).filter((email) => email.type === 'report_resolved');
+			expect(sent.map((email) => email.metadata)).toEqual([
+				{report_id: reportId, public_comment: '', outcome: 'support_offered'},
+			]);
+			const [dm] = await systemDmMessages(reporter);
+			expect(dm?.content).toContain('Our team sent the person support resources.');
+			expect(dm?.content).not.toContain('looking out for them');
+			expect(dm?.content).toContain("We didn't remove anything.");
+			expect(dm?.content).not.toMatch(/broke our rules|no violation|doesn't go against|within our rules/i);
+			const metadata = await auditMetadata('resolve_report', reportId);
+			expect(metadata?.get('resolution')).toBe('no_violation');
+			expect(metadata?.get('outcome')).toBe('support_offered');
+			expect(metadata?.get('reporter_dm_sent')).toBe('true');
+		});
+
+		test('a DSA notice about an account resolved with support offered emails that outcome', async () => {
+			const target = await createTestAccount(harness);
+			const {email, reportId} = await fileDsaNotice({
+				report_type: 'user',
+				category: 'harassment',
+				user_id: target.userId,
+			});
+			await clearTestEmails(harness);
+			await markSupportSent(target.userId);
+			await resolve(reportId, {resolution: 'no_violation', outcome: 'support_offered'});
+			const sent = await listTestEmails(harness, {recipient: email});
+			expect(sent.map((entry) => [entry.type, entry.metadata.outcome])).toEqual([
+				['dsa_report_resolved', 'support_offered'],
+			]);
 		});
 
 		test('a DSA notice resolved with other action taken emails that outcome', async () => {

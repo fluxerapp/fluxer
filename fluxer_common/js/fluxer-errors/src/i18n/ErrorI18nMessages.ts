@@ -118,6 +118,16 @@ export const ERROR_I18N_MESSAGES = {
 	'admin_and_system.response_validation_failed': 'Response validation failed: {errors}.',
 	'admin_and_system.resource_locked': 'This resource is being modified. Please try again shortly.',
 	'admin_and_system.smtp_host_required': 'Enter an SMTP server before turning on email delivery.',
+	'admin_and_system.support_resources_blocked':
+		"This account can't get support messages. It's deleted, a bot or a system account, or direct messages are turned off on this instance.",
+	'admin_and_system.support_resources_helpline_invalid': 'Choose helplines from the list for this topic and country.',
+	'admin_and_system.support_resources_not_sent':
+		'Send the reported account a support message with Offer support first. Support offered only works for a day after one is sent.',
+	'admin_and_system.support_resources_reason_invalid':
+		'The message can only say someone was worried when it closes a report or starts from a reported message.',
+	'admin_and_system.support_resources_report_invalid':
+		'Only open reports about this account or its messages can be closed with a support message.',
+	'admin_and_system.support_resources_send_failed': "The support message couldn't be sent. Nothing was changed.",
 	'admin_and_system.test_harness_disabled': 'Test harness is disabled.',
 	'admin_and_system.test_harness_forbidden': 'Test harness is forbidden.',
 	'admin_and_system.too_many_allowed_domains':
@@ -611,7 +621,7 @@ export const ERROR_I18N_MESSAGES = {
 	'moderation_and_reports.report_flow_outdated':
 		'The report form changed while you were filling it in. Start the report again.',
 	'moderation_and_reports.report_outcome_invalid':
-		'An actioned resolution needs an outcome other than no violation. A duplicate needs the report it repeats and takes no outcome. A no violation resolution takes no other outcome.',
+		'An actioned resolution needs an outcome other than no violation or support offered. A duplicate needs the report it repeats and takes no outcome. A no violation resolution takes only the outcome no violation or support offered, and support offered only on a message or account report that is not about child safety, age or one of the highest priority reasons other than a wellbeing concern.',
 	'moderation_and_reports.report_under_legal_hold': "This report is under a legal hold and can't be deleted.",
 	'moderation_and_reports.unclaimed_account_cannot_submit_reports': 'Claim your account to submit reports.',
 	'moderation_and_reports.unknown_enforcement_decision': 'Unknown enforcement decision.',

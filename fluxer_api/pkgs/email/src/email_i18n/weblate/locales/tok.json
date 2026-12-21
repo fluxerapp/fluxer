@@ -423,5 +423,18 @@
 		"note": "",
 		"signoff": "",
 		"subject": ""
+	},
+	"support_resources_dm": {
+		"emergency": "",
+		"helpline_line": "",
+		"helpline_link": "",
+		"helplines_intro": "",
+		"hours_every_day": "",
+		"hours_join": "",
+		"hours_to_midnight": "",
+		"intro": "",
+		"no_reply": "",
+		"signoff": "",
+		"subject": ""
 	}
 }

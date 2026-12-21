@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {SUPPORT_RESOURCES_SENT_TTL_SECONDS, supportResourcesSentKey} from '@app/api/admin/support/SupportResourcesSent';
 import {createTestAccount, listTestEmails, setUserACLs, type TestAccount} from '@app/api/auth/tests/AuthTestUtils';
 import {createUserID} from '@app/api/BrandedTypes';
-import {getUserRepository} from '@app/api/middleware/ServiceSingletons';
+import {getCacheService, getUserRepository} from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
 import type {ApiTestHarness} from '@app/api/test/ApiTestHarness';
 import {HTTP_STATUS} from '@app/api/test/TestConstants';
@@ -15,6 +16,14 @@ import type {
 } from '@fluxer/schema/src/domains/admin/EnforcementSchemas';
 
 export const INTERNAL_NOTE = 'Checked the reported messages';
+
+export async function markSupportSent(userId: string): Promise<void> {
+	await getCacheService().set(
+		supportResourcesSentKey(createUserID(BigInt(userId))),
+		new Date().toISOString(),
+		SUPPORT_RESOURCES_SENT_TTL_SECONDS,
+	);
+}
 
 export type DecisionBody = Omit<Partial<EnforcementDecisionInput>, 'report_ids' | 'evidence'> & {
 	report_ids?: Array<string>;

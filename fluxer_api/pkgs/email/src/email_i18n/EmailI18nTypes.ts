@@ -51,11 +51,21 @@ interface CancellationVariables extends SellerVariables {
 
 export type ReportReceivedTargetKind = 'message' | 'user' | 'guild';
 
-export type ReporterOutcome = 'removed' | 'restricted' | 'action_taken' | 'no_violation';
+export type ReporterOutcome = 'removed' | 'restricted' | 'action_taken' | 'no_violation' | 'support_offered';
 
 export type ReportReferenceTarget = 'message_community' | 'message_dm' | 'message' | 'user' | 'community' | 'other';
 
 export type ReportConcern = 'self_harm' | 'other';
+
+export type SupportResourcesTopic =
+	| 'suicide_self_harm'
+	| 'mental_health'
+	| 'eating_disorders'
+	| 'abuse'
+	| 'child_exploitation'
+	| 'substance_use';
+
+export type SupportResourcesReason = 'concern' | 'check_in';
 
 export interface ReportReference {
 	target: ReportReferenceTarget;
@@ -252,5 +262,21 @@ export interface EmailTemplateVariables {
 	};
 	sign_up_code: {
 		minutes: number;
+	};
+	support_resources_dm: {
+		topic: SupportResourcesTopic;
+		reason: SupportResourcesReason;
+		username: string;
+		name: string;
+		phone: string | null;
+		sms: string | null;
+		keyword: string | null;
+		open: 'always' | 'scheduled' | null;
+		hours: string | null;
+		first: string;
+		second: string;
+		time: string;
+		url: string;
+		emergency: string | null;
 	};
 }
