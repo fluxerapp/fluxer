@@ -4,6 +4,7 @@ import fluxer_gateway/app/drain_report
 import fluxer_gateway/config/draining
 import fluxer_gateway/config/settings.{type Durations, type Settings, Settings}
 import fluxer_gateway/push/metrics as push_metrics
+import fluxer_gateway/push/outbox as push_outbox
 import fluxer_gateway/push/server as push_server
 import fluxer_gateway/push/throttle
 import gleam/dynamic.{type Dynamic}
@@ -210,17 +211,33 @@ fn restore(snapshot: Snapshot) -> Nil {
 }
 
 fn settle_push(snapshot: Snapshot) -> Nil {
-  case wait.until(1000, fn() { push_server.is_idle(push_server.name()) }) {
+  settle_child(snapshot, "push server", "fluxer_gateway_push", fn() {
+    push_server.is_idle(push_server.name())
+  })
+  settle_child(snapshot, "push outbox", "fluxer_gateway_push_outbox", fn() {
+    push_outbox.is_idle(push_outbox.name())
+  })
+}
+
+fn settle_child(
+  snapshot: Snapshot,
+  label: String,
+  registered: String,
+  idle: fn() -> Bool,
+) -> Nil {
+  case wait.until(1000, idle) {
     True -> Nil
     False -> {
       io.println_error(
-        "isolation: the push server was still busy after "
+        "isolation: the "
+        <> label
+        <> " was still busy after "
         <> previous_test()
         <> ", restarting it",
       )
-      let push = Some(atom.create("fluxer_gateway_push"))
+      let name = Some(atom.create(registered))
       list.each(snapshot.children, fn(child) {
-        case child.name == push {
+        case child.name == name {
           True -> {
             let _ = terminate_child(snapshot.supervisor, child.id)
             let _ = restart_child(snapshot.supervisor, child.id)
