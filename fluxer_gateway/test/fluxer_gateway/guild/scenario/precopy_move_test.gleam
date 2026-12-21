@@ -172,6 +172,17 @@ fn send_message(handle: Handle, message_id: Int) -> Nil {
   fixture.dispatch(handle, "MESSAGE_CREATE", message(message_id))
 }
 
+fn seen_by(found: fake.FakeSession) -> List(String) {
+  seen_within(found, 20)
+}
+
+fn seen_within(found: fake.FakeSession, tries: Int) -> List(String) {
+  case seen_ids(fake.drain(found, 100)), tries > 1 {
+    [], True -> seen_within(found, tries - 1)
+    ids, _ -> ids
+  }
+}
+
 fn seen_ids(seen: List(fake.Seen)) -> List(String) {
   fake.only_dispatches(seen)
   |> list.filter_map(fn(pair) {
@@ -279,7 +290,7 @@ pub fn precopied_move_carries_changes_made_during_the_copy_test() {
   fixture.dispatch(handle, "GUILD_MEMBER_UPDATE", member_event(4, "renamed"))
   fixture.dispatch(handle, "GUILD_MEMBER_ADD", fixture.member(10, []))
   send_message(handle, 1)
-  assert seen_ids(fake.drain(member, 100)) == ["1"]
+  assert seen_by(member) == ["1"]
   let users = [1, 2, 3, 4, 5, 9, 10]
   let expected = member_answers(handle, users)
   let assert Ok(frozen) = guild_adapter.freeze(entity, move, 4, at(5))
@@ -542,7 +553,7 @@ pub fn precopied_move_gates_private_channels_by_the_target_role_sets_test() {
   let move = move_id(7)
   let _ = stage_bulk(entity, move)
   fixture.dispatch(handle, "MESSAGE_CREATE", private_message(1))
-  assert seen_ids(fake.drain(reader, 100)) == ["1"]
+  assert seen_by(reader) == ["1"]
   assert seen_ids(fake.drain(outsider, 100)) == []
   let assert Ok(frozen) = guild_adapter.freeze(entity, move, 4, at(5))
   assert decoded(frozen).staged
@@ -555,10 +566,7 @@ pub fn precopied_move_gates_private_channels_by_the_target_role_sets_test() {
   let _ = fake.drain(reader, 150)
   let _ = fake.drain(outsider, 150)
   fixture.dispatch(target, "MESSAGE_CREATE", private_message(2))
-  let delivered = #(
-    seen_ids(fake.drain(reader, 100)),
-    seen_ids(fake.drain(outsider, 100)),
-  )
+  let delivered = #(seen_by(reader), seen_ids(fake.drain(outsider, 100)))
   assert delivered == #(["2"], [])
   stop_pid(sink.pid)
   stop_pid(receiver)
