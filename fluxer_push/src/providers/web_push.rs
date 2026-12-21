@@ -3,7 +3,7 @@
 use crate::crypto;
 use crate::metrics::RelayLeg;
 use crate::payload::{self, RecordKind};
-use crate::providers::{SendOutcome, own_relay};
+use crate::providers::SendOutcome;
 use crate::relay;
 use crate::server::AppState;
 use crate::subscription::Subscription;
@@ -41,7 +41,6 @@ const NOT_FOUND: u16 = 404;
 const GONE: u16 = 410;
 const INSUFFICIENT_STORAGE: u16 = 507;
 const TOO_MANY_REQUESTS: u16 = 429;
-const RELAY_RATE_LIMITED: &str = "relay_rate_limited";
 
 pub async fn send(state: &AppState, sub: &Subscription, envelope: &Value) -> SendOutcome {
     let record = match seal(state, sub, envelope) {
@@ -149,9 +148,6 @@ async fn deliver(
                 continue;
             }
         };
-        if is_relay_quota_refusal(status, &sub.endpoint, &state.cfg.managed_relay_hosts) {
-            return SendOutcome::permanent(RELAY_RATE_LIMITED);
-        }
         if should_retry(status, attempt) {
             tokio::time::sleep(retry_delay(attempt)).await;
             attempt += 1;
@@ -227,12 +223,10 @@ fn delivery_headers(envelope: &Value) -> (&'static str, &'static str) {
     }
 }
 
-fn is_relay_quota_refusal(status: u16, endpoint: &str, managed_relay_hosts: &[String]) -> bool {
-    status == TOO_MANY_REQUESTS && own_relay::is_managed(endpoint, managed_relay_hosts)
-}
-
 fn should_retry(status: u16, attempt: u32) -> bool {
-    is_transient_status(status) && status != INSUFFICIENT_STORAGE && attempt < MAX_TRANSIENT_RETRIES
+    is_transient_status(status)
+        && !matches!(status, INSUFFICIENT_STORAGE | TOO_MANY_REQUESTS)
+        && attempt < MAX_TRANSIENT_RETRIES
 }
 
 fn classify(status: u16) -> SendOutcome {
@@ -242,7 +236,9 @@ fn classify(status: u16) -> SendOutcome {
         NOT_FOUND => SendOutcome::TokenInvalid {
             reason: "not_found",
         },
-        INSUFFICIENT_STORAGE => SendOutcome::permanent("http_507"),
+        INSUFFICIENT_STORAGE | TOO_MANY_REQUESTS => {
+            SendOutcome::permanent(format!("http_{status}"))
+        }
         _ if is_transient_status(status) => SendOutcome::transient(format!("http_{status}")),
         _ => SendOutcome::permanent(format!("http_{status}")),
     }
