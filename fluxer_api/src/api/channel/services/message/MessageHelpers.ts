@@ -27,7 +27,7 @@ import {MessageSnapshot as MessageSnapshotModel} from '@app/api/models/MessageSn
 import type {User} from '@app/api/models/User';
 import {MessageFlags, SENDABLE_MESSAGE_FLAGS, TEXT_BASED_CHANNEL_TYPES} from '@fluxer/constants/src/ChannelConstants';
 import {ATTACHMENT_MAX_SIZE_NON_PREMIUM} from '@fluxer/constants/src/LimitConstants';
-import {THREAD_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
+import {ServerMessageFlags, THREAD_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {CannotSendMessageToNonTextChannelError} from '@fluxer/errors/src/domains/channel/CannotSendMessageToNonTextChannelError';
 import {UnknownMessageError} from '@fluxer/errors/src/domains/channel/UnknownMessageError';
@@ -140,6 +140,15 @@ export function makeAttachmentCdnUrl(
 	filename: string,
 ): string {
 	return `${Config.endpoints.media}/${makeAttachmentCdnKey(channelId, attachmentId, filename)}`;
+}
+
+export function embedsKeptOnLinkChange(message: Pick<Message, 'flags' | 'embeds'>): Array<MessageEmbed> {
+	if ((message.flags & ServerMessageFlags.EMBEDS_FROM_LINKS) !== 0) return [];
+	return message.embeds.map((embed) => embed.toMessageEmbed()).filter((embed) => embed.type === 'rich');
+}
+
+export function withEmbedsFromLinks(flags: number, embedsFromLinks: boolean): number {
+	return embedsFromLinks ? flags | ServerMessageFlags.EMBEDS_FROM_LINKS : flags & ~ServerMessageFlags.EMBEDS_FROM_LINKS;
 }
 
 export function isCrosspostCopy(message: Pick<Message, 'flags'>): boolean {

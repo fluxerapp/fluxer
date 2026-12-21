@@ -16,11 +16,13 @@ import {MessageEmbedAttachmentResolver} from '@app/api/channel/services/message/
 import {
 	assertAttachmentFileSizesWithinLimit,
 	collectMessageAttachments,
+	embedsKeptOnLinkChange,
 	isCrosspostCopy,
 	isOwnedEmbedAttachment,
 	keepOwnedEmbedAttachments,
 	makeAttachmentCdnKey,
 	ownedEmbedAttachmentKeys,
+	withEmbedsFromLinks,
 } from '@app/api/channel/services/message/MessageHelpers';
 import {MessageStickerService} from '@app/api/channel/services/message/MessageStickerService';
 import {guildResponseToContentWarningView} from '@app/api/channel/utils/EffectiveContentWarning';
@@ -420,7 +422,10 @@ export class MessagePersistenceService {
 			content: messageContent,
 			edited_timestamp: null,
 			pinned_timestamp: null,
-			flags: mentionData.flags,
+			flags: withEmbedsFromLinks(
+				mentionData.flags,
+				!params.processedEmbeds && !params.embeds?.length && (initialEmbeds !== null || hasUncachedUrls),
+			),
 			mention_everyone: mentionData.mentionEveryone,
 			mention_users: mentionData.mentionUserIds.length > 0 ? new Set(mentionData.mentionUserIds) : null,
 			mention_roles: mentionData.mentionRoleIds.length > 0 ? new Set(mentionData.mentionRoleIds) : null,
@@ -729,12 +734,18 @@ export class MessagePersistenceService {
 			if (embedsExplicitlyProvided) {
 				keepOwnedEmbedAttachments(message, initialEmbeds);
 				updatedRowData.embeds = initialEmbeds;
+				updatedRowData.flags = withEmbedsFromLinks(
+					updatedRowData.flags,
+					!resolvedEmbeds?.length && (initialEmbeds !== null || embedUrls),
+				);
 			} else {
-				const preservedEmbeds = message.embeds
-					.map((embed) => embed.toMessageEmbed())
-					.filter((embed) => embed.type === 'rich');
+				const preservedEmbeds = embedsKeptOnLinkChange(message);
 				const nextEmbeds = [...preservedEmbeds, ...(initialEmbeds ?? [])];
 				updatedRowData.embeds = nextEmbeds.length > 0 ? nextEmbeds : null;
+				updatedRowData.flags = withEmbedsFromLinks(
+					updatedRowData.flags,
+					preservedEmbeds.length === 0 && (initialEmbeds !== null || embedUrls),
+				);
 			}
 			hasUncachedUrls = embedUrls;
 			hasChanges = true;
