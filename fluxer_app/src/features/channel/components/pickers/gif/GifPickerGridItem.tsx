@@ -171,7 +171,11 @@ export const GifPickerGridItem = observer(function GifPickerGridItem({
 		let categoryClassName = styles.gridItemCategory;
 		if (item.id === 'favorites') {
 			icon = (
-				<StarIcon weight="fill" className={styles.gridItemIcon} data-flx="channel.pickers.gif.gif-picker-grid-item.grid-item-icon" />
+				<StarIcon
+					weight="fill"
+					className={styles.gridItemIcon}
+					data-flx="channel.pickers.gif.gif-picker-grid-item.grid-item-icon"
+				/>
 			);
 			categoryClassName = clsx(styles.gridItemCategory, styles.gridItemFavorites);
 		} else if (item.id === 'trending') {
