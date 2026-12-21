@@ -805,6 +805,14 @@ The admin panel can also save the single sign-on settings, and a value saved the
 <dt>`FLUXER_SSO_SCOPE`</dt>
 <dd>The scopes Fluxer asks for, separated by spaces. When it's empty, Fluxer uses `openid email profile`.</dd>
 </div>
+<div class="flx-setting" id="fluxer_sso_session_lifetime_days">
+<dt>`FLUXER_SSO_SESSION_LIFETIME_DAYS`</dt>
+<dd>Days before a session from the provider ends, counted as `FLUXER_SSO_SESSION_LIFETIME_MODE` says, from 1 to 3650. Not used when the mode is `never`. When it's empty, Fluxer uses 30.</dd>
+</div>
+<div class="flx-setting" id="fluxer_sso_session_lifetime_mode">
+<dt>`FLUXER_SSO_SESSION_LIFETIME_MODE`</dt>
+<dd>When sessions from the provider end. Use `inactivity` to sign people out after the set number of days without using Fluxer, `fixed` to sign them out that many days after they signed in, or `never` to keep them signed in. When it's empty, Fluxer uses `inactivity`.</dd>
+</div>
 </dl>
 
 ## Email

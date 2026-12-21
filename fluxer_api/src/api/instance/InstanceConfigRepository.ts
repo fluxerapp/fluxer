@@ -1627,6 +1627,31 @@ export interface InstanceSsoConfig extends InstanceSsoFlags {
 	redirectUri: string | null;
 	groupsClaim: string | null;
 	groupRoleMappings: Array<SsoGroupRoleMapping>;
+	sessionLifetimeMode: SsoSessionLifetimeMode;
+	sessionLifetimeDays: number;
+}
+
+type SsoSessionLifetimeMode = 'inactivity' | 'fixed' | 'never';
+
+export interface SsoSessionLifetime {
+	mode: SsoSessionLifetimeMode;
+	days: number;
+}
+
+const SSO_SESSION_LIFETIME_MODES: ReadonlyArray<SsoSessionLifetimeMode> = ['inactivity', 'fixed', 'never'];
+const DEFAULT_SSO_SESSION_LIFETIME: SsoSessionLifetime = {mode: 'inactivity', days: 30};
+const MAX_SSO_SESSION_LIFETIME_DAYS = 3650;
+
+function readStoredSsoSessionLifetime(configs: ReadonlyMap<string, string>): SsoSessionLifetime {
+	const mode = configs.get('sso_session_lifetime_mode')?.trim();
+	const days = Number(configs.get('sso_session_lifetime_days')?.trim());
+	return {
+		mode: SSO_SESSION_LIFETIME_MODES.find((value) => value === mode) ?? DEFAULT_SSO_SESSION_LIFETIME.mode,
+		days:
+			Number.isInteger(days) && days >= 1 && days <= MAX_SSO_SESSION_LIFETIME_DAYS
+				? days
+				: DEFAULT_SSO_SESSION_LIFETIME.days,
+	};
 }
 
 export interface SsoGroupRoleMapping {
@@ -1691,6 +1716,8 @@ function ssoEnvRows(seed: SsoEnvSeed): Map<string, string> {
 	put('sso_client_secret', seed.clientSecret);
 	put('sso_scope', seed.scope);
 	put('sso_display_name', seed.displayName);
+	put('sso_session_lifetime_mode', seed.sessionLifetimeMode);
+	if (seed.sessionLifetimeDays !== null) rows.set('sso_session_lifetime_days', String(seed.sessionLifetimeDays));
 	if (seed.allowedDomains.length > 0) rows.set('sso_allowed_domains', JSON.stringify(seed.allowedDomains));
 	return rows;
 }
@@ -1773,6 +1800,7 @@ function readStoredSsoConfig(
 	};
 	const allowedDomains = parseStoredSsoAllowedEmailDomains(configs.get('sso_allowed_domains'));
 	const clientSecret = read('sso_client_secret');
+	const sessionLifetime = readStoredSsoSessionLifetime(configs);
 	return {
 		...flags,
 		displayName: read('sso_display_name'),
@@ -1790,6 +1818,8 @@ function readStoredSsoConfig(
 		redirectUri: null,
 		groupsClaim: read('sso_groups_claim'),
 		groupRoleMappings: parseStoredSsoGroupRoleMappings(configs.get('sso_group_role_mappings')),
+		sessionLifetimeMode: sessionLifetime.mode,
+		sessionLifetimeDays: sessionLifetime.days,
 	};
 }
 
@@ -3716,6 +3746,20 @@ export class InstanceConfigRepository {
 		return readStoredSsoConfig(withSsoEnvSeed(await this.getAllConfigs(), Config.auth.sso), options);
 	}
 
+	async getSsoSessionLifetime(): Promise<SsoSessionLifetime> {
+		const [mode, days] = await Promise.all([
+			this.getConfig('sso_session_lifetime_mode'),
+			this.getConfig('sso_session_lifetime_days'),
+		]);
+		const seed = ssoEnvRows(Config.auth.sso);
+		const configs = new Map<string, string>();
+		const modeValue = mode ?? seed.get('sso_session_lifetime_mode');
+		const daysValue = days ?? seed.get('sso_session_lifetime_days');
+		if (modeValue !== undefined) configs.set('sso_session_lifetime_mode', modeValue);
+		if (daysValue !== undefined) configs.set('sso_session_lifetime_days', daysValue);
+		return readStoredSsoSessionLifetime(configs);
+	}
+
 	async setSsoConfig(config: Partial<InstanceSsoConfig>): Promise<InstanceSsoConfig> {
 		const configs = await this.getAllConfigs();
 		const fromEnv = ssoEnvRows(Config.auth.sso);
@@ -3748,6 +3792,8 @@ export class InstanceConfigRepository {
 				current.groupRoleMappings,
 				formatSsoGroupRoleMappings,
 			),
+			ssoRow('sso_session_lifetime_mode', config.sessionLifetimeMode, current.sessionLifetimeMode, String),
+			ssoRow('sso_session_lifetime_days', config.sessionLifetimeDays, current.sessionLifetimeDays, String),
 		];
 		if (config.clientSecret !== undefined) {
 			rows.push(ssoRow('sso_client_secret', config.clientSecret, current.clientSecret ?? null, formatSsoString));

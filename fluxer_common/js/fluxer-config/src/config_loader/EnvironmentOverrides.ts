@@ -198,6 +198,8 @@ const NAMED_FLUXER_ENV_OVERRIDES: Record<string, NamedEnvOverride> = {
 	FLUXER_SSO_CLIENT_SECRET: {path: ['auth', 'sso', 'client_secret']},
 	FLUXER_SSO_SCOPE: {path: ['auth', 'sso', 'scope']},
 	FLUXER_SSO_DISPLAY_NAME: {path: ['auth', 'sso', 'display_name']},
+	FLUXER_SSO_SESSION_LIFETIME_MODE: {path: ['auth', 'sso', 'session_lifetime_mode']},
+	FLUXER_SSO_SESSION_LIFETIME_DAYS: {path: ['auth', 'sso', 'session_lifetime_days'], parse: parseInteger},
 	FLUXER_SSO_ALLOWED_DOMAINS: {path: ['auth', 'sso', 'allowed_domains'], parse: parseCsv},
 	FLUXER_VAPID_PUBLIC_KEY: {path: ['auth', 'vapid', 'public_key']},
 	FLUXER_VAPID_PRIVATE_KEY: {path: ['auth', 'vapid', 'private_key']},

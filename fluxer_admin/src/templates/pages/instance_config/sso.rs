@@ -6,7 +6,7 @@ use crate::{
     templates::components::{
         alert::{AlertVariant, alert},
         form::{
-            Checkbox, FORM_INPUT_CLASS, form_actions, form_field_group, select_input,
+            Checkbox, FORM_INPUT_CLASS, NumberField, form_actions, form_field_group, select_input,
             submit_button, text_input, textarea_input,
         },
         section_card::section_card_with_description,
@@ -177,6 +177,23 @@ pub(super) fn sso_config_section(
                         &allowed_domains,
                         "Limit SSO logins to these domains (one per line). Leave empty to allow any verified email.",
                     ))
+                    div class="grid grid-cols-1 gap-4 sm:grid-cols-2" {
+                        (select_input("sso_session_lifetime_mode", "Sign People Out", &[
+                            ("inactivity", "After this many days of inactivity"),
+                            ("fixed", "This many days after sign-in"),
+                            ("never", "Never sign people out"),
+                        ], &sso.session_lifetime_mode))
+                        (NumberField {
+                            name: "sso_session_lifetime_days",
+                            label: "Days",
+                            value: &sso.session_lifetime_days.to_string(),
+                            min: Some(1),
+                            max: Some(3650),
+                            step: "1",
+                            helper: Some("Applies to sessions from your sign-in provider, including ones that already exist. Not used when people are never signed out. Passwords and passkeys are not affected."),
+                            placeholder: Some("30"),
+                        }.render())
+                    }
                     div class="space-y-2" {
                         (text_input("sso_groups_claim", "Groups Claim", sso.groups_claim.as_deref().unwrap_or(""), "groups"))
                         (textarea_input(

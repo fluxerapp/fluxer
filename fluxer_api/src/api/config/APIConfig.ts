@@ -315,6 +315,8 @@ export interface APIConfig {
 			scope: string;
 			displayName: string;
 			allowedDomains: Array<string>;
+			sessionLifetimeMode: string;
+			sessionLifetimeDays: number | null;
 		};
 		passkeys: {
 			rpName: string;

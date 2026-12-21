@@ -2,8 +2,9 @@
 
 import type {UserID} from '@app/api/BrandedTypes';
 import type {AuthSessionRow, AuthSessionTombstoneRow} from '@app/api/database/types/AuthTypes';
+import type {SsoSessionLifetime} from '@app/api/instance/InstanceConfigRepository';
 
-const SSO_SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export class AuthSession {
 	readonly userId: UserID;
@@ -40,8 +41,13 @@ export class AuthSession {
 		this.version = row.version;
 	}
 
-	isExpiredSsoSession(now: number = Date.now()): boolean {
-		return this.authMethod === 'sso' && now - this.createdAt.getTime() > SSO_SESSION_MAX_AGE_MS;
+	isExpiredSsoSession(lifetime: SsoSessionLifetime, now: number = Date.now()): boolean {
+		if (this.authMethod !== 'sso' || lifetime.mode === 'never') return false;
+		const since =
+			lifetime.mode === 'fixed'
+				? this.createdAt.getTime()
+				: Math.max(this.createdAt.getTime(), this.approximateLastUsedAt.getTime());
+		return now - since > lifetime.days * DAY_MS;
 	}
 
 	toRow(): AuthSessionRow {

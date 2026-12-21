@@ -930,6 +930,21 @@
     "nullable": true
   },
   {
+    "key": "sso.session_lifetime_days",
+    "type": "integer",
+    "help": "Days before a single sign-on session ends, counted as the lifetime mode says, and unused when it is never"
+  },
+  {
+    "key": "sso.session_lifetime_mode",
+    "type": "string",
+    "help": "When single sign-on sessions end: after the set number of days without use, that many days after sign-in, or never",
+    "options": [
+      "inactivity",
+      "fixed",
+      "never"
+    ]
+  },
+  {
     "key": "sso.token_url",
     "type": "string",
     "help": "Provider endpoint that Fluxer gets tokens from, or empty to look it up from the issuer",
