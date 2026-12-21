@@ -69,7 +69,7 @@ describe('Guild Template Import', () => {
 		expect(everyoneRole).toBeDefined();
 		expect(everyoneRole?.name).toBe('@everyone');
 		expect(everyoneRole?.position).toBe(0);
-		expect(BigInt(everyoneRole?.permissions ?? '0')).toBe(Permissions.VIEW_CHANNEL);
+		expect(BigInt(everyoneRole?.permissions ?? '0')).toBe(Permissions.VIEW_CHANNEL | Permissions.VIEW_CHANNEL_MEMBERS);
 		expect(moderatorsRole).toBeDefined();
 		expect(moderatorsRole?.position).toBe(1);
 	});
