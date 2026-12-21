@@ -26,7 +26,6 @@ import * as ReactionCommands from '@app/features/messaging/commands/ReactionComm
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import type {MentionConfirmationInfo, MentionType} from '@app/features/messaging/state/MentionConfirmationStateMachine';
 import Messages from '@app/features/messaging/state/MessagingMessages';
-import TokenSendWarningRollout from '@app/features/messaging/state/TokenSendWarningRollout';
 import {
 	buildExistingAttachmentEditReferences,
 	canSubmitEmptyMessageEdit,
@@ -414,7 +413,7 @@ export const useTextareaSubmit = ({
 	const acknowledgedTokenSourceRef = useRef<string | null>(null);
 	const checkTokenConfirmation = useCallback(
 		(content: string, sourceContent: string, tts?: boolean): boolean => {
-			if (!onMentionConfirmationNeeded || !TokenSendWarningRollout.enabled) {
+			if (!onMentionConfirmationNeeded) {
 				return false;
 			}
 			if (acknowledgedTokenSourceRef.current === sourceContent) {

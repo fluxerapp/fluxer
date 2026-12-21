@@ -35,7 +35,6 @@ import {ForwardMessagePreview} from '@app/features/messaging/components/modals/F
 import modalStyles from '@app/features/messaging/components/modals/ForwardModal.module.css';
 import {shouldNavigateAfterForward} from '@app/features/messaging/components/modals/ForwardModalUtils';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
-import TokenSendWarningRollout from '@app/features/messaging/state/TokenSendWarningRollout';
 import {focusChannelTextareaAfterNavigation} from '@app/features/messaging/utils/ChannelTextareaFocusUtils';
 import type {MentionSegment} from '@app/features/messaging/utils/TextareaSegmentManager';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
@@ -376,8 +375,7 @@ export const ForwardModal = observer(
 				mediaSelection === undefined ? message.content : '',
 				isCommentComposerDisabled ? '' : actualOptionalMessage,
 			].join('\n');
-			const tokenKind =
-				TokenSendWarningRollout.enabled && !onlyPersonalNotes ? detectAuthTokenKind(forwardedText) : null;
+			const tokenKind = !onlyPersonalNotes ? detectAuthTokenKind(forwardedText) : null;
 			if (tokenKind === null || isForwarding) {
 				void sendForward(skipNavigation);
 				return;

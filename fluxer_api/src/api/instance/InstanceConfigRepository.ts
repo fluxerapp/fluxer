@@ -200,11 +200,6 @@ import {
 	StageChannelsConfigSchema,
 	type StageChannelsConfigUpdateRequest,
 } from '@fluxer/schema/src/domains/admin/StageChannelsSchemas';
-import {
-	type TokenSendWarningConfig,
-	TokenSendWarningConfigSchema,
-	type TokenSendWarningConfigUpdateRequest,
-} from '@fluxer/schema/src/domains/admin/TokenSendWarningSchemas';
 import {type VoiceP2pConfig, VoiceP2pConfigSchema} from '@fluxer/schema/src/domains/admin/VoiceP2pSchemas';
 import {
 	type ExperimentDeliveryConfig,
@@ -236,7 +231,6 @@ const AUTH_CONFIG_KEY = 'auth_config';
 const ACCOUNTS_CONFIG_KEY = 'accounts_config';
 const GUILD_VISITS_CONFIG_KEY = 'guild_visits_config';
 const SELF_ASSIGNABLE_ROLES_CONFIG_KEY = 'self_assignable_roles_config';
-const TOKEN_SEND_WARNING_CONFIG_KEY = 'token_send_warning_config';
 const CHANNEL_THREADS_CONFIG_KEY = 'channel_threads_config';
 const FAVORITES_CONFIG_KEY = 'favorites_config';
 const STAGE_CHANNELS_CONFIG_KEY = 'stage_channels_config';
@@ -1036,10 +1030,6 @@ function parseStoredAccountsConfig(raw: string | null, appPublicRaw: string | nu
 
 function parseStoredGuildVisitsConfig(raw: string | null): GuildVisitsConfig {
 	return parseStoredConfigOrDefault(GuildVisitsConfigSchema, raw, 'guild visits');
-}
-
-function parseStoredTokenSendWarningConfig(raw: string | null): TokenSendWarningConfig {
-	return parseStoredConfigOrDefault(TokenSendWarningConfigSchema, raw, 'token send warning');
 }
 
 function parseStoredSelfAssignableRolesConfig(raw: string | null): SelfAssignableRolesConfig {
@@ -2704,20 +2694,6 @@ export class InstanceConfigRepository {
 		);
 		setCachedSelfAssignableRolesConfig(config);
 		return config;
-	}
-
-	async getTokenSendWarningConfig(): Promise<TokenSendWarningConfig> {
-		return parseStoredTokenSendWarningConfig(await this.getConfig(TOKEN_SEND_WARNING_CONFIG_KEY));
-	}
-
-	async updateTokenSendWarningConfig(patch: TokenSendWarningConfigUpdateRequest): Promise<TokenSendWarningConfig> {
-		return await this.updateStoredConfig(TOKEN_SEND_WARNING_CONFIG_KEY, (raw) =>
-			validateStoredConfig(
-				TokenSendWarningConfigSchema,
-				{...parseStoredTokenSendWarningConfig(raw), ...omitUndefined(patch)},
-				'token send warning',
-			),
-		);
 	}
 
 	async getStageChannelsConfig(): Promise<StageChannelsConfig> {

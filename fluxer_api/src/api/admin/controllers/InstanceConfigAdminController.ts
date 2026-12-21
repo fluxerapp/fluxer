@@ -246,7 +246,6 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		accountsConfig,
 		guildVisitsConfig,
 		selfAssignableRolesConfig,
-		tokenSendWarningConfig,
 		stageChannelsConfig,
 		publicStatsConfig,
 	] = await Promise.all([
@@ -263,7 +262,6 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		instanceConfigRepository.getAccountsConfig(),
 		instanceConfigRepository.getGuildVisitsConfig(),
 		instanceConfigRepository.getSelfAssignableRolesConfig(),
-		instanceConfigRepository.getTokenSendWarningConfig(),
 		instanceConfigRepository.getStageChannelsConfig(),
 		instanceConfigRepository.getPublicStatsConfig(),
 	]);
@@ -326,7 +324,6 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		accounts: accountsConfig,
 		guild_visits: guildVisitsConfig,
 		self_assignable_roles: selfAssignableRolesConfig,
-		token_send_warning: tokenSendWarningConfig,
 		stage_channels: stageChannelsConfig,
 		public_stats: {...publicStatsConfig, available: publicStatsAvailable()},
 		experiment_delivery: experimentDelivery,
@@ -777,12 +774,6 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 		({data}) => data.self_assignable_roles,
 		async (selfAssignableRoles, {instanceConfigRepository}) => {
 			await instanceConfigRepository.updateSelfAssignableRolesConfig(selfAssignableRoles);
-		},
-	),
-	token_send_warning: createInstanceConfigSectionApplier(
-		({data}) => data.token_send_warning,
-		async (tokenSendWarning, {instanceConfigRepository}) => {
-			await instanceConfigRepository.updateTokenSendWarningConfig(tokenSendWarning);
 		},
 	),
 	stage_channels: createInstanceConfigSectionApplier(

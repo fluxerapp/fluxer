@@ -45934,7 +45934,7 @@
 				"properties": {
 					"enabled": {
 						"type": "boolean",
-						"description": "Whether this person gets a warning before sending a message with a sign-in token"
+						"description": "Always true. Everyone gets a warning before sending a message with a sign-in token"
 					}
 				},
 				"required": ["enabled"],

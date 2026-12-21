@@ -8,8 +8,7 @@ use crate::{
         GuildVisitsConfigUpdateRequest, InstanceConfigUpdateRequest, PUBLIC_STATS_GRANULARITIES,
         PublicStatsConfigUpdateRequest, STAGE_CHANNELS_LIMITS,
         SelfAssignableRolesConfigUpdateRequest, StageChannelsConfigUpdateRequest,
-        TokenSendWarningConfigUpdateRequest, VOICE_P2P_MAX_PARTICIPANTS_RANGE,
-        VoiceP2pConfigUpdateRequest,
+        VOICE_P2P_MAX_PARTICIPANTS_RANGE, VoiceP2pConfigUpdateRequest,
     },
     utils::{forms::MultiValueForm, snowflake::is_snowflake},
 };
@@ -208,35 +207,6 @@ pub(super) fn build_guild_visits_update(
             )?),
             excluded_user_ids: Some(parse_experiment_user_ids(
                 form.first("guild_visits_excluded_user_ids")
-                    .unwrap_or_default(),
-                "Excluded user IDs",
-            )?),
-        }),
-        ..Default::default()
-    })
-}
-
-pub(super) fn build_token_send_warning_update(
-    form: &MultiValueForm,
-) -> Result<InstanceConfigUpdateRequest, String> {
-    Ok(InstanceConfigUpdateRequest {
-        token_send_warning: Some(TokenSendWarningConfigUpdateRequest {
-            enabled: Some(form.bool_value("token_send_warning_enabled")),
-            user_basis_points: parse_form_number(
-                form,
-                "token_send_warning_user_basis_points",
-                "Rollout basis points",
-                0,
-                EXPERIMENT_ROLLOUT_BASIS_POINTS_MAX,
-            )?,
-            user_salt: parse_experiment_rollout_salt(form, "token_send_warning_user_salt")?,
-            included_user_ids: Some(parse_experiment_user_ids(
-                form.first("token_send_warning_included_user_ids")
-                    .unwrap_or_default(),
-                "Included user IDs",
-            )?),
-            excluded_user_ids: Some(parse_experiment_user_ids(
-                form.first("token_send_warning_excluded_user_ids")
                     .unwrap_or_default(),
                 "Excluded user IDs",
             )?),
