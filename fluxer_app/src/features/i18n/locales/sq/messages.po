@@ -40041,6 +40041,11 @@ msgstr "Transmeto video"
 msgid "Stream volume"
 msgstr "Volumi i transmetimit"
 
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
+msgid "Streamer mode"
+msgstr ""
+
 #. Community category in Explore tabs, search filters and community settings. Communities run by a streamer, video maker or artist for their audience.
 #: src/features/discovery/utils/DiscoveryCategoryLabels.ts
 msgid "Streamers, video makers and artists"
