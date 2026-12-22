@@ -12,6 +12,7 @@ import {
 	closeWindowFromUser,
 	getActiveUseNativeTitleBar,
 	getAppViewBackgroundColor,
+	leaveWindowsHtmlFullscreenChromeGuard,
 } from '@electron/main/Window';
 import {isWindowShown} from '@electron/main/WindowShown';
 import {
@@ -31,6 +32,13 @@ const log = createChildLogger('AccountViewFrame');
 
 function sendWindowShown(view: WebContentsView, shown: boolean): void {
 	if (!view.webContents.isDestroyed()) view.webContents.send(WINDOW_SHOWN_CHANGE_CHANNEL, shown);
+}
+
+function exitRendererFullscreen(view: WebContentsView): void {
+	if (view.webContents.isDestroyed()) return;
+	void view.webContents
+		.executeJavaScript('if (document.fullscreenElement !== null) void document.exitFullscreen().catch(() => {});', true)
+		.catch(() => undefined);
 }
 
 export const RAIL_WIDTH = 56;
@@ -197,11 +205,15 @@ export class AccountViewFrame {
 	private railCrashTimes: Array<number> = [];
 	private stripCrashTimes: Array<number> = [];
 	private crashVisible = false;
+	private windowFullScreen: boolean;
+	private fullscreenView: WebContentsView | null = null;
+	private fullscreenRestoresWindowed = false;
 
 	public constructor(
 		private readonly window: BrowserWindow,
 		private readonly deps: AccountViewFrameDependencies,
 	) {
+		this.windowFullScreen = window.isFullScreen();
 		this.background = getAppViewBackgroundColor(deps.theme());
 		this.backdrop.setBackgroundColor(this.background);
 		window.contentView.addChildView(this.backdrop, 0);
@@ -234,12 +246,53 @@ export class AccountViewFrame {
 			this.overlay.close();
 			this.dismissStripOverlay();
 		});
-		window.on('leave-full-screen', () => this.syncWindowBackground());
+		window.on('enter-full-screen', () => this.settleWindowFullScreen());
+		window.on('leave-full-screen', () => {
+			this.settleWindowFullScreen();
+			this.syncWindowBackground();
+			if (this.fullscreenView !== null) exitRendererFullscreen(this.fullscreenView);
+		});
 		window.on('focus', () => {
 			if (this.activeView !== null && !this.activeView.webContents.isDestroyed()) {
 				this.activeView.webContents.focus();
 			}
 		});
+	}
+
+	private settleWindowFullScreen(): void {
+		setImmediate(() => {
+			if (!this.window.isDestroyed()) this.windowFullScreen = this.window.isFullScreen();
+		});
+	}
+
+	public enterHtmlFullscreen(view: WebContentsView): void {
+		if (view !== this.activeView) {
+			exitRendererFullscreen(view);
+			return;
+		}
+		if (this.fullscreenView === view) return;
+		this.fullscreenView = view;
+		this.fullscreenRestoresWindowed = !this.windowFullScreen;
+		this.overlay.close();
+		this.dismissStripOverlay();
+		this.layout();
+	}
+
+	public leaveHtmlFullscreen(view: WebContentsView): void {
+		if (this.fullscreenView !== view) return;
+		this.fullscreenView = null;
+		this.layout();
+	}
+
+	private abandonHtmlFullscreen(): void {
+		const view = this.fullscreenView;
+		if (view === null) return;
+		this.fullscreenView = null;
+		if (this.window.isDestroyed()) return;
+		leaveWindowsHtmlFullscreenChromeGuard(this.window);
+		if (this.fullscreenRestoresWindowed) this.window.setFullScreen(false);
+		exitRendererFullscreen(view);
+		this.layout();
 	}
 
 	private onWindowState(): void {
@@ -271,11 +324,11 @@ export class AccountViewFrame {
 	}
 
 	private railWidth(): number {
-		return this.railVisible ? Math.round(RAIL_WIDTH * this.scale) : 0;
+		return this.railVisible && this.fullscreenView === null ? Math.round(RAIL_WIDTH * this.scale) : 0;
 	}
 
 	private stripHeight(): number {
-		return this.stripView === null ? 0 : Math.round(TITLEBAR_HEIGHT * this.scale);
+		return this.stripView === null || this.fullscreenView !== null ? 0 : Math.round(TITLEBAR_HEIGHT * this.scale);
 	}
 
 	public setStripEnabled(enabled: boolean): void {
@@ -356,7 +409,7 @@ export class AccountViewFrame {
 	}
 
 	public focusStrip(): void {
-		this.stripContents?.focus();
+		if (this.fullscreenView === null) this.stripContents?.focus();
 	}
 
 	public reloadStrip(): void {
@@ -398,6 +451,7 @@ export class AccountViewFrame {
 	public show(view: WebContentsView | null, crashed: boolean, painted: Promise<void> | null = null): void {
 		this.overlay.close();
 		this.dismissStripOverlay();
+		if (this.fullscreenView !== view) this.abandonHtmlFullscreen();
 		const previous = this.activeView;
 		this.activeView = view;
 		const swap = painted !== null && view !== null && !crashed && previous !== null && previous !== view;
@@ -437,6 +491,7 @@ export class AccountViewFrame {
 	}
 
 	public detach(view: WebContentsView): void {
+		if (this.fullscreenView === view) this.abandonHtmlFullscreen();
 		if (this.activeView === view) {
 			this.activeView = null;
 		}
@@ -452,7 +507,7 @@ export class AccountViewFrame {
 	}
 
 	public focusRail(): void {
-		if (this.railVisible && !this.railView.webContents.isDestroyed()) {
+		if (this.railVisible && this.fullscreenView === null && !this.railView.webContents.isDestroyed()) {
 			this.railView.webContents.focus();
 		}
 	}
@@ -552,7 +607,10 @@ export class AccountViewFrame {
 		if (this.window.isDestroyed()) return;
 		const {width, height} = this.window.contentView.getBounds();
 		const left = this.railWidth();
+		const chromeVisible = this.fullscreenView === null;
 		this.backdrop.setBounds({x: 0, y: 0, width, height});
+		this.railView.setVisible(chromeVisible);
+		this.stripView?.setVisible(chromeVisible);
 		if (this.railVisible) {
 			const overlayWidth = Math.ceil(this.railOverlayWidth * this.scale);
 			this.railView.setBounds({x: 0, y: 0, width: Math.min(width, left + overlayWidth), height});
