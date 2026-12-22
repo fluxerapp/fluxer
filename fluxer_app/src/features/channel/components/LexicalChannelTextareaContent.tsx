@@ -683,12 +683,12 @@ export const LexicalChannelTextareaContent = observer(
 			if (textareaInputDisabled) {
 				return;
 			}
-			const files = await openFilePicker({multiple: true});
-			if (files.length === 0) {
-				return;
-			}
 			if (!canAttachFilesInChannel(channel)) {
 				showAttachmentPermissionDeniedModal(channel);
+				return;
+			}
+			const files = await openFilePicker({multiple: true});
+			if (files.length === 0) {
 				return;
 			}
 			const result = await FileUploadUtils.handleFileUpload(
