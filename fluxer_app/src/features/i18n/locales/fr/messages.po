@@ -9583,6 +9583,11 @@ msgstr "Paramètres du salon"
 msgid "Channel synced with parent category"
 msgstr "Salon synchronisé avec la catégorie parente"
 
+#. Settings entry description for the desktop setting that shows community icons on channel tabs.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Channel tabs show their community's icon, with a small channel type icon in the corner."
+msgstr ""
+
 #. Channel overview settings tab label, control, or validation message (name, topic, slowmode, voice region, mature content gate).
 #: src/features/channel/components/modals/channel_tabs/ChannelOverviewTab.tsx
 msgid "Channel topic is too long."
@@ -37543,6 +37548,11 @@ msgstr "Afficher le chat"
 #: src/features/voice/components/compact_voice_call_view/CompactCallHeightToggleButton.tsx
 msgid "Show chat with {count, plural, one {# unread message} other {# unread messages}}"
 msgstr "Afficher le chat avec {count, plural, one {# message non lu} many {# messages non lus} other {# messages non lus}}"
+
+#. Settings entry label for the experimental desktop setting that shows the community icon on channel tabs instead of the channel type icon.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Show community icons"
+msgstr ""
 
 #. Row in the quick CSS editor shortcuts dialog.
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx

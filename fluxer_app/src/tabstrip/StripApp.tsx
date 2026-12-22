@@ -38,6 +38,7 @@ import {
 	type LocationTab,
 	type TabGroup,
 } from '@app/features/desktop_tabs/model/TabStripModel';
+import {GuildAcronym} from '@app/features/guild/components/GuildAcronym';
 import {isolateBidi} from '@app/features/i18n/utils/BidiIsolate';
 import {FluxerIconMark} from '@app/features/ui/components/icons/FluxerIconMark';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
@@ -145,7 +146,7 @@ function TabIcon({look}: {readonly look: TabLook}) {
 	if (look.iconKind === 'guild') {
 		return (
 			<span className={styles.iconInitial} data-flx="tabstrip.strip-app.tab-icon.initial">
-				{initialOf(look.label)}
+				<GuildAcronym name={look.iconName ?? look.label} data-flx="tabstrip.strip-app.tab-icon.acronym" />
 			</span>
 		);
 	}
@@ -155,6 +156,26 @@ function TabIcon({look}: {readonly look: TabLook}) {
 			size="16px"
 			data-flx="tabstrip.strip-app.tab-icon.glyph"
 		/>
+	);
+}
+
+function BadgedTabIcon({look, accountBadged}: {readonly look: TabLook; readonly accountBadged: boolean}) {
+	if (look.badgeKind === undefined) return <TabIcon look={look} data-flx="tabstrip.strip-app.badged-tab-icon.icon" />;
+	return (
+		<>
+			<span
+				className={clsx(styles.badgedFace, accountBadged && styles.badgedFaceStart)}
+				data-flx="tabstrip.strip-app.badged-tab-icon.face"
+			>
+				<TabIcon look={look} data-flx="tabstrip.strip-app.badged-tab-icon.face-icon" />
+			</span>
+			<span
+				className={clsx(styles.channelBadge, accountBadged && styles.channelBadgeStart)}
+				data-flx="tabstrip.strip-app.badged-tab-icon.channel-badge"
+			>
+				<TabGlyph kind={look.badgeKind} size="10px" data-flx="tabstrip.strip-app.badged-tab-icon.channel-glyph" />
+			</span>
+		</>
 	);
 }
 
@@ -344,7 +365,7 @@ const StripTab = observer(function StripTab({store, tab, position, iconOnly}: St
 				data-flx="tabstrip.strip-app.tab"
 			>
 				<span className={clsx(styles.icon, badged && styles.iconBadged)} data-flx="tabstrip.strip-app.tab.icon">
-					<TabIcon look={look} data-flx="tabstrip.strip-app.tab.tab-icon" />
+					<BadgedTabIcon look={look} accountBadged={badged} data-flx="tabstrip.strip-app.tab.tab-icon" />
 					{badged && (
 						<AccountBadge
 							account={account}

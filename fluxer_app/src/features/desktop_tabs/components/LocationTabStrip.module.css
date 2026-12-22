@@ -358,6 +358,39 @@
 	border-radius: 50%;
 }
 
+.badgedIcon {
+	position: relative;
+	overflow: visible;
+}
+
+.badgedGuild {
+	width: 100%;
+	height: 100%;
+	mask-image: radial-gradient(
+		circle at calc(100% - 0.125rem) calc(100% - 0.125rem),
+		transparent 0.40625rem,
+		#000 calc(0.40625rem + 0.03125rem)
+	);
+}
+
+.badgedGuild:dir(rtl) {
+	mask-image: radial-gradient(
+		circle at 0.125rem calc(100% - 0.125rem),
+		transparent 0.40625rem,
+		#000 calc(0.40625rem + 0.03125rem)
+	);
+}
+
+.channelBadge {
+	position: absolute;
+	inset-inline-end: -0.1875rem;
+	bottom: -0.1875rem;
+	width: 0.625rem;
+	height: 0.625rem;
+	display: grid;
+	place-items: center;
+}
+
 .fillIcon {
 	width: 100% !important;
 	height: 100% !important;

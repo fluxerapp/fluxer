@@ -206,13 +206,18 @@ export interface DesktopTabsFeatures {
 	readonly navigationBar: boolean;
 	readonly railInstanceIcons?: boolean;
 	readonly globalTabs?: boolean;
+	readonly tabGuildIcons?: boolean;
 }
 
 export type DesktopTabsFeature = keyof DesktopTabsFeatures;
 
 export function isDesktopTabsFeature(value: unknown): value is DesktopTabsFeature {
 	return (
-		value === 'locationTabs' || value === 'navigationBar' || value === 'railInstanceIcons' || value === 'globalTabs'
+		value === 'locationTabs' ||
+		value === 'navigationBar' ||
+		value === 'railInstanceIcons' ||
+		value === 'globalTabs' ||
+		value === 'tabGuildIcons'
 	);
 }
 
@@ -224,6 +229,7 @@ export function readDesktopTabsFeatures(value: unknown): DesktopTabsFeatures | n
 		navigationBar: record.navigationBar === true,
 		railInstanceIcons: record.railInstanceIcons === true,
 		...(typeof record.globalTabs === 'boolean' ? {globalTabs: record.globalTabs} : {}),
+		...(typeof record.tabGuildIcons === 'boolean' ? {tabGuildIcons: record.tabGuildIcons} : {}),
 	};
 }
 
@@ -328,6 +334,8 @@ export interface DesktopTabDescriptor {
 	readonly label: string;
 	readonly iconKind: string;
 	readonly iconUrl: string | null;
+	readonly iconName?: string;
+	readonly badgeKind?: string;
 	readonly mentions: number;
 	readonly unread: boolean;
 	readonly voiceSince: number | null;

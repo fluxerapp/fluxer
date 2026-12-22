@@ -135,6 +135,7 @@ class DesktopTabsFeatureSettings implements DesktopTabsFeatures {
 	navigationBar = false;
 	railInstanceIcons: boolean | undefined = undefined;
 	globalTabs: boolean | undefined = undefined;
+	tabGuildIcons: boolean | undefined = undefined;
 
 	constructor() {
 		makeAutoObservable(this, {}, {autoBind: true});
@@ -153,6 +154,7 @@ class DesktopTabsFeatureSettings implements DesktopTabsFeatures {
 		this.navigationBar = features.navigationBar;
 		this.railInstanceIcons = features.railInstanceIcons;
 		this.globalTabs = features.globalTabs;
+		this.tabGuildIcons = features.tabGuildIcons;
 	}
 
 	async set(feature: DesktopTabsFeature, enabled: boolean): Promise<void> {
@@ -174,6 +176,14 @@ export function canToggleGlobalTabs(): boolean {
 		desktopTabsFeatures.globalTabs !== undefined &&
 		desktopTabsFeatures.locationTabs &&
 		canToggleDesktopTabsFeature('globalTabs')
+	);
+}
+
+export function canToggleTabGuildIcons(): boolean {
+	return (
+		isLocationTabsActive() &&
+		desktopTabsFeatures.tabGuildIcons !== undefined &&
+		canToggleDesktopTabsFeature('tabGuildIcons')
 	);
 }
 
