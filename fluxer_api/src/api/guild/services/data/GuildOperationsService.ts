@@ -266,16 +266,11 @@ export class GuildOperationsService {
 	): Promise<Array<GuildResponse>> {
 		let guilds = await this.guildRepository.listUserGuilds(userId);
 		guilds.sort((a, b) => (a.id < b.id ? -1 : 1));
-		if (options?.after) {
-			const index = guilds.findIndex((g) => g.id === options.after);
-			if (index !== -1) {
-				guilds = guilds.slice(index + 1);
-			}
-		} else if (options?.before) {
-			const index = guilds.findIndex((g) => g.id === options.before);
-			if (index !== -1) {
-				guilds = guilds.slice(0, index);
-			}
+		const {after, before} = options ?? {};
+		if (after != null) {
+			guilds = guilds.filter((g) => g.id > after);
+		} else if (before != null) {
+			guilds = guilds.filter((g) => g.id < before);
 		}
 		const limit = options?.limit ?? 200;
 		guilds = guilds.slice(0, limit);

@@ -35,6 +35,8 @@ const UNKNOWN_GROUP_DM_DESCRIPTOR = msg({
 	comment: 'Fallback label in the authentication bot invite destination selector for an unnamed group DM.',
 });
 
+const USER_GUILDS_PAGE_SIZE = 200;
+
 type BotGuildsStatus = 'idle' | 'loading' | 'ready' | 'error';
 export type BotInviteDestinationKind = 'guild' | 'group_dm';
 
@@ -78,6 +80,19 @@ function mapBotGuilds(
 			threadsActive: guild.threads_active === true,
 		};
 	});
+}
+
+async function fetchAllUserGuilds(): Promise<Array<GuildSummary>> {
+	const guilds: Array<GuildSummary> = [];
+	let after: string | undefined;
+	for (;;) {
+		const {body} = await http.get<Array<GuildSummary>>(Endpoints.USER_GUILDS_LIST, {
+			query: {limit: USER_GUILDS_PAGE_SIZE, ...(after ? {after} : {})},
+		});
+		guilds.push(...body);
+		if (body.length < USER_GUILDS_PAGE_SIZE) return guilds;
+		after = body[body.length - 1].id;
+	}
 }
 
 export function createBotInviteDestinationKey(kind: BotInviteDestinationKind, id: string): string {
@@ -152,12 +167,12 @@ export function useBotInviteDestinations(
 		let cancelled = false;
 		(async () => {
 			try {
-				const [guildsResp, channelsResp] = await Promise.all([
-					http.get<Array<GuildSummary>>(Endpoints.USER_GUILDS_LIST),
+				const [guilds, channelsResp] = await Promise.all([
+					fetchAllUserGuilds(),
 					http.get<Array<ChannelResponse>>(Endpoints.USER_CHANNELS),
 				]);
 				if (cancelled) return;
-				setRawGuilds(guildsResp.body);
+				setRawGuilds(guilds);
 				setRawChannels(channelsResp.body.filter((channel) => channel.type === ChannelTypes.GROUP_DM));
 				loadedAccountKeyRef.current = currentAccountKey;
 				setError(null);
