@@ -283,8 +283,8 @@ export class MessageInteractionService {
 		return this.pollVoteService.getVoters({authChannel, userId, messageId, answerId, limit, after});
 	}
 
-	removeOpenPollVotes(userId: UserID, guildId: GuildID | null): Promise<number> {
-		return this.pollVoteService.removeOpenVotes(userId, guildId);
+	removeOpenPollVotes(userId: UserID, guildId: GuildID | null, castBefore: Date | null): Promise<number> {
+		return this.pollVoteService.removeOpenVotes(userId, guildId, castBefore);
 	}
 
 	private async startsNewConversation(channel: Channel, userId: UserID): Promise<boolean> {

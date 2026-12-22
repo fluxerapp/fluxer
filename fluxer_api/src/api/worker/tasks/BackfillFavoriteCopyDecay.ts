@@ -4,6 +4,7 @@ import {createUserID} from '@app/api/BrandedTypes';
 import {favoriteCopyGraceFloor} from '@app/api/favorites/FavoritesCopyDecay';
 import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import {Logger} from '@app/api/Logger';
+import {JOBS_STREAM_MAX_AGE_SECONDS} from '@app/api/worker/JetStreamWorkerQueue';
 import {getWorkerDependencies} from '@app/api/worker/WorkerContext';
 import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
 import {z} from 'zod';
@@ -16,10 +17,18 @@ const PayloadSchema = z.object({
 
 type BackfillFavoriteCopyDecayPayload = z.infer<typeof PayloadSchema>;
 
+function finishedFloorKey(floor: Date): string {
+	return `favorite_copy_decay:done:${floor.toISOString()}`;
+}
+
 async function backfillFavoriteCopyDecayChunk(
 	payload: BackfillFavoriteCopyDecayPayload,
 ): Promise<BackfillFavoriteCopyDecayPayload | null> {
-	const {instanceConfigRepository} = getWorkerDependencies();
+	const {instanceConfigRepository, kvClient} = getWorkerDependencies();
+	if (payload.floor && (await kvClient.exists(finishedFloorKey(new Date(payload.floor)))) > 0) {
+		Logger.info({chunk: payload.chunk}, 'Favorite copy decay backfill already finished for this floor; stopping');
+		return null;
+	}
 	const config = await instanceConfigRepository.getEffectiveAttachmentDecayConfig();
 	if (!config.enabled) {
 		Logger.info({chunk: payload.chunk}, 'Attachment decay off; stopping backfillFavoriteCopyDecay task');
@@ -31,6 +40,7 @@ async function backfillFavoriteCopyDecayChunk(
 		payload.after ? createUserID(BigInt(payload.after)) : null,
 	);
 	if (userIds.length === 0) {
+		await kvClient.set(finishedFloorKey(floor), '1', 'EX', JOBS_STREAM_MAX_AGE_SECONDS);
 		Logger.info({chunk: payload.chunk}, 'Backfilled decay for every kept favorite copy');
 		return null;
 	}

@@ -121,7 +121,7 @@ export async function reconcileAttachmentDecayChunk(
 	}
 	const {instanceConfigRepository, kvClient} = getWorkerDependencies();
 	if (!(await holdAttachmentDecayReconcileRun(kvClient, runId))) {
-		Logger.info({runId, chunk}, 'Attachment decay reconcile superseded by a newer run; stopping');
+		Logger.info({runId, chunk}, 'Attachment decay reconcile run was superseded or already finished; stopping');
 		return null;
 	}
 	const config = await instanceConfigRepository.fetchStoredEffectiveAttachmentDecayConfig();

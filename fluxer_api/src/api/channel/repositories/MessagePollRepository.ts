@@ -122,6 +122,15 @@ const FETCH_USER_POLL_VOTES = PollVotesByUser.selectCql({
 	columns: ['user_id', 'channel_id', 'message_id', 'guild_id'],
 	where: [PollVotesByUser.where.eq('user_id')],
 });
+const FETCH_EXPIRY = PollExpiries.selectCql({
+	columns: ['message_id'],
+	where: [
+		PollExpiries.where.eq('minute_bucket'),
+		PollExpiries.where.eq('expires_at'),
+		PollExpiries.where.eq('message_id'),
+	],
+	limit: 1,
+});
 const createFetchExpiriesQuery = (limit: number) =>
 	PollExpiries.select({
 		where: [PollExpiries.where.eq('minute_bucket'), PollExpiries.where.lte('expires_at', 'due_at')],
@@ -391,6 +400,14 @@ export class MessagePollRepository {
 
 	async addExpiry(channelId: ChannelID, messageId: MessageID, expiresAt: Date): Promise<void> {
 		await upsertOne(this.expiryInsert(channelId, messageId, expiresAt));
+	}
+
+	async hasExpiry(channelId: ChannelID, messageId: MessageID, expiresAt: Date): Promise<boolean> {
+		const {minute_bucket, expires_at, message_id} = pollExpiryRow(channelId, messageId, expiresAt);
+		return (
+			(await fetchOne<Pick<PollExpiryRow, 'message_id'>>(FETCH_EXPIRY, {minute_bucket, expires_at, message_id})) !==
+			null
+		);
 	}
 
 	async deleteExpiry(channelId: ChannelID, messageId: MessageID, expiresAt: Date): Promise<void> {

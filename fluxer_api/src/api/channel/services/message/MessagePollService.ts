@@ -183,6 +183,7 @@ export class MessagePollService {
 			return 'gone';
 		}
 		let state = await polls.getFinalState(channelId, messageId);
+		if (state.finalized && !(await polls.hasExpiry(channelId, messageId, expiresAt))) return 'already_final';
 		let outcome: PollFinalizeOutcome = 'already_final';
 		if (!state.finalized) {
 			const counts = await polls.countAnswers(channelId, messageId, answerIds(poll));

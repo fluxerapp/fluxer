@@ -12,6 +12,7 @@ import {enqueueSavedMessagesBackfillSweep} from '@app/api/saved_messages/SavedMe
 import {getSavedMessages} from '@app/api/saved_messages/SavedMessageModule';
 import {indexSavedMessageItems, itemIdsOf} from '@app/api/saved_messages/SavedMessageSearch';
 import {SavedMessageStore} from '@app/api/saved_messages/SavedMessageStore';
+import {JOBS_STREAM_MAX_AGE_SECONDS} from '@app/api/worker/JetStreamWorkerQueue';
 import {getWorkerDependencies} from '@app/api/worker/WorkerContext';
 import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
 import {z} from 'zod';
@@ -25,6 +26,7 @@ const IndexPayload = z.object({
 const SweepPayload = z.object({cursor: z.string().max(32).optional()});
 
 const SWEEP_RUN_MS = 60_000;
+const SWEEP_DONE_KEY = 'saved_messages:backfill_sweep:done';
 
 function savedMessages() {
 	return getSavedMessages(getWorkerDependencies().channelService);
@@ -40,6 +42,8 @@ export const savedMessageIndex: WorkerTaskHandler = async (payload) => {
 };
 
 export const savedMessagesBackfillSweep: WorkerTaskHandler = async (payload) => {
+	const {kvClient} = getWorkerDependencies();
+	if ((await kvClient.exists(SWEEP_DONE_KEY)) > 0) return;
 	const startedAt = Date.now();
 	const cursor = SweepPayload.parse(payload).cursor;
 	let after: UserID | null = cursor ? createUserID(BigInt(cursor)) : null;
@@ -48,6 +52,7 @@ export const savedMessagesBackfillSweep: WorkerTaskHandler = async (payload) => 
 	while (Date.now() - startedAt < SWEEP_RUN_MS) {
 		const users = await SavedMessageStore.pageIndexUsers(after);
 		if (users.length === 0) {
+			await kvClient.set(SWEEP_DONE_KEY, '1', 'EX', JOBS_STREAM_MAX_AGE_SECONDS);
 			Logger.info(counts ? summarizeBackfill(counts) : {}, 'Bookmark backfill sweep finished');
 			return;
 		}

@@ -67,6 +67,7 @@ export async function queueSendPollsBackfill(
 const backfillSendPolls: WorkerTaskHandler = async (payload) => {
 	const {after} = PayloadSchema.parse(payload ?? {});
 	const {guildRepository, gatewayService, kvClient, workerService} = getWorkerDependencies();
+	if ((await kvClient.get(BACKFILL_DONE_KEY)) !== null) return;
 	const page = await guildRepository.listAllGuildsPaginated(
 		PAGE_SIZE,
 		after !== undefined ? (BigInt(after) as GuildID) : undefined,
