@@ -178,6 +178,10 @@ const FavoriteChannelResolvedItem = observer(
 					if (position === 'after') {
 						targetIndex += 1;
 					}
+					const draggedIndex = channels.findIndex((ch) => ch.channelId === item.channelId);
+					if (draggedIndex !== -1 && draggedIndex < targetIndex) {
+						targetIndex -= 1;
+					}
 					Favorites.moveChannel(item.channelId, favoriteChannel.parentId, targetIndex);
 				}
 			},
