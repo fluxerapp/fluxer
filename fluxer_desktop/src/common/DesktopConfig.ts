@@ -48,6 +48,7 @@ interface DesktopConfig extends Record<string, unknown> {
 	navigation_bar_enabled?: boolean;
 	rail_instance_icons?: boolean;
 	global_tabs_enabled?: boolean;
+	tab_guild_icons?: boolean;
 }
 
 interface PersistedInstanceProductName {
@@ -381,6 +382,7 @@ function sanitizeDesktopConfig(value: unknown): DesktopConfig {
 	if (typeof value.navigation_bar_enabled !== 'boolean') delete nextConfig.navigation_bar_enabled;
 	if (typeof value.rail_instance_icons !== 'boolean') delete nextConfig.rail_instance_icons;
 	if (typeof value.global_tabs_enabled !== 'boolean') delete nextConfig.global_tabs_enabled;
+	if (typeof value.tab_guild_icons !== 'boolean') delete nextConfig.tab_guild_icons;
 	if (Array.isArray(value.theme_allowed_local_files)) {
 		nextConfig.theme_allowed_local_files = value.theme_allowed_local_files.filter(
 			(item): item is string => typeof item === 'string' && item.trim().length > 0,
@@ -741,6 +743,7 @@ export function getTabsFeaturesSetting(): DesktopTabsFeatures {
 		navigationBar: config.navigation_bar_enabled === true,
 		railInstanceIcons: config.rail_instance_icons === true,
 		globalTabs: config.global_tabs_enabled === true,
+		tabGuildIcons: config.tab_guild_icons !== false,
 	};
 }
 
@@ -749,6 +752,7 @@ const TABS_FEATURE_CONFIG_KEYS = Object.freeze({
 	navigationBar: 'navigation_bar_enabled',
 	railInstanceIcons: 'rail_instance_icons',
 	globalTabs: 'global_tabs_enabled',
+	tabGuildIcons: 'tab_guild_icons',
 } as const satisfies Record<DesktopTabsFeature, keyof DesktopConfig>);
 
 export function setTabsFeatureSetting(feature: DesktopTabsFeature, enabled: boolean): void {

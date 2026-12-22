@@ -106,20 +106,32 @@ function readCount(value: unknown): number | null {
 	return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
 }
 
+function readIconKind(value: unknown): string | null {
+	return typeof value === 'string' &&
+		value.length <= DESKTOP_TAB_DESCRIPTOR_LIMITS.iconKindMaxLength &&
+		ICON_KIND_PATTERN.test(value)
+		? value
+		: null;
+}
+
 function readDescriptor(value: unknown): DesktopTabDescriptor | null {
 	if (typeof value !== 'object' || value === null) return null;
 	const record = value as Record<string, unknown>;
 	const tabId = readId(record.tabId);
 	const mentions = readCount(record.mentions);
+	const iconKind = readIconKind(record.iconKind);
+	const badgeKind = record.badgeKind === undefined ? undefined : readIconKind(record.badgeKind);
+	const iconName = record.iconName;
 	const iconUrl = record.iconUrl;
 	if (
 		tabId === null ||
 		mentions === null ||
 		typeof record.label !== 'string' ||
 		record.label.length > DESKTOP_TAB_DESCRIPTOR_LIMITS.labelMaxLength ||
-		typeof record.iconKind !== 'string' ||
-		record.iconKind.length > DESKTOP_TAB_DESCRIPTOR_LIMITS.iconKindMaxLength ||
-		!ICON_KIND_PATTERN.test(record.iconKind) ||
+		iconKind === null ||
+		badgeKind === null ||
+		(iconName !== undefined &&
+			(typeof iconName !== 'string' || iconName.length > DESKTOP_TAB_DESCRIPTOR_LIMITS.labelMaxLength)) ||
 		(iconUrl !== null &&
 			(typeof iconUrl !== 'string' ||
 				!iconUrl.startsWith(ICON_DATA_URL_PREFIX) ||
@@ -133,8 +145,10 @@ function readDescriptor(value: unknown): DesktopTabDescriptor | null {
 	return {
 		tabId,
 		label: record.label,
-		iconKind: record.iconKind,
+		iconKind,
 		iconUrl: iconUrl as string | null,
+		...(iconName === undefined ? {} : {iconName}),
+		...(badgeKind === undefined ? {} : {badgeKind}),
 		mentions,
 		unread: record.unread,
 		voiceSince: record.voiceSince as number | null,

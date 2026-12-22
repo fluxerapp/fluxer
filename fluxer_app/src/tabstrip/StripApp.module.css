@@ -323,6 +323,36 @@
 	border-radius: 4px;
 }
 
+.badgedFace {
+	width: 16px;
+	height: 16px;
+	mask-image: radial-gradient(circle at calc(100% - 2px) calc(100% - 2px), transparent 6.5px, #000 7px);
+}
+
+.badgedFace:dir(rtl),
+.badgedFaceStart:dir(ltr) {
+	mask-image: radial-gradient(circle at 2px calc(100% - 2px), transparent 6.5px, #000 7px);
+}
+
+.badgedFaceStart:dir(rtl) {
+	mask-image: radial-gradient(circle at calc(100% - 2px) calc(100% - 2px), transparent 6.5px, #000 7px);
+}
+
+.channelBadge {
+	position: absolute;
+	inset-inline-end: -3px;
+	bottom: -3px;
+	width: 10px;
+	height: 10px;
+	display: grid;
+	place-items: center;
+}
+
+.channelBadgeStart {
+	inset-inline-end: auto;
+	inset-inline-start: -3px;
+}
+
 .iconInitial {
 	display: grid;
 	place-items: center;

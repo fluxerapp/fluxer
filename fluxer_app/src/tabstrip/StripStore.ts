@@ -50,6 +50,8 @@ export interface TabLook {
 	readonly label: string;
 	readonly iconKind: string;
 	readonly iconUrl: string | null;
+	readonly iconName?: string;
+	readonly badgeKind?: string;
 }
 
 export interface PopoverAnchor {
@@ -98,6 +100,8 @@ function readCachedLook(value: unknown): CachedLook | null {
 		label: record.label,
 		iconKind: record.iconKind,
 		iconUrl: typeof record.iconUrl === 'string' && record.iconUrl.startsWith('data:image/') ? record.iconUrl : null,
+		...(typeof record.iconName === 'string' ? {iconName: record.iconName} : {}),
+		...(typeof record.badgeKind === 'string' ? {badgeKind: record.badgeKind} : {}),
 		conversation: record.conversation === true,
 	};
 }
@@ -743,6 +747,8 @@ export class StripStore {
 				label: descriptor.label,
 				iconKind: descriptor.iconKind,
 				iconUrl: descriptor.iconUrl,
+				...(descriptor.iconName === undefined ? {} : {iconName: descriptor.iconName}),
+				...(descriptor.badgeKind === undefined ? {} : {badgeKind: descriptor.badgeKind}),
 				conversation: descriptor.conversation,
 			});
 		}

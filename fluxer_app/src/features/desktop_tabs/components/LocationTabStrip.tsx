@@ -42,6 +42,7 @@ import {openNewLocationTab} from '@app/features/desktop_tabs/state/DesktopTabsCo
 import {isLocationTabsActive, isNavigationBarActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import LocationTabs from '@app/features/desktop_tabs/state/LocationTabs';
 import {
+	channelTabGuild,
 	type NamedRouteLabels,
 	namedRouteLabels,
 	namedTabRoute,
@@ -158,6 +159,30 @@ function channelIconFor(channel: Channel): React.ReactNode {
 				</span>
 			);
 		}
+	}
+	const guild = channelTabGuild(channel);
+	if (guild !== undefined) {
+		return (
+			<span className={clsx(styles.icon, styles.badgedIcon)} data-flx="desktop-tabs.location-tab.guild-channel-icon">
+				<span className={styles.badgedGuild} data-flx="desktop-tabs.location-tab.badged-guild">
+					<GuildIcon
+						id={guild.id}
+						name={guild.name}
+						icon={guild.icon}
+						sizePx={16}
+						className={styles.fillIcon}
+						data-flx="desktop-tabs.location-tab.badged-guild-icon"
+					/>
+				</span>
+				<span className={styles.channelBadge} data-flx="desktop-tabs.location-tab.channel-badge">
+					<ChannelIcon
+						channel={channel}
+						size={remFromPx(10)}
+						data-flx="desktop-tabs.location-tab.channel-badge-glyph"
+					/>
+				</span>
+			</span>
+		);
 	}
 	return (
 		<span className={styles.icon} data-flx="desktop-tabs.location-tab.channel-icon">

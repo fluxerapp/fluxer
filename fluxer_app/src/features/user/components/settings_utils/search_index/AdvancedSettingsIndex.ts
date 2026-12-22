@@ -5,6 +5,7 @@ import {
 	canToggleDesktopTabs,
 	canToggleDesktopTabsFeature,
 	canToggleGlobalTabs,
+	canToggleTabGuildIcons,
 	isLocationTabsActive,
 } from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import type {SearchableSettingDescriptor} from '@app/features/user/components/settings_utils/search_index/SearchIndexTypes';
@@ -56,6 +57,15 @@ const NEW_TABS_OPEN_DESCRIPTOR = msg({
 const NEW_TABS_OPEN_DESCRIPTION_DESCRIPTOR = msg({
 	message: 'Choose what the new tab button and its shortcut open.',
 	comment: 'Settings entry description for choosing what a new desktop tab shows when it opens.',
+});
+const SHOW_COMMUNITY_ICONS_DESCRIPTOR = msg({
+	message: 'Show community icons',
+	comment:
+		'Settings entry label for the experimental desktop setting that shows the community icon on channel tabs instead of the channel type icon.',
+});
+const SHOW_COMMUNITY_ICONS_DESCRIPTION_DESCRIPTOR = msg({
+	message: "Channel tabs show their community's icon, with a small channel type icon in the corner.",
+	comment: 'Settings entry description for the desktop setting that shows community icons on channel tabs.',
 });
 const BACK_AND_FORWARD_BUTTONS_DESCRIPTOR = msg({
 	message: 'Back and forward buttons',
@@ -227,6 +237,18 @@ export const advancedSettingsIndex: Array<SearchableSettingDescriptor> = [
 		addedAt: '2026-12-19T00:00:00.000Z',
 		badges: ['experimental'],
 		isVisible: isLocationTabsActive,
+	},
+	{
+		id: 'advanced-tab-guild-icons',
+		tabType: 'advanced_settings',
+		label: SHOW_COMMUNITY_ICONS_DESCRIPTOR,
+		keywords: [EXPERIMENTAL_DESCRIPTOR],
+		description: SHOW_COMMUNITY_ICONS_DESCRIPTION_DESCRIPTOR,
+		audience: 'advanced',
+		tags: ['desktop'],
+		addedAt: '2026-12-22T00:00:00.000Z',
+		badges: ['experimental'],
+		isVisible: canToggleTabGuildIcons,
 	},
 	{
 		id: 'advanced-navigation-bar',

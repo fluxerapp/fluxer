@@ -14,8 +14,10 @@ import {
 	routePath,
 } from '@app/features/desktop_tabs/model/NamedTabRoutes';
 import {locationTabChannelId} from '@app/features/desktop_tabs/model/TabStripModel';
+import {desktopTabsFeatures} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {splitConversationChannel} from '@app/features/desktop_tabs/state/LocationTabs';
 import {desktopVoiceCallSince} from '@app/features/desktop_tabs/state/VoiceLeaseClient';
+import type {Guild} from '@app/features/guild/models/Guild';
 import Guilds from '@app/features/guild/state/Guilds';
 import SessionManager from '@app/features/platform/state/AuthSession';
 import {getPremiumProductName, shouldShowFluxerPremiumIcon} from '@app/features/premium/utils/PremiumUtils';
@@ -109,7 +111,20 @@ interface TabLook {
 	readonly label: string;
 	readonly iconKind: TabIconKind;
 	readonly iconUrl: string | null;
+	readonly iconName?: string;
+	readonly badgeKind?: TabIconKind;
 	readonly channelId: string | null;
+}
+
+export function channelTabGuild(channel: Channel): Guild | undefined {
+	if (desktopTabsFeatures.tabGuildIcons !== true || channel.guildId === undefined) return undefined;
+	return Guilds.getGuild(channel.guildId);
+}
+
+function guildIconImage(guild: Guild): string | null {
+	return iconImage(
+		guild.icon ? AvatarUtils.getGuildIconURL({id: guild.id, icon: guild.icon}, false, ICON_IMAGE_SIZE) : '',
+	);
 }
 
 function channelKind(channel: Channel): TabIconKind {
@@ -125,6 +140,17 @@ function channelLook(channel: Channel): TabLook {
 	if (recipient !== undefined) {
 		const url = AvatarUtils.getUserAvatarURL({id: recipient.id, avatar: recipient.avatar}, false, ICON_IMAGE_SIZE);
 		return {label, iconKind: 'avatar', iconUrl: iconImage(url), channelId: channel.id};
+	}
+	const guild = channelTabGuild(channel);
+	if (guild !== undefined) {
+		return {
+			label,
+			iconKind: 'guild',
+			iconUrl: guildIconImage(guild),
+			iconName: guild.name,
+			badgeKind: channelKind(channel),
+			channelId: channel.id,
+		};
 	}
 	return {label, iconKind: channelKind(channel), iconUrl: null, channelId: channel.id};
 }
@@ -148,8 +174,7 @@ function tabLook(route: string, labels: NamedRouteLabels): TabLook {
 		: undefined;
 	const guild = scope !== undefined && scope !== ME_SEGMENT ? Guilds.getGuild(scope) : undefined;
 	if (guild !== undefined) {
-		const url = guild.icon ? AvatarUtils.getGuildIconURL({id: guild.id, icon: guild.icon}, false, ICON_IMAGE_SIZE) : '';
-		return {label: guild.name, iconKind: 'guild', iconUrl: iconImage(url), channelId: null};
+		return {label: guild.name, iconKind: 'guild', iconUrl: guildIconImage(guild), channelId: null};
 	}
 	return {label: labels.product, iconKind: 'fallback', iconUrl: null, channelId: null};
 }
@@ -163,6 +188,8 @@ function describeTab(tab: DesktopTabsTabListEntry, labels: NamedRouteLabels): De
 		label: look.label,
 		iconKind: look.iconKind,
 		iconUrl: look.iconUrl,
+		...(look.iconName === undefined ? {} : {iconName: look.iconName}),
+		...(look.badgeKind === undefined ? {} : {badgeKind: look.badgeKind}),
 		mentions,
 		unread: channelId !== null && mentions === 0 && ReadStates.hasUnread(channelId),
 		voiceSince: channelId !== null && VoiceRuntime.channelId === channelId ? desktopVoiceCallSince() : null,

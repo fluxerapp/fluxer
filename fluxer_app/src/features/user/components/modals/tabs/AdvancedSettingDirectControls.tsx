@@ -112,6 +112,7 @@ export const DIRECT_CONTROL_ITEM_IDS = new Set([
 	'advanced-account-bar-icons',
 	'advanced-location-tabs',
 	'advanced-global-tabs',
+	'advanced-tab-guild-icons',
 	'advanced-new-tab-target',
 	'advanced-navigation-bar',
 	'advanced-hide-blocked-messages',
@@ -160,6 +161,7 @@ export const COMPACT_SWITCH_CONTROL_ITEM_IDS = new Set([
 	'advanced-desktop-tabs',
 	'advanced-location-tabs',
 	'advanced-global-tabs',
+	'advanced-tab-guild-icons',
 	'advanced-navigation-bar',
 	'advanced-hide-blocked-messages',
 	'client-developer-mode',
@@ -385,6 +387,14 @@ export const AdvancedSettingControl = observer(({item}: {item: SearchableSetting
 					feature="globalTabs"
 					label={item.label}
 					data-flx="user.advanced-setting-direct-controls.advanced-setting-control.global-tabs-control"
+				/>
+			);
+		case 'advanced-tab-guild-icons':
+			return (
+				<DesktopTabsFeatureControl
+					feature="tabGuildIcons"
+					label={item.label}
+					data-flx="user.advanced-setting-direct-controls.advanced-setting-control.tab-guild-icons-control"
 				/>
 			);
 		case 'advanced-new-tab-target':
