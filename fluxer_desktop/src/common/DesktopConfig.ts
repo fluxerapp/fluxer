@@ -743,7 +743,7 @@ export function getTabsFeaturesSetting(): DesktopTabsFeatures {
 		navigationBar: config.navigation_bar_enabled === true,
 		railInstanceIcons: config.rail_instance_icons === true,
 		globalTabs: config.global_tabs_enabled === true,
-		tabGuildIcons: config.tab_guild_icons === true,
+		tabGuildIcons: config.tab_guild_icons !== false,
 	};
 }
 
