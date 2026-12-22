@@ -671,7 +671,7 @@ function restoreWindowsHtmlFullscreenBounds(
 	saveWindowBounds();
 }
 
-function leaveWindowsHtmlFullscreenChromeGuard(window: BrowserWindow): void {
+export function leaveWindowsHtmlFullscreenChromeGuard(window: BrowserWindow): void {
 	if (process.platform !== 'win32') return;
 	const previous = windowsHtmlFullscreenStates.get(window);
 	if (!previous) return;

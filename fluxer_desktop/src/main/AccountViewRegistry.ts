@@ -1752,6 +1752,8 @@ export class AccountViewRegistry implements TabsViewLookup {
 			}
 			this.resetDocument(entry, contents, 'navigation');
 		});
+		contents.on('enter-html-full-screen', () => this.frame?.enterHtmlFullscreen(view));
+		contents.on('leave-html-full-screen', () => this.frame?.leaveHtmlFullscreen(view));
 		contents.on('did-create-window', (child) => {
 			const childId = child.webContents.id;
 			this.childOwners.set(childId, entry);
